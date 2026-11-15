@@ -817,7 +817,7 @@ Evidence:
 
 ### T-077 Self-onboarding with minimal configuration
 
-**Status:** todo
+**Status:** in progress
 
 Kind: feature. Size: M. Features: F-007, F-009. Depends on: T-019.
 
