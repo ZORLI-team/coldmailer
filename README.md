@@ -1,6 +1,41 @@
 # coldmailer: plan and design
 
-Open-source, AI-native cold email that runs on Cloudflare: it researches prospects, writes outreach where every claim cites a quote from the prospect's own site, sends from your own mailboxes, and drafts every reply for you to approve. This folder holds the plan and the design; the code is built from it, one task per Claude Code session.
+Open-source, AI-native cold email that runs on Cloudflare: it researches prospects, writes outreach where every claim cites a quote from the prospect's own site, sends from your own mailboxes, and drafts every reply for you to approve. This repository holds the plan, the design and the code built from them, one task per Claude Code session.
+
+## Working on the code
+
+You need Node.js 22 (`.nvmrc`) and pnpm 10 (Corepack picks the version in `package.json`).
+
+```bash
+corepack enable
+```
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm verify
+```
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Starts every app that has a dev server |
+| `pnpm verify` | Formatting, lint, type checks, unit tests, Workers tests and bundle budgets; the Cloudflare build runs it before every deploy |
+| `pnpm lint` | ESLint, including the import rules from `docs/ARCHITECTURE.md` |
+| `pnpm typecheck` | Strict TypeScript in every package |
+| `pnpm test` | Unit tests (`pnpm test --coverage` for coverage) |
+| `pnpm build` | Builds every app |
+
+| Code | What it is |
+| --- | --- |
+| `apps/api` | The API Worker (Hono) |
+| `apps/app` | The web app (Vite and React, static) |
+| `packages/core`, `db`, `adapters`, `ui`, `client`, `testing` | Shared packages; each README says what it may import |
+| `packages/config` | TypeScript, ESLint and Prettier settings, the lint rules and the checks behind `pnpm verify` |
+| `docs/deploy.md` | Workers Builds settings for each Worker |
+
+## The plan
 
 | Path | What it is |
 | --- | --- |
