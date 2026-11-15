@@ -282,7 +282,7 @@ Evidence:
 
 ### T-007 Event catalog and envelope
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: S. Features: F-005. Depends on: T-005.
 
@@ -302,12 +302,24 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- `pnpm verify` green on 2026-11-15: `packages/core` 61 unit tests (21 new in `src/events/`; 99.7% lines, threshold 90%), `packages/db` 11 Workers tests on local D1 (3 new), `apps/api` 18 Workers tests; budget 208 KB gzip of 3072 KB.
+- Step 1: `packages/core/src/events/envelope.ts`: `eventEnvelopeSchema` with the ten fields of docs/ARCHITECTURE.md (`id` an `evt_` id, `type` matching `EVENT_TYPE_PATTERN`, positive integer `version`, `occurredAt` in ms (an ISO time is read as ms, as `@ce/db`'s outbox schema does), `workspaceId` a `ws_` id or null, `subject`/`actor`/`causationId` normalised to null, `correlationId`, `payload` an object); types `EventInput` and `EventEnvelope<Type, Payload>`; `EVENT_TOPICS` (the seven F-005 queues).
+- Step 2: `define.ts`: `defineEvent(type, version, schema, { topic })` registers each (type, version) once and refuses (`event.invalid_definition`) a name not in `noun.past_tense_verb` snake_case form, a version that is not a positive integer or skips the previous version, a schema that is not a zod object, a payload field named like content (`CONTENT_FIELD_NAMES`: body, html, text, snippet, ...), or an unknown topic. Lookups: `findEvent(type, version?)` (newest when omitted), `getEvent` (throws `event.unregistered_type`), `latestEventVersion`, `listEvents`, `isRegistered`. `validate.ts`: `parseEvent(input, { error })` parses envelope then payload with the catalog schema (`event.invalid_envelope`, `event.unregistered_type`, `event.invalid_payload`, all permanent; error details name paths and issue codes, never values); a consumer passes `CORE_ERRORS.malformedMessage` so all three become poison. `validateEvent` is the `createDatabase(env.DB, { validateEvent })` hook. `createEvent(definition, input, { newId, now })` builds a valid event with a fresh `evt_` id and refuses a definition that is not the registered one; `causedBy(event)` gives a follow-up its workspace, correlation id and causation id. Error codes in `errors.ts`.
+- Step 3: `catalog.ts` `EVENT_CATALOG` registers the seven platform events at version 1, topic `system`, with strict payloads of ids and small facts: `dead_letter.created`, `dead_letter.replayed` (F-005), `alert.raised` (F-006), `setting.changed` (F-010), `workspace.provisioned`, `workspace.archived`, `member.role_changed` (F-012).
+- Tests: `AC-F005-5 accepts a registered type with a valid payload`, `AC-F005-5 throws for an unregistered event type or version`, `AC-F005-5 throws for a payload that fails its schema, naming paths but not values`, `AC-F005-5 throws for an envelope that is not valid`, `AC-F005-5 creates a valid event with a new evt_ id and the time now`, `AC-F005-5 refuses a bad payload and a definition that is not in the catalog` (`src/events/validate.test.ts`); `define.test.ts` (8) and `catalog.test.ts` (4) for the registry rules and the platform events. Integration: `packages/db/test/workers/event-catalog.test.ts` wires `validateEvent` into the unit of work on local D1: `AC-F005-5 commits a registered event with a valid payload and its state change`, `AC-F005-5 throws on emit for an unregistered type, before anything is committed`, `AC-F005-5 throws on emit for a payload that fails its schema, before anything is committed`. That file is outside T-007's Creates list: CR-016 (non-blocking). F-005 stays incomplete (AC-F005-1..4 are T-009's).
+- Judgment calls: `defineEvent` takes an optional fourth argument `{ topic }` (default `system`) so the dispatcher (T-009) can route by type; the registry line in docs/ARCHITECTURE.md shows three arguments, which still works. `workspace.provisioned` and `workspace.archived` carry only our `ws_` id; T-015 adds a version if it needs the BuildBase id. `src/index.ts` (T-005's file) does not re-export events; use the `@ce/core/events` subpath.
+- CL-CODE: 01 pass (`pnpm typecheck`; no `any`, no non-null assertions). 02 pass (`pnpm lint`, no disables). 03 pass (no policy numbers; `version < 1` and `version - 1` are version arithmetic). 04 pass: every event is parsed with zod at emit and on read. 05 pass: every throw is an AppError with a registered `event.*` code. 06 pass (no logging). 07 pass (largest source file 116 lines, kebab-case). 08 pass. 09 pass (`zod` only, D-018).
+- CL-ARCH: 01 pass (core imports nothing internal; lint). 02 pass: new code in `packages/core/src/events/`; one test file outside Creates under CR-016. 03 pass: the catalog is the registry at `packages/core/src/events/catalog.ts` named in docs/ARCHITECTURE.md. 04 n/a. 05 n/a (the D1 test uses the scoped repository). 06 pass: `uow.emit()` validates against the catalog before the outbox row joins the batch. 07 n/a. 08 pass (new subpath exports only).
+- CL-EVENT: 01 pass (`CL-EVENT-01 registers every platform event at version 1 with a zod schema`). 02 pass: names checked by pattern (review: every verb is past tense), payloads strict and checked against content field names (`CL-EVENT-02 ...`, 2 tests, and `defineEvent` refuses content fields). 03 n/a: no handlers in this task (T-009). 04 pass: `causedBy` passes correlation and causation ids (`CL-EVENT-04 a follow-up event keeps the correlation id and names its cause`); passing them through queues is T-009's. 05 pass: a new version needs the previous one registered and old versions stay readable (`CL-EVENT-05 ...`, 2 tests).
+- CL-TEST: 01 pass (AC-F005-5 tested by unit and local D1 tests named with its id). 02 pass: fixed clock and id factory; local D1, no providers. 03 n/a. 04 pass (99.7% lines in core). 05 pass (nothing skipped or weakened).
+- CL-SEC: 01 n/a (no routes). 02 pass (no secrets). 03 n/a. 04 pass: payload errors name paths and issue codes, never values (tested with an address in a body field). 05 pass: payloads cannot carry content fields. 06 pass (no outside calls).
 
 ### T-008 API Worker skeleton
 
