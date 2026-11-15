@@ -943,7 +943,7 @@ Evidence:
 
 ### T-020 Gate G0: foundation
 
-**Status:** todo
+**Status:** in progress
 
 Kind: gate. Size: S. Features: F-001, F-002, F-003, F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-013, F-014, F-015, F-016. Depends on: T-019, T-016, T-010, T-071, T-072.
 
