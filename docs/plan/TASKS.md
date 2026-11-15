@@ -864,7 +864,7 @@ Evidence:
 
 ### T-071 Demo seed data
 
-**Status:** todo
+**Status:** in progress
 
 Kind: test. Size: S. Features: F-015. Depends on: T-019.
 
