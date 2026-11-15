@@ -1,0 +1,11 @@
+{
+  // The API Worker (decision D-004). T-004 proved the BuildBase SDK here; T-008
+  // adds the bindings (D1, R2, KV, Queues) from docs/infrastructure.md and T-072
+  // the staging environment. Variables and secrets are set by a person in the
+  // Cloudflare dashboard, never in this file.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coldmailer-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"]
+}

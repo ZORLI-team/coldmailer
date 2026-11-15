@@ -160,7 +160,7 @@ Evidence:
 
 ### T-004 Prove BuildBase SDK 1.2 on Workers
 
-**Status:** in progress
+**Status:** done
 
 Kind: spike. Size: S. Features: F-007, F-011, F-049. Depends on: T-003.
 
@@ -181,11 +181,20 @@ Checklists: CL-CODE.
 
 Done when:
 
-- [ ] implemented
-- [ ] documented
-- [ ] checklist passed
+- [x] implemented
+- [x] documented
+- [x] checklist passed
 
 Evidence:
+
+- `pnpm verify` green on 2026-11-15: Workers tests now run (13 in `apps/api/src/spike/*.test.ts`, inside workerd), and the budget now builds the API Worker: 208 KB gzip of 3072 KB.
+- Step 1: `apps/api/wrangler.jsonc` (`coldmailer-api`, `compatibility_date` 2026-11-01, `nodejs_compat`) and a Hono app in `apps/api/src/index.ts` mounting the spike. Also checked with `wrangler dev` and the fakes from `pnpm --filter @ce/testing dev` (throwaway `.dev.vars` of fake values, deleted): a sign-in through the fake hosted page, then `POST /spike/auth/verify` answered 200 with the profile and the cookie.
+- Step 2: `src/spike/sign-in.ts`, tests `AC-F011-1 (spike) swaps the hosted sign-in code for a session and sets an HttpOnly, Secure, SameSite=Lax cookie`, `AC-F011-1 (spike) refuses a code that was already used, unknown, or swapped with the wrong client secret`, `AC-F011-2 (spike) a 401 from BuildBase for a revoked session reads as signed out`, plus the 400 and 503 cases and `runs inside workerd, not Node`. The server content client (`createServerClient`) reads a Collection in workerd (`content.test.ts`). F-011's criteria stay T-014's to complete.
+- Step 3: `src/spike/mcp.ts` (`createAgentStack`, so `createMcpHandler(...).fetch`), tests `AC-F049-1 (spike) createMcpHandler().fetch answers tools/list with the hello tool for an agent-stack token`, `... runs the hello tool`, `... a built-in tool runs the SDK's BuildBase client in workerd under the granting person's session`, `... answers 401 with the RFC 9728 challenge without a token, and serves the protected-resource metadata`, `... refuses a token signed with another secret`. F-049 stays T-063's to complete.
+- Step 4: `docs/spikes/sdk-on-workers.md`: what worked, six gaps with workarounds, what changed from the pinned 0.0.x examples, and notes for T-008, T-014, T-015 and T-063.
+- Change requests: CR-011 raised (the root `@buildbase/sdk` entry, home of `BuildBase()`, `AuthApi` and `verifyWebhookSignature`, is forbidden in `apps/api` by lint; blocks T-014 and T-015 if unanswered). CR-009 answered as far as the SDK goes: 1.2 documents no service-session exchange, so the fake's route stays an assumption for a person to settle with BuildBase. CR-010 not needed.
+- Not changed, outside this task's files: `apps/api/README.md` still says T-004 adds `wrangler.jsonc`.
+- CL-CODE: 01 pass (`pnpm typecheck`; no `any`, no non-null assertions). 02 pass (`pnpm lint`, no disables; the spike imports only `@buildbase/sdk/server` and `/mcp`, which the boundary rule allows in `src/spike/`). 03 pass (no policy numbers; the cookie is a session cookie with no lifetime, the agent token uses the SDK's default lifetime). 04 pass: the request body, the variables and BuildBase's exchange and profile answers are parsed with zod; MCP tool input by the SDK from the zod schema. 05 n/a for the spike (AppError arrives with T-005): failures answer JSON error codes, nothing is thrown as a string or swallowed; the SDK's own errors propagate. 06 pass (no `console`; nothing logged). 07 pass (largest file 122 lines, kebab-case). 08 pass. 09 pass: no new dependencies (`@buildbase/sdk`, `hono`, `zod` were already in `apps/api`, D-018).
 
 ### T-005 Core primitives
 
