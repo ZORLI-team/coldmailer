@@ -198,7 +198,7 @@ Evidence:
 
 ### T-005 Core primitives
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: S. Features: F-003. Depends on: T-002. Completes: F-003.
 
