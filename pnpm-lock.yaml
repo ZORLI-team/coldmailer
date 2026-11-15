@@ -90,6 +90,9 @@ importers:
       '@ce/client':
         specifier: workspace:*
         version: link:../../packages/client
+      '@ce/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@ce/ui':
         specifier: workspace:*
         version: link:../../packages/ui

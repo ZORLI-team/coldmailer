@@ -2,6 +2,12 @@
 import { createMutationHook } from "../hooks/mutation-hook.ts";
 import { createQueryHook } from "../hooks/query-hook.ts";
 
+/** Add a provider app every workspace may use: `POST /v1/provider-apps/instance`, needs `instance_settings.update`, and a recent sign-in. */
+export const useAddInstanceProviderApp = createMutationHook("addInstanceProviderApp");
+
+/** Add a provider app to this workspace: `POST /v1/provider-apps`, needs `settings.update`, and a recent sign-in. */
+export const useAddProviderApp = createMutationHook("addProviderApp");
+
 /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
 export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
 
@@ -35,8 +41,14 @@ export const useListDeadLetters = createQueryHook("listDeadLetters");
 /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
 export const useListEvents = createQueryHook("listEvents");
 
+/** List the instance's provider apps: `GET /v1/provider-apps/instance`, needs `instance_settings.read`. */
+export const useListInstanceProviderApps = createQueryHook("listInstanceProviderApps");
+
 /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
 export const useListPendingTransfers = createQueryHook("listPendingTransfers");
+
+/** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
+export const useListProviderApps = createQueryHook("listProviderApps");
 
 /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
 export const useListResources = createQueryHook("listResources");
@@ -65,8 +77,14 @@ export const useSignOut = createMutationHook("signOut");
 /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
 export const useTransferItems = createMutationHook("transferItems");
 
+/** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
+export const useUpdateInstanceProviderApp = createMutationHook("updateInstanceProviderApp");
+
 /** Change a settings section's instance value: `PUT /v1/settings/{section}/instance`, needs `instance_settings.update`. */
 export const useUpdateInstanceSetting = createMutationHook("updateInstanceSetting");
+
+/** Edit, disable or enable one of this workspace's provider apps: `PATCH /v1/provider-apps/{id}`, needs `settings.update`, and a recent sign-in. */
+export const useUpdateProviderApp = createMutationHook("updateProviderApp");
 
 /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
 export const useUpdateSetting = createMutationHook("updateSetting");

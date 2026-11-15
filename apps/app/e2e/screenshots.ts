@@ -24,7 +24,21 @@ const SECTIONS = ["inbox", "review", "companies", "campaigns", "personas", "mail
 const ERRORS = ["401", "403", "404", "500", "503"];
 const WEBHOOK_SECRET = "whsec-screenshots-fake";
 
+/**
+ * The roles of docs/permissions.md for the settings keys, as a person grants
+ * them in the BuildBase console; the demo seed defines none.
+ */
+const SETTINGS_PERMISSIONS = {
+  admin: ["settings.read", "settings.update"],
+  editor: ["settings.read"],
+  viewer: ["settings.read"],
+};
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const EXPIRY_NOTICE_DAYS = 23;
+
 const stack = await startStack();
+for (const workspace of stack.buildbase.state.workspaces.values())
+  workspace.permissions = SETTINGS_PERMISSIONS;
 const browser = await chromium.launch();
 const saved: string[] = [];
 
@@ -76,6 +90,38 @@ async function fillBuildBase(page: Page): Promise<void> {
   await form.getByLabel("Organisation API token", { exact: true }).fill(buildbase.config.apiToken);
   await form.getByRole("button", { name: "Test and save" }).click();
   await page.getByText("BuildBase is connected.").waitFor();
+}
+
+interface ProviderAppInput {
+  name: string;
+  provider: "Google" | "Microsoft";
+  clientId: string;
+  secret: string;
+  choices: string[];
+  expiresOn?: string;
+}
+
+/** Adds a provider app through Settings, Provider apps (F-017), as an admin would. */
+/** Matches exactly `text`, so "Google" does not also match "External: any Google account". */
+function exactly(text: string): RegExp {
+  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+}
+
+async function addProviderApp(page: Page, app: ProviderAppInput): Promise<void> {
+  await page.getByRole("button", { name: "Add a provider app" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add a provider app" });
+  const choose = (label: string) =>
+    sheet.locator("label.ce-check", { hasText: exactly(label) }).click();
+  await choose(app.provider);
+  for (const label of app.choices) await choose(label);
+  await sheet.getByLabel("Name", { exact: true }).fill(app.name);
+  await sheet.getByLabel("Client id", { exact: true }).fill(app.clientId);
+  await sheet.getByLabel("Client secret", { exact: true }).fill(app.secret);
+  if (app.expiresOn !== undefined)
+    await sheet.getByLabel("Secret expires on (optional)", { exact: true }).fill(app.expiresOn);
+  await sheet.getByRole("button", { name: "Add app" }).click();
+  await sheet.waitFor({ state: "detached" });
+  await page.getByRole("row").filter({ hasText: app.name }).waitFor();
 }
 
 async function signedInShell(page: Page): Promise<void> {
@@ -169,6 +215,55 @@ try {
     await page.getByRole("button", { name: "Open Profile" }).click();
     await page.getByRole("dialog").first().waitFor();
   });
+  // Provider apps (F-017): none yet, then the running example's three apps.
+  const providerApps = `${stack.appOrigin}/settings/provider-apps`;
+  await shoot(asAdmin, "provider-apps", "empty", async (page) => {
+    await page.goto(providerApps);
+    await page.getByRole("heading", { name: "No provider apps yet" }).waitFor();
+  });
+  const setupApps = await admin.newPage();
+  await setupApps.goto(providerApps);
+  await setupApps.getByRole("heading", { name: "No provider apps yet" }).waitFor();
+  const expiresOn = new Date(Date.now() + EXPIRY_NOTICE_DAYS * MS_PER_DAY)
+    .toISOString()
+    .slice(0, 10);
+  for (const app of [
+    {
+      name: "Brightside Google",
+      provider: "Google",
+      clientId: "brightside-mail.apps.googleusercontent.com",
+      secret: "GOCSPX-screenshots-fake-4f2a",
+      choices: [],
+    },
+    {
+      name: "Client X Google",
+      provider: "Google",
+      clientId: "client-x-mail.apps.googleusercontent.com",
+      secret: "GOCSPX-screenshots-fake-91c0",
+      choices: ["External: any Google account", "Testing: Google ends sign-ins after 7 days"],
+    },
+    {
+      name: "Footnote Microsoft",
+      provider: "Microsoft",
+      clientId: "0b6c3f5e-8f2a-4c1d-9e7b-2a1f3c4d5e6f",
+      secret: "fake~screenshots-microsoft-7d1e",
+      choices: ["Every workspace on this instance"],
+      expiresOn,
+    },
+  ] satisfies ProviderAppInput[])
+    await addProviderApp(setupApps, app);
+  await setupApps.close();
+  await shoot(asAdmin, "provider-apps", "", async (page) => {
+    await page.goto(providerApps);
+    await page.getByRole("row").filter({ hasText: "Footnote Microsoft" }).waitFor();
+  });
+  await shoot(asAdmin, "provider-apps", "add", async (page) => {
+    await page.goto(providerApps);
+    await page.getByRole("row").filter({ hasText: "Footnote Microsoft" }).waitFor();
+    await page.getByRole("button", { name: "Add a provider app" }).click();
+    await page.getByRole("dialog", { name: "Add a provider app" }).waitFor();
+  });
+
   await shoot(asAdmin, "navigation", "menu", async (page) => {
     await page.goto(`${stack.appOrigin}/inbox`);
     await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();

@@ -20,6 +20,7 @@ import { Route as DevGalleryRouteImport } from "./routes/dev/gallery";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
+import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -76,6 +77,12 @@ const SignInIndexRoute = SignInIndexRouteImport.update({
   path: "/sign-in/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const SettingsProviderAppsIndexRoute =
+  SettingsProviderAppsIndexRouteImport.update({
+    id: "/settings/provider-apps/",
+    path: "/settings/provider-apps/",
+    getParentRoute: () => rootRouteImport,
+  } as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
@@ -89,6 +96,7 @@ export interface FileRoutesByFullPath {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
@@ -102,6 +110,7 @@ export interface FileRoutesByTo {
   "/settings": typeof SettingsIndexRoute;
   "/setup": typeof SetupIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
+  "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -116,6 +125,7 @@ export interface FileRoutesById {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -130,7 +140,8 @@ export interface FileRouteTypes {
     | "/dev/gallery"
     | "/settings/"
     | "/setup/"
-    | "/sign-in/";
+    | "/sign-in/"
+    | "/settings/provider-apps/";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
@@ -143,7 +154,8 @@ export interface FileRouteTypes {
     | "/dev/gallery"
     | "/settings"
     | "/setup"
-    | "/sign-in";
+    | "/sign-in"
+    | "/settings/provider-apps";
   id:
     | "__root__"
     | "/"
@@ -156,7 +168,8 @@ export interface FileRouteTypes {
     | "/dev/gallery"
     | "/settings/"
     | "/setup/"
-    | "/sign-in/";
+    | "/sign-in/"
+    | "/settings/provider-apps/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -171,6 +184,7 @@ export interface RootRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute;
   SetupIndexRoute: typeof SetupIndexRoute;
   SignInIndexRoute: typeof SignInIndexRoute;
+  SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -252,6 +266,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SignInIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/provider-apps/": {
+      id: "/settings/provider-apps/";
+      path: "/settings/provider-apps";
+      fullPath: "/settings/provider-apps/";
+      preLoaderRoute: typeof SettingsProviderAppsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -267,6 +288,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
+  SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

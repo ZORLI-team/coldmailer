@@ -9,6 +9,8 @@ const TABLES = [
   "dead_letters",
   "outbox_events",
   "processed_events",
+  "provider_app_refresh_failures",
+  "provider_apps",
   "resource_scopes",
   "settings",
   "vault_entries",
@@ -32,7 +34,11 @@ describe("migrations on local D1", () => {
     const applied = await env.EMPTY_DB.prepare("select name from d1_migrations").all<{
       name: string;
     }>();
-    expect(applied.results.map((row) => row.name)).toEqual(["0001_base.sql", "0002_ownership.sql"]);
+    expect(applied.results.map((row) => row.name)).toEqual([
+      "0001_base.sql",
+      "0002_ownership.sql",
+      "0003_provider_apps.sql",
+    ]);
   });
 
   it("AC-F004-4 every table has an index starting with workspace_id (CL-DATA-02)", async () => {

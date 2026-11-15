@@ -15,6 +15,13 @@
       "when": 1794755177069,
       "tag": "0002_ownership",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1794784891760,
+      "tag": "0003_provider_apps",
+      "breakpoints": true
     }
   ]
 }

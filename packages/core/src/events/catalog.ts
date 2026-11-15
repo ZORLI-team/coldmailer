@@ -115,3 +115,42 @@ export const EVENT_CATALOG_VERSIONS = Object.freeze({
     }),
   ),
 });
+
+const provider = z.enum(["google", "microsoft"]);
+
+/**
+ * Mailbox and sending events (E3, from F-017), kept apart from the platform
+ * events in `EVENT_CATALOG`, whose list is fixed by its own test. Importing
+ * `@ce/core/events` registers them; read one with `getEvent(type, version)`.
+ */
+export const MAIL_EVENT_CATALOG = Object.freeze({
+  // F-017 Provider apps
+  /**
+   * An admin added a Google or Microsoft OAuth app. `scope` is `workspace`
+   * for a workspace's own app (the event's workspace) or `instance` for an
+   * app every workspace may use (no workspace). Subject: `provider_app:<id>`.
+   */
+  providerAppAdded: defineEvent(
+    "provider_app.added",
+    1,
+    z.strictObject({
+      providerAppId: idSchema("app"),
+      provider,
+      scope: z.enum(["workspace", "instance"]),
+    }),
+  ),
+  /**
+   * The provider refused the app's own credentials (`invalid_client`): every
+   * mailbox under it is flagged and its admin is told (docs/REFERENCE.md,
+   * Token lifecycle). Subject: `provider_app:<id>`.
+   */
+  providerAppBroken: defineEvent(
+    "provider_app.broken",
+    1,
+    z.strictObject({
+      providerAppId: idSchema("app"),
+      provider,
+      reason: z.enum(["invalid_client"]),
+    }),
+  ),
+});

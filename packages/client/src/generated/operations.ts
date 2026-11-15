@@ -18,6 +18,24 @@ export interface OperationSpec {
 
 /** Every operation of the API: what it takes, what it answers and its error statuses. */
 export interface Operations {
+  /** Add a provider app every workspace may use: `POST /v1/provider-apps/instance`, needs `instance_settings.update`, and a recent sign-in. */
+  addInstanceProviderApp: {
+    input: {
+      body: Schemas.NewProviderApp;
+    };
+    inputRequired: true;
+    output: Schemas.ProviderAppAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Add a provider app to this workspace: `POST /v1/provider-apps`, needs `settings.update`, and a recent sign-in. */
+  addProviderApp: {
+    input: {
+      body: Schemas.NewProviderApp;
+    };
+    inputRequired: true;
+    output: Schemas.ProviderAppAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
   /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
   backfillProvisioning: {
     input: Record<string, never>;
@@ -145,6 +163,13 @@ export interface Operations {
     output: Schemas.EventPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** List the instance's provider apps: `GET /v1/provider-apps/instance`, needs `instance_settings.read`. */
+  listInstanceProviderApps: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ProviderAppList;
+    errorStatus: 401 | 403;
+  };
   /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
   listPendingTransfers: {
     input: {
@@ -159,6 +184,13 @@ export interface Operations {
       next: string | null;
     };
     errorStatus: 400 | 401 | 403;
+  };
+  /** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
+  listProviderApps: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ProviderAppList;
+    errorStatus: 401 | 403;
   };
   /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
   listResources: {
@@ -257,6 +289,18 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 422;
   };
+  /** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
+  updateInstanceProviderApp: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ProviderAppChanges;
+    };
+    inputRequired: true;
+    output: Schemas.ProviderAppAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
+  };
   /** Change a settings section's instance value: `PUT /v1/settings/{section}/instance`, needs `instance_settings.update`. */
   updateInstanceSetting: {
     input: {
@@ -269,6 +313,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SettingAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Edit, disable or enable one of this workspace's provider apps: `PATCH /v1/provider-apps/{id}`, needs `settings.update`, and a recent sign-in. */
+  updateProviderApp: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ProviderAppChanges;
+    };
+    inputRequired: true;
+    output: Schemas.ProviderAppAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
   };
   /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
   updateSetting: {
@@ -307,6 +363,26 @@ export type OperationId = keyof Operations;
 
 /** The runtime table the client sends from. */
 export const operations = {
+  addInstanceProviderApp: {
+    method: "POST",
+    path: "/v1/provider-apps/instance",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  addProviderApp: {
+    method: "POST",
+    path: "/v1/provider-apps",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
   backfillProvisioning: {
     method: "POST",
     path: "/v1/provisioning/backfill",
@@ -417,6 +493,16 @@ export const operations = {
     permission: "events.read",
     recentSignIn: false,
   },
+  listInstanceProviderApps: {
+    method: "GET",
+    path: "/v1/provider-apps/instance",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
+    recentSignIn: false,
+  },
   listPendingTransfers: {
     method: "GET",
     path: "/v1/ownership/transfers",
@@ -425,6 +511,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "ownership.manage",
+    recentSignIn: false,
+  },
+  listProviderApps: {
+    method: "GET",
+    path: "/v1/provider-apps",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
     recentSignIn: false,
   },
   listResources: {
@@ -517,6 +613,16 @@ export const operations = {
     permission: "ownership.manage",
     recentSignIn: true,
   },
+  updateInstanceProviderApp: {
+    method: "PATCH",
+    path: "/v1/provider-apps/instance/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
   updateInstanceSetting: {
     method: "PUT",
     path: "/v1/settings/{section}/instance",
@@ -526,6 +632,16 @@ export const operations = {
     successStatus: 200,
     permission: "instance_settings.update",
     recentSignIn: false,
+  },
+  updateProviderApp: {
+    method: "PATCH",
+    path: "/v1/provider-apps/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
   },
   updateSetting: {
     method: "PUT",

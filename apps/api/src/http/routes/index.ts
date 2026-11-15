@@ -4,6 +4,7 @@
  * Every route names a permission or `public`; `register` refuses any other.
  */
 import type { RuntimeConfigSource } from "../../config/index.ts";
+import { providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
 import { ownershipRoutes, resourceRoutes } from "../../platform/ownership/http/index.ts";
 import { privateMailboxesSection } from "../../platform/ownership/index.ts";
@@ -45,4 +46,5 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/provisioning", provisioningRoutes);
   register(api, "/v1/resources", resourceRoutes);
   register(api, "/v1/ownership", ownershipRoutes);
+  register(api, "/v1/provider-apps", providerAppRoutes);
 }

@@ -12,13 +12,13 @@ Workspace keys are custom permissions defined in the BuildBase console and grant
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `events.read` | workspace | Read the workspace's events and dead letters in the event explorer | `GET /v1/events`, `GET /v1/events/{id}`, `GET /v1/dead-letters` | Yes | Yes | No | No |
 | `dead_letters.replay` | workspace | Send a dead letter again | `POST /v1/dead-letters/{id}/replay` | Yes | Yes | No | No |
-| `settings.read` | workspace | Read the workspace's settings | `GET /v1/settings/{section}` | Yes | Yes | Yes | Yes |
-| `settings.update` | workspace | Change the workspace's settings | `PUT /v1/settings/{section}` | Yes | Yes | No | No |
+| `settings.read` | workspace | Read the workspace's settings, and list the provider apps it may use (its own, then the instance's) | `GET /v1/settings/{section}`, `GET /v1/provider-apps` | Yes | Yes | Yes | Yes |
+| `settings.update` | workspace | Change the workspace's settings, and add, edit, disable or enable its own provider apps (provider apps need a recent sign-in) | `PUT /v1/settings/{section}`, `POST /v1/provider-apps`, `PATCH /v1/provider-apps/{id}` | Yes | Yes | No | No |
 | `resources.read` | workspace | See the mailboxes, personas, offers and provider apps you may see: your own, shared ones and the instance's; for Owners and Admins, also that members' private mailboxes exist | `GET /v1/resources` | Yes | Yes | Yes | Yes |
 | `resources.share` | workspace | Share or un-share a resource you own | `PUT /v1/resources/{type}/{id}/scope` | Yes | Yes | Yes | No |
 | `ownership.manage` | workspace | Pick who receives a departed member's items; see private mailboxes' existence, health and counts (their content only when the workspace's `private_mailboxes` setting allows, each read audited). The transfer needs a recent sign-in | `GET /v1/ownership/transfers`, `POST /v1/ownership/transfers` | Yes | Yes | No | No |
-| `instance_settings.read` | instance | Read the instance's settings | `GET /v1/settings/{section}/instance` | Instance admin only | | | |
-| `instance_settings.update` | instance | Change the instance's settings, save BuildBase's webhook signing secret and provision the BuildBase workspaces no webhook provisioned (needs a recent sign-in) | `PUT /v1/settings/{section}/instance`, `PUT /v1/webhooks/buildbase/secret`, `POST /v1/provisioning/backfill` | Instance admin only | | | |
+| `instance_settings.read` | instance | Read the instance's settings and list its provider apps | `GET /v1/settings/{section}/instance`, `GET /v1/provider-apps/instance` | Instance admin only | | | |
+| `instance_settings.update` | instance | Change the instance's settings, save BuildBase's webhook signing secret, provision the BuildBase workspaces no webhook provisioned, and add, edit, disable or enable the provider apps every workspace may use (needs a recent sign-in) | `PUT /v1/settings/{section}/instance`, `PUT /v1/webhooks/buildbase/secret`, `POST /v1/provisioning/backfill`, `POST /v1/provider-apps/instance`, `PATCH /v1/provider-apps/instance/{id}` | Instance admin only | | | |
 
 Routes marked `public` check no key: sign-in (`/v1/auth/*`), first-run setup (`/v1/setup/*`, guarded by SETUP_TOKEN or an instance admin), `/health`, `/config.json`, `/openapi.json`, and `POST /v1/webhooks/buildbase`, which checks BuildBase's signature instead. `apps/api/openapi.json` shows each route's key as `x-permission`, and `x-recent-sign-in` on routes that need a sign-in within `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES`.
 

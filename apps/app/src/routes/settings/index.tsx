@@ -8,6 +8,7 @@ import { t } from "../../messages/index.ts";
 import { AppearanceSettings } from "./components/appearance-settings.tsx";
 import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
 import { InstanceSettings } from "./components/instance-settings.tsx";
+import { ProviderAppsSettings } from "./provider-apps/components/provider-apps-row.tsx";
 
 export const Route = createFileRoute("/settings/")({
   component: SettingsScreen,
@@ -19,6 +20,7 @@ function SettingsScreen() {
       <h1 className="ui-display">{t("settings.title")}</h1>
       <p className="ui-body">{t("settings.text")}</p>
       <BuildBaseSettings />
+      <ProviderAppsSettings />
       <AppearanceSettings />
       <InstanceSettings />
     </div>

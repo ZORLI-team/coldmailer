@@ -280,6 +280,88 @@ export type OwnedResource = {
   state: "active" | "awaiting_transfer" | "awaiting_reconnection";
 };
 
+export type ProviderAppList = {
+  items: ProviderApp[];
+  /** The redirect URI to register with the provider for any app added here. */
+  redirectUri: string;
+};
+
+export type ProviderApp = {
+  id: string;
+  /** Google or Microsoft. */
+  provider: "google" | "microsoft";
+  name: string;
+  /** `workspace`: this workspace's own app. `instance`: every workspace may use it. */
+  scope: "workspace" | "instance";
+  clientId: string;
+  secretMasked: string;
+  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
+  audience: "internal" | "external" | "single_tenant" | "multi_tenant";
+  /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
+  publishingStatus: "testing" | "production" | null;
+  tenantId: string | null;
+  pubsubTopic: string | null;
+  secretExpiresOn: string | null;
+  disabled: boolean;
+  brokenAt: number | null;
+  /** The redirect URI to register with the provider for this app. */
+  redirectUri: string;
+  health: {
+    status: "active" | "testing" | "secret_expiring" | "secret_expired" | "broken" | "disabled";
+    /** Whether mailboxes may connect through it. */
+    usable: boolean;
+    mailboxes: number;
+    /** Token refreshes that failed in the last 24 hours. */
+    refreshFailures: number;
+    secretExpiresInDays: number | null;
+  };
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type ProviderAppAnswer = {
+  providerApp: ProviderApp;
+};
+
+export type NewProviderApp = {
+  /** Google or Microsoft. */
+  provider: "google" | "microsoft";
+  /** What members pick the app by. */
+  name: string;
+  clientId: string;
+  /** Stored in the vault and never answered back; only its masked form is. */
+  clientSecret: string;
+  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
+  audience: "internal" | "external" | "single_tenant" | "multi_tenant";
+  /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
+  publishingStatus?: "testing" | "production" | null;
+  /** Single-tenant Microsoft apps only: the directory (tenant) id or domain. */
+  tenantId?: string | null;
+  /** Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push. */
+  pubsubTopic?: string | null;
+  /** Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`). */
+  secretExpiresOn?: string | null;
+};
+
+export type ProviderAppChanges = {
+  name?: string;
+  clientId?: string;
+  /** Stored in the vault and never answered back; only its masked form is. */
+  clientSecret?: string;
+  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
+  audience?: "internal" | "external" | "single_tenant" | "multi_tenant";
+  /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
+  publishingStatus?: "testing" | "production" | null;
+  /** Single-tenant Microsoft apps only: the directory (tenant) id or domain. */
+  tenantId?: string | null;
+  /** Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push. */
+  pubsubTopic?: string | null;
+  /** Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`). */
+  secretExpiresOn?: string | null;
+  /** True disables the app: no new mailbox connects through it. */
+  disabled?: boolean;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

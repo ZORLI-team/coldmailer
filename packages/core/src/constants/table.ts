@@ -36,6 +36,9 @@ export const POLICY_CONSTANTS = Object.freeze({
   GMAIL_WATCH_RENEW_HOURS: policy(24, "hours", "fixed"),
   GRAPH_SUBSCRIPTION_RENEW_HOURS: policy(48, "hours", "fixed"),
   TOKEN_REFRESH_SKEW_SECONDS: policy(300, "seconds", "fixed"),
+  PROVIDER_APP_FAILURE_WINDOW_HOURS: policy(24, "hours", "fixed"),
+  PROVIDER_APP_FAILURES_COUNTED_MAX: policy(1000, "failures", "fixed"),
+  PROVIDER_APP_SECRET_WARN_DAYS: policy(30, "days", "fixed"),
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),
@@ -46,6 +49,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SETUP_CODE_CHARACTERS: policy(20, "characters", "fixed"),
   SETUP_CLAIM_COOKIE_SECONDS: policy(3600, "seconds", "fixed"),
   APP_ORIGINS_MAX: policy(20, "origins", "fixed"),
+  PROVIDER_APPS_MAX: policy(50, "apps", "fixed"),
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),
