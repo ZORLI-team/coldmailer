@@ -323,7 +323,7 @@ Evidence:
 
 ### T-008 API Worker skeleton
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-007, F-006. Depends on: T-004, T-006, T-007, T-076.
 
