@@ -1,0 +1,36 @@
+// T-008: the OpenAPI document is generated from the routes' zod schemas and
+// the committed apps/api/openapi.json must match it (AC-F007-2).
+import { describe, expect, it } from "vitest";
+import committed from "../../../openapi.json";
+import app from "../../index.ts";
+import { get } from "../fixtures/http.ts";
+import { buildOpenApiDocument } from "./document.ts";
+
+const REGENERATE = "node apps/api/src/http/openapi/write-openapi.js";
+
+describe("the OpenAPI document", () => {
+  it(`AC-F007-2 the committed openapi.json is current (if this fails, run: ${REGENERATE})`, () => {
+    expect(JSON.parse(JSON.stringify(buildOpenApiDocument(app)))).toEqual(committed);
+  });
+
+  it("AC-F007-2 is generated from the routes' zod schemas", () => {
+    const document = buildOpenApiDocument(app);
+    expect(document.openapi).toBe("3.1.0");
+    expect(Object.keys(document.paths ?? {}).sort()).toEqual([
+      "/config.json",
+      "/health",
+      "/openapi.json",
+    ]);
+    expect(document.components?.schemas?.["PublicConfig"]).toMatchObject({
+      type: "object",
+      required: ["apiBaseUrl", "buildbase"],
+      additionalProperties: false,
+    });
+  });
+
+  it("AC-F007-2 GET /openapi.json serves the same document", async () => {
+    const response = await get(app, "/openapi.json", {}, {});
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(committed);
+  });
+});

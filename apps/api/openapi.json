@@ -1,0 +1,141 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "coldmailer API",
+    "version": "0.1.0",
+    "description": "The coldmailer API Worker. Every operation names its permission in `x-permission` (`public` or a permission key)."
+  },
+  "components": {
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": { "status": { "type": "string", "enum": ["ok"] } },
+        "required": ["status"],
+        "description": "The Worker is up."
+      },
+      "PublicConfig": {
+        "type": "object",
+        "properties": {
+          "apiBaseUrl": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://coldmailer-api.zorli.workers.dev"
+          },
+          "buildbase": {
+            "type": "object",
+            "properties": {
+              "orgId": { "type": "string", "description": "BuildBase organisation id (public)." },
+              "clientId": { "type": "string", "description": "BuildBase auth client id (public)." }
+            },
+            "required": ["orgId", "clientId"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["apiBaseUrl", "buildbase"],
+        "additionalProperties": false,
+        "description": "Runtime config for the app. Never holds secrets."
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string", "example": "config.not_configured" },
+              "kind": { "type": "string", "enum": ["retryable", "permanent", "poison"] },
+              "message": { "type": "string" },
+              "details": {
+                "type": "object",
+                "additionalProperties": {
+                  "anyOf": [
+                    { "type": "string" },
+                    { "type": "number" },
+                    { "type": "boolean" },
+                    { "type": "null" },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          { "type": "string" },
+                          { "type": "number" },
+                          { "type": "boolean" },
+                          { "type": "null" }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "correlationId": { "type": "string" }
+            },
+            "required": ["code", "kind", "message", "details", "correlationId"]
+          }
+        },
+        "required": ["error"]
+      },
+      "OpenApiDocument": {
+        "type": "object",
+        "additionalProperties": {},
+        "description": "An OpenAPI 3.1 document."
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": ["platform"],
+        "summary": "Liveness check",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "The Worker is up.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Health" } }
+            }
+          }
+        }
+      }
+    },
+    "/config.json": {
+      "get": {
+        "operationId": "getConfig",
+        "tags": ["platform"],
+        "summary": "Runtime config for the app",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "The deployment's public config.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PublicConfig" } }
+            }
+          },
+          "503": {
+            "description": "The deployment is not configured; `details.missing` names what is missing.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "getOpenApiDocument",
+        "tags": ["platform"],
+        "summary": "This API's OpenAPI document",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI document.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OpenApiDocument" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

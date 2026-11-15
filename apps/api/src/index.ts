@@ -1,12 +1,10 @@
-import { Hono } from "hono";
-import { spikeApp } from "./spike/index.ts";
+import { createApp } from "./http/index.ts";
 
 /**
- * The API Worker (decision D-004). T-008 replaces this with the route
- * registry, middleware, health, config and OpenAPI; until then it serves the
- * T-004 spike only (docs/spikes/sdk-on-workers.md).
+ * The API Worker (decision D-004): one Hono app built from the route registry
+ * (`src/http/routes/index.ts`). Workflows and Durable Objects are exported
+ * from here as they arrive (docs/ARCHITECTURE.md, Extension points).
  */
-const app = new Hono();
-app.route("/", spikeApp());
+const app = createApp();
 
 export default app;

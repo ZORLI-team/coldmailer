@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import app from "../index.ts";
+import { spikeApp } from "./index.ts";
 import { API_ORIGIN, setupFakeBuildBase } from "./fixtures/fake-buildbase.ts";
 import { readProfile, SPIKE_SESSION_COOKIE } from "./sign-in.ts";
+
+// T-008 unmounted the spike from the Worker; its tests drive the spike app directly.
+const app = spikeApp();
 
 afterEach(() => {
   vi.unstubAllGlobals();

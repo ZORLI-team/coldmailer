@@ -1,11 +1,79 @@
 {
-  // The API Worker (decision D-004). T-004 proved the BuildBase SDK here; T-008
-  // adds the bindings (D1, R2, KV, Queues) from docs/infrastructure.md and T-072
-  // the staging environment. Variables and secrets are set by a person in the
-  // Cloudflare dashboard, never in this file.
+  // The API Worker (decision D-004). Two environments:
+  //   - top level: the deployed Worker on workers.dev (decision D-019), bound
+  //     to the staging resources T-076 created (docs/infrastructure.md). It is
+  //     what `pnpm run deploy` and Workers Builds deploy, and what the Workers
+  //     tests and `wrangler dev` simulate locally (nothing remote is touched
+  //     unless `--remote` is passed).
+  //   - `dev`: local development only (`wrangler dev --env dev`), with
+  //     local-only resources and localhost variables, so it can never reach
+  //     the staging data.
+  // Bindings are not inherited by environments, so each one lists them all.
+  // Variables and secrets of the deployed Worker are set by a person in the
+  // Cloudflare dashboard, never in this file; `keep_vars` stops a deploy from
+  // erasing them. T-072 finishes the staging setup (migrations on deploy).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "coldmailer-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"]
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "coldmailer-staging",
+      "database_id": "c872d2fa-5de9-4e2d-8461-ede5d296157f",
+      "migrations_dir": "../../packages/db/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "coldmailer-staging" }],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "d4f5f3a170db4e7595e0c293d4137eee" }],
+  "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "coldmailer_staging_metrics" }],
+  "queues": {
+    // Producers for the F-005 topics. T-009 adds the consumers, each naming
+    // coldmailer-staging-dead-letters as its dead_letter_queue.
+    "producers": [
+      { "binding": "QUEUE_MAIL", "queue": "coldmailer-staging-mail" },
+      { "binding": "QUEUE_AI", "queue": "coldmailer-staging-ai" },
+      { "binding": "QUEUE_SEND", "queue": "coldmailer-staging-send" },
+      { "binding": "QUEUE_RESEARCH", "queue": "coldmailer-staging-research" },
+      { "binding": "QUEUE_TRACKING", "queue": "coldmailer-staging-tracking" },
+      { "binding": "QUEUE_DELIVERY", "queue": "coldmailer-staging-delivery" },
+      { "binding": "QUEUE_SYSTEM", "queue": "coldmailer-staging-system" }
+    ]
+  },
+  "env": {
+    "dev": {
+      "name": "coldmailer-api-dev",
+      "workers_dev": false,
+      "vars": {
+        "API_BASE_URL": "http://localhost:8787",
+        "APP_ORIGINS": "http://localhost:5173"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "coldmailer-dev",
+          "database_id": "00000000-0000-4000-8000-000000000000",
+          "migrations_dir": "../../packages/db/migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "coldmailer-dev" }],
+      "kv_namespaces": [{ "binding": "CACHE", "id": "00000000000040008000000000000000" }],
+      "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "coldmailer_dev_metrics" }],
+      "queues": {
+        "producers": [
+          { "binding": "QUEUE_MAIL", "queue": "coldmailer-dev-mail" },
+          { "binding": "QUEUE_AI", "queue": "coldmailer-dev-ai" },
+          { "binding": "QUEUE_SEND", "queue": "coldmailer-dev-send" },
+          { "binding": "QUEUE_RESEARCH", "queue": "coldmailer-dev-research" },
+          { "binding": "QUEUE_TRACKING", "queue": "coldmailer-dev-tracking" },
+          { "binding": "QUEUE_DELIVERY", "queue": "coldmailer-dev-delivery" },
+          { "binding": "QUEUE_SYSTEM", "queue": "coldmailer-dev-system" }
+        ]
+      }
+    }
+  }
 }
