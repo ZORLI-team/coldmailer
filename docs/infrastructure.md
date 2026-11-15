@@ -4,13 +4,13 @@ The Cloudflare resources staging runs on, created by T-076 with the owner's toke
 
 ## Account
 
-| Item               | Value                                                                      |
-| ------------------ | -------------------------------------------------------------------------- |
-| Account name       | ZORLI                                                                      |
-| Account id         | `be03b15210dc28a9c12d2cf3f5b11b1c`                                         |
-| workers.dev domain | `zorli.workers.dev`                                                        |
-| Plan               | Not confirmed as Workers Paid: the account lists no subscriptions (CR-007) |
-| R2                 | Not enabled on the account (CR-007)                                        |
+| Item               | Value                                           |
+| ------------------ | ----------------------------------------------- |
+| Account name       | ZORLI                                           |
+| Account id         | `be03b15210dc28a9c12d2cf3f5b11b1c`              |
+| workers.dev domain | `zorli.workers.dev`                             |
+| Plan               | Workers Paid and R2 Paid (confirmed 2026-11-15) |
+| R2                 | Enabled                                         |
 
 Staging Workers will be reachable at `https://<worker-name>.zorli.workers.dev` (decision D-019).
 
@@ -18,19 +18,19 @@ Staging Workers will be reachable at `https://<worker-name>.zorli.workers.dev` (
 
 Binding names are proposals for T-008 (`apps/api/wrangler.jsonc`) and T-009 (`apps/api/src/events/queues.ts`); those tasks may settle on them.
 
-| Name                              | Kind         | Id                                     | Proposed binding     | Status                           |
-| --------------------------------- | ------------ | -------------------------------------- | -------------------- | -------------------------------- |
-| `coldmailer-staging`              | D1 database  | `c872d2fa-5de9-4e2d-8461-ede5d296157f` | `DB`                 | created (location hint `weur`)   |
-| `coldmailer-staging`              | R2 bucket    | none yet                               | `BLOBS`              | blocked: R2 not enabled (CR-007) |
-| `coldmailer-staging-cache`        | KV namespace | `d4f5f3a170db4e7595e0c293d4137eee`     | `CACHE`              | created                          |
-| `coldmailer-staging-mail`         | Queue        | `9cecce04016747d39ef24e8eb92750e3`     | `QUEUE_MAIL`         | created                          |
-| `coldmailer-staging-ai`           | Queue        | `3415a6f9241e4dddbee03ba4befeaaac`     | `QUEUE_AI`           | created                          |
-| `coldmailer-staging-send`         | Queue        | `f1a7b8b86aca4f3ea76c24497277e273`     | `QUEUE_SEND`         | created                          |
-| `coldmailer-staging-research`     | Queue        | `4574b50b11e54f94beece859182a1168`     | `QUEUE_RESEARCH`     | created                          |
-| `coldmailer-staging-tracking`     | Queue        | `3f97c2a0f37f438a8c852963b7fccdea`     | `QUEUE_TRACKING`     | created                          |
-| `coldmailer-staging-delivery`     | Queue        | `a03bc11f68814eb2adb8936a18e618be`     | `QUEUE_DELIVERY`     | created                          |
-| `coldmailer-staging-system`       | Queue        | `25e6796a26cd4236aed75fbf7c2fc012`     | `QUEUE_SYSTEM`       | created                          |
-| `coldmailer-staging-dead-letters` | Queue        | `f87e646a4ad14c5da27da1450d7b9b32`     | `QUEUE_DEAD_LETTERS` | created                          |
+| Name                              | Kind         | Id                                      | Proposed binding     | Status                         |
+| --------------------------------- | ------------ | --------------------------------------- | -------------------- | ------------------------------ |
+| `coldmailer-staging`              | D1 database  | `c872d2fa-5de9-4e2d-8461-ede5d296157f`  | `DB`                 | created (location hint `weur`) |
+| `coldmailer-staging`              | R2 bucket    | none (R2 buckets are addressed by name) | `BLOBS`              | created                        |
+| `coldmailer-staging-cache`        | KV namespace | `d4f5f3a170db4e7595e0c293d4137eee`      | `CACHE`              | created                        |
+| `coldmailer-staging-mail`         | Queue        | `9cecce04016747d39ef24e8eb92750e3`      | `QUEUE_MAIL`         | created                        |
+| `coldmailer-staging-ai`           | Queue        | `3415a6f9241e4dddbee03ba4befeaaac`      | `QUEUE_AI`           | created                        |
+| `coldmailer-staging-send`         | Queue        | `f1a7b8b86aca4f3ea76c24497277e273`      | `QUEUE_SEND`         | created                        |
+| `coldmailer-staging-research`     | Queue        | `4574b50b11e54f94beece859182a1168`      | `QUEUE_RESEARCH`     | created                        |
+| `coldmailer-staging-tracking`     | Queue        | `3f97c2a0f37f438a8c852963b7fccdea`      | `QUEUE_TRACKING`     | created                        |
+| `coldmailer-staging-delivery`     | Queue        | `a03bc11f68814eb2adb8936a18e618be`      | `QUEUE_DELIVERY`     | created                        |
+| `coldmailer-staging-system`       | Queue        | `25e6796a26cd4236aed75fbf7c2fc012`      | `QUEUE_SYSTEM`       | created                        |
+| `coldmailer-staging-dead-letters` | Queue        | `f87e646a4ad14c5da27da1450d7b9b32`      | `QUEUE_DEAD_LETTERS` | created                        |
 
 The seven topic queues are the topics of F-005. Each topic queue's consumer will name `coldmailer-staging-dead-letters` as its `dead_letter_queue` in `wrangler.jsonc` (T-009); that is set by the consumer binding, not on the queue itself.
 
