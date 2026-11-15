@@ -943,7 +943,9 @@ Evidence:
 
 ### T-020 Gate G0: foundation
 
-**Status:** in review
+**Status:** done
+
+Approved by Dharmik Jagodana on 2026-11-15.
 
 Kind: gate. Size: S. Features: F-001, F-002, F-003, F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-013, F-014, F-015, F-016. Depends on: T-019, T-016, T-010, T-071, T-072.
 
@@ -963,9 +965,9 @@ Checklists: CL-GATE.
 
 Done when:
 
-- [ ] checklist passed
+- [x] checklist passed
 - [x] documented
-- [ ] human approved
+- [x] human approved
 
 Evidence:
 
@@ -975,6 +977,7 @@ Evidence:
 - Staging over HTTPS (2026-11-15): API `GET /health` 200 (setup `required`, `adminClaimed` false, vault `vault.master_key_missing`); `GET /config.json` 503 `config.not_configured` (expected before setup); `GET /v1/setup/status` 200 (`access: setup_code`, `vaultReady: false`); `GET /openapi.json` 200 and identical to `apps/api/openapi.json`; CORS preflight from the app origin 204 with credentials. App `GET /config.json` 200 naming the API, `/` and `/setup` 200. Headless Chromium (Playwright 1.63.0): `/` (1280 px), `/setup` (375 px) and `/inbox` (1280 px) land on `/setup` showing the six-step checklist and the MASTER_KEY step, no page errors, no sideways scroll, requests only to the two Workers. Read-only `wrangler deployments list`: one manual ("Upload") deployment per Worker, T-072's versions; Workers Builds not connected (step 2 not met, CR-037).
 - Demo (step 3) not run: blocked on a person setting MASTER_KEY, configuring BuildBase and answering CR-009; dead-letter replay has no natural trigger on P0 staging and is covered by Workers tests (CR-037). No Cloudflare resource changed, nothing deployed, no secret or setup code read or written.
 - Change requests: CR-037 raised (main behind, replay demo, API-only explorer).
+- 2026-11-15, approval: the owner (Dharmik Jagodana) approved G0 with the known gaps. CL-GATE-02 (deploy through Workers Builds from the latest commit) and CL-GATE-03 (demo on staging with real BuildBase) are waived by the owner for G0, per CR-037: the owner will bring `main` up to date and connect Workers Builds, and the real-BuildBase demo runs once `MASTER_KEY` is set and CR-009 is answered. The owner also accepted the recommendations in docs/gates/G0.md for the open change requests.
 
 ## P1 Send and receive (weeks 3-6), gate T-042
 
