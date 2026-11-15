@@ -734,7 +734,7 @@ Evidence:
 
 ### T-018 Typed API client
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: S. Features: F-016. Depends on: T-008. Completes: F-016.
 
