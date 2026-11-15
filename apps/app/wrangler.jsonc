@@ -3,9 +3,12 @@
   // Workers static assets in single-page-app mode, so any app route reloads
   // to index.html (AC-F015-1). worker/index.ts runs first only for
   // /config.json, which tells the app where the API is (AC-F015-2).
-  //   - top level: the deployed Worker on workers.dev (decision D-019). Its
-  //     API_BASE_URL variable is set by a person in the Cloudflare dashboard;
-  //     `keep_vars` stops a deploy from erasing it. T-072 finishes staging.
+  //   - top level: the deployed Worker on workers.dev (decision D-019),
+  //     deployed by `pnpm run deploy` (`--env=""`, T-072). It needs no
+  //     variable: named `coldmailer-app`, it finds the API Worker
+  //     `coldmailer-api` on the same subdomain (D-024). An optional
+  //     API_BASE_URL override is set by a person in the Cloudflare dashboard;
+  //     `keep_vars` stops a deploy from erasing it.
   //   - `dev`: local only (`wrangler dev --env dev`), against the local API.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "coldmailer-app",

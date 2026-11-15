@@ -9,9 +9,50 @@
     "schemas": {
       "Health": {
         "type": "object",
-        "properties": { "status": { "type": "string", "enum": ["ok"] } },
+        "properties": {
+          "status": { "type": "string", "enum": ["ok"] },
+          "setup": { "$ref": "#/components/schemas/SetupHealth" },
+          "vault": { "$ref": "#/components/schemas/VaultHealthStatus" }
+        },
         "required": ["status"],
-        "description": "The Worker is up."
+        "description": "The Worker is up; with its bindings, where first-run setup stands and whether the vault opens."
+      },
+      "SetupHealth": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["required", "complete"],
+            "description": "`required` until BuildBase details are saved on the setup page."
+          },
+          "adminClaimed": {
+            "type": "boolean",
+            "description": "Whether the first admin has signed in."
+          }
+        },
+        "required": ["status", "adminClaimed"],
+        "additionalProperties": false
+      },
+      "VaultHealthStatus": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": { "status": { "type": "string", "enum": ["ok"] } },
+            "required": ["status"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": { "type": "string", "enum": ["error"] },
+              "code": { "type": "string", "example": "vault.master_key_missing" },
+              "message": { "type": "string" }
+            },
+            "required": ["status", "code", "message"],
+            "additionalProperties": false
+          }
+        ],
+        "description": "Whether MASTER_KEY is set, well formed and opens the vault."
       },
       "PublicConfig": {
         "type": "object",
@@ -582,7 +623,7 @@
       "get": {
         "operationId": "getHealth",
         "tags": ["platform"],
-        "summary": "Liveness check",
+        "summary": "Liveness check, with setup and vault status",
         "x-permission": "public",
         "responses": {
           "200": {

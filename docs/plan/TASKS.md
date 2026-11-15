@@ -898,7 +898,7 @@ Evidence:
 
 ### T-072 Staging on Cloudflare
 
-**Status:** in progress
+**Status:** done
 
 Kind: setup. Size: M. Features: F-007, F-015. Depends on: T-019, T-013. Completes: F-007, F-015.
 
@@ -919,12 +919,27 @@ Checklists: CL-CODE, CL-ARCH.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] documented
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] documented
 
 Evidence:
+
+- 2026-11-15: `pnpm verify` green (format, lint, typecheck, unit tests: @ce/config 225 with 7 new, @ce/app 57, @ce/ui 54, @ce/testing 51, @ce/db 33, @ce/core 61, @ce/client 26; Workers tests: apps/api 296 with 3 new, @ce/db 11, @ce/testing 3; budgets API 245 KB of 3072 KB, app initial JS 203 KB of 250 KB). One earlier run timed out in `@ce/db`'s 5 s ESLint test under parallel load; the rerun passed unchanged.
+- Step 1: both `wrangler.jsonc` top levels are the deployed Workers on workers.dev, `coldmailer-api` bound to every T-076 resource and `coldmailer-app` serving `dist/`; the names follow the App Worker's sibling rule (D-024), so neither needs a variable. Build and deploy commands, what each deploy runs, and the dashboard steps to connect the repository are in docs/deploy.md. Tests (`packages/config/test/staging.test.js`): `T-072 the deployed API Worker is bound to every resource in docs/infrastructure.md`, `T-072 both deploys name the top-level Worker, never the local dev environment`, `AC-F015-2 the deployed App Worker finds the deployed API Worker by its name (D-024)`.
+- Step 2: the API's `pnpm run deploy` is `wrangler d1 migrations apply DB --remote --env="" && wrangler deploy --env=""` (CR-018, CR-036), so a failed migration stops the deploy. Test: `T-072 the API's deploy applies pending D1 migrations to the deployed database, then deploys`.
+- Step 3: `GET /health` answers `{ status: "ok", setup: { status, adminClaimed }, vault: { status: "ok" } | { status: "error", code, message } }`, `Cache-Control: no-store`, never issuing the setup code (CR-023, CR-036); `openapi.json` and `packages/client/src/generated/` regenerated. Tests (`apps/api/src/http/routes/platform/health.test.ts`): `T-072 reports first-run setup as required until BuildBase details are saved, then complete`, `T-072 AC-F008-4 reports a missing or malformed MASTER_KEY by code, still answering 200`, `T-072 never answers a secret and never issues the setup code`; T-008's `GET /health answers ok without any configuration` unchanged.
+- Step 4: docs/staging.md: the two Workers and their addresses, `MASTER_KEY` as the only required secret (format and where to set it), every optional override by name (`SETUP_TOKEN`, `API_BASE_URL`, `APP_ORIGINS`, `BUILDBASE_ORG_ID`, `BUILDBASE_CLIENT_ID` on the API, `API_BASE_URL` on the app), first-run steps, where the setup code is, and how to deploy by hand. docs/infrastructure.md gains the Analytics Engine dataset. Tests: `T-072 names MASTER_KEY as the only required secret (D-024)`, `T-072 lists every variable and secret the Workers read, the rest as optional overrides`, `T-072 holds names only, never a value that looks like a key or token`.
+- Deployed 2026-11-15 with `CLF_ADMIN_TOKEN` passed as `CLOUDFLARE_API_TOKEN` to each Wrangler command only (never printed or stored), after `pnpm verify`: the account had no Workers before. `pnpm --filter @ce/api run deploy` applied `0001_base.sql` and `0002_ownership.sql` to `coldmailer-staging`, then deployed `coldmailer-api` (version `e735da7b-992d-4597-b99d-ca227a133166`, the cron, seven producers and eight consumers); `pnpm --filter @ce/app build` and `run deploy` deployed `coldmailer-app` (version `9be43885-d3e2-47a0-b8ce-3e91c48db1af`, 85 static files). No variable or secret was set; no other resource was created or changed.
+- HTTPS checks: API `GET /health` 200 `{"status":"ok","setup":{"status":"required","adminClaimed":false},"vault":{"status":"error","code":"vault.master_key_missing",...}}`; `GET /config.json` 503 `config.not_configured` naming `BUILDBASE_ORG_ID` and `BUILDBASE_CLIENT_ID` (the expected answer before setup, which the app reads as "open setup"); `GET /openapi.json` 200; `GET /v1/setup/status` 200 `{"status":"required","adminClaimed":false,"access":"setup_code","vaultReady":false}` (twice, same answer); a CORS preflight from the app's origin 204 with that origin and credentials allowed. App `GET /` 200 HTML, `GET /config.json` 200 `{"apiBaseUrl":"https://coldmailer-api.zorli.workers.dev"}` (no variable set), `GET /setup` 200 (SPA fallback).
+- Setup code: `wrangler tail coldmailer-api` (its output redacted by a filter before reaching the terminal or disk) showed one info line, "first-run setup code issued: enter it on the app's setup page", with a `setupCode` field, at 2026-11-15T18:35:01Z on the first `GET /v1/setup/status`; later calls issued none. The code itself was never displayed or written anywhere; a person finds it in the API Worker's logs (docs/staging.md).
+- Headless Chromium (Playwright 1.63.0) on the deployed app: `/inbox` lands on `/setup`, which calls the API (`/config.json` 503, `/v1/setup/status` 200) and shows the six-step checklist with "Vault key (MASTER_KEY): Fix it in the Cloudflare dashboard" and the MASTER_KEY notice, then the setup-code form; no page errors, axe found no violations, no sideways scroll, `data-theme` as chosen. Screenshots: `docs/screenshots/staging/setup-375-light.png`, `setup-375-dark.png`, `setup-1280-light.png`, `setup-1280-dark.png`. Not driven further: the code step needs the logged code, and saving BuildBase needs MASTER_KEY, which a person sets.
+- Left for a person (CR-036): set `MASTER_KEY` on `coldmailer-api`; connect both Workers to the repository in Workers Builds with the settings in docs/deploy.md, turn off non-production branch builds, and add D1 Edit and Queues Edit to the build token. Until then staging updates only by hand (`pnpm run deploy`), so G0's "deployed through Cloudflare from the latest commit" needs that connection.
+- F-007 and F-015 are complete: every criterion has tests named with its id (AC-F007-1..4 from T-008, T-019, T-077; AC-F015-1..5 from T-019, T-077, plus the naming test here), and both Workers now run on staging.
+- Change requests: CR-036 raised (files outside the lists, `/health` judgment calls, dashboard steps); notes on CR-017, CR-018, CR-023, CR-025, CR-032, CR-034. CR-011's lint rule untouched.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass (no policy numbers; HTTP status codes only). 04 pass: `/health` takes no input; MASTER_KEY is read through `setupSecretsOf` (zod) and the stored state through the setup store's schema; the response has a zod schema. 05 pass: vault problems come back from `checkVaultHealth` as data; other failures reach the error middleware; nothing swallowed. 06 pass: no logging added; `/health` carries no secret (tested). 07 pass (health.ts 97 lines, tests under 150; kebab-case). 08 pass. 09 pass (no dependency added).
+- CL-ARCH: 01 pass (lint boundaries). 02 pass with CR-036: created `docs/staging.md`; edited `docs/deploy.md` and both `wrangler.jsonc` (May edit), always-editable `openapi.json`, `packages/client/src/generated/**`, `docs/screenshots/**`, TASKS.md and CHANGE-REQUESTS.md; the rest is listed in CR-036. 03 pass: `/health` stays the platform route in the route registry. 04 pass (no outside calls). 05 pass: reads go through the setup store and the vault keyring (`db.forInstance()`). 06 n/a (no state change). 07 n/a. 08 pass: `/health` only gains optional fields; no endpoint removed or renamed.
 
 ### T-020 Gate G0: foundation
 

@@ -13,7 +13,10 @@
   // person in the Cloudflare dashboard, never in this file; everything else
   // is derived or entered on the app's setup page (docs/configuration.md).
   // Optional overrides are set the same way; `keep_vars` stops a deploy from
-  // erasing them. T-072 finishes the staging setup (migrations on deploy).
+  // erasing them. `pnpm run deploy` (Workers Builds' deploy command, T-072)
+  // applies pending D1 migrations to `DB` first, then deploys this top level
+  // (`--env=""`), so a new version never runs against an old schema
+  // (docs/deploy.md, docs/staging.md).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "coldmailer-api",
   "main": "src/index.ts",

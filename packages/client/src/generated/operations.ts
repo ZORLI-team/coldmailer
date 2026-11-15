@@ -54,7 +54,7 @@ export interface Operations {
     output: Schemas.EventDetail;
     errorStatus: 400 | 401 | 403 | 404;
   };
-  /** Liveness check: `GET /health`, public. */
+  /** Liveness check, with setup and vault status: `GET /health`, public. */
   getHealth: {
     input: Record<string, never>;
     inputRequired: false;

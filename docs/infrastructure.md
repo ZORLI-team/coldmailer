@@ -31,6 +31,9 @@ Binding names are proposals for T-008 (`apps/api/wrangler.jsonc`) and T-009 (`ap
 | `coldmailer-staging-delivery`     | Queue        | `a03bc11f68814eb2adb8936a18e618be`      | `QUEUE_DELIVERY`     | created                        |
 | `coldmailer-staging-system`       | Queue        | `25e6796a26cd4236aed75fbf7c2fc012`      | `QUEUE_SYSTEM`       | created                        |
 | `coldmailer-staging-dead-letters` | Queue        | `f87e646a4ad14c5da27da1450d7b9b32`      | `QUEUE_DEAD_LETTERS` | created                        |
+| `coldmailer_staging_metrics`      | Analytics Engine dataset | none (created by Cloudflare on the first write) | `METRICS` | bound by T-008; appears after the first deploy writes to it (T-072) |
+
+The Workers themselves, `coldmailer-api` and `coldmailer-app`, are deployed by T-072 (docs/staging.md); they are not resources to create by hand. The Analytics Engine dataset needs no command: the first point the API writes creates it.
 
 The seven topic queues are the topics of F-005. Each topic queue's consumer will name `coldmailer-staging-dead-letters` as its `dead_letter_queue` in `wrangler.jsonc` (T-009); that is set by the consumer binding, not on the queue itself.
 

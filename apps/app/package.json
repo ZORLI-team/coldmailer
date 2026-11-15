@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "wrangler dev --port 5173",
-    "deploy": "wrangler deploy",
+    "deploy": "wrangler deploy --env=\"\"",
     "typecheck": "ce-typecheck",
     "test": "vitest run --coverage --coverage.thresholds.lines=80",
     "test:e2e": "vitest run --config vitest.e2e.config.ts"

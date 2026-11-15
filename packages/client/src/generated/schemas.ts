@@ -1,9 +1,29 @@
 // Generated from apps/api/openapi.json by `pnpm --filter @ce/client generate`. Do not edit.
 
-/** The Worker is up. */
+/** The Worker is up; with its bindings, where first-run setup stands and whether the vault opens. */
 export type Health = {
   status: "ok";
+  setup?: SetupHealth;
+  vault?: VaultHealthStatus;
 };
+
+export type SetupHealth = {
+  /** `required` until BuildBase details are saved on the setup page. */
+  status: "required" | "complete";
+  /** Whether the first admin has signed in. */
+  adminClaimed: boolean;
+};
+
+/** Whether MASTER_KEY is set, well formed and opens the vault. */
+export type VaultHealthStatus =
+  | {
+      status: "ok";
+    }
+  | {
+      status: "error";
+      code: string;
+      message: string;
+    };
 
 /** Runtime config for the app. Never holds secrets. */
 export type PublicConfig = {

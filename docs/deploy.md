@@ -21,7 +21,28 @@ Set these in the dashboard under **Workers & Pages** > *the Worker* > **Settings
 
 The site Worker (`apps/site`) follows the same pattern when it arrives in the Launch phase.
 
-The App Worker is connected once `apps/app` has its Wrangler configuration and deploy script (tasks T-019 and T-072). Until then, only the API Worker can be connected, and only after `apps/api/wrangler.jsonc` exists (task T-004).
+### What each deploy command runs
+
+| Worker | `pnpm run deploy` runs |
+| --- | --- |
+| API (`coldmailer-api`) | `wrangler d1 migrations apply DB --remote --env="" && wrangler deploy --env=""`: pending D1 migrations are applied to the database bound as `DB` first, and only if they succeed is the new version deployed, so it never runs against an older schema. Migrations are append-only (AGENTS.md), so the version still serving while they run keeps working. |
+| App (`coldmailer-app`) | `wrangler deploy --env=""`: uploads `dist/` (built by `pnpm build`) as static assets and the small Worker that answers `/config.json`. |
+
+`--env=""` names the top level of each `wrangler.jsonc` (the deployed Worker) explicitly; the `dev` environment is for `pnpm dev` only and never deploys. In a build, `wrangler d1 migrations apply` does not ask for confirmation, and Cloudflare captures a D1 backup before applying.
+
+## Connecting the repository (a person, in the dashboard)
+
+Workers Builds is connected in the dashboard; agents do not do this (decision D-020 covers resources, not the GitHub connection). Both Workers already exist on workers.dev (T-072 deployed them once with Wrangler), so connect each existing Worker rather than creating a new one. Do this once for `coldmailer-api`, then again for `coldmailer-app`:
+
+1. **Workers & Pages** > the Worker (`coldmailer-api`, then `coldmailer-app`) > **Settings** > **Builds** > **Connect**.
+2. Choose **GitHub**, authorise the Cloudflare Workers and Pages GitHub app for the repository if asked, and pick the coldmailer repository.
+3. Fill in the settings from the table above: production branch `main`, root directory, build command, deploy command `pnpm run deploy`.
+4. **Non-production branch builds**: turn them off. The API's deploy command migrates the shared staging database, so a branch build must never run it; preview versions are not used yet.
+5. **API token**: let Cloudflare create the build token, then, under **My Profile** > **API Tokens**, edit that token and add **Account** > **D1** > **Edit** and **Account** > **Queues** > **Edit** (the API Worker's deploy applies D1 migrations and attaches queue consumers; the default build token covers only Workers Scripts, KV and R2). Use the same token for both Workers.
+6. Under **Build variables and secrets** add `NODE_VERSION` = `22`, `TURBO_TELEMETRY_DISABLED` = `1`, `WRANGLER_SEND_METRICS` = `false`.
+7. Save, then **Retry build** (or push to `main`) and watch the build log: `pnpm verify` runs, then the build, then the deploy command.
+
+Runtime variables and secrets (only `MASTER_KEY` is required) are separate from build variables: see docs/staging.md.
 
 ## Why these settings
 

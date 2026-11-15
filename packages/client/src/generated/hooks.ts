@@ -11,7 +11,7 @@ export const useGetConfig = createQueryHook("getConfig");
 /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
 export const useGetEvent = createQueryHook("getEvent");
 
-/** Liveness check: `GET /health`, public. */
+/** Liveness check, with setup and vault status: `GET /health`, public. */
 export const useGetHealth = createQueryHook("getHealth");
 
 /** Read a settings section's instance value: `GET /v1/settings/{section}/instance`, needs `instance_settings.read`. */
