@@ -1,0 +1,2184 @@
+# Tasks
+
+Work through these in order, one task per Claude Code session. Take the first task whose status is `todo`, whose dependencies are all `done`, and whose phase gate (the previous phase's gate task) a person has approved.
+
+**Status values:** `todo`, `in progress`, `blocked` (say why, and add an entry to `CHANGE-REQUESTS.md`), `in review` (gates only), `done`. Update the status, ticks and evidence in the same commit as the task's code. Only a person changes a gate to `done`, by writing "Approved by <name> on <date>" under it.
+
+**File rules:** create only the files under "Creates"; edit existing files only if they are listed under "May edit" or in the always-editable list below. Anything else is a change request.
+
+Always editable: `docs/plan/TASKS.md`, `docs/plan/CHANGE-REQUESTS.md`, `docs/plan/CONSTANTS.md`, `packages/core/src/constants/index.ts`, `packages/db/migrations/<new file only>`, `apps/api/openapi.json`, `packages/client/src/generated/**`, `apps/app/src/messages/en.json`, `CHANGELOG.md`, `pnpm-lock.yaml`, `.gitignore`, `data/eval/synthetic/**`.
+
+## P0 Foundation (weeks 1-2), gate T-020
+
+### T-001 Scaffold the monorepo
+
+**Status:** todo
+
+Kind: setup. Size: S. Features: F-001. Depends on: none.
+
+Create the pnpm and Turborepo workspace, shared configs with import-boundary lint rules, and the Cloudflare build settings.
+
+Steps:
+
+1. Root package.json with the scripts named in AGENTS.md; pnpm-workspace.yaml; turbo.json.
+2. packages/config: strict tsconfig base, eslint config with boundary rules from docs/ARCHITECTURE.md, prettier.
+3. Empty apps/app, apps/api, packages/* folders with package.json and README stubs.
+4. docs/deploy.md: Cloudflare Workers Builds settings per app (build command `pnpm verify && pnpm build`, deploy command, root folder); .nvmrc set to 22.
+
+Creates: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `packages/config/**`, `docs/deploy.md`, `.nvmrc`, `apps/*/package.json`, `packages/*/package.json`
+
+May edit: `README.md`
+
+Checklists: CL-CODE, CL-ARCH.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+
+Evidence:
+
+### T-002 Start plan tracking
+
+**Status:** todo
+
+Kind: docs. Size: S. Features: F-002. Depends on: T-001. Completes: F-002.
+
+Begin recording progress in docs/plan/TASKS.md and open the change-request log.
+
+Steps:
+
+1. Mark T-001 done in TASKS.md with its evidence.
+2. Create docs/plan/CHANGE-REQUESTS.md from the template at the top of TASKS.md if it is missing.
+
+Creates: nothing new
+
+May edit: only always-editable files
+
+Checklists: CL-DOCS.
+
+Done when:
+
+- [ ] documented
+- [ ] checklist passed
+
+Evidence:
+
+### T-003 Testing package and fake BuildBase
+
+**Status:** todo
+
+Kind: test. Size: M. Features: F-001, F-011. Depends on: T-001. Completes: F-001.
+
+Create @ce/testing with a fake BuildBase server (auth code exchange, profile, permissions, token exchange, webhooks signer, notifications, credits, collections) and a fake model server.
+
+Steps:
+
+1. Fakes are Hono apps runnable in-process and on a local port.
+2. Shared vitest-pool-workers config.
+3. Seed helpers for workspaces and members.
+
+Creates: `packages/testing/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-TEST.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+
+Evidence:
+
+### T-004 Prove BuildBase SDK 1.2 on Workers
+
+**Status:** todo
+
+Kind: spike. Size: S. Features: F-007, F-011, F-049. Depends on: T-003.
+
+Before building on it, prove the SDK's server client, sign-in exchange and MCP fetch adapter run in workerd.
+
+Steps:
+
+1. Minimal Hono Worker in apps/api with nodejs_compat, following the pinned hono example in docs/SOURCES.md.
+2. Sign-in code exchange and profile call against the fake BuildBase.
+3. createMcpHandler().fetch answering tools/list with one hello tool, following the pinned MCP starter in docs/SOURCES.md.
+4. Write docs/spikes/sdk-on-workers.md: what worked, gaps, workarounds.
+
+Creates: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `apps/api/src/spike/**`, `docs/spikes/sdk-on-workers.md`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE.
+
+Done when:
+
+- [ ] implemented
+- [ ] documented
+- [ ] checklist passed
+
+Evidence:
+
+### T-005 Core primitives
+
+**Status:** todo
+
+Kind: backend. Size: S. Features: F-003. Depends on: T-002. Completes: F-003.
+
+Constants (generated), AppError with failure kinds, prefixed ULIDs, the masking logger and zod helpers.
+
+Steps:
+
+1. Write packages/core/src/constants/index.ts from docs/plan/CONSTANTS.md, with a unit test that fails if any value differs.
+2. AppError, isRetryable, error codes registry.
+3. newId(prefix) with the prefix list from docs/ARCHITECTURE.md.
+4. Logger with correlation id field and masking.
+
+Creates: `packages/core/src/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-006 Data layer
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-004, F-008. Depends on: T-005. Completes: F-004.
+
+Drizzle on D1, base tables, the workspace-scoped repository and unit of work, migration 0001.
+
+Steps:
+
+1. Schema files: settings, audit_log, outbox_events, processed_events, dead_letters, vault_entries, data_keys.
+2. db.forWorkspace(id) and a unit of work that batches state changes with outbox rows.
+3. Lint rule blocking the raw client outside packages/db; a `pnpm verify` check that existing migrations are unchanged.
+
+Creates: `packages/db/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-007 Event catalog and envelope
+
+**Status:** todo
+
+Kind: backend. Size: S. Features: F-005. Depends on: T-005.
+
+The event envelope, defineEvent with versions and zod schemas, and the catalog registry.
+
+Steps:
+
+1. Envelope type and schema.
+2. defineEvent(type, version, schema) and lookup.
+3. Register the platform events listed in F-005, F-006, F-010, F-012.
+
+Creates: `packages/core/src/events/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-008 API Worker skeleton
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-007, F-006. Depends on: T-004, T-006, T-007.
+
+Hono app with route registry requiring permissions, error and correlation middleware, CORS, health, config.json and OpenAPI generation.
+
+Steps:
+
+1. Route registry that refuses routes without a permission or `public`.
+2. Error middleware mapping AppError to JSON.
+3. Correlation id middleware.
+4. GET /health, /config.json, /openapi.json; generated openapi.json committed.
+5. wrangler.jsonc bindings for D1, R2, KV, Queues, Analytics Engine with dev and prod environments.
+
+Creates: `apps/api/src/http/**`, `apps/api/src/config/**`
+
+May edit: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `apps/api/src/spike/**`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-009 Event bus runtime
+
+**Status:** todo
+
+Kind: backend. Size: L. Features: F-005. Depends on: T-008. Completes: F-005.
+
+Outbox dispatcher, topic queues, consumer router, handler registry with idempotency, retries by kind, dead letters and the sweeper.
+
+Steps:
+
+1. Dispatcher after commit; sweeper cron every OUTBOX_SWEEP_SECONDS.
+2. Queue consumer that routes by event type to registered handlers.
+3. processed_events guard; retry policy from RETRY_DELAYS_SECONDS; DLQ consumer writing dead_letters.
+4. Integration tests injecting each failure kind.
+
+Creates: `apps/api/src/events/**`, `apps/api/src/cron/**`
+
+May edit: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-010 Observability and event explorer
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-006. Depends on: T-009. Completes: F-006.
+
+Metrics, the events and dead-letter APIs with replay, and alert checks.
+
+Steps:
+
+1. Handler runner writes Analytics Engine points.
+2. GET /v1/events, /v1/events/{id}, /v1/dead-letters, POST replay.
+3. Alert cron for DLQ age and queue lag emitting alert.raised.
+
+Creates: `apps/api/src/observability/**`, `apps/api/src/http/routes/events/**`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/cron/index.ts`, `apps/api/wrangler.jsonc`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-011 Vault
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-008. Depends on: T-008. Completes: F-008.
+
+Envelope encryption with MASTER_KEY, masked reads, audited replacement.
+
+Steps:
+
+1. Data key per account, wrapped by MASTER_KEY.
+2. put/get/replace/delete with audit and last_used_at.
+3. Health check for a wrong key.
+
+Creates: `apps/api/src/platform/vault/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-012 Settings registry
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-010. Depends on: T-009, T-011. Completes: F-010.
+
+Versioned settings sections with schemas, scopes, limits, KV cache and setting.changed.
+
+Steps:
+
+1. Section registry and GET/PUT routes.
+2. Workspace overrides bounded by instance limits.
+3. Cache invalidation on setting.changed.
+
+Creates: `apps/api/src/platform/settings/**`, `apps/api/src/http/routes/settings/**`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-013 First-run setup API
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-009. Depends on: T-012.
+
+Setup gate middleware, setup token check, BuildBase credential test and storage.
+
+Steps:
+
+1. 503 for every route except setup and health before setup.
+2. POST /v1/setup/verify and /v1/setup/buildbase.
+3. Burn the token after the first admin.
+
+Creates: `apps/api/src/platform/setup/**`, `apps/api/src/http/routes/setup/**`
+
+May edit: `apps/api/src/http/routes/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-014 Sign-in and sessions on the Worker
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-011. Depends on: T-013. Completes: F-011.
+
+The BuildBase facade: code exchange, session cookie, session cache, service session, permission and recent-sign-in guards.
+
+Steps:
+
+1. Facade module that alone imports @buildbase/sdk/server.
+2. POST /v1/auth/verify, GET /v1/auth/session, POST /v1/auth/signout.
+3. requirePermission and requireRecentSignIn middleware used by the route registry.
+
+Creates: `apps/api/src/platform/buildbase/**`, `apps/api/src/http/routes/auth/**`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/http/registry.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-015 BuildBase webhooks, provisioning and permissions
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-012. Depends on: T-014. Completes: F-012.
+
+Verified webhook receiver, workspace provisioning and archiving, and the permission catalogue.
+
+Steps:
+
+1. POST /v1/webhooks/buildbase with signature and replay checks.
+2. Handlers for workspace and membership events.
+3. Write docs/permissions.md listing every custom permission key and the BuildBase console steps.
+
+Creates: `apps/api/src/platform/provisioning/**`, `apps/api/src/http/routes/webhooks/buildbase/**`, `docs/permissions.md`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] documented
+
+Evidence:
+
+### T-016 Ownership and sharing
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-013. Depends on: T-015. Completes: F-013.
+
+Resource scopes, the visibility resolver and member-leave transfers.
+
+Steps:
+
+1. resource_scopes schema and resolver.
+2. Transfer API for a leaving member's items.
+3. Audit private-mailbox reads.
+
+Creates: `apps/api/src/platform/ownership/**`, `packages/db/src/schema/ownership.ts`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-017 Design system package
+
+**Status:** todo
+
+Kind: frontend. Size: L. Features: F-014. Depends on: T-001. Completes: F-014.
+
+Build @ce/ui from the Cold Email System design system (design/system): tokens, self-hosted fonts, the shadcn/ui components from BuildBase's admin-dashboard restyled through the token mapping, the product's own components, and the Lucide icon set.
+
+Steps:
+
+1. Generate tokens.css (light and dark) from design/system/tokens.json; copy the woff2 fonts with their OFL licences; port design/system/components.css.
+2. Add design/system/assets/Code/shadcn-theme.css to the Tailwind v4 entry so shadcn variables resolve to the tokens; dark mode via data-theme on html.
+3. Port the shadcn components the app needs from the pinned admin-dashboard (button, input, select, checkbox, radio-group, switch, tabs, dialog, sheet, dropdown-menu, popover, command, tooltip, table and the data-table pieces, sonner) and restyle each to match its design-system preview.
+4. Write the product components: Letter, Evidence, AnnotatedLetter, StatusChip, ListRow, StepList, ActivityLog, WhyDisclosure, NotificationCenter, Banner, EmptyState, ErrorPage, FileDrop, SegmentedControl.
+5. Export the 38 Lucide 1.64.0 icons by meaning (design/system/components/Icons) from one icons module; no other icon set.
+6. Accessibility tests and a gallery route in development builds showing every component in both themes.
+
+Creates: `packages/ui/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-018 Typed API client
+
+**Status:** todo
+
+Kind: frontend. Size: S. Features: F-016. Depends on: T-008. Completes: F-016.
+
+Generate @ce/client from openapi.json and add React Query hook patterns.
+
+Steps:
+
+1. Generator script and generated folder.
+2. Hook factory with typed errors and correlation header.
+3. Staleness check in `pnpm verify`.
+
+Creates: `packages/client/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-019 Static app shell
+
+**Status:** todo
+
+Kind: frontend. Size: L. Features: F-015, F-009. Depends on: T-014, T-017, T-018. Completes: F-009.
+
+Start from BuildBase's Vite admin-dashboard example, remove its demo pages, restyle with @ce/ui, and build to static files.
+
+Steps:
+
+1. Import admin-dashboard from the pinned commit in docs/SOURCES.md (MIT notice kept in THIRD_PARTY_NOTICES.md); delete the apps, chats and tasks demos, vercel.json and api/ (its auth handlers live in apps/api); remove axios, @radix-ui/react-icons and react-top-loading-bar; upgrade @buildbase/sdk to ~1.2.0.
+2. Keep and restyle its data-table pieces, command menu, confirm dialog, import dialog, error pages (401, 403, 404, 500, maintenance), theme switch (driving data-theme) and skip-to-main link; components come from @ce/ui.
+3. config.json loader, BuildBase provider, sign-in through the API, route guards, nav per design/screens/Main.dc.html.
+4. Setup screen for first run; Settings opens BuildBase pre-built screens.
+5. Workers static assets in SPA mode; Playwright: sign in, switch workspace, reload a deep link.
+
+Creates: `apps/app/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-071 Demo seed data
+
+**Status:** todo
+
+Kind: test. Size: S. Features: F-015. Depends on: T-019.
+
+Seed a workspace with the running example (InvoiceBot offer, agency persona, companies, contacts, threads) for local development and screenshots.
+
+Steps:
+
+1. Seed builders in @ce/testing using the scoped repository.
+2. `pnpm seed:demo` for local D1; refuses to run against a remote database.
+
+Creates: `packages/testing/src/seed/demo/**`, `scripts/seed-demo.mjs`
+
+May edit: `packages/testing/src/index.ts`, `package.json`
+
+Checklists: CL-CODE, CL-TEST.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+
+Evidence:
+
+### T-072 Staging on Cloudflare
+
+**Status:** todo
+
+Kind: setup. Size: M. Features: F-007, F-015. Depends on: T-019, T-013. Completes: F-007, F-015.
+
+Connect both Workers to the repository with Cloudflare Workers Builds so the staging branch deploys to workers.dev; a person sets the variables and secrets in the Cloudflare dashboard.
+
+Steps:
+
+1. Wrangler environments for the app and API on workers.dev; build and deploy commands added to docs/deploy.md.
+2. The API's deploy command applies pending D1 migrations before the new version takes traffic.
+3. GET /health reports whether first-run setup is complete, so the person knows when to open the setup page.
+4. docs/staging.md lists every variable and secret the person sets in Cloudflare, by name only, never values.
+
+Creates: `docs/staging.md`
+
+May edit: `docs/deploy.md`, `apps/api/wrangler.jsonc`, `apps/app/wrangler.jsonc`
+
+Checklists: CL-CODE, CL-ARCH.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] documented
+
+Evidence:
+
+### T-020 Gate G0: foundation
+
+**Status:** todo
+
+Kind: gate. Size: S. Features: F-001, F-002, F-003, F-004, F-005, F-006, F-007, F-008, F-009, F-010, F-011, F-012, F-013, F-014, F-015, F-016. Depends on: T-019, T-016, T-010, T-071, T-072.
+
+Demo the foundation and stop for human approval.
+
+Steps:
+
+1. Run CL-GATE.
+2. Staging must be deployed through Cloudflare from the latest commit before this demo.
+3. Write docs/gates/G0.md: on the staging URL, sign in with real BuildBase, create and switch workspace, see the app shell, find workspace.provisioned in the event explorer, replay a dead letter.
+
+Creates: `docs/gates/G0.md`
+
+May edit: only always-editable files
+
+Checklists: CL-GATE.
+
+Done when:
+
+- [ ] checklist passed
+- [ ] documented
+- [ ] human approved
+
+Evidence:
+
+## P1 Send and receive (weeks 3-6), gate T-042
+
+### T-021 Provider apps
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-017. Depends on: T-020. Completes: F-017.
+
+Console management for any number of Google and Microsoft OAuth apps at instance and workspace level.
+
+Steps:
+
+1. provider_apps schema; CRUD routes; secrets in the vault.
+2. Settings screen with redirect URI, Pub/Sub fields and health.
+
+Creates: `apps/api/src/features/provider-apps/**`, `packages/db/src/schema/provider-apps.ts`, `apps/app/src/routes/settings/provider-apps/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-022 Mailbox coordinator: tokens and health
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-021. Depends on: T-021.
+
+The MailboxCoordinator Durable Object owning token refresh, lifecycle states and health.
+
+Steps:
+
+1. Durable Object class and binding.
+2. Refresh ahead of expiry; invalid_grant to Reconnect needed; invalid_client marks the app Broken.
+3. Credential events per the lifecycle table.
+
+Creates: `apps/api/src/objects/mailbox-coordinator/**`
+
+May edit: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-023 Mailbox connection
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-018. Depends on: T-022.
+
+OAuth connect through a chosen provider app, SMTP and IMAP credential connect, uniqueness, removal.
+
+Steps:
+
+1. OAuth state in KV with PKCE; callback route; mailbox and credential rows.
+2. SMTP and IMAP test-before-save.
+3. Connect screens from design/screens/Onboarding.dc.html.
+
+Creates: `apps/api/src/features/mailboxes/**`, `packages/db/src/schema/mailboxes.ts`, `apps/app/src/routes/mailboxes/connect/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-024 Mail fakes and mailbox contract suite
+
+**Status:** todo
+
+Kind: test. Size: M. Features: F-019, F-020. Depends on: T-022.
+
+Fake Gmail API, fake SMTP and IMAP servers, and the shared MailboxAdapter contract tests.
+
+Steps:
+
+1. Fakes with send, history, threads and mailbox state.
+2. Contract suite every mailbox adapter must pass.
+
+Creates: `packages/testing/src/fakes/gmail/**`, `packages/testing/src/fakes/smtp-imap/**`, `packages/adapters/src/mail/contract/**`, `packages/adapters/src/registry.ts`
+
+May edit: `packages/testing/src/index.ts`
+
+Checklists: CL-CODE, CL-TEST.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+
+Evidence:
+
+### T-025 Gmail adapter
+
+**Status:** todo
+
+Kind: adapter. Size: M. Features: F-019. Depends on: T-024, T-023. Completes: F-019.
+
+Send in-thread, history polling, optional Pub/Sub push verification, history-expiry recovery.
+
+Steps:
+
+1. Adapter folder with manifest and factory.
+2. Polling by default; push route that verifies the Pub/Sub token.
+3. Pass the contract suite.
+
+Creates: `packages/adapters/src/mail/gmail/**`, `apps/api/src/http/routes/webhooks/gmail/**`
+
+May edit: `packages/adapters/src/registry.ts`, `apps/api/src/http/routes/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-026 SMTP and IMAP adapter
+
+**Status:** todo
+
+Kind: adapter. Size: L. Features: F-020. Depends on: T-024, T-023. Completes: F-020.
+
+SMTP submission and IMAP reading over Workers TCP sockets with TLS, plus Sent-folder append.
+
+Steps:
+
+1. Pick or write a TCP-socket IMAP client; record the choice in docs/plan/DECISIONS.md.
+2. Adapter with manifest; pass the contract suite.
+
+Creates: `packages/adapters/src/mail/smtp-imap/**`
+
+May edit: `packages/adapters/src/registry.ts`, `docs/plan/DECISIONS.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-027 Pacing, ramp and bounce pause
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-021. Depends on: T-025, T-026. Completes: F-021.
+
+Send-slot reservation in the coordinator with caps, ramp, spacing, catch-up alarms and bounce pause.
+
+Steps:
+
+1. reserveSlot() with constants from F-021.
+2. Catch-up alarm every CATCHUP_SYNC_MINUTES.
+3. Bounce-rate window and pause.
+
+Creates: `apps/api/src/objects/mailbox-coordinator/pacing/**`
+
+May edit: `apps/api/src/objects/mailbox-coordinator/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-028 Sending domains and DNS checks
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-022. Depends on: T-023.
+
+Domains, DNS-over-HTTPS checks, daily recheck, main-domain block, optional Cloudflare DNS writes.
+
+Steps:
+
+1. sending_domains schema and routes.
+2. Resolver interface with a fake for tests.
+3. Domains table on the Mailboxes screen.
+
+Creates: `apps/api/src/features/domains/**`, `packages/db/src/schema/domains.ts`, `apps/app/src/routes/mailboxes/domains/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/cron/index.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-029 Suppression and unsubscribe
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-023. Depends on: T-020. Completes: F-023.
+
+Account-wide suppression, RFC 8058 headers, POST-only unsubscribe with a GET confirmation page, hashed retention.
+
+Steps:
+
+1. suppressions schema; check API used by the send path.
+2. GET/POST /u/{token} with signed tokens.
+3. Mailto unsubscribe recognised in triage later.
+
+Creates: `apps/api/src/features/suppression/**`, `packages/db/src/schema/suppression.ts`, `apps/api/src/http/routes/unsubscribe/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-030 Send interface, templates and signatures
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-024. Depends on: T-027, T-029. Completes: F-024.
+
+OutboundMessage, the single send function, template renderer with slots, signatures and the content lint.
+
+Steps:
+
+1. send() reserving a slot, checking suppression, rendering, calling the adapter with an idempotency key, storing the message.
+2. Template and signature schemas.
+3. Lint rules from constants.
+
+Creates: `apps/api/src/features/send/**`, `packages/core/src/templates/**`, `packages/db/src/schema/messages.ts`
+
+May edit: `packages/db/src/schema/index.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-031 Inbound sync and threading
+
+**Status:** todo
+
+Kind: backend. Size: L. Features: F-025. Depends on: T-030.
+
+Read changes, apply the outreach filter, store raw in R2, parse, match threads, link contacts, detect bounces.
+
+Steps:
+
+1. Handlers for mail.notification_received and the catch-up.
+2. postal-mime parsing; thread matcher with the three rules.
+3. MIME fixture set including forwards, CCs and bounces.
+
+Creates: `apps/api/src/features/inbound/**`, `packages/db/src/schema/threads.ts`, `packages/testing/src/fixtures/mime/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/queues.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-032 AI model layer
+
+**Status:** todo
+
+Kind: ai. Size: L. Features: F-026. Depends on: T-020. Completes: F-026.
+
+ModelProvider, factory, profiles, resolution order, Workers AI default, AI Gateway transport, OpenAI-compatible adapter, usage records.
+
+Steps:
+
+1. Interfaces in core; registry and adapters in packages/adapters/src/models.
+2. Profile schema and resolution with capability skipping.
+3. Usage recording and spend caps.
+4. Settings screen for models.
+
+Creates: `packages/adapters/src/models/**`, `packages/core/src/models/**`, `apps/api/src/features/models/**`, `packages/db/src/schema/models.ts`, `apps/app/src/routes/settings/models/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-033 Triage
+
+**Status:** todo
+
+Kind: ai. Size: L. Features: F-027. Depends on: T-031, T-032. Completes: F-027.
+
+Header rules, the classifier with structured output, intent actions and the needs-review path.
+
+Steps:
+
+1. Rules module; classifier prompt and schema.
+2. Actions per intent emitting events (stop, pause, suppress, referral).
+3. Evaluation: use data/eval/triage/*.jsonl (real, anonymised, provided by the owner) when present; otherwise build at least 150 synthetic labelled replies in data/eval/synthetic/triage marked synthetic. `pnpm verify` enforces an accuracy floor on whichever exists.
+
+Creates: `apps/api/src/features/triage/**`, `packages/testing/src/fixtures/triage/**`, `data/eval/synthetic/triage/**`
+
+May edit: `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-034 Unified inbox API, search and live updates
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-028. Depends on: T-033, T-016.
+
+Visibility-aware thread query, counters, FTS5 search with operators, saved views and the WorkspaceLive Durable Object.
+
+Steps:
+
+1. Thread list and search routes; FTS5 virtual table migration.
+2. Counters maintained by handlers.
+3. WebSocket channel filtered by visibility.
+
+Creates: `apps/api/src/features/inbox/**`, `apps/api/src/objects/workspace-live/**`, `packages/db/src/schema/inbox.ts`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-035 Reply drafting
+
+**Status:** todo
+
+Kind: ai. Size: L. Features: F-029. Depends on: T-033. Completes: F-029.
+
+Context assembly from ten layers, the drafting call, code checks, one regeneration and rewrite instructions.
+
+Steps:
+
+1. Context builder with trim order and tests.
+2. Checker for evidence and offer facts.
+3. Draft rows and events; outdated handling.
+
+Creates: `apps/api/src/features/drafting/**`, `packages/db/src/schema/drafts.ts`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-036 Approval and sending replies
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-030. Depends on: T-035, T-030.
+
+Approval permissions, undo timer on the coordinator, in-thread send, diff and audit, reminders.
+
+Steps:
+
+1. Approve, edit, discard and undo routes.
+2. Coordinator alarm for the undo window.
+3. Reminder and escalation cron.
+
+Creates: `apps/api/src/features/approval/**`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/cron/index.ts`, `apps/api/src/objects/mailbox-coordinator/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-037 Inbox screens
+
+**Status:** todo
+
+Kind: frontend. Size: L. Features: F-028, F-030. Depends on: T-034, T-036. Completes: F-028, F-030.
+
+The three-pane inbox from design/screens/Main.dc.html: filters, thread list, thread with agent summary, composer with draft, company panel.
+
+Steps:
+
+1. Routes and components from @ce/ui only.
+2. Saved views; search box with operators.
+3. Approve, edit and undo in the composer.
+4. Playwright inbox flow.
+
+Creates: `apps/app/src/routes/inbox/**`
+
+May edit: `apps/app/src/config/nav.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-038 Notifications
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-031. Depends on: T-033. Completes: F-031.
+
+BuildBase notification events for outreach moments, preferences, and the optional Slack incoming webhook.
+
+Steps:
+
+1. Notify module in the facade.
+2. Handlers for the listed events.
+3. Slack adapter (incoming webhook) stored in the vault.
+
+Creates: `apps/api/src/features/notifications/**`, `packages/adapters/src/integrations/slack/**`
+
+May edit: `apps/api/src/events/handlers/index.ts`, `packages/adapters/src/registry.ts`, `apps/api/src/platform/settings/registry.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-039 Sequence engine
+
+**Status:** todo
+
+Kind: workflow. Size: L. Features: F-032. Depends on: T-030, T-033.
+
+SequenceWorkflow per enrolment with send windows, pre-send checks, slots, render, send and waitForEvent between steps.
+
+Steps:
+
+1. Sequence, step and enrolment schemas with versions.
+2. Workflow class and binding.
+3. Event forwarding from triage to the enrolment's Workflow.
+4. Manual enrolment by contact email (used before campaigns exist); an instance setting test_mode, for staging only, skips send windows and spacing for mailboxes flagged as test.
+
+Creates: `apps/api/src/workflows/sequence/**`, `apps/api/src/features/sequences/**`, `packages/db/src/schema/sequences.ts`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/http/routes/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-040 Sequence and mailbox screens
+
+**Status:** todo
+
+Kind: frontend. Size: M. Features: F-032, F-022, F-018. Depends on: T-039, T-028. Completes: F-022, F-018.
+
+Campaign sequence editor and the Mailboxes and domains screen from design/screens/Sequence.dc.html and Mailboxes.dc.html (tracking copy there is outdated: tracking is opt-in per D-011).
+
+Steps:
+
+1. Sequence editor with AI slots and sending rules.
+2. Mailboxes table with caps, warm-up and health; reconnect flow.
+
+Creates: `apps/app/src/routes/sequences/**`, `apps/app/src/routes/mailboxes/index/**`
+
+May edit: `apps/app/src/config/nav.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-041 Stop-on-reply simulation
+
+**Status:** todo
+
+Kind: test. Size: M. Features: F-032. Depends on: T-039.
+
+500 simulated enrolments with replies injected at random times; no step may send after a stored reply.
+
+Steps:
+
+1. Simulation harness with fake clock and fake mailboxes.
+2. Run a short version inside `pnpm verify` and the full 500 at the G1 gate.
+
+Creates: `apps/api/test/simulations/stop-on-reply/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-TEST.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+
+Evidence:
+
+### T-073 Real mailbox round-trip harness
+
+**Status:** todo
+
+Kind: test. Size: M. Features: F-025, F-032. Depends on: T-039, T-036, T-072. Completes: F-025, F-032.
+
+A harness a person runs against staging with the two Google test users: send a sequence step, reply as the prospect, and check triage, stop-on-reply, drafting and the in-thread reply.
+
+Steps:
+
+1. scripts/e2e-real/roundtrip.mjs reading environment variables named in docs/staging.md; session via BuildBase token exchange for the test person.
+2. Preconditions checked first: the sender mailbox is connected on staging (a person does this once) and test_mode is on.
+3. Flow: create contact for TEST_PROSPECT_EMAIL, enrol in a two-step test sequence, read step 1 in the prospect inbox through the Gmail API, reply as the prospect, wait for the thread to show the reply labelled interested, step 2 cancelled and a draft ready, approve it, then confirm the reply lands in the same Gmail thread.
+4. A --dry-run mode with fakes inside `pnpm verify`; the real run prints a report.
+
+Creates: `scripts/e2e-real/**`
+
+May edit: `package.json`
+
+Checklists: CL-CODE, CL-TEST.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+
+Evidence:
+
+### T-042 Gate G1: send and receive
+
+**Status:** todo
+
+Kind: gate. Size: S. Features: F-017, F-018, F-019, F-020, F-021, F-022, F-023, F-024, F-025, F-026, F-027, F-028, F-029, F-030, F-031, F-032. Depends on: T-037, T-038, T-040, T-041, T-073.
+
+Demo sending and receiving, then stop for human approval.
+
+Steps:
+
+1. Run CL-GATE and the stop-on-reply simulation.
+2. A person runs `pnpm e2e:real` against staging before this task; summarise its result.
+3. Write docs/gates/G1.md with the round-trip result and the steps a person repeats.
+
+Creates: `docs/gates/G1.md`
+
+May edit: only always-editable files
+
+Checklists: CL-GATE.
+
+Done when:
+
+- [ ] checklist passed
+- [ ] documented
+- [ ] human approved
+
+Evidence:
+
+## P2 AI research (weeks 7-11), gate T-055
+
+### T-043 Offers
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-033. Depends on: T-042. Completes: F-033.
+
+Offer model, versioning, approved answers and an agent draft from a product URL.
+
+Steps:
+
+1. Schema and routes.
+2. Offer editor screen.
+3. Save-as-answer hook from the inbox composer.
+
+Creates: `apps/api/src/features/offers/**`, `packages/db/src/schema/offers.ts`, `apps/app/src/routes/offers/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `apps/app/src/routes/inbox/components/composer-actions.tsx`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-044 Personas
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-034. Depends on: T-043.
+
+Persona model with immutable versions and scopes, routes and the persona editor.
+
+Steps:
+
+1. Schema with why-notes per field.
+2. Editor screen from design/screens/Persona.dc.html.
+
+Creates: `apps/api/src/features/personas/**`, `packages/db/src/schema/personas.ts`, `apps/app/src/routes/personas/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-045 Persona builder agent
+
+**Status:** todo
+
+Kind: ai. Size: L. Features: F-034. Depends on: T-044. Completes: F-034.
+
+Chat agent on the Agents SDK with tools to read a site through Browser Run and update the persona draft.
+
+Steps:
+
+1. Agent class, tools and binding.
+2. Chat panel beside the persona editor.
+3. Untrusted-content handling for fetched pages.
+
+Creates: `apps/api/src/agents/persona-builder/**`, `apps/app/src/routes/personas/components/agent-chat/**`
+
+May edit: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-046 Shared template library
+
+**Status:** todo
+
+Kind: backend. Size: S. Features: F-035. Depends on: T-044. Completes: F-035.
+
+Read persona and sequence templates from BuildBase Collections and copy them into workspaces.
+
+Steps:
+
+1. Collections client in the facade with caching.
+2. Start-from-template routes.
+
+Creates: `apps/api/src/features/templates-library/**`
+
+May edit: `apps/api/src/http/routes/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-047 Prospect import and discovery interface
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-036. Depends on: T-042. Completes: F-036.
+
+CSV and domain-list import with mapping, dedupe and suppression filtering; the DiscoveryAdapter interface.
+
+Steps:
+
+1. Companies and contacts schemas.
+2. Import routes and the import screen.
+3. DiscoveryAdapter interface; optional Exa adapter disabled by default.
+
+Creates: `apps/api/src/features/import/**`, `packages/db/src/schema/companies.ts`, `packages/adapters/src/discovery/**`, `apps/app/src/routes/companies/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/adapters/src/registry.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-048 Research workflow
+
+**Status:** todo
+
+Kind: workflow. Size: L. Features: F-037. Depends on: T-045, T-047. Completes: F-037.
+
+ResearchWorkflow: page budget, robots.txt, R2 page cache, Browser Run fallback, extraction and evidence.
+
+Steps:
+
+1. Workflow class and binding.
+2. Fetcher with politeness rules; fake web for tests.
+3. Extraction schema and evidence verification.
+
+Creates: `apps/api/src/workflows/research/**`, `packages/db/src/schema/research.ts`, `packages/testing/src/fakes/web/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `packages/core/src/events/catalog.ts`, `packages/testing/src/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-049 Fit scoring
+
+**Status:** todo
+
+Kind: ai. Size: M. Features: F-038. Depends on: T-048. Completes: F-038.
+
+Persona rules, model score with reason, threshold and the rejected list.
+
+Steps:
+
+1. Rules engine in core.
+2. Score step in the research Workflow.
+3. Evaluation set of scored companies.
+
+Creates: `apps/api/src/features/fit/**`, `packages/core/src/fit/**`
+
+May edit: `apps/api/src/workflows/research/steps.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-050 Contact finding and verification
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-039. Depends on: T-049. Completes: F-039.
+
+People from saved pages, pattern learning, built-in checks, provenance and optional finder or verifier adapters.
+
+Steps:
+
+1. contact_emails schema.
+2. Pattern learner and MX check.
+3. FinderAdapter and VerifierAdapter interfaces with optional adapters off by default.
+
+Creates: `apps/api/src/features/contacts/**`, `packages/db/src/schema/contacts.ts`, `packages/adapters/src/finders/**`, `packages/adapters/src/verifiers/**`
+
+May edit: `packages/db/src/schema/index.ts`, `packages/adapters/src/registry.ts`, `apps/api/src/workflows/research/steps.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-051 Angle writer and evidence check
+
+**Status:** todo
+
+Kind: ai. Size: M. Features: F-040. Depends on: T-050. Completes: F-040.
+
+Angle generation as validated JSON, verbatim evidence verification, one regeneration and first-email lint.
+
+Steps:
+
+1. Angle schema and prompt.
+2. Verifier against stored evidence.
+3. Planted-fabrication tests.
+
+Creates: `apps/api/src/features/angles/**`, `packages/db/src/schema/angles.ts`
+
+May edit: `packages/db/src/schema/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/workflows/research/steps.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-052 Review queue and calibration
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-041. Depends on: T-051. Completes: F-041.
+
+Approve, edit or reject with reasons; calibration sample and persona change proposals.
+
+Steps:
+
+1. Review routes and screen from design/screens/Review.dc.html.
+2. Calibration flow on the persona screen.
+3. Feedback events into persona proposals.
+
+Creates: `apps/api/src/features/review/**`, `apps/app/src/routes/review/**`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `apps/api/src/events/handlers/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-053 Campaigns and company ownership
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-042. Depends on: T-052. Completes: F-042.
+
+Campaign model and launch checks, company claims, do-not-contact imports, pause and resume.
+
+Steps:
+
+1. Schemas and routes.
+2. Campaign screen tying offer, persona version, sequence, mailboxes and model.
+3. Enrol approved contacts into SequenceWorkflow.
+
+Creates: `apps/api/src/features/campaigns/**`, `packages/db/src/schema/campaigns.ts`, `apps/app/src/routes/campaigns/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `apps/api/src/events/handlers/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-054 Results
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-043. Depends on: T-053. Completes: F-043.
+
+Rates by persona, angle, step, mailbox and model, and the unedited-draft share.
+
+Steps:
+
+1. Aggregation handlers into results tables.
+2. Results screen with drill-down to threads.
+
+Creates: `apps/api/src/features/results/**`, `packages/db/src/schema/results.ts`, `apps/app/src/routes/results/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `apps/api/src/events/handlers/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-055 Gate G2: AI research
+
+**Status:** todo
+
+Kind: gate. Size: S. Features: F-033, F-034, F-035, F-036, F-037, F-038, F-039, F-040, F-041, F-042, F-043. Depends on: T-054, T-046.
+
+Run a 50-company sample end to end and stop for human approval.
+
+Steps:
+
+1. Run CL-GATE.
+2. Use data/eval/companies/target-companies.csv when the owner provided it; otherwise stop and ask for it (a synthetic sample cannot pass this gate).
+3. Write docs/gates/G2.md with the sample, approval rate and unedited share.
+
+Creates: `docs/gates/G2.md`
+
+May edit: only always-editable files
+
+Checklists: CL-GATE.
+
+Done when:
+
+- [ ] checklist passed
+- [ ] documented
+- [ ] human approved
+
+Evidence:
+
+## P3 Launch (weeks 12-15), gate T-070
+
+### T-056 Microsoft 365 adapter
+
+**Status:** todo
+
+Kind: adapter. Size: M. Features: F-044. Depends on: T-055. Completes: F-044.
+
+Fake Graph server, Graph adapter with subscriptions, lifecycle handling and delta sync.
+
+Steps:
+
+1. Fake Graph in @ce/testing.
+2. Adapter and webhook routes with validation and clientState checks.
+3. Renewal cron; pass the contract suite.
+
+Creates: `packages/adapters/src/mail/graph/**`, `packages/testing/src/fakes/graph/**`, `apps/api/src/http/routes/webhooks/graph/**`
+
+May edit: `packages/adapters/src/registry.ts`, `packages/testing/src/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/cron/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-057 Tracking domains
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-045. Depends on: T-055.
+
+Cloudflare for SaaS custom hostnames, host routing in the Worker, status screen and daily checks.
+
+Steps:
+
+1. Cloudflare API client with a fake.
+2. Host router for tracking paths.
+3. Settings screen.
+
+Creates: `apps/api/src/features/tracking-domains/**`, `packages/db/src/schema/tracking-domains.ts`, `apps/app/src/routes/settings/tracking-domains/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/cron/index.ts`, `apps/api/src/platform/settings/registry.ts`, `apps/api/src/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-058 Link and open tracking
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-046. Depends on: T-057. Completes: F-046.
+
+Link rewriting with signed tokens, redirects, the open image, controls and region rules.
+
+Steps:
+
+1. Rewrite step in the send renderer.
+2. /c and /o handlers; tracking events.
+3. Controls at workspace, campaign, step and link level.
+
+Creates: `apps/api/src/features/tracking/**`, `packages/db/src/schema/tracking.ts`
+
+May edit: `packages/db/src/schema/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/features/send/render.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-059 Machine versus person classification
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-047. Depends on: T-058. Completes: F-047.
+
+Signals data file, classifier, labels, upgrade on reply.
+
+Steps:
+
+1. Versioned signals file.
+2. Classifier with request fixtures.
+3. Results exclude machine events by default.
+
+Creates: `apps/api/src/features/tracking/classify/**`, `packages/core/src/tracking-signals/**`
+
+May edit: `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-060 Unsubscribe on tracking domains
+
+**Status:** todo
+
+Kind: backend. Size: S. Features: F-045. Depends on: T-057. Completes: F-045.
+
+Serve unsubscribe pages and one-click endpoints from the workspace's tracking domain when present.
+
+Steps:
+
+1. Header builder picks the tracking domain.
+2. Host router serves /u on tracking hosts.
+
+Creates: `apps/api/src/features/suppression/hosts/**`
+
+May edit: `apps/api/src/features/suppression/headers.ts`, `apps/api/src/features/tracking-domains/router.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-061 Outgoing webhooks and public API keys
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-048. Depends on: T-055.
+
+Endpoints, signed deliveries, logs, replay, workspace API keys and the published OpenAPI file.
+
+Steps:
+
+1. Schemas and delivery queue handler.
+2. API key auth in the route registry.
+3. Settings screens.
+
+Creates: `apps/api/src/features/webhooks-out/**`, `apps/api/src/features/api-keys/**`, `packages/db/src/schema/webhooks.ts`, `apps/app/src/routes/settings/developers/**`
+
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/events/queues.ts`, `apps/api/src/platform/settings/registry.ts`, `apps/api/src/http/registry.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-062 Optional HubSpot adapter
+
+**Status:** todo
+
+Kind: adapter. Size: S. Features: F-048. Depends on: T-061. Completes: F-048.
+
+CRM sync and do-not-contact import from HubSpot, off by default, enabled with a workspace key.
+
+Steps:
+
+1. IntegrationAdapter with manifest.
+2. Handlers on reply classification.
+
+Creates: `packages/adapters/src/integrations/hubspot/**`
+
+May edit: `packages/adapters/src/registry.ts`, `apps/api/src/events/handlers/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-063 MCP endpoint
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-049. Depends on: T-055. Completes: F-049.
+
+BuildBase agent stack at /mcp with outreach tools, limited built-ins, autonomy-aware send tools and rate limiting.
+
+Steps:
+
+1. Mount createAgentStack routes on Hono, porting the pinned MCP starter in docs/SOURCES.md.
+2. Outreach tools in the MCP registry.
+3. Rate limiting binding per user.
+
+Creates: `apps/api/src/mcp/**`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/wrangler.jsonc`, `apps/api/src/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-064 Hosted mode
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-050. Depends on: T-055. Completes: F-050.
+
+Credit reserve and settle around research and drafting, quotas, plan-gated features, billing switch by mode.
+
+Steps:
+
+1. Credits helpers in the facade.
+2. Wrap research and drafting entry points.
+3. Feature flag checks for autopilot, MCP writes and tracking.
+
+Creates: `apps/api/src/platform/billing/**`
+
+May edit: `apps/api/src/workflows/research/steps.ts`, `apps/api/src/features/drafting/index.ts`, `apps/api/src/platform/settings/registry.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-065 Data rights
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-052. Depends on: T-055. Completes: F-052.
+
+Workspace export to R2 and delete-person-everywhere with suppression hash.
+
+Steps:
+
+1. Export job and route.
+2. Delete job across every table with tests proving nothing remains.
+
+Creates: `apps/api/src/features/data-rights/**`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-074 Legal page drafts
+
+**Status:** todo
+
+Kind: docs. Size: S. Features: F-054. Depends on: T-055.
+
+Draft the privacy policy, terms of service, acceptable use policy and a data processing addendum outline, clearly marked DRAFT for a lawyer to review.
+
+Steps:
+
+1. Base them on what the product actually stores and does (PRD, REFERENCE, decisions).
+2. Include the cold email rules users must follow (opt-out, postal address, no purchased lists from banned sources).
+3. Mark every file 'DRAFT: not legal advice; requires review before publication'.
+
+Creates: `docs/legal/**`
+
+May edit: only always-editable files
+
+Checklists: CL-DOCS.
+
+Done when:
+
+- [ ] documented
+- [ ] checklist passed
+
+Evidence:
+
+### T-066 Self-host deployment
+
+**Status:** todo
+
+Kind: docs. Size: M. Features: F-051. Depends on: T-055.
+
+Deploy button, resource setup script, migrations on deploy and the self-hosting guides.
+
+Steps:
+
+1. scripts/setup-cloudflare.mjs creating every resource.
+2. Cloudflare build and deploy settings that apply migrations first.
+3. Guides: self-hosting, Google app, Microsoft app, domains, tracking domains, upgrades.
+
+Creates: `scripts/setup-cloudflare.mjs`, `docs/self-hosting/**`
+
+May edit: `README.md`, `docs/deploy.md`
+
+Checklists: CL-DOCS.
+
+Done when:
+
+- [ ] documented
+- [ ] checklist passed
+
+Evidence:
+
+### T-067 Backups and restore
+
+**Status:** todo
+
+Kind: docs. Size: S. Features: F-053. Depends on: T-066. Completes: F-053.
+
+R2 versioning in setup, the D1 restore guide with FTS rebuild, and a restore drill script.
+
+Steps:
+
+1. Enable versioning in the setup script.
+2. docs/operations/restore.md and a drill script.
+
+Creates: `docs/operations/**`, `scripts/restore-drill.mjs`
+
+May edit: `scripts/setup-cloudflare.mjs`
+
+Checklists: CL-DOCS.
+
+Done when:
+
+- [ ] documented
+- [ ] checklist passed
+
+Evidence:
+
+### T-075 Official domains cutover
+
+**Status:** todo
+
+Kind: setup. Size: S. Features: F-051. Depends on: T-066. Completes: F-051.
+
+A script and checklist to move from workers.dev to the official domains without a rebuild.
+
+Steps:
+
+1. scripts/switch-domains.mjs: attach custom domains to both Workers, update app config and API settings through the API, with --dry-run.
+2. Follow docs/DOMAINS.md; list the BuildBase and Google console changes the person must make.
+
+Creates: `scripts/switch-domains.mjs`, `scripts/__tests__/switch-domains.test.mjs`
+
+May edit: `docs/DOMAINS.md`, `package.json`
+
+Checklists: CL-CODE, CL-ARCH.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] documented
+
+Evidence:
+
+### T-068 Project site and docs
+
+**Status:** todo
+
+Kind: frontend. Size: M. Features: F-054. Depends on: T-066. Completes: F-054.
+
+Astro and Starlight site built from docs/, landing page and changelog, no outside resources.
+
+Steps:
+
+1. apps/site with @ce/ui tokens and fonts.
+2. Docs collection pointing at docs/.
+3. Link checker in `pnpm verify`.
+
+Creates: `apps/site/**`
+
+May edit: only always-editable files
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-069 Security and performance pass
+
+**Status:** todo
+
+Kind: review. Size: M. Features: F-001. Depends on: T-056, T-059, T-060, T-062, T-063, T-064, T-065, T-067, T-068, T-074, T-075.
+
+Walk CL-SEC and CL-PERF across the codebase, fix findings within each task's files or file change requests.
+
+Steps:
+
+1. Dependency audit and licence check.
+2. Bundle and latency budgets measured.
+3. Write docs/reviews/launch-review.md.
+
+Creates: `docs/reviews/launch-review.md`
+
+May edit: only always-editable files
+
+Checklists: CL-SEC, CL-PERF.
+
+Done when:
+
+- [ ] documented
+- [ ] checklist passed
+
+Evidence:
+
+### T-070 Gate G3: launch
+
+**Status:** todo
+
+Kind: gate. Size: S. Features: F-044, F-045, F-046, F-047, F-048, F-049, F-050, F-051, F-052, F-053, F-054. Depends on: T-069.
+
+Launch readiness and stop for human approval.
+
+Steps:
+
+1. Run CL-GATE.
+2. Write docs/gates/G3.md: a new person deploys from the README in under 60 minutes, restore drill timed, security review linked.
+
+Creates: `docs/gates/G3.md`
+
+May edit: only always-editable files
+
+Checklists: CL-GATE.
+
+Done when:
+
+- [ ] checklist passed
+- [ ] documented
+- [ ] human approved
+
+Evidence:

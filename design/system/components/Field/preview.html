@@ -1,0 +1,16 @@
+<!-- @dsCard group="Forms" height=220 subtitle="Input, select, hint and error" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>body{margin:0;background:var(--surface-panel);color:var(--ink);font:400 14px/20px var(--font-sans)}.demo{padding:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}</style>
+</head>
+<body>
+<div class="demo" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start">
+<label class="ce-field">Email address<input class="ce-input" type="email" value="hello@getbrightside.co"></label>
+<label class="ce-field">Reason for rejecting<select class="ce-select"><option>Not a fit</option><option>Wrong person</option><option>Already a customer</option></select></label>
+<label class="ce-field">IMAP server and port<input class="ce-input" type="text" placeholder="imap.example.com : 993"><span class="ce-field__hint">Used only to read replies</span></label>
+<label class="ce-field">SMTP server and port<input class="ce-input" type="text" value="smtp.zoho.com : 25" aria-invalid="true"><span class="ce-field__error">Port 25 is blocked. Use 465 or 587.</span></label>
+</div>
+</body>
+</html>

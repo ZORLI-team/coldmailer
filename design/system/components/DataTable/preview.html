@@ -1,0 +1,24 @@
+<!-- @dsCard group="Data" height=420 subtitle="Mailboxes; and a selectable, sortable list with bulk actions" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>body{margin:0;background:var(--surface-panel);color:var(--ink);font:400 14px/20px var(--font-sans)}.demo{padding:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}</style>
+</head>
+<body>
+<div style="padding:20px">
+<div class="ce-table-wrap">
+<table class="ce-table" style="min-width:560px">
+<thead><tr><th scope="col">Mailbox</th><th scope="col">Sent today</th><th scope="col">Bounces, last 7 days</th><th scope="col">Status</th></tr></thead>
+<tbody>
+<tr><td><span class="ce-table__primary">sam@trybrightside.co</span><span class="ce-table__secondary">Google Workspace</span></td><td>18 of 30<span class="ce-meter" aria-hidden="true"><span class="ce-meter__fill" style="width:60%"></span></span></td><td>0.4%</td><td><span class="ce-chip ce-chip--positive">Healthy</span></td></tr>
+<tr><td><span class="ce-table__primary">alex@trybrightside.co</span><span class="ce-table__secondary">Google Workspace</span></td><td>0 of 30<span class="ce-meter" aria-hidden="true"></span></td><td>0.9%</td><td><span class="ce-chip ce-chip--caution">Reconnect needed</span></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div style="padding:0 20px 20px"><div class="ce-bulkbar" role="region" aria-label="Bulk actions"><span class="ce-bulkbar__count">2 companies selected</span><button type="button" class="ce-bulkbar__action">Assign owner</button><button type="button" class="ce-bulkbar__action">Research again</button><button type="button" class="ce-bulkbar__action">Reject</button></div>
+<div class="ce-table-wrap" style="margin-top:8px"><table class="ce-table" style="min-width:560px"><thead><tr><th scope="col" class="ce-table__check"><input type="checkbox" aria-label="Select all"></th><th scope="col" aria-sort="none"><button type="button" class="ce-sort">Company</button></th><th scope="col" aria-sort="descending"><button type="button" class="ce-sort">Fit <span aria-hidden="true">↓</span></button></th></tr></thead>
+<tbody><tr aria-selected="true"><td class="ce-table__check"><input type="checkbox" checked aria-label="Select Copperleaf Digital"></td><td>Copperleaf Digital</td><td>84</td></tr><tr aria-selected="true"><td class="ce-table__check"><input type="checkbox" checked aria-label="Select Northwind Studio"></td><td>Northwind Studio</td><td>82</td></tr><tr><td class="ce-table__check"><input type="checkbox" aria-label="Select Blue Kettle Marketing"></td><td>Blue Kettle Marketing</td><td>76</td></tr></tbody></table></div></div>
+</body>
+</html>

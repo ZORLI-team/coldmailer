@@ -1,0 +1,218 @@
+# Decisions
+
+Settled choices. Items marked *default, pending review* are in force until a person changes them. Never reopen a decided item inside a task; file a change request instead.
+
+## D-001 Infrastructure
+
+**Status:** decided
+
+Everything runs on Cloudflare. Outside services are limited to BuildBase, the user's mail providers and opt-in adapters enabled with the user's own key.
+
+Why: Owner requirement; one deploy target; self-hostable.
+
+## D-002 Identity, workspaces and billing
+
+**Status:** decided
+
+BuildBase via @buildbase/sdk 1.2.x for sign-in, workspaces, roles, billing, credits, notifications, collections and agent sign-in.
+
+Why: Avoid rebuilding platform features.
+
+## D-003 Front end
+
+**Status:** decided
+
+A Vite + React single-page app built to static files, started from BuildBase's admin-dashboard example (MIT).
+
+Why: Static export that runs anywhere; Next.js static export would drop needed server features.
+
+## D-004 API
+
+**Status:** decided
+
+One Hono Worker holding the API, webhooks, tracking hosts, MCP, queue consumers, Workflows, Durable Objects and cron.
+
+Why: One deploy, shared bindings; split later if needed.
+
+## D-005 Repository
+
+**Status:** decided
+
+pnpm workspaces with Turborepo; apps/app, apps/api, apps/site and packages/*.
+
+Why: Shared design system, types and docs.
+
+## D-006 Database and ORM
+
+**Status:** decided
+
+D1 with Drizzle. Prisma is not used because D1 transactions are needed for the outbox and Prisma does not support them on D1.
+
+Why: Atomic state-plus-event writes.
+
+## D-007 Architecture style
+
+**Status:** decided
+
+Event-driven with a transactional outbox, idempotent handlers, retries by failure kind and dead letters.
+
+Why: Automatic retries, traceability.
+
+## D-008 Cold sending
+
+**Status:** decided
+
+Cold mail is sent only from mailbox adapters (Gmail, Graph, SMTP); ESPs never carry cold mail.
+
+Why: ESP terms forbid cold outreach.
+
+## D-009 Gmail sync mode
+
+**Status:** decided
+
+History polling by default; Pub/Sub push optional per Google app.
+
+Why: Avoid a Google Cloud dependency by default.
+
+## D-010 Default model
+
+**Status:** decided
+
+Workers AI by default through AI Gateway; other providers opt-in with keys.
+
+Why: Stay on Cloudflare by default.
+
+## D-011 Tracking
+
+**Status:** decided
+
+Open and click tracking off by default, opt-in per campaign, step and link through a branded tracking domain; never opens for France.
+
+Why: Deliverability and privacy law.
+
+## D-012 Session transport
+
+**Status:** decided
+
+HttpOnly session cookie set by the API; app and API share a registrable domain.
+
+Why: Secure sign-in for a static app.
+
+## D-013 Discovery
+
+**Status:** default, pending review
+
+CSV and domain-list import by default; outside discovery, finder and verifier adapters are opt-in.
+
+Why: Cloudflare-only default; owner may pick a default provider.
+
+## D-014 Product name and package scope
+
+**Status:** default, pending review
+
+Working package scope @ce until the product is named.
+
+Why: Rename is a mechanical change before launch.
+
+## D-015 Licence
+
+**Status:** default, pending review
+
+AGPL-3.0 for apps; MIT for packages/client and adapter interfaces.
+
+Why: Protect the hosted product while letting others build adapters.
+
+## D-016 Hosted AI keys
+
+**Status:** default, pending review
+
+Hosted workspaces use Workers AI on credits by default and may add their own keys.
+
+Why: Works on sign-up with no setup.
+
+## D-017 Runtime and language
+
+**Status:** decided
+
+Node 22 LTS for tooling, TypeScript 5 strict, Workers compatibility date pinned per release.
+
+Why: Predictable builds.
+
+## D-018 Allowed runtime dependencies
+
+**Status:** decided
+
+Only the packages in allowed_dependencies may appear in any package.json dependencies. Another decision may extend the list with its own allowed_dependencies. Dev-only tooling is unrestricted.
+
+Why: Keeps the dependency surface small and reviewable, and keeps outside services out.
+
+Allowed runtime dependencies (dev-only tooling is unrestricted):
+
+- `@ce/*`
+- `@buildbase/sdk`
+- `hono`
+- `@hono/zod-openapi`
+- `zod`
+- `drizzle-orm`
+- `postal-mime`
+- `agents`
+- `react`
+- `react-dom`
+- `@tanstack/react-router`
+- `@tanstack/react-query`
+- `@tanstack/react-table`
+- `@radix-ui/*`
+- `class-variance-authority`
+- `clsx`
+- `tailwind-merge`
+- `tailwindcss`
+- `tw-animate-css`
+- `lucide-react`
+- `cmdk`
+- `date-fns`
+- `sonner`
+- `react-hook-form`
+- `@hookform/resolvers`
+- `recharts`
+- `astro`
+- `@astrojs/starlight`
+
+## D-019 Staging hosts
+
+**Status:** decided
+
+Staging runs on workers.dev: the app and API Workers on the same account subdomain, so they are one site for cookies. No real prospects are emailed until official domains are connected (docs/DOMAINS.md).
+
+Why: Start without domains; workers.dev links are distrusted by spam filters.
+
+## D-020 How agents work
+
+**Status:** decided
+
+Agents work in Claude Code sessions, one task per session, following AGENTS.md and docs/plan/TASKS.md. Variables and secrets live in Cloudflare (set by a person in the dashboard); agents never see or write them, and test only against fakes.
+
+Why: Unattended work with bounded authority; secrets stay in Cloudflare.
+
+## D-021 Fonts
+
+**Status:** decided
+
+Hanken Grotesk and Newsreader are self-hosted as woff2 from the pinned google/fonts commit (OFL).
+
+Why: No outside font requests.
+
+## D-022 Evaluation data
+
+**Status:** decided
+
+Real anonymised samples live in data/eval/ and are provided by the owner. Synthetic sets live in data/eval/synthetic/ and can never satisfy a gate on their own.
+
+Why: A model graded only on data it invented proves little.
+
+## D-023 UI implementation and icons
+
+**Status:** decided
+
+packages/ui builds on the shadcn/ui components (Radix primitives, Tailwind CSS v4) from BuildBase's admin-dashboard, restyled through the design system's shadcn-theme.css mapping; product components are the system's own. Lucide 1.64.0 (lucide-react) is the only icon set, one icon per meaning as listed in design/system/components/Icons. axios, @radix-ui/react-icons and react-top-loading-bar are removed.
+
+Why: Accessible, tested primitives instead of hand-built ones; one source of visual truth in the tokens.

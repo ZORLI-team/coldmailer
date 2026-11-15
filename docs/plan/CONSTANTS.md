@@ -1,0 +1,116 @@
+# Constants
+
+Every policy number lives here and in `packages/core/src/constants/index.ts`, which a unit test keeps identical to this table. Code never writes these values as literals. Scope: `fixed` (code only), `instance` (instance admin may change), `workspace` (workspace admin may change within instance limits).
+
+## Sending
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `DAILY_CAP_WARMED` | `30` | emails/day | workspace | Default daily sends for a warmed mailbox. |
+| `RAMP_START_PER_DAY` | `5` | emails/day | workspace | Daily cap on a new mailbox's first day. |
+| `RAMP_STEP_PER_DAY` | `2` | emails/day | workspace | Daily cap increase per day until the warmed cap. |
+| `SEND_SPACING_MIN_SECONDS` | `240` | seconds | workspace | Minimum random gap between sends from one mailbox. |
+| `SEND_SPACING_MAX_SECONDS` | `540` | seconds | workspace | Maximum random gap between sends from one mailbox. |
+| `SEND_WINDOW_START` | `"08:00"` | local time | workspace | Start of the send window in the prospect's time zone. |
+| `SEND_WINDOW_END` | `"17:30"` | local time | workspace | End of the send window in the prospect's time zone. |
+| `SEND_WINDOW_DAYS` | `["mon", "tue", "wed", "thu", "fri"]` | days | workspace | Days the send window is open. |
+| `MAX_MAILBOXES_PER_DOMAIN` | `3` | mailboxes | instance | Most mailboxes allowed on one sending domain. |
+| `DOMAIN_WARN_DAILY_VOLUME` | `2000` | emails/day | instance | Warn when a primary domain sends this many in a day. |
+| `BOUNCE_PAUSE_RATE` | `0.03` | ratio | workspace | Bounce rate that pauses a mailbox. |
+| `BOUNCE_PAUSE_WINDOW_DAYS` | `7` | days | fixed | Window for the bounce rate. |
+| `UNDO_WINDOW_SECONDS` | `30` | seconds | workspace | Delay after approval before a reply leaves. |
+| `FIRST_EMAIL_MAX_WORDS` | `120` | words | workspace | Lint limit for a sequence's first email. |
+| `FIRST_EMAIL_MAX_LINKS` | `0` | links | workspace | Links allowed in a first email. |
+| `COOLDOWN_AFTER_SEQUENCE_DAYS` | `90` | days | workspace | Wait before a finished contact can join another campaign. |
+
+## Prospecting
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `REVERIFY_EMAIL_AFTER_DAYS` | `90` | days | workspace | Re-check an address older than this before sending. |
+| `RESEARCH_MAX_PAGES` | `8` | pages | workspace | Page budget per company. |
+| `PAGE_CACHE_DAYS` | `30` | days | instance | Fetched page cache lifetime in R2. |
+| `FIT_THRESHOLD_DEFAULT` | `60` | score | workspace | Default fit threshold out of 100. |
+| `MAX_CONTACTS_PER_COMPANY` | `3` | contacts | workspace | Most contacts enrolled per company. |
+| `CALIBRATION_SAMPLE_SIZE` | `10` | companies | fixed | Companies researched in a calibration run. |
+
+## Sync
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `CATCHUP_SYNC_MINUTES` | `15` | minutes | fixed | Catch-up sync interval for every mailbox. |
+| `GMAIL_POLL_SECONDS` | `90` | seconds | instance | Gmail history polling interval when push is off. |
+| `IMAP_POLL_SECONDS` | `90` | seconds | instance | IMAP polling interval. |
+| `GMAIL_WATCH_RENEW_HOURS` | `24` | hours | fixed | Renew Gmail watches this often when push is on. |
+| `GRAPH_SUBSCRIPTION_RENEW_HOURS` | `48` | hours | fixed | Renew Graph mail subscriptions this often (maximum life is under 7 days). |
+| `TOKEN_REFRESH_SKEW_SECONDS` | `300` | seconds | fixed | Refresh access tokens this long before expiry. |
+
+## Auth
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `OAUTH_STATE_TTL_SECONDS` | `600` | seconds | fixed | Lifetime of an OAuth state value. |
+| `SESSION_CACHE_SECONDS` | `60` | seconds | fixed | How long a validated BuildBase session is cached. |
+| `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES` | `15` | minutes | instance | Sign-in age required for sensitive actions. |
+
+## Platform
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `SETTINGS_CACHE_SECONDS` | `60` | seconds | fixed | Settings cache lifetime in KV. |
+
+## Inbox
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `VISIBLE_MAILBOX_CACHE_SECONDS` | `60` | seconds | fixed | Cache lifetime of a member's visible mailbox list. |
+| `INBOX_PAGE_SIZE` | `50` | threads | fixed | Threads per inbox page. |
+| `APPROVAL_REMINDER_WORKING_HOURS` | `4` | working hours | workspace | Remind the approver after this long. |
+| `APPROVAL_ESCALATE_HOURS` | `24` | hours | workspace | Tell admins after this long. |
+
+## Ai
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `TRIAGE_CONFIDENCE_MIN` | `0.7` | ratio | workspace | Below this, a person picks the intent. |
+| `DRAFT_MAX_REGENERATIONS` | `1` | attempts | fixed | Regenerations after a failed draft check. |
+| `THREAD_FULL_MESSAGES` | `3` | messages | fixed | Most recent messages always sent in full to the drafting model. |
+| `EVIDENCE_TOP_K` | `5` | snippets | fixed | Evidence snippets included in drafting context. |
+| `MEMORY_TOP_K` | `5` | items | fixed | Workspace memory items retrieved for drafting. |
+| `AI_SPEND_ALERT_RATIO` | `0.8` | ratio | workspace | Alert when spend reaches this share of a cap. |
+
+## Events
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `RETRY_DELAYS_SECONDS` | `[10, 30, 120, 600, 1800, 7200]` | seconds | fixed | Retry schedule for retryable failures. |
+| `OUTBOX_SWEEP_SECONDS` | `60` | seconds | fixed | Re-send outbox rows unsent for this long. |
+| `DLQ_ALERT_MINUTES` | `15` | minutes | instance | Alert when a dead letter is older than this. |
+| `QUEUE_LAG_ALERT_MINUTES` | `10` | minutes | instance | Alert when a queue is this far behind. |
+| `EVENT_RETENTION_DAYS` | `365` | days | workspace | How long events are kept. |
+
+## Integrations
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `WEBHOOK_REPLAY_WINDOW_SECONDS` | `300` | seconds | fixed | Reject signed webhooks older than this. |
+| `WEBHOOK_OUT_MAX_HOURS` | `24` | hours | fixed | How long outgoing webhook deliveries are retried. |
+
+## Tracking
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `TRACKING_BLOCKED_COUNTRIES` | `["FR"]` | ISO country codes | instance | Never track opens for recipients here. |
+| `TRACKING_SUGGESTED_OFF_REGIONS` | `["EU", "UK"]` | regions | instance | Regions where tracking defaults to off. |
+| `TRACKING_RETENTION_DAYS` | `365` | days | workspace | How long open and click events are kept. |
+| `IP_TRUNCATE_V4_BITS` | `24` | bits | fixed | IPv4 prefix kept before storage. |
+| `IP_TRUNCATE_V6_BITS` | `48` | bits | fixed | IPv6 prefix kept before storage. |
+
+## Budgets
+
+| Name | Value | Unit | Scope | Meaning |
+| --- | --- | --- | --- | --- |
+| `API_BUNDLE_MAX_KB` | `3072` | KB compressed | fixed | API Worker bundle budget. |
+| `APP_INITIAL_JS_MAX_KB` | `250` | KB gzip | fixed | App initial JavaScript budget. |
+| `INBOX_LIST_P95_MS` | `300` | ms | fixed | Inbox list latency budget. |
+| `FILE_MAX_LINES` | `300` | lines | fixed | Largest allowed source file. |

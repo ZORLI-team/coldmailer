@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Persona builder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2350C8}a:hover{color:#183C9E}
+:focus-visible{outline:2px solid #2350C8;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F3F5F8; font-family: 'Hanken Grotesk', system-ui, sans-serif; color: #18212B; font-size: 14px; line-height: 20px">
+
+<nav aria-label="Main" style="flex: 1 1 232px; box-sizing: border-box; padding: 20px 16px; display: flex; flex-direction: column; gap: 24px; border-right: 1px solid #DCE1E7">
+<button type="button" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid #DCE1E7; border-radius: 8px; background: #FFFFFF; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 6px; background: #18212B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">B</span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">Brightside</span><span style="display: block; font-size: 12px; color: #5F6B7A">Switch workspace</span></span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#5F6B7A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; text-decoration: none; font-weight: 500; color: #18212B"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5h3.5l1.5 2h3l1.5-2h3.5"></path><path d="M4 3.5h10l1.5 7v4h-13v-4z"></path></svg><span style="flex: 1">Inbox</span><span style="font-size: 12px; color: #4A5563">6</span></a>
+<a href="Review.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; text-decoration: none; font-weight: 500; color: #18212B"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6.5"></circle><path d="M6 9.2l2 2 4-4.4"></path></svg><span style="flex: 1">Review</span><span style="font-size: 12px; color: #4A5563">18</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; text-decoration: none; font-weight: 500; color: #18212B"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15.5V5l6-2.5 6 2.5v10.5"></path><path d="M7 15.5v-4h4v4"></path></svg><span style="flex: 1">Companies</span></a>
+<a href="Sequence.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; text-decoration: none; font-weight: 500; color: #18212B"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.5l13-6-4.5 13-2.5-5.5z"></path></svg><span style="flex: 1">Campaigns</span></a>
+<a href="Persona.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; text-decoration: none; font-weight: 600; color: #2350C8; background: #E8EEFC"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="3"></circle><path d="M3.5 15.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"></path></svg><span style="flex: 1">Personas</span></a>
+<a href="Mailboxes.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; text-decoration: none; font-weight: 500; color: #18212B"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="13" height="10" rx="1.5"></rect><path d="M3 5l6 4.5L15 5"></path></svg><span style="flex: 1">Mailboxes</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; text-decoration: none; font-weight: 500; color: #18212B"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15V9M7.5 15V4M12 15v-7M16 15H2"></path></svg><span style="flex: 1">Results</span></a>
+</div>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 4px 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 14px; background: #C9D6F5; color: #183C9E; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">SP</span><span><span style="display: block; font-weight: 600">Sam Patel</span><span style="display: block; font-size: 12px; color: #5F6B7A">Owner</span></span></div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-wrap: wrap; background: #FFFFFF">
+
+<section aria-label="Chat with the persona agent" style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; border-right: 1px solid #DCE1E7; background: #FAFBFC; display: flex; flex-direction: column">
+<div style="padding: 20px 20px 12px; border-bottom: 1px solid #DCE1E7">
+<h2 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 700">Persona agent</h2>
+<p style="margin: 2px 0 0; color: #4A5563; font-size: 13px">Describe who you sell to. The agent edits the persona on the right.</p>
+</div>
+<ol aria-label="Messages" style="flex: 1; margin: 0; padding: 20px; list-style: none; display: flex; flex-direction: column; gap: 16px">
+<li style="align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: 12px; background: #2350C8; color: #FFFFFF">We sell InvoiceBot. Here is our site: [product URL]. We want agencies that bill clients every month.</li>
+<li style="max-width: 92%; display: flex; flex-direction: column; gap: 8px">
+<span>I read 6 pages. InvoiceBot sends payment reminders and stops them when an invoice is paid. Three personas look promising:</span>
+<span style="display: block; padding: 10px 12px; border-radius: 8px; background: #FFFFFF; border: 1px solid #DCE1E7"><b>Agency finance lead.</b> 20 to 200 staff, monthly retainers, no collections team.</span>
+<span style="display: block; padding: 10px 12px; border-radius: 8px; background: #FFFFFF; border: 1px solid #DCE1E7"><b>Bookkeeping firms</b> that run billing for several agencies.</span>
+<span style="display: block; padding: 10px 12px; border-radius: 8px; background: #FFFFFF; border: 1px solid #DCE1E7"><b>Founder-led studios</b> under 20 staff, where the founder chases invoices.</span>
+</li>
+<li style="align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: 12px; background: #2350C8; color: #FFFFFF">Go with the first. Skip anyone under 10 people.</li>
+<li style="max-width: 92%">Done. I added that as a disqualifier, widened the job titles and found 10 sample companies. Mark each one fit or not, and I will tighten the search from your answers.</li>
+</ol>
+<form aria-label="Message the agent" style="display: flex; gap: 8px; padding: 14px 20px 20px; border-top: 1px solid #DCE1E7">
+<label style="flex: 1; min-width: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message</span><input type="text" placeholder="Ask for a change, like exclude bookkeeping firms" style="width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 1px solid #CBD3DD; border-radius: 8px; font: inherit; color: #18212B; background: #FFFFFF"></label>
+<button type="submit" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #2350C8; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Send</button>
+</form>
+</section>
+
+<section aria-label="Persona" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<div style="flex: 1 1 260px">
+<h1 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 700">Agency finance lead</h1>
+<p style="margin: 2px 0 0; color: #4A5563">Offer: InvoiceBot. Version 3, unsaved changes.</p>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #CBD3DD; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; color: #18212B; cursor: pointer">Start from a template</button>
+<button type="button" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #2350C8; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Save version 3</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Who you write to</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 6px; background: #EEF1F4">Head of Finance</span>
+<span style="display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 6px; background: #EEF1F4">Finance Manager</span>
+<span style="display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 6px; background: #EEF1F4">Operations Director</span>
+<span style="display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 6px; background: #EEF1F4">Founder</span>
+<button type="button" style="height: 28px; padding: 0 10px; border: 1px dashed #8A94A3; border-radius: 6px; background: #FFFFFF; font: inherit; color: #2350C8; font-weight: 600; cursor: pointer">Add title</button>
+</div>
+<p style="margin: 0; font-size: 13px; color: #4A5563">Why: in agencies this size, billing sits with finance or operations, or the founder.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Companies</h2>
+<p style="margin: 0">Marketing agencies, design studios, IT services. 20 to 200 staff. US, UK and India.</p>
+<p style="margin: 0; font-size: 13px; color: #4A5563">Why: monthly retainers mean many small invoices and no collections team.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Buying signals</h2>
+<p style="margin: 0">Hiring for accounts receivable, billing or collections. Uses QuickBooks, Xero or Zoho Books.</p>
+<p style="margin: 0; font-size: 13px; color: #4A5563">Why: a billing hire means reminders are manual today.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Skip when</h2>
+<p style="margin: 0">Fewer than 10 staff. Already uses a payment-reminder tool.</p>
+<p style="margin: 0; font-size: 13px; color: #4A5563">Why: you asked to skip small teams.</p>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline">
+<h2 style="margin: 0; font-size: 17px; font-weight: 700">Check 10 sample companies</h2>
+<span style="color: #4A5563">4 of 10 rated</span>
+</div>
+<div style="overflow-x: auto; border: 1px solid #DCE1E7; border-radius: 10px">
+<table style="width: 100%; border-collapse: collapse; min-width: 560px">
+<thead><tr style="text-align: left; color: #4A5563; font-size: 13px"><th scope="col" style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #DCE1E7">Company</th><th scope="col" style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #DCE1E7">What the agent found</th><th scope="col" style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #DCE1E7">Your call</th></tr></thead>
+<tbody>
+<tr><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7; font-weight: 600">Northwind Studio</td><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7">Retainers for 120+ brands, hiring a billing coordinator</td><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7"><span style="display: inline-flex; gap: 6px"><button type="button" aria-pressed="true" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #145C40; background: #DDF1E7; color: #145C40; font: inherit; font-weight: 600; cursor: pointer">Fit</button><button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #CBD3DD; background: #FFFFFF; color: #18212B; font: inherit; cursor: pointer">Not a fit</button></span></td></tr>
+<tr><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7; font-weight: 600">Tallyho Media</td><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7">Project-based, invoices once per job</td><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7"><span style="display: inline-flex; gap: 6px"><button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #CBD3DD; background: #FFFFFF; color: #18212B; font: inherit; cursor: pointer">Fit</button><button type="button" aria-pressed="true" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #9A3412; background: #FDF0E6; color: #9A3412; font: inherit; font-weight: 600; cursor: pointer">Not a fit</button></span></td></tr>
+<tr><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7; font-weight: 600">Blue Kettle Marketing</td><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7">35 staff, Xero, monthly SEO retainers</td><td style="padding: 12px 14px; border-bottom: 1px solid #DCE1E7"><span style="display: inline-flex; gap: 6px"><button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #CBD3DD; background: #FFFFFF; color: #18212B; font: inherit; cursor: pointer">Fit</button><button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #CBD3DD; background: #FFFFFF; color: #18212B; font: inherit; cursor: pointer">Not a fit</button></span></td></tr>
+<tr><td style="padding: 12px 14px; font-weight: 600">Orbital PR</td><td style="padding: 12px 14px">8 staff; below your size floor</td><td style="padding: 12px 14px"><span style="display: inline-flex; gap: 6px"><button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #CBD3DD; background: #FFFFFF; color: #18212B; font: inherit; cursor: pointer">Fit</button><button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #CBD3DD; background: #FFFFFF; color: #18212B; font: inherit; cursor: pointer">Not a fit</button></span></td></tr>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<a href="Review.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #2350C8; color: #FFFFFF; font-weight: 600; text-decoration: none">Research 200 companies</a>
+<span style="color: #4A5563; font-size: 13px">Uses about 200 research credits from your plan</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
