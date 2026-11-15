@@ -123,7 +123,7 @@ Evidence:
 
 ### T-003 Testing package and fake BuildBase
 
-**Status:** todo
+**Status:** in progress
 
 Kind: test. Size: M. Features: F-001, F-011. Depends on: T-001. Completes: F-001.
 
