@@ -773,7 +773,7 @@ Evidence:
 
 ### T-019 Static app shell
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: L. Features: F-015, F-009. Depends on: T-014, T-017, T-018. Completes: F-009.
 
