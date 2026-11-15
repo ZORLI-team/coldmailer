@@ -368,7 +368,7 @@ Evidence:
 
 ### T-009 Event bus runtime
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: L. Features: F-005. Depends on: T-008. Completes: F-005.
 
