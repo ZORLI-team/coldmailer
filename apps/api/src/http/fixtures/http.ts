@@ -2,6 +2,7 @@
 import type { LogLevel } from "@ce/core/logger";
 import type { WorkerVariables } from "../../config/index.ts";
 import { createApp, type CreateAppOptions } from "../app.ts";
+import { setSetupCheck } from "../routes/setup/gate.ts";
 import type { Api } from "../types.ts";
 
 export const API_ORIGIN = "https://api.example.com";
@@ -29,18 +30,29 @@ export interface LogLine {
   line: Record<string, unknown>;
 }
 
+export interface TestAppOptions extends Omit<CreateAppOptions, "logSink"> {
+  /**
+   * `complete` (the default): the app of an instance that finished first-run
+   * setup, so tests of other features never meet the setup gate (T-013).
+   * `stored`: the gate reads the real setup state from D1.
+   */
+  setup?: "complete" | "stored";
+}
+
 /** An app whose log lines are captured instead of written to the console. */
-export function testApp(options: Omit<CreateAppOptions, "logSink"> = {}): {
+export function testApp(options: TestAppOptions = {}): {
   app: Api;
   logs: LogLine[];
 } {
+  const { setup = "complete", ...appOptions } = options;
   const logs: LogLine[] = [];
   const app = createApp({
-    ...options,
+    ...appOptions,
     logSink: (level, line) => {
       logs.push({ level, line: JSON.parse(line) as Record<string, unknown> });
     },
   });
+  if (setup === "complete") setSetupCheck(app, () => Promise.resolve(true));
   return { app, logs };
 }
 

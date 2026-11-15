@@ -3,19 +3,24 @@
  * plugs in with one line: `register(api, "/v1/<feature>", featureRoutes)`.
  * Every route names a permission or `public`; `register` refuses any other.
  */
-import { workerVariablesConfigSource, type RuntimeConfigSource } from "../../config/index.ts";
+import type { RuntimeConfigSource } from "../../config/index.ts";
+import { setupConfigSource } from "../../platform/setup/index.ts";
 import { register } from "../registry.ts";
 import type { Api } from "../types.ts";
 import { deadLetterRoutes, eventRoutes } from "./events/index.ts";
 import { platformRoutes } from "./platform/index.ts";
 import { settingsRoutes } from "./settings/index.ts";
+import { setupGate, setupRoutes } from "./setup/index.ts";
 
-/** Where `/config.json` and CORS read the runtime config. T-012/T-013 point this at settings. */
-export const runtimeConfigSource: RuntimeConfigSource = workerVariablesConfigSource;
+/** Where `/config.json` and CORS read the runtime config: variables, and BuildBase's ids from setup (T-013). */
+export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
 
 export function registerRoutes(api: Api): void {
+  // Before setup, every route except setup and health answers 503 (T-013).
+  api.use(setupGate(api));
   register(api, "/", platformRoutes);
   register(api, "/v1/events", eventRoutes);
   register(api, "/v1/dead-letters", deadLetterRoutes);
   register(api, "/v1/settings", settingsRoutes);
+  register(api, "/v1/setup", setupRoutes);
 }

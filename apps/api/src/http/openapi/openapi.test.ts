@@ -26,6 +26,8 @@ describe("the OpenAPI document", () => {
       "/v1/events/{id}",
       "/v1/settings/{section}",
       "/v1/settings/{section}/instance",
+      "/v1/setup/buildbase",
+      "/v1/setup/verify",
     ]);
     expect(document.components?.schemas?.["PublicConfig"]).toMatchObject({
       type: "object",

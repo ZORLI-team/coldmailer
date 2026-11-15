@@ -259,6 +259,104 @@
         },
         "required": ["value", "version"]
       },
+      "SetupAnswer": {
+        "type": "object",
+        "properties": {
+          "setup": { "$ref": "#/components/schemas/SetupStatus" },
+          "via": {
+            "type": "string",
+            "enum": ["token", "admin"],
+            "description": "How this request was let in."
+          }
+        },
+        "required": ["setup", "via"],
+        "additionalProperties": false
+      },
+      "SetupStatus": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["required", "complete"],
+            "description": "`required` until BuildBase details are saved; other routes answer 503 till then."
+          },
+          "buildbase": {
+            "type": ["object", "null"],
+            "properties": {
+              "serverUrl": { "type": "string", "format": "uri" },
+              "orgId": { "type": "string", "pattern": "^[0-9a-f]{24}$" },
+              "clientId": { "type": "string", "minLength": 1 }
+            },
+            "required": ["serverUrl", "orgId", "clientId"],
+            "additionalProperties": false
+          },
+          "adminClaimed": {
+            "type": "boolean",
+            "description": "Whether the first admin has signed in."
+          },
+          "tokenAccepted": { "type": "boolean", "description": "Whether SETUP_TOKEN still works." },
+          "vault": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": { "type": "string", "enum": ["ok"] },
+                  "dataKeys": { "type": "string", "enum": ["verified", "none"] }
+                },
+                "required": ["status", "dataKeys"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": { "type": "string", "enum": ["error"] },
+                  "code": { "type": "string" },
+                  "message": { "type": "string" }
+                },
+                "required": ["status", "code", "message"]
+              }
+            ],
+            "description": "Whether MASTER_KEY can open the vault."
+          }
+        },
+        "required": ["status", "buildbase", "adminClaimed", "tokenAccepted", "vault"],
+        "additionalProperties": false
+      },
+      "SetupVerify": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "SETUP_TOKEN, until the first admin signs in. Leave it out when signed in as an instance admin."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetupBuildBase": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "SETUP_TOKEN, until the first admin signs in. Leave it out when signed in as an instance admin."
+          },
+          "buildbase": {
+            "type": "object",
+            "properties": {
+              "serverUrl": { "type": "string" },
+              "orgId": { "type": "string", "pattern": "^[0-9a-f]{24}$" },
+              "clientId": { "type": "string", "minLength": 1 },
+              "clientSecret": { "type": "string", "minLength": 1 },
+              "apiToken": { "type": "string", "minLength": 1 }
+            },
+            "required": ["serverUrl", "orgId", "clientId", "clientSecret", "apiToken"],
+            "additionalProperties": false,
+            "description": "BuildBase details from its console. The client secret and org API token go to the vault and are never answered."
+          }
+        },
+        "required": ["buildbase"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -836,6 +934,110 @@
           },
           "409": {
             "description": "The setting changed since it was loaded, or it is instance-wide.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/setup/verify": {
+      "post": {
+        "operationId": "verifySetup",
+        "tags": ["setup"],
+        "summary": "Check the setup token and read where setup stands",
+        "x-permission": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SetupVerify" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The token (or the instance admin) is accepted; where setup stands.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SetupAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "The setup token is wrong, or nobody is signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "The setup token stopped working, or the caller is not an instance admin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "SETUP_TOKEN is not set on this Worker.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/setup/buildbase": {
+      "post": {
+        "operationId": "saveSetupBuildBase",
+        "tags": ["setup"],
+        "summary": "Test and save BuildBase details",
+        "x-permission": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SetupBuildBase" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "BuildBase accepted the details and they are saved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SetupAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "The setup token is wrong, or nobody is signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "The setup token stopped working, or the caller is not an instance admin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Setup changed at the same time; load it again and retry.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "BuildBase refused the details; `details.fields` names which.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "SETUP_TOKEN or MASTER_KEY is not usable, or BuildBase did not answer.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
