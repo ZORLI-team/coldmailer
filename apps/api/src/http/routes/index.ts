@@ -5,15 +5,21 @@
  */
 import type { RuntimeConfigSource } from "../../config/index.ts";
 import { setupConfigSource } from "../../platform/setup/index.ts";
-import { register } from "../registry.ts";
+import { register, setPermissionGuard, setRecentSignInGuard } from "../registry.ts";
 import type { Api } from "../types.ts";
-import { deadLetterRoutes, eventRoutes } from "./events/index.ts";
+import { authRoutes, requirePermission, requireRecentSignIn, sessionCaller } from "./auth/index.ts";
+import { deadLetterRoutes, eventRoutes, setCallerResolver } from "./events/index.ts";
 import { platformRoutes } from "./platform/index.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { setupGate, setupRoutes } from "./setup/index.ts";
 
 /** Where `/config.json` and CORS read the runtime config: variables, and BuildBase's ids from setup (T-013). */
 export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
+
+// Sign-in and sessions (T-014): BuildBase decides who may call each route.
+setPermissionGuard(requirePermission);
+setRecentSignInGuard(requireRecentSignIn);
+setCallerResolver(sessionCaller);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -23,4 +29,5 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/dead-letters", deadLetterRoutes);
   register(api, "/v1/settings", settingsRoutes);
   register(api, "/v1/setup", setupRoutes);
+  register(api, "/v1/auth", authRoutes);
 }

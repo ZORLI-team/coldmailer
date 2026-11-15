@@ -7,10 +7,16 @@
  */
 import { cors } from "hono/cors";
 import type { Context, MiddlewareHandler } from "hono";
+import { WORKSPACE_HEADER } from "../../platform/buildbase/workspaces.ts";
 import type { AppEnv } from "../types.ts";
 import { CORRELATION_HEADER } from "./correlation.ts";
 
-export const CORS_ALLOWED_HEADERS = Object.freeze(["Content-Type", CORRELATION_HEADER]);
+// The app names the workspace it acts in with X-Workspace-Id (T-014, CR-026).
+export const CORS_ALLOWED_HEADERS = Object.freeze([
+  "Content-Type",
+  CORRELATION_HEADER,
+  WORKSPACE_HEADER,
+]);
 export const CORS_ALLOWED_METHODS = Object.freeze([
   "GET",
   "HEAD",

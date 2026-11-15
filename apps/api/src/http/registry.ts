@@ -5,9 +5,11 @@
  * refuses a route without a valid permission, and a route registered twice,
  * so the Worker fails at start-up instead of serving an unguarded route.
  *
- * Every non-public route runs the permission guard before its handler. Until
- * T-014 installs the BuildBase guard here, the guard refuses every request
- * (`auth.signed_out`): a protected route is never open by default.
+ * Every non-public route runs the permission guard before its handler, and a
+ * sensitive route (`recentSignIn: true`, CL-SEC-01) also runs the recent
+ * sign-in guard. Both refuse every request (`auth.signed_out`) until the
+ * BuildBase facade installs its guards from `src/http/routes/index.ts`
+ * (T-014): a protected route is never open by default.
  */
 import { OpenAPIHono, type RouteConfig, type RouteHandler } from "@hono/zod-openapi";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
@@ -42,9 +44,26 @@ export function setPermissionGuard(guard: PermissionGuard): PermissionGuard {
   return previous;
 }
 
-function guardFor(permission: Permission): MiddlewareHandler<AppEnv> {
+/** Decides whether the caller signed in recently enough for a sensitive route (AC-F011-4). */
+export type RecentSignInGuard = (c: Context<AppEnv>) => Promise<void>;
+
+/** The recent sign-in guard until T-014: nobody is signed in yet. */
+export const refuseRecentSignIn: RecentSignInGuard = () =>
+  Promise.reject(new AppError(CORE_ERRORS.signedOut));
+
+let recentSignInGuard: RecentSignInGuard = refuseRecentSignIn;
+
+/** Replaces the recent sign-in guard. Used by tests and by the BuildBase facade (T-014). */
+export function setRecentSignInGuard(guard: RecentSignInGuard): RecentSignInGuard {
+  const previous = recentSignInGuard;
+  recentSignInGuard = guard;
+  return previous;
+}
+
+function guardFor(permission: Permission, recentSignIn: boolean): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (permission !== PUBLIC) await permissionGuard(c, permission);
+    if (recentSignIn) await recentSignInGuard(c);
     await next();
   };
 }
@@ -52,6 +71,8 @@ function guardFor(permission: Permission): MiddlewareHandler<AppEnv> {
 export interface RouteDefinition<R extends RouteConfig> {
   route: R;
   permission: Permission;
+  /** A sensitive route (connect mailbox, export, sending rules): needs a recent sign-in. */
+  recentSignIn?: boolean;
   handler: RouteHandler<R, AppEnv>;
 }
 
@@ -60,20 +81,25 @@ export interface ApiRoute {
   readonly method: string;
   readonly path: string;
   readonly permission: unknown;
+  /** True for a sensitive route, which also needs a recent sign-in. */
+  readonly recentSignIn?: boolean;
   mount(app: Api): void;
 }
 
 export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R>): ApiRoute {
   const { route, permission, handler } = definition;
+  const recentSignIn = definition.recentSignIn === true;
   return {
     method: route.method,
     path: route.path,
     permission,
+    recentSignIn,
     mount: (app) => {
       const guarded = {
         ...route,
-        middleware: [guardFor(permission)],
+        middleware: [guardFor(permission, recentSignIn)],
         "x-permission": permission,
+        ...(recentSignIn ? { "x-recent-sign-in": true } : {}),
       };
       app.openapi(guarded, handler);
     },

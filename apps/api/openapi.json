@@ -357,6 +357,59 @@
         "required": ["buildbase"],
         "additionalProperties": false
       },
+      "SessionAnswer": {
+        "type": "object",
+        "properties": { "session": { "$ref": "#/components/schemas/Session" } },
+        "required": ["session"],
+        "additionalProperties": false
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "description": "The person's BuildBase user id." },
+              "email": { "type": "string" },
+              "name": { "type": "string" }
+            },
+            "required": ["id", "email"],
+            "additionalProperties": false
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "BuildBase's session id, for the app's BuildBase provider, which calls BuildBase with it (docs/spikes/sdk-on-workers.md, gap 4). The API reads it from the HttpOnly cookie."
+          },
+          "signedInAt": {
+            "type": ["integer", "null"],
+            "description": "When the person signed in here (ms since the epoch); null when no longer known. Sensitive actions need a recent sign-in."
+          },
+          "instanceAdmin": {
+            "type": "boolean",
+            "description": "Whether the person is an instance admin."
+          }
+        },
+        "required": ["user", "sessionId", "signedInAt", "instanceAdmin"],
+        "additionalProperties": false
+      },
+      "AuthVerify": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The one-time code BuildBase's hosted sign-in page sent back to the app."
+          }
+        },
+        "required": ["code"],
+        "additionalProperties": false
+      },
+      "SignOutAnswer": {
+        "type": "object",
+        "properties": { "signedOut": { "type": "boolean", "enum": [true] } },
+        "required": ["signedOut"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -1038,6 +1091,96 @@
           },
           "503": {
             "description": "SETUP_TOKEN or MASTER_KEY is not usable, or BuildBase did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/verify": {
+      "post": {
+        "operationId": "verifySignIn",
+        "tags": ["auth"],
+        "summary": "Finish a hosted sign-in",
+        "x-permission": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AuthVerify" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in: the session cookie is set.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SessionAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "BuildBase refused the code (used, unknown or expired) or the client.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer, or MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/session": {
+      "get": {
+        "operationId": "readSession",
+        "tags": ["auth"],
+        "summary": "Read the signed-in session",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "The signed-in person and their session.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SessionAnswer" } }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in, or BuildBase ended the session.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/signout": {
+      "post": {
+        "operationId": "signOut",
+        "tags": ["auth"],
+        "summary": "Sign out",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "Signed out: the session ended and the cookie is cleared.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SignOutAnswer" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer; the cookie is cleared, so try again.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

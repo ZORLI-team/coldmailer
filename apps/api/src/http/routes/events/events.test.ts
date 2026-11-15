@@ -4,7 +4,7 @@ import { EVENTS_PAGE_SIZE } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { errorOf } from "../../fixtures/http.ts";
-import { refuseSignedOut } from "./caller.ts";
+import { sessionCaller } from "../auth/guards.ts";
 import {
   call,
   checked,
@@ -133,7 +133,7 @@ describe("before sign-in", () => {
       const response = await call(path, null, { method });
       expect(response.status).toBe(401);
     }
-    // Until T-014 installs sessions, the resolver itself refuses everyone.
-    expect(previous.resolver).toBe(refuseSignedOut);
+    // The resolver T-014 installs refuses everyone without a live session.
+    expect(previous.resolver).toBe(sessionCaller);
   });
 });
