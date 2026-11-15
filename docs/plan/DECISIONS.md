@@ -1,6 +1,6 @@
 # Decisions
 
-Settled choices. Items marked *default, pending review* are in force until a person changes them. Never reopen a decided item inside a task; file a change request instead.
+Settled choices. Items marked _default, pending review_ are in force until a person changes them. Never reopen a decided item inside a task; file a change request instead.
 
 ## D-001 Infrastructure
 
@@ -218,3 +218,13 @@ Why: A model graded only on data it invented proves little.
 packages/ui builds on the shadcn/ui components (Radix primitives, Tailwind CSS v4) from BuildBase's admin-dashboard, restyled through the design system's shadcn-theme.css mapping; product components are the system's own. Lucide 1.64.0 (lucide-react) is the only icon set, one icon per meaning as listed in design/system/components/Icons. axios, @radix-ui/react-icons and react-top-loading-bar are removed.
 
 Why: Accessible, tested primitives instead of hand-built ones; one source of visual truth in the tokens.
+
+## D-024 Self-onboarding and configuration
+
+**Status:** decided
+
+Decided 2026-11-15 by the owner. A deployment needs as few environment variables as possible. The only required Worker secret is `MASTER_KEY` (it wraps the vault and cannot live in D1). Everything else is either derived at runtime (the API's own base URL from the request; the app's origin from the request and the same workers.dev or registrable domain) or entered by the first admin in the in-app setup flow and kept in instance settings or the vault (BuildBase ids and secrets, extra app origins, webhook secret). The first-run claim stays protected: instead of a person-set `SETUP_TOKEN`, the API may generate a one-time setup code at first boot, store only its hash, and show it in the Worker logs, as long as the setup flow explains where to find it. Variables that exist today (`API_BASE_URL`, `APP_ORIGINS`, `BUILDBASE_*`, `SETUP_TOKEN`, the App Worker's `API_BASE_URL`) become optional overrides or are removed. `pnpm dev` must let a person sign in and finish setup end to end against the fakes.
+
+Every task that adds or changes a screen saves screenshots of each screen it touches, light and dark at 375 and 1280 px, to `docs/screenshots/<screen>/`, and lists them in its evidence. `docs/screenshots/**` is always editable.
+
+Why: Self-hosters should deploy one build, open it, and be guided through setup without editing dashboard variables; screenshots let the owner review the product without running it.

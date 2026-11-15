@@ -6,7 +6,7 @@ Work through these in order, one task per Claude Code session. Take the first ta
 
 **File rules:** create only the files under "Creates"; edit existing files only if they are listed under "May edit" or in the always-editable list below. Anything else is a change request.
 
-Always editable: `docs/plan/TASKS.md`, `docs/plan/CHANGE-REQUESTS.md`, `docs/plan/CONSTANTS.md`, `packages/core/src/constants/index.ts`, `packages/db/migrations/<new file only>`, `apps/api/openapi.json`, `packages/client/src/generated/**`, `apps/app/src/messages/en.json`, `CHANGELOG.md`, `pnpm-lock.yaml`, `.gitignore`, `data/eval/synthetic/**`.
+Always editable: `docs/plan/TASKS.md`, `docs/plan/CHANGE-REQUESTS.md`, `docs/plan/CONSTANTS.md`, `packages/core/src/constants/index.ts`, `packages/db/migrations/<new file only>`, `apps/api/openapi.json`, `packages/client/src/generated/**`, `apps/app/src/messages/en.json`, `CHANGELOG.md`, `pnpm-lock.yaml`, `.gitignore`, `data/eval/synthetic/**`, `docs/screenshots/**`.
 
 ## P0 Foundation (weeks 1-2), gate T-020
 
@@ -814,6 +814,39 @@ Evidence:
 - CL-TEST: 01 pass (AC-F009-1..4 and AC-F015-1..5 each have tests named with their id; F-009 complete; F-015 completes with T-072). 02 pass: jsdom tests use a scripted network and a stand-in SDK; the browser checks use `@ce/testing`'s fake BuildBase, local D1 and random SETUP_TOKEN and MASTER_KEY per run, nothing outside localhost. 03 n/a. 04 pass: 96.1% lines on `apps/app/src` and `worker` (route tree, entry and dev gallery excluded), floor 80% in the test script. 05 pass (nothing skipped or weakened; the API tests that pin `/config.json`'s shape gained the new field).
 - CL-UI: 01 pass (`pnpm lint` design-token rule; layout in `src/styles/*.css` from tokens only, breakpoints are bp-tablet and bp-desktop written out). 02 pass (no Letter typography or marker in the shell). 03 pass: sentence case, buttons name their action ("Test and save", "Continue to sign in", "Save secret"), problems say what happened and how to fix it (start-up errors name the variable; setup shows the API's explanation and the reference); one primary action per view on setup. 04 pass: start-up loading and error states, setup and settings skeletons, empty placeholder for unbuilt sections (tested). 05 pass: axe (colour contrast included) clean in Chromium on the shell, settings and setup in both themes at 375 and 1280px, and in jsdom on every error page, sign-in and setup; skip link, landmarks, labelled controls, 44px targets from @ce/ui. 06 pass: no sideways scroll at 375 and 1280px in light and dark (e2e; screenshots with `E2E_SCREENSHOTS`), drawer navigation at 375px. 07 pass (`pnpm lint` no-literal-ui-strings; every string in `src/messages/en.json`). 08 pass: API data only through @ce/client (`useGetConfig`, `useReadSession`, the setup and webhook hooks, `client.call` for the provider's callbacks); `fetch` only in `src/lib/app-config.ts` for the app's own `/config.json`.
 - CL-PERF: 01 pass (`pnpm budget`: app initial JavaScript 202 KB gzip of 250, BuildBase's SDK loads lazily; API 241 KB of 3072). 02 n/a (no inbox yet). 03 n/a (no lists).
+
+### T-077 Self-onboarding with minimal configuration
+
+**Status:** todo
+
+Kind: feature. Size: M. Features: F-007, F-009. Depends on: T-019.
+
+Apply decision D-024: one required secret (`MASTER_KEY`), everything else derived or entered in the setup flow, and a local `pnpm dev` that a person can sign in to and set up end to end.
+
+Steps:
+
+1. API: derive its base URL from the request; read app origins from instance settings with a default derived from the request's site; keep the current variables only as optional overrides. `/config.json` and CORS work on a fresh deployment with no variables set.
+2. First-run claim: replace the person-set `SETUP_TOKEN` with a one-time setup code generated at first boot (hash stored, code shown in Worker logs), keeping `SETUP_TOKEN` as an optional override. The setup screen explains where to find the code.
+3. App Worker: find the API without a variable (same-origin path, or the sibling Worker on the same workers.dev subdomain or domain), with `API_BASE_URL` as an optional override.
+4. Setup screen: a guided checklist (vault ready, BuildBase details, first admin, webhook secret, app origins) that shows what is done and what is left, and explains how to fix a missing `MASTER_KEY`.
+5. `pnpm dev`: the fake BuildBase answers CORS, the API runs with its dev environment, and a person can sign in and finish setup in a browser.
+6. docs/configuration.md: the full list of variables, which are required (only `MASTER_KEY`) and which are optional overrides; a script `scripts/screenshots.mjs` that captures every app screen in both themes at 375 and 1280 px into `docs/screenshots/`.
+
+Creates: `docs/configuration.md`, `scripts/screenshots.mjs`, `docs/screenshots/**`, new files under `apps/api/src/**` and `apps/app/src/**`
+
+May edit: `apps/api/src/config/**`, `apps/api/src/http/**`, `apps/api/src/platform/setup/**`, `apps/api/wrangler.jsonc`, `apps/app/**`, `packages/testing/**`, `package.json`, `README.md`
+
+Checklists: CL-CODE, CL-SEC, CL-TEST, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+- [ ] documented
+
+Evidence:
 
 ### T-071 Demo seed data
 
