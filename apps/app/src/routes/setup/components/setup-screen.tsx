@@ -1,11 +1,13 @@
 /**
- * The setup page (F-009): token, BuildBase, first admin, webhook secret.
- * Before setup only this page opens (AC-F009-1). Once BuildBase is saved the
- * app reloads its configuration and offers sign-in; the first person to sign
- * in becomes the instance admin and comes back here, where only an instance
- * admin may change setup again (AC-F009-3, AC-F009-4).
+ * The setup page (F-009, D-024): a checklist of what is done and what is
+ * left (setup code, vault key, BuildBase, app address, first admin, webhook
+ * secret) with the form for the next step. Before setup only this page opens
+ * (AC-F009-1). Once BuildBase is saved the app reloads its configuration and
+ * offers sign-in; the first person to sign in from the browser that entered
+ * the setup code becomes the instance admin and comes back here, where only
+ * an instance admin may change setup again (AC-F009-3, AC-F009-4).
  */
-import { apiQueryKey, isApiError, useVerifySetup } from "@ce/client";
+import { apiQueryKey, isApiError, useGetSetupStatus, useVerifySetup } from "@ce/client";
 import { Button, Notice, Skeleton } from "@ce/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -16,19 +18,24 @@ import { t } from "../../../messages/index.ts";
 import type { SetupAccess, SetupStatus } from "./access.ts";
 import { AdminStep } from "./admin-step.tsx";
 import { BuildBaseStep } from "./buildbase-step.tsx";
+import { checklistItems, vaultReady } from "./checklist.ts";
+import { OriginsStep } from "./origins-step.tsx";
 import { SetupProgress } from "./setup-progress.tsx";
 import { TokenStep } from "./token-step.tsx";
+import { VaultNotice } from "./vault-notice.tsx";
 import { WebhookStep } from "./webhook-step.tsx";
 
 export function SetupScreen({ deployment }: { deployment: Deployment }) {
   const queryClient = useQueryClient();
+  // Also the API's first boot for setup: the first read issues the setup code (D-024).
+  const publicStatus = useGetSetupStatus(undefined, { retry: false });
   const asAdmin = useVerifySetup();
   const [access, setAccess] = useState<SetupAccess | null>(null);
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const [webhookSaved, setWebhookSaved] = useState(false);
   const ready = deployment.status === "ready";
 
-  // Once BuildBase is set up, a signed-in instance admin needs no token.
+  // Once BuildBase is set up, a signed-in instance admin needs no code.
   const { mutate: verifyAsAdmin } = asAdmin;
   useEffect(() => {
     if (!ready) return;
@@ -47,14 +54,29 @@ export function SetupScreen({ deployment }: { deployment: Deployment }) {
     void queryClient.invalidateQueries({ queryKey: apiQueryKey("getConfig") });
   };
   const notAdmin = isApiError(asAdmin.error, "setup.not_instance_admin");
+  const claimed = status?.adminClaimed ?? publicStatus.data?.adminClaimed;
+  // Signed in without the code while nobody is admin yet: the code still makes them admin.
+  const canClaim = notAdmin && access === null && claimed === false;
   const settled = !(ready && asAdmin.isPending) && !notAdmin;
   const savedWithToken = access?.via === "token" && status?.status === "complete" && !ready;
+  const checklist = {
+    publicStatus: publicStatus.data,
+    status,
+    accessDone: access !== null,
+    ready,
+    webhookSaved,
+  };
   const show = {
     adminDone: access?.via === "admin",
     buildBaseForm: access !== null && !savedWithToken,
+    origins: access !== null && status?.appOrigins != null,
     savedNotice: savedWithToken,
     signIn: ready && access?.via !== "admin" && settled,
-    token: access === null && settled,
+    token: (access === null && settled && claimed !== true) || canClaim,
+  };
+  const onAccepted = (token: string, answer: SetupStatus, via: "token" | "admin") => {
+    setAccess(via === "admin" ? { via: "admin" } : { via: "token", token });
+    setStatus(answer);
   };
 
   return (
@@ -63,14 +85,12 @@ export function SetupScreen({ deployment }: { deployment: Deployment }) {
         {t("setup.title")}
       </h1>
       <p className="ui-body">{t("setup.text")}</p>
-      <SetupProgress
-        accessDone={access !== null}
-        buildBaseDone={ready || status?.status === "complete"}
-        adminDone={status?.adminClaimed === true}
-        webhookDone={webhookSaved}
-      />
-      {ready && asAdmin.isPending ? <Skeleton className="ce-app-skeleton--row" /> : null}
-      {notAdmin ? (
+      <SetupProgress items={checklistItems(checklist)} />
+      {vaultReady(checklist) === false ? <VaultNotice status={status} /> : null}
+      {(ready && asAdmin.isPending) || publicStatus.isPending ? (
+        <Skeleton className="ce-app-skeleton--row" />
+      ) : null}
+      {notAdmin && !canClaim ? (
         <Notice tone="caution" title={t("setup.notAdmin.title")}>
           {t("setup.notAdmin.text")}
         </Notice>
@@ -106,6 +126,9 @@ export function SetupScreen({ deployment }: { deployment: Deployment }) {
           primary={!show.adminDone}
         />
       ) : null}
+      {show.origins && access !== null && status?.appOrigins != null ? (
+        <OriginsStep access={access} origins={status.appOrigins} onSaved={setStatus} />
+      ) : null}
       {show.savedNotice ? (
         <Notice
           tone="neutral"
@@ -121,12 +144,7 @@ export function SetupScreen({ deployment }: { deployment: Deployment }) {
       ) : null}
       {show.signIn ? <AdminStep /> : null}
       {show.token ? (
-        <TokenStep
-          onAccepted={(token, answer) => {
-            setAccess({ via: "token", token });
-            setStatus(answer);
-          }}
-        />
+        <TokenStep kind={publicStatus.data?.access} claim={canClaim} onAccepted={onAccepted} />
       ) : null}
     </section>
   );

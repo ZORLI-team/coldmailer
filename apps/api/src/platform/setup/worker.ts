@@ -6,7 +6,9 @@
 import { newId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import {
+  DEFAULT_BUILDBASE_SERVER_URL,
   readRuntimeConfig,
+  type RuntimeConfigContext,
   type RuntimeConfigSource,
   type WorkerBindings,
   type WorkerVariables,
@@ -23,7 +25,7 @@ export interface SetupOverrides {
   credentialTest?: BuildBaseCredentialTest;
 }
 
-/** Setup for one request or job on this Worker; `env` also holds SETUP_TOKEN and MASTER_KEY. */
+/** Setup for one request or job on this Worker; `env` also holds MASTER_KEY and SETUP_TOKEN (optional). */
 export function setupOf(
   env: WorkerBindings,
   logger: Logger,
@@ -57,18 +59,29 @@ function bindingsOf(env: ConfigEnv): WorkerBindings | null {
 }
 
 /**
- * `/config.json` and CORS read the API base URL and app origins from Worker
- * variables, and BuildBase's public details from setup once it saved them
- * (CR-017, CR-032); before setup, the variables' ids (if any) are served. A runtime
- * config read with no D1 binding (only the HTTP layer's own tests) reads the
- * variables alone.
+ * `/config.json` and CORS read the runtime config (D-024): the API base URL
+ * from the request (or the API_BASE_URL override), the app origins setup
+ * saved (or the APP_ORIGINS override, or the derived default), and
+ * BuildBase's public details from setup once it saved them (CR-017, CR-032);
+ * before setup, the variables' ids (if any) are served. A runtime config read
+ * with no D1 binding (only the HTTP layer's own tests) reads the variables
+ * and the request alone.
  */
-export const setupConfigSource: RuntimeConfigSource = async (env: ConfigEnv) => {
+export const setupConfigSource: RuntimeConfigSource = async (
+  env: ConfigEnv,
+  context: RuntimeConfigContext = {},
+) => {
   const bindings = bindingsOf(env);
-  if (bindings === null) return readRuntimeConfig(env);
+  if (bindings === null) return readRuntimeConfig(env, DEFAULT_BUILDBASE_SERVER_URL, context);
   const runtime = createEventRuntime(bindings);
-  const { state } = await setupOf(bindings, loggerFor(runtime, newId("cor"))).store.read();
-  if (state.buildbase === null) return readRuntimeConfig(env);
+  const setup = setupOf(bindings, loggerFor(runtime, newId("cor")));
+  const [{ state }, savedAppOrigins] = await Promise.all([
+    setup.store.read(),
+    setup.savedAppOrigins(),
+  ]);
+  const withOrigins = { ...context, savedAppOrigins };
+  if (state.buildbase === null)
+    return readRuntimeConfig(env, DEFAULT_BUILDBASE_SERVER_URL, withOrigins);
   return readRuntimeConfig(
     {
       ...env,
@@ -76,5 +89,6 @@ export const setupConfigSource: RuntimeConfigSource = async (env: ConfigEnv) => 
       BUILDBASE_CLIENT_ID: state.buildbase.clientId,
     },
     state.buildbase.serverUrl,
+    withOrigins,
   );
 };

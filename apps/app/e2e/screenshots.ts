@@ -1,0 +1,189 @@
+/**
+ * Saves a screenshot of every app screen, light and dark at 375 and 1280 px,
+ * to docs/screenshots/<screen>/ (decision D-024), so the owner can review the
+ * product without running it. Run it with `pnpm screenshots` from the
+ * repository root (scripts/screenshots.mjs starts this file).
+ *
+ * It starts the same local stack as the browser checks (`stack.ts`: the fake
+ * BuildBase, the API and the App Worker under `wrangler dev`, every value
+ * fake and made per run), walks first-run setup with the setup code from the
+ * API's logs, signs in and opens each screen in Chromium. Images are PNG at
+ * device scale 1 to keep the repository small.
+ */
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, type BrowserContext, type Page } from "playwright";
+import { startStack } from "./stack.ts";
+
+const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
+const THEMES = ["light", "dark"] as const;
+const WIDTHS = [375, 1280];
+const HEIGHT = 900;
+const SECTIONS = ["inbox", "review", "companies", "campaigns", "personas", "mailboxes", "results"];
+const ERRORS = ["401", "403", "404", "500", "503"];
+const WEBHOOK_SECRET = "whsec-screenshots-fake";
+
+const stack = await startStack();
+const browser = await chromium.launch();
+const saved: string[] = [];
+
+/**
+ * Opens a page in `context` at each width and theme, lets `open` bring it to
+ * the screen, and saves `<screen>/<state->width-theme.png`.
+ */
+async function shoot(
+  contextFor: () => Promise<BrowserContext>,
+  screen: string,
+  state: string,
+  open: (page: Page) => Promise<void>,
+): Promise<void> {
+  mkdirSync(join(OUT, screen), { recursive: true });
+  for (const theme of THEMES)
+    for (const width of WIDTHS) {
+      const context = await contextFor();
+      const page = await context.newPage();
+      await page.setViewportSize({ width, height: HEIGHT });
+      await page.addInitScript((choice) => {
+        window.localStorage.setItem("ce-theme", choice);
+      }, theme);
+      await open(page);
+      await page.waitForFunction(() =>
+        document.getAnimations().every((animation) => animation.playState !== "running"),
+      );
+      const name = `${state === "" ? "" : `${state}-`}${String(width)}-${theme}.png`;
+      await page.screenshot({ path: join(OUT, screen, name), fullPage: true });
+      saved.push(`${screen}/${name}`);
+      await page.close();
+    }
+}
+
+async function enterCode(page: Page): Promise<void> {
+  await page.goto(`${stack.appOrigin}/setup`);
+  await page.getByLabel("Setup code", { exact: true }).fill(await stack.setupCode());
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("form", { name: "Connect BuildBase" }).waitFor();
+}
+
+async function fillBuildBase(page: Page): Promise<void> {
+  const { buildbase } = stack;
+  const form = page.getByRole("form", { name: "Connect BuildBase" });
+  const field = (name: string) => form.getByRole("textbox", { name });
+  await field("BuildBase API address").fill(buildbase.baseUrl);
+  await field("Organisation id").fill(buildbase.config.orgId);
+  await field("Auth client id").fill(buildbase.config.clientId);
+  await form.getByLabel("Auth client secret", { exact: true }).fill(buildbase.config.clientSecret);
+  await form.getByLabel("Organisation API token", { exact: true }).fill(buildbase.config.apiToken);
+  await form.getByRole("button", { name: "Test and save" }).click();
+  await page.getByText("BuildBase is connected.").waitFor();
+}
+
+async function signedInShell(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Continue to sign in" }).click();
+}
+
+try {
+  const fresh = () => browser.newContext();
+
+  // Before setup: the checklist and the setup code, then BuildBase's details.
+  await shoot(fresh, "setup", "code", async (page) => {
+    await page.goto(`${stack.appOrigin}/setup`);
+    await page.getByLabel("Setup code", { exact: true }).waitFor();
+    await page.getByText("Done").first().waitFor();
+  });
+  await shoot(fresh, "setup", "buildbase", enterCode);
+  for (const code of ERRORS)
+    await shoot(fresh, "errors", code, async (page) => {
+      await page.goto(`${stack.appOrigin}/${code}`);
+      await page.getByRole("heading", { level: 1 }).waitFor();
+    });
+  await shoot(fresh, "start-error", "not-configured", async (page) => {
+    await page.route(`${stack.appOrigin}/config.json`, (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "config.not_configured",
+            kind: "permanent",
+            message: "The app could not find its API.",
+            details: { missing: ["API_BASE_URL"] },
+            correlationId: "cor_01SCREENSH0TS0000000000000",
+          },
+        }),
+      }),
+    );
+    await page.goto(`${stack.appOrigin}/`);
+    await page.getByRole("heading", { level: 1 }).waitFor();
+  });
+  await shoot(fresh, "start-error", "unreachable", async (page) => {
+    await page.route(`${stack.apiOrigin}/**`, (route) => route.abort());
+    await page.goto(`${stack.appOrigin}/`);
+    await page.getByRole("heading", { level: 1 }).waitFor();
+  });
+
+  // The owner's browser: the code, BuildBase, then sign-in as the first admin.
+  const admin = await browser.newContext();
+  const owner = await admin.newPage();
+  await enterCode(owner);
+  await fillBuildBase(owner);
+
+  // Someone signed in without the code is asked for it before becoming admin.
+  await shoot(fresh, "setup", "claim", async (page) => {
+    await page.goto(`${stack.appOrigin}/inbox`);
+    await signedInShell(page);
+    await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
+    await page.goto(`${stack.appOrigin}/setup`);
+    await page.getByRole("heading", { name: "Enter the setup code to become the admin" }).waitFor();
+  });
+
+  await owner.getByRole("button", { name: "Continue to sign in" }).click();
+  await owner.getByRole("button", { name: "Sign in", exact: true }).click();
+  await owner.getByText("Setup is complete.").waitFor();
+  const webhook = owner.getByRole("form", { name: "Add BuildBase's webhook secret" });
+  await webhook.getByLabel("Webhook signing secret", { exact: true }).fill(WEBHOOK_SECRET);
+  await webhook.getByRole("button", { name: "Save secret" }).click();
+  await owner.getByText("Webhook secret saved.").waitFor();
+  await owner.close();
+  const asAdmin = () => Promise.resolve(admin);
+
+  await shoot(asAdmin, "setup", "complete", async (page) => {
+    await page.goto(`${stack.appOrigin}/setup`);
+    await page.getByText("Setup is complete.").waitFor();
+  });
+  await shoot(fresh, "sign-in", "", async (page) => {
+    await page.goto(`${stack.appOrigin}/settings`);
+    await page.getByRole("heading", { name: "Sign in to Footnote" }).waitFor();
+  });
+  for (const section of [...SECTIONS, "settings"])
+    await shoot(asAdmin, section, "", async (page) => {
+      await page.goto(`${stack.appOrigin}/${section}`);
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      await page
+        .getByRole("button", { name: /^Menu$|Switch workspace/ })
+        .first()
+        .waitFor();
+    });
+  await shoot(asAdmin, "settings", "profile", async (page) => {
+    await page.goto(`${stack.appOrigin}/settings`);
+    await page.getByRole("button", { name: "Open Profile" }).click();
+    await page.getByRole("dialog").first().waitFor();
+  });
+  await shoot(asAdmin, "navigation", "menu", async (page) => {
+    await page.goto(`${stack.appOrigin}/inbox`);
+    await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
+    const menu = page.getByRole("button", { name: "Menu" });
+    if (await menu.isVisible()) {
+      await menu.click();
+      await page.getByRole("dialog", { name: "Main" }).waitFor();
+    } else {
+      await page.getByRole("button", { name: /Switch workspace/ }).click();
+      await page.getByRole("menu").waitFor();
+    }
+  });
+  process.stdout.write(`${saved.map((path) => `docs/screenshots/${path}`).join("\n")}\n`);
+  process.stdout.write(`saved ${String(saved.length)} screenshots\n`);
+} finally {
+  await browser.close();
+  await stack.close();
+}

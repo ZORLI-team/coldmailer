@@ -7,7 +7,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, PUBLIC } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
-import { setupAccess } from "./access.ts";
+import { setupAccess, statusOf } from "./access.ts";
 import { buildBaseBodySchema, setupAnswerSchema } from "./schemas.ts";
 
 export const saveBuildBaseRoute = defineRoute({
@@ -27,20 +27,21 @@ export const saveBuildBaseRoute = defineRoute({
         content: { "application/json": { schema: setupAnswerSchema } },
       },
       400: errorResponse("The body is not valid."),
-      401: errorResponse("The setup token is wrong, or nobody is signed in."),
-      403: errorResponse(
-        "The setup token stopped working, or the caller is not an instance admin.",
-      ),
+      401: errorResponse("The setup code is wrong, or nobody is signed in."),
+      403: errorResponse("The setup code stopped working, or the caller is not an instance admin."),
       409: errorResponse("Setup changed at the same time; load it again and retry."),
       422: errorResponse("BuildBase refused the details; `details.fields` names which."),
-      503: errorResponse("SETUP_TOKEN or MASTER_KEY is not usable, or BuildBase did not answer."),
+      503: errorResponse(
+        "MASTER_KEY is not usable, no setup code exists, or BuildBase did not answer.",
+      ),
     },
   }),
   handler: async (c) => {
     const body = c.req.valid("json");
-    const { setup, actor } = await setupAccess(c, body.token);
+    const access = await setupAccess(c, body.token);
     const returnUrl = new URL("/", c.req.url).toString();
-    const stored = await setup.saveBuildBase(body.buildbase, actor, returnUrl);
-    return c.json({ setup: await setup.status(stored), via: actor.via }, 200);
+    const stored = await access.setup.saveBuildBase(body.buildbase, access.actor, returnUrl);
+    const status = await statusOf(c, { ...access, stored });
+    return c.json({ setup: status, via: access.actor.via }, 200);
   },
 });

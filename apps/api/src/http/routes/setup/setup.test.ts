@@ -1,59 +1,11 @@
 // T-013: the first-run setup API and gate, end to end with a fake BuildBase (F-009).
-import { createDatabase } from "@ce/db";
-import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { BUILDBASE_CLIENT_SECRET, setupOf } from "../../../platform/setup/index.ts";
-import { createVault } from "../../../platform/vault/index.ts";
 import { CONFIGURED, errorOf } from "../../fixtures/http.ts";
+import { setupFlow, type Answer } from "./fixtures/setup-flow.ts";
 import { useSetupApi } from "./fixtures/setup-api.ts";
-import { createLogger } from "@ce/core/logger";
-import { newId } from "@ce/core/ids";
 
 const api = useSetupApi();
-
-interface Answer {
-  setup: {
-    status: string;
-    buildbase: { serverUrl: string; orgId: string; clientId: string } | null;
-    adminClaimed: boolean;
-    tokenAccepted: boolean;
-    vault: { status: string };
-  };
-  via: string;
-}
-
-const saveWith = (token: string | undefined, user: string | null = null, overrides = {}) =>
-  api.post(
-    "/v1/setup/buildbase",
-    {
-      ...(token === undefined ? {} : { token }),
-      buildbase: { ...api.credentials(), ...overrides },
-    },
-    user,
-  );
-
-/** The first sign-in, as T-014 will do it: the hosted page's code, the stored client secret, then the claim. */
-async function signInFirst(email: string): Promise<{ userId: string; admin: boolean }> {
-  const user = api.fake.addUser({ email });
-  const vault = createVault({ db: createDatabase(env.DB), env: api.workerEnv });
-  const secret = (await vault.forInstance().get(BUILDBASE_CLIENT_SECRET)).reveal();
-  const exchange = await fetch(`${api.fake.baseUrl}/api/v1/auth/token`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      code: api.fake.issueSignInCode(user._id),
-      orgId: api.fake.config.orgId,
-      clientId: api.fake.config.clientId,
-      clientSecret: secret,
-    }),
-  });
-  expect(exchange.status).toBe(200);
-  const setup = setupOf(
-    api.workerEnv,
-    createLogger({ correlationId: newId("cor"), sink: () => undefined }),
-  );
-  return { userId: user._id, admin: await setup.claimFirstAdmin(user._id, newId("cor")) };
-}
+const { saveWith, signInFirst } = setupFlow(api);
 
 describe("the setup gate", () => {
   it("AC-F009-1 before setup, every route except setup and health answers 503 with a setup message", async () => {
@@ -99,6 +51,13 @@ describe("POST /v1/setup/verify", () => {
         adminClaimed: false,
         tokenAccepted: true,
         vault: { status: "ok", dataKeys: "none" },
+        access: "setup_token",
+        webhookSecret: false,
+        appOrigins: {
+          source: "variable",
+          origins: ["https://app.example.com", "https://console.example.com"],
+          site: null,
+        },
       },
       via: "token",
     });
@@ -108,18 +67,6 @@ describe("POST /v1/setup/verify", () => {
     const none = await api.post("/v1/setup/verify", {});
     expect(none.status).toBe(401);
     expect((await errorOf(none)).code).toBe("auth.signed_out");
-  });
-
-  it("AC-F009-3 answers 503 naming SETUP_TOKEN when the Worker has none", async () => {
-    const response = await api.app.request(
-      "https://api.example.com/v1/setup/verify",
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"token":"x"}' },
-      { ...api.workerEnv, SETUP_TOKEN: undefined },
-    );
-    expect(response.status).toBe(503);
-    const error = await errorOf(response);
-    expect(error.code).toBe("setup.token_not_configured");
-    expect(error.message).toContain("SETUP_TOKEN");
   });
 
   it("AC-F009-2 reports a vault that MASTER_KEY cannot open, so the page can say what to fix", async () => {

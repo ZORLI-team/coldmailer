@@ -66,6 +66,41 @@ describe("serveFakes", () => {
   });
 });
 
+describe("serveFakes in a browser", () => {
+  it("AC-F001-1 T-077 the fake BuildBase answers browsers across origins, so the app signs in under pnpm dev", async () => {
+    const fakes = await serveFakes({ buildbasePort: 0, modelsPort: 0, seed: seedDemo });
+    try {
+      const preflight = await fetch(`${fakes.urls.buildbase}/api/v1/auth/request`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: "http://localhost:5173",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "content-type",
+        },
+      });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:5173");
+      expect(preflight.headers.get("Access-Control-Allow-Credentials")).toBe("true");
+      const health = await fetch(`${fakes.urls.buildbase}/health`, {
+        headers: { Origin: "http://localhost:5173" },
+      });
+      expect(health.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:5173");
+      expect(await health.json()).toEqual({ ok: true, fake: "buildbase" });
+    } finally {
+      await fakes.close();
+    }
+    const plain = await serveFakes({ buildbasePort: 0, modelsPort: 0, cors: false });
+    try {
+      const health = await fetch(`${plain.urls.buildbase}/health`, {
+        headers: { Origin: "http://localhost:5173" },
+      });
+      expect(health.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    } finally {
+      await plain.close();
+    }
+  });
+});
+
 describe("workersTestConfig", () => {
   it("runs Workers tests in workerd with the Worker's Wrangler config", () => {
     const config = workersTestConfig({ include: ["test/**/*.test.ts"] });

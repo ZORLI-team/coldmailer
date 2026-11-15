@@ -265,6 +265,24 @@
         },
         "required": ["value", "version"]
       },
+      "PublicSetupStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["required", "complete"] },
+          "adminClaimed": { "type": "boolean" },
+          "access": {
+            "type": "string",
+            "enum": ["setup_code", "setup_token", "admin"],
+            "description": "What opens setup now: the setup code the API wrote to its Worker logs, the SETUP_TOKEN override, or only a signed-in instance admin."
+          },
+          "vaultReady": {
+            "type": "boolean",
+            "description": "Whether MASTER_KEY is set and well formed; details follow the setup code."
+          }
+        },
+        "required": ["status", "adminClaimed", "access", "vaultReady"],
+        "additionalProperties": false
+      },
       "SetupAnswer": {
         "type": "object",
         "properties": {
@@ -300,7 +318,10 @@
             "type": "boolean",
             "description": "Whether the first admin has signed in."
           },
-          "tokenAccepted": { "type": "boolean", "description": "Whether SETUP_TOKEN still works." },
+          "tokenAccepted": {
+            "type": "boolean",
+            "description": "Whether the setup code (or SETUP_TOKEN) still works."
+          },
           "vault": {
             "anyOf": [
               {
@@ -322,10 +343,51 @@
               }
             ],
             "description": "Whether MASTER_KEY can open the vault."
+          },
+          "access": {
+            "type": "string",
+            "enum": ["setup_code", "setup_token", "admin"],
+            "description": "What opens setup now: the setup code the API wrote to its Worker logs, the SETUP_TOKEN override, or only a signed-in instance admin."
+          },
+          "webhookSecret": {
+            "type": "boolean",
+            "description": "Whether BuildBase's webhook signing secret is saved."
+          },
+          "appOrigins": { "$ref": "#/components/schemas/SetupAppOrigins" }
+        },
+        "required": [
+          "status",
+          "buildbase",
+          "adminClaimed",
+          "tokenAccepted",
+          "vault",
+          "access",
+          "webhookSecret",
+          "appOrigins"
+        ],
+        "additionalProperties": false
+      },
+      "SetupAppOrigins": {
+        "type": ["object", "null"],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": ["variable", "settings", "derived"],
+            "description": "`variable`: the APP_ORIGINS override; `settings`: saved in setup; `derived`: any https origin on `site`."
+          },
+          "origins": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The exact origins allowed."
+          },
+          "site": {
+            "type": ["string", "null"],
+            "description": "For the derived default, the domain whose origins are allowed."
           }
         },
-        "required": ["status", "buildbase", "adminClaimed", "tokenAccepted", "vault"],
-        "additionalProperties": false
+        "required": ["source", "origins", "site"],
+        "additionalProperties": false,
+        "description": "Which app origins may call the API; null when none can."
       },
       "SetupVerify": {
         "type": "object",
@@ -333,7 +395,7 @@
           "token": {
             "type": "string",
             "minLength": 1,
-            "description": "SETUP_TOKEN, until the first admin signs in. Leave it out when signed in as an instance admin."
+            "description": "The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin."
           }
         },
         "additionalProperties": false
@@ -344,7 +406,7 @@
           "token": {
             "type": "string",
             "minLength": 1,
-            "description": "SETUP_TOKEN, until the first admin signs in. Leave it out when signed in as an instance admin."
+            "description": "The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin."
           },
           "buildbase": {
             "type": "object",
@@ -361,6 +423,24 @@
           }
         },
         "required": ["buildbase"],
+        "additionalProperties": false
+      },
+      "SetupAppOriginsBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin."
+          },
+          "origins": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "maxItems": 20,
+            "description": "Origins the app is served from, each an https origin on the API's domain. An empty list goes back to the default."
+          }
+        },
+        "required": ["origins"],
         "additionalProperties": false
       },
       "SessionAnswer": {
@@ -1073,11 +1153,27 @@
         }
       }
     },
+    "/v1/setup/status": {
+      "get": {
+        "operationId": "getSetupStatus",
+        "tags": ["setup"],
+        "summary": "Where first-run setup stands, without the setup code",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "Where setup stands; the setup code, if just issued, is in the Worker's logs.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PublicSetupStatus" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/setup/verify": {
       "post": {
         "operationId": "verifySetup",
         "tags": ["setup"],
-        "summary": "Check the setup token and read where setup stands",
+        "summary": "Check the setup code and read where setup stands",
         "x-permission": "public",
         "requestBody": {
           "required": true,
@@ -1099,19 +1195,19 @@
             }
           },
           "401": {
-            "description": "The setup token is wrong, or nobody is signed in.",
+            "description": "The setup code is wrong, or nobody is signed in.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "403": {
-            "description": "The setup token stopped working, or the caller is not an instance admin.",
+            "description": "The setup code stopped working, or the caller is not an instance admin.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "503": {
-            "description": "SETUP_TOKEN is not set on this Worker.",
+            "description": "No setup code has been issued yet.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -1145,13 +1241,13 @@
             }
           },
           "401": {
-            "description": "The setup token is wrong, or nobody is signed in.",
+            "description": "The setup code is wrong, or nobody is signed in.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "403": {
-            "description": "The setup token stopped working, or the caller is not an instance admin.",
+            "description": "The setup code stopped working, or the caller is not an instance admin.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -1169,7 +1265,59 @@
             }
           },
           "503": {
-            "description": "SETUP_TOKEN or MASTER_KEY is not usable, or BuildBase did not answer.",
+            "description": "MASTER_KEY is not usable, no setup code exists, or BuildBase did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/setup/app-origins": {
+      "put": {
+        "operationId": "saveSetupAppOrigins",
+        "tags": ["setup"],
+        "summary": "Save the origins the app is served from",
+        "x-permission": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SetupAppOriginsBody" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved; they apply from the next request.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SetupAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "The setup code is wrong, or nobody is signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "The setup code stopped working, or the caller is not an instance admin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Setup changed at the same time; load it again and retry.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "An origin is not an https origin on the API's domain, or the list leaves out this page's own.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

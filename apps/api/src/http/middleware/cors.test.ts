@@ -1,5 +1,6 @@
 // T-008: CORS allows only configured app origins on the API's registrable
-// domain, with credentials (AC-F007-4).
+// domain, with credentials (AC-F007-4). T-077: with no variables, a default
+// derived from the API's address (D-024).
 import { describe, expect, it } from "vitest";
 import { API_ORIGIN, APP_ORIGIN, CONFIGURED, get, testApp } from "../fixtures/http.ts";
 import { CORRELATION_HEADER } from "./correlation.ts";
@@ -82,9 +83,29 @@ describe("CORS", () => {
     expect(refused.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
-  it("AC-F007-4 without a runtime config no origin is allowed", async () => {
-    const response = await preflight(APP_ORIGIN, {});
+  it("AC-F007-4 without a usable runtime config no origin is allowed", async () => {
+    const { app } = testApp();
+    const response = await app.request(
+      "http://api.example.com/health",
+      { headers: { Origin: "http://app.example.com" } },
+      {},
+    );
     expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
+  it("AC-F007-4 D-024 with no variables set, only https origins on the API's own domain may call it", async () => {
+    const allowed = await preflight(APP_ORIGIN, {});
+    expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe(APP_ORIGIN);
+    expect(allowed.headers.get("Access-Control-Allow-Credentials")).toBe("true");
+    for (const origin of [
+      "https://evil.example.org",
+      "http://app.example.com",
+      "https://app.example.com.evil.org",
+      "null",
+    ]) {
+      const refused = await preflight(origin, {});
+      expect(refused.headers.get("Access-Control-Allow-Origin"), origin).toBeNull();
+    }
   });
 
   it("AC-F009-1 before setup, with only BuildBase's ids missing, the app origins may still call the API", async () => {

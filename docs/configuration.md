@@ -1,0 +1,68 @@
+# Configuration
+
+Decision D-024: a deployment needs one secret, `MASTER_KEY`. Everything else is worked out at run time or entered by the first admin on the app's setup page, and kept in the instance settings or the encrypted vault. The variables that existed before still work, but only as optional overrides.
+
+## Required
+
+| Name | Worker | Kind | What it is |
+| --- | --- | --- | --- |
+| `MASTER_KEY` | API (`coldmailer-api`) | Secret | Wraps the vault's data keys (AES-256-GCM, F-008). 32 random bytes in base64: `openssl rand -base64 32`. Keep a copy somewhere safe: without it the stored secrets (BuildBase's client secret and API token, the webhook secret, later mailbox tokens) cannot be read. It cannot live in D1, which is why it is the one value set in the dashboard. |
+
+Set it in the Cloudflare dashboard: Workers & Pages, the API's Worker, Settings, Variables and Secrets, Add, type Secret. If it is missing or wrong, the setup page says so before anything else and explains this step.
+
+## Worked out at run time
+
+| Value | How |
+| --- | --- |
+| The API's base URL | The origin of each request the API answers (`https://coldmailer-api.<you>.workers.dev`, or your own domain). |
+| The API's address, for the app | The App Worker's `/config.json` names the sibling Worker: the app's host with `app` swapped for `api` in its first label (`coldmailer-app.<you>.workers.dev` gives `coldmailer-api.<you>.workers.dev`, `app.example.com` gives `api.example.com`). |
+| The app origins the API answers | Until an admin saves exact ones, any https origin on the API's registrable domain (on workers.dev, every Worker of your own account subdomain; on a domain, every subdomain of it). On a local API, any `http://localhost` port. |
+
+## Entered on the setup page
+
+Open the app (`https://coldmailer-app.<you>.workers.dev`): before setup every page leads to `/setup`, which shows a checklist of what is done and what is left.
+
+| Step | Where it is kept |
+| --- | --- |
+| Setup code | The API makes a one-time code the first time the setup page opens, keeps only its SHA-256 hash, and writes the code once to the Worker's logs. Find it in the dashboard (the API's Worker, Logs, search for "first-run setup code") or with `wrangler tail` on the API's Worker while you reload the setup page. It opens setup until the first admin signs in. |
+| Vault key | Checks `MASTER_KEY` (above). |
+| BuildBase | The organisation id, auth client id and API address go to the instance settings; the client secret and organisation API token go to the vault, after BuildBase accepted them. |
+| App address | Optional: save the exact origins the app is served from to replace the default above. A list that leaves out the address you are using is refused, so you cannot lock the page out; an empty list goes back to the default. |
+| First admin | Sign in from the browser that entered the setup code. The API left an HttpOnly cookie there proving it, so you become the instance admin and the code stops working. Someone who signs in first without the code becomes an ordinary user; a person signed in without the code can still enter it on the setup page to become the admin while nobody is. |
+| Webhook secret | BuildBase's webhook signing secret, in the vault. |
+
+Who can claim a fresh public deployment? Only someone with the setup code: it carries 100 random bits, exists only in the Worker's logs (readable by your Cloudflare account), is never answered by any route, and is never replaced by a request, so a visitor cannot swap it for one of their own. Signing in first is not enough to become the admin.
+
+## Optional overrides
+
+Set these only when the defaults do not fit. Each is a plain variable (or, for `SETUP_TOKEN`, a secret) on the Worker named.
+
+| Name | Worker | Overrides |
+| --- | --- | --- |
+| `SETUP_TOKEN` | API | The setup code. When set, no code is issued and only this value opens setup (any long random string, for example `openssl rand -base64 32`). Use it if the logged code is lost. |
+| `API_BASE_URL` | API | The API's base URL derived from the request. |
+| `APP_ORIGINS` | API | The app origins, comma-separated, each an https origin on the API's registrable domain. Takes precedence over origins saved on the setup page. |
+| `BUILDBASE_ORG_ID`, `BUILDBASE_CLIENT_ID` | API | BuildBase's public ids, served by `/config.json` only until the setup page saves BuildBase's details. Not needed any more. |
+| `API_BASE_URL` | App (`coldmailer-app`) | The API's address guessed from the app's own. Needed when the two Workers are not named alike (`…app…` and `…api…`) or live on different hosts. |
+
+A set but invalid override is named (never its value) in the 503 answer of `/config.json` and on the app's start-up screen. The T-004 spike variables (`BUILDBASE_SERVER_URL`, `BUILDBASE_CLIENT_SECRET`, `BUILDBASE_API_TOKEN`, `AGENT_TOKEN_SECRET`) belong to test code only; the deployed Worker never reads them.
+
+## Local development
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+`pnpm dev` applies the D1 migrations to a local database, then starts the API under `wrangler dev` with its `dev` environment (local resources only, and a fake `MASTER_KEY` that is public and must never protect anything real), the app on <http://localhost:5173> and the fake BuildBase. The fakes print the BuildBase details to paste on the setup page; the API prints the setup code (look for "first-run setup code"). Open <http://localhost:5173>, enter the code and the details, sign in (the fake's hosted page signs in a demo person at once), and paste the fake webhook secret the fakes printed.
+
+## Screenshots
+
+```bash
+pnpm screenshots
+```
+
+Starts the same local stack as the browser checks, walks setup and saves every app screen, light and dark at 375 and 1280 px, to `docs/screenshots/<screen>/` (PNG at device scale 1).

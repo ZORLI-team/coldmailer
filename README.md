@@ -20,7 +20,8 @@ pnpm verify
 
 | Command | What it does |
 | --- | --- |
-| `pnpm dev` | Starts every app that has a dev server |
+| `pnpm dev` | Applies local migrations and starts the API, the app (<http://localhost:5173>) and the fakes; open the app and finish setup in the browser (`docs/configuration.md`) |
+| `pnpm screenshots` | Saves every app screen, light and dark at 375 and 1280 px, to `docs/screenshots/` |
 | `pnpm verify` | Formatting, lint, type checks, unit tests, Workers tests and bundle budgets; the Cloudflare build runs it before every deploy |
 | `pnpm lint` | ESLint, including the import rules from `docs/ARCHITECTURE.md` |
 | `pnpm typecheck` | Strict TypeScript in every package |
@@ -34,6 +35,7 @@ pnpm verify
 | `packages/core`, `db`, `adapters`, `ui`, `client`, `testing` | Shared packages; each README says what it may import |
 | `packages/config` | TypeScript, ESLint and Prettier settings, the lint rules and the checks behind `pnpm verify` |
 | `docs/deploy.md` | Workers Builds settings for each Worker |
+| `docs/configuration.md` | The one required secret (`MASTER_KEY`), what setup asks for and the optional overrides |
 
 ## The plan
 
@@ -57,4 +59,4 @@ pnpm verify
 
 **Phases:** P0 Foundation (T-001 to T-020, gate G0), P1 Send and receive (to T-042, gate G1), P2 AI research (to T-055, gate G2), P3 Launch (to T-070, gate G3).
 
-**Configuration:** Cloudflare holds every variable and secret (Workers settings and Workers Builds); agents never handle their values. Agents may create Cloudflare resources with the owner's token (decision D-020). Product name: "Footnote" is the working brand in the design until decision D-014 names it.
+**Configuration:** a deployment needs one secret, `MASTER_KEY` on the API Worker; everything else is derived or entered on the app's setup page (decision D-024, `docs/configuration.md`). Cloudflare holds that secret and any optional overrides; agents never handle their values. Agents may create Cloudflare resources with the owner's token (decision D-020). Product name: "Footnote" is the working brand in the design until decision D-014 names it.

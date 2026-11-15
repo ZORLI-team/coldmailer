@@ -6,29 +6,42 @@ export const SETUP_ERRORS = Object.freeze({
     kind: "permanent",
     status: 503,
     description:
-      "This instance is not set up yet. Open the setup page, enter the setup token and add your BuildBase details.",
+      "This instance is not set up yet. Open the setup page, enter the setup code from the API Worker's logs and add your BuildBase details.",
   }),
   tokenNotConfigured: defineErrorCode("setup.token_not_configured", {
     kind: "permanent",
     status: 503,
     description:
-      "SETUP_TOKEN is not set on this Worker. Add it as a secret in the Cloudflare dashboard, then try again.",
+      "No setup code has been issued yet. Reload the setup page: the API then writes a setup code to its Worker logs (or set the SETUP_TOKEN secret).",
   }),
   invalidToken: defineErrorCode("setup.invalid_token", {
     kind: "permanent",
     status: 401,
-    description: "The setup token is wrong. Copy it again from the Worker's SETUP_TOKEN secret.",
+    description:
+      "The setup code is wrong. Copy it again from the API Worker's logs, or from its SETUP_TOKEN secret if you set one.",
   }),
   tokenRetired: defineErrorCode("setup.token_retired", {
     kind: "permanent",
     status: 403,
     description:
-      "The setup token stopped working when the first admin signed in. Sign in as an instance admin to change setup.",
+      "The setup code stopped working when the first admin signed in. Sign in as an instance admin to change setup.",
   }),
   notInstanceAdmin: defineErrorCode("setup.not_instance_admin", {
     kind: "permanent",
     status: 403,
     description: "Only an instance admin can change setup.",
+  }),
+  appOriginsInvalid: defineErrorCode("setup.app_origins_invalid", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "These app addresses cannot be used: each must be an https origin (scheme and host only) on the API's own domain. `details.origins` names them.",
+  }),
+  appOriginsExcludeCaller: defineErrorCode("setup.app_origins_exclude_caller", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "The list leaves out the address you are using, so saving it would lock this page out. Add this address to the list, or leave the list empty to use the default.",
   }),
   credentialsRefused: defineErrorCode("setup.credentials_refused", {
     kind: "permanent",

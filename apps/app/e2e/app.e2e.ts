@@ -82,16 +82,29 @@ describe("first-run setup in the browser", () => {
     await page.close();
   });
 
-  it("AC-F009-2 AC-F009-3 token, BuildBase details tested before saving, then the first person to sign in becomes instance admin", async () => {
-    const page = await admin.newPage();
+  it("AC-F009-3 D-024 a stranger who signs in first does not get the instance; only the setup code opens it", async () => {
+    const page = await browser.newPage();
     await page.goto(`${stack.appOrigin}/setup`);
-    await page.getByLabel("Setup token", { exact: true }).fill("not-the-token");
+    await page.getByLabel("Setup code", { exact: true }).waitFor();
+    const code = await stack.setupCode();
+    const body = await (await fetch(`${stack.apiOrigin}/v1/setup/status`)).text();
+    expect(body).not.toContain(code);
+    expect(JSON.parse(body)).toMatchObject({ access: "setup_code", vaultReady: true });
+    await page.getByLabel("Setup code", { exact: true }).fill("AAAAA-BBBBB-CCCCC-DDDDD");
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("alert")
-      .getByText(/setup token is wrong/)
+      .getByText(/setup code is wrong/)
       .waitFor();
-    await page.getByLabel("Setup token", { exact: true }).fill(stack.setupToken);
+    await page.close();
+  });
+
+  it("AC-F009-2 AC-F009-3 setup code from the logs, BuildBase details tested before saving, then the first person to sign in becomes instance admin", async () => {
+    const page = await admin.newPage();
+    await page.goto(`${stack.appOrigin}/setup`);
+    await page
+      .getByLabel("Setup code", { exact: true })
+      .fill((await stack.setupCode()).toLowerCase());
     await page.getByRole("button", { name: "Continue" }).click();
 
     await fillBuildBase(page, `${stack.buildbase.config.orgId}:not-the-org-token`);
@@ -104,6 +117,18 @@ describe("first-run setup in the browser", () => {
     await fillBuildBase(page, stack.buildbase.config.apiToken);
     await page.getByText("BuildBase is connected.").waitFor();
 
+    // A stranger signing in now, from another browser, does not become admin.
+    const stranger = await browser.newContext();
+    const strangerPage = await stranger.newPage();
+    await strangerPage.goto(`${stack.appOrigin}/inbox`);
+    await strangerPage.getByRole("button", { name: "Continue to sign in" }).click();
+    await strangerPage.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
+    await strangerPage.goto(`${stack.appOrigin}/setup`);
+    await strangerPage
+      .getByRole("heading", { name: "Enter the setup code to become the admin" })
+      .waitFor();
+    await stranger.close();
+
     await page.getByRole("button", { name: "Continue to sign in" }).click();
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByText("Setup is complete.").waitFor();
@@ -113,16 +138,19 @@ describe("first-run setup in the browser", () => {
     await webhook.getByLabel("Webhook signing secret", { exact: true }).fill(WEBHOOK_SECRET);
     await webhook.getByRole("button", { name: "Save secret" }).click();
     await page.getByText("Webhook secret saved.").waitFor();
+    const checklist = page.getByRole("list", { name: "Setup checklist" });
+    expect(await checklist.getByText("Done").count()).toBe(5);
 
     const retired = await fetch(`${stack.apiOrigin}/v1/setup/verify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: stack.setupToken }),
+      body: JSON.stringify({ token: await stack.setupCode() }),
     });
     expect(retired.status).toBe(403);
     expect(((await retired.json()) as { error: { code: string } }).error.code).toBe(
       "setup.token_retired",
     );
+    expect(stack.apiOutput().match(/"setupCode"/g)).toHaveLength(1);
     await page.close();
   });
 });

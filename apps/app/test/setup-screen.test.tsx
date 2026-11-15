@@ -12,6 +12,7 @@ import {
   setupRoutes,
 } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
+import { enterToken, publicStatus, status } from "./fixtures/setup-page.ts";
 import { resetSdk, sdkActions } from "./fixtures/sdk.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
@@ -22,22 +23,6 @@ beforeEach(() => {
 
 const SECRET = "client-secret-value";
 const API_TOKEN = `${BUILDBASE.orgId}:org-token-value`;
-
-function status(change: Record<string, unknown> = {}) {
-  return {
-    status: "required",
-    buildbase: null,
-    adminClaimed: false,
-    tokenAccepted: true,
-    vault: { status: "ok", dataKeys: "none" },
-    ...change,
-  };
-}
-
-async function enterToken(token: string) {
-  await userEvent.type(await screen.findByLabelText("Setup token"), token);
-  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-}
 
 async function fillBuildBase() {
   const form = await screen.findByRole("form", { name: "Connect BuildBase" });
@@ -55,6 +40,7 @@ describe("first-run setup", () => {
   it("AC-F009-2 tests BuildBase's details with the API before saving, and marks only refused fields", async () => {
     const network = installNetwork({
       ...setupRoutes(),
+      [`GET ${API}/v1/setup/status`]: publicStatus(),
       [`POST ${API}/v1/setup/verify`]: () => json(200, { setup: status(), via: "token" }),
       [`POST ${API}/v1/setup/buildbase`]: () =>
         apiError(
@@ -104,6 +90,7 @@ describe("first-run setup", () => {
   it("AC-F009-3 a wrong token, or one that stopped working, says what happened", async () => {
     const network = installNetwork({
       ...setupRoutes(),
+      [`GET ${API}/v1/setup/status`]: publicStatus(),
       [`POST ${API}/v1/setup/verify`]: () =>
         apiError(401, "setup.invalid_token", {}, "The setup token is wrong."),
     });
@@ -120,6 +107,11 @@ describe("first-run setup", () => {
   it("AC-F009-4 an instance admin reruns setup without the token and saves the webhook secret", async () => {
     const network = installNetwork({
       ...readyRoutes(),
+      [`GET ${API}/v1/setup/status`]: publicStatus({
+        status: "complete",
+        adminClaimed: true,
+        access: "admin",
+      }),
       [`POST ${API}/v1/setup/verify`]: () =>
         json(200, {
           setup: status({
@@ -143,7 +135,7 @@ describe("first-run setup", () => {
     renderAppAt("/setup");
     await screen.findByText("Setup is complete.");
     expect(network.sent(`POST ${API}/v1/setup/verify`)[0]?.body).toEqual({});
-    expect(screen.queryByLabelText("Setup token")).toBeNull();
+    expect(screen.queryByLabelText("Setup code")).toBeNull();
     const buildbase = screen.getByRole("form", { name: "Connect BuildBase" });
     expect(within(buildbase).getByRole("textbox", { name: "Organisation id" })).toHaveProperty(
       "value",
@@ -164,11 +156,16 @@ describe("first-run setup", () => {
   it("AC-F009-4 someone signed in who is not an instance admin cannot change setup", async () => {
     installNetwork({
       ...readyRoutes(),
+      [`GET ${API}/v1/setup/status`]: publicStatus({
+        status: "complete",
+        adminClaimed: true,
+        access: "admin",
+      }),
       [`POST ${API}/v1/setup/verify`]: () => apiError(403, "setup.not_instance_admin"),
     });
     renderAppAt("/setup");
     await screen.findByText("Only an instance admin can change setup.");
-    expect(screen.queryByLabelText("Setup token")).toBeNull();
+    expect(screen.queryByLabelText("Setup code")).toBeNull();
     expect(screen.queryByRole("form", { name: "Connect BuildBase" })).toBeNull();
   });
 });

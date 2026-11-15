@@ -2,12 +2,14 @@
  * `POST /v1/auth/verify` (AC-F011-1): swaps the code from BuildBase's hosted
  * sign-in page for a BuildBase session, with the client secret first-run
  * setup saved in the vault, and sets the HttpOnly, Secure, SameSite=Lax
- * session cookie. The first person to sign in after setup becomes instance
- * admin, which retires SETUP_TOKEN (AC-F009-3).
+ * session cookie. The first person to sign in after setup with the setup
+ * claim cookie (left when this browser entered the setup code, D-024)
+ * becomes instance admin, which retires the code (AC-F009-3).
  */
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, PUBLIC } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
+import { clearSetupClaim, readSetupClaim } from "../setup/index.ts";
 import { setSessionCookie } from "./cookie.ts";
 import { facadeFor } from "./current.ts";
 import { sessionAnswerSchema, verifyBodySchema } from "./schemas.ts";
@@ -40,10 +42,13 @@ export const verifySignInRoute = defineRoute({
     const facade = facadeFor(c);
     const sessions = await facade.sessions();
     const session = await sessions.start(code, await facade.clientSecret());
+    const claim = readSetupClaim(c);
     const instanceAdmin = await facade.setup.claimFirstAdmin(
       session.user.id,
       c.get("correlationId"),
+      claim,
     );
+    if (instanceAdmin && claim !== undefined) clearSetupClaim(c);
     setSessionCookie(c, session.sessionId);
     c.get("logger").info("signed in", { instanceAdmin });
     return c.json(sessionAnswer(session, instanceAdmin), 200);

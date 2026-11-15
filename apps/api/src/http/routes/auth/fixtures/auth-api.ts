@@ -3,7 +3,9 @@
  * fake BuildBase before each test, the real guards and caller resolver that
  * `routes/index.ts` installs, the facade's clock on the harness's FakeClock,
  * a workspace directory the test fills in, and request helpers that carry
- * the session cookie. Fake values only.
+ * the session cookie. Fake values only. By default each sign-in comes from
+ * the browser that entered the setup code, so it carries the setup claim
+ * cookie (D-024) and the first person to sign in becomes instance admin.
  */
 import { newId, type Id } from "@ce/core/ids";
 import type { FakeUser } from "@ce/testing/buildbase";
@@ -30,6 +32,7 @@ import {
   type TestAppOptions,
 } from "../../../fixtures/http.ts";
 import type { Api } from "../../../types.ts";
+import { SETUP_CLAIM_COOKIE } from "../../setup/claim-cookie.ts";
 import { SESSION_COOKIE } from "../cookie.ts";
 
 export interface AuthApi extends SetupHarness {
@@ -43,8 +46,14 @@ export interface AuthApi extends SetupHarness {
     session: string | null,
     init?: RequestInit & { workspace?: string },
   ): Promise<Response>;
-  /** Signs `user` in through the hosted page's code and `POST /v1/auth/verify`. */
-  signIn(user: FakeUser): Promise<{ response: Response; sessionId: string }>;
+  /**
+   * Signs `user` in through the hosted page's code and `POST /v1/auth/verify`,
+   * with the setup claim cookie unless `setupClaim` is false.
+   */
+  signIn(
+    user: FakeUser,
+    options?: { setupClaim?: boolean },
+  ): Promise<{ response: Response; sessionId: string }>;
 }
 
 /** Empties the session cache. */
@@ -104,10 +113,13 @@ export function useAuthApi(options: Omit<TestAppOptions, "setup"> = {}): AuthApi
     logs,
     provisioned,
     call,
-    async signIn(user: FakeUser) {
+    async signIn(user: FakeUser, options: { setupClaim?: boolean } = {}) {
+      const headers = new Headers({ "Content-Type": "application/json" });
+      if (options.setupClaim !== false)
+        headers.set("Cookie", `${SETUP_CLAIM_COOKIE}=${encodeURIComponent(harness.setupToken)}`);
       const response = await call("/v1/auth/verify", null, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ code: harness.fake.issueSignInCode(user._id) }),
       });
       return { response, sessionId: cookieValue(response) ?? "" };

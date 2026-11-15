@@ -47,6 +47,11 @@ describe("platform routes", () => {
         config: {
           apiBaseUrl: "https://api.customer.example",
           appOrigins: ["https://app.customer.example"],
+          appOriginPolicy: {
+            source: "variable",
+            origins: ["https://app.customer.example"],
+            site: null,
+          },
           buildbase: {
             serverUrl: "https://buildbase.customer.example",
             orgId: "fedcba9876543210fedcba98",
@@ -69,6 +74,7 @@ describe("platform routes", () => {
   it("AC-F007-3 GET /config.json answers 503 naming the missing or invalid variables, never values", async () => {
     const env = {
       API_BASE_URL: CONFIGURED.API_BASE_URL,
+      APP_ORIGINS: "https://app.elsewhere.org",
       BUILDBASE_ORG_ID: "not-an-id",
       ...FAKE_SECRETS,
     };
@@ -80,6 +86,28 @@ describe("platform routes", () => {
       missing: ["APP_ORIGINS", "BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
     });
     expect(JSON.stringify(error)).not.toContain("not-an-id");
+    expect(JSON.stringify(error)).not.toContain("elsewhere");
+  });
+
+  it("AC-F007-3 D-024 GET /config.json needs no API_BASE_URL or APP_ORIGINS: the base URL is the request's origin", async () => {
+    const ids = {
+      BUILDBASE_ORG_ID: CONFIGURED.BUILDBASE_ORG_ID,
+      BUILDBASE_CLIENT_ID: CONFIGURED.BUILDBASE_CLIENT_ID,
+    };
+    const response = await app.request(
+      "https://coldmailer-api.zorli.workers.dev/config.json",
+      {},
+      ids,
+    );
+    expect(response.status).toBe(200);
+    expect((await response.json<{ apiBaseUrl: string }>()).apiBaseUrl).toBe(
+      "https://coldmailer-api.zorli.workers.dev",
+    );
+    const fresh = await get(app, "/config.json", {}, {});
+    expect(fresh.status).toBe(503);
+    expect((await errorOf(fresh)).details).toEqual({
+      missing: ["BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
+    });
   });
 
   it("the T-004 spike routes are no longer served by the Worker", async () => {

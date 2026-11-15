@@ -10,10 +10,14 @@
  * - `completedAt`: when BuildBase was first saved; until then every route
  *   except setup and health answers 503 (AC-F009-1).
  * - `instanceAdmins`: user ids; the first person to sign in after setup is
- *   added, and from then on SETUP_TOKEN stops working (AC-F009-3).
+ *   added, and from then on the setup code (or SETUP_TOKEN) stops working
+ *   (AC-F009-3). Since D-024 the claim also needs the setup code, so nobody
+ *   who merely signs in first on a fresh deployment becomes its admin.
  */
 import { z } from "zod";
 import { createSettingsRegistry, defineSettingsSection } from "../settings/index.ts";
+import { appOriginsSection } from "./app-origins.ts";
+import { setupCodeSection } from "./setup-code.ts";
 
 export const SETUP_SECTION_KEY = "setup";
 
@@ -32,7 +36,7 @@ export const setupStateSchema = z.strictObject({
   buildbase: buildBasePublicSchema.nullable(),
   completedAt: z.number().int().nullable(),
   instanceAdmins: z.array(z.string().min(1)),
-  /** When the first admin signed in and SETUP_TOKEN stopped working. */
+  /** When the first admin signed in and the setup code (or SETUP_TOKEN) stopped working. */
   tokenRetiredAt: z.number().int().nullable(),
 });
 export type SetupState = z.infer<typeof setupStateSchema>;
@@ -46,8 +50,14 @@ export const setupSection = defineSettingsSection({
   defaults: { buildbase: null, completedAt: null, instanceAdmins: [], tokenRetiredAt: null },
 });
 
-/** The setup section's own registry, kept apart from the settings API. */
-export const setupSections = createSettingsRegistry().define(setupSection);
+/**
+ * Setup's own registry, kept apart from the settings API: the setup state,
+ * the setup code's hash and the saved app origins (D-024).
+ */
+export const setupSections = createSettingsRegistry()
+  .define(setupSection)
+  .define(setupCodeSection)
+  .define(appOriginsSection);
 
 export function isSetUp(state: SetupState): boolean {
   return state.completedAt !== null && state.buildbase !== null;

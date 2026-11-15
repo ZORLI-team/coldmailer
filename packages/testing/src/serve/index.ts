@@ -14,6 +14,12 @@ export interface ServeFakesOptions {
   clock?: Clock;
   /** Called with the fake BuildBase before it serves, to seed people and workspaces. */
   seed?: (buildbase: FakeBuildBase) => void;
+  /**
+   * Answer browsers on any origin, with credentials, as BuildBase does for a
+   * registered app, so the app's BuildBase SDK works under `pnpm dev`
+   * (CR-032, T-077). Default true.
+   */
+  cors?: boolean;
 }
 
 export interface ServedFakes {
@@ -32,7 +38,8 @@ export async function serveFakes(options: ServeFakesOptions): Promise<ServedFake
   const models = createFakeModelServer(options.clock ? { clock: options.clock } : {});
   options.seed?.(buildbase);
 
-  const bb = await listen(buildbase.app.fetch, options.buildbasePort, hostname);
+  const answer = options.cors === false ? buildbase.app.fetch : withCors(buildbase.app.fetch);
+  const bb = await listen(answer, options.buildbasePort, hostname);
   const md = await listen(models.app.fetch, options.modelsPort, hostname);
   const urls = { buildbase: bb.url, models: md.url };
   buildbase.setBaseUrl(urls.buildbase);
@@ -44,6 +51,37 @@ export async function serveFakes(options: ServeFakesOptions): Promise<ServedFake
     close: async () => {
       await Promise.all([stop(bb.server), stop(md.server)]);
     },
+  };
+}
+
+type Handler = (request: Request) => Response | Promise<Response>;
+
+const NO_CONTENT = 204;
+
+/**
+ * Wraps a fake so browsers on any origin may call it with credentials: a
+ * preflight is answered at once, and every answer names the caller's origin.
+ * For local fakes only; nothing real is behind them.
+ */
+export function withCors(fetch: Handler): Handler {
+  return async (request) => {
+    const origin = request.headers.get("Origin");
+    const headers = new Headers({
+      "Access-Control-Allow-Origin": origin ?? "*",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers":
+        request.headers.get("Access-Control-Request-Headers") ?? "content-type, x-session-id",
+      Vary: "Origin",
+    });
+    if (request.method === "OPTIONS" && origin !== null)
+      return new Response(null, { status: NO_CONTENT, headers });
+    const response = await fetch(request);
+    const answered = new Response(response.body, response);
+    headers.forEach((value, name) => {
+      answered.headers.set(name, value);
+    });
+    return answered;
   };
 }
 

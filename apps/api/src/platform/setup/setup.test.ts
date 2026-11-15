@@ -182,10 +182,11 @@ describe("saving BuildBase details", () => {
 describe("the first admin", () => {
   it("AC-F009-3 the first person to sign in after setup becomes instance admin; nobody after", async () => {
     const setup = setupFor(harness);
-    expect(await setup.claimFirstAdmin("usr_early", newId("cor"))).toBe(false);
+    const proof = harness.setupToken;
+    expect(await setup.claimFirstAdmin("usr_early", newId("cor"), proof)).toBe(false);
     await setup.saveBuildBase(harness.credentials(), { via: "token" }, RETURN_URL);
-    expect(await setup.claimFirstAdmin("usr_first", newId("cor"))).toBe(true);
-    expect(await setup.claimFirstAdmin("usr_second", newId("cor"))).toBe(false);
+    expect(await setup.claimFirstAdmin("usr_first", newId("cor"), proof)).toBe(true);
+    expect(await setup.claimFirstAdmin("usr_second", newId("cor"), proof)).toBe(false);
     expect(await setup.claimFirstAdmin("usr_first", newId("cor"))).toBe(true);
     const { state } = await setup.store.read();
     expect(state.instanceAdmins).toEqual(["usr_first"]);
@@ -199,11 +200,26 @@ describe("the first admin", () => {
     await setupFor(harness).saveBuildBase(harness.credentials(), { via: "token" }, RETURN_URL);
     const people = ["usr_a", "usr_b", "usr_c"];
     const won = await Promise.all(
-      people.map((person) => setupFor(harness).claimFirstAdmin(person, newId("cor"))),
+      people.map((person) =>
+        setupFor(harness).claimFirstAdmin(person, newId("cor"), harness.setupToken),
+      ),
     );
     expect(won.filter(Boolean)).toHaveLength(1);
     const { state } = await setupFor(harness).store.readFresh();
     expect(state.instanceAdmins).toEqual([people[won.indexOf(true)]]);
+  });
+});
+
+describe("the first admin needs the setup code (D-024)", () => {
+  it("AC-F009-3 signing in first without the code, or with a wrong one, makes nobody admin", async () => {
+    const setup = setupFor(harness);
+    await setup.saveBuildBase(harness.credentials(), { via: "token" }, RETURN_URL);
+    expect(await setup.claimFirstAdmin("usr_stranger", newId("cor"))).toBe(false);
+    expect(await setup.claimFirstAdmin("usr_stranger", newId("cor"), "guess")).toBe(false);
+    const { state } = await setup.store.readFresh();
+    expect(state.instanceAdmins).toEqual([]);
+    expect(state.tokenRetiredAt).toBeNull();
+    expect(await setup.claimFirstAdmin("usr_owner", newId("cor"), harness.setupToken)).toBe(true);
   });
 });
 

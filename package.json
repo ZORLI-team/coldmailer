@@ -9,7 +9,7 @@
     "node": ">=22.12.0 <23"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "CI=1 pnpm --filter @ce/api exec wrangler d1 migrations apply DB --local --env dev && CLOUDFLARE_ENV=dev turbo run dev --env-mode=loose",
     "build": "turbo run build",
     "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js --config packages/config/eslint.config.js --max-warnings 0 .",
     "typecheck": "turbo run typecheck",
@@ -18,7 +18,8 @@
     "budget": "ce-budget",
     "format": "prettier --write . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\"",
     "format:check": "prettier --check . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\"",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:workers && pnpm budget"
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:workers && pnpm budget",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "prettier": "@ce/config/prettier",
   "devDependencies": {

@@ -61,7 +61,8 @@ describe("accessibility", () => {
   it("CL-UI-05 the setup page has no axe violations", async () => {
     installNetwork(setupRoutes());
     renderAppAt("/setup");
-    await screen.findByLabelText("Setup token");
+    await screen.findByLabelText("Setup code");
+    await screen.findAllByText("Done");
     expect(await violations()).toEqual([]);
   });
 

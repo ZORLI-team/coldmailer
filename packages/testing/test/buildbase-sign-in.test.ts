@@ -127,3 +127,22 @@ describe("fake BuildBase sign-in", () => {
     await expect(service.users.getProfile()).rejects.toMatchObject({ status: 401 });
   });
 });
+
+describe("fake BuildBase session load", () => {
+  it("AC-F001-1 T-077 answers what the React SDK reads as a session loads, for a live session only", async () => {
+    const { fake, owner } = setup();
+    const sessionId = fake.signIn(owner._id);
+    const read = (path: string, session?: string) =>
+      fake.fetch(`${fake.baseUrl}/api/v1/public/${path}`, {
+        headers: session === undefined ? {} : { "x-session-id": session },
+      });
+    expect(await (await read("device-token", sessionId)).json()).toEqual({
+      success: true,
+      data: { deviceToken: "" },
+    });
+    for (const path of ["users/attributes", "users/features"]) {
+      expect(await (await read(path, sessionId)).json()).toEqual({ success: true, data: {} });
+      expect((await read(path)).status).toBe(401);
+    }
+  });
+});

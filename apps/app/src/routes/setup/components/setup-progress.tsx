@@ -1,26 +1,41 @@
-/** Where first-run setup stands, as four steps. */
+/**
+ * The setup checklist (D-024): what is done and what is left, in the order a
+ * person works through it. A step the page cannot know yet (before the setup
+ * code) says so instead of guessing.
+ */
 import { Step, StepList } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { t, type MessageKey } from "../../../messages/index.ts";
 
-export interface SetupProgressProps {
-  accessDone: boolean;
-  buildBaseDone: boolean;
-  adminDone: boolean;
-  webhookDone: boolean;
+/** `unknown`: checked only after the setup code; `problem`: needs fixing outside the app. */
+export type StepState = "done" | "todo" | "unknown" | "problem";
+
+export interface ChecklistItem {
+  title: MessageKey;
+  state: StepState;
+  /** A note in place of the state's own word, for example where the app origins come from. */
+  note?: string;
 }
 
-export function SetupProgress({
-  accessDone,
-  buildBaseDone,
-  adminDone,
-  webhookDone,
-}: SetupProgressProps) {
+const NOTE: Record<StepState, MessageKey> = {
+  done: "setup.checklist.done",
+  todo: "setup.checklist.todo",
+  unknown: "setup.checklist.unknown",
+  problem: "setup.checklist.vaultMissing",
+};
+
+export function SetupProgress({ items }: { items: readonly ChecklistItem[] }) {
   return (
     <StepList aria-label={t("setup.progressLabel")}>
-      <Step number={1} title={t("setup.step.access")} done={accessDone} />
-      <Step number={2} title={t("setup.step.buildbase")} done={buildBaseDone} />
-      <Step number={3} title={t("setup.step.admin")} done={adminDone} />
-      <Step number={4} title={t("setup.step.webhook")} done={webhookDone} last />
+      {items.map((item, index) => (
+        <Step
+          key={item.title}
+          number={index + 1}
+          title={t(item.title)}
+          note={item.note ?? t(NOTE[item.state])}
+          done={item.state === "done"}
+          last={index === items.length - 1}
+        />
+      ))}
     </StepList>
   );
 }

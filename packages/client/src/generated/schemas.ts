@@ -116,6 +116,15 @@ export type SettingChange = {
   version: number;
 };
 
+export type PublicSetupStatus = {
+  status: "required" | "complete";
+  adminClaimed: boolean;
+  /** What opens setup now: the setup code the API wrote to its Worker logs, the SETUP_TOKEN override, or only a signed-in instance admin. */
+  access: "setup_code" | "setup_token" | "admin";
+  /** Whether MASTER_KEY is set and well formed; details follow the setup code. */
+  vaultReady: boolean;
+};
+
 export type SetupAnswer = {
   setup: SetupStatus;
   /** How this request was let in. */
@@ -132,7 +141,7 @@ export type SetupStatus = {
   } | null;
   /** Whether the first admin has signed in. */
   adminClaimed: boolean;
-  /** Whether SETUP_TOKEN still works. */
+  /** Whether the setup code (or SETUP_TOKEN) still works. */
   tokenAccepted: boolean;
   /** Whether MASTER_KEY can open the vault. */
   vault:
@@ -145,15 +154,30 @@ export type SetupStatus = {
         code: string;
         message: string;
       };
+  /** What opens setup now: the setup code the API wrote to its Worker logs, the SETUP_TOKEN override, or only a signed-in instance admin. */
+  access: "setup_code" | "setup_token" | "admin";
+  /** Whether BuildBase's webhook signing secret is saved. */
+  webhookSecret: boolean;
+  appOrigins: SetupAppOrigins;
 };
 
+/** Which app origins may call the API; null when none can. */
+export type SetupAppOrigins = {
+  /** `variable`: the APP_ORIGINS override; `settings`: saved in setup; `derived`: any https origin on `site`. */
+  source: "variable" | "settings" | "derived";
+  /** The exact origins allowed. */
+  origins: string[];
+  /** For the derived default, the domain whose origins are allowed. */
+  site: string | null;
+} | null;
+
 export type SetupVerify = {
-  /** SETUP_TOKEN, until the first admin signs in. Leave it out when signed in as an instance admin. */
+  /** The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin. */
   token?: string;
 };
 
 export type SetupBuildBase = {
-  /** SETUP_TOKEN, until the first admin signs in. Leave it out when signed in as an instance admin. */
+  /** The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin. */
   token?: string;
   /** BuildBase details from its console. The client secret and org API token go to the vault and are never answered. */
   buildbase: {
@@ -163,6 +187,13 @@ export type SetupBuildBase = {
     clientSecret: string;
     apiToken: string;
   };
+};
+
+export type SetupAppOriginsBody = {
+  /** The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin. */
+  token?: string;
+  /** Origins the app is served from, each an https origin on the API's domain. An empty list goes back to the default. */
+  origins: string[];
 };
 
 export type SessionAnswer = {

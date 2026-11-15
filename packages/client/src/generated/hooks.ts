@@ -23,6 +23,9 @@ export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
 /** Read a settings section for this workspace: `GET /v1/settings/{section}`, needs `settings.read`. */
 export const useGetSetting = createQueryHook("getSetting");
 
+/** Where first-run setup stands, without the setup code: `GET /v1/setup/status`, public. */
+export const useGetSetupStatus = createQueryHook("getSetupStatus");
+
 /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
 export const useListDeadLetters = createQueryHook("listDeadLetters");
 
@@ -47,6 +50,9 @@ export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
 /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWebhookSecret");
 
+/** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
+export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");
+
 /** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
 export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
 
@@ -62,7 +68,7 @@ export const useUpdateInstanceSetting = createMutationHook("updateInstanceSettin
 /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
 export const useUpdateSetting = createMutationHook("updateSetting");
 
-/** Check the setup token and read where setup stands: `POST /v1/setup/verify`, public. */
+/** Check the setup code and read where setup stands: `POST /v1/setup/verify`, public. */
 export const useVerifySetup = createMutationHook("verifySetup");
 
 /** Finish a hosted sign-in: `POST /v1/auth/verify`, public. */

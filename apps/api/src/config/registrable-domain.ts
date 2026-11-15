@@ -5,9 +5,12 @@
  *
  * This is not the full Public Suffix List: it knows the multi-label public
  * suffixes the product is deployed under (workers.dev for staging, D-019) and
- * the common country second levels. Any other host's registrable domain is its
- * last two labels. App origins are set by an instance admin, so the check is a
- * guard against configuration mistakes; the CORS allowlist itself is exact.
+ * the common country second levels. Under any other two-letter country domain,
+ * a generic second level (`co`, `com`, `net`, `org`, `ac`, `gov`, `edu`,
+ * `or`, `ne`, `go`) counts as public too, so `api.shop.co.kr` belongs to
+ * `shop.co.kr`, never to all of `co.kr` (T-077: the default app origins of
+ * D-024 allow the API's whole site, so the site must never be too wide). Any
+ * other host's registrable domain is its last two labels.
  */
 const MULTI_LABEL_PUBLIC_SUFFIXES: ReadonlySet<string> = new Set([
   "workers.dev",
@@ -25,6 +28,21 @@ const MULTI_LABEL_PUBLIC_SUFFIXES: ReadonlySet<string> = new Set([
   "co.za",
 ]);
 
+/** Second levels that are public under a two-letter country domain (`co.kr`, `com.mx`). */
+const GENERIC_SECOND_LEVELS: ReadonlySet<string> = new Set([
+  "co",
+  "com",
+  "net",
+  "org",
+  "ac",
+  "gov",
+  "edu",
+  "or",
+  "ne",
+  "go",
+]);
+const COUNTRY_CODE = /^[a-z]{2}$/;
+
 const LOCAL_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
@@ -38,7 +56,11 @@ export function registrableDomain(hostname: string): string {
   if (isLocalHost(host) || IPV4.test(host) || host.startsWith("[")) return host;
   const labels = host.split(".");
   const lastTwo = labels.slice(-2).join(".");
-  const keep = MULTI_LABEL_PUBLIC_SUFFIXES.has(lastTwo) ? 3 : 2;
+  const [secondLevel = "", topLevel = ""] = labels.slice(-2);
+  const publicSecondLevel =
+    MULTI_LABEL_PUBLIC_SUFFIXES.has(lastTwo) ||
+    (COUNTRY_CODE.test(topLevel) && GENERIC_SECOND_LEVELS.has(secondLevel));
+  const keep = publicSecondLevel ? 3 : 2;
   return labels.slice(-keep).join(".");
 }
 

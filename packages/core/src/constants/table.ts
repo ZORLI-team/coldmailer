@@ -43,6 +43,9 @@ export const POLICY_CONSTANTS = Object.freeze({
   // Platform
   SETTINGS_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   RESOURCES_PAGE_SIZE: policy(100, "resources", "fixed"),
+  SETUP_CODE_CHARACTERS: policy(20, "characters", "fixed"),
+  SETUP_CLAIM_COOKIE_SECONDS: policy(3600, "seconds", "fixed"),
+  APP_ORIGINS_MAX: policy(20, "origins", "fixed"),
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),

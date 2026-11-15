@@ -4,9 +4,16 @@
  * under `wrangler dev` with a fresh local D1, and the built app served by
  * the App Worker under `wrangler dev` (static assets in SPA mode). Every
  * value is fake and made per run; nothing outside localhost is reached.
+ *
+ * Decision D-024: the API gets only MASTER_KEY. Its address and the app's
+ * are derived from the requests, and the setup code is read from the API's
+ * own log output, as a person reads it from the Worker's logs. The App
+ * Worker still gets API_BASE_URL, its optional override, because on
+ * localhost the two Workers differ by port, not by name.
  */
 import { serve } from "@hono/node-server";
 import { createFakeBuildBase, seedDemo, type FakeBuildBase } from "@ce/testing";
+import { withCors } from "@ce/testing/serve";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -24,7 +31,10 @@ export interface Stack {
   appOrigin: string;
   apiOrigin: string;
   buildbase: FakeBuildBase;
-  setupToken: string;
+  /** The setup code the API wrote to its logs; waits until it has. */
+  setupCode: () => Promise<string>;
+  /** Everything the API has written so far. */
+  apiOutput: () => string;
   close: () => Promise<void>;
 }
 
@@ -39,28 +49,6 @@ async function freePort(): Promise<number> {
       });
     });
   });
-}
-
-/** The fake answers the browser across origins, as BuildBase does for registered apps. */
-function withCors(fetch: (request: Request) => Response | Promise<Response>) {
-  return async (request: Request): Promise<Response> => {
-    const origin = request.headers.get("Origin");
-    const headers = new Headers({
-      "Access-Control-Allow-Origin": origin ?? "*",
-      "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers":
-        request.headers.get("Access-Control-Request-Headers") ?? "content-type, x-session-id",
-      Vary: "Origin",
-    });
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    const response = await fetch(request);
-    const answered = new Response(response.body, response);
-    headers.forEach((value, name) => {
-      answered.headers.set(name, value);
-    });
-    return answered;
-  };
 }
 
 function run(command: string, args: string[], cwd: string): void {
@@ -119,7 +107,6 @@ export async function startStack(): Promise<Stack> {
   });
 
   const state = mkdtempSync(join(tmpdir(), "ce-app-e2e-"));
-  const setupToken = randomBytes(24).toString("base64url");
   const masterKey = randomBytes(32).toString("base64");
   run("pnpm", ["exec", "vite", "build", "--logLevel", "error"], APP_DIR);
   const persist = ["--persist-to", state];
@@ -141,16 +128,17 @@ export async function startStack(): Promise<Stack> {
       String(await freePort()),
       ...persist,
       "--var",
-      `API_BASE_URL:${apiOrigin}`,
-      "--var",
-      `APP_ORIGINS:${appOrigin}`,
-      "--var",
-      `SETUP_TOKEN:${setupToken}`,
-      "--var",
       `MASTER_KEY:${masterKey}`,
     ],
     API_DIR,
   );
+  let output = "";
+  api.stdout?.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
+  api.stderr?.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
   const app = start(
     [
       "dev",
@@ -175,7 +163,16 @@ export async function startStack(): Promise<Stack> {
     appOrigin,
     apiOrigin,
     buildbase,
-    setupToken,
+    apiOutput: () => output,
+    setupCode: async () => {
+      const deadline = Date.now() + READY_TIMEOUT_MS;
+      for (;;) {
+        const found = /"setupCode":"([0-9A-Z-]+)"/.exec(output);
+        if (found?.[1] !== undefined) return found[1];
+        if (Date.now() > deadline) throw new Error("the API wrote no setup code");
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      }
+    },
     close: async () => {
       await Promise.all([stop(api), stop(app)]);
       fakeServer.close();

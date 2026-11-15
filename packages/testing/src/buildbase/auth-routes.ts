@@ -109,6 +109,12 @@ export function profileRoutes(core: FakeCore): Hono<FakeEnv> {
     return c.json(user);
   });
 
+  // What the React SDK reads as a session loads (CR-032, T-077): no push
+  // device, and no custom attributes or feature flags for anyone.
+  app.get("/device-token", (c) => ok(c, { deviceToken: "" }));
+  app.get("/users/attributes", (c) => ok(c, {}));
+  app.get("/users/features", (c) => ok(c, {}));
+
   app.all("/logout", (c) => {
     c.get("session").revoked = true;
     return ok(c, { message: "Signed out" });

@@ -1,11 +1,14 @@
 /**
- * SETUP_TOKEN, a Worker secret a person sets before the first visit. It opens
- * setup until the first admin signs in (AC-F009-3); after that it never works
- * again, and only an instance admin may change setup (AC-F009-4).
+ * What opens setup until the first admin signs in (AC-F009-3): the one-time
+ * setup code the API wrote to its logs (D-024, `setup-code.ts`), or, when a
+ * person set one, the SETUP_TOKEN secret, which overrides the code. After the
+ * first admin signs in neither works again, and only an instance admin may
+ * change setup (AC-F009-4).
  */
 import { AppError } from "@ce/core/errors";
 import { z } from "zod";
 import { SETUP_ERRORS } from "./errors.ts";
+import { setupCodeHash } from "./setup-code.ts";
 import type { SetupState } from "./state.ts";
 
 /** The secrets setup reads from the Worker's environment, by name only. */
@@ -38,14 +41,28 @@ export function tokenRetired(state: SetupState): boolean {
   return state.tokenRetiredAt !== null || state.instanceAdmins.length > 0;
 }
 
-/** Throws unless `given` is SETUP_TOKEN and the token still works. */
+/** True when the SETUP_TOKEN override is set: it replaces the setup code. */
+export function hasSetupToken(secrets: SetupSecrets): boolean {
+  return (secrets.SETUP_TOKEN?.trim() ?? "") !== "";
+}
+
+/**
+ * Throws unless `given` still opens setup: SETUP_TOKEN when it is set, else
+ * the setup code whose hash is `codeHash` (null: none issued yet).
+ */
 export async function checkSetupToken(
   state: SetupState,
   secrets: SetupSecrets,
   given: string,
+  codeHash: string | null = null,
 ): Promise<void> {
   if (tokenRetired(state)) throw new AppError(SETUP_ERRORS.tokenRetired);
   const expected = secrets.SETUP_TOKEN?.trim() ?? "";
-  if (expected === "") throw new AppError(SETUP_ERRORS.tokenNotConfigured);
-  if (!(await sameToken(expected, given.trim()))) throw new AppError(SETUP_ERRORS.invalidToken);
+  if (expected !== "") {
+    if (!(await sameToken(expected, given.trim()))) throw new AppError(SETUP_ERRORS.invalidToken);
+    return;
+  }
+  if (codeHash === null) throw new AppError(SETUP_ERRORS.tokenNotConfigured);
+  if (!(await sameToken(codeHash, await setupCodeHash(given))))
+    throw new AppError(SETUP_ERRORS.invalidToken);
 }

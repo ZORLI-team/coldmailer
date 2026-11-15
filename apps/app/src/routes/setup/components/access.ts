@@ -1,7 +1,9 @@
 /**
- * How the setup page is let in (F-009): with SETUP_TOKEN until the first
- * admin signs in, then only as a signed-in instance admin (AC-F009-3,
- * AC-F009-4). The token stays in memory on this page, never in storage.
+ * How the setup page is let in (F-009): with the setup code from the API's
+ * Worker logs, or the SETUP_TOKEN override (D-024), until the first admin
+ * signs in, then only as a signed-in instance admin (AC-F009-3, AC-F009-4).
+ * The code stays in memory on this page, never in storage; the API keeps its
+ * own HttpOnly proof for the sign-in that follows.
  */
 import { isApiError, type ApiError, type Schemas } from "@ce/client";
 

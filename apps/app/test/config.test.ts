@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { isApiError } from "@ce/client";
 import { describe, expect, it, vi } from "vitest";
 import worker from "../worker/index.ts";
-import { apiOrigin, appConfigAnswer } from "../worker/app-config.ts";
+import { apiOrigin, appConfigAnswer, siblingApiOrigin } from "../worker/app-config.ts";
 import { loadAppConfig } from "../src/lib/app-config.ts";
 
 const APP_DIR = join(import.meta.dirname, "..");
@@ -36,6 +36,41 @@ describe("the App Worker", () => {
       expect(JSON.stringify(body)).not.toContain("api.example.com");
     }
     expect(apiOrigin("http://localhost:8787")).toBe("http://localhost:8787");
+  });
+
+  it("AC-F015-2 D-024 without API_BASE_URL finds the sibling API Worker on the same subdomain or domain", async () => {
+    for (const [app, api] of [
+      [
+        "https://coldmailer-app.zorli.workers.dev/config.json",
+        "https://coldmailer-api.zorli.workers.dev",
+      ],
+      ["https://app.example.com/config.json", "https://api.example.com"],
+      ["https://app-staging.example.com/", "https://api-staging.example.com"],
+    ] as const) {
+      const response = appConfigAnswer(undefined, app);
+      expect(response.status, app).toBe(200);
+      expect(await response.json()).toEqual({ apiBaseUrl: api });
+      expect(siblingApiOrigin(app)).toBe(api);
+    }
+    for (const app of [
+      "https://footnote.example.com/",
+      "http://app.example.com/",
+      "http://localhost:5173/",
+      "https://app.example.com:8443/",
+      "https://app/",
+    ])
+      expect(siblingApiOrigin(app), app).toBeNull();
+    const env = { ASSETS: { fetch: vi.fn() } };
+    const derived = await worker.fetch(
+      new Request("https://coldmailer-app.zorli.workers.dev/config.json"),
+      env,
+    );
+    expect(await derived.json()).toEqual({
+      apiBaseUrl: "https://coldmailer-api.zorli.workers.dev",
+    });
+    const override = appConfigAnswer(" https://backend.example.com ", "https://app.example.com/");
+    expect(await override.json()).toEqual({ apiBaseUrl: "https://backend.example.com" });
+    expect(appConfigAnswer("not a url", "https://app.example.com/").status).toBe(503);
   });
 
   it("AC-F015-1 runs only for /config.json; every other path is a static file or the SPA fallback", async () => {

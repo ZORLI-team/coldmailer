@@ -24,14 +24,18 @@ export interface WorkerBindings {
 
 /**
  * Plain variables read by the runtime config (`src/config/runtime-config.ts`).
- * All optional: a missing one makes `/config.json` answer 503 naming it.
+ * All optional overrides (decision D-024): without them the API derives its
+ * base URL from the request, takes the app origins from setup or derives
+ * them, and reads BuildBase's ids from setup. One that is set but invalid
+ * makes `/config.json` answer 503 naming it. The only required secret is
+ * MASTER_KEY (docs/configuration.md).
  */
 export interface WorkerVariables {
-  /** The API's own origin, for example https://coldmailer-api.zorli.workers.dev. */
+  /** Override of the API's own origin, for example https://coldmailer-api.zorli.workers.dev. */
   API_BASE_URL?: string;
-  /** Comma-separated origins the app is served from, on the API's registrable domain. */
+  /** Override: comma-separated origins the app is served from, on the API's registrable domain. */
   APP_ORIGINS?: string;
-  /** BuildBase organisation id (public). */
+  /** BuildBase organisation id (public), served until setup saves BuildBase's details. */
   BUILDBASE_ORG_ID?: string;
   /** BuildBase auth client id of the hosted sign-in page (public). */
   BUILDBASE_CLIENT_ID?: string;

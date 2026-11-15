@@ -817,7 +817,7 @@ Evidence:
 
 ### T-077 Self-onboarding with minimal configuration
 
-**Status:** in progress
+**Status:** done
 
 Kind: feature. Size: M. Features: F-007, F-009. Depends on: T-019.
 
@@ -840,13 +840,27 @@ Checklists: CL-CODE, CL-SEC, CL-TEST, CL-UI.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] e2e tested
-- [ ] documented
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] e2e tested
+- [x] documented
 
 Evidence:
+
+- 2026-11-15: `pnpm verify` green (format, lint, typecheck, unit tests, 293 Workers tests, budgets: API 245 KB of 3072 KB, app initial JS 203 KB of 250 KB); `pnpm --filter @ce/app test:e2e` 14 passed; `pnpm --filter @ce/ui test:e2e` 16 passed.
+- Required vs optional (docs/configuration.md): required is only the API Worker's `MASTER_KEY` secret. Optional overrides: `SETUP_TOKEN`, `API_BASE_URL`, `APP_ORIGINS`, `BUILDBASE_ORG_ID`, `BUILDBASE_CLIENT_ID` on the API, and `API_BASE_URL` on the App Worker.
+- Step 1: the API's base URL is the request's origin and the app origins come from setup's `app_origins` section, else a default of any https origin on the API's registrable domain (`apps/api/src/config/app-origins.ts`); `registrableDomain` treats generic second levels under two-letter country domains as public so the default is never a public suffix. Tests: `AC-F007-3 D-024 without API_BASE_URL the API's base URL is the origin the request reached`, `AC-F007-4 D-024 app origins: APP_ORIGINS overrides setup's saved list, which overrides the derived default`, `AC-F007-4 D-024 the derived default allows only https origins on the API's own registrable domain`, `AC-F007-4 D-024 never widens a site to a public second level under a country domain` (config.test.ts); `AC-F007-4 D-024 with no variables set, only https origins on the API's own domain may call it` (cors.test.ts); `AC-F007-3 D-024 GET /config.json needs no API_BASE_URL or APP_ORIGINS` (platform.test.ts); `AC-F007-3 D-024 after setup, /config.json and CORS work with no variable set`, `AC-F007-4 D-024 with no variables the app's own domain may call; saved origins replace that default`, `AC-F007-4 D-024 refuses origins off the API's domain, and a list that would lock this page out` (self-onboarding.test.ts). New route `PUT /v1/setup/app-origins`.
+- Step 2: a one-time setup code (20 Crockford base32 characters, 100 bits, SETUP_CODE_CHARACTERS) is issued by the first `GET /v1/setup/status` (new public route), stored only as a SHA-256 hash (`setup_code` section, hash kept out of the audit log), written once to the Worker's logs and never answered; SETUP_TOKEN overrides it. Security: claiming the first admin also needs the code, through a `__Host-ce_setup` HttpOnly cookie left by the code check and read at sign-in, or by entering the code while signed in, so a stranger who signs in first on a fresh public deployment gets nothing. Tests: `platform/setup/setup-code.test.ts` (7, `AC-F009-3 D-024 ...` and `AC-F008-4 D-024 the public status says whether MASTER_KEY is usable ...`), `AC-F009-3 D-024 without SETUP_TOKEN, the code the API wrote to its logs opens setup`, `AC-F009-3 D-024 a person who signed in without the code becomes admin by entering it while signed in` (self-onboarding.test.ts), `AC-F009-3 D-024 signing in first without the code, or with a wrong one, makes nobody admin` (platform setup.test.ts), `AC-F009-3 D-024 signing in first is not enough: without the setup claim nobody becomes instance admin` (auth.test.ts), e2e `AC-F009-3 D-024 a stranger who signs in first does not get the instance; only the setup code opens it`.
+- Step 3: the App Worker finds the sibling `…api…` Worker from its own host, `API_BASE_URL` an optional override: `AC-F015-2 D-024 without API_BASE_URL finds the sibling API Worker on the same subdomain or domain` (apps/app/test/config.test.ts).
+- Step 4: the setup screen is a six-step checklist (setup code, vault key, BuildBase, app address, first admin, webhook secret) with a MASTER_KEY notice saying where and how to set it: `apps/app/test/setup-checklist.test.tsx` (5 tests, `AC-F009-3 D-024 a checklist shows what is done and what is left, and where the setup code is`, `AC-F008-4 D-024 a missing MASTER_KEY is explained ...`, `... the SETUP_TOKEN override ...`, `AC-F007-4 D-024 the app's address can be narrowed ...`, `... signed in without the code becomes admin by entering it`); e2e `AC-F009-2 AC-F009-3 setup code from the logs, BuildBase details tested before saving, then the first person to sign in becomes instance admin` reads the code from the API's own output.
+- Step 5: root `pnpm dev` applies local migrations, then runs turbo with CLOUDFLARE_ENV=dev, so the API runs its `dev` environment (only a fake, public MASTER_KEY var); the fake BuildBase answers CORS (`serveFakes`, `withCors`) and the SDK's `device-token`, `users/attributes`, `users/features`, and prints the fake BuildBase details. Checked by hand: Chromium against `pnpm dev` entered the logged code, saved BuildBase, signed in as admin, saved the webhook secret and landed on /inbox. Tests: `AC-F001-1 D-024 pnpm dev migrates a local database ...` (apps/app/test/dev.test.ts), `AC-F001-1 T-077 the fake BuildBase answers browsers across origins ...`, `AC-F001-1 T-077 answers what the React SDK reads as a session loads ...` (packages/testing).
+- Step 6: docs/configuration.md, README; `pnpm screenshots` (scripts/screenshots.mjs starts apps/app/e2e/screenshots.ts, reusing the e2e stack, since nothing may import from apps/*) saved 88 PNGs at device scale 1 (4.7 MB), light and dark at 375 and 1280 px: docs/screenshots/setup/ (code, buildbase, claim, complete), sign-in/, inbox/, review/, companies/, campaigns/, personas/, mailboxes/, results/, settings/ (page and BuildBase profile dialog), navigation/ (menu), errors/ (401, 403, 404, 500, 503), start-error/ (not-configured, unreachable). The dev-only `/dev/gallery` is not in a production build; @ce/ui's own visual snapshots cover it.
+- CL-CODE: 01 pass (typecheck). 02 pass (lint, no disables). 03 pass: new numbers are constants `SETUP_CODE_CHARACTERS`, `SETUP_CLAIM_COOKIE_SECONDS`, `APP_ORIGINS_MAX` in CONSTANTS.md and @ce/core/constants. 04 pass: new bodies and the stored sections are zod schemas. 05 pass: new errors `setup.app_origins_invalid`, `setup.app_origins_exclude_caller`; only AppError is caught when testing a claim proof. 06 pass: core logger only; the one deliberate exception is the setup code's single info line, which D-024 asks for; no other secret is logged (tests check SETUP_TOKEN and BuildBase secrets stay out of logs). 07 pass (files under 300 lines, kebab-case). 08 pass. 09 pass: no new runtime dependency.
+- CL-SEC: 01 pass: new routes are `public` like the other setup routes and check the code or an instance admin in the handler; the registry test passes. 02 pass: no real secret anywhere; the dev environment's MASTER_KEY is a documented public fake for local use only; the setup code is stored as a hash and kept out of the audit log. 03 n/a (no new webhook). 04 n/a. 05 n/a. 06 pass: no new outside calls.
+- CL-TEST: 01 pass (AC ids above). 02 pass: fake BuildBase and local D1/KV only. 03 n/a. 04 pass (app coverage threshold 80% met in `pnpm test`). 05 pass: no skipped tests; T-008/T-013/T-014 tests whose behaviour D-024 changed (variables required, first sign-in claims admin) were rewritten to the new rule with equal or stronger checks and the old cases kept as overrides.
+- CL-UI: 01 pass (lint). 02 n/a. 03 pass: sentence case; problems say what to fix (MASTER_KEY notice, wrong code, lockout). 04 pass: the setup page shows a skeleton while loading and each failure as a notice. 05 pass: axe in `CL-UI-05 the setup page has no axe violations` and the e2e at 375/1280 in both themes. 06 pass: e2e and the screenshots above. 07 pass (lint). 08 pass: data only through @ce/client hooks (`useGetSetupStatus`, `useSaveSetupAppOrigins`).
+- Change requests: CR-034 raised (constants table edited outside the lists; docs/permissions.md and a cron-issued code left to other tasks; security judgment calls to confirm). Notes added to CR-004, CR-017, CR-025, CR-032. CR-011's lint rule untouched.
 
 ### T-071 Demo seed data
 

@@ -99,6 +99,23 @@ describe("POST /v1/auth/verify", () => {
     expect((await again.json<SessionAnswer>()).session.instanceAdmin).toBe(true);
   });
 
+  it("AC-F009-3 D-024 signing in first is not enough: without the setup claim nobody becomes instance admin", async () => {
+    const stranger = await api.signIn(api.fake.addUser({ email: "stranger@example.com" }), {
+      setupClaim: false,
+    });
+    expect((await stranger.response.json<SessionAnswer>()).session.instanceAdmin).toBe(false);
+    const owner = await api.signIn(api.fake.addUser({ email: "owner@example.com" }));
+    const answer = await owner.response.json<SessionAnswer>();
+    expect(answer.session.instanceAdmin).toBe(true);
+    // The claim is used up: the cookie is cleared with the session cookie set.
+    const cookies = owner.response.headers.getSetCookie();
+    expect(cookies.some((c) => c.startsWith("__Host-ce_setup=;") && c.includes("Max-Age=0"))).toBe(
+      true,
+    );
+    const forged = await api.signIn(api.fake.addUser({ email: "late@example.com" }));
+    expect((await forged.response.json<SessionAnswer>()).session.instanceAdmin).toBe(false);
+  });
+
   it("AC-F011-1 never writes the session id or the client secret to logs or KV", async () => {
     const { sessionId } = await api.signIn(api.fake.addUser({ email: "quiet@example.com" }));
     await readSession(sessionId);

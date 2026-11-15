@@ -1,8 +1,10 @@
 // T-008: runtime config parsing and the registrable-domain check behind CORS
-// (AC-F007-3, AC-F007-4).
+// (AC-F007-3, AC-F007-4). T-077: the variables became optional overrides (D-024).
 import { describe, expect, it } from "vitest";
 import {
+  allowsOrigin,
   DEFAULT_BUILDBASE_SERVER_URL,
+  derivedOriginPolicy,
   readRuntimeConfig,
   registrableDomain,
   sameSite,
@@ -27,6 +29,14 @@ describe("registrable domains", () => {
     expect(sameSite("a.zorli.workers.dev", "b.other.workers.dev")).toBe(false);
     expect(sameSite("app.example.com", "example.com.evil.org")).toBe(false);
   });
+
+  it("AC-F007-4 D-024 never widens a site to a public second level under a country domain", () => {
+    expect(registrableDomain("api.shop.co.kr")).toBe("shop.co.kr");
+    expect(registrableDomain("api.tienda.com.mx")).toBe("tienda.com.mx");
+    expect(registrableDomain("shop.co.kr")).toBe("shop.co.kr");
+    expect(registrableDomain("api.example.io")).toBe("example.io");
+    expect(sameSite("app.shop.co.kr", "api.other.co.kr")).toBe(false);
+  });
 });
 
 describe("runtime config", () => {
@@ -41,6 +51,11 @@ describe("runtime config", () => {
       config: {
         apiBaseUrl: "https://api.example.com",
         appOrigins: ["https://app.example.com", "https://console.example.com"],
+        appOriginPolicy: {
+          source: "variable",
+          origins: ["https://app.example.com", "https://console.example.com"],
+          site: null,
+        },
         buildbase: {
           serverUrl: DEFAULT_BUILDBASE_SERVER_URL,
           orgId: VALID.BUILDBASE_ORG_ID,
@@ -61,6 +76,7 @@ describe("runtime config", () => {
       ok: false,
       missing: ["BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
       appOrigins: ["https://app.example.com"],
+      appOriginPolicy: { source: "variable", origins: ["https://app.example.com"], site: null },
     });
     expect(readRuntimeConfig({ ...deployment, APP_ORIGINS: "https://app.example.org" })).toEqual({
       ok: false,
@@ -71,8 +87,11 @@ describe("runtime config", () => {
   it("AC-F007-3 names every missing or invalid variable", () => {
     expect(readRuntimeConfig({})).toEqual({
       ok: false,
-      missing: ["API_BASE_URL", "APP_ORIGINS", "BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
+      missing: ["API_BASE_URL", "BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
     });
+    expect(
+      readRuntimeConfig({ ...VALID, API_BASE_URL: "  " }, DEFAULT_BUILDBASE_SERVER_URL),
+    ).toEqual({ ok: false, missing: ["API_BASE_URL"] });
     expect(readRuntimeConfig({ ...VALID, API_BASE_URL: "https://api.example.com/v1" })).toEqual({
       ok: false,
       missing: ["API_BASE_URL"],
@@ -100,5 +119,77 @@ describe("runtime config", () => {
       APP_ORIGINS: "http://localhost:5173",
     });
     expect(result.ok).toBe(true);
+  });
+
+  it("AC-F007-3 D-024 without API_BASE_URL the API's base URL is the origin the request reached", () => {
+    const result = readRuntimeConfig(
+      { BUILDBASE_ORG_ID: VALID.BUILDBASE_ORG_ID, BUILDBASE_CLIENT_ID: VALID.BUILDBASE_CLIENT_ID },
+      DEFAULT_BUILDBASE_SERVER_URL,
+      { requestUrl: "https://coldmailer-api.zorli.workers.dev/config.json?x=1" },
+    );
+    expect(result.ok && result.config.apiBaseUrl).toBe("https://coldmailer-api.zorli.workers.dev");
+    const override = readRuntimeConfig(VALID, DEFAULT_BUILDBASE_SERVER_URL, {
+      requestUrl: "https://elsewhere.example.com/config.json",
+    });
+    expect(override.ok && override.config.apiBaseUrl).toBe("https://api.example.com");
+    const plainHttp = readRuntimeConfig({}, DEFAULT_BUILDBASE_SERVER_URL, {
+      requestUrl: "http://api.example.com/config.json",
+    });
+    expect(plainHttp.ok ? [] : plainHttp.missing).toContain("API_BASE_URL");
+  });
+
+  it("AC-F007-4 D-024 app origins: APP_ORIGINS overrides setup's saved list, which overrides the derived default", () => {
+    const context = {
+      requestUrl: "https://api.example.com/v1/x",
+      savedAppOrigins: ["https://app.example.com"],
+    };
+    const ids = {
+      BUILDBASE_ORG_ID: VALID.BUILDBASE_ORG_ID,
+      BUILDBASE_CLIENT_ID: VALID.BUILDBASE_CLIENT_ID,
+    };
+    const policyOf = (vars: Record<string, string>, ctx: object) => {
+      const result = readRuntimeConfig(vars, DEFAULT_BUILDBASE_SERVER_URL, ctx);
+      return result.ok ? result.config.appOriginPolicy : null;
+    };
+    expect(policyOf({ ...ids, APP_ORIGINS: "https://console.example.com" }, context)).toEqual({
+      source: "variable",
+      origins: ["https://console.example.com"],
+      site: null,
+    });
+    expect(policyOf(ids, context)).toEqual({
+      source: "settings",
+      origins: ["https://app.example.com"],
+      site: null,
+    });
+    expect(policyOf(ids, { requestUrl: context.requestUrl })).toEqual({
+      source: "derived",
+      origins: [],
+      site: "example.com",
+    });
+    const offSite = readRuntimeConfig(ids, DEFAULT_BUILDBASE_SERVER_URL, {
+      ...context,
+      savedAppOrigins: ["https://app.example.org"],
+    });
+    expect(offSite).toEqual({ ok: false, missing: ["APP_ORIGINS"] });
+  });
+
+  it("AC-F007-4 D-024 the derived default allows only https origins on the API's own registrable domain", () => {
+    const workers = derivedOriginPolicy("https://coldmailer-api.zorli.workers.dev");
+    expect(allowsOrigin(workers, "https://coldmailer-app.zorli.workers.dev")).toBe(true);
+    for (const origin of [
+      "https://coldmailer-app.someone.workers.dev",
+      "http://coldmailer-app.zorli.workers.dev",
+      "https://zorli.workers.dev.evil.org",
+      "https://coldmailer-app.zorli.workers.dev/path",
+      "null",
+    ])
+      expect(allowsOrigin(workers, origin), origin).toBe(false);
+    const custom = derivedOriginPolicy("https://api.shop.co.kr");
+    expect(allowsOrigin(custom, "https://app.shop.co.kr")).toBe(true);
+    expect(allowsOrigin(custom, "https://app.other.co.kr")).toBe(false);
+    const local = derivedOriginPolicy("http://localhost:8787");
+    expect(allowsOrigin(local, "http://localhost:5173")).toBe(true);
+    expect(allowsOrigin(local, "http://127.0.0.1:5173")).toBe(false);
+    expect(allowsOrigin(local, "https://localhost.evil.org")).toBe(false);
   });
 });

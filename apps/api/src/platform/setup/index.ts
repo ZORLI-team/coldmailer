@@ -1,5 +1,6 @@
 /**
- * First-run setup (F-009): the setup state, SETUP_TOKEN, the BuildBase
+ * First-run setup (F-009): the setup state, the setup code and SETUP_TOKEN
+ * (D-024), the saved app origins, the BuildBase
  * credential test and storage, the first-admin claim for sign-in (T-014), the
  * gate's question and the runtime config source. The routes and the gate
  * middleware are in `src/http/routes/setup/`.
@@ -12,6 +13,12 @@ export {
   type BuildBaseCredentialTest,
   type CredentialTestOptions,
 } from "./credentials.ts";
+export {
+  APP_ORIGINS_SECTION_KEY,
+  appOriginsSection,
+  appOriginsStateSchema,
+  type AppOriginsState,
+} from "./app-origins.ts";
 export { SETUP_ERRORS } from "./errors.ts";
 export {
   BUILDBASE_API_TOKEN,
@@ -19,6 +26,8 @@ export {
   createSetup,
   SETUP_TOKEN_ACTOR,
   type Setup,
+  type PublicSetupStatus,
+  type SetupAccessKind,
   type SetupActor,
   type SetupOptions,
   type SetupStatus,
@@ -33,9 +42,22 @@ export {
   type BuildBasePublic,
   type SetupState,
 } from "./state.ts";
+export {
+  createSetupCodeStore,
+  newSetupCode,
+  normaliseSetupCode,
+  SETUP_CODE_BITS,
+  SETUP_CODE_SECTION_KEY,
+  setupCodeHash,
+  setupCodeSection,
+  setupCodeStateSchema,
+  type SetupCodeState,
+  type SetupCodeStore,
+} from "./setup-code.ts";
 export { createSetupStore, type SetupStore, type StoredSetup } from "./store.ts";
 export {
   checkSetupToken,
+  hasSetupToken,
   sameToken,
   setupSecretsOf,
   tokenRetired,

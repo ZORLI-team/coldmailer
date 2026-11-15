@@ -67,6 +67,13 @@ export function setupRoutes(): Routes {
         missing: ["BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
       }),
     [`GET ${API}/v1/auth/session`]: () => apiError(503, "setup.required"),
+    [`GET ${API}/v1/setup/status`]: () =>
+      json(200, {
+        status: "required",
+        adminClaimed: false,
+        access: "setup_code",
+        vaultReady: true,
+      }),
   };
 }
 

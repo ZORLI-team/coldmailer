@@ -92,6 +92,13 @@ export interface Operations {
     output: Schemas.SettingAnswer;
     errorStatus: 400 | 401 | 403 | 404;
   };
+  /** Where first-run setup stands, without the setup code: `GET /v1/setup/status`, public. */
+  getSetupStatus: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.PublicSetupStatus;
+    errorStatus: never;
+  };
   /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
   listDeadLetters: {
     input: {
@@ -200,6 +207,15 @@ export interface Operations {
     output: Schemas.WebhookSecret;
     errorStatus: 400 | 401 | 403 | 503;
   };
+  /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
+  saveSetupAppOrigins: {
+    input: {
+      body: Schemas.SetupAppOriginsBody;
+    };
+    inputRequired: true;
+    output: Schemas.SetupAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
   /** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
   saveSetupBuildBase: {
     input: {
@@ -260,7 +276,7 @@ export interface Operations {
     output: Schemas.SettingAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
-  /** Check the setup token and read where setup stands: `POST /v1/setup/verify`, public. */
+  /** Check the setup code and read where setup stands: `POST /v1/setup/verify`, public. */
   verifySetup: {
     input: {
       body: Schemas.SetupVerify;
@@ -354,6 +370,16 @@ export const operations = {
     permission: "settings.read",
     recentSignIn: false,
   },
+  getSetupStatus: {
+    method: "GET",
+    path: "/v1/setup/status",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
   listDeadLetters: {
     method: "GET",
     path: "/v1/dead-letters",
@@ -433,6 +459,16 @@ export const operations = {
     successStatus: 200,
     permission: "instance_settings.update",
     recentSignIn: true,
+  },
+  saveSetupAppOrigins: {
+    method: "PUT",
+    path: "/v1/setup/app-origins",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
   },
   saveSetupBuildBase: {
     method: "POST",
