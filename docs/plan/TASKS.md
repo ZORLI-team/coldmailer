@@ -983,7 +983,7 @@ Evidence:
 
 ### T-078 Provisioning backfill
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: S. Features: F-012. Depends on: T-020.
 
