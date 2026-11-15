@@ -567,7 +567,7 @@ Evidence:
 
 ### T-014 Sign-in and sessions on the Worker
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-011. Depends on: T-013. Completes: F-011.
 
