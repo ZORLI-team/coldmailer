@@ -410,7 +410,7 @@ Evidence:
 
 ### T-010 Observability and event explorer
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-006. Depends on: T-009. Completes: F-006.
 
