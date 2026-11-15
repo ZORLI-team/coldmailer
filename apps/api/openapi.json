@@ -199,6 +199,66 @@
           "replayable"
         ]
       },
+      "SettingAnswer": {
+        "type": "object",
+        "properties": {
+          "setting": {
+            "type": "object",
+            "properties": {
+              "section": { "type": "string" },
+              "scope": { "type": "string", "enum": ["instance", "workspace"] },
+              "layer": { "type": "string", "enum": ["instance", "workspace"] },
+              "value": { "type": "object", "additionalProperties": {} },
+              "source": { "type": "string", "enum": ["default", "instance", "workspace"] },
+              "version": { "type": "integer", "minimum": 0 },
+              "updatedAt": { "type": ["integer", "null"] },
+              "updatedBy": { "type": ["string", "null"] },
+              "limits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": { "type": "string" },
+                    "direction": { "type": "string", "enum": ["atMost", "atLeast"] },
+                    "bound": { "type": "number" }
+                  },
+                  "required": ["field", "direction", "bound"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "section",
+              "scope",
+              "layer",
+              "value",
+              "source",
+              "version",
+              "updatedAt",
+              "updatedBy",
+              "limits"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["setting"]
+      },
+      "SettingChange": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The whole section, checked against its schema."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version you loaded (0 when nothing was stored). A newer one answers 409."
+          }
+        },
+        "required": ["value", "version"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -534,6 +594,248 @@
           },
           "409": {
             "description": "Already replayed, or there is no readable event to send.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/settings/{section}": {
+      "get": {
+        "operationId": "getSetting",
+        "tags": ["settings"],
+        "summary": "Read a settings section for this workspace",
+        "x-permission": "settings.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "description": "The settings section, for example `provider_apps`.",
+              "example": "provider_apps"
+            },
+            "required": true,
+            "description": "The settings section, for example `provider_apps`.",
+            "name": "section",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The section's value, version and limits.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SettingAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The section name is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such section.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateSetting",
+        "tags": ["settings"],
+        "summary": "Change a settings section for this workspace",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "description": "The settings section, for example `provider_apps`.",
+              "example": "provider_apps"
+            },
+            "required": true,
+            "description": "The settings section, for example `provider_apps`.",
+            "name": "section",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SettingChange" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The section after the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SettingAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The value does not match the section's schema.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such section.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The setting changed since it was loaded, or it is instance-wide.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The value goes past a limit set for the instance.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/settings/{section}/instance": {
+      "get": {
+        "operationId": "getInstanceSetting",
+        "tags": ["settings"],
+        "summary": "Read a settings section's instance value",
+        "x-permission": "instance_settings.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "description": "The settings section, for example `provider_apps`.",
+              "example": "provider_apps"
+            },
+            "required": true,
+            "description": "The settings section, for example `provider_apps`.",
+            "name": "section",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The section's value, version and limits.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SettingAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The section name is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such section.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateInstanceSetting",
+        "tags": ["settings"],
+        "summary": "Change a settings section's instance value",
+        "x-permission": "instance_settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "description": "The settings section, for example `provider_apps`.",
+              "example": "provider_apps"
+            },
+            "required": true,
+            "description": "The settings section, for example `provider_apps`.",
+            "name": "section",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SettingChange" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The section after the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SettingAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The value does not match the section's schema.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such section.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The setting changed since it was loaded, or it is instance-wide.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

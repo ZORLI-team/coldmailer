@@ -51,7 +51,9 @@ describe("the handler registry", () => {
     });
   });
 
-  it("the Worker's registry starts empty; features add one line each", () => {
-    expect(handlers.list()).toEqual([]);
+  it("the Worker's registry holds what features added, one line each", () => {
+    expect(handlers.list()).toEqual([
+      { type: "setting.changed", handler: "settings.cache_invalidator" },
+    ]);
   });
 });

@@ -24,6 +24,8 @@ describe("the OpenAPI document", () => {
       "/v1/dead-letters/{id}/replay",
       "/v1/events",
       "/v1/events/{id}",
+      "/v1/settings/{section}",
+      "/v1/settings/{section}/instance",
     ]);
     expect(document.components?.schemas?.["PublicConfig"]).toMatchObject({
       type: "object",
