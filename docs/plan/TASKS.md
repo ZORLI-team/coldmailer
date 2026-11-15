@@ -1026,7 +1026,7 @@ Evidence:
 
 ### T-021 Provider apps
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-017. Depends on: T-020. Completes: F-017.
 
