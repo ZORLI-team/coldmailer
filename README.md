@@ -47,7 +47,7 @@ pnpm verify
 | `docs/DOMAINS.md` | Moving from workers.dev to your own domains |
 | `docs/EVALUATION-DATA.md` | The real data you provide for two quality checks |
 | `docs/plan/FEATURES.md` | 54 features, 203 acceptance criteria |
-| `docs/plan/TASKS.md` | 75 tasks in run order, with status, file rules and done checks |
+| `docs/plan/TASKS.md` | 76 tasks in run order, with status, file rules and done checks |
 | `docs/plan/CHECKLISTS.md` | Coding, architecture, data, events, security, AI, UI, testing, performance, docs, gate |
 | `docs/plan/CONSTANTS.md` | Every policy number |
 | `docs/plan/DECISIONS.md` | Settled choices, defaults awaiting review, allowed dependencies |
@@ -57,4 +57,4 @@ pnpm verify
 
 **Phases:** P0 Foundation (T-001 to T-020, gate G0), P1 Send and receive (to T-042, gate G1), P2 AI research (to T-055, gate G2), P3 Launch (to T-070, gate G3).
 
-**Configuration:** Cloudflare holds every variable and secret (Workers settings and Workers Builds); agents never handle them. Product name: "Footnote" is the working brand in the design until decision D-014 names it.
+**Configuration:** Cloudflare holds every variable and secret (Workers settings and Workers Builds); agents never handle their values. Agents may create Cloudflare resources with the owner's token (decision D-020). Product name: "Footnote" is the working brand in the design until decision D-014 names it.

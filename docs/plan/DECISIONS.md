@@ -189,9 +189,11 @@ Why: Start without domains; workers.dev links are distrusted by spam filters.
 
 **Status:** decided
 
-Agents work in Claude Code sessions, one task per session, following AGENTS.md and docs/plan/TASKS.md. Variables and secrets live in Cloudflare (set by a person in the dashboard); agents never see or write them, and test only against fakes.
+Agents work in Claude Code sessions, one task per session, following AGENTS.md and docs/plan/TASKS.md. Variables and secrets live in Cloudflare (set by a person in the dashboard); agents never see or write their values, and test only against fakes.
 
-Why: Unattended work with bounded authority; secrets stay in Cloudflare.
+Amended 2026-11-15 by the owner: agents may create and configure Cloudflare resources (Workers, D1, R2, KV, Queues and their bindings) with the API token in the session's `CLF_ADMIN_TOKEN` environment variable, passed to Wrangler as `CLOUDFLARE_API_TOKEN` for each command. The token is never printed, logged, or written into code, docs, tests or commits. Agents create only what their task names, never delete or change a resource they did not create in that task, never set variable or secret values, and never email a real prospect from staging.
+
+Why: Unattended work with bounded authority; secrets stay in Cloudflare. The owner prefers agents to create the staging infrastructure rather than doing it by hand.
 
 ## D-021 Fonts
 
