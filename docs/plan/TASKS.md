@@ -241,7 +241,7 @@ Evidence:
 
 ### T-006 Data layer
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-004, F-008. Depends on: T-005. Completes: F-004.
 
