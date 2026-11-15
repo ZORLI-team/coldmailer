@@ -690,7 +690,7 @@ Evidence:
 
 ### T-017 Design system package
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: L. Features: F-014. Depends on: T-001. Completes: F-014.
 
