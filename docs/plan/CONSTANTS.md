@@ -88,6 +88,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `DLQ_ALERT_MINUTES` | `15` | minutes | instance | Alert when a dead letter is older than this. |
 | `QUEUE_LAG_ALERT_MINUTES` | `10` | minutes | instance | Alert when a queue is this far behind. |
 | `EVENT_RETENTION_DAYS` | `365` | days | workspace | How long events are kept. |
+| `EVENTS_PAGE_SIZE` | `50` | rows | fixed | Most events or dead letters per page of the event explorer API. |
 
 ## Integrations
 

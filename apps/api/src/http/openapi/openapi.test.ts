@@ -20,6 +20,10 @@ describe("the OpenAPI document", () => {
       "/config.json",
       "/health",
       "/openapi.json",
+      "/v1/dead-letters",
+      "/v1/dead-letters/{id}/replay",
+      "/v1/events",
+      "/v1/events/{id}",
     ]);
     expect(document.components?.schemas?.["PublicConfig"]).toMatchObject({
       type: "object",

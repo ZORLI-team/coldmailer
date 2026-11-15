@@ -85,7 +85,8 @@
       { "queue": "coldmailer-staging-dead-letters", "max_retries": 6 }
     ]
   },
-  // Cron Triggers (src/cron/index.ts): the outbox sweep every OUTBOX_SWEEP_SECONDS.
+  // Cron Triggers (src/cron/index.ts): the outbox sweep every OUTBOX_SWEEP_SECONDS
+  // and the alert check (T-010) every minute share this schedule.
   "triggers": { "crons": ["* * * * *"] },
   "env": {
     "dev": {

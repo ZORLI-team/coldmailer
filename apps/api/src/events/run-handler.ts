@@ -4,7 +4,8 @@
  * commit in one batch, so a redelivered event is skipped (AC-F005-2).
  * Failures go by kind (AC-F005-3): retryable retries on RETRY_DELAYS_SECONDS,
  * permanent is acknowledged with the handler's follow-up events, poison (and
- * a retryable failure out of retries) is dead-lettered (AC-F005-4).
+ * a retryable failure out of retries) is dead-lettered (AC-F005-4). Every run
+ * writes a metric point with its outcome and duration (AC-F006-3).
  */
 import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
 import { CORE_ERRORS, toAppError, type AppError } from "@ce/core/errors";
@@ -18,6 +19,7 @@ import {
 } from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
 import { and, deadLetters, eq, isNull, processedEvents } from "@ce/db";
+import type { HandlerRunOutcome } from "../observability/metrics.ts";
 import { recordDeadLetter, scopeOf } from "./dead-letters.ts";
 import { commitAndDispatch } from "./publish.ts";
 import type { EventHandler, FollowUpFactory, HandlerContext } from "./registry.ts";
@@ -135,14 +137,13 @@ async function onFailure(
   return { kind: "dead_lettered" };
 }
 
-export async function runHandler(
+async function runHandlerOnce(
   runtime: EventRuntime,
   event: EventEnvelope,
   handler: EventHandler,
   attempts: number,
-  parentLogger: Logger,
+  logger: Logger,
 ): Promise<HandlerOutcome> {
-  const logger = parentLogger.child({ handler: handler.name });
   if (await alreadyHandled(runtime, event, handler.name)) return { kind: "skipped" };
   try {
     await commitHandled(runtime, event, handler, logger, (context) =>
@@ -158,5 +159,41 @@ export async function runHandler(
     )
       return { kind: "skipped" };
     return onFailure(runtime, event, handler, attempts, error, logger);
+  }
+}
+
+export async function runHandler(
+  runtime: EventRuntime,
+  event: EventEnvelope,
+  handler: EventHandler,
+  attempts: number,
+  parentLogger: Logger,
+): Promise<HandlerOutcome> {
+  const logger = parentLogger.child({ handler: handler.name });
+  const started = runtime.now();
+  const point = (outcome: HandlerRunOutcome, errorCode?: string) => {
+    const finished = runtime.now();
+    runtime.metrics.handlerRun(
+      {
+        type: event.type,
+        version: event.version,
+        handler: handler.name,
+        outcome,
+        workspaceId: event.workspaceId,
+        durationMs: finished - started,
+        lagMs: started - event.occurredAt,
+        attempts,
+        errorCode,
+      },
+      logger,
+    );
+  };
+  try {
+    const outcome = await runHandlerOnce(runtime, event, handler, attempts, logger);
+    point(outcome.kind);
+    return outcome;
+  } catch (thrown) {
+    point("failed", toAppError(thrown).code);
+    throw thrown;
   }
 }

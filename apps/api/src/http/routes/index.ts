@@ -6,6 +6,7 @@
 import { workerVariablesConfigSource, type RuntimeConfigSource } from "../../config/index.ts";
 import { register } from "../registry.ts";
 import type { Api } from "../types.ts";
+import { deadLetterRoutes, eventRoutes } from "./events/index.ts";
 import { platformRoutes } from "./platform/index.ts";
 
 /** Where `/config.json` and CORS read the runtime config. T-012/T-013 point this at settings. */
@@ -13,4 +14,6 @@ export const runtimeConfigSource: RuntimeConfigSource = workerVariablesConfigSou
 
 export function registerRoutes(api: Api): void {
   register(api, "/", platformRoutes);
+  register(api, "/v1/events", eventRoutes);
+  register(api, "/v1/dead-letters", deadLetterRoutes);
 }

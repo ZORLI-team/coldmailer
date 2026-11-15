@@ -1,0 +1,182 @@
+// T-010: the alert check raises alert.raised for unresolved dead letters and
+// queue lag (AC-F006-4).
+import { DLQ_ALERT_MINUTES, QUEUE_LAG_ALERT_MINUTES } from "@ce/core/constants";
+import { newId } from "@ce/core/ids";
+import { createLogger } from "@ce/core/logger";
+import { deadLetters, eq, outboxEvents, processedEvents } from "@ce/db";
+import { env } from "cloudflare:workers";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { CRON_JOBS, cronEvery, runCron } from "../cron/index.ts";
+import { migrate } from "../events/fixtures/database.ts";
+import { deliver } from "../events/fixtures/messages.ts";
+import { orderPlaced } from "../events/fixtures/runtime.ts";
+import { replayDeadLetter } from "../events/dead-letters.ts";
+import { createHandlerRegistry } from "../events/registry.ts";
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { checkAlerts } from "./alerts.ts";
+import { observedRuntime, START, type ObservedRuntime } from "./fixtures/runtime.ts";
+
+beforeAll(() => migrate(env.DB));
+
+/** Workspaces the current test wrote to; their rows (and the instance's) are removed after it. */
+const used = new Set<ReturnType<typeof newId<"ws">>>();
+const workspace = () => {
+  const id = newId("ws");
+  used.add(id);
+  return id;
+};
+
+afterEach(async () => {
+  const { db } = observedRuntime().runtime;
+  const scopes = [db.forInstance(), ...[...used].map((id) => db.forWorkspace(id))];
+  await db.batch(
+    scopes.flatMap((scope) => [
+      scope.delete(outboxEvents),
+      scope.delete(deadLetters),
+      scope.delete(processedEvents),
+    ]),
+  );
+  used.clear();
+});
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+const EVERY_MINUTE = cronEvery(60);
+
+/** Each test starts on its own day, so rows of one test are never in another's window. */
+const runtimeOnDay = (day: number) => observedRuntime(undefined, START + day * DAY_MS);
+
+const check = (test: ObservedRuntime, correlationId = newId("cor")) =>
+  checkAlerts(test.runtime, createLogger({ correlationId, sink: () => undefined }));
+
+/** A message no handler can read: dead-lettered at once, in `workspaceId`. */
+async function deadLetter(test: ObservedRuntime, workspaceId = workspace()) {
+  const eventId = newId("evt");
+  await deliver(test.runtime, { id: eventId, workspaceId, type: "test_order.unknown" });
+  return { eventId, workspaceId };
+}
+
+/** Commits events without dispatching them, as if their queue were down. */
+async function commitOnly(test: ObservedRuntime, events: ReturnType<typeof orderPlaced>[]) {
+  for (const event of events)
+    await test.runtime.db
+      .forWorkspace(event.workspaceId ?? workspace())
+      .unitOfWork()
+      .emit(event)
+      .commit();
+}
+
+const alertsSent = (test: ObservedRuntime) =>
+  test.queues.sent.system.filter((event) => event.type === "alert.raised");
+
+describe("the alert check", () => {
+  it("AC-F006-4 raises alert.raised once a dead letter stays unresolved past DLQ_ALERT_MINUTES", async () => {
+    const test = runtimeOnDay(1);
+    await deadLetter(test);
+    await deadLetter(test);
+
+    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS - MINUTE_MS);
+    expect(await check(test)).toEqual([]);
+
+    test.clock.advance(MINUTE_MS);
+    const correlationId = newId("cor");
+    expect(await check(test, correlationId)).toEqual([
+      { alert: "dead_letters_unresolved", topic: null, count: 2, minutes: DLQ_ALERT_MINUTES },
+    ]);
+    expect(alertsSent(test)).toMatchObject([
+      {
+        type: "alert.raised",
+        workspaceId: null,
+        correlationId,
+        payload: { alert: "dead_letters_unresolved", topic: null, count: 2 },
+      },
+    ]);
+    const [row] = await test.runtime.db
+      .forInstance()
+      .select(outboxEvents, { where: eq(outboxEvents.type, "alert.raised") });
+    expect(row?.dispatchedAt).toBe(test.clock.now());
+
+    // Announced once: later checks stay quiet until another dead letter crosses the age.
+    test.clock.advance(MINUTE_MS);
+    expect(await check(test)).toEqual([]);
+    await deadLetter(test);
+    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS);
+    expect(await check(test)).toMatchObject([
+      { alert: "dead_letters_unresolved", count: 3, minutes: DLQ_ALERT_MINUTES * 2 + 1 },
+    ]);
+  });
+
+  it("AC-F006-4 does not alert for a dead letter replayed before DLQ_ALERT_MINUTES", async () => {
+    const handlers = createHandlerRegistry().on("test_order.placed", {
+      name: "test.poisoned",
+      handle() {
+        throw new AppError(CORE_ERRORS.malformedMessage);
+      },
+    });
+    const test = observedRuntime(handlers, START + 2 * DAY_MS);
+    const event = orderPlaced(workspace());
+    await deliver(test.runtime, event);
+    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS - MINUTE_MS);
+    await replayDeadLetter(
+      test.runtime,
+      {
+        workspaceId: event.workspaceId,
+        eventId: event.id,
+        handler: "test.poisoned",
+        correlationId: newId("cor"),
+      },
+      createLogger({ correlationId: "cor_test", sink: () => undefined }),
+    );
+    test.clock.advance(MINUTE_MS);
+    expect(await check(test)).toEqual([]);
+  });
+
+  it("AC-F006-4 raises queue_lag per topic once events wait QUEUE_LAG_ALERT_MINUTES for their queue", async () => {
+    const test = runtimeOnDay(3);
+    test.queues.failing = true;
+    await commitOnly(test, [orderPlaced(workspace()), orderPlaced(workspace())]);
+
+    test.clock.advance(QUEUE_LAG_ALERT_MINUTES * MINUTE_MS - MINUTE_MS);
+    await runCron(test.runtime, EVERY_MINUTE).catch(() => undefined);
+    expect(await check(test)).toEqual([]);
+
+    test.clock.advance(MINUTE_MS);
+    expect(await check(test)).toEqual([
+      { alert: "queue_lag", topic: "mail", count: 2, minutes: QUEUE_LAG_ALERT_MINUTES },
+    ]);
+    // The queue is down, so the alert waits in the outbox for the sweeper.
+    const raised = await test.runtime.db
+      .forInstance()
+      .select(outboxEvents, { where: eq(outboxEvents.type, "alert.raised") });
+    expect(raised).toMatchObject([
+      { payload: { alert: "queue_lag", topic: "mail", count: 2 }, dispatchedAt: null },
+    ]);
+
+    // Once per backlog, not every minute while it lasts.
+    test.clock.advance(MINUTE_MS);
+    await commitOnly(test, [orderPlaced(workspace())]);
+    expect(await check(test)).toEqual([]);
+
+    // Delivered: no backlog, nothing to raise.
+    test.queues.failing = false;
+    test.clock.advance(MINUTE_MS);
+    await runCron(test.runtime, EVERY_MINUTE);
+    test.clock.advance(QUEUE_LAG_ALERT_MINUTES * MINUTE_MS);
+    expect(await check(test)).toEqual([]);
+    expect(alertsSent(test)).toMatchObject([{ payload: { alert: "queue_lag", topic: "mail" } }]);
+  });
+
+  it("AC-F006-4 runs every minute from cron, next to the outbox sweep", async () => {
+    expect(Object.keys(CRON_JOBS[EVERY_MINUTE] ?? {})).toEqual(["outbox_sweep", "alert_check"]);
+    const test = runtimeOnDay(4);
+    await deadLetter(test);
+    test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS);
+    await runCron(test.runtime, EVERY_MINUTE);
+    expect(alertsSent(test)).toMatchObject([
+      { payload: { alert: "dead_letters_unresolved", count: 1 } },
+    ]);
+    expect(test.logs).toContainEqual(
+      expect.objectContaining({ level: "warn", msg: "alert raised", job: "alert_check" }),
+    );
+  });
+});

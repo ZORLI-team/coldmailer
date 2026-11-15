@@ -7,6 +7,13 @@ export {
 export { DB_ERRORS } from "./errors.ts";
 export { outboxEventSchema, type OutboxEvent } from "./outbox-event.ts";
 export {
+  createHealthReader,
+  type BacklogSummary,
+  type HealthQuery,
+  type HealthReader,
+  type UnsentSummary,
+} from "./health-reader.ts";
+export {
   createOutboxReader,
   type OutboxReader,
   type OutboxRow,

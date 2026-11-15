@@ -73,6 +73,132 @@
         },
         "required": ["error"]
       },
+      "EventPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/EventRecord" } },
+          "nextCursor": { "type": ["string", "null"] }
+        },
+        "required": ["items", "nextCursor"]
+      },
+      "EventRecord": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "example": "evt_01JC7Z8V5Q3W2E1R0T9Y8U7I6O" },
+          "type": { "type": "string" },
+          "version": { "type": "integer" },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-15T09:30:00.000Z"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-15T09:30:00.000Z"
+          },
+          "dispatchedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "example": "2026-11-15T09:30:00.000Z"
+          },
+          "workspaceId": { "type": ["string", "null"] },
+          "subject": { "type": ["string", "null"] },
+          "actor": { "type": ["string", "null"] },
+          "correlationId": { "type": "string" },
+          "causationId": { "type": ["string", "null"] },
+          "payload": { "type": "object", "additionalProperties": {} }
+        },
+        "required": [
+          "id",
+          "type",
+          "version",
+          "occurredAt",
+          "recordedAt",
+          "dispatchedAt",
+          "workspaceId",
+          "subject",
+          "actor",
+          "correlationId",
+          "causationId",
+          "payload"
+        ]
+      },
+      "EventDetail": {
+        "type": "object",
+        "properties": {
+          "event": { "$ref": "#/components/schemas/EventRecord" },
+          "handlers": { "type": "array", "items": { "$ref": "#/components/schemas/HandlerRun" } },
+          "followUps": { "type": "array", "items": { "$ref": "#/components/schemas/EventRecord" } }
+        },
+        "required": ["event", "handlers", "followUps"]
+      },
+      "HandlerRun": {
+        "type": "object",
+        "properties": {
+          "handler": { "type": "string" },
+          "status": { "type": "string", "enum": ["processed", "dead_lettered", "replayed"] },
+          "at": { "type": "string", "format": "date-time", "example": "2026-11-15T09:30:00.000Z" },
+          "errorCode": { "type": ["string", "null"] },
+          "attempts": { "type": ["integer", "null"] }
+        },
+        "required": ["handler", "status", "at", "errorCode", "attempts"]
+      },
+      "DeadLetterPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/DeadLetter" } },
+          "nextCursor": { "type": ["string", "null"] }
+        },
+        "required": ["items", "nextCursor"]
+      },
+      "DeadLetter": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "`<event id>:<handler>`; replay with this id.",
+            "example": "evt_01JC7Z8V5Q3W2E1R0T9Y8U7I6O:inbox.thread_updater"
+          },
+          "eventId": { "type": "string" },
+          "handler": { "type": "string" },
+          "eventType": { "type": ["string", "null"] },
+          "errorCode": { "type": "string" },
+          "errorMessage": { "type": "string" },
+          "attempts": { "type": "integer" },
+          "firstFailedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-15T09:30:00.000Z"
+          },
+          "lastFailedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-15T09:30:00.000Z"
+          },
+          "replayedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "example": "2026-11-15T09:30:00.000Z"
+          },
+          "correlationId": { "type": ["string", "null"] },
+          "replayable": { "type": "boolean" }
+        },
+        "required": [
+          "id",
+          "eventId",
+          "handler",
+          "eventType",
+          "errorCode",
+          "errorMessage",
+          "attempts",
+          "firstFailedAt",
+          "lastFailedAt",
+          "replayedAt",
+          "correlationId",
+          "replayable"
+        ]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -113,6 +239,301 @@
           },
           "503": {
             "description": "The deployment is not configured; `details.missing` names what is missing.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "operationId": "listEvents",
+        "tags": ["events"],
+        "summary": "Search the workspace's events",
+        "x-permission": "events.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "From the previous page."
+            },
+            "required": false,
+            "description": "From the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50,
+              "description": "Rows per page, at most EVENTS_PAGE_SIZE."
+            },
+            "required": false,
+            "description": "Rows per page, at most EVENTS_PAGE_SIZE.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "description": "Only this chain of events."
+            },
+            "required": false,
+            "description": "Only this chain of events.",
+            "name": "correlationId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "description": "Only events about this id."
+            },
+            "required": false,
+            "description": "Only events about this id.",
+            "name": "subject",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+              "example": "message.received"
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Recorded at or after."
+            },
+            "required": false,
+            "description": "Recorded at or after.",
+            "name": "since",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Recorded before."
+            },
+            "required": false,
+            "description": "Recorded before.",
+            "name": "until",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of events, newest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EventPage" } }
+            }
+          },
+          "400": {
+            "description": "A filter or the cursor is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `events.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/{id}": {
+      "get": {
+        "operationId": "getEvent",
+        "tags": ["events"],
+        "summary": "One event, its handlers and its follow-ups",
+        "x-permission": "events.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "example": "evt_01JC7Z8V5Q3W2E1R0T9Y8U7I6O" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EventDetail" } }
+            }
+          },
+          "400": {
+            "description": "The id is not an event id.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `events.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such event in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dead-letters": {
+      "get": {
+        "operationId": "listDeadLetters",
+        "tags": ["events"],
+        "summary": "List the workspace's dead letters",
+        "x-permission": "events.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "From the previous page."
+            },
+            "required": false,
+            "description": "From the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50,
+              "description": "Rows per page, at most EVENTS_PAGE_SIZE."
+            },
+            "required": false,
+            "description": "Rows per page, at most EVENTS_PAGE_SIZE.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["unresolved", "replayed", "all"],
+              "default": "unresolved",
+              "description": "Unresolved dead letters have not been replayed."
+            },
+            "required": false,
+            "description": "Unresolved dead letters have not been replayed.",
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of dead letters, newest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DeadLetterPage" } }
+            }
+          },
+          "400": {
+            "description": "A filter or the cursor is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `events.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dead-letters/{id}/replay": {
+      "post": {
+        "operationId": "replayDeadLetter",
+        "tags": ["events"],
+        "summary": "Replay a dead letter",
+        "x-permission": "dead_letters.replay",
+        "parameters": [
+          {
+            "schema": { "type": "string", "description": "`<event id>:<handler>`, as listed." },
+            "required": true,
+            "description": "`<event id>:<handler>`, as listed.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The event was sent again; the dead letter is marked replayed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "deadLetter": { "$ref": "#/components/schemas/DeadLetter" } },
+                  "required": ["deadLetter"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is not a dead letter id.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `dead_letters.replay` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such dead letter in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Already replayed, or there is no readable event to send.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

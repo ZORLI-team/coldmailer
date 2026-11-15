@@ -13,6 +13,7 @@ import {
   type EventRuntime,
   type EventRuntimeOverrides,
 } from "../events/runtime.ts";
+import { checkAlerts } from "../observability/alerts.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
 
 const SECONDS_PER_MINUTE = 60;
@@ -25,12 +26,27 @@ export function cronEvery(seconds: number): string {
 
 export type CronJob = (runtime: EventRuntime, logger: Logger) => Promise<unknown>;
 
+/** Every job with the interval it runs at, in seconds. */
+const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
+  { name: "outbox_sweep", everySeconds: OUTBOX_SWEEP_SECONDS, job: sweepOutbox },
+  // The alert check (AC-F006-4) runs every minute, the smallest Cron interval.
+  { name: "alert_check", everySeconds: SECONDS_PER_MINUTE, job: checkAlerts },
+];
+
+/** Schedule to jobs; jobs that share a schedule run together, in order. */
+function bySchedule(
+  jobs: typeof JOBS,
+): Readonly<Record<string, Readonly<Record<string, CronJob>>>> {
+  const schedules: Record<string, Record<string, CronJob>> = {};
+  for (const { name, everySeconds, job } of jobs) {
+    const cron = cronEvery(everySeconds);
+    schedules[cron] = { ...schedules[cron], [name]: job };
+  }
+  return Object.freeze(schedules);
+}
+
 /** Schedule to jobs. Every key must be in `triggers.crons` of wrangler.jsonc. */
-export const CRON_JOBS: Readonly<Record<string, Readonly<Record<string, CronJob>>>> = Object.freeze(
-  {
-    [cronEvery(OUTBOX_SWEEP_SECONDS)]: { outbox_sweep: sweepOutbox },
-  },
-);
+export const CRON_JOBS = bySchedule(JOBS);
 
 /** Runs the jobs of one schedule; one failing job does not stop the others, and fails the run. */
 export async function runCron(runtime: EventRuntime, cron: string): Promise<void> {

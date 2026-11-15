@@ -82,7 +82,8 @@ describe("the outbox sweeper", () => {
   it("runs every OUTBOX_SWEEP_SECONDS, and a cron run starts its own correlation id", async () => {
     expect(EVERY_SWEEP).toBe("* * * * *");
     expect(cronEvery(OUTBOX_SWEEP_SECONDS * 5)).toBe("*/5 * * * *");
-    expect(Object.keys(CRON_JOBS[EVERY_SWEEP] ?? {})).toEqual(["outbox_sweep"]);
+    // The alert check (T-010) shares the every-minute schedule.
+    expect(Object.keys(CRON_JOBS[EVERY_SWEEP] ?? {})).toEqual(["outbox_sweep", "alert_check"]);
     const test = testRuntime();
     await commitOnly(test, [orderPlaced()]);
     test.clock.advance(SWEEP_MS);
