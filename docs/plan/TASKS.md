@@ -450,7 +450,7 @@ Evidence:
 
 ### T-011 Vault
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-008. Depends on: T-008. Completes: F-008.
 
