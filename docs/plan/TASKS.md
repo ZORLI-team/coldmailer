@@ -864,7 +864,7 @@ Evidence:
 
 ### T-071 Demo seed data
 
-**Status:** in progress
+**Status:** done
 
 Kind: test. Size: S. Features: F-015. Depends on: T-019.
 
@@ -883,11 +883,18 @@ Checklists: CL-CODE, CL-TEST.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
 
 Evidence:
+
+- 2026-11-15: `pnpm verify` green (format, lint, typecheck, unit tests: @ce/testing 51 including 20 new; Workers tests: apps/api 293 and @ce/testing's new script test 3; budgets API 245 KB of 3072 KB, app initial JS 203 KB of 250 KB). No screen changed, so no screenshots; no Cloudflare resource touched, `CLF_ADMIN_TOKEN` not used, no new environment variable (D-024).
+- Step 1: `packages/testing/src/seed/demo/` (import `@ce/testing/seed/demo`). `buildDemoData()` builds the running example from design/screens with deterministic ids (registered prefixes `ofr_`, `prs_`, `co_`, `ct_`, `thr_`, `msg_`): the InvoiceBot offer, the "Agency finance lead" persona (version 3, titles, companies, buying signals and skip rules, each with its reason), 7 companies with saved evidence quotes (Copperleaf Digital, Northwind Studio, Lumen Works, ...), 10 contacts, and 5 threads (first email and reply) covering interested, question, referral, not_now and out_of_office; every prospect address and page is on a reserved `.example` domain, and the mail is signed by the workspace owner. `seedDemoDatabase(db)` writes through the scoped repository only, every writer's rows and events in one D1 batch: `workspaceWriter` provisions the fake BuildBase's founder workspace (`demoTarget()`, the one `pnpm dev` serves) exactly as T-015's webhook does (directory entry, workspace record, audit entry, `workspace.provisioned` in the outbox) unless it is already provisioned, and refuses an archived one; `ownershipWriter` records the offer and persona as shared resources owned by the founder (T-016). A second run changes nothing. The other parts of the example have no tables yet; each later task adds a writer to `DEMO_WRITERS` (CR-035). Tests: `build.test.ts` (7, `T-071 holds the running example ...`, `... same data, ids included, on every run`, `... reserved .example domain ...`), `seed.test.ts` (7, against in-memory SQLite with the committed migrations: `T-071 provisions the demo workspace as BuildBase's webhook would ...`, `... records the offer and persona as shared ...`, `... seeding again changes nothing ...`, `... a workspace BuildBase already provisioned is seeded in place`, `... leaves an archived demo workspace alone`, `... writes all or nothing ...`, `T-071 is the founder workspace the fake BuildBase of pnpm dev serves`).
+- Step 2: `pnpm seed:demo` (`scripts/seed-demo.mjs`) applies pending migrations locally (`wrangler d1 migrations apply DB --local --env dev`), opens the API's `dev` environment with Wrangler's `getPlatformProxy` (`remoteBindings: false`; that environment's database has a placeholder id, so it cannot name staging) and runs the seed; it refuses `--remote`, `--preview`, `--env`, `--config` and any unknown flag before touching anything, and takes `--persist-to <dir>` like Wrangler. Tests: `args.test.ts` (9, `T-071 refuses to run against a remote database: ...`), `seed-demo-script.test.ts` (3, real Wrangler local D1 in a temporary folder: `T-071 refuses to run against a remote database, before touching anything`, `T-071 migrates and seeds a local D1 through the scoped repository, and a second run changes nothing`). Checked by hand: `pnpm seed:demo` twice against `pnpm dev`'s own local database (provisioned, then "already provisioned").
+- Judgment calls (CR-035): @ce/testing depends on @ce/core and @ce/db and runs the script test under `test:workers`; the root gained dev-only `@ce/db`, `@ce/testing` and `wrangler`; the demo is not exported from `@ce/testing`'s root entry (it would make every consumer type-check D1 types); prospect domains are `.example` rather than the design's lookalike real domains; the sender is the fake founder (Fran), not the design's "Sam Patel".
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: no policy numbers (fit scores, confidences and dates are example data). 04 pass: the stored directory entry and workspace record are read back with zod; the command line is parsed and refused with reasons. 05 pass: failures are AppError (`validation.invalid_input`, `resource.conflict` for an archived workspace, `internal.unexpected` for a broken example); the script reports them and exits 1. 06 pass: no logger use or console; the script writes plain status lines to stdout and contains no secret. 07 pass (largest file 196 lines, `companies.ts`; kebab-case). 08 pass. 09 pass: no runtime dependency added to shipped code; wrangler and the workspace packages are dev-only.
+- CL-TEST: 01 n/a (the task completes no criterion; tests are named `T-071 ...`). 02 pass: in-memory SQLite and Wrangler's local D1 only, fixed clock and deterministic ids, nothing remote. 03 n/a. 04 pass (seed folder fully exercised by its tests). 05 pass: nothing skipped or weakened; moving the slow script test to `test:workers` keeps the other packages' existing timeouts as they are.
 
 ### T-072 Staging on Cloudflare
 

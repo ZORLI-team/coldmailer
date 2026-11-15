@@ -1,0 +1,189 @@
+import { AppError } from "@ce/core/errors";
+import { createDatabase, resourceScopes, settings } from "@ce/db";
+import { describe, expect, it } from "vitest";
+import { createFakeBuildBase } from "../../buildbase/index.ts";
+import { seedDemo } from "../index.ts";
+import { sqliteD1 } from "./fixtures/sqlite-d1.ts";
+import { demoWorkspaceId, seedDemoDatabase } from "./seed.ts";
+import { demoTarget } from "./target.ts";
+import { ownershipWriter, workspaceWriter, type DemoWriter } from "./writers.ts";
+
+const NOW = Date.UTC(2026, 10, 15);
+const now = () => NOW;
+
+function setup() {
+  const sqlite = sqliteD1();
+  return { ...sqlite, db: createDatabase(sqlite.d1, { now }) };
+}
+
+describe("demoTarget", () => {
+  it("T-071 is the founder workspace the fake BuildBase of pnpm dev serves", () => {
+    const [founder] = seedDemo(createFakeBuildBase());
+    expect(demoTarget()).toEqual({
+      buildBaseWorkspaceId: founder?.workspace._id,
+      ownerId: founder?.owner._id,
+      owner: { name: "Fran Founder", email: "founder@example.com" },
+    });
+  });
+});
+
+describe("seedDemoDatabase", () => {
+  it("T-071 provisions the demo workspace as BuildBase's webhook would, through the scoped repository", async () => {
+    const { db, query } = setup();
+    const result = await seedDemoDatabase(db, { now });
+    const target = demoTarget();
+
+    expect(result.provisioned).toBe(true);
+    expect(result.workspaceId).toBe(demoWorkspaceId());
+    const rows = query(
+      "select workspace_id, section, value, updated_by from settings order by section",
+    );
+    expect(rows).toEqual([
+      {
+        workspace_id: result.workspaceId,
+        section: "workspace",
+        // The exact shape provisioning's strict schema reads (apps/api provisioning/records.ts).
+        value: JSON.stringify({
+          buildBaseWorkspaceId: target.buildBaseWorkspaceId,
+          status: "active",
+          provisionedAt: NOW,
+          archivedAt: null,
+        }),
+        updated_by: "demo-seed",
+      },
+      {
+        workspace_id: null,
+        section: `workspace_directory:${target.buildBaseWorkspaceId}`,
+        value: JSON.stringify({ workspaceId: result.workspaceId }),
+        updated_by: "demo-seed",
+      },
+    ]);
+    expect(query("select workspace_id, actor, action from audit_log")).toEqual([
+      { workspace_id: result.workspaceId, actor: "demo-seed", action: "workspace.provisioned" },
+    ]);
+    const [event] = query("select workspace_id, type, payload from outbox_events");
+    expect(event).toMatchObject({
+      workspace_id: result.workspaceId,
+      type: "workspace.provisioned",
+    });
+    expect(event?.payload).toBe(JSON.stringify({ workspaceId: result.workspaceId }));
+  });
+
+  it("T-071 records the offer and persona as shared, owned by the workspace's owner", async () => {
+    const { db } = setup();
+    const result = await seedDemoDatabase(db, { now });
+    const rows = await db.forWorkspace(result.workspaceId).select(resourceScopes);
+    expect(
+      rows.map(({ resourceType, resourceId, ownerId, scope, state }) => ({
+        resourceType,
+        resourceId,
+        ownerId,
+        scope,
+        state,
+      })),
+    ).toEqual([
+      {
+        resourceType: "offer",
+        resourceId: result.data.offer.id,
+        ownerId: demoTarget().ownerId,
+        scope: "shared",
+        state: "active",
+      },
+      {
+        resourceType: "persona",
+        resourceId: result.data.persona.id,
+        ownerId: demoTarget().ownerId,
+        scope: "shared",
+        state: "active",
+      },
+    ]);
+    expect(result.written).toEqual([
+      { writer: "workspace", rows: 4 },
+      { writer: "ownership", rows: 2 },
+    ]);
+    expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts", "threads"]);
+  });
+
+  it("T-071 seeding again changes nothing: same workspace, provisioned once", async () => {
+    const { db, query } = setup();
+    const first = await seedDemoDatabase(db, { now });
+    const second = await seedDemoDatabase(db, { now });
+    expect(second.workspaceId).toBe(first.workspaceId);
+    expect(second.provisioned).toBe(false);
+    expect(second.data).toEqual(first.data);
+    expect(query("select count(*) as n from settings")).toEqual([{ n: 2 }]);
+    expect(query("select count(*) as n from outbox_events")).toEqual([{ n: 1 }]);
+    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 2 }]);
+  });
+
+  it("T-071 a workspace BuildBase already provisioned is seeded in place", async () => {
+    const { db, query } = setup();
+    const target = demoTarget();
+    const workspaceId = "ws_01JC7Z0000000000000000000A";
+    await db.batch([
+      db.forInstance().insert(settings, {
+        section: `workspace_directory:${target.buildBaseWorkspaceId}`,
+        value: { workspaceId },
+      }),
+      db.forWorkspace(workspaceId).insert(settings, {
+        section: "workspace",
+        value: {
+          buildBaseWorkspaceId: target.buildBaseWorkspaceId,
+          status: "active",
+          provisionedAt: 1,
+          archivedAt: null,
+        },
+      }),
+    ]);
+    const result = await seedDemoDatabase(db, { now });
+    expect(result.workspaceId).toBe(workspaceId);
+    expect(result.provisioned).toBe(false);
+    expect(query("select count(*) as n from outbox_events")).toEqual([{ n: 0 }]);
+    expect(query("select distinct workspace_id from resource_scopes")).toEqual([
+      { workspace_id: workspaceId },
+    ]);
+  });
+
+  it("T-071 leaves an archived demo workspace alone", async () => {
+    const { db, query } = setup();
+    const first = await seedDemoDatabase(db, { now });
+    const workspace = db.forWorkspace(first.workspaceId);
+    await db.batch([
+      workspace.update(settings, {
+        value: {
+          buildBaseWorkspaceId: first.buildBaseWorkspaceId,
+          status: "archived",
+          provisionedAt: NOW,
+          archivedAt: NOW,
+        },
+      }),
+    ]);
+    await expect(seedDemoDatabase(db, { now })).rejects.toThrow(AppError);
+    await expect(seedDemoDatabase(db, { now })).rejects.toThrow(/archived/);
+    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 2 }]);
+  });
+
+  it("T-071 writes all or nothing: one failing writer leaves the database as it was", async () => {
+    const { db, query } = setup();
+    const failing: DemoWriter = {
+      name: "failing",
+      write(context) {
+        // A second row for the offer breaks the primary key, so the batch fails.
+        context.uow.add(
+          context.db.forWorkspace(context.workspaceId).insert(resourceScopes, {
+            resourceType: "offer",
+            resourceId: context.data.offer.id,
+            ownerId: null,
+            scope: "shared",
+          }),
+        );
+        return 1;
+      },
+    };
+    await expect(
+      seedDemoDatabase(db, { now, writers: [workspaceWriter, ownershipWriter, failing] }),
+    ).rejects.toThrow(AppError);
+    for (const table of ["settings", "audit_log", "outbox_events", "resource_scopes"])
+      expect(query(`select count(*) as n from ${table}`)).toEqual([{ n: 0 }]);
+  });
+});

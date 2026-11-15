@@ -11,6 +11,12 @@ importers:
       '@ce/config':
         specifier: workspace:*
         version: link:packages/config
+      '@ce/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@ce/testing':
+        specifier: workspace:*
+        version: link:packages/testing
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(jiti@2.7.0)
@@ -23,6 +29,9 @@ importers:
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
+      wrangler:
+        specifier: ^4.162.0
+        version: 4.162.0(@cloudflare/workers-types@5.20261115.1)(@types/node@22.20.5)
 
   apps/api:
     dependencies:
@@ -338,6 +347,12 @@ importers:
 
   packages/testing:
     dependencies:
+      '@ce/core':
+        specifier: workspace:*
+        version: link:../core
+      '@ce/db':
+        specifier: workspace:*
+        version: link:../db
       hono:
         specifier: ^4.13.18
         version: 4.13.18

@@ -12,9 +12,12 @@
   "scripts": {
     "dev": "node src/dev/main.ts",
     "typecheck": "ce-typecheck",
-    "test": "vitest run"
+    "test": "vitest run --exclude src/seed/demo/seed-demo-script.test.ts",
+    "test:workers": "vitest run src/seed/demo/seed-demo-script.test.ts"
   },
   "dependencies": {
+    "@ce/core": "workspace:*",
+    "@ce/db": "workspace:*",
     "hono": "^4.13.18",
     "zod": "^4.6.7"
   },
