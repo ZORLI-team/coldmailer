@@ -1,10 +1,20 @@
+import type { WorkerEnv } from "./config/env.ts";
+import { handleScheduled } from "./cron/index.ts";
+import { handleQueue } from "./events/index.ts";
 import { createApp } from "./http/index.ts";
 
 /**
  * The API Worker (decision D-004): one Hono app built from the route registry
- * (`src/http/routes/index.ts`). Workflows and Durable Objects are exported
- * from here as they arrive (docs/ARCHITECTURE.md, Extension points).
+ * (`src/http/routes/index.ts`), plus the queue consumers of the event bus
+ * (`src/events/`) and the Cron Triggers (`src/cron/`). Workflows and Durable
+ * Objects are exported from here as they arrive (docs/ARCHITECTURE.md,
+ * Extension points).
  */
 const app = createApp();
 
-export default app;
+const worker = Object.assign(app, {
+  queue: (batch: MessageBatch, env: WorkerEnv) => handleQueue(batch, env),
+  scheduled: (controller: ScheduledController, env: WorkerEnv) => handleScheduled(controller, env),
+}) satisfies ExportedHandler<WorkerEnv>;
+
+export default worker;

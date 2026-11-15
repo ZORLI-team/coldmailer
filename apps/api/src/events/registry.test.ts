@@ -1,0 +1,57 @@
+// T-009: the handler registry (docs/ARCHITECTURE.md, Event handlers).
+import { describe, expect, it } from "vitest";
+import "./fixtures/events.ts";
+import { handlers } from "./handlers/index.ts";
+import { createHandlerRegistry } from "./registry.ts";
+
+const noop = () => undefined;
+
+describe("the handler registry", () => {
+  it("routes an event type to its handlers, in the order they were added", () => {
+    const registry = createHandlerRegistry()
+      .on("test_order.placed", { name: "orders.reserve", handle: noop })
+      .on("test_order.placed", { name: "orders.notify", handle: noop })
+      .on("test_order.rejected", { name: "orders.reserve", handle: noop });
+    expect(registry.handlersFor("test_order.placed").map((each) => each.name)).toEqual([
+      "orders.reserve",
+      "orders.notify",
+    ]);
+    expect(registry.handlersFor("test_order.unknown")).toEqual([]);
+    expect(registry.list()).toEqual([
+      { type: "test_order.placed", handler: "orders.reserve" },
+      { type: "test_order.placed", handler: "orders.notify" },
+      { type: "test_order.rejected", handler: "orders.reserve" },
+    ]);
+  });
+
+  it("CL-EVENT-01 refuses a handler for an event type that is not in the catalog", () => {
+    expect(() =>
+      createHandlerRegistry().on("test_order.vanished", { name: "orders.lost", handle: noop }),
+    ).toThrow(expect.objectContaining({ code: "event.unregistered_type" }));
+  });
+
+  it("refuses a malformed handler name, or the same name twice for one type", () => {
+    for (const name of ["Orders", "orders-notify", "", "orders."])
+      expect(() => createHandlerRegistry().on("test_order.placed", { name, handle: noop })).toThrow(
+        expect.objectContaining({ code: "event.invalid_handler" }),
+      );
+    const registry = createHandlerRegistry().on("test_order.placed", {
+      name: "orders.notify",
+      handle: noop,
+    });
+    let thrown: unknown;
+    try {
+      registry.on("test_order.placed", { name: "orders.notify", handle: noop });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({
+      code: "event.invalid_handler",
+      details: { reason: "already registered for this type" },
+    });
+  });
+
+  it("the Worker's registry starts empty; features add one line each", () => {
+    expect(handlers.list()).toEqual([]);
+  });
+});

@@ -32,8 +32,7 @@
   "kv_namespaces": [{ "binding": "CACHE", "id": "d4f5f3a170db4e7595e0c293d4137eee" }],
   "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "coldmailer_staging_metrics" }],
   "queues": {
-    // Producers for the F-005 topics. T-009 adds the consumers, each naming
-    // coldmailer-staging-dead-letters as its dead_letter_queue.
+    // Producers for the F-005 topics (src/events/queues.ts).
     "producers": [
       { "binding": "QUEUE_MAIL", "queue": "coldmailer-staging-mail" },
       { "binding": "QUEUE_AI", "queue": "coldmailer-staging-ai" },
@@ -42,8 +41,52 @@
       { "binding": "QUEUE_TRACKING", "queue": "coldmailer-staging-tracking" },
       { "binding": "QUEUE_DELIVERY", "queue": "coldmailer-staging-delivery" },
       { "binding": "QUEUE_SYSTEM", "queue": "coldmailer-staging-system" }
+    ],
+    // Consumers (T-009, src/events/): every topic queue, plus the dead-letter
+    // queue that Cloudflare moves a message to after max_retries. The consumer
+    // retries on RETRY_DELAYS_SECONDS itself, so max_retries is that schedule's
+    // length (checked by src/events/wrangler.test.ts).
+    "consumers": [
+      {
+        "queue": "coldmailer-staging-mail",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-ai",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-send",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-research",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-tracking",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-delivery",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-system",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      { "queue": "coldmailer-staging-dead-letters", "max_retries": 6 }
     ]
   },
+  // Cron Triggers (src/cron/index.ts): the outbox sweep every OUTBOX_SWEEP_SECONDS.
+  "triggers": { "crons": ["* * * * *"] },
   "env": {
     "dev": {
       "name": "coldmailer-api-dev",
@@ -72,8 +115,47 @@
           { "binding": "QUEUE_TRACKING", "queue": "coldmailer-dev-tracking" },
           { "binding": "QUEUE_DELIVERY", "queue": "coldmailer-dev-delivery" },
           { "binding": "QUEUE_SYSTEM", "queue": "coldmailer-dev-system" }
+        ],
+        "consumers": [
+          {
+            "queue": "coldmailer-dev-mail",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-ai",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-send",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-research",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-tracking",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-delivery",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-system",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          { "queue": "coldmailer-dev-dead-letters", "max_retries": 6 }
         ]
-      }
+      },
+      "triggers": { "crons": ["* * * * *"] }
     }
   }
 }

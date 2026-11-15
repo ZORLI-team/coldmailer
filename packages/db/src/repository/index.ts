@@ -6,6 +6,12 @@ export {
 } from "./database.ts";
 export { DB_ERRORS } from "./errors.ts";
 export { outboxEventSchema, type OutboxEvent } from "./outbox-event.ts";
+export {
+  createOutboxReader,
+  type OutboxReader,
+  type OutboxRow,
+  type UnsentOutboxQuery,
+} from "./outbox-reader.ts";
 export type { ResultOf, ScopedQuery } from "./query.ts";
 export {
   ScopedRepository,
