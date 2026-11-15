@@ -1,0 +1,19 @@
+{
+  "name": "@ce/app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "The web app: a Vite and React single-page app built to static files.",
+  "scripts": {
+    "verify": "pnpm --workspace-root run verify",
+    "typecheck": "ce-typecheck",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@ce/config": "workspace:*",
+    "typescript": "~5.9.3",
+    "@vitest/coverage-v8": "~4.1.12",
+    "vitest": "~4.1.12"
+  }
+}

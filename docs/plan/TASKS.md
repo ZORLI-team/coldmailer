@@ -12,7 +12,7 @@ Always editable: `docs/plan/TASKS.md`, `docs/plan/CHANGE-REQUESTS.md`, `docs/pla
 
 ### T-001 Scaffold the monorepo
 
-**Status:** in progress
+**Status:** done
 
 Kind: setup. Size: S. Features: F-001. Depends on: none.
 
@@ -33,11 +33,21 @@ Checklists: CL-CODE, CL-ARCH.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
 
 Evidence:
+
+- `pnpm verify` green on 2026-11-15: format check, lint, typecheck (9 packages), unit tests (209 in `packages/config`, none yet elsewhere), Workers tests (skipped until `apps/api/wrangler.jsonc` exists, T-004), budgets (skipped until each app has a build config). A throwaway Worker with a test, added and removed during the task, passed `test:workers`, `typecheck` and `budget` (1 KB of 3072 KB).
+- AC-F001-2: `packages/config/test/import-boundaries.test.js`, 25 allowed and 33 forbidden imports (`AC-F001-2 allows ...`, `AC-F001-2 fails when ...`), plus `AC-F001-2 pnpm lint's real configuration fails on a forbidden edge` and `... passes an allowed edge`.
+- AC-F001-3: `packages/config/test/verify.test.js` (`AC-F001-3 pnpm verify runs format, lint, typecheck, unit tests, Workers tests and budgets, stopping at the first failure`, `AC-F001-3 docs/deploy.md sets every Worker's build command to verify before build`, and three more). The Workers Builds settings themselves are entered by a person from `docs/deploy.md`.
+- AC-F001-4: `packages/config/test/typescript.test.js` (`AC-F001-4 <package> type-checks in strict mode with noUncheckedIndexedAccess` for all 9 packages, `AC-F001-4 an unchecked index access fails type checking`, `AC-F001-4 an implicit any fails type checking`).
+- AC-F001-1 is not covered here: it needs the API (T-004) and the app (T-019); see CR-004.
+- Lint rules for later checklists, each with RuleTester cases: CL-CODE-02, CL-CODE-03, CL-CODE-07, CL-CODE-08, CL-TEST-05, CL-UI-01, CL-UI-07 (`packages/config/test/code-rules.test.js`, `policy-rules.test.js`, `ui-rules.test.js`); rule wiring by path in `config.test.js`. Map of rule to checklist in `packages/config/README.md`.
+- CL-CODE: 01 pass (`pnpm typecheck`; config is checked JavaScript with `checkJs`). 02 pass (`pnpm lint`, no disable comments). 03 pass: tooling reads `FILE_MAX_LINES`, `API_BUNDLE_MAX_KB` and `APP_INITIAL_JS_MAX_KB` from `docs/plan/CONSTANTS.md` (`@ce/core/constants` arrives with T-005); the 90% line threshold in `packages/core`'s test script comes from CL-TEST-04, not CONSTANTS.md. 04 n/a (no HTTP, queue, webhook, adapter or model boundaries yet). 05 n/a for tooling (AppError arrives with T-005); no swallowed errors. 06 pass (no `console`; tools write to stdout and stderr). 07 pass (largest file 253 lines; kebab-case enforced). 08 pass. 09 pass: `test/dependencies.test.js` checks every package against D-018; runtime dependencies added are `@buildbase/sdk` ~1.2.0, `hono`, `@hono/zod-openapi`, `zod`, `postal-mime`, `drizzle-orm`.
+- CL-ARCH: 01 pass (boundary rule, AC-F001-2 tests). 02 pass with CR-001 (package-level README, tsconfig and Workers test config created beyond the Creates list); edited `README.md` (allowed) and always-editable files only. 03 n/a. 04 pass (provider SDKs restricted to `packages/adapters` by lint). 05 partial: Drizzle restricted to `packages/db` by lint; the scoped repository and its integration test arrive with T-006. 06, 07, 08 n/a (no events, mailbox work or API yet).
+- Change requests raised: CR-001 to CR-005. `@cloudflare/vitest-pool-workers` is deprecated, so the renamed `@cloudflare/vitest-plugin` is used (CR-003).
 
 ### T-002 Start plan tracking
 

@@ -1,0 +1,28 @@
+{
+  "name": "@ce/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Drizzle schema, migrations and the workspace-scoped repository for D1.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*/index.ts"
+  },
+  "scripts": {
+    "typecheck": "ce-typecheck",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@ce/core": "workspace:*",
+    "drizzle-orm": "~0.45.4"
+  },
+  "devDependencies": {
+    "@ce/config": "workspace:*",
+    "typescript": "~5.9.3",
+    "@cloudflare/workers-types": "^5.20261115.1",
+    "drizzle-kit": "~0.31.11",
+    "@vitest/coverage-v8": "~4.1.12",
+    "vitest": "~4.1.12"
+  }
+}

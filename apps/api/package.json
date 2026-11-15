@@ -1,0 +1,35 @@
+{
+  "name": "@ce/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "The API Worker: REST API, sign-in, webhooks, tracking hosts, MCP, queue consumers, Workflows, Durable Objects and cron.",
+  "scripts": {
+    "verify": "pnpm --workspace-root run verify",
+    "dev": "ce-run-if wrangler.jsonc wrangler dev",
+    "build": "ce-run-if wrangler.jsonc wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "typecheck": "ce-typecheck",
+    "test:workers": "ce-run-if wrangler.jsonc vitest run --config vitest.workers.config.ts --passWithNoTests"
+  },
+  "dependencies": {
+    "@buildbase/sdk": "~1.2.0",
+    "@ce/adapters": "workspace:*",
+    "@ce/core": "workspace:*",
+    "@ce/db": "workspace:*",
+    "@hono/zod-openapi": "^1.6.3",
+    "hono": "^4.13.18",
+    "postal-mime": "^4.2.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@ce/config": "workspace:*",
+    "typescript": "~5.9.3",
+    "@ce/testing": "workspace:*",
+    "@cloudflare/vitest-plugin": "^1.8.2",
+    "@cloudflare/workers-types": "^5.20261115.1",
+    "vitest": "~4.1.12",
+    "wrangler": "^4.162.0"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "extends": "@ce/config/tsconfig/react.json",
+  "include": ["src", "test", "*.ts", "*.tsx"]
+}
