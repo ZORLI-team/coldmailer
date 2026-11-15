@@ -198,7 +198,7 @@ Evidence:
 
 ### T-005 Core primitives
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: S. Features: F-003. Depends on: T-002. Completes: F-003.
 
@@ -219,12 +219,25 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- `pnpm verify` green on 2026-11-15: 40 unit tests in `packages/core` (99.5% lines), 18 Workers tests in `apps/api` (5 new), budget 208 KB gzip of 3072 KB.
+- Step 1: `packages/core/src/constants/` (`table.ts` holds every row of docs/plan/CONSTANTS.md with value, unit and scope in the same order; `index.ts` exports each by name). Values are typed `Measured<unit>` (a plain number or string at runtime, frozen), so the unit is in the type where the name lacks it; lists are branded as a whole so `.includes(string)` still works. `constants.test.ts` reads CONSTANTS.md through Vite's `import.meta.glob` (raw text) and fails if a name, value, unit, scope or order differs, or if an extra constant is exported: `AC-F003-1 exports every value in docs/plan/CONSTANTS.md, and nothing else`, `AC-F003-1 records each constant's documented unit and scope, in the documented order`, `AC-F003-1 carries the unit in each constant's name or type`, `AC-F003-1 cannot be changed at runtime`. Checked by changing a value: two tests fail.
+- Step 2: `src/errors/`: `AppError(errorCode, { details, message, cause })` takes `kind` and HTTP `status` from the registered code; details are flat primitives, masked and frozen; `toJSON()` leaves out cause and stack. `defineErrorCode` is the registry (dotted snake_case, each code once) with `findErrorCode`/`listErrorCodes`; shared codes in `CORE_ERRORS`. `isRetryable`, `failureKindOf`, `toAppError`. Judgment call: a thrown value that is not an AppError counts as `internal.unexpected`, retryable, so unknown faults are retried and then dead-lettered. Tests `AC-F003-2 ...` in `errors.test.ts` (6).
+- Step 3: `src/ids/`: `newId(prefix)` with the 18 prefixes of docs/ARCHITECTURE.md, monotonic ULIDs (no dependency; Workers `crypto.getRandomValues`), `createIdFactory({ now, random })` for deterministic tests, `isId`, `parseId`, `idSchema` (zod), `idTime`. Tests `AC-F003-3 ...` in `ids.test.ts` (5) and workerd.
+- Step 4: `src/logger/` and `src/masking/`: `createLogger({ correlationId, level, fields, sink, now })` writes one JSON line per call (`time`, `level`, `msg`, `correlationId`, fields; fields cannot overwrite those four) to the console method of its level; `child()` adds fields. Masking: email addresses become `j***@domain`, text under secret field names is redacted (numbers such as token counts kept), Bearer/Basic credentials, JWTs, `sk-`/`ya29.`/`xox*-` keys and `<org>:<secret>` tokens are redacted anywhere; errors are flattened with masked message, stack and cause; cycles cut. Tests `AC-F003-4 ...` in `logger.test.ts` (5) and `masking.test.ts` (3).
+- Zod helpers: `src/validation/` `parseWith`/`parseWithAsync` throw `validation.invalid_input` (or a given code, such as poison `event.malformed_message` for queues) with issue paths and codes, never input values.
+- Integration: `apps/api/test/core-primitives.test.ts` runs the constants, AppError, `newId` and the default console logger inside workerd (`AC-F003-1`..`AC-F003-4` workerd tests). That file is outside T-005's Creates list: CR-012 (non-blocking).
+- Not changed, outside this task's files: `packages/core/README.md` still says T-005 adds these modules; FEATURES.md ticks are left to a person.
+- CL-CODE: 01 pass (`pnpm typecheck`; no `any`, no non-null assertions; host globals reached through typed `globalThis` casts because `@ce/core` has no runtime types). 02 pass (`pnpm lint`, no disables). 03 pass: policy numbers only in `src/constants/` (lint exempt there); other numbers are encoding facts (ULID lengths, base 32). 04 pass: `parseWith` and `idSchema` are the boundary helpers; core reads no outside input itself. 05 pass: every throw is an AppError with a registered code; nothing swallowed. 06 pass: the logger is the only console writer (exempt by lint), and it masks. 07 pass (largest file 149 lines, kebab-case). 08 pass. 09 pass: only `zod` (D-018), already a dependency.
+- CL-ARCH: 01 pass (core imports nothing internal; lint). 02 pass: new code in `packages/core/src/<module>/`; one file outside Creates under CR-012. 03 pass: error codes and id prefixes are registries (`defineErrorCode`, `ID_PREFIXES`). 04 pass (no provider calls). 05 n/a (no D1). 06 n/a (no state changes). 07 n/a. 08 pass (only new exports).
+- CL-TEST: 01 pass (all four AC-F003 criteria have tests named with their ids; F-003 complete). 02 pass: deterministic clock and randomness through `createIdFactory`, a fixed `now` for the logger; `@ce/core` may not import `@ce/testing`, so tests use small inline clocks. 03 n/a. 04 pass (99.5% lines, threshold 90%). 05 pass (nothing skipped or weakened).
+- CL-SEC: 01 n/a (no routes). 02 pass: no secrets; test values are fakes. 03 n/a (no webhooks). 04 pass: error details and log lines mask untrusted text; nothing executed. 05 n/a. 06 pass (no outside calls).
 
 ### T-006 Data layer
 

@@ -1,0 +1,79 @@
+/**
+ * Every policy number from docs/plan/CONSTANTS.md, in the same order and
+ * sections. `constants.test.ts` fails if a name, value, unit or scope differs.
+ */
+import { policy } from "./define.ts";
+
+export const POLICY_CONSTANTS = Object.freeze({
+  // Sending
+  DAILY_CAP_WARMED: policy(30, "emails/day", "workspace"),
+  RAMP_START_PER_DAY: policy(5, "emails/day", "workspace"),
+  RAMP_STEP_PER_DAY: policy(2, "emails/day", "workspace"),
+  SEND_SPACING_MIN_SECONDS: policy(240, "seconds", "workspace"),
+  SEND_SPACING_MAX_SECONDS: policy(540, "seconds", "workspace"),
+  SEND_WINDOW_START: policy("08:00", "local time", "workspace"),
+  SEND_WINDOW_END: policy("17:30", "local time", "workspace"),
+  SEND_WINDOW_DAYS: policy(["mon", "tue", "wed", "thu", "fri"], "days", "workspace"),
+  MAX_MAILBOXES_PER_DOMAIN: policy(3, "mailboxes", "instance"),
+  DOMAIN_WARN_DAILY_VOLUME: policy(2000, "emails/day", "instance"),
+  BOUNCE_PAUSE_RATE: policy(0.03, "ratio", "workspace"),
+  BOUNCE_PAUSE_WINDOW_DAYS: policy(7, "days", "fixed"),
+  UNDO_WINDOW_SECONDS: policy(30, "seconds", "workspace"),
+  FIRST_EMAIL_MAX_WORDS: policy(120, "words", "workspace"),
+  FIRST_EMAIL_MAX_LINKS: policy(0, "links", "workspace"),
+  COOLDOWN_AFTER_SEQUENCE_DAYS: policy(90, "days", "workspace"),
+  // Prospecting
+  REVERIFY_EMAIL_AFTER_DAYS: policy(90, "days", "workspace"),
+  RESEARCH_MAX_PAGES: policy(8, "pages", "workspace"),
+  PAGE_CACHE_DAYS: policy(30, "days", "instance"),
+  FIT_THRESHOLD_DEFAULT: policy(60, "score", "workspace"),
+  MAX_CONTACTS_PER_COMPANY: policy(3, "contacts", "workspace"),
+  CALIBRATION_SAMPLE_SIZE: policy(10, "companies", "fixed"),
+  // Sync
+  CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
+  GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),
+  IMAP_POLL_SECONDS: policy(90, "seconds", "instance"),
+  GMAIL_WATCH_RENEW_HOURS: policy(24, "hours", "fixed"),
+  GRAPH_SUBSCRIPTION_RENEW_HOURS: policy(48, "hours", "fixed"),
+  TOKEN_REFRESH_SKEW_SECONDS: policy(300, "seconds", "fixed"),
+  // Auth
+  OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
+  SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),
+  RECENT_SIGNIN_FOR_SENSITIVE_MINUTES: policy(15, "minutes", "instance"),
+  // Platform
+  SETTINGS_CACHE_SECONDS: policy(60, "seconds", "fixed"),
+  // Inbox
+  VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
+  INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),
+  APPROVAL_REMINDER_WORKING_HOURS: policy(4, "working hours", "workspace"),
+  APPROVAL_ESCALATE_HOURS: policy(24, "hours", "workspace"),
+  // Ai
+  TRIAGE_CONFIDENCE_MIN: policy(0.7, "ratio", "workspace"),
+  DRAFT_MAX_REGENERATIONS: policy(1, "attempts", "fixed"),
+  THREAD_FULL_MESSAGES: policy(3, "messages", "fixed"),
+  EVIDENCE_TOP_K: policy(5, "snippets", "fixed"),
+  MEMORY_TOP_K: policy(5, "items", "fixed"),
+  AI_SPEND_ALERT_RATIO: policy(0.8, "ratio", "workspace"),
+  // Events
+  RETRY_DELAYS_SECONDS: policy([10, 30, 120, 600, 1800, 7200], "seconds", "fixed"),
+  OUTBOX_SWEEP_SECONDS: policy(60, "seconds", "fixed"),
+  DLQ_ALERT_MINUTES: policy(15, "minutes", "instance"),
+  QUEUE_LAG_ALERT_MINUTES: policy(10, "minutes", "instance"),
+  EVENT_RETENTION_DAYS: policy(365, "days", "workspace"),
+  // Integrations
+  WEBHOOK_REPLAY_WINDOW_SECONDS: policy(300, "seconds", "fixed"),
+  WEBHOOK_OUT_MAX_HOURS: policy(24, "hours", "fixed"),
+  // Tracking
+  TRACKING_BLOCKED_COUNTRIES: policy(["FR"], "ISO country codes", "instance"),
+  TRACKING_SUGGESTED_OFF_REGIONS: policy(["EU", "UK"], "regions", "instance"),
+  TRACKING_RETENTION_DAYS: policy(365, "days", "workspace"),
+  IP_TRUNCATE_V4_BITS: policy(24, "bits", "fixed"),
+  IP_TRUNCATE_V6_BITS: policy(48, "bits", "fixed"),
+  // Budgets
+  API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
+  APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),
+  INBOX_LIST_P95_MS: policy(300, "ms", "fixed"),
+  FILE_MAX_LINES: policy(300, "lines", "fixed"),
+} as const);
+
+export type PolicyConstantName = keyof typeof POLICY_CONSTANTS;
