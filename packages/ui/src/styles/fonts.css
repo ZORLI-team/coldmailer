@@ -1,0 +1,17 @@
+/* Self-hosted fonts (decision D-021): woff2 subsets of the pinned google/fonts
+   files, built by packages/ui/scripts/subset-fonts.sh. Licences beside them. */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../../fonts/HankenGrotesk-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("../../fonts/Newsreader-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}

@@ -1,0 +1,278 @@
+/* @ce/ui's additions to the design system's components.css: the parts the
+   shadcn/ui ports need (Radix overlays, checkbox, radio, switch, select,
+   command, toast) and the 44px target rule. Every value is a token. */
+
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--ink);
+  font: 400 14px/20px var(--font-sans);
+}
+
+/* Field label and the composer's textarea in the Letter family */
+.ce-label {
+  color: var(--ink);
+  font: 600 14px/20px var(--font-sans);
+}
+.ce-textarea--letter {
+  font: 400 17px/27px var(--font-letter);
+}
+
+/* Targets: a control's hit area reaches control-lg (44px) even where the
+   design draws it smaller (filter pills, small buttons, menu items, inline
+   disclosures); the extra area is invisible and centred on the control. */
+.ce-pill,
+.ce-btn--sm,
+.ce-why summary,
+.ce-menu__item,
+.ce-command__item,
+.ce-bulkbar__action,
+.ce-toast__action,
+.ce-sort,
+.ce-check,
+.ce-ui-checkbox,
+.ce-ui-radio,
+.ce-ui-select-trigger {
+  position: relative;
+}
+.ce-pill::after,
+.ce-btn--sm::after,
+.ce-why summary::after,
+.ce-menu__item::after,
+.ce-command__item::after,
+.ce-bulkbar__action::after,
+.ce-toast__action::after,
+.ce-sort::after,
+.ce-check::after,
+.ce-ui-checkbox::after,
+.ce-ui-radio::after,
+.ce-segmented label::after,
+.ce-ui-select-trigger::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--control-lg));
+  height: max(100%, var(--control-lg));
+  transform: translate(-50%, -50%);
+}
+.ce-check {
+  align-items: center;
+}
+
+/* Checkbox and radio (Radix), drawn like the design's native ce-check inputs */
+.ce-ui-checkbox,
+.ce-ui-radio {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--surface-panel);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.ce-ui-radio {
+  border-radius: var(--radius-pill);
+}
+.ce-ui-checkbox[data-state="checked"],
+.ce-ui-checkbox[data-state="indeterminate"] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.ce-ui-radio[data-state="checked"] {
+  border-color: var(--accent);
+}
+.ce-ui-checkbox__mark {
+  display: flex;
+}
+.ce-ui-checkbox__mark svg {
+  width: 14px;
+  height: 14px;
+}
+.ce-ui-radio__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+.ce-ui-checkbox:focus-visible,
+.ce-ui-radio:focus-visible,
+.ce-ui-switch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ce-ui-checkbox:disabled,
+.ce-ui-radio:disabled,
+.ce-ui-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ce-ui-radio-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Switch (Radix), drawn like the design's ce-switch input */
+.ce-ui-switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--control-border);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+.ce-ui-switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface-panel);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.ce-ui-switch[data-state="checked"] {
+  background: var(--accent);
+}
+.ce-ui-switch[data-state="checked"] .ce-ui-switch__thumb {
+  transform: translateX(16px);
+  background: var(--on-accent);
+}
+
+/* Floating layers: menus, selects, popovers, tooltips */
+.ce-ui-popover {
+  z-index: var(--z-popover);
+  animation: ce-ui-fade-in var(--duration-base) var(--ease-standard);
+}
+.ce-ui-popover-panel {
+  min-width: 200px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  color: var(--ink);
+  box-shadow: var(--shadow-popover);
+}
+.ce-menu__item[data-highlighted] {
+  background: var(--surface-muted);
+  outline: none;
+}
+.ce-menu__item[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ce-ui-menu-indicator {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.ce-ui-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  text-align: left;
+  cursor: pointer;
+}
+.ce-ui-select-trigger svg {
+  flex: none;
+  color: var(--ink-secondary);
+}
+.ce-ui-select-trigger[data-placeholder] {
+  color: var(--ink-tertiary);
+}
+.ce-ui-select-content {
+  min-width: var(--radix-select-trigger-width);
+  max-height: var(--radix-select-content-available-height);
+}
+
+/* Dialogs and the drawer: the scrim, then the panel */
+.ce-ui-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  background: var(--scrim);
+  animation: ce-ui-fade-in var(--duration-slow) var(--ease-standard);
+}
+.ce-ui-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z-dialog);
+  transform: translate(-50%, -50%);
+  animation: ce-ui-fade-in var(--duration-slow) var(--ease-standard);
+}
+.ce-ui-dialog:focus-visible,
+.ce-ui-sheet:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.ce-ui-sheet {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-dialog);
+  animation: ce-ui-slide-in var(--duration-slow) var(--ease-standard);
+}
+.ce-ui-command-dialog {
+  width: auto;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Command list (cmdk) */
+.ce-ui-command-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+.ce-command [cmdk-group-heading] {
+  padding: 6px var(--space-3);
+  color: var(--ink-secondary);
+  font: 600 12px/16px var(--font-sans);
+}
+
+/* Toasts (sonner) */
+.ce-ui-toast {
+  z-index: var(--z-toast);
+}
+
+/* Tables and tabs */
+.ce-ui-data-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ce-ui-skeleton-line {
+  width: 60%;
+  height: 20px;
+}
+.ce-ui-tabs-content {
+  padding-top: var(--space-5);
+}
+.ce-ui-tabs-content:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@keyframes ce-ui-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ce-ui-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
