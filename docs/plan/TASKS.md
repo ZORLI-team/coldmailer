@@ -898,7 +898,7 @@ Evidence:
 
 ### T-072 Staging on Cloudflare
 
-**Status:** todo
+**Status:** in progress
 
 Kind: setup. Size: M. Features: F-007, F-015. Depends on: T-019, T-013. Completes: F-007, F-015.
 
