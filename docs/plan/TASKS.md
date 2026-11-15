@@ -85,7 +85,7 @@ Evidence:
 
 ### T-002 Start plan tracking
 
-**Status:** todo
+**Status:** in progress
 
 Kind: docs. Size: S. Features: F-002. Depends on: T-001. Completes: F-002.
 
