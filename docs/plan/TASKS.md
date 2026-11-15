@@ -528,7 +528,7 @@ Evidence:
 
 ### T-013 First-run setup API
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-009. Depends on: T-012.
 
