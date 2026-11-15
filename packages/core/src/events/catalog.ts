@@ -90,3 +90,28 @@ export const EVENT_CATALOG = Object.freeze({
     }),
   ),
 });
+
+/**
+ * Later versions of platform events (CL-EVENT-05). They are kept apart from
+ * `EVENT_CATALOG`, which lists every type at its first version; consumers
+ * still handle the versions before them.
+ */
+export const EVENT_CATALOG_VERSIONS = Object.freeze({
+  // F-012 (T-015): our members are BuildBase's users, which have no `usr_` id.
+  /**
+   * A member joined, left or changed role in a workspace. `userId` is the
+   * person's BuildBase user id, as a request's caller carries it. `role` is
+   * null when they left, `previousRole` when they joined (or when BuildBase
+   * did not say). Subject: `member:<userId>`.
+   */
+  memberRoleChangedV2: defineEvent(
+    "member.role_changed",
+    2,
+    z.strictObject({
+      userId: z.string().regex(/^[0-9a-f]{24}$/),
+      change: z.enum(["joined", "left", "role_changed"]),
+      role: name.nullable(),
+      previousRole: name.nullable(),
+    }),
+  ),
+});

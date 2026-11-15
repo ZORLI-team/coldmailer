@@ -4,6 +4,8 @@
  * Every route names a permission or `public`; `register` refuses any other.
  */
 import type { RuntimeConfigSource } from "../../config/index.ts";
+import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
+import { provisionedWorkspaces } from "../../platform/provisioning/index.ts";
 import { setupConfigSource } from "../../platform/setup/index.ts";
 import { register, setPermissionGuard, setRecentSignInGuard } from "../registry.ts";
 import type { Api } from "../types.ts";
@@ -12,6 +14,7 @@ import { deadLetterRoutes, eventRoutes, setCallerResolver } from "./events/index
 import { platformRoutes } from "./platform/index.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { setupGate, setupRoutes } from "./setup/index.ts";
+import { buildBaseWebhookRoutes } from "./webhooks/buildbase/index.ts";
 
 /** Where `/config.json` and CORS read the runtime config: variables, and BuildBase's ids from setup (T-013). */
 export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
@@ -20,6 +23,8 @@ export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
 setPermissionGuard(requirePermission);
 setRecentSignInGuard(requireRecentSignIn);
 setCallerResolver(sessionCaller);
+// Workspaces provisioned from BuildBase's webhooks (T-015).
+setWorkspaceDirectory(provisionedWorkspaces);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -30,4 +35,5 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/settings", settingsRoutes);
   register(api, "/v1/setup", setupRoutes);
   register(api, "/v1/auth", authRoutes);
+  register(api, "/v1/webhooks/buildbase", buildBaseWebhookRoutes);
 }

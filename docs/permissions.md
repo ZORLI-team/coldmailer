@@ -1,0 +1,63 @@
+# Permissions
+
+Who may do what in coldmailer comes from BuildBase (F-012). A workspace's members and their roles live in BuildBase; every protected API route names one permission key, and the API asks BuildBase whether the signed-in person holds it in the workspace the request names (the `X-Workspace-Id` header, BuildBase's workspace id). The answer is cached for `SESSION_CACHE_SECONDS`, so a role change in BuildBase applies within that time.
+
+A test (`apps/api/src/http/routes/webhooks/buildbase/permissions.test.ts`) reads the first table below and fails `pnpm verify` when a route checks a key that is not listed, or a listed key is checked by no route. A feature that adds a route with a new key adds a row here in the same change.
+
+## Keys the API checks
+
+Workspace keys are custom permissions defined in the BuildBase console and granted to roles. Instance keys (starting `instance_`) are never set in BuildBase: only an instance admin holds them (the first person to sign in after setup, F-009).
+
+| Key | Kind | What it allows | Routes | Owner | Admin | Member | Reviewer |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `events.read` | workspace | Read the workspace's events and dead letters in the event explorer | `GET /v1/events`, `GET /v1/events/{id}`, `GET /v1/dead-letters` | Yes | Yes | No | No |
+| `dead_letters.replay` | workspace | Send a dead letter again | `POST /v1/dead-letters/{id}/replay` | Yes | Yes | No | No |
+| `settings.read` | workspace | Read the workspace's settings | `GET /v1/settings/{section}` | Yes | Yes | Yes | Yes |
+| `settings.update` | workspace | Change the workspace's settings | `PUT /v1/settings/{section}` | Yes | Yes | No | No |
+| `instance_settings.read` | instance | Read the instance's settings | `GET /v1/settings/{section}/instance` | Instance admin only | | | |
+| `instance_settings.update` | instance | Change the instance's settings and save BuildBase's webhook signing secret (needs a recent sign-in) | `PUT /v1/settings/{section}/instance`, `PUT /v1/webhooks/buildbase/secret` | Instance admin only | | | |
+
+Routes marked `public` check no key: sign-in (`/v1/auth/*`), first-run setup (`/v1/setup/*`, guarded by SETUP_TOKEN or an instance admin), `/health`, `/config.json`, `/openapi.json`, and `POST /v1/webhooks/buildbase`, which checks BuildBase's signature instead. `apps/api/openapi.json` shows each route's key as `x-permission`, and `x-recent-sign-in` on routes that need a sign-in within `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES`.
+
+The workspace's creator (Owner) holds every key the organisation defines, whatever the role maps say.
+
+## Keys still to come
+
+These rows of the permission table in `docs/REFERENCE.md` get their keys when the feature that needs them adds its routes; the names below are proposals that feature confirms by moving the row into the table above.
+
+| Proposed key | REFERENCE.md row | Owner | Admin | Member | Reviewer |
+| --- | --- | --- | --- | --- | --- |
+| `mailboxes.connect` | Connect or remove own mailboxes | Yes | Yes | Yes | No |
+| `threads.read_shared` | See shared threads | Yes | Yes | Yes | Yes |
+| `mailboxes.send_shared` | Send from shared mailboxes | Yes | Yes | Yes | No |
+| `drafts.approve` | Approve drafts (a Member only on their own mailboxes) | Yes | Yes | Own mailboxes | Yes |
+| `campaigns.launch` | Launch or pause campaigns | Yes | Yes | Yes | No |
+| `offers.update` | Edit offers and personas | Yes | Yes | Yes | No |
+| `sending_rules.update` | Sending rules and autopilot | Yes | Yes | No | No |
+| `data.export` | Export data | Yes | Yes | No | No |
+
+Members and billing are managed in BuildBase's own screens and need no key of ours.
+
+## Roles
+
+BuildBase's roles map to the roles in `docs/REFERENCE.md`: the workspace's creator is the Owner; create the roles `admin`, `member` and `reviewer` (BuildBase's defaults `admin`, `editor` and `viewer` work too, granted as Admin, Member and Reviewer above).
+
+## Setting it up in the BuildBase console
+
+1. Open the BuildBase console for the organisation whose ids are saved in setup (F-009).
+2. **Access control: custom permissions.** Add each workspace key from the first table (`events.read`, `dead_letters.replay`, `settings.read`, `settings.update`) with the description from the table. Do not add `instance_*` keys.
+3. **Access control: roles.** For each role, grant the keys marked Yes in its column. A workspace can override the map for its own roles; the API reads the workspace's map first, then the organisation's.
+4. **Webhooks.** Add an endpoint at `https://<API host>/v1/webhooks/buildbase` (staging: the API Worker on `zorli.workers.dev`, see `docs/infrastructure.md`) with the events `workspace.created`, `workspace.deleted`, `workspace.member_added`, `workspace.member_removed` and `workspace.member_role_changed`. Copy the endpoint's signing secret.
+5. **Save the signing secret.** Signed in as the instance admin, within `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES` of signing in, send it to `PUT /v1/webhooks/buildbase/secret` as `{ "secret": "<the secret>" }`. It is stored encrypted in the instance vault as `buildbase.webhook_secret` and never shown again (only its last 4 characters). Until it is saved, the webhook answers 503 `webhook.not_configured` and BuildBase retries.
+6. Create a workspace in BuildBase. The `workspace.created` webhook provisions it; its members can then use it. A workspace created before step 5 was never provisioned (CR-027): resend its `workspace.created` delivery from the console if it offers that, or create the workspace again.
+
+## What the webhooks do
+
+| BuildBase event | What happens |
+| --- | --- |
+| `workspace.created` | The workspace is provisioned once: our `ws_` id, its record and `workspace.provisioned`. |
+| `workspace.deleted` | The workspace is archived: no request can act in it, background work stops (`workspace.archived`). |
+| `workspace.member_added`, `workspace.member_removed`, `workspace.member_role_changed` | `member.role_changed` (version 2) in the workspace: joined, left or changed role. |
+| Anything else | Acknowledged and ignored. |
+
+A delivery without a valid signature, or signed more than `WEBHOOK_REPLAY_WINDOW_SECONDS` from now, is refused with 401 and logged, and changes nothing. A delivery sent again (BuildBase's retries, or a replay within the window) is acknowledged as a duplicate and changes nothing.

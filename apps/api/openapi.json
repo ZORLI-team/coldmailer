@@ -410,6 +410,49 @@
         "required": ["signedOut"],
         "additionalProperties": false
       },
+      "WebhookReceipt": {
+        "type": "object",
+        "properties": {
+          "received": { "type": "boolean", "enum": [true] },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "provisioned",
+              "archived",
+              "member_changed",
+              "unchanged",
+              "ignored",
+              "duplicate"
+            ]
+          }
+        },
+        "required": ["received", "outcome"],
+        "additionalProperties": false
+      },
+      "WebhookSecret": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "masked": { "type": "string" },
+              "updatedAt": { "type": "integer" },
+              "updatedBy": { "type": ["string", "null"] }
+            },
+            "required": ["name", "masked", "updatedAt", "updatedBy"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["secret"],
+        "additionalProperties": false
+      },
+      "WebhookSecretBody": {
+        "type": "object",
+        "properties": { "secret": { "type": "string", "minLength": 1 } },
+        "required": ["secret"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -1181,6 +1224,88 @@
           },
           "503": {
             "description": "BuildBase did not answer; the cookie is cleared, so try again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/buildbase": {
+      "post": {
+        "operationId": "receiveBuildBaseWebhook",
+        "tags": ["webhooks"],
+        "summary": "Receive a signed BuildBase webhook",
+        "description": "BuildBase's delivery `{ id, event, timestamp, data }`, signed in `x-buildbase-signature` (`sha256=<hex HMAC-SHA256 of \"<x-buildbase-timestamp>.<body>\">`). Handles `workspace.created`, `workspace.deleted` and the `workspace.member_*` events; acknowledges every other event.",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "The delivery was verified, and handled or acknowledged.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/WebhookReceipt" } }
+            }
+          },
+          "400": {
+            "description": "The delivery is signed, but its body does not name what the event needs.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "The delivery is unsigned, its signature does not match, or it is too old.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "No webhook signing secret is saved, or the vault cannot be opened.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/buildbase/secret": {
+      "put": {
+        "operationId": "saveBuildBaseWebhookSecret",
+        "tags": ["webhooks"],
+        "summary": "Save BuildBase's webhook signing secret",
+        "x-permission": "instance_settings.update",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/WebhookSecretBody" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The secret is saved; only its masked form is answered.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/WebhookSecret" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Not an instance admin, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
