@@ -282,7 +282,7 @@ Evidence:
 
 ### T-007 Event catalog and envelope
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: S. Features: F-005. Depends on: T-005.
 
