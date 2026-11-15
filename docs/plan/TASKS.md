@@ -123,7 +123,7 @@ Evidence:
 
 ### T-003 Testing package and fake BuildBase
 
-**Status:** in progress
+**Status:** done
 
 Kind: test. Size: M. Features: F-001, F-011. Depends on: T-001. Completes: F-001.
 
@@ -143,11 +143,20 @@ Checklists: CL-CODE, CL-TEST.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
 
 Evidence:
+
+- `pnpm verify` green on 2026-11-15: 26 tests in `packages/testing` (94.9% lines), 218 in `packages/config`; Workers tests and budgets still skipped until T-004 adds `apps/api/wrangler.jsonc`.
+- Step 1: `createFakeBuildBase()` and `createFakeModelServer()` are Hono apps used in-process (`fake.fetch`, passed as the SDK's `fetch`) and on local ports (`serveFakes()`, `pnpm dev`). The BuildBase fake is proven against the real `@buildbase/sdk` 1.2 (dev dependency of `@ce/testing` only): hosted sign-in and code exchange, profile, sign-out, 401 for revoked or expired sessions (`test/buildbase-sign-in.test.ts`); `permissions.check`/`resolve` from roles and custom permissions, members, notifications, credits reserve/settle/release/expiry with the SDK's refusal codes, and Collections through `createServerClient` (`test/buildbase-workspaces.test.ts`); webhook deliveries that `verifyWebhookSignature` and `parseWebhookEvent` accept and that fail on a changed body, secret or age (`test/webhooks.test.ts`). The model fake answers OpenAI-compatible chat and embeddings, also on AI Gateway's `/compat/` paths, with scripted replies and failures (`test/models.test.ts`).
+- Step 2: `@ce/testing/vitest` exports `workersTestConfig()` (`@cloudflare/vitest-plugin`, CR-003). `apps/api/vitest.workers.config.ts` keeps its own copy until a task may edit it (CR-010).
+- Step 3: `seedWorkspace()` and `seedDemo()` in `@ce/testing/seed`, deterministic 24-hex ids and `FakeClock` (`test/seed-and-serve.test.ts`).
+- AC-F001-1, the fakes' part only: `AC-F001-1 pnpm dev starts the fakes on local ports with no outside accounts` (spawns `pnpm run dev`, checks both fakes and a hosted sign-in over HTTP) and `AC-F001-1 the root pnpm dev runs the fakes' dev task alongside the apps` (`test/dev.test.ts`). The app and API parts cannot pass yet: `apps/api` has no Worker until T-004 and `apps/app` none until T-019. So F-001 is not complete despite "Completes: F-001"; CR-004 stays open for a person to move that criterion. AC-F001-2, -3 and -4 were tested by T-001.
+- The service-session exchange ("org-token exchange" in AC-F011-3) is not documented by the SDK 1.2; the fake's `POST /api/v1/auth/service-session` is an assumption for T-004 to confirm (CR-009, `packages/testing/README.md`).
+- CL-CODE: 01 pass (`pnpm typecheck`; no `any`, no non-null assertions). 02 pass (`pnpm lint`, no disables). 03 pass: the fakes' own numbers (fake token lifetime, default hold time, starting credits, ports) are fixtures in `src/fixtures/buildbase.ts`, not product policy. 04 pass: every request body the fakes read is parsed with zod. 05 n/a for the fakes (AppError arrives with T-005); they answer BuildBase-shaped HTTP refusals, and `addMember` throws a plain Error only when a test seeds a missing workspace. 06 pass (no `console`; `pnpm dev` writes to stdout). 07 pass (largest file 215 lines, kebab-case). 08 pass. 09 pass: runtime dependencies `hono`, `zod` (D-018); `@buildbase/sdk`, `@hono/node-server`, `@cloudflare/vitest-plugin` and `@types/node` are dev-only.
+- CL-TEST: 01 pass (AC-F001-1 tests above; F-011's criteria belong to T-014 and use these fakes). 02 pass: no real provider calls, `FakeClock` and sequential ids. 03 n/a (no adapters). 04 n/a for the 90% core threshold; `@ce/testing` is at 94.9% lines. 05 pass (no skipped or weakened tests).
 
 ### T-004 Prove BuildBase SDK 1.2 on Workers
 
