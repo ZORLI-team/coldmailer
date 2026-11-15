@@ -1,0 +1,28 @@
+/**
+ * Paths anyone may open without signing in, shown without the app's
+ * navigation: sign-in, first-run setup, the error pages and, in development,
+ * the UI gallery. Every other path needs a session (AC-F015-3).
+ */
+export const SIGN_IN_PATH = "/sign-in";
+export const SETUP_PATH = "/setup";
+/** Where `/` and a finished sign-in go: the first section of the navigation. */
+export const HOME_SECTION = "inbox";
+
+const ERROR_PATHS = ["/401", "/403", "/404", "/500", "/503"];
+
+/** Open before first-run setup too (AC-F009-1): setup itself and the error pages. */
+const OPEN_BEFORE_SETUP: ReadonlySet<string> = new Set([SETUP_PATH, ...ERROR_PATHS]);
+
+const PUBLIC: ReadonlySet<string> = new Set([SIGN_IN_PATH, ...OPEN_BEFORE_SETUP, "/dev/gallery"]);
+
+function normalise(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+}
+
+export function isPublicPath(pathname: string): boolean {
+  return PUBLIC.has(normalise(pathname));
+}
+
+export function isOpenBeforeSetup(pathname: string): boolean {
+  return OPEN_BEFORE_SETUP.has(normalise(pathname));
+}

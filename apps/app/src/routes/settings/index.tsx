@@ -1,0 +1,26 @@
+/**
+ * `/settings` (F-015 screens: Settings): account and workspace settings open
+ * BuildBase's pre-built screens (AC-F015-4); the theme; and, for instance
+ * admins, first-run setup. Feature settings add their own folders here.
+ */
+import { createFileRoute } from "@tanstack/react-router";
+import { t } from "../../messages/index.ts";
+import { AppearanceSettings } from "./components/appearance-settings.tsx";
+import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
+import { InstanceSettings } from "./components/instance-settings.tsx";
+
+export const Route = createFileRoute("/settings/")({
+  component: SettingsScreen,
+});
+
+function SettingsScreen() {
+  return (
+    <div className="ce-app-page">
+      <h1 className="ui-display">{t("settings.title")}</h1>
+      <p className="ui-body">{t("settings.text")}</p>
+      <BuildBaseSettings />
+      <AppearanceSettings />
+      <InstanceSettings />
+    </div>
+  );
+}

@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "eslint --config packages/config/eslint.config.js --max-warnings 0 .",
+    "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js --config packages/config/eslint.config.js --max-warnings 0 .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test --",
     "test:workers": "turbo run test:workers",

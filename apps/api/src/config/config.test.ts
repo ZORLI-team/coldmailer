@@ -1,7 +1,12 @@
 // T-008: runtime config parsing and the registrable-domain check behind CORS
 // (AC-F007-3, AC-F007-4).
 import { describe, expect, it } from "vitest";
-import { readRuntimeConfig, registrableDomain, sameSite } from "./index.ts";
+import {
+  DEFAULT_BUILDBASE_SERVER_URL,
+  readRuntimeConfig,
+  registrableDomain,
+  sameSite,
+} from "./index.ts";
 
 const VALID = {
   API_BASE_URL: "https://api.example.com",
@@ -36,8 +41,30 @@ describe("runtime config", () => {
       config: {
         apiBaseUrl: "https://api.example.com",
         appOrigins: ["https://app.example.com", "https://console.example.com"],
-        buildbase: { orgId: VALID.BUILDBASE_ORG_ID, clientId: VALID.BUILDBASE_CLIENT_ID },
+        buildbase: {
+          serverUrl: DEFAULT_BUILDBASE_SERVER_URL,
+          orgId: VALID.BUILDBASE_ORG_ID,
+          clientId: VALID.BUILDBASE_CLIENT_ID,
+        },
       },
+    });
+  });
+
+  it("AC-F015-2 serves the BuildBase API the ids belong to, without a trailing slash", () => {
+    const result = readRuntimeConfig(VALID, "http://127.0.0.1:8790/");
+    expect(result.ok && result.config.buildbase.serverUrl).toBe("http://127.0.0.1:8790");
+  });
+
+  it("AC-F009-1 keeps the app origins when only BuildBase's ids are missing, as before setup", () => {
+    const deployment = { API_BASE_URL: VALID.API_BASE_URL, APP_ORIGINS: VALID.APP_ORIGINS };
+    expect(readRuntimeConfig(deployment)).toEqual({
+      ok: false,
+      missing: ["BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
+      appOrigins: ["https://app.example.com"],
+    });
+    expect(readRuntimeConfig({ ...deployment, APP_ORIGINS: "https://app.example.org" })).toEqual({
+      ok: false,
+      missing: ["APP_ORIGINS", "BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
     });
   });
 

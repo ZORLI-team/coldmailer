@@ -3,6 +3,7 @@ export { WORKER_VARIABLE_NAMES, type WorkerBindings, type WorkerEnv } from "./en
 export type { WorkerVariables } from "./env.ts";
 export { isLocalHost, registrableDomain, sameSite } from "./registrable-domain.ts";
 export {
+  DEFAULT_BUILDBASE_SERVER_URL,
   readRuntimeConfig,
   workerVariablesConfigSource,
   type RuntimeConfig,

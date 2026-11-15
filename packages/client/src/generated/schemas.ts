@@ -9,6 +9,8 @@ export type Health = {
 export type PublicConfig = {
   apiBaseUrl: string;
   buildbase: {
+    /** BuildBase's API, which the app's BuildBase provider calls (public). */
+    serverUrl: string;
     /** BuildBase organisation id (public). */
     orgId: string;
     /** BuildBase auth client id (public). */

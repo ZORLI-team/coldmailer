@@ -58,8 +58,8 @@ function bindingsOf(env: ConfigEnv): WorkerBindings | null {
 
 /**
  * `/config.json` and CORS read the API base URL and app origins from Worker
- * variables, and BuildBase's public ids from setup once it saved them
- * (CR-017); before setup, the variables' ids (if any) are served. A runtime
+ * variables, and BuildBase's public details from setup once it saved them
+ * (CR-017, CR-032); before setup, the variables' ids (if any) are served. A runtime
  * config read with no D1 binding (only the HTTP layer's own tests) reads the
  * variables alone.
  */
@@ -69,9 +69,12 @@ export const setupConfigSource: RuntimeConfigSource = async (env: ConfigEnv) => 
   const runtime = createEventRuntime(bindings);
   const { state } = await setupOf(bindings, loggerFor(runtime, newId("cor"))).store.read();
   if (state.buildbase === null) return readRuntimeConfig(env);
-  return readRuntimeConfig({
-    ...env,
-    BUILDBASE_ORG_ID: state.buildbase.orgId,
-    BUILDBASE_CLIENT_ID: state.buildbase.clientId,
-  });
+  return readRuntimeConfig(
+    {
+      ...env,
+      BUILDBASE_ORG_ID: state.buildbase.orgId,
+      BUILDBASE_CLIENT_ID: state.buildbase.clientId,
+    },
+    state.buildbase.serverUrl,
+  );
 };

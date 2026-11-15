@@ -215,6 +215,7 @@ describe("the runtime config source", () => {
     await setupFor(harness).saveBuildBase(harness.credentials(), { via: "token" }, RETURN_URL);
     const after = await setupConfigSource(vars);
     expect(after.ok && after.config.buildbase).toEqual({
+      serverUrl: harness.credentials().serverUrl,
       orgId: harness.fake.config.orgId,
       clientId: harness.fake.config.clientId,
     });

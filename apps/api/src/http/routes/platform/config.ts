@@ -1,6 +1,7 @@
 /**
  * `GET /config.json` (AC-F007-3): what the app reads at start-up so one build
- * works for every deployment: the API base URL and BuildBase's public ids.
+ * works for every deployment: the API base URL and BuildBase's public details
+ * (its API URL, org id and client id).
  * The answer is a strict schema of public values; secrets cannot appear.
  */
 import { createRoute, z } from "@hono/zod-openapi";
@@ -13,6 +14,10 @@ export const publicConfigSchema = z
   .strictObject({
     apiBaseUrl: z.url().openapi({ example: "https://coldmailer-api.zorli.workers.dev" }),
     buildbase: z.strictObject({
+      serverUrl: z.url().openapi({
+        description: "BuildBase's API, which the app's BuildBase provider calls (public).",
+        example: "https://api.console.buildbase.app",
+      }),
       orgId: z.string().openapi({ description: "BuildBase organisation id (public)." }),
       clientId: z.string().openapi({ description: "BuildBase auth client id (public)." }),
     }),

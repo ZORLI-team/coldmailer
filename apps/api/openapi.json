@@ -24,10 +24,16 @@
           "buildbase": {
             "type": "object",
             "properties": {
+              "serverUrl": {
+                "type": "string",
+                "format": "uri",
+                "description": "BuildBase's API, which the app's BuildBase provider calls (public).",
+                "example": "https://api.console.buildbase.app"
+              },
               "orgId": { "type": "string", "description": "BuildBase organisation id (public)." },
               "clientId": { "type": "string", "description": "BuildBase auth client id (public)." }
             },
-            "required": ["orgId", "clientId"],
+            "required": ["serverUrl", "orgId", "clientId"],
             "additionalProperties": false
           }
         },

@@ -86,4 +86,25 @@ describe("CORS", () => {
     const response = await preflight(APP_ORIGIN, {});
     expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
+
+  it("AC-F009-1 before setup, with only BuildBase's ids missing, the app origins may still call the API", async () => {
+    const beforeSetup = {
+      API_BASE_URL: CONFIGURED.API_BASE_URL,
+      APP_ORIGINS: CONFIGURED.APP_ORIGINS,
+    };
+    const pre = await preflight(APP_ORIGIN, beforeSetup);
+    expect(pre.headers.get("Access-Control-Allow-Origin")).toBe(APP_ORIGIN);
+    const { app } = testApp();
+    const config = await get(app, "/config.json", { Origin: APP_ORIGIN }, beforeSetup);
+    expect(config.status).toBe(503);
+    expect(config.headers.get("Access-Control-Allow-Origin")).toBe(APP_ORIGIN);
+    expect(config.headers.get("Access-Control-Allow-Credentials")).toBe("true");
+    const other = await get(
+      app,
+      "/config.json",
+      { Origin: "https://evil.example.org" },
+      beforeSetup,
+    );
+    expect(other.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
 });

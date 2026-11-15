@@ -180,6 +180,7 @@ describe("POST /v1/setup/buildbase", () => {
     await saveWith(api.setupToken);
     const config = await (await api.call("/config.json", null)).json<{ buildbase: object }>();
     expect(config.buildbase).toEqual({
+      serverUrl: api.credentials().serverUrl,
       orgId: api.fake.config.orgId,
       clientId: api.fake.config.clientId,
     });
