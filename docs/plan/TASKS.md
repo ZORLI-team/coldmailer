@@ -649,7 +649,7 @@ Evidence:
 
 ### T-016 Ownership and sharing
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-013. Depends on: T-015. Completes: F-013.
 
