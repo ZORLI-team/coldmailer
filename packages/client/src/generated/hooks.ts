@@ -1,0 +1,69 @@
+// Generated from apps/api/openapi.json by `pnpm --filter @ce/client generate`. Do not edit.
+import { createMutationHook } from "../hooks/mutation-hook.ts";
+import { createQueryHook } from "../hooks/query-hook.ts";
+
+/** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
+export const useChangeResourceScope = createMutationHook("changeResourceScope");
+
+/** Runtime config for the app: `GET /config.json`, public. */
+export const useGetConfig = createQueryHook("getConfig");
+
+/** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
+export const useGetEvent = createQueryHook("getEvent");
+
+/** Liveness check: `GET /health`, public. */
+export const useGetHealth = createQueryHook("getHealth");
+
+/** Read a settings section's instance value: `GET /v1/settings/{section}/instance`, needs `instance_settings.read`. */
+export const useGetInstanceSetting = createQueryHook("getInstanceSetting");
+
+/** This API's OpenAPI document: `GET /openapi.json`, public. */
+export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
+
+/** Read a settings section for this workspace: `GET /v1/settings/{section}`, needs `settings.read`. */
+export const useGetSetting = createQueryHook("getSetting");
+
+/** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
+export const useListDeadLetters = createQueryHook("listDeadLetters");
+
+/** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
+export const useListEvents = createQueryHook("listEvents");
+
+/** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
+export const useListPendingTransfers = createQueryHook("listPendingTransfers");
+
+/** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
+export const useListResources = createQueryHook("listResources");
+
+/** Read the signed-in session: `GET /v1/auth/session`, public. */
+export const useReadSession = createQueryHook("readSession");
+
+/** Receive a signed BuildBase webhook: `POST /v1/webhooks/buildbase`, public. */
+export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWebhook");
+
+/** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
+export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
+
+/** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWebhookSecret");
+
+/** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
+export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
+
+/** Sign out: `POST /v1/auth/signout`, public. */
+export const useSignOut = createMutationHook("signOut");
+
+/** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
+export const useTransferItems = createMutationHook("transferItems");
+
+/** Change a settings section's instance value: `PUT /v1/settings/{section}/instance`, needs `instance_settings.update`. */
+export const useUpdateInstanceSetting = createMutationHook("updateInstanceSetting");
+
+/** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
+export const useUpdateSetting = createMutationHook("updateSetting");
+
+/** Check the setup token and read where setup stands: `POST /v1/setup/verify`, public. */
+export const useVerifySetup = createMutationHook("verifySetup");
+
+/** Finish a hosted sign-in: `POST /v1/auth/verify`, public. */
+export const useVerifySignIn = createMutationHook("verifySignIn");

@@ -1,0 +1,228 @@
+// Generated from apps/api/openapi.json by `pnpm --filter @ce/client generate`. Do not edit.
+
+/** The Worker is up. */
+export type Health = {
+  status: "ok";
+};
+
+/** Runtime config for the app. Never holds secrets. */
+export type PublicConfig = {
+  apiBaseUrl: string;
+  buildbase: {
+    /** BuildBase organisation id (public). */
+    orgId: string;
+    /** BuildBase auth client id (public). */
+    clientId: string;
+  };
+};
+
+export type Error = {
+  error: {
+    code: string;
+    kind: "retryable" | "permanent" | "poison";
+    message: string;
+    details: {
+      [key: string]: string | number | boolean | null | (string | number | boolean | null)[];
+    };
+    correlationId: string;
+  };
+};
+
+export type EventPage = {
+  items: EventRecord[];
+  nextCursor: string | null;
+};
+
+export type EventRecord = {
+  id: string;
+  type: string;
+  version: number;
+  occurredAt: string;
+  recordedAt: string;
+  dispatchedAt: string | null;
+  workspaceId: string | null;
+  subject: string | null;
+  actor: string | null;
+  correlationId: string;
+  causationId: string | null;
+  payload: {
+    [key: string]: unknown;
+  };
+};
+
+export type EventDetail = {
+  event: EventRecord;
+  handlers: HandlerRun[];
+  followUps: EventRecord[];
+};
+
+export type HandlerRun = {
+  handler: string;
+  status: "processed" | "dead_lettered" | "replayed";
+  at: string;
+  errorCode: string | null;
+  attempts: number | null;
+};
+
+export type DeadLetterPage = {
+  items: DeadLetter[];
+  nextCursor: string | null;
+};
+
+export type DeadLetter = {
+  /** `<event id>:<handler>`; replay with this id. */
+  id: string;
+  eventId: string;
+  handler: string;
+  eventType: string | null;
+  errorCode: string;
+  errorMessage: string;
+  attempts: number;
+  firstFailedAt: string;
+  lastFailedAt: string;
+  replayedAt: string | null;
+  correlationId: string | null;
+  replayable: boolean;
+};
+
+export type SettingAnswer = {
+  setting: {
+    section: string;
+    scope: "instance" | "workspace";
+    layer: "instance" | "workspace";
+    value: {
+      [key: string]: unknown;
+    };
+    source: "default" | "instance" | "workspace";
+    version: number;
+    updatedAt: number | null;
+    updatedBy: string | null;
+    limits: {
+      field: string;
+      direction: "atMost" | "atLeast";
+      bound: number;
+    }[];
+  };
+};
+
+export type SettingChange = {
+  /** The whole section, checked against its schema. */
+  value: {
+    [key: string]: unknown;
+  };
+  /** The version you loaded (0 when nothing was stored). A newer one answers 409. */
+  version: number;
+};
+
+export type SetupAnswer = {
+  setup: SetupStatus;
+  /** How this request was let in. */
+  via: "token" | "admin";
+};
+
+export type SetupStatus = {
+  /** `required` until BuildBase details are saved; other routes answer 503 till then. */
+  status: "required" | "complete";
+  buildbase: {
+    serverUrl: string;
+    orgId: string;
+    clientId: string;
+  } | null;
+  /** Whether the first admin has signed in. */
+  adminClaimed: boolean;
+  /** Whether SETUP_TOKEN still works. */
+  tokenAccepted: boolean;
+  /** Whether MASTER_KEY can open the vault. */
+  vault:
+    | {
+        status: "ok";
+        dataKeys: "verified" | "none";
+      }
+    | {
+        status: "error";
+        code: string;
+        message: string;
+      };
+};
+
+export type SetupVerify = {
+  /** SETUP_TOKEN, until the first admin signs in. Leave it out when signed in as an instance admin. */
+  token?: string;
+};
+
+export type SetupBuildBase = {
+  /** SETUP_TOKEN, until the first admin signs in. Leave it out when signed in as an instance admin. */
+  token?: string;
+  /** BuildBase details from its console. The client secret and org API token go to the vault and are never answered. */
+  buildbase: {
+    serverUrl: string;
+    orgId: string;
+    clientId: string;
+    clientSecret: string;
+    apiToken: string;
+  };
+};
+
+export type SessionAnswer = {
+  session: Session;
+};
+
+export type Session = {
+  user: {
+    /** The person's BuildBase user id. */
+    id: string;
+    email: string;
+    name?: string;
+  };
+  /** BuildBase's session id, for the app's BuildBase provider, which calls BuildBase with it (docs/spikes/sdk-on-workers.md, gap 4). The API reads it from the HttpOnly cookie. */
+  sessionId: string;
+  /** When the person signed in here (ms since the epoch); null when no longer known. Sensitive actions need a recent sign-in. */
+  signedInAt: number | null;
+  /** Whether the person is an instance admin. */
+  instanceAdmin: boolean;
+};
+
+export type AuthVerify = {
+  /** The one-time code BuildBase's hosted sign-in page sent back to the app. */
+  code: string;
+};
+
+export type SignOutAnswer = {
+  signedOut: true;
+};
+
+export type WebhookReceipt = {
+  received: true;
+  outcome: "provisioned" | "archived" | "member_changed" | "unchanged" | "ignored" | "duplicate";
+};
+
+export type WebhookSecret = {
+  secret: {
+    name: string;
+    masked: string;
+    updatedAt: number;
+    updatedBy: string | null;
+  };
+};
+
+export type WebhookSecretBody = {
+  secret: string;
+};
+
+export type VisibleResource = OwnedResource & {
+  /** full: everything. metadata: existence, health and counts only. audited: content readable by an admin, each read audited. */
+  access: "full" | "metadata" | "audited";
+};
+
+export type OwnedResource = {
+  type: string;
+  id: string;
+  scope: "personal" | "shared" | "instance";
+  ownerId: string | null;
+  state: "active" | "awaiting_transfer" | "awaiting_reconnection";
+};
+
+/** An OpenAPI 3.1 document. */
+export type OpenApiDocument = {
+  [key: string]: unknown;
+};

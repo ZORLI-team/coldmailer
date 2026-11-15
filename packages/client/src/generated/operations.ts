@@ -1,0 +1,507 @@
+// Generated from apps/api/openapi.json by `pnpm --filter @ce/client generate`. Do not edit.
+import type * as Schemas from "./schemas.ts";
+
+/** How the client sends an operation. */
+export interface OperationSpec {
+  readonly method: "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
+  /** The path with `{name}` placeholders for its path parameters. */
+  readonly path: string;
+  readonly pathParams: readonly string[];
+  readonly queryParams: readonly string[];
+  /** Whether a JSON body is sent. */
+  readonly body: boolean;
+  readonly successStatus: number;
+  /** `public` or the permission key the API checks. */
+  readonly permission: string;
+  readonly recentSignIn: boolean;
+}
+
+/** Every operation of the API: what it takes, what it answers and its error statuses. */
+export interface Operations {
+  /** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
+  changeResourceScope: {
+    input: {
+      path: {
+        type: "mailbox" | "persona" | "offer" | "provider_app";
+        id: string;
+      };
+      body: {
+        /** Personal: you only. Shared: every member. */
+        scope: "personal" | "shared";
+      };
+    };
+    inputRequired: true;
+    output: {
+      resource: Schemas.OwnedResource;
+    };
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Runtime config for the app: `GET /config.json`, public. */
+  getConfig: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.PublicConfig;
+    errorStatus: 503;
+  };
+  /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
+  getEvent: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EventDetail;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Liveness check: `GET /health`, public. */
+  getHealth: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.Health;
+    errorStatus: never;
+  };
+  /** Read a settings section's instance value: `GET /v1/settings/{section}/instance`, needs `instance_settings.read`. */
+  getInstanceSetting: {
+    input: {
+      path: {
+        /** The settings section, for example `provider_apps`. */
+        section: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** This API's OpenAPI document: `GET /openapi.json`, public. */
+  getOpenApiDocument: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.OpenApiDocument;
+    errorStatus: never;
+  };
+  /** Read a settings section for this workspace: `GET /v1/settings/{section}`, needs `settings.read`. */
+  getSetting: {
+    input: {
+      path: {
+        /** The settings section, for example `provider_apps`. */
+        section: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
+  listDeadLetters: {
+    input: {
+      query?: {
+        /** From the previous page. */
+        cursor?: string;
+        /** Rows per page, at most EVENTS_PAGE_SIZE. */
+        limit?: number;
+        /** Unresolved dead letters have not been replayed. */
+        status?: "unresolved" | "replayed" | "all";
+      };
+    };
+    inputRequired: false;
+    output: Schemas.DeadLetterPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
+  listEvents: {
+    input: {
+      query?: {
+        /** From the previous page. */
+        cursor?: string;
+        /** Rows per page, at most EVENTS_PAGE_SIZE. */
+        limit?: number;
+        /** Only this chain of events. */
+        correlationId?: string;
+        /** Only events about this id. */
+        subject?: string;
+        type?: string;
+        /** Recorded at or after. */
+        since?: string;
+        /** Recorded before. */
+        until?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.EventPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
+  listPendingTransfers: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        after?: string;
+      };
+    };
+    inputRequired: false;
+    output: {
+      items: Schemas.OwnedResource[];
+      next: string | null;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
+  listResources: {
+    input: {
+      query: {
+        /** The kind of resource to list. */
+        type: "mailbox" | "persona" | "offer" | "provider_app";
+        /** The `next` of the previous page. */
+        after?: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      items: Schemas.VisibleResource[];
+      next: string | null;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Read the signed-in session: `GET /v1/auth/session`, public. */
+  readSession: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SessionAnswer;
+    errorStatus: 401 | 503;
+  };
+  /** Receive a signed BuildBase webhook: `POST /v1/webhooks/buildbase`, public. */
+  receiveBuildBaseWebhook: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.WebhookReceipt;
+    errorStatus: 400 | 401 | 503;
+  };
+  /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
+  replayDeadLetter: {
+    input: {
+      path: {
+        /** `<event id>:<handler>`, as listed. */
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      deadLetter: Schemas.DeadLetter;
+    };
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
+  saveBuildBaseWebhookSecret: {
+    input: {
+      body: Schemas.WebhookSecretBody;
+    };
+    inputRequired: true;
+    output: Schemas.WebhookSecret;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
+  saveSetupBuildBase: {
+    input: {
+      body: Schemas.SetupBuildBase;
+    };
+    inputRequired: true;
+    output: Schemas.SetupAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Sign out: `POST /v1/auth/signout`, public. */
+  signOut: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SignOutAnswer;
+    errorStatus: 503;
+  };
+  /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
+  transferItems: {
+    input: {
+      body: {
+        /** The member who left. */
+        fromUserId: string;
+        /** The member who receives their items. */
+        toUserId: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      fromUserId: string;
+      toUserId: string;
+      items: Schemas.OwnedResource[];
+    };
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
+  /** Change a settings section's instance value: `PUT /v1/settings/{section}/instance`, needs `instance_settings.update`. */
+  updateInstanceSetting: {
+    input: {
+      path: {
+        /** The settings section, for example `provider_apps`. */
+        section: string;
+      };
+      body: Schemas.SettingChange;
+    };
+    inputRequired: true;
+    output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
+  updateSetting: {
+    input: {
+      path: {
+        /** The settings section, for example `provider_apps`. */
+        section: string;
+      };
+      body: Schemas.SettingChange;
+    };
+    inputRequired: true;
+    output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Check the setup token and read where setup stands: `POST /v1/setup/verify`, public. */
+  verifySetup: {
+    input: {
+      body: Schemas.SetupVerify;
+    };
+    inputRequired: true;
+    output: Schemas.SetupAnswer;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Finish a hosted sign-in: `POST /v1/auth/verify`, public. */
+  verifySignIn: {
+    input: {
+      body: Schemas.AuthVerify;
+    };
+    inputRequired: true;
+    output: Schemas.SessionAnswer;
+    errorStatus: 400 | 401 | 503;
+  };
+}
+
+export type OperationId = keyof Operations;
+
+/** The runtime table the client sends from. */
+export const operations = {
+  changeResourceScope: {
+    method: "PUT",
+    path: "/v1/resources/{type}/{id}/scope",
+    pathParams: ["type", "id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "resources.share",
+    recentSignIn: false,
+  },
+  getConfig: {
+    method: "GET",
+    path: "/config.json",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  getEvent: {
+    method: "GET",
+    path: "/v1/events/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "events.read",
+    recentSignIn: false,
+  },
+  getHealth: {
+    method: "GET",
+    path: "/health",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  getInstanceSetting: {
+    method: "GET",
+    path: "/v1/settings/{section}/instance",
+    pathParams: ["section"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
+    recentSignIn: false,
+  },
+  getOpenApiDocument: {
+    method: "GET",
+    path: "/openapi.json",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  getSetting: {
+    method: "GET",
+    path: "/v1/settings/{section}",
+    pathParams: ["section"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  listDeadLetters: {
+    method: "GET",
+    path: "/v1/dead-letters",
+    pathParams: [],
+    queryParams: ["cursor", "limit", "status"],
+    body: false,
+    successStatus: 200,
+    permission: "events.read",
+    recentSignIn: false,
+  },
+  listEvents: {
+    method: "GET",
+    path: "/v1/events",
+    pathParams: [],
+    queryParams: ["cursor", "limit", "correlationId", "subject", "type", "since", "until"],
+    body: false,
+    successStatus: 200,
+    permission: "events.read",
+    recentSignIn: false,
+  },
+  listPendingTransfers: {
+    method: "GET",
+    path: "/v1/ownership/transfers",
+    pathParams: [],
+    queryParams: ["after"],
+    body: false,
+    successStatus: 200,
+    permission: "ownership.manage",
+    recentSignIn: false,
+  },
+  listResources: {
+    method: "GET",
+    path: "/v1/resources",
+    pathParams: [],
+    queryParams: ["type", "after"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  readSession: {
+    method: "GET",
+    path: "/v1/auth/session",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  receiveBuildBaseWebhook: {
+    method: "POST",
+    path: "/v1/webhooks/buildbase",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  replayDeadLetter: {
+    method: "POST",
+    path: "/v1/dead-letters/{id}/replay",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 202,
+    permission: "dead_letters.replay",
+    recentSignIn: false,
+  },
+  saveBuildBaseWebhookSecret: {
+    method: "PUT",
+    path: "/v1/webhooks/buildbase/secret",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  saveSetupBuildBase: {
+    method: "POST",
+    path: "/v1/setup/buildbase",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  signOut: {
+    method: "POST",
+    path: "/v1/auth/signout",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  transferItems: {
+    method: "POST",
+    path: "/v1/ownership/transfers",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "ownership.manage",
+    recentSignIn: true,
+  },
+  updateInstanceSetting: {
+    method: "PUT",
+    path: "/v1/settings/{section}/instance",
+    pathParams: ["section"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: false,
+  },
+  updateSetting: {
+    method: "PUT",
+    path: "/v1/settings/{section}",
+    pathParams: ["section"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  verifySetup: {
+    method: "POST",
+    path: "/v1/setup/verify",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  verifySignIn: {
+    method: "POST",
+    path: "/v1/auth/verify",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+} as const satisfies Record<OperationId, OperationSpec>;

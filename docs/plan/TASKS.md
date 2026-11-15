@@ -734,7 +734,7 @@ Evidence:
 
 ### T-018 Typed API client
 
-**Status:** in progress
+**Status:** done
 
 Kind: frontend. Size: S. Features: F-016. Depends on: T-008. Completes: F-016.
 
@@ -754,12 +754,22 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] e2e tested
 
 Evidence:
+
+- `pnpm verify` green on 2026-11-15 (`@ce/client` 26 tests, 96.9% lines with an 80% floor; everything else unchanged: `apps/api` 271 Workers tests, budget 241 KB gzip of 3072 KB, app budget skipped until T-019). `pnpm --filter @ce/client test:e2e` green: 3 checks in Chromium (Playwright 1.63.0, the preinstalled browsers); not part of `pnpm verify` yet (CR-031 item 3, as CR-030).
+- Step 1 (AC-F016-1): `packages/client/scripts/generate.ts` (`pnpm --filter @ce/client generate`, TypeScript run by Node 22's type stripping) reads `apps/api/openapi.json` and writes `src/generated/`: `schemas.ts` (a type per component schema, from `scripts/openapi/schema-to-type.ts`: $ref, enum, const, anyOf/allOf, type lists, objects, arrays, descriptions as JSDoc), `operations.ts` (the `Operations` map: each operation's input `{ path, query, body }`, `inputRequired`, typed output and error statuses; plus the runtime table of method, path, parameters, permission and recent sign-in), `hooks.ts` (`use<OperationId>`: queries for GET, mutations otherwise) and `index.ts`, formatted with the repository's Prettier config. Tests: `AC-F016-1 the committed client is current with openapi.json (if this fails, run: pnpm --filter @ce/client generate)` (checked by appending to a generated file: it failed), `AC-F016-1 regenerates from openapi.json with one command`, `AC-F016-1 a changed openapi.json leaves the committed client stale`, `AC-F016-2 every operation of the API has a typed entry and a hook` (`test/generate.test.ts`), and three `AC-F016-1 maps ...` tests of the schema converter (`test/schema-to-type.test.ts`).
+- Step 2 (AC-F016-2, AC-F016-3): `src/http/` `createApiClient({ baseUrl, fetch?, workspaceId?, newCorrelationId? })`; `client.call(id, input?, { signal, correlationId })` fills path parameters (encoded), the query and the JSON body, sends `credentials: "include"`, a fresh `cor_` ULID in `X-Correlation-Id` (made in the client: it may import only types from `@ce/core`) and `X-Workspace-Id` when the app has a workspace. `src/errors/`: `ApiError` (`code`, `kind`, `status`, `details`, `correlationId`, `operationId`, `retryable`, `is(code)`) and `isApiError`; the error envelope is parsed with `zod/mini`; no answer gives `client.network_failed` (retryable), a non-envelope answer `client.unexpected_response` (kind from the status); aborts pass through for React Query. `src/hooks/`: `ApiClientProvider`/`useApiClient` (`client.provider_missing` without it), `createQueryHook` (key `apiQueryKey(id, input)`, abort signal passed) and `createMutationHook`, typed `UseQueryResult<Output, ApiError>` / `UseMutationResult<Output, ApiError, Input>`. Tests against a mocked server (`test/fixtures/mock-api.ts`, a recording fetch): `AC-F016-3 sends credentials and a fresh correlation id with every request`, `AC-F016-3 sends a given correlation id, and the workspace when the app has one`, `AC-F016-3 makes cor_ ULIDs from the clock and randomness`, `AC-F016-2 answers each operation's typed output`, `AC-F016-2 maps the API's error answer to a typed ApiError with its code and kind`, `AC-F016-2 keeps a retryable kind from the API`, `AC-F016-2 a request that gets no answer fails with client.network_failed`, `AC-F016-2 an answer not in the API's format fails with client.unexpected_response`, `AC-F016-2 an empty or 204 answer resolves with no body, and an abort is passed through` (`test/client.test.ts`); `AC-F016-2 a query hook shows loading, then its typed data`, `AC-F016-2 a query hook shows the error state with the API's code mapped to an ApiError`, `AC-F016-3 hook requests send credentials and a correlation id`, `AC-F016-2 a mutation hook shows pending, then its data`, `AC-F016-2 a mutation hook shows the error state with a typed ApiError` (`test/hooks.test.tsx`, jsdom). Browser (`e2e/client.e2e.ts`, the bundled client on one localhost port, a mocked API answering CORS like the Worker on another): `AC-F016-3 sends the session cookie the API set, with credentials, across origins`, `AC-F016-3 every request passes CORS with its correlation id and workspace`, `AC-F016-2 a request the browser blocks fails with client.network_failed`.
+- Step 3 (AC-F016-1): the staleness test runs in `@ce/client`'s `pnpm test`, so `pnpm verify` fails while `src/generated/` differs from what `openapi.json` gives; `packages/client/turbo.json` adds `apps/api/openapi.json` to the test task's inputs so a cached pass cannot hide a stale client (checked with `turbo run test --dry=json`).
+- Judgment calls (CR-031): `ApiError.code` is typed as the client's codes plus any string until the API publishes its error codes in openapi.json; success bodies are typed but not parsed at run time; no-input mutations are `mutate({})`; `ApiClient.call` is an arrow property so it can be passed around unbound.
+- CL-CODE: 01 pass (`pnpm typecheck`; no `any`, no non-null assertions). 02 pass (`pnpm lint`, no disables). 03 pass: no policy numbers (HTTP statuses and ULID lengths only). 04 pass: the API's error answers are parsed with zod (`zod/mini`); success bodies are typed from openapi.json, not parsed (CR-031). 05 pass: every failure is an `ApiError` with a code and kind (the generator, build-time only, throws plain errors when the document changes shape, as T-017's did); the one `catch` that does not rethrow turns a non-JSON body into `client.unexpected_response`. 06 pass (no logging). 07 pass: largest hand-written file 168 lines (`test/client.test.ts`); `src/generated/operations.ts` (507 lines) is generated and lint-ignored by the config; kebab-case. 08 pass. 09 pass: runtime `@tanstack/react-query`, `zod`, `@ce/core` (types), react as a peer, all in D-018; Prettier, esbuild, Playwright, jsdom and Testing Library are dev-only.
+- CL-ARCH: 01 pass (`@ce/client` imports only types from `@ce/core`; `pnpm lint` boundaries). 02 pass: new and changed files are under `packages/client/**`, plus `pnpm-lock.yaml`, TASKS.md and CHANGE-REQUESTS.md (always editable). 03 pass: new operations reach the app by regenerating, no hand edits. 04 to 08 n/a (no providers, D1, events, mailboxes; the API is unchanged).
+- CL-TEST: 01 pass (AC-F016-1..3 each have tests named with their id; F-016 complete). 02 pass: a mocked server and fixed ids, no network; the browser check uses local servers only. 03 n/a. 04 pass: 96.9% lines on `src` and `scripts` (generated files excluded), floor 80% in the test script. 05 pass (nothing skipped or weakened).
+- CL-UI: 01 to 07 n/a (no components, screens or strings; the client takes no UI text). 08 pass: this is the `@ce/client` hook layer the app's data must come through; the `fetch` lint rule for app routes and components is unchanged.
 
 ### T-019 Static app shell
 
