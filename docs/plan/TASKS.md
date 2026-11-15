@@ -49,6 +49,34 @@ Evidence:
 - CL-ARCH: 01 pass (boundary rule, AC-F001-2 tests). 02 pass with CR-001 (package-level README, tsconfig and Workers test config created beyond the Creates list); edited `README.md` (allowed) and always-editable files only. 03 n/a. 04 pass (provider SDKs restricted to `packages/adapters` by lint). 05 partial: Drizzle restricted to `packages/db` by lint; the scoped repository and its integration test arrive with T-006. 06, 07, 08 n/a (no events, mailbox work or API yet).
 - Change requests raised: CR-001 to CR-005. `@cloudflare/vitest-pool-workers` is deprecated, so the renamed `@cloudflare/vitest-plugin` is used (CR-003).
 
+### T-076 Staging infrastructure on Cloudflare
+
+**Status:** todo
+
+Kind: setup. Size: S. Features: F-007, F-005. Depends on: T-001.
+
+Create the staging resources the API Worker will bind to, up front, with the owner's Cloudflare token (decision D-020), and record their names and ids for T-008, T-009 and T-072.
+
+Steps:
+
+1. Check the token with `wrangler whoami` (passed as `CLOUDFLARE_API_TOKEN` from `CLF_ADMIN_TOKEN`, never printed). Confirm the account is on the Workers Paid plan (Queues and Workflows need it) and note its workers.dev subdomain.
+2. List what already exists, then create only what is missing: D1 database `coldmailer-staging`; R2 bucket `coldmailer-staging`; KV namespace `coldmailer-staging-cache`; Queues `coldmailer-staging-mail`, `-ai`, `-send`, `-research`, `-tracking`, `-delivery`, `-system` (the topics in F-005) and `coldmailer-staging-dead-letters`. If a name is taken by something this task did not create, leave it alone, raise a change request and mark the task blocked.
+3. Write docs/infrastructure.md: for each resource its name, kind, id and the binding name proposed for T-008 and T-009; the account's workers.dev subdomain; and the Wrangler commands that recreate everything for a self-hoster. Ids are not secrets; the token never appears.
+
+Creates: `docs/infrastructure.md`
+
+May edit: only always-editable files
+
+Checklists: CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] documented
+- [ ] checklist passed
+
+Evidence:
+
 ### T-002 Start plan tracking
 
 **Status:** todo
@@ -224,7 +252,7 @@ Evidence:
 
 **Status:** todo
 
-Kind: backend. Size: M. Features: F-007, F-006. Depends on: T-004, T-006, T-007.
+Kind: backend. Size: M. Features: F-007, F-006. Depends on: T-004, T-006, T-007, T-076.
 
 Hono app with route registry requiring permissions, error and correlation middleware, CORS, health, config.json and OpenAPI generation.
 
@@ -234,7 +262,7 @@ Steps:
 2. Error middleware mapping AppError to JSON.
 3. Correlation id middleware.
 4. GET /health, /config.json, /openapi.json; generated openapi.json committed.
-5. wrangler.jsonc bindings for D1, R2, KV, Queues, Analytics Engine with dev and prod environments.
+5. wrangler.jsonc bindings for D1, R2, KV, Queues, Analytics Engine with dev and prod environments; the deployed environment uses the staging resources listed in docs/infrastructure.md (T-076).
 
 Creates: `apps/api/src/http/**`, `apps/api/src/config/**`
 
@@ -614,7 +642,7 @@ Connect both Workers to the repository with Cloudflare Workers Builds so the sta
 
 Steps:
 
-1. Wrangler environments for the app and API on workers.dev; build and deploy commands added to docs/deploy.md.
+1. Wrangler environments for the app and API on workers.dev, bound to the resources in docs/infrastructure.md (T-076); build and deploy commands added to docs/deploy.md.
 2. The API's deploy command applies pending D1 migrations before the new version takes traffic.
 3. GET /health reports whether first-run setup is complete, so the person knows when to open the setup page.
 4. docs/staging.md lists every variable and secret the person sets in Cloudflare, by name only, never values.

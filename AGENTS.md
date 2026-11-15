@@ -37,6 +37,7 @@ Gate tasks (T-020, T-042, T-055, T-070) end a phase. Walk checklist CL-GATE, wri
 
 - Variables and secrets live in Cloudflare, set by a person in the dashboard (Workers variables and secrets, and the build settings of Workers Builds). You never see them, never ask for them, and never write a real value into code, docs, tests or commits.
 - When a task needs a new variable or secret, add its name and purpose to `docs/staging.md` and raise a change request so a person sets it.
+- Cloudflare resources (decision D-020): when a task creates or configures Cloudflare resources, pass the owner's token from the `CLF_ADMIN_TOKEN` environment variable to Wrangler for that command only, for example `CLOUDFLARE_API_TOKEN="$CLF_ADMIN_TOKEN" pnpm --filter @ce/api exec wrangler d1 list`. Never print, log or store the token, and never write it into code, docs, tests or commits. Create only what the task names; never delete or change a resource you did not create in that task. If the variable is missing, mark the task `blocked`.
 - Build and test everything against the fakes in `@ce/testing` and Cloudflare's local simulator. Local `.dev.vars` files hold fake values only. Workers AI and Vectorize are never called in tests.
 - Staging runs on workers.dev (decision D-019); never email a real prospect from staging.
 
