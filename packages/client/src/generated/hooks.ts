@@ -2,6 +2,9 @@
 import { createMutationHook } from "../hooks/mutation-hook.ts";
 import { createQueryHook } from "../hooks/query-hook.ts";
 
+/** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
+export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
+
 /** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
 export const useChangeResourceScope = createMutationHook("changeResourceScope");
 

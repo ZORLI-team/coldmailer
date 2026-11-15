@@ -15,6 +15,7 @@ import type { Api } from "../types.ts";
 import { authRoutes, requirePermission, requireRecentSignIn, sessionCaller } from "./auth/index.ts";
 import { deadLetterRoutes, eventRoutes, setCallerResolver } from "./events/index.ts";
 import { platformRoutes } from "./platform/index.ts";
+import { provisioningRoutes } from "./provisioning/index.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { setupGate, setupRoutes } from "./setup/index.ts";
 import { buildBaseWebhookRoutes } from "./webhooks/buildbase/index.ts";
@@ -41,6 +42,7 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/setup", setupRoutes);
   register(api, "/v1/auth", authRoutes);
   register(api, "/v1/webhooks/buildbase", buildBaseWebhookRoutes);
+  register(api, "/v1/provisioning", provisioningRoutes);
   register(api, "/v1/resources", resourceRoutes);
   register(api, "/v1/ownership", ownershipRoutes);
 }

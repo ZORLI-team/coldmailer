@@ -262,6 +262,11 @@ export type WebhookSecretBody = {
   secret: string;
 };
 
+export type ProvisioningBackfill = {
+  provisioned: number;
+  skipped: number;
+};
+
 export type VisibleResource = OwnedResource & {
   /** full: everything. metadata: existence, health and counts only. audited: content readable by an admin, each read audited. */
   access: "full" | "metadata" | "audited";

@@ -18,6 +18,13 @@ export interface OperationSpec {
 
 /** Every operation of the API: what it takes, what it answers and its error statuses. */
 export interface Operations {
+  /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
+  backfillProvisioning: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ProvisioningBackfill;
+    errorStatus: 401 | 403 | 503;
+  };
   /** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
   changeResourceScope: {
     input: {
@@ -300,6 +307,16 @@ export type OperationId = keyof Operations;
 
 /** The runtime table the client sends from. */
 export const operations = {
+  backfillProvisioning: {
+    method: "POST",
+    path: "/v1/provisioning/backfill",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
   changeResourceScope: {
     method: "PUT",
     path: "/v1/resources/{type}/{id}/scope",

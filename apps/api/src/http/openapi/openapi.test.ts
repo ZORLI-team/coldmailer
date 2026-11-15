@@ -28,6 +28,7 @@ describe("the OpenAPI document", () => {
       "/v1/events",
       "/v1/events/{id}",
       "/v1/ownership/transfers",
+      "/v1/provisioning/backfill",
       "/v1/resources",
       "/v1/resources/{type}/{id}/scope",
       "/v1/settings/{section}",

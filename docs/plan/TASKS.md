@@ -983,7 +983,7 @@ Evidence:
 
 ### T-078 Provisioning backfill
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: S. Features: F-012. Depends on: T-020.
 
@@ -1004,12 +1004,25 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- 2026-11-15: built against the fake BuildBase. The service session is still CR-009's assumed route (`POST /api/v1/auth/service-session`); the workspace list is the SDK's `getWorkspaces()` route, `GET /api/v1/public/workspaces` with `x-session-id`, which the fake answers with every workspace for a service session. On real BuildBase, until CR-009 is answered, the backfill answers 503 `dependency.unavailable` and provisions nothing.
+- Step 1: `apps/api/src/platform/buildbase/workspace-list.ts` `listWorkspaces(server, serviceSession, fetch)` (zod-parsed bare list or `{ data }` envelope, ids only; a 401 forgets the cached service session; no answer, a refusal, a 5xx or an unreadable answer is `dependency.unavailable` with `check: "workspace_list"`) and `listOrgWorkspaces(env, logger)` through the facade's `server()` and `serviceSession()`, exported from the facade's `index.ts`. Tests (`apps/api/src/platform/provisioning/backfill/workspace-list.test.ts`): `T-078 lists every workspace of the organisation with the service session`, `T-078 reads the bare list and BuildBase's { data } envelope`, `T-078 a 401 forgets the cached service session and answers dependency.unavailable`, `T-078 no answer, a 5xx or an answer it cannot read is dependency.unavailable`.
+- Step 2: `apps/api/src/platform/provisioning/backfill/` `provisionMissingWorkspaces({ runtime, logger, correlationId, workspaces })` runs T-015's own `applyAction({ kind: "provision" })` for each listed id not in the directory, so the records, audit entry and single `workspace.provisioned` are the webhook's; each commits with a `processed_events` mark `backfill:<BuildBase id>` (handler `webhooks.buildbase`). Exactly once: the directory's unique instance section makes a concurrent webhook or backfill a `duplicate`, counted as skipped. Directory entries (active or archived) and ids that are not BuildBase ids are skipped. `backfillOnWorker(env, call)` and `setBackfillClock` (tests) in `worker.ts`; exported from `platform/provisioning/index.ts`.
+- Step 3: `POST /v1/provisioning/backfill` (`instance_settings.update`, `recentSignIn: true`) in `apps/api/src/http/routes/provisioning/`, registered in `routes/index.ts`, answers `{ provisioned, skipped }` (`ProvisioningBackfill`). `PUT /v1/webhooks/buildbase/secret` runs the backfill once after saving; judgment call: the save never fails because of the backfill (a failure is logged as a warning with its code only, and the admin can run the route), and its answer is unchanged. `apps/api/openapi.json` and `packages/client/src/generated/` regenerated (`backfillProvisioning`); `openapi.test.ts` path list gains `/v1/provisioning/backfill`. Tests (`apps/api/src/http/routes/provisioning/backfill.test.ts`): `AC-F012-1 T-078 provisions each workspace no webhook provisioned, exactly as workspace.created does` (records, audit and event compared with a webhook-provisioned workspace), `AC-F012-1 T-078 members can act in a backfilled workspace`, `T-078 leaves provisioned and archived workspaces unchanged, and a second run changes nothing`, `AC-F012-1 CL-EVENT-03 T-078 provisions exactly once when a webhook arrives at the same time`, `CL-EVENT-04 T-078 the events carry the request's correlation id`, `T-078 lists the workspaces with the service session, never a person's`, `T-078 answers 503 and provisions nothing when BuildBase ends the service session; the next run works`, `CL-SEC-01 T-078 needs instance_settings.update and a recent sign-in`, `CL-SEC-02 T-078 logs counts only: no session id, token or secret`; (`secret-backfill.test.ts`): `AC-F012-1 T-078 runs the backfill once, provisioning the workspaces created before it`, `T-078 saves the secret even when the backfill cannot reach BuildBase, and logs the code`. Harness in `routes/provisioning/fixtures/backfill-api.ts`.
+- Step 4: docs/permissions.md lists `POST /v1/provisioning/backfill` under `instance_settings.update`; T-015's `AC-F012-3 lists exactly the permission keys the routes check` and `AC-F012-3 checks its key through BuildBase` cover the new route.
+- `pnpm verify` green (format, lint, typecheck; unit tests unchanged counts; Workers tests @ce/api 311; budgets API 246 of 3072 KB, app initial JS 203 of 250 KB). No UI, so no screenshots or e2e.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass (no policy numbers; HTTP status codes only). 04 pass: BuildBase's answer parsed with zod; the route takes no body; stored records through T-015's schemas. 05 pass: failures are AppError (`dependency.unavailable`, the guards' codes); the one caught failure (backfill after saving the secret) is logged by code, by design. 06 pass: core logger only; logs carry counts and codes, never session ids, tokens or secrets (tested). 07 pass (largest new file 217 lines; kebab-case). 08 pass. 09 pass (no dependency added).
+- CL-ARCH: 01 pass (lint boundaries). 02 pass: created only under the Creates paths; edited only May edit files plus always-editable `openapi.json`, `packages/client/src/generated/**`, TASKS.md and CHANGE-REQUESTS.md. 03 pass: one `register` line in the route registry. 04 pass: BuildBase is reached only from the facade (`platform/buildbase/`), as docs/ARCHITECTURE.md places it. 05 pass: D1 through the scoped repository (`forInstance()` for the directory and marks, `forWorkspace()` for each workspace's rows). 06 pass: each provisioning commits its rows and `workspace.provisioned` in one batch. 07 n/a. 08 pass: one endpoint added; the secret route's answer unchanged.
+- CL-TEST: tests written first and named with ids; the race with webhooks, redelivery (second run) and BuildBase failures covered on local D1 with the fake BuildBase; no test weakened or skipped.
+- CL-SEC: 01 pass (`instance_settings.update`, recent sign-in; tested). 02 pass (no secret in code, logs or tests; fake values only). 03 n/a (no new inbound webhook; the receiver is unchanged). 04 n/a. 05 n/a. 06 pass: calls only BuildBase (the test harness fails any other origin).
+- CL-EVENT: 01 n/a (no new event type). 02 pass (`workspace.provisioned` carries the id only). 03 pass: exactly once through the directory's unique section and the `processed_events` mark, tested with a concurrent webhook and a second run. 04 pass: the request's correlation id on every event (tested). 05 n/a.
+- Change requests: none raised; note added to CR-009 (the backfill depends on the service session).
 
 ### T-021 Provider apps
 
