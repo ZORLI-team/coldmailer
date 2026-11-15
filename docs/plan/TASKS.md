@@ -51,7 +51,7 @@ Evidence:
 
 ### T-076 Staging infrastructure on Cloudflare
 
-**Status:** in progress
+**Status:** blocked (CR-007: R2 is not enabled on the account and the Workers Paid plan is not confirmed; a person must fix both in the dashboard)
 
 Kind: setup. Size: S. Features: F-007, F-005. Depends on: T-001.
 
@@ -76,6 +76,11 @@ Done when:
 - [ ] checklist passed
 
 Evidence:
+
+- 2026-11-15, step 1: `wrangler whoami` with the token passed as `CLOUDFLARE_API_TOKEN` (never printed) shows account ZORLI (`be03b15210dc28a9c12d2cf3f5b11b1c`). workers.dev subdomain `zorli`. `GET /accounts/{id}/subscriptions` returns an empty list, so Workers Paid is not confirmed (CR-007).
+- Step 2: before creating, the account had no D1 databases, KV namespaces or Queues, and R2 refused to list (not enabled). Created D1 `coldmailer-staging`, KV `coldmailer-staging-cache`, and Queues `coldmailer-staging-mail`, `-ai`, `-send`, `-research`, `-tracking`, `-delivery`, `-system` and `coldmailer-staging-dead-letters`. R2 bucket `coldmailer-staging` not created: R2 is not enabled (CR-007). A resumed T-076 session should treat these resources as created by this task.
+- Step 3: docs/infrastructure.md lists every resource with kind, id, proposed binding and status, the subdomain, and the Wrangler commands to recreate them.
+- CL-SEC (partial, finished when the task resumes): 01 n/a (no routes). 02 pass: the token was only passed to Wrangler and curl through the environment and never printed; it appears in no file, and `git diff` holds only names and ids. 03, 04, 05 n/a. 06 pass: calls went only to the Cloudflare API.
 
 ### T-002 Start plan tracking
 
