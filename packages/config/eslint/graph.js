@@ -75,6 +75,12 @@ export const RESTRICTED_MODULES = [
     reason: "Only the BuildBase facade (apps/api/src/platform/buildbase) imports the server SDK.",
   },
   {
+    pattern: /^@buildbase\/sdk$/,
+    allowedIn: ["apps/api/src/platform/buildbase/", "apps/app/", "packages/testing/"],
+    reason:
+      "The root SDK entry (session client, AuthApi, webhook check) is for the app and the BuildBase facade only (CR-011).",
+  },
+  {
     pattern: /^@buildbase\/sdk(\/|$)/,
     allowedIn: ["apps/app/", "packages/testing/"],
     reason: "The app uses @buildbase/sdk/react; the API reaches BuildBase only through its facade.",

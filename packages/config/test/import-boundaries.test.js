@@ -34,6 +34,15 @@ const ALLOWED = [
     'import { createMcpHandler } from "@buildbase/sdk/mcp";',
   ],
   ["apps/api/src/spike/sdk.ts", 'import { createServerClient } from "@buildbase/sdk/server";'],
+  [
+    "apps/api/src/platform/buildbase/session.ts",
+    'import { BuildBase, AuthApi } from "@buildbase/sdk";',
+  ],
+  [
+    "apps/api/src/platform/buildbase/webhook-signature.ts",
+    'import { verifyWebhookSignature } from "@buildbase/sdk";',
+  ],
+  ["apps/app/src/main.tsx", 'import { BuildBase } from "@buildbase/sdk";'],
   ["apps/site/src/pages/index.ts", 'import { tokens } from "@ce/ui";'],
   ["packages/db/src/index.ts", 'import { AppError } from "@ce/core";'],
   ["packages/db/src/client.ts", 'import { drizzle } from "drizzle-orm/d1";'],
@@ -193,6 +202,30 @@ const FORBIDDEN = [
     "the server SDK outside the facade",
     "apps/api/src/http/app.ts",
     'import { createServerClient } from "@buildbase/sdk/server";',
+    "restricted",
+  ],
+  [
+    "the root SDK entry outside the facade",
+    "apps/api/src/http/app.ts",
+    'import { BuildBase } from "@buildbase/sdk";',
+    "restricted",
+  ],
+  [
+    "the root SDK entry in the spike",
+    "apps/api/src/spike/sdk.ts",
+    'import { BuildBase } from "@buildbase/sdk";',
+    "restricted",
+  ],
+  [
+    "the React SDK in the facade",
+    "apps/api/src/platform/buildbase/session.ts",
+    'import { BuildBaseProvider } from "@buildbase/sdk/react";',
+    "restricted",
+  ],
+  [
+    "the React SDK in the API",
+    "apps/api/src/http/app.ts",
+    'import { BuildBaseProvider } from "@buildbase/sdk/react";',
     "restricted",
   ],
   [

@@ -19,7 +19,7 @@ Set once, by a person, before first-run setup can finish.
 | --- | --- | --- | --- |
 | `MASTER_KEY` | `coldmailer-api` | Secret | Generate 32 random bytes in base64 on your own machine (`openssl rand -base64 32`), keep a copy somewhere safe, then in the dashboard: **Workers & Pages** > `coldmailer-api` > **Settings** > **Variables and Secrets** > **Add** > type **Secret**, name `MASTER_KEY`, paste the value, **Deploy**. It wraps the vault's data keys (F-008): without the same key, stored secrets cannot be read, so never replace it once secrets are stored. |
 
-That is the only required value. Until it is set, `GET /health` on the API answers `"vault": { "status": "error", "code": "vault.master_key_missing", ... }` and the setup page shows a notice explaining this step.
+That is the only required value. Until it is set, `GET /health` on the API answers `"vault": { "status": "error", "code": "vault.master_key_missing", ... }` and the setup page shows a notice explaining this step. `/health` still answers 200 then: it stays 200 while the Worker is up and reports a vault problem in its body, never as a 503, so a fresh deployment does not look down before a person can set `MASTER_KEY` (the owner's decision on CR-036).
 
 ## Optional overrides
 

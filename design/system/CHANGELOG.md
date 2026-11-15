@@ -2,6 +2,10 @@
 
 The system follows semantic versioning. **Major:** a class, token or component is renamed or removed (the old name stays as an alias for one minor version first). **Minor:** something is added. **Patch:** a value is corrected without changing its meaning.
 
+## 3.1.1 (15 November 2026)
+
+- `control-border` (light) darkened from `#8a94a3` to `#828c9a`, so control edges meet 3:1 on every surface (page, panel, sunken, muted), not only on `surface-panel`. Dark is unchanged.
+
 ## 3.1 (15 November 2026)
 
 - Brand assets: outlined wordmark (light and dark) and app icon in the Logos group.

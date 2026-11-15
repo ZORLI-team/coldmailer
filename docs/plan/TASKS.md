@@ -6,7 +6,7 @@ Work through these in order, one task per Claude Code session. Take the first ta
 
 **File rules:** create only the files under "Creates"; edit existing files only if they are listed under "May edit" or in the always-editable list below. Anything else is a change request.
 
-Always editable: `docs/plan/TASKS.md`, `docs/plan/CHANGE-REQUESTS.md`, `docs/plan/CONSTANTS.md`, `packages/core/src/constants/index.ts`, `packages/db/migrations/<new file only>`, `apps/api/openapi.json`, `packages/client/src/generated/**`, `apps/app/src/messages/en.json`, `CHANGELOG.md`, `pnpm-lock.yaml`, `.gitignore`, `data/eval/synthetic/**`, `docs/screenshots/**`.
+Always editable: `docs/plan/TASKS.md`, `docs/plan/CHANGE-REQUESTS.md`, `docs/plan/CONSTANTS.md`, `packages/core/src/constants/index.ts`, `packages/db/migrations/<new file only>`, `packages/db/migrations/meta/**` (drizzle-kit's journal and snapshots: append entries and add new snapshot files only, CR-013), `apps/*/package.json` and `packages/*/package.json` (only to add scripts, and dependencies that D-018 allows, CR-002), `apps/api/openapi.json`, `packages/client/src/generated/**`, `apps/app/src/messages/en.json`, `CHANGELOG.md`, `pnpm-lock.yaml`, `.gitignore`, `data/eval/synthetic/**`, `docs/screenshots/**`.
 
 ## P0 Foundation (weeks 1-2), gate T-020
 
@@ -575,7 +575,7 @@ The BuildBase facade: code exchange, session cookie, session cache, service sess
 
 Steps:
 
-1. Facade module that alone imports @buildbase/sdk/server.
+1. Facade module that alone imports `@buildbase/sdk` (root entry) and `@buildbase/sdk/server` (CR-011).
 2. POST /v1/auth/verify, GET /v1/auth/session, POST /v1/auth/signout.
 3. requirePermission and requireRecentSignIn middleware used by the route registry.
 
@@ -981,6 +981,36 @@ Evidence:
 
 ## P1 Send and receive (weeks 3-6), gate T-042
 
+### T-078 Provisioning backfill
+
+**Status:** todo
+
+Kind: backend. Size: S. Features: F-012. Depends on: T-020.
+
+Provision the BuildBase workspaces created before the webhook signing secret was saved, which no webhook will ever provision (CR-027).
+
+Steps:
+
+1. Facade read of the organisation's workspaces with the service session (the service-session route is still CR-009's question; test against the fake BuildBase).
+2. `provisionMissingWorkspaces` in `apps/api/src/platform/provisioning/`: provisions each listed workspace that is not in the directory exactly as a verified `workspace.created` does (same records, one `workspace.provisioned` each, exactly once even when a webhook arrives at the same time), and leaves provisioned and archived workspaces unchanged.
+3. `POST /v1/provisioning/backfill` (`instance_settings.update`, recent sign-in) runs it and answers how many workspaces were provisioned and skipped; saving the signing secret with `PUT /v1/webhooks/buildbase/secret` runs it once too.
+4. docs/permissions.md lists the route under `instance_settings.update`.
+
+Creates: `apps/api/src/platform/provisioning/backfill/**`, `apps/api/src/platform/buildbase/workspace-list.ts`, `apps/api/src/http/routes/provisioning/**`
+
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/buildbase/index.ts`, `apps/api/src/platform/provisioning/index.ts`, `apps/api/src/http/routes/webhooks/buildbase/secret.ts`, `apps/api/src/http/openapi/openapi.test.ts`, `docs/permissions.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
 ### T-021 Provider apps
 
 **Status:** todo
@@ -1023,10 +1053,11 @@ Steps:
 1. Durable Object class and binding.
 2. Refresh ahead of expiry; invalid_grant to Reconnect needed; invalid_client marks the app Broken.
 3. Credential events per the lifecycle table.
+4. Handle `workspace.archived`: stop refreshing tokens and checking health for the workspace's mailboxes, and check `isWorkspaceActive(db, ws)` (`apps/api/src/platform/provisioning/`) before any refresh (AC-F012-2, CR-027).
 
 Creates: `apps/api/src/objects/mailbox-coordinator/**`
 
-May edit: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `packages/core/src/events/catalog.ts`
+May edit: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
 
@@ -1052,10 +1083,12 @@ Steps:
 1. OAuth state in KV with PKCE; callback route; mailbox and credential rows.
 2. SMTP and IMAP test-before-save.
 3. Connect screens from design/screens/Onboarding.dc.html.
+4. Handle `workspace.archived`: stop the workspace's mailboxes, and refuse to connect, sync or send for a workspace that `isWorkspaceActive(db, ws)` reports inactive (AC-F012-2, CR-027).
+5. Ownership (CR-028): record each mailbox with `claimResource` in the batch that creates it; never sync or send from a mailbox whose state is not `active`; set it `active` again when its owner reconnects it.
 
 Creates: `apps/api/src/features/mailboxes/**`, `packages/db/src/schema/mailboxes.ts`, `apps/app/src/routes/mailboxes/connect/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/core/src/events/catalog.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
@@ -1286,7 +1319,7 @@ Steps:
 
 Creates: `apps/api/src/features/inbound/**`, `packages/db/src/schema/threads.ts`, `packages/testing/src/fixtures/mime/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/queues.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/queues.ts`, `packages/testing/src/seed/demo/writers.ts`
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-EVENT.
 
@@ -1371,6 +1404,7 @@ Steps:
 1. Thread list and search routes; FTS5 virtual table migration.
 2. Counters maintained by handlers.
 3. WebSocket channel filtered by visibility.
+4. Ownership (CR-028): call `authorizeContentRead` before returning a thread's content, and use the same rules for the mailbox ids a person may see in lists, search, counters and live updates.
 
 Creates: `apps/api/src/features/inbox/**`, `apps/api/src/objects/workspace-live/**`, `packages/db/src/schema/inbox.ts`
 
@@ -1519,10 +1553,11 @@ Steps:
 2. Workflow class and binding.
 3. Event forwarding from triage to the enrolment's Workflow.
 4. Manual enrolment by contact email (used before campaigns exist); an instance setting test_mode, for staging only, skips send windows and spacing for mailboxes flagged as test.
+5. Handle `workspace.archived`: stop the workspace's sequences (no further step sends), and check `isWorkspaceActive(db, ws)` before enrolling or sending a step (AC-F012-2, CR-027).
 
 Creates: `apps/api/src/workflows/sequence/**`, `apps/api/src/features/sequences/**`, `packages/db/src/schema/sequences.ts`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/http/routes/index.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT, CL-DATA.
 
@@ -1623,7 +1658,7 @@ Evidence:
 
 **Status:** todo
 
-Kind: gate. Size: S. Features: F-017, F-018, F-019, F-020, F-021, F-022, F-023, F-024, F-025, F-026, F-027, F-028, F-029, F-030, F-031, F-032. Depends on: T-037, T-038, T-040, T-041, T-073.
+Kind: gate. Size: S. Features: F-017, F-018, F-019, F-020, F-021, F-022, F-023, F-024, F-025, F-026, F-027, F-028, F-029, F-030, F-031, F-032. Depends on: T-037, T-038, T-040, T-041, T-073, T-078.
 
 Demo sending and receiving, then stop for human approval.
 
@@ -1665,7 +1700,7 @@ Steps:
 
 Creates: `apps/api/src/features/offers/**`, `packages/db/src/schema/offers.ts`, `apps/app/src/routes/offers/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `apps/app/src/routes/inbox/components/composer-actions.tsx`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `apps/app/src/routes/inbox/components/composer-actions.tsx`, `packages/testing/src/seed/demo/writers.ts`
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
@@ -1694,7 +1729,7 @@ Steps:
 
 Creates: `apps/api/src/features/personas/**`, `packages/db/src/schema/personas.ts`, `apps/app/src/routes/personas/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/testing/src/seed/demo/writers.ts`
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
@@ -1781,7 +1816,7 @@ Steps:
 
 Creates: `apps/api/src/features/import/**`, `packages/db/src/schema/companies.ts`, `packages/adapters/src/discovery/**`, `apps/app/src/routes/companies/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/adapters/src/registry.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/adapters/src/registry.ts`, `packages/testing/src/seed/demo/writers.ts`
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
@@ -1808,10 +1843,11 @@ Steps:
 1. Workflow class and binding.
 2. Fetcher with politeness rules; fake web for tests.
 3. Extraction schema and evidence verification.
+4. Handle `workspace.archived`: stop the workspace's research runs, and check `isWorkspaceActive(db, ws)` before starting or continuing one (AC-F012-2, CR-027).
 
 Creates: `apps/api/src/workflows/research/**`, `packages/db/src/schema/research.ts`, `packages/testing/src/fakes/web/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `packages/core/src/events/catalog.ts`, `packages/testing/src/index.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `packages/core/src/events/catalog.ts`, `packages/testing/src/index.ts`, `apps/api/src/events/handlers/index.ts`
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
 

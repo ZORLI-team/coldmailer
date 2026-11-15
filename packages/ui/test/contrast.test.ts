@@ -30,12 +30,14 @@ const textPairs: [Color, Color][] = [
 
 /**
  * Control edges, the focus ring and chart marks need 3:1 (non-text contrast).
- * control-border promises 3:1 on surface-panel, where every control sits
- * (tokens.json); in the light theme it falls under 3:1 on surface-page,
- * surface-sunken and surface-muted (CR-029), so controls stay on panels.
+ * control-border promises 3:1 on every surface (tokens.json, CR-029), so a
+ * control may sit on the page ground, a sunken side panel or a muted box.
  */
 const edgePairs: [Color, Color][] = [
   ["control-border", "surface-panel"],
+  ["control-border", "surface-page"],
+  ["control-border", "surface-sunken"],
+  ["control-border", "surface-muted"],
   ["focus", "surface-panel"],
   ["focus", "surface-page"],
   ["accent", "surface-panel"],

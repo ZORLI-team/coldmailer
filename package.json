@@ -15,6 +15,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test --",
     "test:workers": "turbo run test:workers",
+    "test:e2e": "turbo run test:e2e --concurrency=1",
     "budget": "ce-budget",
     "format": "prettier --write . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\"",
     "format:check": "prettier --check . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\"",

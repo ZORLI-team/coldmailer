@@ -16,7 +16,7 @@ The app and the API must share a registrable domain, because the session is an H
 
 ```text
 apps/app        imports: @ce/ui, @ce/client, @ce/core (types and constants only), @buildbase/sdk/react
-apps/api        imports: @ce/core, @ce/db, @ce/adapters, @buildbase/sdk/server, @buildbase/sdk/mcp
+apps/api        imports: @ce/core, @ce/db, @ce/adapters, @buildbase/sdk (root entry), @buildbase/sdk/server, @buildbase/sdk/mcp
 apps/site       imports: @ce/ui
 packages/core       domain logic, constants, errors, ids, event catalog, zod schemas, interfaces. Imports nothing internal.
 packages/db         Drizzle schema, migrations, scoped repository. Imports @ce/core.
@@ -91,7 +91,7 @@ Every external system sits behind an interface in `@ce/core/interfaces` (`Mailbo
 
 ## Platform facade (BuildBase)
 
-`apps/api/src/platform/buildbase/` is the only code that imports `@buildbase/sdk/server` or `@buildbase/sdk/mcp`. It exposes `getSession`, `requirePermission`, `serviceSession`, `credits.reserve/settle`, `notify`, `verifyWebhook`. Sessions are cached for `SESSION_CACHE_SECONDS`. The app uses `@buildbase/sdk/react` for the provider, sign-in redirect and the pre-built settings screens.
+`apps/api/src/platform/buildbase/` is the only code that imports `@buildbase/sdk` (the root entry: the session client `BuildBase()`, `AuthApi`, `verifyWebhookSignature`), `@buildbase/sdk/server` or `@buildbase/sdk/mcp` (CR-011). The API never imports `@buildbase/sdk/react`. It exposes `getSession`, `requirePermission`, `serviceSession`, `credits.reserve/settle`, `notify`, `verifyWebhook`. Sessions are cached for `SESSION_CACHE_SECONDS`. The app uses `@buildbase/sdk/react` for the provider, sign-in redirect and the pre-built settings screens.
 
 ## Security
 

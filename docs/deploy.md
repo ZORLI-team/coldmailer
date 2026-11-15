@@ -1,6 +1,6 @@
 # Deploying with Cloudflare Workers Builds
 
-Each Worker in this repository is a separate Workers project connected to the same Git repository (Cloudflare's monorepo setup). Every build runs `pnpm verify` first, so a lint error, type error, failing test or blown budget stops the deploy.
+Each Worker in this repository is a separate Workers project connected to the same Git repository (Cloudflare's monorepo setup). Every build runs `pnpm verify` and then the browser suites (`pnpm test:e2e`) first, so a lint error, type error, failing test, failing browser check or blown budget stops the deploy.
 
 Variables and secrets are set by a person in the Cloudflare dashboard. Nothing in this file or the repository holds a real value.
 
@@ -11,7 +11,7 @@ Set these in the dashboard under **Workers & Pages** > *the Worker* > **Settings
 | Setting | API Worker | App Worker |
 | --- | --- | --- |
 | Root directory | `apps/api` | `apps/app` |
-| Build command | `pnpm verify && pnpm build` | `pnpm verify && pnpm build` |
+| Build command | `pnpm verify && pnpm --filter @ce/app exec playwright install chromium && pnpm --workspace-root run test:e2e && pnpm build` | `pnpm verify && pnpm --filter @ce/app exec playwright install chromium && pnpm --workspace-root run test:e2e && pnpm build` |
 | Deploy command | `pnpm run deploy` | `pnpm run deploy` |
 | Production branch | `main` | `main` |
 | Build watch paths | All paths (the default) | All paths (the default) |
@@ -40,14 +40,14 @@ Workers Builds is connected in the dashboard; agents do not do this (decision D-
 4. **Non-production branch builds**: turn them off. The API's deploy command migrates the shared staging database, so a branch build must never run it; preview versions are not used yet.
 5. **API token**: let Cloudflare create the build token, then, under **My Profile** > **API Tokens**, edit that token and add **Account** > **D1** > **Edit** and **Account** > **Queues** > **Edit** (the API Worker's deploy applies D1 migrations and attaches queue consumers; the default build token covers only Workers Scripts, KV and R2). Use the same token for both Workers.
 6. Under **Build variables and secrets** add `NODE_VERSION` = `22`, `TURBO_TELEMETRY_DISABLED` = `1`, `WRANGLER_SEND_METRICS` = `false`.
-7. Save, then **Retry build** (or push to `main`) and watch the build log: `pnpm verify` runs, then the build, then the deploy command.
+7. Save, then **Retry build** (or push to `main`) and watch the build log: `pnpm verify` runs, then Chromium is installed and the browser suites run, then the build, then the deploy command.
 
 Runtime variables and secrets (only `MASTER_KEY` is required) are separate from build variables: see docs/staging.md.
 
 ## Why these settings
 
 - **Root directory** is the folder holding the Worker's `wrangler.jsonc`, as Cloudflare recommends for monorepos. pnpm installs the whole workspace from there, and the deploy command runs that folder's Wrangler.
-- **Build command.** Each app's `verify` script runs the workspace check from the repository root (`pnpm --workspace-root run verify`): formatting, lint, type checks, unit tests, Workers tests and bundle budgets. Any failure exits non-zero and the deploy does not run. `pnpm build` then builds that app.
+- **Build command.** Each app's `verify` script runs the workspace check from the repository root (`pnpm --workspace-root run verify`): formatting, lint, type checks, unit tests, Workers tests and bundle budgets. Any failure exits non-zero and the deploy does not run. Then Playwright downloads Chromium (the build image has no browser) and the root `test:e2e` runs the browser suites of the app, `@ce/ui` and `@ce/client` (CR-030), so a UI regression stops the deploy too and "e2e on main" (CL-GATE-02) is checked by the Cloudflare build. `pnpm build` then builds that app. The browser step has not run on the Workers Builds image yet: if Chromium cannot start there for want of system libraries, the first build log shows it.
 - **Watch paths.** Every app depends on the shared packages, so every commit builds every Worker. Narrowing the watch paths would let a change in a shared package skip the checks of the apps that use it.
 - **Node.js and pnpm versions.** `.nvmrc` pins Node 22 for local work; `NODE_VERSION` pins it in the build, because the build reads version files from the root directory (the app folder). The pnpm version comes from the `packageManager` field in the root `package.json`, which Workers Builds reads through Corepack.
 - **Telemetry** from Turborepo and Wrangler is turned off: the product sends nothing to outside services beyond those AGENTS.md allows, and its build should not either.
@@ -63,6 +63,16 @@ From the repository root, in order, stopping at the first failure:
 5. `pnpm test:workers`: Workers integration tests in workerd.
 6. `pnpm budget`: builds each app into a temporary folder and checks the gzip budgets from `docs/plan/CONSTANTS.md`.
 
+## What `pnpm test:e2e` runs
+
+From the repository root, one suite at a time (`turbo run test:e2e --concurrency=1`, never cached), stopping at the first failure:
+
+- `@ce/app`: the app's flows in Chromium against the API under `wrangler dev` and the fake BuildBase.
+- `@ce/ui`: the design system gallery (axe with colour contrast, 44px targets, focus rings, overlays, visual snapshots in both themes).
+- `@ce/client`: the typed client in Chromium against a mocked API on another origin.
+
+They need Playwright's Chromium (`pnpm --filter @ce/app exec playwright install chromium` once per machine). `pnpm verify` does not run them; the build command runs both, and gates run both (CL-GATE-02).
+
 ## Running the same checks locally
 
 ```bash
@@ -71,6 +81,10 @@ pnpm install
 
 ```bash
 pnpm verify
+```
+
+```bash
+pnpm test:e2e
 ```
 
 To turn off Turborepo's telemetry on your own machine:
