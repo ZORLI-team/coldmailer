@@ -450,7 +450,7 @@ Evidence:
 
 ### T-011 Vault
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: M. Features: F-008. Depends on: T-008. Completes: F-008.
 
@@ -470,12 +470,22 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- `pnpm verify` green on 2026-11-15: `apps/api` 137 Workers tests in workerd on local D1 (19 new in `src/platform/vault/**`), `packages/db` 33 unit + 11 Workers, `packages/core` 61, `@ce/testing` 26, `@ce/config` 218; budget 211 KB gzip of 3072 KB.
+- Step 1: `src/platform/vault/master-key.ts` imports MASTER_KEY (base64 of 32 random bytes, `openssl rand -base64 32`) as a non-extractable AES-256-GCM key; `data-keys.ts` gives each account (a workspace, or the instance) a random 32-byte data key, created on its first secret and stored in `data_keys` only wrapped by MASTER_KEY (AES-256-GCM, fresh 96-bit nonce, bound to `account:version` as additional data; a concurrent first write reuses the winner's key). `crypto.ts` holds the Web Crypto helpers; every entry is bound to `account:name:version`, so a row copied elsewhere does not decrypt. Tests (`crypto.test.ts`, `vault.test.ts`): `AC-F008-1 seals and opens a value with AES-256-GCM, a fresh nonce each time`, `AC-F008-1 refuses to open with another key, another context or altered bytes`, `AC-F008-1 round-trips base64 and rejects text that is not base64`, `AC-F008-1 imports MASTER_KEY as a non-extractable AES-256 key`, `AC-F008-1 stores ciphertext under a data key wrapped by MASTER_KEY, never the value` (opens the envelope by hand), `AC-F008-1 gives each workspace and the instance its own data key`, `AC-F008-1 two first secrets stored at once share one data key`, `AC-F008-1 a ciphertext copied to another workspace does not decrypt there`.
+- Step 2: `vault.ts` `createVault({ db, env, now }).forWorkspace(id) | .forInstance()` with `put` (409 on a taken name), `get` (runtime use: a `SecretValue` whose JSON and string forms are masked; only `reveal()` gives the value; updates only `last_used_at`), `replace`, `delete` (404 when missing), `describe` and `list` (metadata with `masked`/`last4` and times, strict `secretMetadataSchema`, never value or ciphertext). The masked form shows the last 4 characters, and none for a secret shorter than 12. Storing, replacing and deleting write `secret.stored`/`secret.replaced`/`secret.deleted` to `audit_log` (actor, time, correlation id, before/after as name, masked form and key version) in the same batch as the change. Tests (`vault.test.ts`): `AC-F008-2 reads return masked metadata with the last 4 characters, never the value`, `AC-F008-2 a short secret shows no characters at all`, `AC-F008-2 lists only the account's own secrets, by name`, `AC-F008-3 storing, replacing and deleting each write an audit entry with who and when`, `AC-F008-3 runtime use only updates last_used_at`, `AC-F008-3 refuses a taken name, a missing secret or bad input without an audit entry`.
+- Step 3: `health.ts` `checkVaultHealth({ db, env, workspaceId? })` answers `ok` (data keys `verified` or `none` yet) or `error` with `vault.master_key_missing`, `vault.master_key_invalid` or `vault.master_key_wrong` and a message saying how to fix it; `assertVaultReady` throws the same 503 AppError for features to call before they start. With a wrong key `get`, `put` and `replace` refuse with 503; `describe`, `list` and `delete` still work so an admin can see and remove entries. Tests (`health.test.ts`, `crypto.test.ts`): `AC-F008-4 reports ok with the right MASTER_KEY, before and after the first secret`, `AC-F008-4 reports a clear error for a missing or malformed MASTER_KEY`, `AC-F008-4 with a wrong MASTER_KEY, health reports it and secret features refuse to start`, `AC-F008-4 checks a named workspace's data key too`, `AC-F008-4 refuses a missing or malformed MASTER_KEY with a clear error`. F-008 is complete: AC-F008-1..4 all have tests.
+- Judgment calls (CR-023): `/health` does not show the vault yet, because `src/http/routes/platform/health.ts` is outside T-011's lists; the MASTER_KEY format needs to reach docs/staging.md; runtime use also moves `updated_at`, which the scoped repository sets on every update (the audit log and `updatedBy` say who changed a secret and when); no route exposes the vault yet (T-013 and later call it). No Cloudflare resource was created or changed and no secret value was set; `CLF_ADMIN_TOKEN` was not used.
+- CL-CODE: 01 pass (`pnpm typecheck`; no `any`, no non-null assertions). 02 pass (`pnpm lint`, no disables). 03 pass: no policy numbers; 32-byte keys and 12-byte nonces are AES-256-GCM parameters, and the 4-character tail is the criterion's own format. 04 pass: secret names, values and the change context are parsed with zod (`parseWith`); MASTER_KEY is validated before use. 05 pass: every throw is an AppError with a registered code (`vault.*` new, else `resource.*`, `validation.invalid_input`); the two `catch` blocks in `crypto.ts` turn a failed tag check or bad UTF-8 into null, which every caller reports as `vault.master_key_wrong` or `vault.secret_unreadable`. 06 pass: the vault logs nothing; error details carry names, accounts and key versions only. 07 pass (largest source file 246 lines, largest test 241; kebab-case). 08 pass. 09 pass (Web Crypto and `zod` only).
+- CL-ARCH: 01 pass (lint boundaries; D1 only through `@ce/db`). 02 pass: only new files under `apps/api/src/platform/vault/**`, plus TASKS.md and CHANGE-REQUESTS.md. 03 pass: nothing else edited; features import `createVault`/`checkVaultHealth` from the folder. 04 pass (no outside calls). 05 pass: every query goes through `db.forWorkspace` or `db.forInstance`; integration tests show one workspace cannot read another's secrets. 06 pass: the vault emits no event (F-008 lists none); each change and its audit row commit in one batch. 07 n/a. 08 pass (no endpoint, field or event removed).
+- CL-TEST: 01 pass (AC-F008-1..4 each have tests named with their id). 02 pass: local D1, a `FakeClock` from `@ce/testing`, MASTER_KEY values generated at random per run, fake secret strings only. 03 n/a. 04: the Workers pool does not measure coverage for `apps/api`; review finds every module and branch exercised (missing, malformed and wrong keys, races, copied rows, not-found, conflict, invalid input). 05 pass (nothing skipped or weakened).
+- CL-SEC: 01 n/a (no route added). 02 pass: secrets exist only encrypted in `vault_entries`; data keys only wrapped; tests assert no row, metadata, audit entry, error or health report contains a value or key. 03 n/a. 04 n/a. 05 pass: accounts are isolated by the scoped repository and by binding each ciphertext to its account. 06 pass (no outside calls).
 
 ### T-012 Settings registry
 
