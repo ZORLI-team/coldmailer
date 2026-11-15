@@ -54,6 +54,7 @@ describe("the handler registry", () => {
   it("the Worker's registry holds what features added, one line each", () => {
     expect(handlers.list()).toEqual([
       { type: "setting.changed", handler: "settings.cache_invalidator" },
+      { type: "member.role_changed", handler: "ownership.member_departures" },
     ]);
   });
 });

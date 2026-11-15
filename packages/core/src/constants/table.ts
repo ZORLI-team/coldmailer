@@ -42,6 +42,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES: policy(15, "minutes", "instance"),
   // Platform
   SETTINGS_CACHE_SECONDS: policy(60, "seconds", "fixed"),
+  RESOURCES_PAGE_SIZE: policy(100, "resources", "fixed"),
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),

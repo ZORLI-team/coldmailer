@@ -5,7 +5,10 @@
  */
 import type { RuntimeConfigSource } from "../../config/index.ts";
 import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
+import { ownershipRoutes, resourceRoutes } from "../../platform/ownership/http/index.ts";
+import { privateMailboxesSection } from "../../platform/ownership/index.ts";
 import { provisionedWorkspaces } from "../../platform/provisioning/index.ts";
+import { settingsSections } from "../../platform/settings/index.ts";
 import { setupConfigSource } from "../../platform/setup/index.ts";
 import { register, setPermissionGuard, setRecentSignInGuard } from "../registry.ts";
 import type { Api } from "../types.ts";
@@ -25,6 +28,8 @@ setRecentSignInGuard(requireRecentSignIn);
 setCallerResolver(sessionCaller);
 // Workspaces provisioned from BuildBase's webhooks (T-015).
 setWorkspaceDirectory(provisionedWorkspaces);
+// Whether admins may read private mailboxes' content (T-016, AC-F013-4).
+settingsSections.define(privateMailboxesSection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -36,4 +41,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/setup", setupRoutes);
   register(api, "/v1/auth", authRoutes);
   register(api, "/v1/webhooks/buildbase", buildBaseWebhookRoutes);
+  register(api, "/v1/resources", resourceRoutes);
+  register(api, "/v1/ownership", ownershipRoutes);
 }

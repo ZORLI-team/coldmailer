@@ -26,6 +26,11 @@ const folder: MigrationFolder = {
   journal,
 };
 
+/** How many migrations are committed, the newest one's tag, and the number `ahead` after it. */
+const COUNT = folder.journal.entries.length;
+const LATEST = folder.journal.entries.at(-1)?.tag ?? "";
+const numbered = (ahead: number) => String(COUNT + ahead).padStart(4, "0");
+
 function edited(
   change: (copy: {
     sql: Record<string, string>;
@@ -63,22 +68,24 @@ describe("migration guard", () => {
   it("AC-F004-4 fails when a migration is deleted, renamed or not locked", async () => {
     const deleted = await checkMigrations(
       edited((copy) => {
-        delete copy.sql["0001_base.sql"];
-        copy.journal.entries = [];
+        copy.sql = Object.fromEntries(
+          Object.entries(copy.sql).filter(([name]) => name !== `${LATEST}.sql`),
+        );
+        copy.journal.entries = copy.journal.entries.filter((entry) => entry.tag !== LATEST);
       }),
     );
     expect(deleted).toEqual([
-      "0001_base.sql was locked but is missing; migrations are never deleted or renamed.",
+      `${LATEST}.sql was locked but is missing; migrations are never deleted or renamed.`,
     ]);
 
     const unlocked = await checkMigrations(
       edited((copy) => {
-        copy.sql["0002_next.sql"] = "CREATE TABLE next (id text);";
-        copy.journal.entries.push({ idx: 2, tag: "0002_next" });
+        copy.sql[`${numbered(1)}_next.sql`] = "CREATE TABLE next (id text);";
+        copy.journal.entries.push({ idx: COUNT + 1, tag: `${numbered(1)}_next` });
       }),
     );
     expect(unlocked).toEqual([
-      "0002_next.sql is not locked: run `pnpm --filter @ce/db db:generate`.",
+      `${numbered(1)}_next.sql is not locked: run \`pnpm --filter @ce/db db:generate\`.`,
     ]);
   });
 
@@ -86,23 +93,23 @@ describe("migration guard", () => {
     const text = "CREATE TABLE later (id text);";
     const skipped = await checkMigrations(
       edited((copy) => {
-        copy.sql["0003_later.sql"] = text;
-        copy.locks["0003_later.sql.sha256"] = "";
+        copy.sql[`${numbered(2)}_later.sql`] = text;
+        copy.locks[`${numbered(2)}_later.sql.sha256`] = "";
       }),
     );
     expect(skipped).toEqual(
       expect.arrayContaining([
-        "0003_later.sql is out of sequence: expected number 2.",
-        "0003_later.sql was changed after it was applied; add a new migration instead.",
-        expect.stringMatching(/^meta\/_journal\.json lists 0001_base\.sql but the folder has/),
+        `${numbered(2)}_later.sql is out of sequence: expected number ${COUNT + 1}.`,
+        `${numbered(2)}_later.sql was changed after it was applied; add a new migration instead.`,
+        expect.stringMatching(/^meta\/_journal\.json lists 0001_base\.sql.* but the folder has/),
       ]),
     );
     const badName = await checkMigrations(
       edited((copy) => {
-        copy.sql["0002 Bad.sql"] = text;
+        copy.sql[`${numbered(1)} Bad.sql`] = text;
       }),
     );
-    expect(badName).toContain("0002 Bad.sql is not named NNNN_snake_case.sql.");
+    expect(badName).toContain(`${numbered(1)} Bad.sql is not named NNNN_snake_case.sql.`);
   });
 
   it("hashes text with normalised line endings", async () => {

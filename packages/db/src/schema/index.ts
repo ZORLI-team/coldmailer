@@ -3,6 +3,7 @@ export * from "./audit-log.ts";
 export * from "./data-keys.ts";
 export * from "./dead-letters.ts";
 export * from "./outbox-events.ts";
+export * from "./ownership.ts";
 export * from "./processed-events.ts";
 export * from "./settings.ts";
 export * from "./vault-entries.ts";

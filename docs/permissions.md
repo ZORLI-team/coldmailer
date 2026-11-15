@@ -14,6 +14,9 @@ Workspace keys are custom permissions defined in the BuildBase console and grant
 | `dead_letters.replay` | workspace | Send a dead letter again | `POST /v1/dead-letters/{id}/replay` | Yes | Yes | No | No |
 | `settings.read` | workspace | Read the workspace's settings | `GET /v1/settings/{section}` | Yes | Yes | Yes | Yes |
 | `settings.update` | workspace | Change the workspace's settings | `PUT /v1/settings/{section}` | Yes | Yes | No | No |
+| `resources.read` | workspace | See the mailboxes, personas, offers and provider apps you may see: your own, shared ones and the instance's; for Owners and Admins, also that members' private mailboxes exist | `GET /v1/resources` | Yes | Yes | Yes | Yes |
+| `resources.share` | workspace | Share or un-share a resource you own | `PUT /v1/resources/{type}/{id}/scope` | Yes | Yes | Yes | No |
+| `ownership.manage` | workspace | Pick who receives a departed member's items; see private mailboxes' existence, health and counts (their content only when the workspace's `private_mailboxes` setting allows, each read audited). The transfer needs a recent sign-in | `GET /v1/ownership/transfers`, `POST /v1/ownership/transfers` | Yes | Yes | No | No |
 | `instance_settings.read` | instance | Read the instance's settings | `GET /v1/settings/{section}/instance` | Instance admin only | | | |
 | `instance_settings.update` | instance | Change the instance's settings and save BuildBase's webhook signing secret (needs a recent sign-in) | `PUT /v1/settings/{section}/instance`, `PUT /v1/webhooks/buildbase/secret` | Instance admin only | | | |
 
@@ -45,7 +48,7 @@ BuildBase's roles map to the roles in `docs/REFERENCE.md`: the workspace's creat
 ## Setting it up in the BuildBase console
 
 1. Open the BuildBase console for the organisation whose ids are saved in setup (F-009).
-2. **Access control: custom permissions.** Add each workspace key from the first table (`events.read`, `dead_letters.replay`, `settings.read`, `settings.update`) with the description from the table. Do not add `instance_*` keys.
+2. **Access control: custom permissions.** Add each workspace key from the first table (`events.read`, `dead_letters.replay`, `settings.read`, `settings.update`, `resources.read`, `resources.share`, `ownership.manage`) with the description from the table. Do not add `instance_*` keys.
 3. **Access control: roles.** For each role, grant the keys marked Yes in its column. A workspace can override the map for its own roles; the API reads the workspace's map first, then the organisation's.
 4. **Webhooks.** Add an endpoint at `https://<API host>/v1/webhooks/buildbase` (staging: the API Worker on `zorli.workers.dev`, see `docs/infrastructure.md`) with the events `workspace.created`, `workspace.deleted`, `workspace.member_added`, `workspace.member_removed` and `workspace.member_role_changed`. Copy the endpoint's signing secret.
 5. **Save the signing secret.** Signed in as the instance admin, within `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES` of signing in, send it to `PUT /v1/webhooks/buildbase/secret` as `{ "secret": "<the secret>" }`. It is stored encrypted in the instance vault as `buildbase.webhook_secret` and never shown again (only its last 4 characters). Until it is saved, the webhook answers 503 `webhook.not_configured` and BuildBase retries.
@@ -57,7 +60,7 @@ BuildBase's roles map to the roles in `docs/REFERENCE.md`: the workspace's creat
 | --- | --- |
 | `workspace.created` | The workspace is provisioned once: our `ws_` id, its record and `workspace.provisioned`. |
 | `workspace.deleted` | The workspace is archived: no request can act in it, background work stops (`workspace.archived`). |
-| `workspace.member_added`, `workspace.member_removed`, `workspace.member_role_changed` | `member.role_changed` (version 2) in the workspace: joined, left or changed role. |
+| `workspace.member_added`, `workspace.member_removed`, `workspace.member_role_changed` | `member.role_changed` (version 2) in the workspace: joined, left or changed role. When a member leaves, everything they own waits for a new owner: their mailboxes are disconnected and their personal items are seen by no one until an Owner or Admin gives them to another member (`POST /v1/ownership/transfers`); mailboxes then wait for the new owner to reconnect them. A member who comes back first gets their items back. |
 | Anything else | Acknowledged and ignored. |
 
 A delivery without a valid signature, or signed more than `WEBHOOK_REPLAY_WINDOW_SECONDS` from now, is refused with 401 and logged, and changes nothing. A delivery sent again (BuildBase's retries, or a replay within the window) is acknowledged as a duplicate and changes nothing.

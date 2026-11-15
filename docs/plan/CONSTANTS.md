@@ -58,6 +58,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | Name | Value | Unit | Scope | Meaning |
 | --- | --- | --- | --- | --- |
 | `SETTINGS_CACHE_SECONDS` | `60` | seconds | fixed | Settings cache lifetime in KV. |
+| `RESOURCES_PAGE_SIZE` | `100` | resources | fixed | Most resources per page of the visible resources API. |
 
 ## Inbox
 
