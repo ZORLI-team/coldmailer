@@ -51,7 +51,7 @@ Evidence:
 
 ### T-076 Staging infrastructure on Cloudflare
 
-**Status:** todo
+**Status:** in progress
 
 Kind: setup. Size: S. Features: F-007, F-005. Depends on: T-001.
 
