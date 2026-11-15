@@ -12,7 +12,7 @@ Always editable: `docs/plan/TASKS.md`, `docs/plan/CHANGE-REQUESTS.md`, `docs/pla
 
 ### T-001 Scaffold the monorepo
 
-**Status:** todo
+**Status:** in progress
 
 Kind: setup. Size: S. Features: F-001. Depends on: none.
 
