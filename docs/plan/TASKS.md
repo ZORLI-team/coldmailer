@@ -489,7 +489,7 @@ Evidence:
 
 ### T-012 Settings registry
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-010. Depends on: T-009, T-011. Completes: F-010.
 
