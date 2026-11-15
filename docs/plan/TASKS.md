@@ -160,7 +160,7 @@ Evidence:
 
 ### T-004 Prove BuildBase SDK 1.2 on Workers
 
-**Status:** todo
+**Status:** in progress
 
 Kind: spike. Size: S. Features: F-007, F-011, F-049. Depends on: T-003.
 
