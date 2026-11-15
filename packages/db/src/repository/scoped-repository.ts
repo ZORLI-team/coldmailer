@@ -1,0 +1,134 @@
+/**
+ * `db.forWorkspace(id)` (AC-F004-1): query helpers that add the workspace
+ * filter to every read, update and delete they build, and set the workspace
+ * and timestamps on every insert.
+ */
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
+import {
+  and,
+  eq,
+  isNull,
+  type InferInsertModel,
+  type InferSelectModel,
+  type SQL,
+} from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import type { QueryRegistry, ScopedQuery } from "./query.ts";
+import { UnitOfWork, type UnitOfWorkOptions } from "./unit-of-work.ts";
+
+/** A table with `workspace_id`, `created_at` and `updated_at` (CL-DATA-02). */
+export type ScopedTable = SQLiteTable & {
+  workspaceId: SQLiteColumn;
+  createdAt: SQLiteColumn;
+  updatedAt: SQLiteColumn;
+};
+
+type ScopeField = "workspaceId" | "createdAt" | "updatedAt";
+const SCOPE_FIELDS: readonly string[] = ["workspaceId", "createdAt", "updatedAt"];
+
+/** A row to insert: the repository sets the workspace and timestamps. */
+export type NewRow<T extends ScopedTable> = {
+  [
+    Key in keyof InferInsertModel<T> as Key extends ScopeField ? never : Key
+  ]: InferInsertModel<T>[Key];
+};
+/** Columns to change: the workspace and creation time never change. */
+export type RowChanges<T extends ScopedTable> = Partial<NewRow<T>>;
+export type Row<T extends ScopedTable> = InferSelectModel<T>;
+
+export interface SelectOptions {
+  where?: SQL | undefined;
+  orderBy?: readonly (SQL | SQLiteColumn)[];
+  limit?: number;
+  offset?: number;
+}
+
+export interface RepositoryContext {
+  db: DrizzleD1Database;
+  registry: QueryRegistry;
+  now: () => number;
+  commit: (queries: readonly ScopedQuery<unknown>[]) => Promise<unknown[]>;
+  unitOfWork: Omit<UnitOfWorkOptions, "commit">;
+}
+
+function withoutScopeFields(values: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(values).filter(([key]) => !SCOPE_FIELDS.includes(key)));
+}
+
+export class ScopedRepository {
+  /** The workspace every query is limited to; null for instance-wide rows. */
+  readonly workspaceId: Id<"ws"> | null;
+  readonly #context: RepositoryContext;
+
+  constructor(workspaceId: Id<"ws"> | null, context: RepositoryContext) {
+    this.workspaceId = workspaceId;
+    this.#context = context;
+  }
+
+  /** The filter this repository adds to every query on `table`. */
+  scopeFilter(table: ScopedTable): SQL {
+    return this.workspaceId === null
+      ? isNull(table.workspaceId)
+      : eq(table.workspaceId, this.workspaceId);
+  }
+
+  #filter(table: ScopedTable, where: SQL | undefined): SQL {
+    const scope = this.scopeFilter(table);
+    return where === undefined ? scope : (and(scope, where) ?? scope);
+  }
+
+  select<T extends ScopedTable>(table: T, options: SelectOptions = {}): ScopedQuery<Row<T>[]> {
+    const { db, registry } = this.#context;
+    let query = db.select().from(table).where(this.#filter(table, options.where)).$dynamic();
+    if (options.orderBy !== undefined) query = query.orderBy(...options.orderBy);
+    if (options.limit !== undefined) query = query.limit(options.limit);
+    if (options.offset !== undefined) query = query.offset(options.offset);
+    return registry.track(query);
+  }
+
+  insert<T extends ScopedTable>(
+    table: T,
+    rows: NewRow<T> | readonly NewRow<T>[],
+  ): ScopedQuery<Row<T>[]> {
+    const list: readonly object[] = Array.isArray(rows) ? rows : [rows];
+    if (list.length === 0)
+      throw new AppError(CORE_ERRORS.invalidInput, { message: "There is nothing to insert." });
+    const time = this.#context.now();
+    const values = list.map((row) => ({
+      ...withoutScopeFields(row),
+      workspaceId: this.workspaceId,
+      createdAt: time,
+      updatedAt: time,
+    })) as InferInsertModel<T>[];
+    const { db, registry } = this.#context;
+    return registry.track(db.insert(table).values(values).returning());
+  }
+
+  update<T extends ScopedTable>(
+    table: T,
+    changes: RowChanges<T>,
+    where?: SQL,
+  ): ScopedQuery<Row<T>[]> {
+    const set = { ...withoutScopeFields(changes), updatedAt: this.#context.now() };
+    const { db, registry } = this.#context;
+    return registry.track(
+      db
+        .update(table)
+        .set(set as Partial<InferInsertModel<T>>)
+        .where(this.#filter(table, where))
+        .returning(),
+    );
+  }
+
+  delete<T extends ScopedTable>(table: T, where?: SQL): ScopedQuery<Row<T>[]> {
+    const { db, registry } = this.#context;
+    return registry.track(db.delete(table).where(this.#filter(table, where)).returning());
+  }
+
+  /** Collects state changes and their outbox events for one atomic batch. */
+  unitOfWork(): UnitOfWork {
+    return new UnitOfWork(this, { ...this.#context.unitOfWork, commit: this.#context.commit });
+  }
+}

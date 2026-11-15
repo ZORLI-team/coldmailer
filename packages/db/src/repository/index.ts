@@ -1,0 +1,18 @@
+export {
+  createDatabase,
+  type BatchResults,
+  type Database,
+  type DatabaseOptions,
+} from "./database.ts";
+export { DB_ERRORS } from "./errors.ts";
+export { outboxEventSchema, type OutboxEvent } from "./outbox-event.ts";
+export type { ResultOf, ScopedQuery } from "./query.ts";
+export {
+  ScopedRepository,
+  type NewRow,
+  type Row,
+  type RowChanges,
+  type ScopedTable,
+  type SelectOptions,
+} from "./scoped-repository.ts";
+export { UnitOfWork } from "./unit-of-work.ts";
