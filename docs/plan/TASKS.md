@@ -85,7 +85,7 @@ Evidence:
 
 ### T-002 Start plan tracking
 
-**Status:** in progress
+**Status:** done
 
 Kind: docs. Size: S. Features: F-002. Depends on: T-001. Completes: F-002.
 
@@ -104,10 +104,22 @@ Checklists: CL-DOCS.
 
 Done when:
 
-- [ ] documented
-- [ ] checklist passed
+- [x] documented
+- [x] checklist passed
 
 Evidence:
+
+- Step 1: T-001 was already marked done with its evidence (commit 146f521); checked against the rules below and left as it is.
+- Step 2: docs/plan/CHANGE-REQUESTS.md already exists (opened by T-001, CR-001 to CR-007); TASKS.md has no separate template, so nothing was created.
+- `packages/config/test/plan-tracking.test.js` checks TASKS.md and CHANGE-REQUESTS.md on every `pnpm verify`, with fixture cases for each rule (CR-008 records the file):
+  - AC-F002-1: `AC-F002-1 every task in docs/plan/TASKS.md shows one of the five statuses`, `AC-F002-1 rejects an unknown status, and in review on a task that is not a gate`, `AC-F002-1 every task commit updates docs/plan/TASKS.md in the same commit` (every `T-0xx: <title>` commit in git history, status-only commits excepted).
+  - AC-F002-2: `AC-F002-2 a done task has every check ticked and evidence naming each of its checklists`, `AC-F002-2 a task starts only after its dependencies are done`.
+  - AC-F002-3: `AC-F002-3 a blocked task names an open change request raised for it`.
+  - AC-F002-4: `AC-F002-4 a gate is done, or ticks human approved, only under a person's written approval` ("Approved by <name> on <YYYY-MM-DD>"), `AC-F002-4 the next phase stays closed until its gate is approved`.
+  - The real plan passes all rules: `AC-F002-1 AC-F002-2 AC-F002-3 AC-F002-4 docs/plan/TASKS.md keeps every tracking rule today`.
+- `pnpm verify` green on 2026-11-15.
+- CL-DOCS: 01 pass (TASKS.md and CHANGE-REQUESTS.md read without the code; the rules are spelled out at the top of TASKS.md and in AGENTS.md). 02 n/a (no new commands in docs). 03 n/a (no user-visible change, so no CHANGELOG.md entry).
+- The acceptance-criterion boxes in docs/plan/FEATURES.md stay unticked: that file is not editable by this task (as with T-001).
 
 ### T-003 Testing package and fake BuildBase
 
