@@ -12,6 +12,7 @@ import { INBOUND_EVENTS } from "./inbound-catalog.ts";
 import { SEND_EVENTS } from "./send-catalog.ts";
 import { SENDING_EVENTS } from "./sending-catalog.ts";
 import { SUPPRESSION_EVENTS } from "./suppression-catalog.ts";
+import { DRAFTING_EVENTS } from "./drafting-catalog.ts";
 import { TRIAGE_EVENTS } from "./triage-catalog.ts";
 
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
@@ -41,7 +42,6 @@ export const EVENT_CATALOG = Object.freeze({
       handler: name,
     }),
   ),
-
   // F-006 Observability
   /**
    * Dead letters stayed unresolved past DLQ_ALERT_MINUTES, or a queue fell
@@ -58,7 +58,6 @@ export const EVENT_CATALOG = Object.freeze({
       minutes: count,
     }),
   ),
-
   // F-010 Console-managed settings
   /** A settings section changed; values (and secrets) stay in the audit log. */
   settingChanged: defineEvent(
@@ -297,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...SEND_EVENTS,
   ...INBOUND_EVENTS,
   ...TRIAGE_EVENTS,
+  ...DRAFTING_EVENTS,
 });

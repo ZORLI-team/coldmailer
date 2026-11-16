@@ -111,6 +111,17 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TRIAGE_EVAL_ACCURACY_MIN` | `0.85` | ratio | fixed | Share of the triage evaluation set whose intent must be right for `pnpm verify` to pass (CL-AI-05). |
 | `TRIAGE_EVAL_MIN_REPLIES` | `150` | replies | fixed | Fewest labelled replies a triage evaluation set may have. |
 | `TRIAGE_EVAL_MIN_PER_INTENT` | `5` | replies | fixed | Fewest replies of each intent in a triage evaluation set. |
+| `DRAFT_CONTEXT_MAX_CHARACTERS` | `24000` | characters | fixed | Longest drafting context (the ten layers as the model reads them); a longer one is trimmed in the documented order. |
+| `DRAFT_THREAD_MESSAGES_MAX` | `20` | messages | fixed | Most messages of a thread read into drafting context, newest first; older ones are left out. |
+| `DRAFT_COLLEAGUE_THREADS_MAX` | `5` | threads | fixed | Most threads with colleagues at the same company summarised in drafting context. |
+| `DRAFT_LINE_MAX_CHARACTERS` | `200` | characters | fixed | Longest one-line summary in drafting context, and longest claim or next step a draft may list. |
+| `DRAFT_BODY_MAX_CHARACTERS` | `4000` | characters | fixed | Longest reply draft body the drafting model may return. |
+| `DRAFT_CLAIMS_MAX` | `20` | claims | fixed | Most claims one reply draft may list with their sources. |
+| `DRAFT_REPLY_MAX_WORDS` | `150` | words | workspace | Longest reply draft, for intents that get a full reply. |
+| `DRAFT_SHORT_REPLY_MAX_WORDS` | `60` | words | workspace | Longest reply draft, for intents that get a short reply (not now, referral). |
+| `DRAFT_INSTRUCTION_MAX_CHARACTERS` | `500` | characters | fixed | Longest rewrite instruction a person may give for a draft. |
+| `DRAFT_CHECK_EVAL_ACCURACY_MIN` | `0.95` | ratio | fixed | Share of the draft checker's evaluation set it must judge right for `pnpm verify` to pass (CL-AI-05). |
+| `DRAFT_CHECK_EVAL_MIN_CASES` | `50` | cases | fixed | Fewest cases a draft checker evaluation set may have. |
 
 ## Events
 

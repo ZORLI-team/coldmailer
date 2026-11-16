@@ -10,6 +10,7 @@ import {
   sentThreader,
   syncStarter,
 } from "../../features/inbound/handlers.ts";
+import { drafter, outdater } from "../../features/drafting/handlers.ts";
 import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
@@ -37,4 +38,7 @@ export const handlers = createHandlerRegistry()
   .on("triage.needs_review", labelIndexer())
   .on("thread.matched", liveNotifier())
   .on("triage.completed", liveNotifier())
-  .on("triage.needs_review", liveNotifier());
+  .on("triage.needs_review", liveNotifier())
+  // Reply drafting (T-035): outdate waiting drafts on a new reply, draft once it is triaged.
+  .on("message.stored", outdater())
+  .on("triage.completed", drafter());

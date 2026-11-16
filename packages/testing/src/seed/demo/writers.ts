@@ -25,6 +25,7 @@ import {
 } from "@ce/db";
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
+import { draftsWriter } from "./drafts-writer.ts";
 import { inboxWriter } from "./inbox-writer.ts";
 import { modelsWriter } from "./models-writer.ts";
 import { threadsWriter } from "./threads-writer.ts";
@@ -281,6 +282,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   modelsWriter,
   triageWriter,
   inboxWriter,
+  draftsWriter,
 ];
 
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */

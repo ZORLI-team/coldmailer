@@ -32,7 +32,6 @@ function setup() {
   const sqlite = sqliteD1();
   return { ...sqlite, db: createDatabase(sqlite.d1, { now }) };
 }
-
 describe("demoTarget", () => {
   it("T-071 is the founder workspace the fake BuildBase of pnpm dev serves", () => {
     const [founder] = seedDemo(createFakeBuildBase());
@@ -124,6 +123,7 @@ describe("seedDemoDatabase", () => {
       { writer: "models", rows: 5 },
       { writer: "triage", rows: 5 },
       { writer: "inbox", rows: 23 },
+      { writer: "drafts", rows: 9 },
     ]);
     expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts"]);
   });
