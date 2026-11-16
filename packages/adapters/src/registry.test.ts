@@ -86,7 +86,7 @@ describe("the adapter registry", () => {
     expect(registry.list()).toEqual([]);
   });
 
-  it("the API's registry starts with no adapter installed", () => {
-    expect(adapterRegistry.list()).toEqual([]);
+  it("the API's registry holds the installed adapters: Gmail (T-025)", () => {
+    expect(adapterRegistry.list().map((entry) => entry.id)).toEqual(["gmail"]);
   });
 });

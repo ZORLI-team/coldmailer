@@ -443,6 +443,11 @@ export type RemovedMailbox = {
   };
 };
 
+export type GmailPushReceipt = {
+  received: true;
+  outcome: "woken" | "ignored" | "replayed";
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

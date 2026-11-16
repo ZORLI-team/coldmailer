@@ -282,4 +282,17 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     }),
     { topic: "mail" },
   ),
+
+  // F-019 Gmail adapter. Subject: `mailbox:<id>`.
+  /** A verified push says the mailbox changed: the sync (F-025) reads from its stored position. */
+  mailNotificationReceived: defineEvent(
+    "mail.notification_received",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      provider,
+      source: z.enum(["push"]),
+    }),
+    { topic: "mail" },
+  ),
 });

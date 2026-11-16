@@ -1006,6 +1006,15 @@
         },
         "required": ["removed"]
       },
+      "GmailPushReceipt": {
+        "type": "object",
+        "properties": {
+          "received": { "type": "boolean", "enum": [true] },
+          "outcome": { "type": "string", "enum": ["woken", "ignored", "replayed"] }
+        },
+        "required": ["received", "outcome"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -2814,6 +2823,69 @@
           },
           "404": {
             "description": "The workspace has no such mailbox.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/gmail/{account}/{providerAppId}": {
+      "post": {
+        "operationId": "receiveGmailPush",
+        "tags": ["webhooks"],
+        "summary": "Receive a Gmail push from Pub/Sub",
+        "description": "Pub/Sub's push `{ message: { data, messageId }, subscription }` for a Google provider app with a Pub/Sub topic, signed with a Google OIDC token in `Authorization` whose audience is this URL. `account` is `instance` for an instance app, else the app's workspace id. A verified push wakes the named mailbox's sync.",
+        "x-permission": "public",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(instance|ws_[0-9A-HJKMNP-TV-Z]{26})$",
+              "example": "instance"
+            },
+            "required": true,
+            "name": "account",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^app_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "app_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "providerAppId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The push was verified, and acted on or acknowledged.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GmailPushReceipt" } }
+            }
+          },
+          "400": {
+            "description": "The push is signed, but its body does not name a mailbox.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "The push carries no valid Google-signed token for this endpoint.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No Google provider app with push turned on has this address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "Google's signing keys could not be read; Pub/Sub tries again.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

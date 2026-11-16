@@ -3,10 +3,17 @@
  * plugs in with one line: `register(api, "/v1/<feature>", featureRoutes)`.
  * Every route names a permission or `public`; `register` refuses any other.
  */
+import { googleOAuth } from "@ce/adapters/mail/gmail";
 import type { RuntimeConfigSource } from "../../config/index.ts";
-import { mailboxCounter, mailboxLister, mailboxRoutes } from "../../features/mailboxes/index.ts";
+import {
+  mailboxCounter,
+  mailboxLister,
+  mailboxRoutes,
+  oauthConnectors,
+} from "../../features/mailboxes/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts";
+import { tokenRefreshers } from "../../objects/mailbox-coordinator/refresher.ts";
 import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
 import { ownershipRoutes, resourceRoutes } from "../../platform/ownership/http/index.ts";
 import { privateMailboxesSection } from "../../platform/ownership/index.ts";
@@ -22,6 +29,7 @@ import { provisioningRoutes } from "./provisioning/index.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { setupGate, setupRoutes } from "./setup/index.ts";
 import { buildBaseWebhookRoutes } from "./webhooks/buildbase/index.ts";
+import { GMAIL_PUSH_PREFIX, gmailWebhookRoutes } from "./webhooks/gmail/index.ts";
 
 /** Where `/config.json` and CORS read the runtime config: variables, and BuildBase's ids from setup (T-013). */
 export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
@@ -37,6 +45,10 @@ settingsSections.define(privateMailboxesSection);
 // Mailboxes (T-023): the coordinators stop on `workspace.archived`; provider apps count them.
 workspaceMailboxes.define(mailboxLister);
 providerAppMailboxes.define(mailboxCounter);
+// Gmail (T-025): Google's OAuth connects Gmail mailboxes, and the coordinators refresh their tokens.
+const google = googleOAuth((input, init) => fetch(input, init));
+oauthConnectors.define("google", google.connector);
+tokenRefreshers.define("google", google.refresher);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -53,4 +65,5 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/ownership", ownershipRoutes);
   register(api, "/v1/provider-apps", providerAppRoutes);
   register(api, "/v1/mailboxes", mailboxRoutes);
+  register(api, GMAIL_PUSH_PREFIX, gmailWebhookRoutes);
 }

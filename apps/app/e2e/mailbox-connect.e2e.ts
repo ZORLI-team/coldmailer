@@ -1,9 +1,10 @@
 /**
  * F-018's browser checks: in Chromium against the real API Worker and the
  * fake BuildBase (e2e/stack.ts), the instance's first admin opens Connect a
- * mailbox. No mail adapter is installed yet (T-025, T-026, T-056), so the
- * screen says this server cannot connect those mailboxes and offers no way
- * to save untested credentials. With the demo's mailbox seeded as
+ * mailbox. The Gmail adapter is installed (T-025), so Google asks only for
+ * a provider app; the others are not yet (T-026, T-056), so the screen says
+ * this server cannot connect those mailboxes and offers no way to save
+ * untested credentials. With the demo's mailbox seeded as
  * `pnpm seed:demo` does, the owner removes it. The page passes axe at 375
  * and 1280 px in both themes without scrolling sideways. Fake values only.
  */
@@ -65,11 +66,15 @@ afterAll(async () => {
 });
 
 describe("connecting a mailbox in the browser", () => {
-  it("AC-F018-1 AC-F018-3 without mail adapters, the screen says so and nothing can be saved untested", async () => {
+  it("AC-F018-1 AC-F018-3 Google waits for a provider app; without the other adapters the screen says so and nothing can be saved untested", async () => {
     const page = await openConnect();
-    await page
-      .getByText("This server cannot connect Google mailboxes yet", { exact: false })
-      .waitFor();
+    // The Gmail adapter (T-025) is installed: Google needs only a provider app.
+    await page.getByText("No Google app is set up yet", { exact: false }).waitFor();
+    expect(
+      await page
+        .getByText("This server cannot connect Google mailboxes yet", { exact: false })
+        .count(),
+    ).toBe(0);
     expect(
       await page
         .getByText("This server cannot connect Microsoft mailboxes yet", { exact: false })

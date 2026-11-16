@@ -246,6 +246,18 @@ export interface Operations {
     output: Schemas.WebhookReceipt;
     errorStatus: 400 | 401 | 503;
   };
+  /** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
+  receiveGmailPush: {
+    input: {
+      path: {
+        account: string;
+        providerAppId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.GmailPushReceipt;
+    errorStatus: 400 | 401 | 404 | 503;
+  };
   /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
   removeMailbox: {
     input: {
@@ -620,6 +632,16 @@ export const operations = {
     method: "POST",
     path: "/v1/webhooks/buildbase",
     pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  receiveGmailPush: {
+    method: "POST",
+    path: "/v1/webhooks/gmail/{account}/{providerAppId}",
+    pathParams: ["account", "providerAppId"],
     queryParams: [],
     body: false,
     successStatus: 200,

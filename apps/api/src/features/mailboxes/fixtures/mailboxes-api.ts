@@ -113,12 +113,9 @@ export function useMailboxesApi(options: { connectors?: boolean; tester?: boolea
         logSink: (_level, line) => coordinatorLogs.push(line),
       },
     });
-    const connector: OAuthConnector = scriptedConnector();
-    if (options.connectors !== false)
-      previous.removers.push(
-        oauthConnectors.define("google", connector),
-        oauthConnectors.define("microsoft", connector),
-      );
+    previous.removers.push(
+      ...replaceConnectors(options.connectors === false ? null : scriptedConnector()),
+    );
     if (options.tester !== false)
       previous.removers.push(mailServerTesters.define(scriptedTester()));
   });
@@ -133,6 +130,23 @@ export function useMailboxesApi(options: { connectors?: boolean; tester?: boolea
     if (previous.clock !== undefined) setMailboxesClock(previous.clock);
     if (previous.coordinator !== undefined) setCoordinatorOverrides(previous.coordinator);
     for (const remove of previous.removers.splice(0)) remove();
+  });
+}
+
+/**
+ * Puts the scripted connector in place of Google's and Microsoft's, or (null)
+ * takes out those the installed adapters registered (Google's since T-025),
+ * so a test sees a server without them; answers what restores them.
+ */
+function replaceConnectors(connector: OAuthConnector | null): (() => void)[] {
+  return (["google", "microsoft"] as const).map((kind) => {
+    const installed = oauthConnectors.get(kind);
+    const remove = oauthConnectors.define(kind, connector ?? scriptedConnector());
+    if (connector === null) remove();
+    return () => {
+      remove();
+      if (installed !== null) oauthConnectors.define(kind, installed);
+    };
   });
 }
 

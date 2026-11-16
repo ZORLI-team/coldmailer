@@ -68,6 +68,9 @@ export const useReadSession = createQueryHook("readSession");
 /** Receive a signed BuildBase webhook: `POST /v1/webhooks/buildbase`, public. */
 export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWebhook");
 
+/** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
+export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
+
 /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useRemoveMailbox = createMutationHook("removeMailbox");
 
