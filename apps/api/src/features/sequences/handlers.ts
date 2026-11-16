@@ -30,6 +30,7 @@ import { companyDomainOf, normalizedAddress } from "./company.ts";
 import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
 import { defaultResumeAt } from "./timing.ts";
+import { settledThrough } from "./replies.ts";
 import { findEnrollment } from "./store.ts";
 import {
   changeEach,
@@ -178,13 +179,14 @@ export function triageApplier(deps: SequenceDeps = workerDeps): EventHandler {
           ),
         );
       }
-      // Whatever the reply did not stop or pause goes on: it held them only for triage.
+      // Whatever the reply did not stop or pause goes on: it held them only for triage,
+      // once no other reply holding them still waits for triage or stops them (AC-F032-5).
       collect(
-        await changeEach(runtime, workspaceId, parties.any, (row) =>
-          row.status === "paused" && row.pauseReason === "reply"
-            ? resumeEnrollment(change, row, seen)
-            : Promise.resolve(null),
-        ),
+        await changeEach(runtime, workspaceId, parties.any, async (row) => {
+          if (row.status !== "paused" || row.pauseReason !== "reply") return null;
+          const through = await settledThrough(runtime.db, row, messageId, seen);
+          return through === null ? null : await resumeEnrollment(change, row, through);
+        }),
       );
       await wakeAll(deps, context, [...changed]);
     },

@@ -1899,7 +1899,7 @@ Evidence:
 
 ### T-041 Stop-on-reply simulation
 
-**Status:** in progress
+**Status:** done
 
 Kind: test. Size: M. Features: F-032. Depends on: T-039.
 
@@ -1918,11 +1918,22 @@ Checklists: CL-CODE, CL-TEST.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
 
 Evidence:
+
+- 2026-11-16: built and run against local D1, R2 and the mailbox coordinators (Miniflare), sending through `send()` to the fake SMTP and IMAP servers of `@ce/testing` on the fake clock; no real mail host, model, BuildBase or Cloudflare account is reached and nothing is sent. No Cloudflare resource and no Worker environment variable (D-024): the run's size and seed are test bindings of the simulation's own Vitest config. Files outside the lists, the defect the simulation found, judgment calls and the gate's command are in CR-061.
+- Step 1 (harness with fake clock and fake mailboxes): `apps/api/test/simulations/stop-on-reply/`: `world.ts` (provisioned workspaces of 50 enrolments, each with a three-step sequence (days 0, 2, 4) and one SMTP mailbox on a passing domain per four enrolments, starting on the ramp; prospects in companies of one to three colleagues in six time zones, all enrolled at a random hour of the week), `simulation.ts` (one timeline in time order drives every enrolment as `SequenceWorkflow` does: `checkEnrollment` with the Workflow's check count, waits ending at their timeout or when a handler wakes the enrolment; 60% of contacts reply, 40% of them exactly when their next step falls due and the rest at a uniform time up to 9 days after the first email; 80% of replies reach the `message.received` handler within 30 minutes, 85% are triaged within 2 days with a random person's-reply intent (`stop_company` or `stop_contact`), the rest wait for a person), `triage-rows.ts` (the `triage_results` row and `triage.completed` event as triage commits them), `queue.ts` (a heap; same-millisecond events in a seeded random order), `random.ts` (seeded mulberry32), `invariants.ts` (the rule) and `stored.ts` (the rule read back from stored rows and the fake mail host).
+- The rule: no step to an enrolment after a reply from its own contact; no step to a colleague after a reply from their company until triage of that reply stopped only the replier. Checked twice: in event order from the run's records, and from storage alone (no step message stored after the contact's reply); every send is also matched to a stored step and to a message the fake mail host accepted. Non-vacuity is asserted (replies between steps, replies left untriaged, follow-ups sent, completions, wakes, and a contact who never replied misses a step only because a colleague did).
+- Defect found and fixed (CR-061): seed 41 at 60 enrolments showed a contact whose own reply waited for a person getting steps 2 and 3 after a colleague's later reply was triaged `wrong_person`: the triage handler resumed every held enrolment and moved `repliesSeenAt` past the untriaged reply. `replies.ts` `settledThrough` and the handler's last step now let a held enrolment go on only when every other reply holding it is triaged and none of them stops it.
+- Step 2 (short run in verify, full run at the gate): `stop-on-reply.test.ts` runs 60 enrolments (seed 41) inside `pnpm verify` (about 9 s); `pnpm --filter @ce/api test:simulation` (script added to `apps/api/package.json`, config `test/simulations/stop-on-reply/vitest.config.ts`) runs 500, with `SIMULATION_ENROLLMENTS` and `SIMULATION_SEED` from the shell. Full run on 2026-11-16, seed 41: passed in 72 s: 500 enrolments on 130 mailboxes in 10 workspaces, 1,023 steps sent (496 first, 350 second, 177 third), 286 replies (259 before the last step, 41 left untriaged), 3,489 checks, 683 wakes, 177 completed, 274 stopped, the rest held; no violation. Seeds 1, 2 and 3 at 150 also passed. The G1 gate runs it again (T-042).
+- Tests: `stop-on-reply.test.ts`: `AC-F032-5 across 60 simulated enrolments with replies injected at random times, no step is sent after a reply was stored` (500 in the gate run). `held-replies.test.ts` (each failed before the fix): `AC-F032-5 a colleague's triage does not let a step go to a contact whose own reply waits for a person`, `AC-F032-5 a silent colleague stays held while an earlier reply at the company waits for triage`, `AC-F032-5 replies triaged in either order release a silent colleague exactly once both are`, `AC-F032-5 a stored decision to stop the company holds everyone before its handler has run`. `invariants.test.ts`: four `AC-F032-5` tests of the rule (own reply, untriaged or company-stopping colleague reply, released colleague, stored rows) and two of the seeded numbers and the timeline. T-039's sequence and Workflow tests pass unchanged. T-073 completes F-032, so FEATURES.md's boxes are left to a person.
+- `pnpm verify` green (unit: adapters 157, core 88, app 114, client 26, config 233, db 36, testing 85, ui 54; Workers: api 722, db 11, testing 3; budgets API 496 of 3072 KB, app initial JS 227 of 250 KB). The Workers run prints the known `EnvironmentTeardownError` during teardown; on the first of two runs it surfaced once as an unhandled rejection attributed to `src/features/domains/recheck.test.ts` (all 722 tests passed) and failed the step; the second run was green. No screen changed, so no e2e run or screenshots.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: the engine change reads SEQUENCES_PAGE_SIZE from `@ce/core/constants`; the simulation's model numbers are test parameters. 04 pass: the handler's payloads stay parsed with zod; the simulation's bindings are parsed with zod. 05 pass: no new error; the simulation throws only on its own broken state. 06 pass: core logger only; no address or text logged. 07 pass (largest new file 252 lines; `replies.ts` 105, `handlers.ts` 223). 08 pass. 09 pass (no dependency).
+- CL-TEST: 01 pass (AC-F032-5 named in eleven tests). 02 pass: fake mail servers, fake BuildBase provisioning, fake clock, seeded randomness, local D1, R2 and coordinators. 03 n/a (no adapter). 04 pass (verify's coverage thresholds). 05 pass: no skip; no existing test changed.
+- Change requests: CR-061 raised (non-blocking).
 
 ### T-073 Real mailbox round-trip harness
 

@@ -4,9 +4,24 @@
  * thread of this enrolment or of any enrolment of the same contact or
  * company? It reads the stored messages themselves, so a reply holds the
  * next step even before its `message.received` handler or triage has run.
+ * Triage of one reply lets the enrolment go on only once every other reply
+ * holding it is triaged too and none of them stops it (`settledThrough`).
  */
+import { SEQUENCES_PAGE_SIZE } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
-import { and, asc, eq, gt, inArray, messages, threads, type Database } from "@ce/db";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  messages,
+  threads,
+  triageResults,
+  type Database,
+  type Row,
+} from "@ce/db";
+import { normalizedAddress } from "./company.ts";
 import { relatedFirstMessages, workspaceOf, type EnrollmentRow } from "./store.ts";
 
 export interface StoredReply {
@@ -14,15 +29,17 @@ export interface StoredReply {
   readonly storedAt: number;
 }
 
-export async function newReplyFor(db: Database, row: EnrollmentRow): Promise<StoredReply | null> {
+/** The replies holding the enrolment (stored since `repliesSeenAt`), oldest first, and its own thread. */
+async function holdingReplies(db: Database, row: EnrollmentRow, limit: number) {
   const origins = await relatedFirstMessages(db, row);
-  if (origins.length === 0) return null;
+  if (origins.length === 0) return { replies: [], ownThread: null };
   const workspace = db.forWorkspace(workspaceOf(row));
   const opened = await workspace.select(threads, {
     where: inArray(threads.originMessageId, origins),
   });
-  if (opened.length === 0) return null;
-  const [reply] = await workspace.select(messages, {
+  const ownThread = opened.find((thread) => thread.originMessageId === row.firstMessageId);
+  if (opened.length === 0) return { replies: [], ownThread: null };
+  const replies: Row<typeof messages>[] = await workspace.select(messages, {
     where: and(
       inArray(
         messages.threadId,
@@ -32,9 +49,57 @@ export async function newReplyFor(db: Database, row: EnrollmentRow): Promise<Sto
       gt(messages.createdAt, row.repliesSeenAt),
     ),
     orderBy: [asc(messages.createdAt)],
-    limit: 1,
+    limit,
   });
+  return { replies, ownThread: ownThread?.id ?? null };
+}
+
+export async function newReplyFor(db: Database, row: EnrollmentRow): Promise<StoredReply | null> {
+  const { replies } = await holdingReplies(db, row, 1);
+  const [reply] = replies;
   return reply === undefined
     ? null
     : { messageId: reply.id as Id<"msg">, storedAt: reply.createdAt };
+}
+
+/** Triage actions that change an enrolment of the replier's own contact, or of everyone there. */
+const CONTACT_ACTIONS: readonly string[] = ["stop_contact", "pause_contact"];
+const COMPANY_ACTION = "stop_company";
+
+/**
+ * After triage of the reply `triaged` (stored at `triagedAt`) let it go on,
+ * up to which time are the replies holding the enrolment accounted for
+ * (AC-F032-5)? Null while any other reply holding it waits for its own
+ * triage (none yet, or a person must pick), or was decided in a way that
+ * stops or pauses this enrolment (its own handler does that, and may not
+ * have run yet): the enrolment stays held, and the last of those replies'
+ * triage lets it go. Otherwise the newest of them, so none holds it again.
+ */
+export async function settledThrough(
+  db: Database,
+  row: EnrollmentRow,
+  triaged: Id<"msg">,
+  triagedAt: number,
+): Promise<number | null> {
+  const { replies, ownThread } = await holdingReplies(db, row, SEQUENCES_PAGE_SIZE + 1);
+  if (replies.length > SEQUENCES_PAGE_SIZE) return null;
+  const others = replies.filter((reply) => reply.id !== triaged);
+  if (others.length === 0) return triagedAt;
+  const results = await db.forWorkspace(workspaceOf(row)).select(triageResults, {
+    where: inArray(
+      triageResults.messageId,
+      others.map((reply) => reply.id),
+    ),
+  });
+  const decided = new Map(results.map((result) => [result.messageId, result]));
+  let through = triagedAt;
+  for (const reply of others) {
+    const result = decided.get(reply.id);
+    if (result?.status !== "completed" || result.actions.includes(COMPANY_ACTION)) return null;
+    const own =
+      reply.threadId === ownThread || normalizedAddress(reply.fromAddress) === row.address;
+    if (own && result.actions.some((action) => CONTACT_ACTIONS.includes(action))) return null;
+    through = Math.max(through, reply.createdAt);
+  }
+  return through;
 }
