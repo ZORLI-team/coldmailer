@@ -16,6 +16,7 @@ export * from "./personas.ts";
 export * from "./ownership.ts";
 export * from "./processed-events.ts";
 export * from "./provider-apps.ts";
+export * from "./research.ts";
 export * from "./sequences.ts";
 export * from "./settings.ts";
 export * from "./suppression.ts";

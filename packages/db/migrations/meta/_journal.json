@@ -120,6 +120,13 @@
       "when": 1794855354492,
       "tag": "0017_companies",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1794859810088,
+      "tag": "0018_research",
+      "breakpoints": true
     }
   ]
 }

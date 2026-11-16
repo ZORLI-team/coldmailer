@@ -1,8 +1,6 @@
 /**
- * The event catalog (docs/ARCHITECTURE.md, extension points): one
- * `defineEvent("<type>", <version>, schema)` per event type and version.
- * Payloads are strict objects of ids and small facts, never content. To change
- * a payload, add the next version below the current one and keep the old one.
+ * The event catalog (docs/ARCHITECTURE.md): one `defineEvent("<type>", <version>, schema)` per
+ * type and version; strict payloads of ids, never content; a change adds the next version.
  */
 import { z } from "zod";
 import { APPROVAL_EVENTS } from "./approval-catalog.ts";
@@ -16,6 +14,7 @@ import { SEQUENCE_EVENTS } from "./sequence-catalog.ts";
 import { SUPPRESSION_EVENTS } from "./suppression-catalog.ts";
 import { DRAFTING_EVENTS } from "./drafting-catalog.ts";
 import { NOTIFICATION_EVENTS } from "./notification-catalog.ts";
+import { RESEARCH_EVENTS } from "./research-catalog.ts";
 import { TRIAGE_EVENTS } from "./triage-catalog.ts";
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
@@ -297,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...APPROVAL_EVENTS,
   ...NOTIFICATION_EVENTS,
   ...SEQUENCE_EVENTS,
+  ...RESEARCH_EVENTS,
 });

@@ -76,6 +76,16 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `DISCOVERY_RESULTS_MAX` | `25` | companies | fixed | Most companies one discovery search asks an outside provider for. |
 | `DISCOVERY_TIMEOUT_SECONDS` | `15` | seconds | fixed | Longest wait for an outside discovery provider's answer before the search fails as unavailable. |
 | `D1_BOUND_PARAMETERS_MAX` | `100` | parameters | fixed | Most values D1 binds to one statement; inserts of many rows are split to stay within it. |
+| `RESEARCH_PAGE_TIMEOUT_SECONDS` | `10` | seconds | fixed | Longest wait for one company page (or its robots.txt) research reads before it counts as unreachable. |
+| `RESEARCH_PAGE_MAX_BYTES` | `1000000` | bytes | fixed | Most bytes of one company page or robots.txt research reads; the rest is ignored. |
+| `RESEARCH_PAGE_REDIRECTS_MAX` | `3` | redirects | fixed | Most redirects research follows from one page address, each kept on the company's own site. |
+| `RESEARCH_PAGE_TEXT_MAX_CHARACTERS` | `6000` | characters | fixed | Longest text of one page, after markup is removed, that research passes to the model. |
+| `RESEARCH_PAGE_TEXT_MIN_CHARACTERS` | `200` | characters | fixed | A page read with fetch whose text is shorter than this is read again through Browser Run, when the Worker has it. |
+| `RESEARCH_THIN_TEXT_MIN_CHARACTERS` | `500` | characters | fixed | Research whose pages hold less text than this in all is thin and flagged for review. |
+| `RESEARCH_EVIDENCE_MAX` | `12` | snippets | fixed | Most evidence snippets one research run keeps. |
+| `RESEARCH_SNIPPET_MAX_CHARACTERS` | `300` | characters | fixed | Longest evidence snippet research keeps. |
+| `RESEARCH_BRIEF_MAX_CHARACTERS` | `1000` | characters | fixed | Longest company brief research writes. |
+| `RESEARCH_FACT_ITEMS_MAX` | `10` | items | fixed | Most items in one list field of a research extraction (locations, hiring, tools, signals). |
 
 ## Sync
 

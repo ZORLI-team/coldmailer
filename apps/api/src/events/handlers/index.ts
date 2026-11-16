@@ -11,6 +11,7 @@ import {
   syncStarter,
 } from "../../features/inbound/handlers.ts";
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
+import { draftingSources } from "../../features/drafting/index.ts";
 import { drafter, outdater } from "../../features/drafting/handlers.ts";
 import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
 import {
@@ -39,11 +40,15 @@ import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.t
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
 import { memberDepartures } from "../../platform/ownership/departures.ts";
 import { settingsCacheInvalidator } from "../../platform/settings/handler.ts";
+import { researchNotifier, researchStopper } from "../../workflows/research/handlers.ts";
+import { researchSource } from "../../workflows/research/source.ts";
 import { createHandlerRegistry } from "../registry.ts";
 
 // The inbound sync (T-031) is what every mailbox's coordinator runs at its
 // catch-up, poll and push times; this module loads wherever coordinators run.
 catchUpSyncs.define(inboundSync());
+// Reply drafts (written by the handlers below) read the company's research (T-048).
+draftingSources.define("company", "research", researchSource);
 
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())
@@ -84,4 +89,7 @@ export const handlers = createHandlerRegistry()
   .on("bounce.detected", bounceStopper())
   .on("contact.suppressed", suppressionStopper())
   .on("credential.removed", mailboxRemover())
-  .on("workspace.archived", workspaceArchiver());
+  .on("workspace.archived", workspaceArchiver())
+  // Research (T-048): an archived workspace's runs stop; a finished run tells who started it.
+  .on("workspace.archived", researchStopper())
+  .on("research.completed", researchNotifier());

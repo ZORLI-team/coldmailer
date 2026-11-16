@@ -57,6 +57,7 @@ describe("the handler registry", () => {
       { type: "member.role_changed", handler: "ownership.member_departures" },
       { type: "workspace.archived", handler: "mailbox_coordinator.workspace_archived" },
       { type: "workspace.archived", handler: "sequences.workspace_archived" },
+      { type: "workspace.archived", handler: "research.workspace_archived" },
       { type: "mail.notification_received", handler: "inbound.push_read" },
       { type: "mailbox.connected", handler: "inbound.sync_started" },
       { type: "message.sent", handler: "inbound.sent_threaded" },
@@ -87,6 +88,7 @@ describe("the handler registry", () => {
       { type: "message.received", handler: "sequences.reply_held" },
       { type: "contact.suppressed", handler: "sequences.suppression_stopped" },
       { type: "credential.removed", handler: "sequences.mailbox_removed" },
+      { type: "research.completed", handler: "notifications.research_finished" },
     ]);
   });
 });

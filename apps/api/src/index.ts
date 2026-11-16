@@ -26,3 +26,4 @@ export { WorkspaceLive } from "./objects/workspace-live/index.ts";
 export { PersonaBuilder } from "./agents/persona-builder/index.ts";
 // Workflows (docs/ARCHITECTURE.md, Extension points); bindings in wrangler.jsonc.
 export { SequenceWorkflow } from "./workflows/sequence/index.ts";
+export { ResearchWorkflow } from "./workflows/research/index.ts";

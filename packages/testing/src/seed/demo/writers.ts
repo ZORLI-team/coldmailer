@@ -31,6 +31,7 @@ import { inboxWriter } from "./inbox-writer.ts";
 import { modelsWriter } from "./models-writer.ts";
 import { offersWriter } from "./offers-writer.ts";
 import { personasWriter } from "./personas-writer.ts";
+import { researchWriter } from "./research-writer.ts";
 import { sequencesWriter } from "./sequences-writer.ts";
 import { teamMailboxesWriter } from "./team-mailboxes-writer.ts";
 import { threadsWriter } from "./threads-writer.ts";
@@ -223,7 +224,6 @@ export const mailboxWriter: DemoWriter = {
 };
 
 const MS_PER_HOUR = 60 * 60 * 1000;
-
 /** The demo's sending domain id: the same on every run. */
 export function demoDomainId(): Id<"dom"> {
   return createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(2) })("dom");
@@ -284,6 +284,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   offersWriter,
   personasWriter,
   companiesWriter,
+  researchWriter,
   mailboxWriter,
   sendingDomainWriter,
   threadsWriter,

@@ -15,6 +15,7 @@ const TABLES = [
   "draft_versions",
   "drafts",
   "enrollments",
+  "evidence",
   "imports",
   "inbox_search_documents",
   "inbox_threads",
@@ -34,6 +35,7 @@ const TABLES = [
   "processed_events",
   "provider_app_refresh_failures",
   "provider_apps",
+  "research_briefs",
   "resource_scopes",
   "saved_views",
   "sequence_addresses",
@@ -103,6 +105,7 @@ describe("migrations on local D1", () => {
       "0015_offers.sql",
       "0016_personas.sql",
       "0017_companies.sql",
+      "0018_research.sql",
     ]);
   });
 

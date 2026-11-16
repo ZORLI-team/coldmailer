@@ -119,6 +119,7 @@ describe("seedDemoDatabase", () => {
       { writer: "offers", rows: 4 },
       { writer: "personas", rows: 4 },
       { writer: "companies", rows: 18 },
+      { writer: "research", rows: 17 },
       { writer: "mailboxes", rows: 3 },
       { writer: "sending_domains", rows: 2 },
       { writer: "threads", rows: 20 },
@@ -254,7 +255,6 @@ describe("seedDemoDatabase", () => {
       { workspace_id: workspaceId },
     ]);
   });
-
   it("T-071 leaves an archived demo workspace alone", async () => {
     const { db, query } = setup();
     const first = await seedDemoDatabase(db, { now });
