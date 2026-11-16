@@ -1595,7 +1595,7 @@ Evidence:
 
 ### T-034 Unified inbox API, search and live updates
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-028. Depends on: T-033, T-016.
 
