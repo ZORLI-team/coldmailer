@@ -24,7 +24,6 @@ import {
   workspaceWriter,
   type DemoWriter,
 } from "./writers.ts";
-
 const NOW = Date.UTC(2026, 10, 15);
 const DAY = 24 * 60 * 60 * 1000;
 const now = () => NOW;
@@ -120,6 +119,7 @@ describe("seedDemoDatabase", () => {
       { writer: "personas", rows: 4 },
       { writer: "companies", rows: 18 },
       { writer: "research", rows: 17 },
+      { writer: "fit", rows: 7 },
       { writer: "mailboxes", rows: 3 },
       { writer: "sending_domains", rows: 2 },
       { writer: "threads", rows: 20 },

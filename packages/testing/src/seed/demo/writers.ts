@@ -27,6 +27,7 @@ import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
 import { companiesWriter } from "./companies-writer.ts";
 import { draftsWriter } from "./drafts-writer.ts";
+import { fitWriter } from "./fit-writer.ts";
 import { inboxWriter } from "./inbox-writer.ts";
 import { modelsWriter } from "./models-writer.ts";
 import { offersWriter } from "./offers-writer.ts";
@@ -37,7 +38,6 @@ import { teamMailboxesWriter } from "./team-mailboxes-writer.ts";
 import { threadsWriter } from "./threads-writer.ts";
 import { triageWriter } from "./triage-writer.ts";
 import type { DemoData } from "./types.ts";
-
 /** The actor the seed's rows, audit entries and events name. */
 export const DEMO_ACTOR = "demo-seed";
 /** Section keys of the workspace records, as provisioning (T-015) writes them. */
@@ -285,6 +285,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   personasWriter,
   companiesWriter,
   researchWriter,
+  fitWriter,
   mailboxWriter,
   sendingDomainWriter,
   threadsWriter,
@@ -295,6 +296,5 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   teamMailboxesWriter,
   sequencesWriter,
 ];
-
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
 export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [];

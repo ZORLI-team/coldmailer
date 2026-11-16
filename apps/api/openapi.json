@@ -3758,6 +3758,55 @@
         "required": ["query"],
         "additionalProperties": false
       },
+      "RejectedCompanies": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/FitScore" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "FitScore": {
+        "type": "object",
+        "properties": {
+          "companyId": { "type": "string" },
+          "personaId": { "type": "string" },
+          "personaVersion": { "type": "integer" },
+          "runId": { "type": "string", "description": "The research run that scored it." },
+          "status": { "type": "string", "enum": ["accepted", "rejected", "unscored"] },
+          "source": {
+            "type": "string",
+            "enum": ["rules", "model", "person"],
+            "description": "Who decided: a hard rule (`rule` names it), the model's score, or a person who moved it back."
+          },
+          "score": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+          "threshold": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "rule": { "type": ["string", "null"], "enum": ["size", "region", "disqualifier", null] },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "One plain line: why it was accepted, rejected or left unscored."
+          },
+          "scoredAt": { "type": "integer" },
+          "movedBackBy": { "type": ["string", "null"] },
+          "movedBackAt": { "type": ["integer", "null"] }
+        },
+        "required": [
+          "companyId",
+          "personaId",
+          "personaVersion",
+          "runId",
+          "status",
+          "source",
+          "score",
+          "threshold",
+          "rule",
+          "reason",
+          "scoredAt",
+          "movedBackBy",
+          "movedBackAt"
+        ]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -9472,6 +9521,137 @@
           },
           "503": {
             "description": "The provider is unreachable or busy (`discovery.unavailable`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/fit/rejected": {
+      "get": {
+        "operationId": "listRejectedCompanies",
+        "tags": ["fit"],
+        "summary": "The companies fit scoring rejected, newest first, each with its reason",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of rejected companies.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/RejectedCompanies" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/fit/{companyId}": {
+      "get": {
+        "operationId": "getCompanyFit",
+        "tags": ["fit"],
+        "summary": "Where one company stands for the persona its last research read for",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "companyId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company's fit.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FitScore" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The company has no fit score yet (`fit.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/fit/{companyId}/move-back": {
+      "post": {
+        "operationId": "moveBackCompany",
+        "tags": ["fit"],
+        "summary": "Move a rejected company back: accepted by a person, its reason kept",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "companyId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company's fit, accepted by a person.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FitScore" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The company has no fit score yet (`fit.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The company is not rejected (`fit.not_rejected`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

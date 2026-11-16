@@ -1733,6 +1733,30 @@ export type DiscoverySearch = {
   limit?: number;
 };
 
+export type RejectedCompanies = {
+  items: FitScore[];
+  next: string | null;
+};
+
+export type FitScore = {
+  companyId: string;
+  personaId: string;
+  personaVersion: number;
+  /** The research run that scored it. */
+  runId: string;
+  status: "accepted" | "rejected" | "unscored";
+  /** Who decided: a hard rule (`rule` names it), the model's score, or a person who moved it back. */
+  source: "rules" | "model" | "person";
+  score: number | null;
+  threshold: number;
+  rule: "size" | "region" | "disqualifier" | null;
+  /** One plain line: why it was accepted, rejected or left unscored. */
+  reason: string;
+  scoredAt: number;
+  movedBackBy: string | null;
+  movedBackAt: number | null;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

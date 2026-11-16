@@ -16,6 +16,7 @@ const TABLES = [
   "drafts",
   "enrollments",
   "evidence",
+  "fit_scores",
   "imports",
   "inbox_search_documents",
   "inbox_threads",
@@ -106,6 +107,7 @@ describe("migrations on local D1", () => {
       "0016_personas.sql",
       "0017_companies.sql",
       "0018_research.sql",
+      "0019_fit.sql",
     ]);
   });
 

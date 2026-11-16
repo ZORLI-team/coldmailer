@@ -38,6 +38,7 @@ import {
   discoverySection,
   importRoutes,
 } from "../../features/import/index.ts";
+import { fitRoutes } from "../../features/fit/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
@@ -156,4 +157,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/companies", companyRoutes);
   register(api, "/v1/imports", importRoutes);
   register(api, "/v1/discovery", discoveryRoutes);
+  // Fit scoring (T-049): the rejected list, a company's fit, and moving a rejected company back.
+  register(api, "/v1/fit", fitRoutes);
 }

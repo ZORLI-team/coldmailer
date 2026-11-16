@@ -82,6 +82,11 @@ export const POLICY_CONSTANTS = Object.freeze({
   RESEARCH_SNIPPET_MAX_CHARACTERS: policy(300, "characters", "fixed"),
   RESEARCH_BRIEF_MAX_CHARACTERS: policy(1000, "characters", "fixed"),
   RESEARCH_FACT_ITEMS_MAX: policy(10, "items", "fixed"),
+  FIT_REASON_MAX_CHARACTERS: policy(300, "characters", "fixed"),
+  FIT_PAGE_SIZE: policy(50, "rows", "fixed"),
+  FIT_EVAL_ACCURACY_MIN: policy(0.9, "ratio", "fixed"),
+  FIT_EVAL_MIN_COMPANIES: policy(40, "companies", "fixed"),
+  FIT_EVAL_MIN_PER_KIND: policy(5, "companies", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

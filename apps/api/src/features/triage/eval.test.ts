@@ -2,8 +2,9 @@
 // labelled reply goes through the pipeline a stored message takes: a Gmail
 // reply with our email quoted under it, parsed and cleaned, the versioned
 // prompt, the model runner with schema validation, and the confidence rule.
-// The owner's real set (data/eval/triage/*.jsonl) is used when present,
-// else the synthetic one. Offline, the classifier is the reference
+// Since G1 (CR-052, T-049) the floor applies to the synthetic set only, and
+// the owner's real set (data/eval/triage/*.jsonl) is scored with the real
+// model by `pnpm eval:real`. Offline, the classifier is the reference
 // stand-in from @ce/testing, so the floor guards the pipeline (what text
 // reaches the classifier and how its answer is read), not a real model.
 import { TRIAGE_EVAL_ACCURACY_MIN } from "@ce/core/constants";
@@ -25,11 +26,6 @@ import {
 
 useTriage();
 
-const REAL = import.meta.glob<string>("../../../../../data/eval/triage/*.jsonl", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
 const SYNTHETIC = import.meta.glob<string>("../../../../../data/eval/synthetic/triage/*.jsonl", {
   query: "?raw",
   import: "default",
@@ -81,11 +77,11 @@ async function outcomeOf(
 }
 
 describe("the triage evaluation", () => {
-  it("CL-AI-05 AC-F027-2 the labelled set reaches TRIAGE_EVAL_ACCURACY_MIN through the whole pipeline", async () => {
-    const { source, files } = pickEvalSet(REAL, SYNTHETIC);
-    const cases = casesOf(files);
+  it("CL-AI-05 AC-F027-2 the synthetic set reaches TRIAGE_EVAL_ACCURACY_MIN through the whole pipeline", async () => {
+    const source = "synthetic";
+    const cases = casesOf(SYNTHETIC);
     expect(setProblems(cases)).toEqual([]);
-    if (source === "synthetic") expect(cases.every((item) => item.synthetic === true)).toBe(true);
+    expect(cases.every((item) => item.synthetic === true)).toBe(true);
 
     useReference();
     clock.set(ARRIVED);

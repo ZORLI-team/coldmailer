@@ -7,11 +7,14 @@
  *
  * 1. `read pages`: robots.txt, the R2 cache, fetch and Browser Run (`fetch/`).
  * 2. `extract`: the model's brief and fields, the quotes verified (`extract/`).
- * 3. `save`: the brief and evidence with `research.completed`; thin research
+ * 3. `score fit`: the persona's hard rules, then the model's score (T-049,
+ *    `features/fit`); thin research is not scored by the model.
+ * 4. `save`: the brief and evidence with `research.completed`; thin research
  *    is flagged for review (AC-F037-4).
  */
 import { companies, eq, personaVersions, and } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
+import { scoreFit } from "../../features/fit/index.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import type { ResearchContext } from "./deps.ts";
 import { researchEvent, type FailureReason } from "./events.ts";
@@ -122,6 +125,16 @@ export const extractStep = guarded("extract", async (context, state) => {
   };
 });
 
+export const scoreFitStep = guarded("score fit", async (context, state) => {
+  const { extraction } = state;
+  await scoreFit(context.research, context.params, {
+    thinReason: state.siteThin ?? extraction?.thinReason ?? null,
+    brief: extraction?.brief ?? null,
+    facts: extraction?.facts ?? null,
+  });
+  return { kind: "continue", state };
+});
+
 export const saveStep = guarded("save", async (context, state, brief) => {
   const { research, params } = context;
   const { runtime, logger } = research;
@@ -154,5 +167,6 @@ export const saveStep = guarded("save", async (context, state, brief) => {
 export const RESEARCH_STEPS: readonly ResearchStep<StepContext>[] = [
   readPagesStep,
   extractStep,
+  scoreFitStep,
   saveStep,
 ];

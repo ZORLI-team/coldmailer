@@ -86,6 +86,11 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `RESEARCH_SNIPPET_MAX_CHARACTERS` | `300` | characters | fixed | Longest evidence snippet research keeps. |
 | `RESEARCH_BRIEF_MAX_CHARACTERS` | `1000` | characters | fixed | Longest company brief research writes. |
 | `RESEARCH_FACT_ITEMS_MAX` | `10` | items | fixed | Most items in one list field of a research extraction (locations, hiring, tools, signals). |
+| `FIT_REASON_MAX_CHARACTERS` | `300` | characters | fixed | Longest reason a fit score keeps: the model's one line, or the hard rule's. |
+| `FIT_PAGE_SIZE` | `50` | rows | fixed | Most companies per page of the rejected list. |
+| `FIT_EVAL_ACCURACY_MIN` | `0.9` | ratio | fixed | Share of the fit evaluation set whose accept or reject must be right for `pnpm verify` to pass (CL-AI-05). |
+| `FIT_EVAL_MIN_COMPANIES` | `40` | companies | fixed | Fewest labelled companies a fit evaluation set may have. |
+| `FIT_EVAL_MIN_PER_KIND` | `5` | companies | fixed | Fewest companies of each kind in a fit evaluation set: fitting and not fitting (and, in the synthetic set, turned away by each hard rule). |
 
 ## Sync
 

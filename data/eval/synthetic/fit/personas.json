@@ -1,0 +1,28 @@
+{
+  "agency-finance": {
+    "name": "Agency finance lead",
+    "industries": ["Marketing agencies", "Design studios", "IT services"],
+    "employeesMin": 20,
+    "employeesMax": 200,
+    "locations": ["US", "UK", "India"],
+    "signals": ["Hiring for accounts receivable, billing or collections"],
+    "keywords": ["monthly retainer"],
+    "negatives": ["debt recovery"],
+    "pains": ["Chasing late invoices by hand"],
+    "disqualifiers": ["in-house collections team"],
+    "threshold": 60
+  },
+  "saas-security": {
+    "name": "Head of security at a growing SaaS company",
+    "industries": ["B2B software", "SaaS"],
+    "employeesMin": 50,
+    "employeesMax": 1000,
+    "locations": ["Europe", "North America"],
+    "signals": ["Hiring a security engineer", "Preparing for SOC 2"],
+    "keywords": ["enterprise customers"],
+    "negatives": ["crypto exchange"],
+    "pains": ["Answering security questionnaires"],
+    "disqualifiers": ["government contractor"],
+    "threshold": 65
+  }
+}

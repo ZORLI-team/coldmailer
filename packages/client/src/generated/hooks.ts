@@ -67,6 +67,9 @@ export const useForgetModelProviderKey = createMutationHook("forgetModelProvider
 /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
 export const useGetCompany = createQueryHook("getCompany");
 
+/** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
+export const useGetCompanyFit = createQueryHook("getCompanyFit");
+
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
 
@@ -172,6 +175,9 @@ export const useListPersonas = createQueryHook("listPersonas");
 /** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
 export const useListProviderApps = createQueryHook("listProviderApps");
 
+/** The companies fit scoring rejected, newest first, each with its reason: `GET /v1/fit/rejected`, needs `resources.read`. */
+export const useListRejectedCompanies = createQueryHook("listRejectedCompanies");
+
 /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
 export const useListResources = createQueryHook("listResources");
 
@@ -189,6 +195,9 @@ export const useListThreads = createQueryHook("listThreads");
 
 /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
 export const useListWaitingSharedDrafts = createQueryHook("listWaitingSharedDrafts");
+
+/** Move a rejected company back: accepted by a person, its reason kept: `POST /v1/fit/{companyId}/move-back`, needs `campaigns.launch`. */
+export const useMoveBackCompany = createMutationHook("moveBackCompany");
 
 /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
 export const usePickThreadIntent = createMutationHook("pickThreadIntent");

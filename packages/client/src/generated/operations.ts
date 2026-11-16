@@ -240,6 +240,17 @@ export interface Operations {
     output: Schemas.Company;
     errorStatus: 401 | 403 | 404;
   };
+  /** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
+  getCompanyFit: {
+    input: {
+      path: {
+        companyId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.FitScore;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Runtime config for the app: `GET /config.json`, public. */
   getConfig: {
     input: Record<string, never>;
@@ -619,6 +630,18 @@ export interface Operations {
     output: Schemas.ProviderAppList;
     errorStatus: 401 | 403;
   };
+  /** The companies fit scoring rejected, newest first, each with its reason: `GET /v1/fit/rejected`, needs `resources.read`. */
+  listRejectedCompanies: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.RejectedCompanies;
+    errorStatus: 401 | 403;
+  };
   /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
   listResources: {
     input: {
@@ -706,6 +729,17 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.WaitingDraftPage;
     errorStatus: 400 | 401 | 403;
+  };
+  /** Move a rejected company back: accepted by a person, its reason kept: `POST /v1/fit/{companyId}/move-back`, needs `campaigns.launch`. */
+  moveBackCompany: {
+    input: {
+      path: {
+        companyId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.FitScore;
+    errorStatus: 401 | 403 | 404 | 409;
   };
   /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
   pickThreadIntent: {
@@ -1510,6 +1544,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  getCompanyFit: {
+    method: "GET",
+    path: "/v1/fit/{companyId}",
+    pathParams: ["companyId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getConfig: {
     method: "GET",
     path: "/config.json",
@@ -1860,6 +1904,16 @@ export const operations = {
     permission: "settings.read",
     recentSignIn: false,
   },
+  listRejectedCompanies: {
+    method: "GET",
+    path: "/v1/fit/rejected",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listResources: {
     method: "GET",
     path: "/v1/resources",
@@ -1918,6 +1972,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "drafts.approve_shared",
+    recentSignIn: false,
+  },
+  moveBackCompany: {
+    method: "POST",
+    path: "/v1/fit/{companyId}/move-back",
+    pathParams: ["companyId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   pickThreadIntent: {
