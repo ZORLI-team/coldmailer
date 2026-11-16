@@ -1683,7 +1683,7 @@ Evidence:
 
 ### T-036 Approval and sending replies
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-030. Depends on: T-035, T-030.
 
