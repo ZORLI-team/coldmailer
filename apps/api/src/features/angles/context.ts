@@ -1,0 +1,48 @@
+/**
+ * What the angle writer works from (AC-F040-1): the persona's pains and
+ * signals and the offer's facts (the workspace's own words), the company's
+ * brief and its stored evidence, best first, and the contact (both read
+ * from the company's pages, so quoted as untrusted data when rendered),
+ * the first-email template, its data values and the workspace's first-email
+ * lint limits. Each fact carries the label the model cites: `E1` for
+ * evidence, `F1` for an offer fact. The checker reads the same labels, so
+ * a citation is either in the context or it is not.
+ */
+import type { LintLimits } from "@ce/core/templates";
+import type { AngleTemplate } from "@ce/db";
+
+export interface LabelledText {
+  readonly label: string;
+  /** The stored id: `<company>/research/<run>/evidence/<rank>`, or the offer fact's id. */
+  readonly id: string;
+  readonly text: string;
+}
+
+export interface AngleEvidence extends LabelledText {
+  readonly url: string | null;
+  readonly title: string | null;
+}
+
+export interface AngleContext {
+  readonly persona: {
+    readonly name: string;
+    readonly pains: readonly string[];
+    readonly signals: readonly string[];
+  };
+  readonly offer: { readonly name: string; readonly facts: readonly LabelledText[] } | null;
+  readonly company: { readonly name: string; readonly brief: string | null };
+  readonly contact: { readonly name: string | null; readonly title: string | null };
+  readonly evidence: readonly AngleEvidence[];
+  readonly template: AngleTemplate;
+  /** The values of the template's data slots. */
+  readonly data: Readonly<Record<string, string | null>>;
+  readonly lint: LintLimits;
+}
+
+/** Labels from 1, in the order given: `E1`, `E2`... */
+export function labelled<Item>(
+  prefix: string,
+  items: readonly Item[],
+): (Item & { readonly label: string })[] {
+  return items.map((item, at) => ({ ...item, label: `${prefix}${String(at + 1)}` }));
+}

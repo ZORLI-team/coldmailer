@@ -81,7 +81,6 @@ describe("seedDemoDatabase", () => {
     });
     expect(event?.payload).toBe(JSON.stringify({ workspaceId: result.workspaceId }));
   });
-
   it("T-071 records the offer and persona as shared, owned by the workspace's owner", async () => {
     const { db } = setup();
     const result = await seedDemoDatabase(db, { now });
@@ -121,6 +120,7 @@ describe("seedDemoDatabase", () => {
       { writer: "contact_emails", rows: 10 },
       { writer: "research", rows: 17 },
       { writer: "fit", rows: 7 },
+      { writer: "angles", rows: 10 },
       { writer: "mailboxes", rows: 3 },
       { writer: "sending_domains", rows: 2 },
       { writer: "threads", rows: 20 },

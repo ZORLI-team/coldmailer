@@ -12,11 +12,15 @@
  * 4. `find contacts`: people on the saved pages who match the persona, their
  *    addresses and each address's checks (T-050, `features/contacts`); not
  *    for a company fit scoring rejected.
- * 5. `save`: the brief and evidence with `research.completed`; thin research
+ * 5. `write angles`: for a company fit scoring accepted, each contact's
+ *    angle and first email from the run's evidence, checked by code
+ *    (T-051, `features/angles`); not for thin research.
+ * 6. `save`: the brief and evidence with `research.completed`; thin research
  *    is flagged for review (AC-F037-4).
  */
 import { companies, eq, personaVersions, and } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
+import { writeAnglesInRun } from "../../features/angles/index.ts";
 import { findContactsInRun } from "../../features/contacts/index.ts";
 import { scoreFit } from "../../features/fit/index.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
@@ -144,6 +148,17 @@ export const findContactsStep = guarded("find contacts", async (context, state) 
   return { kind: "continue", state };
 });
 
+export const writeAnglesStep = guarded("write angles", async (context, state, brief) => {
+  const { extraction } = state;
+  await writeAnglesInRun(context.research, context.params, {
+    run: brief.run,
+    thin: (state.siteThin ?? extraction?.thinReason ?? null) !== null,
+    brief: extraction?.brief ?? null,
+    evidence: extraction?.evidence ?? [],
+  });
+  return { kind: "continue", state };
+});
+
 export const saveStep = guarded("save", async (context, state, brief) => {
   const { research, params } = context;
   const { runtime, logger } = research;
@@ -178,5 +193,6 @@ export const RESEARCH_STEPS: readonly ResearchStep<StepContext>[] = [
   extractStep,
   scoreFitStep,
   findContactsStep,
+  writeAnglesStep,
   saveStep,
 ];

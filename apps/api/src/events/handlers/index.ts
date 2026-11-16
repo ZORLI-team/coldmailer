@@ -3,6 +3,7 @@
  * feature adds one line, `.on("<event.type>", handler)`. Handlers are small,
  * idempotent and never call each other; they emit.
  */
+import { angleSource } from "../../features/angles/index.ts";
 import { inboundSync } from "../../features/inbound/context.ts";
 import {
   bounceRecorder,
@@ -47,8 +48,10 @@ import { createHandlerRegistry } from "../registry.ts";
 // The inbound sync (T-031) is what every mailbox's coordinator runs at its
 // catch-up, poll and push times; this module loads wherever coordinators run.
 catchUpSyncs.define(inboundSync());
-// Reply drafts (written by the handlers below) read the company's research (T-048).
+// Reply drafts (written by the handlers below) read the company's research (T-048) and the
+// contact's angle (T-051).
 draftingSources.define("company", "research", researchSource);
+draftingSources.define("angle", "angles", angleSource);
 
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())

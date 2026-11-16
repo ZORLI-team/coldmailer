@@ -1,4 +1,5 @@
 /** The DB schema registry (docs/ARCHITECTURE.md): each feature adds `export * from "./<feature>.ts"`. */
+export * from "./angles.ts";
 export * from "./approvals.ts";
 export * from "./companies.ts";
 export * from "./contacts.ts";

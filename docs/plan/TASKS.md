@@ -2381,7 +2381,7 @@ Evidence:
 
 ### T-051 Angle writer and evidence check
 
-**Status:** in progress
+**Status:** done
 
 Kind: ai. Size: M. Features: F-040. Depends on: T-050. Completes: F-040.
 
@@ -2402,12 +2402,25 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- 2026-11-16: built and tested against local D1, R2 and the Workflows runtime (Miniflare), the fake web, the fake DNS and the fake model server behind a fake Workers AI binding; no real host or model is reached. No Cloudflare resource, dependency or environment variable was added (D-024; the first-email limits are the workspace's existing `sending` section). Files outside the lists, judgment calls and follow-ups are in CR-075.
+- Step 1 (angle schema and prompt): table `angles` (`packages/db/src/schema/angles.ts`, migration `0021_angles.sql` with its snapshot, journal entry and lock): one row per contact and research run with use case, pain, the first-email template, each AI slot's text, the rendered subject and body, numbered claims with label, stored id and quote, failed checks, attempts, model, provider and prompt version. `apps/api/src/features/angles/`: `schema.ts` (`angleAnswerSchema`, AC-F040-1), `prompts/angle-v1.ts` (`angles.first_email.v1`; brief, evidence and contact quoted with `quoteUntrusted`), `template.ts` (the built-in first email until T-053), `context.ts`, `offer.ts` (the persona version's offer facts, no pricing or answers), `write.ts` (`writeAngle`: task `drafting`, one regeneration naming the failures, then flagged), `store.ts`, `events.ts` and `research-step.ts`, the research run's new `write angles` step in `workflows/research/steps.ts` (before `save`; only for a company fit scoring accepted in the run; not for thin research). `angle.drafted` v1 (`packages/core/src/events/angle-catalog.ts`, spread by `catalog.ts`). Seven constants (ANGLE_MAX_REGENERATIONS, ANGLE_TEXT_MAX_CHARACTERS, ANGLE_SLOT_MAX_CHARACTERS, ANGLE_SLOTS_MAX, ANGLE_CLAIMS_MAX, ANGLE_CHECK_EVAL_ACCURACY_MIN, ANGLE_CHECK_EVAL_MIN_CASES) in CONSTANTS.md and the constants module together. Demo: `angles-writer.ts` in DEMO_WRITERS seeds a ready angle for each demo person.
+- Step 2 (verifier against stored evidence): `check/checker.ts` (`checkAngle`): slots, data slots, each claim cites its own kind (E evidence for the prospect, F offer facts for the product), labels exist, every cited snippet word for word (folded as research folds it) in the stored evidence or fact, claims in the email, no unsupported figure, and the workspace's first-email lint (AC-F040-3).
+- Step 3 (planted-fabrication tests): `checker.test.ts` and the synthetic set `data/eval/synthetic/angles/checks.jsonl` (51 cases, 17 clean, 34 planted: made-up, paraphrased and misattributed quotes, unknown labels, uncited claims, invented figures, long or linked emails, empty and unknown slots); `eval.test.ts` scores 49 of 51 (96.1%) against ANGLE_CHECK_EVAL_ACCURACY_MIN 0.95, every clean case passing; the two misses are labelled on purpose (invented claims left out of the claims list, which code cannot see).
+- Step 4 (drafting `angle` source, CR-054): `source.ts` (`angleSource`: the contact's newest ready angle's use case and pain), defined in `apps/api/src/events/handlers/index.ts` beside research's source.
+- Tests (Workers): `angles/workflow.test.ts`: `AC-F040-1 writes each contact's angle as validated JSON whose claims point to the evidence the run stores`, `CL-AI-04 quotes the company's words and the contact as untrusted data, and names the offer's facts`, `AC-F040-2 a fabricated quote is written once more with the failed check named, then passes`, `AC-F040-2 a fabrication that survives the regeneration is flagged for a person, never ready`, `AC-F040-3 a first email over the workspace's lint never reaches review ready`, `CL-AI-03 an answer out of shape twice flags the angle with no text, and research still completes`, `AC-F040-1 no angle is written for a company fit scoring rejected, or for thin research`, `CL-EVENT-03 the step run again for the same run writes nothing and emits nothing more`; `angles/checker.test.ts` (AC-F040-1 x3, AC-F040-2 x5, AC-F040-3 x1); `angles/eval.test.ts` (`CL-AI-05 AC-F040-2 AC-F040-3 ...`, one scoring test); `angles/catalog.test.ts` (`CL-EVENT-01 CL-EVENT-02 ...`, `AC-F040-2 AC-F040-3 ...`); `angles/source.test.ts` (`AC-F040-1 a reply to a contact stays on the use case and pain of their newest ready angle`). Unit: `angles-writer.test.ts`. The research, fit and contacts tests pass unchanged.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 188, core 95, app 142, client 26, config 234, db 36, testing 98, ui 54; Workers: api 943, db 11, testing 3; budgets API 903 of 3072 KB, app initial JS 234 of 250 KB). No screen changed, so no screenshots and no e2e run (T-052 shows angles on the Review screen). No route, so openapi.json and the client are unchanged.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: limits and floors are the new constants; the lint limits come from the workspace's `sending` section. 04 pass: the model answer (`angleAnswerSchema`) and eval files are parsed with zod. 05 pass: model failures map to flag reasons; retryable errors are thrown for the Workflow; nothing swallowed. 06 pass: core logger only, ids and statuses logged, never email text. 07 pass (every file under FILE_MAX_LINES; `catalog.ts`, `writers.ts` and `seed.test.ts` lost lines to stay at it). 08 pass. 09 pass: no new dependency.
+- CL-ARCH: 01 pass (lint boundaries). 02 pass with CR-075. 03 pass: one step in `steps.ts`, one catalog spread, one schema export, one drafting source line, one demo writer. 04 pass: models only through the model runner. 05 pass: every query through `forWorkspace`. 06 pass: each angle row and `angle.drafted` commit in one batch. 07 pass: angle writing runs inside the research Workflow. 08 pass: the API only grew (one event, one table).
+- CL-TEST: 01 pass (AC-F040-1 to -3 named; F-040 completed). 02 pass: fake web, DNS, model server and clock. 03 n/a (no adapter). 04 pass (coverage thresholds in verify). 05 pass: no test skipped or weakened; db and seed tests only gained entries.
+- CL-AI: 01 pass (`createModelRunner`, task `drafting`). 02 pass: `prompts/angle-v1.ts`, version recorded per call and on the row. 03 pass: invalid answers asked again once by the runner, then flagged `invalid_output` (`CL-AI-03` test). 04 pass: pages' words and the contact quoted as untrusted, no tools, code decides. 05 pass: the angle checker's synthetic set and floor run in `pnpm verify` (synthetic only, D-022). 06 pass: usage recorded by the model runner for each call.
+- Change requests: CR-075 raised (non-blocking).
 
 ### T-052 Review queue and calibration
 

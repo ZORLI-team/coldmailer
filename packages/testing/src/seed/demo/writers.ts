@@ -25,6 +25,7 @@ import {
 } from "@ce/db";
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
+import { anglesWriter } from "./angles-writer.ts";
 import { companiesWriter } from "./companies-writer.ts";
 import { contactEmailsWriter } from "./contact-emails-writer.ts";
 import { draftsWriter } from "./drafts-writer.ts";
@@ -57,13 +58,11 @@ export interface DemoWriteContext {
   correlationId: Id<"cor">;
   newId: IdFactory;
 }
-
 export interface DemoWriter {
   name: string;
   /** Adds its changes to the batch and says how many rows they insert (outbox rows included). */
   write(context: DemoWriteContext): number;
 }
-
 function add(context: DemoWriteContext, queries: readonly ScopedQuery<unknown>[]): void {
   for (const query of queries) context.uow.add(query);
 }
@@ -286,6 +285,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   contactEmailsWriter,
   researchWriter,
   fitWriter,
+  anglesWriter,
   mailboxWriter,
   sendingDomainWriter,
   threadsWriter,

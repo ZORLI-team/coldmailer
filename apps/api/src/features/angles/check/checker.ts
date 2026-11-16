@@ -1,0 +1,156 @@
+/**
+ * The angle checks (AC-F040-2, AC-F040-3), run by code on every answer:
+ *
+ * - every required AI slot of the template has text, and no other slot
+ *   does; every required data slot has a value;
+ * - every claim cites at least one source of its own kind (evidence for a
+ *   claim about the prospect, an offer fact for one about the product);
+ *   every label is in the context; every cited snippet appears word for
+ *   word (whitespace folded) in the stored evidence or offer fact it names;
+ * - every claim's words are in the first email;
+ * - every figure in the first email appears in the stored evidence or the
+ *   offer facts (or the data values), so no number is invented;
+ * - the first email, as the prospect would read it, passes the workspace's
+ *   first-email lint (FIRST_EMAIL_MAX_WORDS, FIRST_EMAIL_MAX_LINKS).
+ *
+ * The answer is model output: it is only read, never run.
+ */
+import { lintFirstEmail, renderTemplate, slotsOf, type RenderedText } from "@ce/core/templates";
+import type { AngleClaim } from "@ce/db";
+import { appearsIn, snippetOf } from "../../../workflows/research/extract/evidence.ts";
+import { figuresOf, flat } from "../../drafting/check/text.ts";
+import type { AngleContext, LabelledText } from "../context.ts";
+import type { AngleCheck } from "../events.ts";
+import type { AngleAnswer } from "../schema.ts";
+
+export interface AngleCheckFailure {
+  readonly check: AngleCheck;
+  readonly detail: string;
+}
+
+export interface AngleReading {
+  readonly failures: readonly AngleCheckFailure[];
+  /** The first email as the prospect would read it, or null when a slot is empty. */
+  readonly email: RenderedText | null;
+  /** The text of each AI slot, by name. */
+  readonly slots: Record<string, string>;
+  /** The claims, numbered in order, with the stored ids behind their labels. */
+  readonly claims: AngleClaim[];
+}
+
+function slotTexts(answer: AngleAnswer): Record<string, string> {
+  const texts: Record<string, string> = {};
+  for (const slot of answer.slots) if (slot.text !== "") texts[slot.name] = slot.text;
+  return texts;
+}
+
+function slotFailures(answer: AngleAnswer, context: AngleContext): AngleCheckFailure[] {
+  const texts = slotTexts(answer);
+  const slots = slotsOf(context.template.subject, context.template.body);
+  const ai = new Set(slots.filter((slot) => slot.kind === "ai").map((slot) => slot.name));
+  const failures: AngleCheckFailure[] = [];
+  for (const slot of slots) {
+    if (!slot.required) continue;
+    if (slot.kind === "ai" && texts[slot.name] === undefined)
+      failures.push({ check: "slot_missing", detail: `ai:${slot.name} has no text` });
+    const value = context.data[slot.name];
+    if (slot.kind === "data" && (value === null || value === undefined || value.trim() === ""))
+      failures.push({ check: "data_missing", detail: `${slot.name} has no value` });
+  }
+  for (const name of Object.keys(texts))
+    if (!ai.has(name))
+      failures.push({ check: "slot_unknown", detail: `the template has no ai:${name}` });
+  return failures;
+}
+
+function claimFailures(
+  answer: AngleAnswer,
+  context: AngleContext,
+  emailText: string,
+): { failures: AngleCheckFailure[]; claims: AngleClaim[] } {
+  const evidence = new Map(context.evidence.map((item) => [item.label, item]));
+  const facts = new Map((context.offer?.facts ?? []).map((fact) => [fact.label, fact]));
+  const failures: AngleCheckFailure[] = [];
+  const claims = answer.claims.map((claim, at): AngleClaim => {
+    const number = `claim ${String(at + 1)}`;
+    const own = claim.about === "prospect" ? evidence : facts;
+    if (!claim.sources.some((source) => own.has(source.label)))
+      failures.push({
+        check: "claim_uncited",
+        detail: `${number} cites no ${claim.about === "prospect" ? "evidence" : "offer fact"}`,
+      });
+    const sources = claim.sources.map((source) => {
+      const item: LabelledText | undefined = evidence.get(source.label) ?? facts.get(source.label);
+      const quote = snippetOf(source.quote);
+      if (item === undefined)
+        failures.push({ check: "unknown_source", detail: `${number} cites ${source.label}` });
+      else if (!appearsIn(quote, item.text))
+        failures.push({
+          check: "quote_not_found",
+          detail: `${number}: the words quoted are not in ${source.label}`,
+        });
+      return { label: source.label, id: item?.id ?? "", quote };
+    });
+    if (!flat(emailText).includes(flat(claim.text)))
+      failures.push({ check: "claim_not_in_email", detail: `${number} is not in the email` });
+    return { text: claim.text, about: claim.about, sources };
+  });
+  return { failures, claims };
+}
+
+function figureFailures(context: AngleContext, emailText: string): AngleCheckFailure[] {
+  const corpus = [
+    ...context.evidence.map((item) => item.text),
+    ...(context.offer?.facts ?? []).map((fact) => fact.text),
+    ...Object.values(context.data).filter((value) => typeof value === "string"),
+  ];
+  const known = new Set(corpus.flatMap((text) => figuresOf(text)));
+  return [...new Set(figuresOf(emailText))]
+    .filter((figure) => !known.has(figure))
+    .map((figure) => ({ check: "unsupported_figure", detail: `${figure} is in no stored source` }));
+}
+
+function lintFailures(context: AngleContext, email: RenderedText): AngleCheckFailure[] {
+  return lintFirstEmail(email.text, context.lint).issues.map((issue) => ({
+    check: issue.code === "too_many_words" ? "too_many_words" : "too_many_links",
+    detail: `${String(issue.found)} of at most ${String(issue.limit)}`,
+  }));
+}
+
+function unique(failures: readonly AngleCheckFailure[]): AngleCheckFailure[] {
+  const seen = new Set<string>();
+  return failures.filter((failure) => {
+    const key = `${failure.check}:${failure.detail}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Reads an answer against its context: the email it makes and every check it fails. */
+export function checkAngle(answer: AngleAnswer, context: AngleContext): AngleReading {
+  const slots = slotTexts(answer);
+  const empty = slotFailures(answer, context);
+  const email = empty.some((failure) => failure.check !== "slot_unknown")
+    ? null
+    : renderTemplate(context.template, { data: context.data, ai: slots });
+  const emailText =
+    email === null ? Object.values(slots).join("\n") : `${email.subject}\n${email.text}`;
+  const cited = claimFailures(answer, context, emailText);
+  return {
+    failures: unique([
+      ...empty,
+      ...cited.failures,
+      ...figureFailures(context, emailText),
+      ...(email === null ? [] : lintFailures(context, email)),
+    ]),
+    email,
+    slots,
+    claims: cited.claims,
+  };
+}
+
+/** The distinct checks of a reading's failures, in the order found. */
+export function failedChecks(failures: readonly AngleCheckFailure[]): AngleCheck[] {
+  return [...new Set(failures.map((failure) => failure.check))];
+}

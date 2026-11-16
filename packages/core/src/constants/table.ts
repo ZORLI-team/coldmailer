@@ -91,6 +91,13 @@ export const POLICY_CONSTANTS = Object.freeze({
   CONTACT_PATTERN_MIN_EXAMPLES: policy(2, "addresses", "fixed"),
   CONTACT_PROVIDER_TIMEOUT_SECONDS: policy(15, "seconds", "fixed"),
   CONTACT_EMAILS_PAGE_SIZE: policy(50, "rows", "fixed"),
+  ANGLE_MAX_REGENERATIONS: policy(1, "attempts", "fixed"),
+  ANGLE_TEXT_MAX_CHARACTERS: policy(300, "characters", "fixed"),
+  ANGLE_SLOT_MAX_CHARACTERS: policy(600, "characters", "fixed"),
+  ANGLE_SLOTS_MAX: policy(10, "slots", "fixed"),
+  ANGLE_CLAIMS_MAX: policy(8, "claims", "fixed"),
+  ANGLE_CHECK_EVAL_ACCURACY_MIN: policy(0.95, "ratio", "fixed"),
+  ANGLE_CHECK_EVAL_MIN_CASES: policy(40, "cases", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

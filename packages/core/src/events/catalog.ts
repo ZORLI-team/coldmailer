@@ -14,6 +14,7 @@ import { DRAFTING_EVENTS } from "./drafting-catalog.ts";
 import { NOTIFICATION_EVENTS } from "./notification-catalog.ts";
 import { RESEARCH_EVENTS } from "./research-catalog.ts";
 import { FIT_EVENTS } from "../fit/events.ts";
+import { ANGLE_EVENTS } from "./angle-catalog.ts";
 import { TRIAGE_EVENTS } from "./triage-catalog.ts";
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
@@ -92,11 +93,8 @@ export const EVENT_CATALOG = Object.freeze({
     }),
   ),
 });
-/**
- * Later versions of platform events (CL-EVENT-05). They are kept apart from
- * `EVENT_CATALOG`, which lists every type at its first version; consumers
- * still handle the versions before them.
- */
+/** Later versions of platform events (CL-EVENT-05), kept apart from `EVENT_CATALOG`, which lists
+ * every type at its first version; consumers still handle the versions before them. */
 export const EVENT_CATALOG_VERSIONS = Object.freeze({
   // F-012 (T-015): our members are BuildBase's users, which have no `usr_` id.
   /**
@@ -297,4 +295,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...SEQUENCE_EVENTS,
   ...RESEARCH_EVENTS,
   ...FIT_EVENTS,
+  ...ANGLE_EVENTS,
 });
