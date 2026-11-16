@@ -1640,7 +1640,7 @@ Evidence:
 
 ### T-035 Reply drafting
 
-**Status:** todo
+**Status:** in progress
 
 Kind: ai. Size: L. Features: F-029. Depends on: T-033. Completes: F-029.
 
