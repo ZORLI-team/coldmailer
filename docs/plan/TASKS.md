@@ -1553,7 +1553,7 @@ Evidence:
 
 ### T-033 Triage
 
-**Status:** todo
+**Status:** in progress
 
 Kind: ai. Size: L. Features: F-027. Depends on: T-031, T-032. Completes: F-027.
 
