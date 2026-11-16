@@ -2194,7 +2194,7 @@ Evidence:
 
 ### T-047 Prospect import and discovery interface
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-036. Depends on: T-042. Completes: F-036.
 
