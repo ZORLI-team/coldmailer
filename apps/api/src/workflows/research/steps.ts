@@ -9,11 +9,15 @@
  * 2. `extract`: the model's brief and fields, the quotes verified (`extract/`).
  * 3. `score fit`: the persona's hard rules, then the model's score (T-049,
  *    `features/fit`); thin research is not scored by the model.
- * 4. `save`: the brief and evidence with `research.completed`; thin research
+ * 4. `find contacts`: people on the saved pages who match the persona, their
+ *    addresses and each address's checks (T-050, `features/contacts`); not
+ *    for a company fit scoring rejected.
+ * 5. `save`: the brief and evidence with `research.completed`; thin research
  *    is flagged for review (AC-F037-4).
  */
 import { companies, eq, personaVersions, and } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
+import { findContactsInRun } from "../../features/contacts/index.ts";
 import { scoreFit } from "../../features/fit/index.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import type { ResearchContext } from "./deps.ts";
@@ -135,6 +139,11 @@ export const scoreFitStep = guarded("score fit", async (context, state) => {
   return { kind: "continue", state };
 });
 
+export const findContactsStep = guarded("find contacts", async (context, state) => {
+  await findContactsInRun(context.research, context.params, state.extraction?.pages ?? state.pages);
+  return { kind: "continue", state };
+});
+
 export const saveStep = guarded("save", async (context, state, brief) => {
   const { research, params } = context;
   const { runtime, logger } = research;
@@ -168,5 +177,6 @@ export const RESEARCH_STEPS: readonly ResearchStep<StepContext>[] = [
   readPagesStep,
   extractStep,
   scoreFitStep,
+  findContactsStep,
   saveStep,
 ];

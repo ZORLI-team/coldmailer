@@ -87,6 +87,10 @@ export const POLICY_CONSTANTS = Object.freeze({
   FIT_EVAL_ACCURACY_MIN: policy(0.9, "ratio", "fixed"),
   FIT_EVAL_MIN_COMPANIES: policy(40, "companies", "fixed"),
   FIT_EVAL_MIN_PER_KIND: policy(5, "companies", "fixed"),
+  CONTACT_PAGE_PEOPLE_MAX: policy(50, "people", "fixed"),
+  CONTACT_PATTERN_MIN_EXAMPLES: policy(2, "addresses", "fixed"),
+  CONTACT_PROVIDER_TIMEOUT_SECONDS: policy(15, "seconds", "fixed"),
+  CONTACT_EMAILS_PAGE_SIZE: policy(50, "rows", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

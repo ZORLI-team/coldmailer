@@ -133,6 +133,12 @@ export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
 /** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
 export const useListCompanies = createQueryHook("listCompanies");
 
+/** A company's people's addresses, with where each came from and its last check: `GET /v1/contacts/emails`, needs `resources.read`. */
+export const useListContactEmails = createQueryHook("listContactEmails");
+
+/** The outside finders and verifiers, and whether this workspace may run each: `GET /v1/contacts/providers`, needs `settings.read`. */
+export const useListContactProviders = createQueryHook("listContactProviders");
+
 /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
 export const useListDeadLetters = createQueryHook("listDeadLetters");
 
@@ -217,6 +223,9 @@ export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
 /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
 export const useRemoveApprovedAnswer = createMutationHook("removeApprovedAnswer");
 
+/** Forget the workspace's key for a finder or verifier; it stops running: `DELETE /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useRemoveContactProviderKey = createMutationHook("removeContactProviderKey");
+
 /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
 export const useRemoveDiscoveryKey = createMutationHook("removeDiscoveryKey");
 
@@ -258,6 +267,9 @@ export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWe
 
 /** Save the Cloudflare API token that writes DNS records: `PUT /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useSaveCloudflareToken = createMutationHook("saveCloudflareToken");
+
+/** Save the workspace's own key for a finder or verifier: `PUT /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useSaveContactProviderKey = createMutationHook("saveContactProviderKey");
 
 /** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
 export const useSaveDiscoveryKey = createMutationHook("saveDiscoveryKey");

@@ -463,6 +463,25 @@ export interface Operations {
     output: Schemas.CompanyPage;
     errorStatus: 401 | 403;
   };
+  /** A company's people's addresses, with where each came from and its last check: `GET /v1/contacts/emails`, needs `resources.read`. */
+  listContactEmails: {
+    input: {
+      query: {
+        /** The company whose people's addresses to list. */
+        companyId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ContactEmails;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** The outside finders and verifiers, and whether this workspace may run each: `GET /v1/contacts/providers`, needs `settings.read`. */
+  listContactProviders: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ContactProviders;
+    errorStatus: 401 | 403;
+  };
   /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
   listDeadLetters: {
     input: {
@@ -800,6 +819,17 @@ export interface Operations {
     output: Schemas.ApprovedAnswer;
     errorStatus: 401 | 403 | 404;
   };
+  /** Forget the workspace's key for a finder or verifier; it stops running: `DELETE /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  removeContactProviderKey: {
+    input: {
+      path: {
+        provider: "hunter" | "zerobounce";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ContactProviders;
+    errorStatus: 401 | 403;
+  };
   /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
   removeDiscoveryKey: {
     input: {
@@ -956,6 +986,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.CloudflareConnection;
     errorStatus: 401 | 403 | 422 | 502 | 503;
+  };
+  /** Save the workspace's own key for a finder or verifier: `PUT /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  saveContactProviderKey: {
+    input: {
+      path: {
+        provider: "hunter" | "zerobounce";
+      };
+      body: Schemas.ContactProviderKey;
+    };
+    inputRequired: true;
+    output: Schemas.ContactProviders;
+    errorStatus: 400 | 401 | 403 | 503;
   };
   /** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
   saveDiscoveryKey: {
@@ -1764,6 +1806,26 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listContactEmails: {
+    method: "GET",
+    path: "/v1/contacts/emails",
+    pathParams: [],
+    queryParams: ["companyId"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listContactProviders: {
+    method: "GET",
+    path: "/v1/contacts/providers",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
   listDeadLetters: {
     method: "GET",
     path: "/v1/dead-letters",
@@ -2044,6 +2106,16 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  removeContactProviderKey: {
+    method: "DELETE",
+    path: "/v1/contacts/providers/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
   removeDiscoveryKey: {
     method: "DELETE",
     path: "/v1/discovery/{provider}/key",
@@ -2178,6 +2250,16 @@ export const operations = {
     method: "PUT",
     path: "/v1/domains/cloudflare-token",
     pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveContactProviderKey: {
+    method: "PUT",
+    path: "/v1/contacts/providers/{provider}/key",
+    pathParams: ["provider"],
     queryParams: [],
     body: true,
     successStatus: 200,

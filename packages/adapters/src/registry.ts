@@ -20,6 +20,10 @@ import { slackManifest } from "./integrations/slack/manifest.ts";
 import type { NotifierAdapter, NotifierAdapterContext } from "./integrations/slack/types.ts";
 import { createExaAdapter, exaManifest } from "./discovery/exa/index.ts";
 import type { DiscoveryAdapter, DiscoveryAdapterContext } from "./discovery/types.ts";
+import { createHunterAdapter, hunterManifest } from "./finders/hunter/index.ts";
+import type { FinderAdapter, FinderAdapterContext } from "./finders/types.ts";
+import { createZeroBounceAdapter, zeroBounceManifest } from "./verifiers/zerobounce/index.ts";
+import type { VerifierAdapter, VerifierAdapterContext } from "./verifiers/types.ts";
 
 /** What each kind of adapter builds, and what its factory is given. Later kinds add an entry. */
 export interface AdapterKinds {
@@ -28,25 +32,41 @@ export interface AdapterKinds {
   notifier: { adapter: NotifierAdapter; context: NotifierAdapterContext };
   /** Suggests companies for a search, with the workspace's own key (T-047: Exa). */
   discovery: { adapter: DiscoveryAdapter; context: DiscoveryAdapterContext };
+  /** Names one person's likely address at a domain, with the workspace's own key (T-050: Hunter). */
+  finder: { adapter: FinderAdapter; context: FinderAdapterContext };
+  /** Says whether an address's mailbox exists, with the workspace's own key (T-050: ZeroBounce). */
+  verifier: { adapter: VerifierAdapter; context: VerifierAdapterContext };
 }
 export type AdapterKind = keyof AdapterKinds;
 export const ADAPTER_KINDS = Object.freeze([
   "mailbox",
   "notifier",
   "discovery",
+  "finder",
+  "verifier",
 ] as const satisfies readonly AdapterKind[]);
 
 /**
  * cold: first emails and sequence steps; replies: answers in a thread; notices: product notices to
- * members; discovery: suggesting companies to import.
+ * members; discovery: suggesting companies to import; finding: naming a person's address; verifying:
+ * checking that an address's mailbox exists.
  */
-export const ADAPTER_USES = Object.freeze(["cold", "replies", "notices", "discovery"] as const);
+export const ADAPTER_USES = Object.freeze([
+  "cold",
+  "replies",
+  "notices",
+  "discovery",
+  "finding",
+  "verifying",
+] as const);
 export type AdapterUse = (typeof ADAPTER_USES)[number];
 
 const PROVIDER_IDS: Readonly<Record<AdapterKind, readonly string[]>> = {
   mailbox: MAIL_PROVIDERS,
   notifier: ["slack"],
   discovery: ["exa"],
+  finder: ["hunter"],
+  verifier: ["zerobounce"],
 };
 /** D-008: the kinds that may carry cold mail. */
 const COLD_KINDS: readonly string[] = ["mailbox"];
@@ -192,8 +212,11 @@ export const adapterRegistry = createAdapterRegistry();
 export const registerAdapter: AdapterRegistry["register"] = (manifest, factory) =>
   adapterRegistry.register(manifest, factory);
 
-// Installed adapters, one line each (T-025 Gmail, T-026 SMTP and IMAP, T-056 Microsoft 365, T-038 Slack, T-047 Exa).
+// Installed adapters, one line each (T-025 Gmail, T-026 SMTP and IMAP, T-056 Microsoft 365, T-038 Slack, T-047 Exa,
+// T-050 Hunter and ZeroBounce).
 registerAdapter(gmailManifest, createGmailAdapter);
 registerAdapter(smtpImapManifest, createSmtpImapAdapter);
 registerAdapter(slackManifest, createSlackAdapter);
 registerAdapter(exaManifest, createExaAdapter);
+registerAdapter(hunterManifest, createHunterAdapter);
+registerAdapter(zeroBounceManifest, createZeroBounceAdapter);

@@ -1757,6 +1757,63 @@ export type FitScore = {
   movedBackAt: number | null;
 };
 
+export type ContactProviders = {
+  items: ContactProvider[];
+};
+
+export type ContactProvider = {
+  provider: "hunter" | "zerobounce";
+  kind: "finder" | "verifier";
+  name: string;
+  /** Turned on in the `contact_finding` settings. */
+  enabled: boolean;
+  /** The workspace's key, masked; null when none. */
+  key: string | null;
+  /** Enabled and a key is saved: it runs. */
+  ready: boolean;
+};
+
+export type ContactProviderKey = {
+  key: string;
+};
+
+export type ContactEmails = {
+  items: ContactEmail[];
+};
+
+export type ContactEmail = {
+  address: string;
+  contactId: string;
+  name: string | null;
+  title: string | null;
+  /** Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, or an import. */
+  source: "page" | "pattern" | "finder" | "import";
+  /** The page's address, the pattern, or the finder's name; null for an import. */
+  sourceDetail: string | null;
+  status: "valid" | "risky" | "invalid" | "unchecked";
+  /** The check that decided the status. */
+  reason: string;
+  checks: ContactEmailChecks;
+  foundAt: number;
+  checkedAt: number;
+  /** Checked longer ago than REVERIFY_EMAIL_AFTER_DAYS: checked again before use. */
+  recheckDue: boolean;
+  /** May be enrolled under the workspace's `contact_finding` settings, as last checked. */
+  enrollable: boolean;
+};
+
+export type ContactEmailChecks = {
+  syntax: boolean;
+  mx: "found" | "none" | "failed" | "skipped";
+  pattern: "match" | "weak" | "mismatch" | "none";
+  freeMail: boolean;
+  verifier: {
+    provider: string;
+    verdict: "valid" | "risky" | "invalid" | "unavailable";
+    detail: string | null;
+  } | null;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

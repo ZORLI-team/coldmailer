@@ -3807,6 +3807,109 @@
           "movedBackAt"
         ]
       },
+      "ContactProviders": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ContactProvider" } }
+        },
+        "required": ["items"]
+      },
+      "ContactProvider": {
+        "type": "object",
+        "properties": {
+          "provider": { "type": "string", "enum": ["hunter", "zerobounce"] },
+          "kind": { "type": "string", "enum": ["finder", "verifier"] },
+          "name": { "type": "string" },
+          "enabled": {
+            "type": "boolean",
+            "description": "Turned on in the `contact_finding` settings."
+          },
+          "key": {
+            "type": ["string", "null"],
+            "description": "The workspace's key, masked; null when none."
+          },
+          "ready": { "type": "boolean", "description": "Enabled and a key is saved: it runs." }
+        },
+        "required": ["provider", "kind", "name", "enabled", "key", "ready"]
+      },
+      "ContactProviderKey": {
+        "type": "object",
+        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 500 } },
+        "required": ["key"],
+        "additionalProperties": false
+      },
+      "ContactEmails": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ContactEmail" } }
+        },
+        "required": ["items"]
+      },
+      "ContactEmail": {
+        "type": "object",
+        "properties": {
+          "address": { "type": "string" },
+          "contactId": { "type": "string" },
+          "name": { "type": ["string", "null"], "maxLength": 200 },
+          "title": { "type": ["string", "null"], "maxLength": 200 },
+          "source": {
+            "type": "string",
+            "enum": ["page", "pattern", "finder", "import"],
+            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, or an import."
+          },
+          "sourceDetail": {
+            "type": ["string", "null"],
+            "description": "The page's address, the pattern, or the finder's name; null for an import."
+          },
+          "status": { "type": "string", "enum": ["valid", "risky", "invalid", "unchecked"] },
+          "reason": { "type": "string", "description": "The check that decided the status." },
+          "checks": { "$ref": "#/components/schemas/ContactEmailChecks" },
+          "foundAt": { "type": "integer" },
+          "checkedAt": { "type": "integer" },
+          "recheckDue": {
+            "type": "boolean",
+            "description": "Checked longer ago than REVERIFY_EMAIL_AFTER_DAYS: checked again before use."
+          },
+          "enrollable": {
+            "type": "boolean",
+            "description": "May be enrolled under the workspace's `contact_finding` settings, as last checked."
+          }
+        },
+        "required": [
+          "address",
+          "contactId",
+          "name",
+          "title",
+          "source",
+          "sourceDetail",
+          "status",
+          "reason",
+          "checks",
+          "foundAt",
+          "checkedAt",
+          "recheckDue",
+          "enrollable"
+        ]
+      },
+      "ContactEmailChecks": {
+        "type": "object",
+        "properties": {
+          "syntax": { "type": "boolean" },
+          "mx": { "type": "string", "enum": ["found", "none", "failed", "skipped"] },
+          "pattern": { "type": "string", "enum": ["match", "weak", "mismatch", "none"] },
+          "freeMail": { "type": "boolean" },
+          "verifier": {
+            "type": ["object", "null"],
+            "properties": {
+              "provider": { "type": "string" },
+              "verdict": { "type": "string", "enum": ["valid", "risky", "invalid", "unavailable"] },
+              "detail": { "type": ["string", "null"] }
+            },
+            "required": ["provider", "verdict", "detail"]
+          }
+        },
+        "required": ["syntax", "mx", "pattern", "freeMail", "verifier"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -9652,6 +9755,171 @@
           },
           "409": {
             "description": "The company is not rejected (`fit.not_rejected`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/contacts/providers": {
+      "get": {
+        "operationId": "listContactProviders",
+        "tags": ["contacts"],
+        "summary": "The outside finders and verifiers, and whether this workspace may run each",
+        "x-permission": "settings.read",
+        "responses": {
+          "200": {
+            "description": "Each provider: turned on or not, and its key masked.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ContactProviders" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/contacts/providers/{provider}/key": {
+      "put": {
+        "operationId": "saveContactProviderKey",
+        "tags": ["contacts"],
+        "summary": "Save the workspace's own key for a finder or verifier",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["hunter", "zerobounce"] },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ContactProviderKey" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The providers; the key is answered only masked.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ContactProviders" } }
+            }
+          },
+          "400": {
+            "description": "No key in the body.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeContactProviderKey",
+        "tags": ["contacts"],
+        "summary": "Forget the workspace's key for a finder or verifier; it stops running",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["hunter", "zerobounce"] },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The providers.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ContactProviders" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/contacts/emails": {
+      "get": {
+        "operationId": "listContactEmails",
+        "tags": ["contacts"],
+        "summary": "A company's people's addresses, with where each came from and its last check",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The company whose people's addresses to list."
+            },
+            "required": true,
+            "description": "The company whose people's addresses to list.",
+            "name": "companyId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company's checked addresses, by address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ContactEmails" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such company.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

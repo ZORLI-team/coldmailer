@@ -91,6 +91,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `FIT_EVAL_ACCURACY_MIN` | `0.9` | ratio | fixed | Share of the fit evaluation set whose accept or reject must be right for `pnpm verify` to pass (CL-AI-05). |
 | `FIT_EVAL_MIN_COMPANIES` | `40` | companies | fixed | Fewest labelled companies a fit evaluation set may have. |
 | `FIT_EVAL_MIN_PER_KIND` | `5` | companies | fixed | Fewest companies of each kind in a fit evaluation set: fitting and not fitting (and, in the synthetic set, turned away by each hard rule). |
+| `CONTACT_PAGE_PEOPLE_MAX` | `50` | people | fixed | Most people contact finding reads from one saved page of a company. |
+| `CONTACT_PATTERN_MIN_EXAMPLES` | `2` | addresses | fixed | Fewest known addresses at a domain that must follow one pattern before an address made from that pattern counts as valid; with fewer it is risky. |
+| `CONTACT_PROVIDER_TIMEOUT_SECONDS` | `15` | seconds | fixed | Longest wait for an outside finder's or verifier's answer before it counts as unavailable. |
+| `CONTACT_EMAILS_PAGE_SIZE` | `50` | rows | fixed | Most checked addresses answered for one company by the contacts API. |
 
 ## Sync
 

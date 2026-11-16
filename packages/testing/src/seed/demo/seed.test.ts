@@ -118,6 +118,7 @@ describe("seedDemoDatabase", () => {
       { writer: "offers", rows: 4 },
       { writer: "personas", rows: 4 },
       { writer: "companies", rows: 18 },
+      { writer: "contact_emails", rows: 10 },
       { writer: "research", rows: 17 },
       { writer: "fit", rows: 7 },
       { writer: "mailboxes", rows: 3 },
@@ -227,7 +228,6 @@ describe("seedDemoDatabase", () => {
     expect(query("select count(*) as n from threads")).toEqual([{ n: 5 }]);
     expect(query("select count(*) as n from messages")).toEqual([{ n: 10 }]);
   });
-
   it("T-071 a workspace BuildBase already provisioned is seeded in place", async () => {
     const { db, query } = setup();
     const target = demoTarget();

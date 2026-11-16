@@ -38,6 +38,7 @@ import {
   discoverySection,
   importRoutes,
 } from "../../features/import/index.ts";
+import { contactFindingSection, contactRoutes } from "../../features/contacts/index.ts";
 import { fitRoutes } from "../../features/fit/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
@@ -109,6 +110,8 @@ draftingSources.define("offer", "offers", offerSource);
 outreachDirectory.define(contactDirectory);
 draftingSources.define("contact", "contacts", contactSource);
 settingsSections.define(discoverySection);
+// Contact finding (T-050): which addresses may be enrolled, and the finders and verifiers a workspace turned on.
+settingsSections.define(contactFindingSection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -159,4 +162,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/discovery", discoveryRoutes);
   // Fit scoring (T-049): the rejected list, a company's fit, and moving a rejected company back.
   register(api, "/v1/fit", fitRoutes);
+  // Contact finding (T-050): finders and verifiers with the workspace's own key, and a company's checked addresses.
+  register(api, "/v1/contacts", contactRoutes);
 }

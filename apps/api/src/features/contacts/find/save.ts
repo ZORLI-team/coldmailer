@@ -1,0 +1,164 @@
+/**
+ * The writes of one contact finding (F-039): the new people, the addresses
+ * they get (not an invalid one, nor one another person has), the address a
+ * known person without one gets, and every check's row, in one batch
+ * (AC-F039-1, AC-F039-4). What it works on is planned by `find.ts`.
+ */
+import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import { contacts, eq, inArray, type ResearchPage } from "@ce/db";
+import type { EventRuntime } from "../../../events/runtime.ts";
+import type { DnsResolver } from "../../domains/index.ts";
+import type { PageCache } from "../../../workflows/research/fetch/cache.ts";
+import { patternCheck, runChecks, type CheckDeps } from "../checks/run.ts";
+import type { EmailSource } from "../checks/verdict.ts";
+import type { ContactAccount } from "../providers/providers.ts";
+import { emailRowOf, saveEmailQuery, type ContactEmailRow, type ContactRow } from "../store.ts";
+import { nameParts } from "./names.ts";
+import type { LearnedPattern } from "./patterns.ts";
+
+export type { ResearchPage };
+
+export interface FindContext {
+  readonly runtime: EventRuntime;
+  readonly logger: Logger;
+  /** Research's R2 page cache: the saved pages. */
+  readonly pages: Pick<PageCache, "stored">;
+  readonly account: ContactAccount;
+  readonly resolver: DnsResolver;
+}
+
+export interface FindInput {
+  readonly workspaceId: Id<"ws">;
+  readonly companyId: Id<"co">;
+  readonly personaId: string;
+  readonly personaVersion: number;
+  /** The research run, or null when a person asked. */
+  readonly runId: string | null;
+  readonly actor: string | null;
+}
+
+export interface FindSummary {
+  readonly peopleAdded: number;
+  readonly checked: number;
+  readonly valid: number;
+}
+
+/** Who a person contact finding adds was added by, when no member started the run. */
+export const CONTACT_FINDING_ACTOR = "contact-finding";
+
+export interface Target {
+  /** The `ct_` id of an existing person, or null for a new one. */
+  readonly contactId: Id<"ct"> | null;
+  readonly name: string;
+  readonly title: string | null;
+  readonly address: string;
+  readonly source: EmailSource;
+  readonly detail: string | null;
+}
+
+export interface Plan {
+  readonly known: readonly ContactRow[];
+  readonly rows: ReadonlyMap<string, ContactEmailRow>;
+  readonly learned: LearnedPattern | null;
+  readonly targets: readonly Target[];
+  readonly recheck: readonly { person: ContactRow; source: EmailSource; detail: string | null }[];
+  readonly deps: CheckDeps;
+}
+
+export async function save(
+  context: FindContext,
+  input: FindInput,
+  plan: Plan,
+): Promise<FindSummary> {
+  const { runtime, logger } = context;
+  const workspace = runtime.db.forWorkspace(input.workspaceId);
+  const addresses = [
+    ...plan.targets.map((target) => target.address),
+    ...plan.recheck.map((each) => each.person.email ?? ""),
+  ];
+  const taken = new Set(
+    addresses.length === 0
+      ? []
+      : (await workspace.select(contacts, { where: inArray(contacts.email, addresses) })).map(
+          (row) => row.email,
+        ),
+  );
+  const uow = workspace.unitOfWork();
+  const now = runtime.now();
+  let checked = 0;
+  let valid = 0;
+  let added = 0;
+  const record = async (
+    contactId: string,
+    address: string,
+    name: string | null,
+    source: EmailSource,
+    detail: string | null,
+  ) => {
+    const result = await runChecks(plan.deps, {
+      address,
+      source,
+      pattern: patternCheck(plan.learned, name, address),
+    });
+    const existing = plan.rows.get(address) ?? (await emailRowOf(workspace, address));
+    uow.add(
+      saveEmailQuery(workspace, existing, {
+        address,
+        contactId,
+        companyId: input.companyId,
+        domain: address.slice(address.lastIndexOf("@") + 1),
+        source,
+        sourceDetail: detail,
+        pattern: plan.learned?.pattern ?? null,
+        status: result.status,
+        reason: result.reason,
+        checks: result.checks,
+        foundAt: existing?.foundAt ?? now,
+        checkedAt: now,
+        runId: input.runId,
+      }),
+    );
+    checked += 1;
+    if (result.status === "valid") valid += 1;
+    return result.status;
+  };
+  for (const target of plan.targets) {
+    if (taken.has(target.address)) continue;
+    taken.add(target.address);
+    const contactId = target.contactId ?? runtime.newId("ct");
+    const status = await record(
+      contactId,
+      target.address,
+      target.name,
+      target.source,
+      target.detail,
+    );
+    const email = status === "invalid" ? null : target.address;
+    if (target.contactId !== null) {
+      if (email !== null)
+        uow.add(workspace.update(contacts, { email }, eq(contacts.id, target.contactId)));
+      continue;
+    }
+    added += 1;
+    uow.add(
+      workspace.insert(contacts, {
+        id: contactId,
+        companyId: input.companyId,
+        email,
+        name: target.name,
+        firstName: nameParts(target.name)?.first ?? null,
+        title: target.title,
+        timeZone: null,
+        status: "new",
+        importId: null,
+        addedBy: input.actor ?? CONTACT_FINDING_ACTOR,
+      }),
+    );
+  }
+  for (const { person, source, detail } of plan.recheck)
+    if (person.email !== null) await record(person.id, person.email, person.name, source, detail);
+  await uow.commit();
+  logger.info("contacts found", { companyId: input.companyId, added, checked, valid });
+  return { peopleAdded: added, checked, valid };
+}

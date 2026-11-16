@@ -134,6 +134,13 @@
       "when": 1794862193383,
       "tag": "0019_fit",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1794864136271,
+      "tag": "0020_contacts",
+      "breakpoints": true
     }
   ]
 }

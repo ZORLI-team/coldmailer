@@ -26,6 +26,7 @@ import {
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
 import { companiesWriter } from "./companies-writer.ts";
+import { contactEmailsWriter } from "./contact-emails-writer.ts";
 import { draftsWriter } from "./drafts-writer.ts";
 import { fitWriter } from "./fit-writer.ts";
 import { inboxWriter } from "./inbox-writer.ts";
@@ -163,7 +164,6 @@ export const ownershipWriter: DemoWriter = {
 export function demoMailboxId(): Id<"mbx"> {
   return createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(1) })("mbx");
 }
-
 /** The demo's SMTP and IMAP servers; `.example` names reach nothing. */
 export const DEMO_MAIL_SERVERS = Object.freeze({
   smtp: { host: "smtp.mail.example", port: 465 },
@@ -228,7 +228,6 @@ const MS_PER_HOUR = 60 * 60 * 1000;
 export function demoDomainId(): Id<"dom"> {
   return createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(2) })("dom");
 }
-
 /**
  * The sending domain of the demo's mailbox (T-028), as its last check left
  * it: MX, SPF and DKIM pass, DMARC is missing, so its sends are paused and
@@ -284,6 +283,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   offersWriter,
   personasWriter,
   companiesWriter,
+  contactEmailsWriter,
   researchWriter,
   fitWriter,
   mailboxWriter,
