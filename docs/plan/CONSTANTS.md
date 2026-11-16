@@ -30,6 +30,12 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TEMPLATE_MAX_CHARACTERS` | `20000` | characters | fixed | Longest template subject or body, or slot value, the send interface accepts. |
 | `SIGNATURE_MAX_CHARACTERS` | `2000` | characters | fixed | Longest signature of a mailbox or member. |
 | `COOLDOWN_AFTER_SEQUENCE_DAYS` | `90` | days | workspace | Wait before a finished contact can join another campaign. |
+| `SEQUENCE_STEPS_MAX` | `10` | steps | fixed | Most steps one sequence version may have. |
+| `SEQUENCE_STEP_DELAY_MAX_DAYS` | `90` | days | fixed | Longest wait a sequence step may set after the step before it. |
+| `OUT_OF_OFFICE_PAUSE_DAYS` | `7` | days | fixed | How long an absence notice without a return date pauses the contact's enrolment. |
+| `SEQUENCE_WAIT_MAX_DAYS` | `30` | days | fixed | Longest single wait of a sequence Workflow before it checks its enrolment again. |
+| `SEQUENCE_CHECKS_MAX` | `500` | checks | fixed | Most checks one enrolment's Workflow makes before it stops as expired (Workflows limit an instance's steps). |
+| `SEQUENCES_PAGE_SIZE` | `50` | rows | fixed | Most sequences or enrolments per page, and per batch when many enrolments stop at once. |
 
 ## Prospecting
 

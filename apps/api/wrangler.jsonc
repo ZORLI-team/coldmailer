@@ -102,6 +102,15 @@
       { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" }
     ]
   },
+  // Workflows (src/index.ts exports each class): one SequenceWorkflow per
+  // enrolment (T-039). Cloudflare creates the Workflow on deploy.
+  "workflows": [
+    {
+      "name": "coldmailer-staging-sequence",
+      "binding": "SEQUENCE_WORKFLOW",
+      "class_name": "SequenceWorkflow"
+    }
+  ],
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["MailboxCoordinator"] },
     // One WorkspaceLive per workspace (T-034): the inbox's live updates.
@@ -180,6 +189,13 @@
         ]
       },
       "triggers": { "crons": ["* * * * *"] },
+      "workflows": [
+        {
+          "name": "coldmailer-dev-sequence",
+          "binding": "SEQUENCE_WORKFLOW",
+          "class_name": "SequenceWorkflow"
+        }
+      ],
       "durable_objects": {
         "bindings": [
           { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },

@@ -1910,6 +1910,211 @@
         "required": ["url"],
         "additionalProperties": false
       },
+      "SequencePage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/SequenceSummary" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "SequenceSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "version": { "type": "integer", "exclusiveMinimum": 0 },
+          "updatedAt": { "type": "integer" }
+        },
+        "required": ["id", "name", "version", "updatedAt"]
+      },
+      "Sequence": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "version": { "type": "integer", "exclusiveMinimum": 0 },
+          "stepsVersion": { "type": "integer", "exclusiveMinimum": 0 },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": { "type": "integer", "exclusiveMinimum": 0 },
+                "delayDays": { "type": "integer", "minimum": 0 },
+                "subject": { "type": ["string", "null"] },
+                "body": { "type": "string" }
+              },
+              "required": ["position", "delayDays", "subject", "body"]
+            }
+          },
+          "createdAt": { "type": "integer" },
+          "updatedAt": { "type": "integer" }
+        },
+        "required": ["id", "name", "version", "stepsVersion", "steps", "createdAt", "updatedAt"]
+      },
+      "SequenceInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "steps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SequenceStepInput" },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": ["name", "steps"],
+        "additionalProperties": false
+      },
+      "SequenceStepInput": {
+        "type": "object",
+        "properties": {
+          "delayDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90,
+            "description": "Days to wait after the step before (after enrolment, for the first email)."
+          },
+          "subject": {
+            "type": ["string", "null"],
+            "maxLength": 20000,
+            "description": "The first email's subject, with slots such as {{company}}. Follow-ups have none: they reply in the first email's thread."
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "Plain text with slots: {{first_name}}, {{ai:opener}}, {{name?}} for optional ones."
+          }
+        },
+        "required": ["delayDays", "subject", "body"],
+        "additionalProperties": false
+      },
+      "SequenceVersionInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "steps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SequenceStepInput" },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The version you edited; a newer one answers 409 `sequence.version_changed`."
+          }
+        },
+        "required": ["name", "steps", "version"],
+        "additionalProperties": false
+      },
+      "Enrolment": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "sequenceId": { "type": "string" },
+          "sequenceVersion": { "type": "integer", "exclusiveMinimum": 0 },
+          "mailboxId": { "type": "string" },
+          "email": { "type": "string" },
+          "name": { "type": ["string", "null"] },
+          "timeZone": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "paused", "stopped", "completed"] },
+          "pauseReason": {
+            "type": ["string", "null"],
+            "enum": ["reply", "out_of_office", "mailbox_removed", null]
+          },
+          "resumeAt": { "type": ["integer", "null"] },
+          "stopReason": {
+            "type": ["string", "null"],
+            "enum": [
+              "replied",
+              "company_replied",
+              "unsubscribed",
+              "suppressed",
+              "bounced",
+              "mailbox_unhealthy",
+              "domain_not_ready",
+              "content_invalid",
+              "send_failed",
+              "workspace_archived",
+              "stopped_by_person",
+              "expired",
+              "not_started",
+              null
+            ]
+          },
+          "stepsSent": { "type": "integer", "minimum": 0 },
+          "lastSentAt": { "type": ["integer", "null"] },
+          "createdAt": { "type": "integer" },
+          "endedAt": { "type": ["integer", "null"] }
+        },
+        "required": [
+          "id",
+          "sequenceId",
+          "sequenceVersion",
+          "mailboxId",
+          "email",
+          "name",
+          "timeZone",
+          "status",
+          "pauseReason",
+          "resumeAt",
+          "stopReason",
+          "stepsSent",
+          "lastSentAt",
+          "createdAt",
+          "endedAt"
+        ]
+      },
+      "EnrolmentInput": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string", "maxLength": 320, "format": "email" },
+          "name": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 200,
+            "default": null,
+            "description": "The name the To header carries."
+          },
+          "mailboxId": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "timeZone": {
+            "type": "string",
+            "default": "UTC",
+            "description": "The prospect's IANA time zone, for the send window.",
+            "example": "Europe/Berlin"
+          },
+          "values": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "object",
+                "additionalProperties": { "type": ["string", "null"], "maxLength": 20000 },
+                "default": {}
+              },
+              "ai": {
+                "type": "object",
+                "additionalProperties": { "type": ["string", "null"], "maxLength": 20000 },
+                "default": {}
+              }
+            },
+            "default": { "data": {}, "ai": {} },
+            "additionalProperties": false,
+            "description": "Slot values: `data` such as first_name and company, `ai` such as opener."
+          }
+        },
+        "required": ["email", "mailboxId"],
+        "additionalProperties": false
+      },
+      "EnrolmentPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Enrolment" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -5779,6 +5984,357 @@
           },
           "403": {
             "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sequences": {
+      "get": {
+        "operationId": "listSequences",
+        "tags": ["sequences"],
+        "summary": "The workspace's sequences, newest first",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(seq|enr)_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of sequences.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SequencePage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSequence",
+        "tags": ["sequences"],
+        "summary": "Create a sequence (its version 1)",
+        "x-permission": "campaigns.launch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SequenceInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The sequence and its steps.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Sequence" } }
+            }
+          },
+          "400": {
+            "description": "A step is missing or its template is not readable.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sequences/{id}": {
+      "get": {
+        "operationId": "getSequence",
+        "tags": ["sequences"],
+        "summary": "A sequence with the steps of its current (or a named) version",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "A version to read; the current one by default."
+            },
+            "required": false,
+            "description": "A version to read; the current one by default.",
+            "name": "version",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sequence and the version's steps.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Sequence" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such sequence or version in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveSequenceVersion",
+        "tags": ["sequences"],
+        "summary": "Save a new version of a sequence; running enrolments keep theirs",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SequenceVersionInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The sequence at its new version.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Sequence" } }
+            }
+          },
+          "400": {
+            "description": "A step is missing or its template is not readable.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such sequence in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Someone saved a newer version first (`sequence.version_changed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sequences/{id}/enrollments": {
+      "post": {
+        "operationId": "enrolContact",
+        "tags": ["sequences"],
+        "summary": "Enrol a contact by email address; its first step waits for the send window",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/EnrolmentInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The enrolment; its Workflow has started.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Enrolment" } }
+            }
+          },
+          "400": {
+            "description": "The address, mailbox or time zone is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`, or the mailbox is someone else's private one or cannot send.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such sequence in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The address is suppressed, or already in a running sequence here.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "The sequence could not be started just now; try again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listEnrollments",
+        "tags": ["sequences"],
+        "summary": "A sequence's enrolments, newest first",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(seq|enr)_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of enrolments.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EnrolmentPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such sequence in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/enrollments/{id}/stop": {
+      "post": {
+        "operationId": "stopEnrollment",
+        "tags": ["sequences"],
+        "summary": "Stop an enrolment: no further step is sent",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^enr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The enrolment, stopped (or as it ended before).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Enrolment" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such enrolment in this workspace.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

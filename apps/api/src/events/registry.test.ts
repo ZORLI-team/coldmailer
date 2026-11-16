@@ -56,10 +56,12 @@ describe("the handler registry", () => {
       { type: "setting.changed", handler: "settings.cache_invalidator" },
       { type: "member.role_changed", handler: "ownership.member_departures" },
       { type: "workspace.archived", handler: "mailbox_coordinator.workspace_archived" },
+      { type: "workspace.archived", handler: "sequences.workspace_archived" },
       { type: "mail.notification_received", handler: "inbound.push_read" },
       { type: "mailbox.connected", handler: "inbound.sync_started" },
       { type: "message.sent", handler: "inbound.sent_threaded" },
       { type: "bounce.detected", handler: "inbound.bounce_recorded" },
+      { type: "bounce.detected", handler: "sequences.bounce_stopped" },
       { type: "message.stored", handler: "triage.message_triaged" },
       { type: "message.stored", handler: "drafting.drafts_outdated" },
       { type: "thread.matched", handler: "inbox.thread_indexed" },
@@ -68,6 +70,7 @@ describe("the handler registry", () => {
       { type: "triage.completed", handler: "inbox.live_notified" },
       { type: "triage.completed", handler: "drafting.reply_drafted" },
       { type: "triage.completed", handler: "notifications.reply_interested" },
+      { type: "triage.completed", handler: "sequences.triage_applied" },
       { type: "triage.needs_review", handler: "inbox.label_indexed" },
       { type: "triage.needs_review", handler: "inbox.live_notified" },
       { type: "draft.created", handler: "approval.reminders_started" },
@@ -81,6 +84,9 @@ describe("the handler registry", () => {
       { type: "domain.failed", handler: "notifications.domain_failed" },
       { type: "provider_app.broken", handler: "notifications.provider_app_broken" },
       { type: "alert.raised", handler: "notifications.system_alert" },
+      { type: "message.received", handler: "sequences.reply_held" },
+      { type: "contact.suppressed", handler: "sequences.suppression_stopped" },
+      { type: "credential.removed", handler: "sequences.mailbox_removed" },
     ]);
   });
 });

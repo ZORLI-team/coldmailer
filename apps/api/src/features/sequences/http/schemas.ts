@@ -1,0 +1,179 @@
+/** Request and answer schemas of `/v1/sequences` and `/v1/enrollments` (F-032). */
+import { z } from "@hono/zod-openapi";
+import {
+  SEQUENCE_STEP_DELAY_MAX_DAYS,
+  SEQUENCE_STEPS_MAX,
+  TEMPLATE_MAX_CHARACTERS,
+} from "@ce/core/constants";
+import { isAppError } from "@ce/core/errors";
+import { parseTemplate, SLOT_NAME_PATTERN } from "@ce/core/templates";
+import { STOP_REASONS, PAUSE_REASONS } from "../events.ts";
+import { isTimeZone } from "../window.ts";
+
+const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
+const SEQUENCE_ID = new RegExp(`^seq_${ULID}$`);
+const ENROLLMENT_ID = new RegExp(`^enr_${ULID}$`);
+const MAILBOX_ID = new RegExp(`^mbx_${ULID}$`);
+const NAME_CHARACTERS = 200;
+const STATUSES = ["active", "paused", "stopped", "completed"] as const;
+
+export const sequenceParamsSchema = z.object({ id: z.string().regex(SEQUENCE_ID) });
+export const enrollmentParamsSchema = z.object({ id: z.string().regex(ENROLLMENT_ID) });
+export const pageQuerySchema = z.object({
+  before: z
+    .string()
+    .regex(new RegExp(`^(seq|enr)_${ULID}$`))
+    .optional()
+    .openapi({
+      description: "The `next` of the previous page.",
+    }),
+});
+export const versionQuerySchema = z.object({
+  version: z.coerce.number().int().positive().optional().openapi({
+    description: "A version to read; the current one by default.",
+  }),
+});
+
+function readable(source: string): boolean {
+  try {
+    parseTemplate(source);
+    return true;
+  } catch (error) {
+    if (isAppError(error)) return false;
+    throw error;
+  }
+}
+
+const templateText = z
+  .string()
+  .max(TEMPLATE_MAX_CHARACTERS)
+  .refine(readable, "slots are written {{name}}, {{name?}}, {{ai:name}} or {{ai:name?}}");
+
+const stepSchema = z
+  .strictObject({
+    delayDays: z.number().int().min(0).max(SEQUENCE_STEP_DELAY_MAX_DAYS).openapi({
+      description: "Days to wait after the step before (after enrolment, for the first email).",
+    }),
+    subject: templateText
+      .refine((value) => !/[\r\n]/.test(value), "the subject is one line")
+      .nullable()
+      .openapi({
+        description:
+          "The first email's subject, with slots such as {{company}}. Follow-ups have none: they reply in the first email's thread.",
+      }),
+    body: templateText
+      .refine((value) => value.trim() !== "", "the body is not empty")
+      .openapi({
+        description:
+          "Plain text with slots: {{first_name}}, {{ai:opener}}, {{name?}} for optional ones.",
+      }),
+  })
+  .openapi("SequenceStepInput");
+
+const stepsSchema = z
+  .array(stepSchema)
+  .min(1)
+  .max(SEQUENCE_STEPS_MAX)
+  .refine((steps) => (steps[0]?.subject ?? "").trim() !== "", {
+    message: "the first email needs a subject",
+    path: [0, "subject"],
+  })
+  .refine((steps) => steps.slice(1).every((step) => step.subject === null), {
+    message: "follow-ups reply in the first email's thread, so they have no subject",
+  });
+
+const name = z.string().trim().min(1).max(NAME_CHARACTERS);
+
+export const sequenceInputSchema = z
+  .strictObject({ name, steps: stepsSchema })
+  .openapi("SequenceInput");
+
+export const sequenceVersionInputSchema = z
+  .strictObject({
+    name,
+    steps: stepsSchema,
+    version: z.number().int().positive().openapi({
+      description: "The version you edited; a newer one answers 409 `sequence.version_changed`.",
+    }),
+  })
+  .openapi("SequenceVersionInput");
+
+const slotValues = z.record(
+  z.string().regex(SLOT_NAME_PATTERN),
+  z.string().max(TEMPLATE_MAX_CHARACTERS).nullable(),
+);
+
+export const enrolInputSchema = z
+  .strictObject({
+    email: z.email().max(320),
+    name: name.nullable().default(null).openapi({ description: "The name the To header carries." }),
+    mailboxId: z.string().regex(MAILBOX_ID),
+    timeZone: z.string().refine(isTimeZone, "not an IANA time zone").default("UTC").openapi({
+      description: "The prospect's IANA time zone, for the send window.",
+      example: "Europe/Berlin",
+    }),
+    values: z
+      .strictObject({ data: slotValues.default({}), ai: slotValues.default({}) })
+      .default({ data: {}, ai: {} })
+      .openapi({
+        description: "Slot values: `data` such as first_name and company, `ai` such as opener.",
+      }),
+  })
+  .openapi("EnrolmentInput");
+
+const stepView = z.object({
+  position: z.number().int().positive(),
+  delayDays: z.number().int().nonnegative(),
+  subject: z.string().nullable(),
+  body: z.string(),
+});
+
+export const sequenceSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    version: z.number().int().positive(),
+    /** The version these steps belong to. */
+    stepsVersion: z.number().int().positive(),
+    steps: z.array(stepView),
+    createdAt: z.number().int(),
+    updatedAt: z.number().int(),
+  })
+  .openapi("Sequence");
+
+export const sequenceSummarySchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    version: z.number().int().positive(),
+    updatedAt: z.number().int(),
+  })
+  .openapi("SequenceSummary");
+
+export const sequencePageSchema = z
+  .object({ items: z.array(sequenceSummarySchema), next: z.string().nullable() })
+  .openapi("SequencePage");
+
+export const enrollmentSchema = z
+  .object({
+    id: z.string(),
+    sequenceId: z.string(),
+    sequenceVersion: z.number().int().positive(),
+    mailboxId: z.string(),
+    email: z.string(),
+    name: z.string().nullable(),
+    timeZone: z.string(),
+    status: z.enum(STATUSES),
+    pauseReason: z.enum(PAUSE_REASONS).nullable(),
+    resumeAt: z.number().int().nullable(),
+    stopReason: z.enum(STOP_REASONS).nullable(),
+    stepsSent: z.number().int().nonnegative(),
+    lastSentAt: z.number().int().nullable(),
+    createdAt: z.number().int(),
+    endedAt: z.number().int().nullable(),
+  })
+  .openapi("Enrolment");
+
+export const enrollmentPageSchema = z
+  .object({ items: z.array(enrollmentSchema), next: z.string().nullable() })
+  .openapi("EnrolmentPage");

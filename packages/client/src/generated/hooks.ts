@@ -29,11 +29,17 @@ export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
 export const useCountThreads = createQueryHook("countThreads");
 
+/** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
+export const useCreateSequence = createMutationHook("createSequence");
+
 /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
 export const useDiscardDraft = createMutationHook("discardDraft");
 
 /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
 export const useEditDraft = createMutationHook("editDraft");
+
+/** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
+export const useEnrolContact = createMutationHook("enrolContact");
 
 /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useForgetCloudflareToken = createMutationHook("forgetCloudflareToken");
@@ -70,6 +76,9 @@ export const useGetModels = createQueryHook("getModels");
 /** This API's OpenAPI document: `GET /openapi.json`, public. */
 export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
 
+/** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
+export const useGetSequence = createQueryHook("getSequence");
+
 /** Read a settings section for this workspace: `GET /v1/settings/{section}`, needs `settings.read`. */
 export const useGetSetting = createQueryHook("getSetting");
 
@@ -94,6 +103,9 @@ export const useListDeadLetters = createQueryHook("listDeadLetters");
 /** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
 export const useListDraftVersions = createQueryHook("listDraftVersions");
 
+/** A sequence's enrolments, newest first: `GET /v1/sequences/{id}/enrollments`, needs `resources.read`. */
+export const useListEnrollments = createQueryHook("listEnrollments");
+
 /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
 export const useListEvents = createQueryHook("listEvents");
 
@@ -117,6 +129,9 @@ export const useListSavedViews = createQueryHook("listSavedViews");
 
 /** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
 export const useListSendingDomains = createQueryHook("listSendingDomains");
+
+/** The workspace's sequences, newest first: `GET /v1/sequences`, needs `resources.read`. */
+export const useListSequences = createQueryHook("listSequences");
 
 /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
 export const useListThreads = createQueryHook("listThreads");
@@ -181,6 +196,9 @@ export const useSaveModelProviderKey = createMutationHook("saveModelProviderKey"
 /** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
 export const useSaveSavedView = createMutationHook("saveSavedView");
 
+/** Save a new version of a sequence; running enrolments keep theirs: `PUT /v1/sequences/{id}`, needs `campaigns.launch`. */
+export const useSaveSequenceVersion = createMutationHook("saveSequenceVersion");
+
 /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
 export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");
 
@@ -198,6 +216,9 @@ export const useSignOut = createMutationHook("signOut");
 
 /** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
 export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
+
+/** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
+export const useStopEnrollment = createMutationHook("stopEnrollment");
 
 /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
 export const useTransferItems = createMutationHook("transferItems");

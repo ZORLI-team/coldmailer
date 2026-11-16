@@ -11,6 +11,7 @@ const TABLES = [
   "draft_reminders",
   "draft_versions",
   "drafts",
+  "enrollments",
   "inbox_search_documents",
   "inbox_threads",
   "mailbox_app_links",
@@ -27,6 +28,9 @@ const TABLES = [
   "provider_apps",
   "resource_scopes",
   "saved_views",
+  "sequence_addresses",
+  "sequence_steps",
+  "sequences",
   "sending_domain_rechecks",
   "sending_domains",
   "settings",
@@ -87,6 +91,7 @@ describe("migrations on local D1", () => {
       "0011_inbox.sql",
       "0012_drafts.sql",
       "0013_approvals.sql",
+      "0014_sequences.sql",
     ]);
   });
 

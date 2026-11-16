@@ -30,6 +30,12 @@ export const POLICY_CONSTANTS = Object.freeze({
   TEMPLATE_MAX_CHARACTERS: policy(20000, "characters", "fixed"),
   SIGNATURE_MAX_CHARACTERS: policy(2000, "characters", "fixed"),
   COOLDOWN_AFTER_SEQUENCE_DAYS: policy(90, "days", "workspace"),
+  SEQUENCE_STEPS_MAX: policy(10, "steps", "fixed"),
+  SEQUENCE_STEP_DELAY_MAX_DAYS: policy(90, "days", "fixed"),
+  OUT_OF_OFFICE_PAUSE_DAYS: policy(7, "days", "fixed"),
+  SEQUENCE_WAIT_MAX_DAYS: policy(30, "days", "fixed"),
+  SEQUENCE_CHECKS_MAX: policy(500, "checks", "fixed"),
+  SEQUENCES_PAGE_SIZE: policy(50, "rows", "fixed"),
   // Prospecting
   REVERIFY_EMAIL_AFTER_DAYS: policy(90, "days", "workspace"),
   RESEARCH_MAX_PAGES: policy(8, "pages", "workspace"),

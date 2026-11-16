@@ -31,6 +31,12 @@ import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
+import {
+  enrollmentRoutes,
+  sendWindowSection,
+  sequenceRoutes,
+  testModeSection,
+} from "../../features/sequences/index.ts";
 import { UNSUBSCRIBE_PATH } from "../../features/suppression/index.ts";
 import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts";
 import { tokenRefreshers } from "../../objects/mailbox-coordinator/refresher.ts";
@@ -78,6 +84,8 @@ settingsSections.define(sendingDomainsSection).define(dnsResolverSection);
 settingsSections.define(sendingSection);
 // AI model layer (T-032): the workspace's rules for members and spend cap, and the instance's AI Gateway.
 settingsSections.define(modelsSection).define(modelGatewaySection);
+// Sequence engine (T-039): the workspace's send window, and the instance's test mode (staging only).
+settingsSections.define(sendWindowSection).define(testModeSection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -109,4 +117,7 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/drafts", draftRoutes);
   // Notifications (T-038): the workspace's optional Slack incoming webhook.
   register(api, "/v1/notifications", notificationRoutes);
+  // Sequence engine (T-039): sequences, manual enrolment, and stopping an enrolment.
+  register(api, "/v1/sequences", sequenceRoutes);
+  register(api, "/v1/enrollments", enrollmentRoutes);
 }

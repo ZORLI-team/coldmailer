@@ -116,6 +116,15 @@ export interface Operations {
     output: Schemas.InboxCounts;
     errorStatus: 400 | 401 | 403;
   };
+  /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
+  createSequence: {
+    input: {
+      body: Schemas.SequenceInput;
+    };
+    inputRequired: true;
+    output: Schemas.Sequence;
+    errorStatus: 400 | 401 | 403;
+  };
   /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
   discardDraft: {
     input: {
@@ -139,6 +148,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
+  enrolContact: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.EnrolmentInput;
+    };
+    inputRequired: true;
+    output: Schemas.Enrolment;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
   };
   /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
   forgetCloudflareToken: {
@@ -238,6 +259,21 @@ export interface Operations {
     output: Schemas.OpenApiDocument;
     errorStatus: never;
   };
+  /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
+  getSequence: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** A version to read; the current one by default. */
+        version?: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Sequence;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Read a settings section for this workspace: `GET /v1/settings/{section}`, needs `settings.read`. */
   getSetting: {
     input: {
@@ -324,6 +360,21 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.DraftVersionPage;
     errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** A sequence's enrolments, newest first: `GET /v1/sequences/{id}/enrollments`, needs `resources.read`. */
+  listEnrollments: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EnrolmentPage;
+    errorStatus: 401 | 403 | 404;
   };
   /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
   listEvents: {
@@ -413,6 +464,18 @@ export interface Operations {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.SendingDomainList;
+    errorStatus: 401 | 403;
+  };
+  /** The workspace's sequences, newest first: `GET /v1/sequences`, needs `resources.read`. */
+  listSequences: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.SequencePage;
     errorStatus: 401 | 403;
   };
   /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
@@ -674,6 +737,18 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403;
   };
+  /** Save a new version of a sequence; running enrolments keep theirs: `PUT /v1/sequences/{id}`, needs `campaigns.launch`. */
+  saveSequenceVersion: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SequenceVersionInput;
+    };
+    inputRequired: true;
+    output: Schemas.Sequence;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
   saveSetupAppOrigins: {
     input: {
@@ -751,6 +826,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.MailboxAuthorization;
     errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
+  };
+  /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
+  stopEnrollment: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Enrolment;
+    errorStatus: 401 | 403 | 404;
   };
   /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
   transferItems: {
@@ -969,6 +1055,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  createSequence: {
+    method: "POST",
+    path: "/v1/sequences",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   discardDraft: {
     method: "POST",
     path: "/v1/drafts/{id}/discard",
@@ -987,6 +1083,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  enrolContact: {
+    method: "POST",
+    path: "/v1/sequences/{id}/enrollments",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   forgetCloudflareToken: {
@@ -1099,6 +1205,16 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  getSequence: {
+    method: "GET",
+    path: "/v1/sequences/{id}",
+    pathParams: ["id"],
+    queryParams: ["version"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getSetting: {
     method: "GET",
     path: "/v1/settings/{section}",
@@ -1179,6 +1295,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  listEnrollments: {
+    method: "GET",
+    path: "/v1/sequences/{id}/enrollments",
+    pathParams: ["id"],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listEvents: {
     method: "GET",
     path: "/v1/events",
@@ -1257,6 +1383,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.read",
+    recentSignIn: false,
+  },
+  listSequences: {
+    method: "GET",
+    path: "/v1/sequences",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listThreads: {
@@ -1469,6 +1605,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  saveSequenceVersion: {
+    method: "PUT",
+    path: "/v1/sequences/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   saveSetupAppOrigins: {
     method: "PUT",
     path: "/v1/setup/app-origins",
@@ -1527,6 +1673,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  stopEnrollment: {
+    method: "POST",
+    path: "/v1/enrollments/{id}/stop",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   transferItems: {

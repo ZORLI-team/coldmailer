@@ -24,6 +24,16 @@ import {
   providerAppNotifier,
   reminderNotifier,
 } from "../../features/notifications/handlers.ts";
+import {
+  bounceStopper,
+  replyHolder as sequenceReplyHolder,
+  triageApplier,
+} from "../../features/sequences/handlers.ts";
+import {
+  mailboxRemover,
+  suppressionStopper,
+  workspaceArchiver,
+} from "../../features/sequences/stop-handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
@@ -67,4 +77,11 @@ export const handlers = createHandlerRegistry()
   .on("mailbox.paused", pauseNotifier())
   .on("domain.failed", domainNotifier())
   .on("provider_app.broken", providerAppNotifier())
-  .on("alert.raised", alertNotifier());
+  .on("alert.raised", alertNotifier())
+  // Sequence engine (T-039): replies hold, triage stops or pauses, then the Workflows are woken.
+  .on("message.received", sequenceReplyHolder())
+  .on("triage.completed", triageApplier())
+  .on("bounce.detected", bounceStopper())
+  .on("contact.suppressed", suppressionStopper())
+  .on("credential.removed", mailboxRemover())
+  .on("workspace.archived", workspaceArchiver());

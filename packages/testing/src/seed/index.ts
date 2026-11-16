@@ -55,6 +55,7 @@ export function findOrAddUser(
 }
 
 const MEMBER_KEYS = [
+  "campaigns.launch",
   "drafts.approve",
   "mailboxes.connect",
   "resources.read",
@@ -79,6 +80,7 @@ const REVIEWER_KEYS = [
  */
 export const DEMO_ROLE_PERMISSIONS: Record<string, string[]> = {
   admin: [
+    "campaigns.launch",
     "dead_letters.replay",
     "drafts.approve",
     "drafts.approve_shared",

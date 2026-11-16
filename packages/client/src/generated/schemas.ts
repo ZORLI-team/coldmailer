@@ -906,6 +906,109 @@ export type SlackWebhook = {
   url: string;
 };
 
+export type SequencePage = {
+  items: SequenceSummary[];
+  next: string | null;
+};
+
+export type SequenceSummary = {
+  id: string;
+  name: string;
+  version: number;
+  updatedAt: number;
+};
+
+export type Sequence = {
+  id: string;
+  name: string;
+  version: number;
+  stepsVersion: number;
+  steps: {
+    position: number;
+    delayDays: number;
+    subject: string | null;
+    body: string;
+  }[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type SequenceInput = {
+  name: string;
+  steps: SequenceStepInput[];
+};
+
+export type SequenceStepInput = {
+  /** Days to wait after the step before (after enrolment, for the first email). */
+  delayDays: number;
+  /** The first email's subject, with slots such as {{company}}. Follow-ups have none: they reply in the first email's thread. */
+  subject: string | null;
+  /** Plain text with slots: {{first_name}}, {{ai:opener}}, {{name?}} for optional ones. */
+  body: string;
+};
+
+export type SequenceVersionInput = {
+  name: string;
+  steps: SequenceStepInput[];
+  /** The version you edited; a newer one answers 409 `sequence.version_changed`. */
+  version: number;
+};
+
+export type Enrolment = {
+  id: string;
+  sequenceId: string;
+  sequenceVersion: number;
+  mailboxId: string;
+  email: string;
+  name: string | null;
+  timeZone: string;
+  status: "active" | "paused" | "stopped" | "completed";
+  pauseReason: "reply" | "out_of_office" | "mailbox_removed" | null;
+  resumeAt: number | null;
+  stopReason:
+    | "replied"
+    | "company_replied"
+    | "unsubscribed"
+    | "suppressed"
+    | "bounced"
+    | "mailbox_unhealthy"
+    | "domain_not_ready"
+    | "content_invalid"
+    | "send_failed"
+    | "workspace_archived"
+    | "stopped_by_person"
+    | "expired"
+    | "not_started"
+    | null;
+  stepsSent: number;
+  lastSentAt: number | null;
+  createdAt: number;
+  endedAt: number | null;
+};
+
+export type EnrolmentInput = {
+  email: string;
+  /** The name the To header carries. */
+  name?: string | null;
+  mailboxId: string;
+  /** The prospect's IANA time zone, for the send window. */
+  timeZone?: string;
+  /** Slot values: `data` such as first_name and company, `ai` such as opener. */
+  values?: {
+    data?: {
+      [key: string]: string | null;
+    };
+    ai?: {
+      [key: string]: string | null;
+    };
+  };
+};
+
+export type EnrolmentPage = {
+  items: Enrolment[];
+  next: string | null;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

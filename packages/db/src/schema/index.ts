@@ -13,6 +13,7 @@ export * from "./outbox-events.ts";
 export * from "./ownership.ts";
 export * from "./processed-events.ts";
 export * from "./provider-apps.ts";
+export * from "./sequences.ts";
 export * from "./settings.ts";
 export * from "./suppression.ts";
 export * from "./threads.ts";

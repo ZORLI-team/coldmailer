@@ -12,6 +12,7 @@ import { EVENT_TOPICS, EVENT_TYPE_PATTERN } from "./envelope.ts";
 import { INBOUND_EVENTS } from "./inbound-catalog.ts";
 import { SEND_EVENTS } from "./send-catalog.ts";
 import { SENDING_EVENTS } from "./sending-catalog.ts";
+import { SEQUENCE_EVENTS } from "./sequence-catalog.ts";
 import { SUPPRESSION_EVENTS } from "./suppression-catalog.ts";
 import { DRAFTING_EVENTS } from "./drafting-catalog.ts";
 import { NOTIFICATION_EVENTS } from "./notification-catalog.ts";
@@ -137,9 +138,8 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     }),
   ),
   /**
-   * The provider refused the app's own credentials (`invalid_client`): every
-   * mailbox under it is flagged and its admin is told (docs/REFERENCE.md,
-   * Token lifecycle). Subject: `provider_app:<id>`.
+   * The provider refused the app's own credentials (`invalid_client`): every mailbox under it
+   * is flagged and its admin is told (docs/REFERENCE.md, Token lifecycle). Subject: `provider_app:<id>`.
    */
   providerAppBroken: defineEvent(
     "provider_app.broken",
@@ -164,10 +164,9 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     { topic: "mail" },
   ),
   /**
-   * A refresh failed and will be tried again: the provider was rate limited,
-   * failed or timed out, refused the app (`invalid_client`), or the app is
-   * disabled or Broken, or the refresh could not be attempted. `failures` is
-   * how many refreshes in a row have failed.
+   * A refresh failed and will be tried again: the provider was rate limited, failed or timed
+   * out, refused the app (`invalid_client`), or the app is disabled or Broken, or the refresh
+   * could not be attempted. `failures` is how many refreshes in a row have failed.
    */
   credentialRefreshFailed: defineEvent(
     "credential.refresh_failed",
@@ -297,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...DRAFTING_EVENTS,
   ...APPROVAL_EVENTS,
   ...NOTIFICATION_EVENTS,
+  ...SEQUENCE_EVENTS,
 });
