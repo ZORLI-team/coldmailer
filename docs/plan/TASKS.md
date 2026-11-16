@@ -2468,7 +2468,7 @@ Evidence:
 
 ### T-053 Campaigns and company ownership
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-042. Depends on: T-052. Completes: F-042.
 
