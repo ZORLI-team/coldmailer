@@ -2,11 +2,13 @@
  * The reply area under a thread (F-030): the newest draft in whichever state
  * it is: being written, waiting for your input or approval, approved and
  * inside its undo window, sending, sent (with what you changed), discarded,
- * or none for a reply that needs no answer.
+ * or none for a reply that needs no answer. A sent reply can be saved as
+ * an offer's approved answer (AC-F033-3, `composer-actions.tsx`).
  */
 import { Notice, Skeleton } from "@ce/ui";
 import { t } from "../../../messages/index.ts";
 import { useMailboxes, useThreadDraft, type InboxMessage } from "../queries.ts";
+import { SaveAnswer } from "./composer-actions.tsx";
 import { DraftDiff } from "./draft-diff.tsx";
 import { DraftEditor } from "./draft-editor.tsx";
 import { DraftHeld } from "./draft-held.tsx";
@@ -63,6 +65,7 @@ export function Composer({ threadId, messages }: ComposerProps) {
           </Notice>
           <LetterText text={draft.body ?? ""} />
           {approval === null ? null : <DraftDiff approval={approval} />}
+          <SaveAnswer draft={draft} threadId={threadId} />
         </section>
       );
     }

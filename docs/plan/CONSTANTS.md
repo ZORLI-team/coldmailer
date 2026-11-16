@@ -47,6 +47,14 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `FIT_THRESHOLD_DEFAULT` | `60` | score | workspace | Default fit threshold out of 100. |
 | `MAX_CONTACTS_PER_COMPANY` | `3` | contacts | workspace | Most contacts enrolled per company. |
 | `CALIBRATION_SAMPLE_SIZE` | `10` | companies | fixed | Companies researched in a calibration run. |
+| `OFFERS_PAGE_SIZE` | `50` | rows | fixed | Most offers per page of the offers API. |
+| `OFFER_TEXT_MAX_CHARACTERS` | `1000` | characters | fixed | Longest one-liner, value prop, proof point, pricing policy, approved answer or answer question of an offer. |
+| `OFFER_LIST_ITEMS_MAX` | `10` | items | fixed | Most value props, and most proof points, one offer version may list. |
+| `OFFER_ANSWERS_MAX` | `200` | answers | fixed | Most approved answers one offer may keep; all of them reach the drafting context. |
+| `OFFER_PAGE_TIMEOUT_SECONDS` | `10` | seconds | fixed | Longest wait for a product page the offer agent reads before the draft fails as unreachable. |
+| `OFFER_PAGE_MAX_BYTES` | `1000000` | bytes | fixed | Most bytes of a product page the offer agent reads; the rest is ignored. |
+| `OFFER_PAGE_REDIRECTS_MAX` | `3` | redirects | fixed | Most redirects followed from a product address, each checked like the first. |
+| `OFFER_PAGE_TEXT_MAX_CHARACTERS` | `12000` | characters | fixed | Longest product page text, after markup is removed, that the offer agent passes to the model. |
 
 ## Sync
 

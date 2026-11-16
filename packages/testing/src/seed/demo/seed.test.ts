@@ -42,7 +42,6 @@ describe("demoTarget", () => {
     });
   });
 });
-
 describe("seedDemoDatabase", () => {
   it("T-071 provisions the demo workspace as BuildBase's webhook would, through the scoped repository", async () => {
     const { db, query } = setup();
@@ -117,6 +116,7 @@ describe("seedDemoDatabase", () => {
     expect(result.written).toEqual([
       { writer: "workspace", rows: 4 },
       { writer: "ownership", rows: 2 },
+      { writer: "offers", rows: 4 },
       { writer: "mailboxes", rows: 3 },
       { writer: "sending_domains", rows: 2 },
       { writer: "threads", rows: 20 },
@@ -127,7 +127,7 @@ describe("seedDemoDatabase", () => {
       { writer: "team_mailboxes", rows: 6 },
       { writer: "sequences", rows: 21 },
     ]);
-    expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts"]);
+    expect(result.notStoredYet).toEqual(["persona", "companies", "contacts"]);
   });
 
   it("T-023 seeds the owner's sending mailbox, connected with SMTP and IMAP and shared", async () => {

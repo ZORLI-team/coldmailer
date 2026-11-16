@@ -2,6 +2,9 @@
 import { createMutationHook } from "../hooks/mutation-hook.ts";
 import { createQueryHook } from "../hooks/query-hook.ts";
 
+/** Save an approved answer to an offer; reply drafts may cite it from now on: `POST /v1/offers/{id}/answers`, needs `offers.update`. */
+export const useAddApprovedAnswer = createMutationHook("addApprovedAnswer");
+
 /** Add a provider app every workspace may use: `POST /v1/provider-apps/instance`, needs `instance_settings.update`, and a recent sign-in. */
 export const useAddInstanceProviderApp = createMutationHook("addInstanceProviderApp");
 
@@ -29,11 +32,17 @@ export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
 export const useCountThreads = createQueryHook("countThreads");
 
+/** Create an offer (its version 1), shared with the workspace: `POST /v1/offers`, needs `offers.update`. */
+export const useCreateOffer = createMutationHook("createOffer");
+
 /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
 export const useCreateSequence = createMutationHook("createSequence");
 
 /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
 export const useDiscardDraft = createMutationHook("discardDraft");
+
+/** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
+export const useDraftOffer = createMutationHook("draftOffer");
 
 /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
 export const useEditDraft = createMutationHook("editDraft");
@@ -75,6 +84,9 @@ export const useGetMailboxHealth = createQueryHook("getMailboxHealth");
 
 /** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
 export const useGetModels = createQueryHook("getModels");
+
+/** An offer at its current (or a named) version, with its approved answers: `GET /v1/offers/{id}`, needs `resources.read`. */
+export const useGetOffer = createQueryHook("getOffer");
 
 /** This API's OpenAPI document: `GET /openapi.json`, public. */
 export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
@@ -118,6 +130,9 @@ export const useListInstanceProviderApps = createQueryHook("listInstanceProvider
 /** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
 export const useListMailboxes = createQueryHook("listMailboxes");
 
+/** The workspace's offers, newest first: `GET /v1/offers`, needs `resources.read`. */
+export const useListOffers = createQueryHook("listOffers");
+
 /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
 export const useListPendingTransfers = createQueryHook("listPendingTransfers");
 
@@ -153,6 +168,9 @@ export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWe
 
 /** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
 export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
+
+/** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
+export const useRemoveApprovedAnswer = createMutationHook("removeApprovedAnswer");
 
 /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
 export const useRemoveInstanceModelProfile = createMutationHook("removeInstanceModelProfile");
@@ -198,6 +216,9 @@ export const useSaveModelProfile = createMutationHook("saveModelProfile");
 
 /** Save this workspace's key for a model provider: `PUT /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
 export const useSaveModelProviderKey = createMutationHook("saveModelProviderKey");
+
+/** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
+export const useSaveOfferVersion = createMutationHook("saveOfferVersion");
 
 /** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
 export const useSaveSavedView = createMutationHook("saveSavedView");

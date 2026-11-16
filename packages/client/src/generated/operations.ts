@@ -18,6 +18,18 @@ export interface OperationSpec {
 
 /** Every operation of the API: what it takes, what it answers and its error statuses. */
 export interface Operations {
+  /** Save an approved answer to an offer; reply drafts may cite it from now on: `POST /v1/offers/{id}/answers`, needs `offers.update`. */
+  addApprovedAnswer: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ApprovedAnswerInput;
+    };
+    inputRequired: true;
+    output: Schemas.ApprovedAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Add a provider app every workspace may use: `POST /v1/provider-apps/instance`, needs `instance_settings.update`, and a recent sign-in. */
   addInstanceProviderApp: {
     input: {
@@ -116,6 +128,15 @@ export interface Operations {
     output: Schemas.InboxCounts;
     errorStatus: 400 | 401 | 403;
   };
+  /** Create an offer (its version 1), shared with the workspace: `POST /v1/offers`, needs `offers.update`. */
+  createOffer: {
+    input: {
+      body: Schemas.OfferInput;
+    };
+    inputRequired: true;
+    output: Schemas.Offer;
+    errorStatus: 400 | 401 | 403;
+  };
   /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
   createSequence: {
     input: {
@@ -136,6 +157,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
+  draftOffer: {
+    input: {
+      body: Schemas.OfferDraftInput;
+    };
+    inputRequired: true;
+    output: Schemas.OfferDraft;
+    errorStatus: 400 | 401 | 403 | 422 | 503;
   };
   /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
   editDraft: {
@@ -258,6 +288,21 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.ModelsOverview;
     errorStatus: 401 | 403;
+  };
+  /** An offer at its current (or a named) version, with its approved answers: `GET /v1/offers/{id}`, needs `resources.read`. */
+  getOffer: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** A version to read; the current one by default. */
+        version?: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Offer;
+    errorStatus: 401 | 403 | 404;
   };
   /** This API's OpenAPI document: `GET /openapi.json`, public. */
   getOpenApiDocument: {
@@ -420,6 +465,18 @@ export interface Operations {
     output: Schemas.MailboxList;
     errorStatus: 401 | 403;
   };
+  /** The workspace's offers, newest first: `GET /v1/offers`, needs `resources.read`. */
+  listOffers: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.OfferPage;
+    errorStatus: 401 | 403;
+  };
   /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
   listPendingTransfers: {
     input: {
@@ -567,6 +624,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.GmailPushReceipt;
     errorStatus: 400 | 401 | 404 | 503;
+  };
+  /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
+  removeApprovedAnswer: {
+    input: {
+      path: {
+        id: string;
+        number: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ApprovedAnswer;
+    errorStatus: 401 | 403 | 404;
   };
   /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
   removeInstanceModelProfile: {
@@ -738,6 +807,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ModelProviderKeyState;
     errorStatus: 400 | 401 | 403 | 422 | 503;
+  };
+  /** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
+  saveOfferVersion: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.OfferVersionInput;
+    };
+    inputRequired: true;
+    output: Schemas.Offer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
   saveSavedView: {
@@ -983,6 +1064,16 @@ export type OperationId = keyof Operations;
 
 /** The runtime table the client sends from. */
 export const operations = {
+  addApprovedAnswer: {
+    method: "POST",
+    path: "/v1/offers/{id}/answers",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   addInstanceProviderApp: {
     method: "POST",
     path: "/v1/provider-apps/instance",
@@ -1073,6 +1164,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  createOffer: {
+    method: "POST",
+    path: "/v1/offers",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   createSequence: {
     method: "POST",
     path: "/v1/sequences",
@@ -1091,6 +1192,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  draftOffer: {
+    method: "POST",
+    path: "/v1/offers/draft",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   editDraft: {
@@ -1221,6 +1332,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.read",
+    recentSignIn: false,
+  },
+  getOffer: {
+    method: "GET",
+    path: "/v1/offers/{id}",
+    pathParams: ["id"],
+    queryParams: ["version"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   getOpenApiDocument: {
@@ -1363,6 +1484,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listOffers: {
+    method: "GET",
+    path: "/v1/offers",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listPendingTransfers: {
     method: "GET",
     path: "/v1/ownership/transfers",
@@ -1481,6 +1612,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  removeApprovedAnswer: {
+    method: "DELETE",
+    path: "/v1/offers/{id}/answers/{number}",
+    pathParams: ["id", "number"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   removeInstanceModelProfile: {
@@ -1632,6 +1773,16 @@ export const operations = {
     successStatus: 200,
     permission: "settings.update",
     recentSignIn: true,
+  },
+  saveOfferVersion: {
+    method: "PUT",
+    path: "/v1/offers/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
   },
   saveSavedView: {
     method: "PUT",

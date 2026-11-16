@@ -2207,6 +2207,219 @@
         "properties": { "mailbox": { "$ref": "#/components/schemas/MailboxHealth" } },
         "required": ["mailbox"]
       },
+      "OfferPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OfferSummary" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "OfferSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "version": { "type": "integer", "exclusiveMinimum": 0 },
+          "usedForDrafts": { "type": "boolean" },
+          "updatedAt": { "type": "integer" }
+        },
+        "required": ["id", "name", "version", "usedForDrafts", "updatedAt"]
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The current version."
+          },
+          "contentVersion": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The version this content belongs to."
+          },
+          "name": { "type": "string" },
+          "oneLiner": { "type": "string" },
+          "productUrl": { "type": ["string", "null"] },
+          "valueProps": { "type": "array", "items": { "type": "string" } },
+          "proofPoints": { "type": "array", "items": { "type": "string" } },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "text": { "type": ["string", "null"] },
+              "published": { "type": "boolean" }
+            },
+            "required": ["text", "published"]
+          },
+          "savedBy": { "type": "string", "description": "Who saved this version." },
+          "savedAt": { "type": "integer" },
+          "answers": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ApprovedAnswer" },
+            "description": "Approved answers, oldest first."
+          },
+          "usedForDrafts": {
+            "type": "boolean",
+            "description": "Whether reply drafts use this offer (the workspace's first, until campaigns choose)."
+          },
+          "createdAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "version",
+          "contentVersion",
+          "name",
+          "oneLiner",
+          "productUrl",
+          "valueProps",
+          "proofPoints",
+          "pricing",
+          "savedBy",
+          "savedAt",
+          "answers",
+          "usedForDrafts",
+          "createdAt"
+        ]
+      },
+      "ApprovedAnswer": {
+        "type": "object",
+        "properties": {
+          "number": { "type": "integer", "exclusiveMinimum": 0 },
+          "question": { "type": "string" },
+          "answer": { "type": "string" },
+          "draftId": { "type": ["string", "null"] },
+          "savedBy": { "type": "string" },
+          "savedAt": { "type": "integer" }
+        },
+        "required": ["number", "question", "answer", "draftId", "savedBy", "savedAt"]
+      },
+      "OfferInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 200, "example": "InvoiceBot" },
+          "oneLiner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "What the product does and for whom, in one sentence."
+          },
+          "productUrl": {
+            "type": ["string", "null"],
+            "maxLength": 2000,
+            "description": "The product's own site."
+          },
+          "valueProps": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 1000 },
+            "maxItems": 10,
+            "description": "What the product does for its buyers."
+          },
+          "proofPoints": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 1000 },
+            "maxItems": 10,
+            "description": "Facts that back the value props."
+          },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": ["string", "null"],
+                "minLength": 1,
+                "maxLength": 1000,
+                "description": "The pricing policy as replies may state it."
+              },
+              "published": { "type": "boolean", "description": "Whether replies may name prices." }
+            },
+            "required": ["text", "published"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["name", "oneLiner", "productUrl", "valueProps", "proofPoints", "pricing"],
+        "additionalProperties": false
+      },
+      "OfferDraft": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "oneLiner": { "type": "string" },
+              "productUrl": { "type": ["string", "null"] },
+              "valueProps": { "type": "array", "items": { "type": "string" } },
+              "proofPoints": { "type": "array", "items": { "type": "string" } },
+              "pricing": {
+                "type": "object",
+                "properties": {
+                  "text": { "type": ["string", "null"] },
+                  "published": { "type": "boolean" }
+                },
+                "required": ["text", "published"]
+              }
+            },
+            "required": ["name", "oneLiner", "productUrl", "valueProps", "proofPoints", "pricing"],
+            "description": "The drafted content; not saved."
+          },
+          "page": {
+            "type": "object",
+            "properties": { "url": { "type": "string" }, "title": { "type": ["string", "null"] } },
+            "required": ["url", "title"]
+          }
+        },
+        "required": ["offer", "page"]
+      },
+      "OfferDraftInput": {
+        "type": "object",
+        "properties": {
+          "productUrl": {
+            "type": "string",
+            "maxLength": 2000,
+            "example": "https://invoicebot.example"
+          }
+        },
+        "required": ["productUrl"],
+        "additionalProperties": false
+      },
+      "OfferVersionInput": {
+        "allOf": [
+          { "$ref": "#/components/schemas/OfferInput" },
+          {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "description": "The version you edited; a newer one answers 409 `offer.version_changed`."
+              }
+            },
+            "required": ["version"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ApprovedAnswerInput": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Does it work with QuickBooks Online?"
+          },
+          "answer": { "type": "string", "minLength": 1, "maxLength": 1000 },
+          "draftId": {
+            "type": ["string", "null"],
+            "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$",
+            "default": null,
+            "description": "The reply draft the answer was approved in, when saved from the inbox."
+          }
+        },
+        "required": ["question", "answer"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -6503,6 +6716,356 @@
           },
           "404": {
             "description": "The workspace has no such mailbox you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers": {
+      "get": {
+        "operationId": "listOffers",
+        "tags": ["offers"],
+        "summary": "The workspace's offers, newest first",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of offers.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OfferPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createOffer",
+        "tags": ["offers"],
+        "summary": "Create an offer (its version 1), shared with the workspace",
+        "x-permission": "offers.update",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OfferInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The offer at version 1.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Offer" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing, too long, or the address is not a public https one.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers/draft": {
+      "post": {
+        "operationId": "draftOffer",
+        "tags": ["offers"],
+        "summary": "Have the agent draft an offer from the product page at an address; nothing is saved",
+        "x-permission": "offers.update",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OfferDraftInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The drafted offer, for a person to check and save.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/OfferDraft" } }
+            }
+          },
+          "400": {
+            "description": "The address is not a public https address (`offer.address_refused`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The page could not be read (`offer.page_unreachable`), or no model could draft from it (`offer.draft_failed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "The model did not answer just now; try again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers/{id}": {
+      "get": {
+        "operationId": "getOffer",
+        "tags": ["offers"],
+        "summary": "An offer at its current (or a named) version, with its approved answers",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "A version to read; the current one by default."
+            },
+            "required": false,
+            "description": "A version to read; the current one by default.",
+            "name": "version",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The offer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Offer" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such offer or version in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveOfferVersion",
+        "tags": ["offers"],
+        "summary": "Save a new version of an offer; earlier versions stay readable",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OfferVersionInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The offer at its new version.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Offer" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing, too long, or the address is not a public https one.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such offer in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Someone saved a newer version first (`offer.version_changed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers/{id}/answers": {
+      "post": {
+        "operationId": "addApprovedAnswer",
+        "tags": ["offers"],
+        "summary": "Save an approved answer to an offer; reply drafts may cite it from now on",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ApprovedAnswerInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The approved answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApprovedAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The question or answer is missing or too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such offer, or no such reply draft, in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The offer keeps as many answers as it may, or another answer was saved at the same moment.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers/{id}/answers/{number}": {
+      "delete": {
+        "operationId": "removeApprovedAnswer",
+        "tags": ["offers"],
+        "summary": "Remove an approved answer; reply drafts stop using it",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "integer", "exclusiveMinimum": 0 },
+            "required": true,
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The removed answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApprovedAnswer" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such approved answer on this offer.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

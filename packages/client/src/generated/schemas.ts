@@ -1051,6 +1051,106 @@ export type ResumedMailbox = {
   mailbox: MailboxHealth;
 };
 
+export type OfferPage = {
+  items: OfferSummary[];
+  next: string | null;
+};
+
+export type OfferSummary = {
+  id: string;
+  name: string;
+  version: number;
+  usedForDrafts: boolean;
+  updatedAt: number;
+};
+
+export type Offer = {
+  id: string;
+  /** The current version. */
+  version: number;
+  /** The version this content belongs to. */
+  contentVersion: number;
+  name: string;
+  oneLiner: string;
+  productUrl: string | null;
+  valueProps: string[];
+  proofPoints: string[];
+  pricing: {
+    text: string | null;
+    published: boolean;
+  };
+  /** Who saved this version. */
+  savedBy: string;
+  savedAt: number;
+  /** Approved answers, oldest first. */
+  answers: ApprovedAnswer[];
+  /** Whether reply drafts use this offer (the workspace's first, until campaigns choose). */
+  usedForDrafts: boolean;
+  createdAt: number;
+};
+
+export type ApprovedAnswer = {
+  number: number;
+  question: string;
+  answer: string;
+  draftId: string | null;
+  savedBy: string;
+  savedAt: number;
+};
+
+export type OfferInput = {
+  name: string;
+  /** What the product does and for whom, in one sentence. */
+  oneLiner: string;
+  /** The product's own site. */
+  productUrl: string | null;
+  /** What the product does for its buyers. */
+  valueProps: string[];
+  /** Facts that back the value props. */
+  proofPoints: string[];
+  pricing: {
+    /** The pricing policy as replies may state it. */
+    text: string | null;
+    /** Whether replies may name prices. */
+    published: boolean;
+  };
+};
+
+export type OfferDraft = {
+  /** The drafted content; not saved. */
+  offer: {
+    name: string;
+    oneLiner: string;
+    productUrl: string | null;
+    valueProps: string[];
+    proofPoints: string[];
+    pricing: {
+      text: string | null;
+      published: boolean;
+    };
+  };
+  page: {
+    url: string;
+    title: string | null;
+  };
+};
+
+export type OfferDraftInput = {
+  productUrl: string;
+};
+
+export type OfferVersionInput = OfferInput & {
+  /** The version you edited; a newer one answers 409 `offer.version_changed`. */
+  version: number;
+};
+
+export type ApprovedAnswerInput = {
+  question: string;
+  answer: string;
+  /** The reply draft the answer was approved in, when saved from the inbox. */
+  draftId?: string | null;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

@@ -29,7 +29,9 @@ import {
   threadRoutes,
 } from "../../features/inbox/index.ts";
 import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/models/index.ts";
+import { draftingSources } from "../../features/drafting/index.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
+import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
 import {
@@ -87,6 +89,8 @@ settingsSections.define(sendingSection);
 settingsSections.define(modelsSection).define(modelGatewaySection);
 // Sequence engine (T-039): the workspace's send window, and the instance's test mode (staging only).
 settingsSections.define(sendWindowSection).define(testModeSection);
+// Offers (T-043): reply drafts read the workspace's offer and its approved answers (CR-054).
+draftingSources.define("offer", "offers", offerSource);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -123,4 +127,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/enrollments", enrollmentRoutes);
   // Sequence and mailbox screens (T-040): each mailbox's health, and resuming a bounce pause.
   register(api, "/v1/mailboxes", mailboxHealthRoutes);
+  // Offers (T-043): offers and their versions, approved answers, and the agent's draft.
+  register(api, "/v1/offers", offerRoutes);
 }

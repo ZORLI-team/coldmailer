@@ -169,7 +169,8 @@ describe("the shell", () => {
       "/companies",
       // Campaigns opens the sequences until campaigns are built (T-040, T-053).
       "/sequences",
-      "/personas",
+      // Personas opens the offers until personas are built (T-043, T-044).
+      "/offers",
       "/mailboxes",
       "/results",
     ]);
@@ -185,9 +186,9 @@ describe("the shell", () => {
     installNetwork(readyRoutes());
     renderAppAt("/inbox");
     await screen.findByRole("heading", { level: 1, name: "Inbox" });
-    await userEvent.click(screen.getByRole("link", { name: "Personas" }));
-    await screen.findByRole("heading", { level: 1, name: "Personas" });
-    expect(screen.getByText("Personas is not built yet")).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Results" }));
+    await screen.findByRole("heading", { level: 1, name: "Results" });
+    expect(screen.getByText("Results is not built yet")).toBeTruthy();
     window.history.pushState(null, "", "/nowhere");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await screen.findByRole("heading", { name: "This page does not exist" });
