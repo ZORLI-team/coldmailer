@@ -77,6 +77,7 @@ const TOKEN_PROBE_ADDRESS = "setup-check@coldmailer.invalid";
 const SUBSCRIBER_NOT_FOUND = "SUBSCRIBER_NOT_FOUND";
 const ORGANISATION = /organi[sz]ation/i;
 const CLIENT = /client/i;
+const REDIRECT = /redirect/i;
 
 /** BuildBase's envelope: `{ success, message?, code?, data? }`. */
 const envelope = z.object({
@@ -137,6 +138,10 @@ async function checkSignInRequest(
   if (status >= STATUS_OK && status < STATUS_REDIRECT) {
     if (success !== false && signInRequestAnswer.safeParse(body).success) return [];
     if (success !== false) throw unavailable(check, status);
+    // 200 with success false: "Invalid redirect url" when the return address
+    // is not registered on the auth client; the ids themselves were accepted.
+    if (REDIRECT.test(message))
+      throw new AppError(SETUP_ERRORS.returnUrlRefused, { details: { returnUrl } });
     // 200 with success false: "Invalid client id".
     if (ORGANISATION.test(message) && !CLIENT.test(message)) return ["orgId"];
     return CLIENT.test(message) ? ["clientId"] : ["clientId", "orgId"];

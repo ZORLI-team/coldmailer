@@ -43,6 +43,12 @@ export const SETUP_ERRORS = Object.freeze({
     description:
       "The list leaves out the address you are using, so saving it would lock this page out. Add this address to the list, or leave the list empty to use the default.",
   }),
+  returnUrlRefused: defineErrorCode("setup.return_url_refused", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "BuildBase refused the sign-in return address. In the BuildBase console, register the address in `details.returnUrl` as a redirect URL on the auth client, then try again.",
+  }),
   credentialsRefused: defineErrorCode("setup.credentials_refused", {
     kind: "permanent",
     status: 422,

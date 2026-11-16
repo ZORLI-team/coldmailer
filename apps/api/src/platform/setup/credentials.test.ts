@@ -175,3 +175,31 @@ describe("the BuildBase credential test", () => {
     expect(buildBaseCredentialsSchema.safeParse({ ...base, extra: 1 }).success).toBe(false);
   });
 });
+
+describe("the sign-in return address (CR-066)", () => {
+  it("AC-F009-2 names an unregistered return address instead of blaming the ids", async () => {
+    // The real server answers 200 `success: false` "Invalid redirect url" when
+    // the address is not registered on the auth client (checked 2026-11-16).
+    const answers = (input: string | URL | Request): Promise<Response> => {
+      const url = input instanceof Request ? input.url : input.toString();
+      return Promise.resolve(
+        url.includes("/api/v1/auth/request")
+          ? Response.json({ success: false, message: "Invalid redirect url" })
+          : Response.json(
+              { success: false, code: "SUBSCRIBER_NOT_FOUND", message: "Subscriber not found" },
+              { status: 404 },
+            ),
+      );
+    };
+    const result = await codeOf(() =>
+      testBuildBaseCredentials(harness.credentials(), {
+        fetch: answers,
+        returnUrl: "https://app.example.com/sign-in",
+      }),
+    );
+    expect(result).toEqual({
+      code: "setup.return_url_refused",
+      details: { returnUrl: "https://app.example.com/sign-in" },
+    });
+  });
+});
