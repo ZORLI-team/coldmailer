@@ -2019,7 +2019,7 @@ Evidence:
 
 ### T-043 Offers
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-033. Depends on: T-042. Completes: F-033.
 
