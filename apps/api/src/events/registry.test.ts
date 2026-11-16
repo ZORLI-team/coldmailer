@@ -89,6 +89,8 @@ describe("the handler registry", () => {
       { type: "contact.suppressed", handler: "sequences.suppression_stopped" },
       { type: "credential.removed", handler: "sequences.mailbox_removed" },
       { type: "research.completed", handler: "notifications.research_finished" },
+      { type: "calibration.marked", handler: "review.proposals_from_marks" },
+      { type: "angle.rejected", handler: "review.proposals_from_rejections" },
     ]);
   });
 });

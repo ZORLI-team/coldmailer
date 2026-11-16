@@ -3910,6 +3910,334 @@
         },
         "required": ["syntax", "mx", "pattern", "freeMail", "verifier"]
       },
+      "ReviewQueue": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ReviewQueueItem" } },
+          "next": { "type": ["integer", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "ReviewQueueItem": {
+        "type": "object",
+        "properties": {
+          "contactId": { "type": "string" },
+          "companyId": { "type": "string" },
+          "runId": { "type": "string" },
+          "personaId": { "type": "string" },
+          "personaName": { "type": ["string", "null"] },
+          "companyName": { "type": "string" },
+          "contactName": { "type": ["string", "null"] },
+          "title": { "type": ["string", "null"] },
+          "email": {
+            "type": ["object", "null"],
+            "properties": {
+              "address": { "type": "string" },
+              "status": { "type": "string", "enum": ["valid", "risky", "invalid", "unchecked"] },
+              "source": { "type": "string", "enum": ["page", "pattern", "finder", "import"] },
+              "checkedAt": { "type": "integer" }
+            },
+            "required": ["address", "status", "source", "checkedAt"],
+            "description": "The contact's address and its last check, or null when none is known."
+          },
+          "score": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "flagged"],
+            "description": "`ready`: every check passed. `flagged`: a check failed; edit it before approving."
+          }
+        },
+        "required": [
+          "contactId",
+          "companyId",
+          "runId",
+          "personaId",
+          "personaName",
+          "companyName",
+          "contactName",
+          "title",
+          "email",
+          "score",
+          "status"
+        ]
+      },
+      "ReviewItem": {
+        "type": "object",
+        "properties": {
+          "contactId": { "type": "string" },
+          "companyId": { "type": "string" },
+          "runId": { "type": "string" },
+          "personaId": { "type": "string" },
+          "personaVersion": { "type": "integer" },
+          "personaName": { "type": ["string", "null"] },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "flagged"],
+            "description": "`ready`: every check passed. `flagged`: a check failed; edit it before approving."
+          },
+          "flagReason": { "type": ["string", "null"] },
+          "failedChecks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "check": { "type": "string" }, "detail": { "type": "string" } },
+              "required": ["check", "detail"]
+            }
+          },
+          "company": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "domain": { "type": ["string", "null"] },
+              "brief": { "type": ["string", "null"] }
+            },
+            "required": ["name", "domain", "brief"]
+          },
+          "fit": {
+            "type": ["object", "null"],
+            "properties": {
+              "score": { "type": ["integer", "null"] },
+              "threshold": { "type": "integer" },
+              "reason": { "type": "string" },
+              "status": { "type": "string", "enum": ["accepted", "rejected", "unscored"] }
+            },
+            "required": ["score", "threshold", "reason", "status"]
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "name": { "type": ["string", "null"] },
+              "title": { "type": ["string", "null"] },
+              "timeZone": { "type": ["string", "null"] },
+              "email": {
+                "type": ["object", "null"],
+                "properties": {
+                  "address": { "type": "string" },
+                  "status": {
+                    "type": "string",
+                    "enum": ["valid", "risky", "invalid", "unchecked"]
+                  },
+                  "source": { "type": "string", "enum": ["page", "pattern", "finder", "import"] },
+                  "checkedAt": { "type": "integer" }
+                },
+                "required": ["address", "status", "source", "checkedAt"],
+                "description": "The contact's address and its last check, or null when none is known."
+              }
+            },
+            "required": ["name", "title", "timeZone", "email"]
+          },
+          "useCase": { "type": ["string", "null"] },
+          "pain": { "type": ["string", "null"] },
+          "aiSlots": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The first email's AI slots, in order."
+          },
+          "slots": { "type": "object", "additionalProperties": { "type": "string" } },
+          "email": {
+            "type": ["object", "null"],
+            "properties": { "subject": { "type": "string" }, "body": { "type": "string" } },
+            "required": ["subject", "body"]
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": { "type": "integer" },
+                "text": { "type": "string" },
+                "about": { "type": "string", "enum": ["prospect", "product"] },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "quote": {
+                        "type": "string",
+                        "description": "The stored words, exactly as saved."
+                      },
+                      "kind": { "type": "string", "enum": ["evidence", "offer"] },
+                      "pageTitle": { "type": ["string", "null"] },
+                      "url": { "type": ["string", "null"] }
+                    },
+                    "required": ["quote", "kind", "pageTitle", "url"]
+                  }
+                }
+              },
+              "required": ["number", "text", "about", "sources"]
+            }
+          },
+          "review": { "$ref": "#/components/schemas/ReviewDecision" }
+        },
+        "required": [
+          "contactId",
+          "companyId",
+          "runId",
+          "personaId",
+          "personaVersion",
+          "personaName",
+          "status",
+          "flagReason",
+          "failedChecks",
+          "company",
+          "fit",
+          "contact",
+          "useCase",
+          "pain",
+          "aiSlots",
+          "slots",
+          "email",
+          "claims",
+          "review"
+        ]
+      },
+      "ReviewDecision": {
+        "type": ["object", "null"],
+        "properties": {
+          "decision": { "type": "string", "enum": ["approved", "rejected"] },
+          "reason": {
+            "type": ["string", "null"],
+            "enum": ["not_a_fit", "wrong_person", "already_customer", null]
+          },
+          "edited": { "type": "boolean" },
+          "sequenceId": { "type": ["string", "null"] },
+          "enrollmentId": { "type": ["string", "null"] },
+          "reviewedBy": { "type": "string" },
+          "reviewedAt": { "type": "integer" }
+        },
+        "required": [
+          "decision",
+          "reason",
+          "edited",
+          "sequenceId",
+          "enrollmentId",
+          "reviewedBy",
+          "reviewedAt"
+        ]
+      },
+      "ApproveAngleInput": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The research run of the angle shown."
+          },
+          "sequenceId": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "mailboxId": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "timeZone": {
+            "type": "string",
+            "description": "The contact's time zone, when it is not stored."
+          },
+          "slots": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "maxLength": 600 },
+            "description": "Edited AI slot texts, by slot name; an edit is recorded."
+          }
+        },
+        "required": ["runId", "sequenceId", "mailboxId"],
+        "additionalProperties": false
+      },
+      "RejectAngleInput": {
+        "type": "object",
+        "properties": {
+          "runId": { "type": "string", "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "reason": { "type": "string", "enum": ["not_a_fit", "wrong_person", "already_customer"] }
+        },
+        "required": ["runId", "reason"],
+        "additionalProperties": false
+      },
+      "Calibration": {
+        "type": "object",
+        "properties": {
+          "personaId": { "type": "string" },
+          "personaVersion": { "type": "integer", "description": "The persona's current version." },
+          "calibration": {
+            "type": ["object", "null"],
+            "properties": {
+              "personaVersion": { "type": "integer" },
+              "startedAt": { "type": "integer" },
+              "rated": { "type": "integer" },
+              "sample": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "companyId": { "type": "string" },
+                    "name": { "type": "string" },
+                    "domain": { "type": ["string", "null"] },
+                    "research": {
+                      "type": ["string", "null"],
+                      "enum": ["running", "completed", "thin", "failed", "stopped", null]
+                    },
+                    "brief": { "type": ["string", "null"] },
+                    "fit": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": ["accepted", "rejected", "unscored"]
+                        },
+                        "score": { "type": ["integer", "null"] },
+                        "reason": { "type": "string" }
+                      },
+                      "required": ["status", "score", "reason"]
+                    },
+                    "mark": { "type": ["string", "null"], "enum": ["fit", "not_fit", null] }
+                  },
+                  "required": ["companyId", "name", "domain", "research", "brief", "fit", "mark"]
+                }
+              }
+            },
+            "required": ["personaVersion", "startedAt", "rated", "sample"]
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string" },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "raise_threshold",
+                    "lower_threshold",
+                    "widen_size_min",
+                    "widen_size_max",
+                    "add_location",
+                    "add_negative",
+                    "remove_title",
+                    "remove_disqualifier"
+                  ]
+                },
+                "value": { "anyOf": [{ "type": "string" }, { "type": "number" }] },
+                "signals": { "type": "integer" }
+              },
+              "required": ["key", "kind", "value", "signals"]
+            }
+          }
+        },
+        "required": ["personaId", "personaVersion", "calibration", "proposals"]
+      },
+      "CalibrationMarkInput": {
+        "type": "object",
+        "properties": { "mark": { "type": "string", "enum": ["fit", "not_fit"] } },
+        "required": ["mark"],
+        "additionalProperties": false
+      },
+      "PersonaProposalApplied": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "integer", "description": "The persona's new version." }
+        },
+        "required": ["version"]
+      },
+      "PersonaProposalKey": {
+        "type": "object",
+        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 300 } },
+        "required": ["key"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -9920,6 +10248,499 @@
           },
           "404": {
             "description": "The workspace has no such company.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review": {
+      "get": {
+        "operationId": "listReviewQueue",
+        "tags": ["review"],
+        "summary": "Researched contacts waiting for review, the best-fitting companies first",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "offset",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the queue.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ReviewQueue" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/{contactId}": {
+      "get": {
+        "operationId": "getReviewItem",
+        "tags": ["review"],
+        "summary": "A contact's newest angle: the first email, its numbered claims and their sources",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "contactId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The angle, its evidence and the decision once made.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ReviewItem" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such angle for this contact, or its persona is not one you may see (`review.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/{contactId}/approve": {
+      "post": {
+        "operationId": "approveAngle",
+        "tags": ["review"],
+        "summary": "Approve a contact's angle, edited or not, and enrol them in a sequence",
+        "x-permission": "drafts.approve",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "contactId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ApproveAngleInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved; the enrolment has started.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ReviewDecision" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such angle, sequence or mailbox in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Already decided, the address cannot be enrolled (`review.not_enrollable`), or the contact is already in a running sequence.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, or the sequence needs slots the angle cannot fill.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "The sequence could not be started just now; try again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/{contactId}/reject": {
+      "post": {
+        "operationId": "rejectAngle",
+        "tags": ["review"],
+        "summary": "Reject a contact's angle with a reason from the fixed list",
+        "x-permission": "drafts.approve",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "contactId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RejectAngleInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ReviewDecision" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such angle for this contact, or its persona is not one you may see (`review.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Already decided (`review.already_reviewed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/calibration": {
+      "get": {
+        "operationId": "getCalibration",
+        "tags": ["review"],
+        "summary": "A persona's calibration sample with marks, and its proposed changes",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The calibration (null before the first) and the open proposals.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Calibration" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see (`persona.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "startCalibration",
+        "tags": ["review"],
+        "summary": "Research a sample of the workspace's companies for the persona's current version",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The new sample; each company's research has started.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Calibration" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see (`persona.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The workspace is archived.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "There are no companies to research (`calibration.no_companies`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "Research could not be started just now; try again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/calibration/marks/{companyId}": {
+      "put": {
+        "operationId": "markCalibrationCompany",
+        "tags": ["review"],
+        "summary": "Mark a calibration sample company a fit or not a fit",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "companyId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CalibrationMarkInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The calibration with the mark.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Calibration" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona, or the company is not in its sample.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/proposals/apply": {
+      "post": {
+        "operationId": "applyPersonaProposal",
+        "tags": ["review"],
+        "summary": "Save the persona's next version with one proposed change",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PersonaProposalKey" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The persona's new version.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PersonaProposalApplied" }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona, or no open proposal with this key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The persona already says this (`proposal.no_longer_applies`), or it changed meanwhile.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/proposals/dismiss": {
+      "post": {
+        "operationId": "dismissPersonaProposal",
+        "tags": ["review"],
+        "summary": "Dismiss a proposed persona change; it is not proposed again",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PersonaProposalKey" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The calibration and the proposals still open.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Calibration" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona, or no open proposal with this key.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -44,6 +44,7 @@ import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
+import { calibrationRoutes, reviewRoutes } from "../../features/review/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
@@ -164,4 +165,7 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/fit", fitRoutes);
   // Contact finding (T-050): finders and verifiers with the workspace's own key, and a company's checked addresses.
   register(api, "/v1/contacts", contactRoutes);
+  // Review queue and calibration (T-052): approve or reject angles, a persona's sample and proposals.
+  register(api, "/v1/review", reviewRoutes);
+  register(api, "/v1/personas", calibrationRoutes);
 }

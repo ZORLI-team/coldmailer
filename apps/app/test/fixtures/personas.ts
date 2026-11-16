@@ -16,6 +16,8 @@ export const AGENT_NEW = `GET ${API}/v1/personas/new/agent`;
 export const TELL = `POST ${API}/v1/personas/${PERSONA_ID}/agent/messages`;
 export const TELL_NEW = `POST ${API}/v1/personas/new/agent/messages`;
 export const RESET = `DELETE ${API}/v1/personas/${PERSONA_ID}/agent`;
+/** The persona's calibration (T-052): none yet, and nothing suggested, by default. */
+export const CALIBRATION = `GET ${API}/v1/personas/${PERSONA_ID}/calibration`;
 export const EMPTY_CONVERSATION = { messages: [], draft: null };
 
 const NOW = Date.UTC(2026, 10, 16);
@@ -91,6 +93,8 @@ export function personaRoutes(extra: Routes = {}): Routes {
       }),
     [AGENT]: () => json(200, EMPTY_CONVERSATION),
     [AGENT_NEW]: () => json(200, EMPTY_CONVERSATION),
+    [CALIBRATION]: () =>
+      json(200, { personaId: PERSONA_ID, personaVersion: 3, calibration: null, proposals: [] }),
     ...extra,
   };
 }

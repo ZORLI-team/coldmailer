@@ -102,6 +102,9 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `ANGLE_CLAIMS_MAX`                       | `8`       | claims     | fixed     | Most numbered claims one angle may make.                                                                                                                |
 | `ANGLE_CHECK_EVAL_ACCURACY_MIN`          | `0.95`    | ratio      | fixed     | Share of the angle checker's evaluation set it must judge exactly right for `pnpm verify` to pass (CL-AI-05).                                           |
 | `ANGLE_CHECK_EVAL_MIN_CASES`             | `40`      | cases      | fixed     | Fewest cases an angle checker evaluation set may have.                                                                                                  |
+| `REVIEW_PAGE_SIZE`                       | `50`      | companies  | fixed     | Most companies per page of the review queue, best fit first; each brings its contacts' angles.                                                          |
+| `REVIEW_FEEDBACK_MAX`                    | `200`     | rows       | fixed     | Most calibration marks, and most review rejections, read for one persona when its proposed changes are worked out (newest first).                       |
+| `PERSONA_PROPOSAL_MIN_SIGNALS`           | `2`       | marks      | fixed     | Fewest not-fit marks or wrong-person rejections that must agree before a keyword or title change is proposed for a persona.                             |
 
 ## Sync
 

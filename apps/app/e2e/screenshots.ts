@@ -20,6 +20,7 @@ import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootModels } from "./models-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
 import { shootPersonas } from "./personas-shots.ts";
+import { shootReview } from "./review-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
 import { startStack } from "./stack.ts";
@@ -29,7 +30,7 @@ const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url))
 const THEMES = ["light", "dark"] as const;
 const WIDTHS = [375, 1280];
 const HEIGHT = 900;
-const SECTIONS = ["inbox", "review", "companies", "campaigns", "personas", "mailboxes", "results"];
+const SECTIONS = ["inbox", "companies", "campaigns", "personas", "mailboxes", "results"];
 const ERRORS = ["401", "403", "404", "500", "503"];
 const WEBHOOK_SECRET = "whsec-screenshots-fake";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -258,7 +259,6 @@ try {
     await page.getByRole("button", { name: "Add a provider app" }).click();
     await page.getByRole("dialog", { name: "Add a provider app" }).waitFor();
   });
-
   // Connect a mailbox (F-018): the demo's mailbox, then the screen once adapters exist.
   await shootMailboxConnect(stack, (state, open) => shoot(asAdmin, "mailbox-connect", state, open));
   // Sending domains (F-022): the demo's domain failing DMARC, then configured.
@@ -277,9 +277,9 @@ try {
   await shootOffers(stack, (screen, state, open) => shoot(asAdmin, screen, state, open));
   await shootPersonas(stack, (state, open) => shoot(asAdmin, "personas", state, open));
   await shootCompanies(stack, (state, open) => shoot(asAdmin, "companies", state, open));
+  await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
-
   await shoot(asAdmin, "navigation", "menu", async (page) => {
     await page.goto(`${stack.appOrigin}/inbox`);
     await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();

@@ -14,6 +14,12 @@ export const useAddProviderApp = createMutationHook("addProviderApp");
 /** Add a sending domain and check its DNS records: `POST /v1/domains`, needs `settings.update`. */
 export const useAddSendingDomain = createMutationHook("addSendingDomain");
 
+/** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
+export const useApplyPersonaProposal = createMutationHook("applyPersonaProposal");
+
+/** Approve a contact's angle, edited or not, and enrol them in a sequence: `POST /v1/review/{contactId}/approve`, needs `drafts.approve`. */
+export const useApproveAngle = createMutationHook("approveAngle");
+
 /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
 export const useApproveDraft = createMutationHook("approveDraft");
 
@@ -44,6 +50,9 @@ export const useCreateSequence = createMutationHook("createSequence");
 /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
 export const useDiscardDraft = createMutationHook("discardDraft");
 
+/** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
+export const useDismissPersonaProposal = createMutationHook("dismissPersonaProposal");
+
 /** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
 export const useDraftOffer = createMutationHook("draftOffer");
 
@@ -63,6 +72,9 @@ export const useForgetInstanceModelProviderKey = createMutationHook(
 
 /** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
 export const useForgetModelProviderKey = createMutationHook("forgetModelProviderKey");
+
+/** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
+export const useGetCalibration = createQueryHook("getCalibration");
 
 /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
 export const useGetCompany = createQueryHook("getCompany");
@@ -108,6 +120,9 @@ export const useGetPersona = createQueryHook("getPersona");
 
 /** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
 export const useGetPersonaAgent = createQueryHook("getPersonaAgent");
+
+/** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
+export const useGetReviewItem = createQueryHook("getReviewItem");
 
 /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
 export const useGetSequence = createQueryHook("getSequence");
@@ -187,6 +202,9 @@ export const useListRejectedCompanies = createQueryHook("listRejectedCompanies")
 /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
 export const useListResources = createQueryHook("listResources");
 
+/** Researched contacts waiting for review, the best-fitting companies first: `GET /v1/review`, needs `resources.read`. */
+export const useListReviewQueue = createQueryHook("listReviewQueue");
+
 /** List your saved inbox views: `GET /v1/saved-views`, needs `threads.read_shared`. */
 export const useListSavedViews = createQueryHook("listSavedViews");
 
@@ -201,6 +219,9 @@ export const useListThreads = createQueryHook("listThreads");
 
 /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
 export const useListWaitingSharedDrafts = createQueryHook("listWaitingSharedDrafts");
+
+/** Mark a calibration sample company a fit or not a fit: `PUT /v1/personas/{id}/calibration/marks/{companyId}`, needs `offers.update`. */
+export const useMarkCalibrationCompany = createMutationHook("markCalibrationCompany");
 
 /** Move a rejected company back: accepted by a person, its reason kept: `POST /v1/fit/{companyId}/move-back`, needs `campaigns.launch`. */
 export const useMoveBackCompany = createMutationHook("moveBackCompany");
@@ -219,6 +240,9 @@ export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWe
 
 /** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
 export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
+
+/** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
+export const useRejectAngle = createMutationHook("rejectAngle");
 
 /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
 export const useRemoveApprovedAnswer = createMutationHook("removeApprovedAnswer");
@@ -318,6 +342,9 @@ export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMe
 
 /** Sign out: `POST /v1/auth/signout`, public. */
 export const useSignOut = createMutationHook("signOut");
+
+/** Research a sample of the workspace's companies for the persona's current version: `POST /v1/personas/{id}/calibration`, needs `offers.update`. */
+export const useStartCalibration = createMutationHook("startCalibration");
 
 /** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
 export const useStartLibraryPersona = createMutationHook("startLibraryPersona");

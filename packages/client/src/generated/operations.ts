@@ -57,6 +57,30 @@ export interface Operations {
     output: Schemas.SendingDomainAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422;
   };
+  /** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
+  applyPersonaProposal: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.PersonaProposalKey;
+    };
+    inputRequired: true;
+    output: Schemas.PersonaProposalApplied;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Approve a contact's angle, edited or not, and enrol them in a sequence: `POST /v1/review/{contactId}/approve`, needs `drafts.approve`. */
+  approveAngle: {
+    input: {
+      path: {
+        contactId: string;
+      };
+      body: Schemas.ApproveAngleInput;
+    };
+    inputRequired: true;
+    output: Schemas.ReviewDecision;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
+  };
   /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
   approveDraft: {
     input: {
@@ -167,6 +191,18 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
+  dismissPersonaProposal: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.PersonaProposalKey;
+    };
+    inputRequired: true;
+    output: Schemas.Calibration;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
   draftOffer: {
     input: {
@@ -228,6 +264,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ModelProviderKeyState;
     errorStatus: 401 | 403 | 422;
+  };
+  /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
+  getCalibration: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Calibration;
+    errorStatus: 401 | 403 | 404;
   };
   /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
   getCompany: {
@@ -378,6 +425,17 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.PersonaAgentConversation;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
+  getReviewItem: {
+    input: {
+      path: {
+        contactId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ReviewItem;
     errorStatus: 401 | 403 | 404;
   };
   /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
@@ -678,6 +736,18 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403;
   };
+  /** Researched contacts waiting for review, the best-fitting companies first: `GET /v1/review`, needs `resources.read`. */
+  listReviewQueue: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        offset?: number | null;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.ReviewQueue;
+    errorStatus: 401 | 403;
+  };
   /** List your saved inbox views: `GET /v1/saved-views`, needs `threads.read_shared`. */
   listSavedViews: {
     input: Record<string, never>;
@@ -749,6 +819,19 @@ export interface Operations {
     output: Schemas.WaitingDraftPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** Mark a calibration sample company a fit or not a fit: `PUT /v1/personas/{id}/calibration/marks/{companyId}`, needs `offers.update`. */
+  markCalibrationCompany: {
+    input: {
+      path: {
+        id: string;
+        companyId: string;
+      };
+      body: Schemas.CalibrationMarkInput;
+    };
+    inputRequired: true;
+    output: Schemas.Calibration;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Move a rejected company back: accepted by a person, its reason kept: `POST /v1/fit/{companyId}/move-back`, needs `campaigns.launch`. */
   moveBackCompany: {
     input: {
@@ -806,6 +889,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.GmailPushReceipt;
     errorStatus: 400 | 401 | 404 | 503;
+  };
+  /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
+  rejectAngle: {
+    input: {
+      path: {
+        contactId: string;
+      };
+      body: Schemas.RejectAngleInput;
+    };
+    inputRequired: true;
+    output: Schemas.ReviewDecision;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
   removeApprovedAnswer: {
@@ -1203,6 +1298,17 @@ export interface Operations {
     output: Schemas.SignOutAnswer;
     errorStatus: 503;
   };
+  /** Research a sample of the workspace's companies for the persona's current version: `POST /v1/personas/{id}/calibration`, needs `offers.update`. */
+  startCalibration: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Calibration;
+    errorStatus: 401 | 403 | 404 | 409 | 422 | 503;
+  };
   /** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
   startLibraryPersona: {
     input: {
@@ -1416,6 +1522,26 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: false,
   },
+  applyPersonaProposal: {
+    method: "POST",
+    path: "/v1/personas/{id}/proposals/apply",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  approveAngle: {
+    method: "POST",
+    path: "/v1/review/{contactId}/approve",
+    pathParams: ["contactId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
   approveDraft: {
     method: "POST",
     path: "/v1/drafts/{id}/approve",
@@ -1516,6 +1642,16 @@ export const operations = {
     permission: "drafts.approve",
     recentSignIn: false,
   },
+  dismissPersonaProposal: {
+    method: "POST",
+    path: "/v1/personas/{id}/proposals/dismiss",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   draftOffer: {
     method: "POST",
     path: "/v1/offers/draft",
@@ -1575,6 +1711,16 @@ export const operations = {
     successStatus: 200,
     permission: "settings.update",
     recentSignIn: true,
+  },
+  getCalibration: {
+    method: "GET",
+    path: "/v1/personas/{id}/calibration",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
   },
   getCompany: {
     method: "GET",
@@ -1720,6 +1866,16 @@ export const operations = {
     method: "GET",
     path: "/v1/personas/{id}/agent",
     pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getReviewItem: {
+    method: "GET",
+    path: "/v1/review/{contactId}",
+    pathParams: ["contactId"],
     queryParams: [],
     body: false,
     successStatus: 200,
@@ -1986,6 +2142,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listReviewQueue: {
+    method: "GET",
+    path: "/v1/review",
+    pathParams: [],
+    queryParams: ["offset"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listSavedViews: {
     method: "GET",
     path: "/v1/saved-views",
@@ -2034,6 +2200,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "drafts.approve_shared",
+    recentSignIn: false,
+  },
+  markCalibrationCompany: {
+    method: "PUT",
+    path: "/v1/personas/{id}/calibration/marks/{companyId}",
+    pathParams: ["id", "companyId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   moveBackCompany: {
@@ -2094,6 +2270,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  rejectAngle: {
+    method: "POST",
+    path: "/v1/review/{contactId}/reject",
+    pathParams: ["contactId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   removeApprovedAnswer: {
@@ -2424,6 +2610,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  startCalibration: {
+    method: "POST",
+    path: "/v1/personas/{id}/calibration",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 201,
+    permission: "offers.update",
     recentSignIn: false,
   },
   startLibraryPersona: {

@@ -1814,6 +1814,174 @@ export type ContactEmailChecks = {
   } | null;
 };
 
+export type ReviewQueue = {
+  items: ReviewQueueItem[];
+  next: number | null;
+};
+
+export type ReviewQueueItem = {
+  contactId: string;
+  companyId: string;
+  runId: string;
+  personaId: string;
+  personaName: string | null;
+  companyName: string;
+  contactName: string | null;
+  title: string | null;
+  /** The contact's address and its last check, or null when none is known. */
+  email: {
+    address: string;
+    status: "valid" | "risky" | "invalid" | "unchecked";
+    source: "page" | "pattern" | "finder" | "import";
+    checkedAt: number;
+  } | null;
+  score: number | null;
+  /** `ready`: every check passed. `flagged`: a check failed; edit it before approving. */
+  status: "ready" | "flagged";
+};
+
+export type ReviewItem = {
+  contactId: string;
+  companyId: string;
+  runId: string;
+  personaId: string;
+  personaVersion: number;
+  personaName: string | null;
+  /** `ready`: every check passed. `flagged`: a check failed; edit it before approving. */
+  status: "ready" | "flagged";
+  flagReason: string | null;
+  failedChecks: {
+    check: string;
+    detail: string;
+  }[];
+  company: {
+    name: string;
+    domain: string | null;
+    brief: string | null;
+  };
+  fit: {
+    score: number | null;
+    threshold: number;
+    reason: string;
+    status: "accepted" | "rejected" | "unscored";
+  } | null;
+  contact: {
+    name: string | null;
+    title: string | null;
+    timeZone: string | null;
+    /** The contact's address and its last check, or null when none is known. */
+    email: {
+      address: string;
+      status: "valid" | "risky" | "invalid" | "unchecked";
+      source: "page" | "pattern" | "finder" | "import";
+      checkedAt: number;
+    } | null;
+  };
+  useCase: string | null;
+  pain: string | null;
+  /** The first email's AI slots, in order. */
+  aiSlots: string[];
+  slots: {
+    [key: string]: string;
+  };
+  email: {
+    subject: string;
+    body: string;
+  } | null;
+  claims: {
+    number: number;
+    text: string;
+    about: "prospect" | "product";
+    sources: {
+      /** The stored words, exactly as saved. */
+      quote: string;
+      kind: "evidence" | "offer";
+      pageTitle: string | null;
+      url: string | null;
+    }[];
+  }[];
+  review: ReviewDecision;
+};
+
+export type ReviewDecision = {
+  decision: "approved" | "rejected";
+  reason: "not_a_fit" | "wrong_person" | "already_customer" | null;
+  edited: boolean;
+  sequenceId: string | null;
+  enrollmentId: string | null;
+  reviewedBy: string;
+  reviewedAt: number;
+} | null;
+
+export type ApproveAngleInput = {
+  /** The research run of the angle shown. */
+  runId: string;
+  sequenceId: string;
+  mailboxId: string;
+  /** The contact's time zone, when it is not stored. */
+  timeZone?: string;
+  /** Edited AI slot texts, by slot name; an edit is recorded. */
+  slots?: {
+    [key: string]: string;
+  };
+};
+
+export type RejectAngleInput = {
+  runId: string;
+  reason: "not_a_fit" | "wrong_person" | "already_customer";
+};
+
+export type Calibration = {
+  personaId: string;
+  /** The persona's current version. */
+  personaVersion: number;
+  calibration: {
+    personaVersion: number;
+    startedAt: number;
+    rated: number;
+    sample: {
+      companyId: string;
+      name: string;
+      domain: string | null;
+      research: "running" | "completed" | "thin" | "failed" | "stopped" | null;
+      brief: string | null;
+      fit: {
+        status: "accepted" | "rejected" | "unscored";
+        score: number | null;
+        reason: string;
+      } | null;
+      mark: "fit" | "not_fit" | null;
+    }[];
+  } | null;
+  proposals: {
+    key: string;
+    kind:
+      | "raise_threshold"
+      | "lower_threshold"
+      | "widen_size_min"
+      | "widen_size_max"
+      | "add_location"
+      | "add_negative"
+      | "remove_title"
+      | "remove_disqualifier";
+    value: string | number;
+    signals: number;
+  }[];
+};
+
+export type CalibrationMarkInput = {
+  mark: "fit" | "not_fit";
+};
+
+export type PersonaProposalApplied = {
+  /** The persona's new version. */
+  version: number;
+};
+
+export type PersonaProposalKey = {
+  key: string;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

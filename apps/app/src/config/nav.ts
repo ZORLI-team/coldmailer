@@ -9,6 +9,7 @@
  * campaign sequence, until campaigns have their own screen (T-053).
  * Personas opens the personas (T-044); each names its offer, which opens
  * the offer's screen. Companies opens the imported companies (T-047).
+ * Review opens the review queue (T-052).
  */
 import type { IconName } from "@ce/ui/icons";
 import type { MessageKey } from "../messages/index.ts";
@@ -24,11 +25,11 @@ export interface NavEntry {
 
 /** The sections whose screens are built. */
 export type BuiltScreen =
-  "/inbox" | "/companies" | "/sequences" | "/offers" | "/personas" | "/mailboxes";
+  "/inbox" | "/review" | "/companies" | "/sequences" | "/offers" | "/personas" | "/mailboxes";
 
 export const mainNav: readonly NavEntry[] = [
   { id: "inbox", icon: "inbox", label: "nav.inbox", to: "/inbox" },
-  { id: "review", icon: "review", label: "nav.review" },
+  { id: "review", icon: "review", label: "nav.review", to: "/review" },
   { id: "companies", icon: "companies", label: "nav.companies", to: "/companies" },
   { id: "campaigns", icon: "campaigns", label: "nav.campaigns", to: "/sequences" },
   { id: "personas", icon: "personas", label: "nav.personas", to: "/personas" },

@@ -3,8 +3,8 @@
  * design/screens/Persona.dc.html: one persona, its offer and version, who
  * sees it (AC-F034-4), and every part with its why note (AC-F034-1), edited
  * into a new version; earlier versions read only (AC-F034-2). The agent's
- * chat beside it is T-045's, the sample companies T-052's and "Start from
- * a template" T-046's.
+ * chat beside it is T-045's, the calibration sample and suggested changes
+ * below it T-052's and "Start from a template" T-046's.
  */
 import {
   Button,
@@ -30,6 +30,7 @@ import "../components/personas.css";
 import { Problem } from "../components/problem.tsx";
 import { Sharing } from "../components/sharing.tsx";
 import { usePersona, usePersonaChanges, type Persona } from "../queries.ts";
+import { CalibrationPanel } from "../../review/components/calibration/calibration-panel.tsx";
 
 export const Route = createFileRoute("/personas/$id/")({
   component: PersonaScreen,
@@ -108,33 +109,36 @@ function PersonaScreen() {
         </div>
         <Sharing persona={persona} share={changes.share} />
         {viewing === undefined ? (
-          <AgentLayout
-            chat={
-              <AgentChat personaKey={id} draftNow={agent.draftNow} onDraft={agent.setProposal} />
-            }
-          >
-            <PersonaEditor
-              key={persona.version}
-              initial={draftOf(persona)}
-              proposal={agent.proposal}
-              onDraftChange={agent.onDraftChange}
-              offer={persona.offer}
-              saveLabel={t("personas.editor.save", { version: persona.version + 1 })}
-              saving={changes.save.isPending}
-              error={changes.save.error}
-              onSave={(draft) => {
-                changes.save.mutate(
-                  { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
-                  {
-                    onSuccess: (next) => {
-                      agent.setProposal(null);
-                      toast(t("personas.editor.saved", { version: next.version }));
+          <>
+            <AgentLayout
+              chat={
+                <AgentChat personaKey={id} draftNow={agent.draftNow} onDraft={agent.setProposal} />
+              }
+            >
+              <PersonaEditor
+                key={persona.version}
+                initial={draftOf(persona)}
+                proposal={agent.proposal}
+                onDraftChange={agent.onDraftChange}
+                offer={persona.offer}
+                saveLabel={t("personas.editor.save", { version: persona.version + 1 })}
+                saving={changes.save.isPending}
+                error={changes.save.error}
+                onSave={(draft) => {
+                  changes.save.mutate(
+                    { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
+                    {
+                      onSuccess: (next) => {
+                        agent.setProposal(null);
+                        toast(t("personas.editor.saved", { version: next.version }));
+                      },
                     },
-                  },
-                );
-              }}
-            />
-          </AgentLayout>
+                  );
+                }}
+              />
+            </AgentLayout>
+            <CalibrationPanel personaId={id} />
+          </>
         ) : (
           <>
             <Notice

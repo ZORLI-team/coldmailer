@@ -13,6 +13,7 @@ import {
 } from "../../features/inbound/handlers.ts";
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { draftingSources } from "../../features/drafting/index.ts";
+import { proposalsFromMarks, proposalsFromRejections } from "../../features/review/index.ts";
 import { drafter, outdater } from "../../features/drafting/handlers.ts";
 import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
 import {
@@ -95,4 +96,7 @@ export const handlers = createHandlerRegistry()
   .on("workspace.archived", workspaceArchiver())
   // Research (T-048): an archived workspace's runs stop; a finished run tells who started it.
   .on("workspace.archived", researchStopper())
-  .on("research.completed", researchNotifier());
+  .on("research.completed", researchNotifier())
+  // Review and calibration (T-052): marks and rejections become proposed persona changes.
+  .on("calibration.marked", proposalsFromMarks())
+  .on("angle.rejected", proposalsFromRejections());

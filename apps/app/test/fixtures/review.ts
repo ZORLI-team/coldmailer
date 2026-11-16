@@ -1,0 +1,185 @@
+/** The review screens' answers in jsdom: the demo's queue, Northwind's angle, and a persona's calibration. */
+import { API, json, type Routes } from "./fake-api.ts";
+import { PERSONA_ID, personaRoutes } from "./personas.ts";
+import { sequenceRoutes } from "./sequences.ts";
+
+export const QUEUE = `GET ${API}/v1/review`;
+export const NEXT = `GET ${API}/v1/review?offset=50`;
+export const DANIEL = "ct_01JD0000000000000000000001";
+export const RHEA = "ct_01JD0000000000000000000002";
+export const RUN = "cor_01JD0000000000000000000001";
+export const ITEM = `GET ${API}/v1/review/${DANIEL}`;
+export const APPROVE = `POST ${API}/v1/review/${DANIEL}/approve`;
+export const REJECT = `POST ${API}/v1/review/${DANIEL}/reject`;
+export const CALIBRATION = `GET ${API}/v1/personas/${PERSONA_ID}/calibration`;
+export const START = `POST ${API}/v1/personas/${PERSONA_ID}/calibration`;
+export const APPLY = `POST ${API}/v1/personas/${PERSONA_ID}/proposals/apply`;
+export const NORTHWIND_ID = "co_01JD0000000000000000000001";
+export const MARK = `PUT ${API}/v1/personas/${PERSONA_ID}/calibration/marks/${NORTHWIND_ID}`;
+
+const NOW = Date.UTC(2026, 10, 16);
+
+export function queueItem(overrides: Record<string, unknown> = {}) {
+  return {
+    contactId: DANIEL,
+    companyId: NORTHWIND_ID,
+    runId: RUN,
+    personaId: PERSONA_ID,
+    personaName: "Agency finance lead",
+    companyName: "Northwind Studio",
+    contactName: "Daniel Okafor",
+    title: "Operations Director",
+    email: {
+      address: "daniel@northwindstudio.example",
+      status: "valid",
+      source: "page",
+      checkedAt: NOW,
+    },
+    score: 82,
+    status: "ready",
+    ...overrides,
+  };
+}
+
+export const SLOTS = {
+  subject: "Reminders for 120+ retainers",
+  opener: "Northwind runs monthly retainers for 120+ brands and is hiring a billing coordinator.",
+  bridge: "InvoiceBot sends reminders and stops each one the moment a client pays.",
+  ask: "Worth a 15-minute look next week?",
+};
+
+export function reviewItem(overrides: Record<string, unknown> = {}) {
+  return {
+    contactId: DANIEL,
+    companyId: NORTHWIND_ID,
+    runId: RUN,
+    personaId: PERSONA_ID,
+    personaVersion: 3,
+    personaName: "Agency finance lead",
+    status: "ready",
+    flagReason: null,
+    failedChecks: [],
+    company: {
+      name: "Northwind Studio",
+      domain: "northwindstudio.example",
+      brief: "Retainer agency of about 60 people, hiring billing help.",
+    },
+    fit: {
+      score: 82,
+      threshold: 60,
+      reason: "Retainer agency, hiring billing.",
+      status: "accepted",
+    },
+    contact: {
+      name: "Daniel Okafor",
+      title: "Operations Director",
+      timeZone: "America/New_York",
+      email: queueItem().email,
+    },
+    useCase: "Automate reminders for a large book of monthly retainer invoices.",
+    pain: "A billing hire suggests reminders are sent by hand today.",
+    aiSlots: ["subject", "opener", "bridge", "ask"],
+    slots: SLOTS,
+    email: {
+      subject: SLOTS.subject,
+      body: `Hi Daniel,\n\n${SLOTS.opener}\n\n${SLOTS.bridge}\n\n${SLOTS.ask}`,
+    },
+    claims: [
+      {
+        number: 1,
+        text: "monthly retainers for 120+ brands",
+        about: "prospect",
+        sources: [
+          {
+            quote: "monthly retainers for 120+ brands",
+            kind: "evidence",
+            pageTitle: "Services page",
+            url: "https://northwindstudio.example/services",
+          },
+        ],
+      },
+      {
+        number: 2,
+        text: "hiring a billing coordinator",
+        about: "prospect",
+        sources: [
+          {
+            quote: "Now hiring: Billing Coordinator",
+            kind: "evidence",
+            pageTitle: "Careers page",
+            url: "https://northwindstudio.example/careers",
+          },
+        ],
+      },
+    ],
+    review: null,
+    ...overrides,
+  };
+}
+
+export function calibration(overrides: Record<string, unknown> = {}) {
+  return {
+    personaId: PERSONA_ID,
+    personaVersion: 3,
+    calibration: {
+      personaVersion: 3,
+      startedAt: NOW,
+      rated: 1,
+      sample: [
+        {
+          companyId: NORTHWIND_ID,
+          name: "Northwind Studio",
+          domain: "northwindstudio.example",
+          research: "completed",
+          brief: "Retainers for 120+ brands, hiring a billing coordinator.",
+          fit: { status: "accepted", score: 82, reason: "Retainer agency." },
+          mark: null,
+        },
+        {
+          companyId: "co_01JD0000000000000000000002",
+          name: "Lumen Works",
+          domain: "lumenworks.example",
+          research: "completed",
+          brief: "Brand studio with a small billing team.",
+          fit: { status: "accepted", score: 66, reason: "Brand studio." },
+          mark: "not_fit",
+        },
+        {
+          companyId: "co_01JD0000000000000000000003",
+          name: "Kiln and Co",
+          domain: "kilnandco.example",
+          research: "running",
+          brief: null,
+          fit: null,
+          mark: null,
+        },
+      ],
+    },
+    proposals: [{ key: "raise_threshold:67", kind: "raise_threshold", value: 67, signals: 1 }],
+    ...overrides,
+  };
+}
+
+export function reviewRoutes(extra: Routes = {}): Routes {
+  return {
+    ...sequenceRoutes(),
+    ...personaRoutes(),
+    [QUEUE]: () =>
+      json(200, {
+        items: [
+          queueItem(),
+          queueItem({
+            contactId: RHEA,
+            companyName: "Blue Kettle Marketing",
+            contactName: "Rhea Kapoor",
+            title: "Finance Manager",
+            score: 76,
+          }),
+        ],
+        next: null,
+      }),
+    [ITEM]: () => json(200, reviewItem()),
+    [CALIBRATION]: () => json(200, calibration()),
+    ...extra,
+  };
+}

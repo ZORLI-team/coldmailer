@@ -4,9 +4,12 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 const TABLES = [
+  "angle_reviews",
   "angles",
   "approved_answers",
   "audit_log",
+  "calibration_marks",
+  "calibrations",
   "companies",
   "contact_emails",
   "contacts",
@@ -33,6 +36,7 @@ const TABLES = [
   "offer_versions",
   "offers",
   "outbox_events",
+  "persona_proposals",
   "persona_versions",
   "personas",
   "processed_events",
@@ -112,6 +116,7 @@ describe("migrations on local D1", () => {
       "0019_fit.sql",
       "0020_contacts.sql",
       "0021_angles.sql",
+      "0022_review.sql",
     ]);
   });
 

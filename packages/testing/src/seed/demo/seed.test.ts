@@ -130,9 +130,9 @@ describe("seedDemoDatabase", () => {
       { writer: "drafts", rows: 9 },
       { writer: "team_mailboxes", rows: 6 },
       { writer: "sequences", rows: 21 },
+      { writer: "review", rows: 14 },
     ]);
   });
-
   it("T-023 seeds the owner's sending mailbox, connected with SMTP and IMAP and shared", async () => {
     const { db } = setup();
     const result = await seedDemoDatabase(db, { now });

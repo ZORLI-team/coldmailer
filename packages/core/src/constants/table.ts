@@ -98,6 +98,9 @@ export const POLICY_CONSTANTS = Object.freeze({
   ANGLE_CLAIMS_MAX: policy(8, "claims", "fixed"),
   ANGLE_CHECK_EVAL_ACCURACY_MIN: policy(0.95, "ratio", "fixed"),
   ANGLE_CHECK_EVAL_MIN_CASES: policy(40, "cases", "fixed"),
+  REVIEW_PAGE_SIZE: policy(50, "companies", "fixed"),
+  REVIEW_FEEDBACK_MAX: policy(200, "rows", "fixed"),
+  PERSONA_PROPOSAL_MIN_SIGNALS: policy(2, "marks", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

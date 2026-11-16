@@ -35,6 +35,7 @@ import { modelsWriter } from "./models-writer.ts";
 import { offersWriter } from "./offers-writer.ts";
 import { personasWriter } from "./personas-writer.ts";
 import { researchWriter } from "./research-writer.ts";
+import { reviewWriter } from "./review-writer.ts";
 import { sequencesWriter } from "./sequences-writer.ts";
 import { teamMailboxesWriter } from "./team-mailboxes-writer.ts";
 import { threadsWriter } from "./threads-writer.ts";
@@ -168,7 +169,6 @@ export const DEMO_MAIL_SERVERS = Object.freeze({
   smtp: { host: "smtp.mail.example", port: 465 },
   imap: { host: "imap.mail.example", port: 993 },
 });
-
 /**
  * The mailbox the demo mail is sent from (T-023): the owner's own address,
  * connected with SMTP and IMAP and shared with the workspace. Its password
@@ -221,7 +221,6 @@ export const mailboxWriter: DemoWriter = {
     return 3;
   },
 };
-
 const MS_PER_HOUR = 60 * 60 * 1000;
 /** The demo's sending domain id: the same on every run. */
 export function demoDomainId(): Id<"dom"> {
@@ -295,6 +294,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   draftsWriter,
   teamMailboxesWriter,
   sequencesWriter,
+  reviewWriter,
 ];
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
 export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [];

@@ -22,6 +22,7 @@ import { Route as InboxIndexRouteImport } from "./routes/inbox/index";
 import { Route as MailboxesIndexRouteImport } from "./routes/mailboxes/index";
 import { Route as OffersIndexRouteImport } from "./routes/offers/index";
 import { Route as PersonasIndexRouteImport } from "./routes/personas/index";
+import { Route as ReviewIndexRouteImport } from "./routes/review/index";
 import { Route as SequencesIndexRouteImport } from "./routes/sequences/index";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
@@ -102,6 +103,11 @@ const OffersIndexRoute = OffersIndexRouteImport.update({
 const PersonasIndexRoute = PersonasIndexRouteImport.update({
   id: "/personas/",
   path: "/personas/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ReviewIndexRoute = ReviewIndexRouteImport.update({
+  id: "/review/",
+  path: "/review/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const SequencesIndexRoute = SequencesIndexRouteImport.update({
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   "/mailboxes/": typeof MailboxesIndexRoute;
   "/offers/": typeof OffersIndexRoute;
   "/personas/": typeof PersonasIndexRoute;
+  "/review/": typeof ReviewIndexRoute;
   "/sequences/": typeof SequencesIndexRoute;
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
@@ -231,6 +238,7 @@ export interface FileRoutesByTo {
   "/mailboxes": typeof MailboxesIndexRoute;
   "/offers": typeof OffersIndexRoute;
   "/personas": typeof PersonasIndexRoute;
+  "/review": typeof ReviewIndexRoute;
   "/sequences": typeof SequencesIndexRoute;
   "/settings": typeof SettingsIndexRoute;
   "/setup": typeof SetupIndexRoute;
@@ -263,6 +271,7 @@ export interface FileRoutesById {
   "/mailboxes/": typeof MailboxesIndexRoute;
   "/offers/": typeof OffersIndexRoute;
   "/personas/": typeof PersonasIndexRoute;
+  "/review/": typeof ReviewIndexRoute;
   "/sequences/": typeof SequencesIndexRoute;
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
@@ -296,6 +305,7 @@ export interface FileRouteTypes {
     | "/mailboxes/"
     | "/offers/"
     | "/personas/"
+    | "/review/"
     | "/sequences/"
     | "/settings/"
     | "/setup/"
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | "/mailboxes"
     | "/offers"
     | "/personas"
+    | "/review"
     | "/sequences"
     | "/settings"
     | "/setup"
@@ -358,6 +369,7 @@ export interface FileRouteTypes {
     | "/mailboxes/"
     | "/offers/"
     | "/personas/"
+    | "/review/"
     | "/sequences/"
     | "/settings/"
     | "/setup/"
@@ -390,6 +402,7 @@ export interface RootRouteChildren {
   MailboxesIndexRoute: typeof MailboxesIndexRoute;
   OffersIndexRoute: typeof OffersIndexRoute;
   PersonasIndexRoute: typeof PersonasIndexRoute;
+  ReviewIndexRoute: typeof ReviewIndexRoute;
   SequencesIndexRoute: typeof SequencesIndexRoute;
   SettingsIndexRoute: typeof SettingsIndexRoute;
   SetupIndexRoute: typeof SetupIndexRoute;
@@ -499,6 +512,13 @@ declare module "@tanstack/react-router" {
       path: "/personas";
       fullPath: "/personas/";
       preLoaderRoute: typeof PersonasIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/review/": {
+      id: "/review/";
+      path: "/review";
+      fullPath: "/review/";
+      preLoaderRoute: typeof ReviewIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/sequences/": {
@@ -630,6 +650,7 @@ const rootRouteChildren: RootRouteChildren = {
   MailboxesIndexRoute: MailboxesIndexRoute,
   OffersIndexRoute: OffersIndexRoute,
   PersonasIndexRoute: PersonasIndexRoute,
+  ReviewIndexRoute: ReviewIndexRoute,
   SequencesIndexRoute: SequencesIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,

@@ -15,6 +15,7 @@ import { NOTIFICATION_EVENTS } from "./notification-catalog.ts";
 import { RESEARCH_EVENTS } from "./research-catalog.ts";
 import { FIT_EVENTS } from "../fit/events.ts";
 import { ANGLE_EVENTS } from "./angle-catalog.ts";
+import { REVIEW_EVENTS } from "./review-catalog.ts";
 import { TRIAGE_EVENTS } from "./triage-catalog.ts";
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
@@ -43,11 +44,8 @@ export const EVENT_CATALOG = Object.freeze({
     }),
   ),
   // F-006 Observability
-  /**
-   * Dead letters stayed unresolved past DLQ_ALERT_MINUTES, or a queue fell
-   * QUEUE_LAG_ALERT_MINUTES behind. `count` is the dead letters or queued
-   * messages; `minutes` is the age of the oldest; `topic` names the queue.
-   */
+  // Dead letters unresolved past DLQ_ALERT_MINUTES, or a queue QUEUE_LAG_ALERT_MINUTES behind.
+  // `count`: dead letters or queued messages; `minutes`: age of the oldest; `topic`: the queue.
   alertRaised: defineEvent(
     "alert.raised",
     1,
@@ -296,4 +294,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...RESEARCH_EVENTS,
   ...FIT_EVENTS,
   ...ANGLE_EVENTS,
+  ...REVIEW_EVENTS,
 });
