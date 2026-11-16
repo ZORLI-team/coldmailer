@@ -2109,7 +2109,7 @@ Evidence:
 
 ### T-045 Persona builder agent
 
-**Status:** todo
+**Status:** in progress
 
 Kind: ai. Size: L. Features: F-034. Depends on: T-044. Completes: F-034.
 
