@@ -7,6 +7,7 @@ import { googleOAuth } from "@ce/adapters/mail/gmail";
 import { smtpImapTester } from "@ce/adapters/mail/smtp-imap";
 import { connect } from "cloudflare:sockets";
 import type { RuntimeConfigSource } from "../../config/index.ts";
+import { draftRoutes } from "../../features/approval/http/index.ts";
 import {
   dnsResolverSection,
   domainRoutes,
@@ -103,4 +104,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/search", searchRoutes);
   register(api, "/v1/saved-views", savedViewRoutes);
   register(api, LIVE_PATH, liveRoutes);
+  // Approval and sending replies (T-036): read, edit, rewrite, approve, undo and discard drafts.
+  register(api, "/v1/drafts", draftRoutes);
 }

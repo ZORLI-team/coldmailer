@@ -13,6 +13,7 @@ import {
   type EventRuntime,
   type EventRuntimeOverrides,
 } from "../events/runtime.ts";
+import { remindApprovers } from "../features/approval/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
 import { checkAlerts } from "../observability/alerts.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
@@ -34,6 +35,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "alert_check", everySeconds: SECONDS_PER_MINUTE, job: checkAlerts },
   // The daily DNS recheck of sending domains (AC-F022-2) takes the due ones each minute.
   { name: "domain_recheck", everySeconds: SECONDS_PER_MINUTE, job: recheckSendingDomains },
+  // Approval reminders and escalations (AC-F030-4) take the due drafts each minute.
+  { name: "approval_reminders", everySeconds: SECONDS_PER_MINUTE, job: remindApprovers },
 ];
 
 /** Schedule to jobs; jobs that share a schedule run together, in order. */

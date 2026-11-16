@@ -10,6 +10,7 @@ import {
   sentThreader,
   syncStarter,
 } from "../../features/inbound/handlers.ts";
+import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { drafter, outdater } from "../../features/drafting/handlers.ts";
 import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
@@ -41,4 +42,8 @@ export const handlers = createHandlerRegistry()
   .on("triage.needs_review", liveNotifier())
   // Reply drafting (T-035): outdate waiting drafts on a new reply, draft once it is triaged.
   .on("message.stored", outdater())
-  .on("triage.completed", drafter());
+  .on("triage.completed", drafter())
+  // Approval (T-036): reminders for waiting drafts, the undo hold, then the send.
+  .on("draft.created", reminderStarter())
+  .on("draft.approved", replyHolder())
+  .on("draft.released", replySender());

@@ -759,6 +759,142 @@ export type InboxLiveTicket = {
   expiresAt: number;
 };
 
+export type ThreadDraftAnswer = {
+  draft: Draft;
+};
+
+export type Draft = {
+  id: string;
+  threadId: string;
+  mailboxId: string;
+  messageId: string;
+  intent: string;
+  replyMode: "full" | "short";
+  status:
+    "drafting" | "needs_input" | "needs_approval" | "approved" | "sending" | "sent" | "discarded";
+  statusReason: string | null;
+  version: number;
+  failedChecks: string[];
+  body: string | null;
+  details: {
+    language: string | null;
+    nextStep: string;
+    questions: {
+      id: string;
+      answered: boolean;
+      sourceLayer: string | null;
+    }[];
+    claims: {
+      text: string;
+      about: "prospect" | "product";
+      sources: string[];
+    }[];
+    unanswerable: string[];
+    sources: {
+      [key: string]: string;
+    };
+  } | null;
+  drafted: {
+    version: number;
+    body: string;
+  } | null;
+  approval: DraftApproval;
+  canApprove: boolean;
+  updatedAt: number;
+} | null;
+
+export type DraftApproval = {
+  id: string;
+  state: "pending" | "released" | "sent" | "blocked" | "failed" | "undone" | "cancelled";
+  version: number;
+  draftedVersion: number | null;
+  edited: boolean;
+  diff: {
+    op: "same" | "added" | "removed";
+    text: string;
+  }[];
+  approvedBy: string;
+  approvedAt: number;
+  sendAt: number;
+  undoneBy: string | null;
+  undoneAt: number | null;
+  sentAt: number | null;
+  messageId: string | null;
+  outcomeCode: string | null;
+} | null;
+
+export type WaitingDraftPage = {
+  items: WaitingDraft[];
+  next: number | null;
+};
+
+export type WaitingDraft = {
+  id: string;
+  threadId: string;
+  mailboxId: string;
+  intent: string;
+  version: number;
+  updatedAt: number;
+};
+
+export type DraftAnswer = {
+  draft: Draft;
+};
+
+export type DraftVersionPage = {
+  items: DraftVersion[];
+  next: number | null;
+};
+
+export type DraftVersion = {
+  version: number;
+  attempt: number;
+  status: "passed" | "failed";
+  body: string;
+  details: {
+    language: string | null;
+    nextStep: string;
+    questions: {
+      id: string;
+      answered: boolean;
+      sourceLayer: string | null;
+    }[];
+    claims: {
+      text: string;
+      about: "prospect" | "product";
+      sources: string[];
+    }[];
+    unanswerable: string[];
+    sources: {
+      [key: string]: string;
+    };
+  };
+  failedChecks: string[];
+  instruction: string | null;
+  provider: string;
+  model: string;
+  promptVersion: string;
+  requestedBy: string;
+  createdAt: number;
+};
+
+export type DraftVersionPick = {
+  /** The draft's version you saw; a newer one answers 409. */
+  version: number;
+};
+
+export type DraftEdit = {
+  /** The draft's version you saw; a newer one answers 409. */
+  version: number;
+  body: string;
+};
+
+export type DraftRewrite = {
+  /** The draft's version you saw; a newer one answers 409. */
+  version: number;
+  instruction: string;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

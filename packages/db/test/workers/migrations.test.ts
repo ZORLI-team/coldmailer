@@ -7,6 +7,8 @@ const TABLES = [
   "audit_log",
   "data_keys",
   "dead_letters",
+  "draft_approvals",
+  "draft_reminders",
   "draft_versions",
   "drafts",
   "inbox_search_documents",
@@ -84,6 +86,7 @@ describe("migrations on local D1", () => {
       "0010_triage.sql",
       "0011_inbox.sql",
       "0012_drafts.sql",
+      "0013_approvals.sql",
     ]);
   });
 

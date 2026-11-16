@@ -69,6 +69,9 @@ describe("the handler registry", () => {
       { type: "triage.completed", handler: "drafting.reply_drafted" },
       { type: "triage.needs_review", handler: "inbox.label_indexed" },
       { type: "triage.needs_review", handler: "inbox.live_notified" },
+      { type: "draft.created", handler: "approval.reminders_started" },
+      { type: "draft.approved", handler: "approval.reply_held" },
+      { type: "draft.released", handler: "approval.reply_sent" },
     ]);
   });
 });

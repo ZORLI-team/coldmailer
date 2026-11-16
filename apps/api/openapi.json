@@ -1614,6 +1614,281 @@
         },
         "required": ["ticket", "url", "expiresAt"]
       },
+      "ThreadDraftAnswer": {
+        "type": "object",
+        "properties": { "draft": { "$ref": "#/components/schemas/Draft" } },
+        "required": ["draft"]
+      },
+      "Draft": {
+        "type": ["object", "null"],
+        "properties": {
+          "id": { "type": "string" },
+          "threadId": { "type": "string" },
+          "mailboxId": { "type": "string" },
+          "messageId": { "type": "string" },
+          "intent": { "type": "string" },
+          "replyMode": { "type": "string", "enum": ["full", "short"] },
+          "status": {
+            "type": "string",
+            "enum": [
+              "drafting",
+              "needs_input",
+              "needs_approval",
+              "approved",
+              "sending",
+              "sent",
+              "discarded"
+            ]
+          },
+          "statusReason": { "type": ["string", "null"] },
+          "version": { "type": "integer" },
+          "failedChecks": { "type": "array", "items": { "type": "string" } },
+          "body": { "type": ["string", "null"] },
+          "details": {
+            "type": ["object", "null"],
+            "properties": {
+              "language": { "type": ["string", "null"] },
+              "nextStep": { "type": "string" },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "answered": { "type": "boolean" },
+                    "sourceLayer": { "type": ["string", "null"] }
+                  },
+                  "required": ["id", "answered", "sourceLayer"]
+                }
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": { "type": "string" },
+                    "about": { "type": "string", "enum": ["prospect", "product"] },
+                    "sources": { "type": "array", "items": { "type": "string" } }
+                  },
+                  "required": ["text", "about", "sources"]
+                }
+              },
+              "unanswerable": { "type": "array", "items": { "type": "string" } },
+              "sources": { "type": "object", "additionalProperties": { "type": "string" } }
+            },
+            "required": ["language", "nextStep", "questions", "claims", "unanswerable", "sources"]
+          },
+          "drafted": {
+            "type": ["object", "null"],
+            "properties": { "version": { "type": "integer" }, "body": { "type": "string" } },
+            "required": ["version", "body"]
+          },
+          "approval": { "$ref": "#/components/schemas/DraftApproval" },
+          "canApprove": { "type": "boolean" },
+          "updatedAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "threadId",
+          "mailboxId",
+          "messageId",
+          "intent",
+          "replyMode",
+          "status",
+          "statusReason",
+          "version",
+          "failedChecks",
+          "body",
+          "details",
+          "drafted",
+          "approval",
+          "canApprove",
+          "updatedAt"
+        ]
+      },
+      "DraftApproval": {
+        "type": ["object", "null"],
+        "properties": {
+          "id": { "type": "string" },
+          "state": {
+            "type": "string",
+            "enum": ["pending", "released", "sent", "blocked", "failed", "undone", "cancelled"]
+          },
+          "version": { "type": "integer" },
+          "draftedVersion": { "type": ["integer", "null"] },
+          "edited": { "type": "boolean" },
+          "diff": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": { "type": "string", "enum": ["same", "added", "removed"] },
+                "text": { "type": "string" }
+              },
+              "required": ["op", "text"]
+            }
+          },
+          "approvedBy": { "type": "string" },
+          "approvedAt": { "type": "integer" },
+          "sendAt": { "type": "integer" },
+          "undoneBy": { "type": ["string", "null"] },
+          "undoneAt": { "type": ["integer", "null"] },
+          "sentAt": { "type": ["integer", "null"] },
+          "messageId": { "type": ["string", "null"] },
+          "outcomeCode": { "type": ["string", "null"] }
+        },
+        "required": [
+          "id",
+          "state",
+          "version",
+          "draftedVersion",
+          "edited",
+          "diff",
+          "approvedBy",
+          "approvedAt",
+          "sendAt",
+          "undoneBy",
+          "undoneAt",
+          "sentAt",
+          "messageId",
+          "outcomeCode"
+        ]
+      },
+      "WaitingDraftPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WaitingDraft" } },
+          "next": { "type": ["integer", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "WaitingDraft": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "threadId": { "type": "string" },
+          "mailboxId": { "type": "string" },
+          "intent": { "type": "string" },
+          "version": { "type": "integer" },
+          "updatedAt": { "type": "integer" }
+        },
+        "required": ["id", "threadId", "mailboxId", "intent", "version", "updatedAt"]
+      },
+      "DraftAnswer": {
+        "type": "object",
+        "properties": { "draft": { "$ref": "#/components/schemas/Draft" } },
+        "required": ["draft"]
+      },
+      "DraftVersionPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/DraftVersion" } },
+          "next": { "type": ["integer", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "DraftVersion": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "integer" },
+          "attempt": { "type": "integer" },
+          "status": { "type": "string", "enum": ["passed", "failed"] },
+          "body": { "type": "string" },
+          "details": {
+            "type": "object",
+            "properties": {
+              "language": { "type": ["string", "null"] },
+              "nextStep": { "type": "string" },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "answered": { "type": "boolean" },
+                    "sourceLayer": { "type": ["string", "null"] }
+                  },
+                  "required": ["id", "answered", "sourceLayer"]
+                }
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": { "type": "string" },
+                    "about": { "type": "string", "enum": ["prospect", "product"] },
+                    "sources": { "type": "array", "items": { "type": "string" } }
+                  },
+                  "required": ["text", "about", "sources"]
+                }
+              },
+              "unanswerable": { "type": "array", "items": { "type": "string" } },
+              "sources": { "type": "object", "additionalProperties": { "type": "string" } }
+            },
+            "required": ["language", "nextStep", "questions", "claims", "unanswerable", "sources"]
+          },
+          "failedChecks": { "type": "array", "items": { "type": "string" } },
+          "instruction": { "type": ["string", "null"] },
+          "provider": { "type": "string" },
+          "model": { "type": "string" },
+          "promptVersion": { "type": "string" },
+          "requestedBy": { "type": "string" },
+          "createdAt": { "type": "integer" }
+        },
+        "required": [
+          "version",
+          "attempt",
+          "status",
+          "body",
+          "details",
+          "failedChecks",
+          "instruction",
+          "provider",
+          "model",
+          "promptVersion",
+          "requestedBy",
+          "createdAt"
+        ]
+      },
+      "DraftVersionPick": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The draft's version you saw; a newer one answers 409."
+          }
+        },
+        "required": ["version"],
+        "additionalProperties": false
+      },
+      "DraftEdit": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The draft's version you saw; a newer one answers 409."
+          },
+          "body": { "type": "string", "minLength": 1, "maxLength": 4000 }
+        },
+        "required": ["version", "body"],
+        "additionalProperties": false
+      },
+      "DraftRewrite": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The draft's version you saw; a newer one answers 409."
+          },
+          "instruction": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "required": ["version", "instruction"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -4872,6 +5147,511 @@
           },
           "403": {
             "description": "Missing the `threads.read_shared` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts": {
+      "get": {
+        "operationId": "getThreadDraft",
+        "tags": ["drafts"],
+        "summary": "Read a thread's newest reply draft",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The thread whose newest draft to read."
+            },
+            "required": true,
+            "description": "The thread whose newest draft to read.",
+            "name": "threadId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft with its current text, or null when the thread has none.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ThreadDraftAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The thread id is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission, or the mailbox is private.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such thread you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts/waiting": {
+      "get": {
+        "operationId": "listWaitingSharedDrafts",
+        "tags": ["drafts"],
+        "summary": "List the drafts waiting for approval in shared mailboxes",
+        "x-permission": "drafts.approve_shared",
+        "parameters": [
+          {
+            "schema": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of drafts, most recently changed first, INBOX_PAGE_SIZE at most.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/WaitingDraftPage" } }
+            }
+          },
+          "400": {
+            "description": "The cursor is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `drafts.approve_shared` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts/{id}": {
+      "get": {
+        "operationId": "getDraft",
+        "tags": ["drafts"],
+        "summary": "Read a reply draft",
+        "description": "The current text, the checks it failed, the newest text the model wrote, the newest approval with its difference, and whether you may approve it.",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DraftAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The id is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission, or the mailbox is private.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such draft you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts/{id}/versions": {
+      "get": {
+        "operationId": "listDraftVersions",
+        "tags": ["drafts"],
+        "summary": "List a draft's versions, newest first",
+        "description": "Every version written: by the model (with its model and prompt version), a rewrite (with the instruction) or a person's edit.",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of versions, INBOX_PAGE_SIZE at most.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DraftVersionPage" } }
+            }
+          },
+          "400": {
+            "description": "The id or the cursor is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission, or the mailbox is private.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such draft you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts/{id}/approve": {
+      "post": {
+        "operationId": "approveDraft",
+        "tags": ["drafts"],
+        "summary": "Approve a draft; it is sent in its thread when the undo window closes",
+        "description": "The reply leaves after UNDO_WINDOW_SECONDS unless it is undone first (`approval.sendAt`).",
+        "x-permission": "drafts.approve",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DraftVersionPick" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The draft after the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DraftAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The id or the body is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`, or the draft is in a mailbox whose drafts you may not approve.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such draft you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The draft changed since you opened it, or is not in a state that allows this.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts/{id}/undo": {
+      "post": {
+        "operationId": "undoDraftApproval",
+        "tags": ["drafts"],
+        "summary": "Undo a draft's approval while its undo window is open",
+        "x-permission": "drafts.approve",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft after the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DraftAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The id or the body is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`, or the draft is in a mailbox whose drafts you may not approve.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such draft you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The draft changed since you opened it, or is not in a state that allows this.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts/{id}/body": {
+      "put": {
+        "operationId": "editDraft",
+        "tags": ["drafts"],
+        "summary": "Replace a draft's text with your own; it is ready for approval",
+        "x-permission": "drafts.approve",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DraftEdit" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The draft after the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DraftAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The id or the body is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`, or the draft is in a mailbox whose drafts you may not approve.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such draft you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The draft changed since you opened it, or is not in a state that allows this.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts/{id}/rewrite": {
+      "post": {
+        "operationId": "rewriteDraft",
+        "tags": ["drafts"],
+        "summary": "Have the draft written again following your instruction",
+        "description": "The new version passes the same checks as the first, or the draft needs your input.",
+        "x-permission": "drafts.approve",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DraftRewrite" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The draft after the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DraftAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The id or the body is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`, or the draft is in a mailbox whose drafts you may not approve.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such draft you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The draft changed since you opened it, or is not in a state that allows this.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drafts/{id}/discard": {
+      "post": {
+        "operationId": "discardDraft",
+        "tags": ["drafts"],
+        "summary": "Discard a draft; nothing is sent",
+        "x-permission": "drafts.approve",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DraftVersionPick" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The draft after the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DraftAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The id or the body is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`, or the draft is in a mailbox whose drafts you may not approve.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such draft you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The draft changed since you opened it, or is not in a state that allows this.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

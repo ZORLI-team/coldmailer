@@ -87,6 +87,7 @@ describe("the outbox sweeper", () => {
       "outbox_sweep",
       "alert_check",
       "domain_recheck",
+      "approval_reminders",
     ]);
     const test = testRuntime();
     await commitOnly(test, [orderPlaced()]);

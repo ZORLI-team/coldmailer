@@ -5,6 +5,7 @@
  * a payload, add the next version below the current one and keep the old one.
  */
 import { z } from "zod";
+import { APPROVAL_EVENTS } from "./approval-catalog.ts";
 import { idSchema } from "../ids/index.ts";
 import { defineEvent } from "./define.ts";
 import { EVENT_TOPICS, EVENT_TYPE_PATTERN } from "./envelope.ts";
@@ -69,7 +70,6 @@ export const EVENT_CATALOG = Object.freeze({
       version: z.number().int().positive(),
     }),
   ),
-
   // F-012 Workspace provisioning, roles and permissions
   /** A BuildBase workspace got its settings and defaults (once). */
   workspaceProvisioned: defineEvent(
@@ -120,7 +120,6 @@ export const EVENT_CATALOG_VERSIONS = Object.freeze({
 });
 const provider = z.enum(["google", "microsoft"]);
 const mailboxProvider = z.enum(["google", "microsoft", "smtp"]);
-
 /** Mail and send events (E3), apart from `EVENT_CATALOG`; read one with `getEvent(type, version)`. */
 export const MAIL_EVENT_CATALOG = Object.freeze({
   // F-017 Provider apps
@@ -297,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...INBOUND_EVENTS,
   ...TRIAGE_EVENTS,
   ...DRAFTING_EVENTS,
+  ...APPROVAL_EVENTS,
 });

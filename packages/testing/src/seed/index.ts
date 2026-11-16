@@ -55,6 +55,7 @@ export function findOrAddUser(
 }
 
 const MEMBER_KEYS = [
+  "drafts.approve",
   "mailboxes.connect",
   "resources.read",
   "resources.share",
@@ -62,7 +63,13 @@ const MEMBER_KEYS = [
   "threads.label",
   "threads.read_shared",
 ];
-const REVIEWER_KEYS = ["resources.read", "settings.read", "threads.read_shared"];
+const REVIEWER_KEYS = [
+  "drafts.approve",
+  "drafts.approve_shared",
+  "resources.read",
+  "settings.read",
+  "threads.read_shared",
+];
 
 /**
  * The roles of docs/permissions.md ("Keys the API checks"), as a person
@@ -73,6 +80,8 @@ const REVIEWER_KEYS = ["resources.read", "settings.read", "threads.read_shared"]
 export const DEMO_ROLE_PERMISSIONS: Record<string, string[]> = {
   admin: [
     "dead_letters.replay",
+    "drafts.approve",
+    "drafts.approve_shared",
     "events.read",
     "mailboxes.connect",
     "ownership.manage",

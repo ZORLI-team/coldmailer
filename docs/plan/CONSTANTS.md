@@ -91,6 +91,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `INBOX_PAGE_SIZE` | `50` | threads | fixed | Threads per inbox page. |
 | `APPROVAL_REMINDER_WORKING_HOURS` | `4` | working hours | workspace | Remind the approver after this long. |
 | `APPROVAL_ESCALATE_HOURS` | `24` | hours | workspace | Tell admins after this long. |
+| `APPROVAL_REMINDERS_PER_SWEEP` | `50` | drafts | fixed | Most waiting drafts one run of the approval reminder job reminds or escalates; the rest wait for the next minute's run. |
 
 ## Ai
 

@@ -11,6 +11,9 @@ export const useAddProviderApp = createMutationHook("addProviderApp");
 /** Add a sending domain and check its DNS records: `POST /v1/domains`, needs `settings.update`. */
 export const useAddSendingDomain = createMutationHook("addSendingDomain");
 
+/** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
+export const useApproveDraft = createMutationHook("approveDraft");
+
 /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
 export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
 
@@ -26,6 +29,12 @@ export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
 export const useCountThreads = createQueryHook("countThreads");
 
+/** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
+export const useDiscardDraft = createMutationHook("discardDraft");
+
+/** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
+export const useEditDraft = createMutationHook("editDraft");
+
 /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useForgetCloudflareToken = createMutationHook("forgetCloudflareToken");
 
@@ -39,6 +48,9 @@ export const useForgetModelProviderKey = createMutationHook("forgetModelProvider
 
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
+
+/** Read a reply draft: `GET /v1/drafts/{id}`, needs `threads.read_shared`. */
+export const useGetDraft = createQueryHook("getDraft");
 
 /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
 export const useGetEvent = createQueryHook("getEvent");
@@ -67,11 +79,17 @@ export const useGetSetupStatus = createQueryHook("getSetupStatus");
 /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
 export const useGetThread = createQueryHook("getThread");
 
+/** Read a thread's newest reply draft: `GET /v1/drafts`, needs `threads.read_shared`. */
+export const useGetThreadDraft = createQueryHook("getThreadDraft");
+
 /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
 export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
 
 /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
 export const useListDeadLetters = createQueryHook("listDeadLetters");
+
+/** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
+export const useListDraftVersions = createQueryHook("listDraftVersions");
 
 /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
 export const useListEvents = createQueryHook("listEvents");
@@ -99,6 +117,9 @@ export const useListSendingDomains = createQueryHook("listSendingDomains");
 
 /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
 export const useListThreads = createQueryHook("listThreads");
+
+/** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
+export const useListWaitingSharedDrafts = createQueryHook("listWaitingSharedDrafts");
 
 /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
 export const usePickThreadIntent = createMutationHook("pickThreadIntent");
@@ -129,6 +150,9 @@ export const useRemoveSendingDomain = createMutationHook("removeSendingDomain");
 
 /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
 export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
+
+/** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
+export const useRewriteDraft = createMutationHook("rewriteDraft");
 
 /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWebhookSecret");
@@ -168,6 +192,9 @@ export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
 
 /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
 export const useTransferItems = createMutationHook("transferItems");
+
+/** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
+export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
 
 /** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
 export const useUpdateInstanceProviderApp = createMutationHook("updateInstanceProviderApp");

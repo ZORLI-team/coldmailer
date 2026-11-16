@@ -45,6 +45,18 @@ export interface Operations {
     output: Schemas.SendingDomainAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422;
   };
+  /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
+  approveDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftVersionPick;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
   backfillProvisioning: {
     input: Record<string, never>;
@@ -104,6 +116,30 @@ export interface Operations {
     output: Schemas.InboxCounts;
     errorStatus: 400 | 401 | 403;
   };
+  /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
+  discardDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftVersionPick;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
+  editDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftEdit;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
   forgetCloudflareToken: {
     input: Record<string, never>;
@@ -139,6 +175,17 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.PublicConfig;
     errorStatus: 503;
+  };
+  /** Read a reply draft: `GET /v1/drafts/{id}`, needs `threads.read_shared`. */
+  getDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
   getEvent: {
@@ -221,6 +268,18 @@ export interface Operations {
     output: Schemas.InboxThreadView;
     errorStatus: 400 | 401 | 403 | 404;
   };
+  /** Read a thread's newest reply draft: `GET /v1/drafts`, needs `threads.read_shared`. */
+  getThreadDraft: {
+    input: {
+      query: {
+        /** The thread whose newest draft to read. */
+        threadId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ThreadDraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
   issueLiveTicket: {
     input: Record<string, never>;
@@ -243,6 +302,21 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.DeadLetterPage;
     errorStatus: 400 | 401 | 403;
+  };
+  /** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
+  listDraftVersions: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the previous page. */
+        before?: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DraftVersionPage;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
   listEvents: {
@@ -367,6 +441,18 @@ export interface Operations {
     output: Schemas.InboxThreadPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
+  listWaitingSharedDrafts: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: number | null;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.WaitingDraftPage;
+    errorStatus: 400 | 401 | 403;
+  };
   /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
   pickThreadIntent: {
     input: {
@@ -480,6 +566,18 @@ export interface Operations {
     output: {
       deadLetter: Schemas.DeadLetter;
     };
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
+  rewriteDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftRewrite;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
@@ -649,6 +747,17 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 422;
   };
+  /** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
+  undoDraftApproval: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
   updateInstanceProviderApp: {
     input: {
@@ -777,6 +886,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: false,
   },
+  approveDraft: {
+    method: "POST",
+    path: "/v1/drafts/{id}/approve",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
   backfillProvisioning: {
     method: "POST",
     path: "/v1/provisioning/backfill",
@@ -827,6 +946,26 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  discardDraft: {
+    method: "POST",
+    path: "/v1/drafts/{id}/discard",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  editDraft: {
+    method: "PUT",
+    path: "/v1/drafts/{id}/body",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
   forgetCloudflareToken: {
     method: "DELETE",
     path: "/v1/domains/cloudflare-token",
@@ -865,6 +1004,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  getDraft: {
+    method: "GET",
+    path: "/v1/drafts/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
     recentSignIn: false,
   },
   getEvent: {
@@ -957,6 +1106,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  getThreadDraft: {
+    method: "GET",
+    path: "/v1/drafts",
+    pathParams: [],
+    queryParams: ["threadId"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
   issueLiveTicket: {
     method: "POST",
     path: "/v1/live/tickets",
@@ -975,6 +1134,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "events.read",
+    recentSignIn: false,
+  },
+  listDraftVersions: {
+    method: "GET",
+    path: "/v1/drafts/{id}/versions",
+    pathParams: ["id"],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
     recentSignIn: false,
   },
   listEvents: {
@@ -1065,6 +1234,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  listWaitingSharedDrafts: {
+    method: "GET",
+    path: "/v1/drafts/waiting",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "drafts.approve_shared",
     recentSignIn: false,
   },
   pickThreadIntent: {
@@ -1165,6 +1344,16 @@ export const operations = {
     body: false,
     successStatus: 202,
     permission: "dead_letters.replay",
+    recentSignIn: false,
+  },
+  rewriteDraft: {
+    method: "POST",
+    path: "/v1/drafts/{id}/rewrite",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   saveBuildBaseWebhookSecret: {
@@ -1296,6 +1485,16 @@ export const operations = {
     successStatus: 200,
     permission: "ownership.manage",
     recentSignIn: true,
+  },
+  undoDraftApproval: {
+    method: "POST",
+    path: "/v1/drafts/{id}/undo",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
   },
   updateInstanceProviderApp: {
     method: "PATCH",

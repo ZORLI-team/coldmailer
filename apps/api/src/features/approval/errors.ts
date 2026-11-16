@@ -1,0 +1,43 @@
+/** Error codes of approving and sending replies (F-030). */
+import { defineErrorCode } from "@ce/core/errors";
+
+export const APPROVAL_ERRORS = Object.freeze({
+  notAllowed: defineErrorCode("approval.not_allowed", {
+    kind: "permanent",
+    status: 403,
+    description:
+      "Only the mailbox's owner may act on a draft in a private mailbox; in a shared one, its owner, admins and reviewers.",
+  }),
+  notWaiting: defineErrorCode("approval.not_waiting", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The draft is not in a state that allows this: it is being written, already approved, sent or discarded.",
+  }),
+  versionChanged: defineErrorCode("approval.version_changed", {
+    kind: "permanent",
+    status: 409,
+    description: "The draft changed since you opened it; open it again and retry.",
+  }),
+  undoClosed: defineErrorCode("approval.undo_closed", {
+    kind: "permanent",
+    status: 409,
+    description: "The undo window closed: the reply is being sent or was sent.",
+  }),
+  bodyInvalid: defineErrorCode("approval.body_invalid", {
+    kind: "permanent",
+    status: 400,
+    description:
+      "The reply's text is empty, too long, or contains `{{`, which replies cannot carry.",
+  }),
+  sendInProgress: defineErrorCode("approval.send_in_progress", {
+    kind: "retryable",
+    status: 503,
+    description: "The approved reply is being sent by another attempt; it is checked again.",
+  }),
+  sendFailed: defineErrorCode("approval.send_failed", {
+    kind: "retryable",
+    status: 503,
+    description: "The mail provider failed to take the approved reply; it is tried again.",
+  }),
+});

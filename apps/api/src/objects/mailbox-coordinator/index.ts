@@ -1,28 +1,18 @@
-/**
- * MailboxCoordinator (F-021): one Durable Object per mailbox, named by its
- * id, that owns the mailbox's tokens, lifecycle and health
- * (docs/ARCHITECTURE.md). Calls reach it one at a time per mailbox; a
- * refresh in progress is shared by every caller that needs it.
- * - `track` (T-023, at connect and reconnect) records the issuing provider
- *   app and the access token's expiry; the tokens are saved in the vault first.
- * - `accessToken` answers a valid access token for sync and send, refreshing
- *   it first near expiry or after a 401 (`rejected`).
- * - The alarm refreshes ahead of expiry and retries failures; it also runs the
- *   catch-up sync (`pacing/`, T-027), which `syncNow` runs at once (T-031).
- * - `stop` ends refreshes, slots and catch-ups for good (`workspace.archived`).
- */
+/** MailboxCoordinator (F-021): one Durable Object per mailbox, called one at a time:
+ * tokens (refreshed by the alarm), pacing and catch-up syncs (`pacing/`), approved
+ * replies held for their undo window (`holdReply`, T-036), and `stop`. */
 import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
 import { newId, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { DurableObject } from "cloudflare:workers";
 import type { WorkerBindings } from "../../config/env.ts";
 import { createEventRuntime, loggerFor } from "../../events/runtime.ts";
+import { HoldingAlarm, type ReplyHoldInput } from "../../features/approval/hold/index.ts";
 import { createVault, type VaultEnv } from "../../platform/vault/index.ts";
 import type { CoordinatorBindings } from "./client.ts";
 import type { Cause } from "./events.ts";
 import { coordinatorOverrides } from "./overrides.ts";
 import {
-  CoordinatorAlarm,
   cryptoRandom,
   Pacer,
   type BounceInput,
@@ -78,7 +68,7 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     context: (cause, identity) => this.#context(cause, identity.mailboxId),
     tokens: (request) => this.accessToken(request),
   });
-  readonly #alarm = new CoordinatorAlarm(
+  readonly #alarm = new HoldingAlarm(
     this.ctx.storage,
     () => this.#pacer.load(),
     () => this.#ended(),
@@ -190,11 +180,20 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     return this.#pacer.status();
   }
 
+  /** Holds an approved reply until its undo window closes; `dropReply` lets it go (T-036). */
+  holdReply(input: ReplyHoldInput): Promise<void> {
+    return this.#alarm.hold(input);
+  }
+  dropReply(draftId: string): Promise<void> {
+    return this.#alarm.drop(draftId);
+  }
+
   override async alarm(): Promise<void> {
     const work = await this.#alarm.work(this.#now());
     const correlationId = newId("cor");
     if (work.refresh) await this.#refreshOnce({ correlationId, causationId: null });
     if (work.catchUp && !(await this.#ended())) await this.#pacer.catchUp(correlationId);
+    if (work.release) await this.#alarm.release(this.#now(), (c, id) => this.#context(c, id));
     await this.#alarm.arm();
   }
 
