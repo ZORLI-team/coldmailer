@@ -1977,7 +1977,7 @@ Evidence:
 
 ### T-042 Gate G1: send and receive
 
-**Status:** in progress
+**Status:** in review
 
 Kind: gate. Size: S. Features: F-017, F-018, F-019, F-020, F-021, F-022, F-023, F-024, F-025, F-026, F-027, F-028, F-029, F-030, F-031, F-032. Depends on: T-037, T-038, T-040, T-041, T-073, T-078.
 
@@ -1998,10 +1998,19 @@ Checklists: CL-GATE.
 Done when:
 
 - [ ] checklist passed
-- [ ] documented
+- [x] documented
 - [ ] human approved
 
 Evidence:
+
+- 2026-11-16: gate walked; `docs/gates/G1.md` written (what was built per task, the round-trip status and the steps a person runs, simulation and test results, staging checks, CL-GATE results, open change requests split into owner decisions before P2 and non-blocking, dashboard, console and Google Cloud actions, evaluation data needed, a demo on staging, screenshot folders, risks). Set to `in review`. "checklist passed" is left unticked because CL-GATE-02 and CL-GATE-03 are not fully met, step 2 has not been run, and the evaluation rests on synthetic data only (below). "human approved" is for a person.
+- Dependencies: T-037, T-038, T-040, T-041, T-073 and T-078 are `done`, as is every other P1 task (23 in all).
+- Step 1, simulation: `pnpm --filter @ce/api test:simulation` (500 enrolments, seed 41) passed in 95 s: 130 mailboxes in 10 workspaces, 963 steps sent (498 first, 318 second, 147 third), 312 replies (297 before the last step, 48 left untriaged), 163 out-of-office replies (27 over an untriaged reply), 3,639 checks, 943 wakes, 290 stopped, 147 completed, 0 violations (counts printed by a temporary copy of the test with the same seed, removed afterwards).
+- Step 2, real round trip: NOT run. No person has run `pnpm e2e:real` against staging: `MASTER_KEY` is not set, first-run setup with real BuildBase has not been done and CR-009 is unanswered; no sender mailbox, Google provider app or test users exist on staging. This session did not run it and sent no email. Only the harness's dry run against the fakes has run (33 of 33, in `pnpm verify`).
+- Evaluation: triage (163 of 165, 98.8%) and the draft checker (58 of 60, 96.7%) were measured only on synthetic sets in `data/eval/synthetic/` with keyword stand-ins in place of a model; `data/eval/triage/` and `data/eval/drafting/` do not exist. Under D-022 synthetic data can never satisfy a gate on its own, so G1 has no real-model evidence (CR-052, CR-054).
+- CL-GATE: 01 pass with notes (all 23 P1 tasks `done`; no change request has a blocking status; owner decisions before P2 listed in G1.md, CR-009 first). 02 partly met: `TURBO_FORCE=true pnpm verify` green in 416 s (unit: adapters 157, core 88, app 114, client 26, config 234, db 36, testing 85, ui 54; Workers: api 729, db 11, testing 3, e2e-real dry run 33; budgets API 496 of 3072 KB, app initial JS 227 of 250 KB) and `pnpm test:e2e` green in 364 s (ui 16, client 3, app 43); not met: remote `main` still holds only T-001's scaffold and Workers Builds is not connected, so no Cloudflare build has run. 03 not run: the demo and the round trip need MASTER_KEY, real BuildBase and CR-009. 04 written for review (G1.md, "The real round trip" and "Demo on staging"). 05 pass: every P1 task naming CL-SEC (T-078, T-021 to T-023, T-025 to T-031, T-034, T-036, T-038, T-039) or CL-UI (T-021, T-023, T-028, T-032, T-036, T-037, T-040) has results in its evidence, none failed.
+- Staging over HTTPS (2026-11-16): API `GET /health` 200 (setup `required`, `adminClaimed` false, vault `vault.master_key_missing`); `GET /config.json` 503 `config.not_configured` (expected before setup); `GET /v1/setup/status` 200 (`access: setup_code`, `vaultReady: false`); `GET /openapi.json` 200 and identical to `apps/api/openapi.json` (66 paths); CORS preflight from the app origin 204 with credentials. App `GET /config.json` 200 naming the API, `/` and `/setup` 200. Headless Chromium (Playwright 1.63.0): `/` (1280 px), `/setup` (375 px), `/inbox` (1280 px), `/sequences` (375 px) and `/mailboxes` (1280 px) land on `/setup` showing the checklist and the MASTER_KEY step, no page errors, no sideways scroll, requests only to the two Workers. P1 screens are shown by `docs/screenshots/` (provider-apps, mailbox-connect, sending-domains, unsubscribe, models, inbox, sequences, mailboxes).
+- Nothing deployed, no Cloudflare resource changed, `CLF_ADMIN_TOKEN` not used, no secret or setup code read or written.
 
 ## P2 AI research (weeks 7-11), gate T-055
 
