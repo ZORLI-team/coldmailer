@@ -1151,6 +1151,173 @@ export type ApprovedAnswerInput = {
   draftId?: string | null;
 };
 
+export type PersonaPage = {
+  items: PersonaSummary[];
+  next: string | null;
+};
+
+export type PersonaSummary = {
+  id: string;
+  name: string;
+  version: number;
+  /** The offer this persona is for; its name is null when it is gone. */
+  offer: {
+    id: string;
+    name: string | null;
+  } | null;
+  /** personal: only its owner sees it; shared: everyone in the workspace. */
+  scope: "personal" | "shared";
+  /** Whether you own it (and may share or un-share it). */
+  mine: boolean;
+  updatedAt: number;
+};
+
+export type Persona = {
+  id: string;
+  /** The current version. */
+  version: number;
+  /** The version this content belongs to. */
+  contentVersion: number;
+  name: string;
+  /** The offer this persona is for; its name is null when it is gone. */
+  offer: {
+    id: string;
+    name: string | null;
+  } | null;
+  titles: {
+    values: string[];
+    why: string | null;
+  };
+  seniority: {
+    values: (
+      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+    )[];
+    why: string | null;
+  };
+  companies: {
+    industries: string[];
+    employeesMin: number | null;
+    employeesMax: number | null;
+    locations: string[];
+    why: string | null;
+  };
+  signals: {
+    values: string[];
+    why: string | null;
+  };
+  keywords: {
+    values: string[];
+    why: string | null;
+  };
+  negatives: {
+    values: string[];
+    why: string | null;
+  };
+  pains: {
+    values: string[];
+    why: string | null;
+  };
+  disqualifiers: {
+    values: string[];
+    why: string | null;
+  };
+  research: {
+    pages: string[];
+    maxPages: number;
+    fitThreshold: number;
+    why: string | null;
+  };
+  /** personal: only its owner sees it; shared: everyone in the workspace. */
+  scope: "personal" | "shared";
+  /** Whether you own it (and may share or un-share it). */
+  mine: boolean;
+  /** Who saved this version. */
+  savedBy: string;
+  savedAt: number;
+  createdAt: number;
+};
+
+export type NewPersonaInput = PersonaInput & {
+  /** personal: only you see it (the default); shared: everyone in the workspace. */
+  scope?: "personal" | "shared";
+};
+
+export type PersonaInput = {
+  name: string;
+  /** The offer this persona is for (an offer in the workspace), or null. */
+  offerId: string | null;
+  /** Job titles to write to. */
+  titles: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Seniority levels to write to. */
+  seniority: {
+    values: (
+      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+    )[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Which companies fit. */
+  companies: {
+    industries: string[];
+    /** Fewest staff; null for no floor. */
+    employeesMin: number | null;
+    /** Most staff; null for no ceiling. */
+    employeesMax: number | null;
+    /** Countries or regions. */
+    locations: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Buying signals: what suggests a company needs the offer now. */
+  signals: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Words that mark a fitting company on its own pages. */
+  keywords: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Negative keywords: words that mark a company that does not fit. */
+  negatives: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** The problems the offer solves for these people. */
+  pains: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Skip when: what rules a company out. */
+  disqualifiers: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** How research reads each company, and the fit score that qualifies it. */
+  research: {
+    /** The pages research looks for, such as the careers page. */
+    pages: string[];
+    maxPages?: number;
+    fitThreshold?: number;
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+};
+
+export type PersonaVersionInput = PersonaInput & {
+  /** The version you edited; a newer one answers 409 `persona.version_changed`. */
+  version: number;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

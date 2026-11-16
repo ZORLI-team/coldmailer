@@ -2,13 +2,12 @@
 // with its empty and error states (CL-UI-04); describing an offer from the
 // agent's draft of the product page, then saving it (AC-F033-2); editing
 // into a new version and reading an earlier one (AC-F033-1); the approved
-// answers (AC-F033-3); and Personas opening the offers until personas are
-// built (AC-F015-5).
+// answers (AC-F033-3); and the personas leading to the offers (AC-F015-5).
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
+import { API, apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   ADD_ANSWER,
   CREATE,
@@ -33,6 +32,8 @@ for (const name of ["setPointerCapture", "releasePointerCapture", "hasPointerCap
 beforeEach(() => {
   resetSdk();
 });
+
+const PERSONAS = `GET ${API}/v1/personas`;
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
@@ -59,14 +60,12 @@ const DRAFTED = {
 };
 
 describe("the offers list", () => {
-  it("AC-F015-5 Personas opens the offers, which list each one's version and whether reply drafts use it", async () => {
-    installNetwork(offerRoutes());
-    renderAppAt("/inbox");
-    const nav = within(await screen.findByRole("navigation", { name: "Main" }));
-    await userEvent.click(nav.getByRole("link", { name: "Personas" }));
+  it("AC-F015-5 the personas lead to the offers, which list each one's version and whether reply drafts use it", async () => {
+    installNetwork(offerRoutes({ [PERSONAS]: () => json(200, { items: [], next: null }) }));
+    renderAppAt("/personas");
+    await userEvent.click(await screen.findByRole("link", { name: "Your offers" }));
     await screen.findByRole("heading", { level: 1, name: "Offers" });
     expect(currentPath()).toBe("/offers");
-    expect(nav.getByRole("link", { name: "Personas" }).getAttribute("aria-current")).toBe("page");
     const table = await screen.findByRole("table", {
       name: "Offers, their current versions and which one reply drafts use",
     });

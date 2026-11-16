@@ -19,6 +19,7 @@ import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
 import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootModels } from "./models-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
+import { shootPersonas } from "./personas-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
 import { startStack } from "./stack.ts";
@@ -270,13 +271,12 @@ try {
 
   // Settings: models (F-026): the demo's tasks, spend and keys, then adding a key.
   await shootModels(stack, (state, open) => shoot(asAdmin, "models", state, open));
-
   // The inbox (F-028, F-030): the demo's replies, a draft to approve, one that needs input.
   await shootInbox(stack, (state, open) => shoot(asAdmin, "inbox", state, open));
-
   await shootMailboxes(stack, (state, open) => shoot(asAdmin, "mailboxes", state, open));
   await shootSequences(stack, (state, open) => shoot(asAdmin, "sequences", state, open));
   await shootOffers(stack, (screen, state, open) => shoot(asAdmin, screen, state, open));
+  await shootPersonas(stack, (state, open) => shoot(asAdmin, "personas", state, open));
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
 

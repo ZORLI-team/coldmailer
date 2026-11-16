@@ -137,6 +137,15 @@ export interface Operations {
     output: Schemas.Offer;
     errorStatus: 400 | 401 | 403;
   };
+  /** Create a persona (its version 1), personal unless shared: `POST /v1/personas`, needs `offers.update`. */
+  createPersona: {
+    input: {
+      body: Schemas.NewPersonaInput;
+    };
+    inputRequired: true;
+    output: Schemas.Persona;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
   /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
   createSequence: {
     input: {
@@ -310,6 +319,21 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.OpenApiDocument;
     errorStatus: never;
+  };
+  /** A persona at its current (or a named) version: `GET /v1/personas/{id}`, needs `resources.read`. */
+  getPersona: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** A version to read; the current one by default. */
+        version?: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Persona;
+    errorStatus: 401 | 403 | 404;
   };
   /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
   getSequence: {
@@ -491,6 +515,18 @@ export interface Operations {
       next: string | null;
     };
     errorStatus: 400 | 401 | 403;
+  };
+  /** The personas you may see: your own and the shared ones: `GET /v1/personas`, needs `resources.read`. */
+  listPersonas: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        after?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.PersonaPage;
+    errorStatus: 401 | 403;
   };
   /** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
   listProviderApps: {
@@ -819,6 +855,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Offer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Save a new version of a persona; saved versions never change: `PUT /v1/personas/{id}`, needs `offers.update`. */
+  savePersonaVersion: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.PersonaVersionInput;
+    };
+    inputRequired: true;
+    output: Schemas.Persona;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
   saveSavedView: {
@@ -1174,6 +1222,16 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  createPersona: {
+    method: "POST",
+    path: "/v1/personas",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   createSequence: {
     method: "POST",
     path: "/v1/sequences",
@@ -1354,6 +1412,16 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  getPersona: {
+    method: "GET",
+    path: "/v1/personas/{id}",
+    pathParams: ["id"],
+    queryParams: ["version"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getSequence: {
     method: "GET",
     path: "/v1/sequences/{id}",
@@ -1502,6 +1570,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "ownership.manage",
+    recentSignIn: false,
+  },
+  listPersonas: {
+    method: "GET",
+    path: "/v1/personas",
+    pathParams: [],
+    queryParams: ["after"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listProviderApps: {
@@ -1777,6 +1855,16 @@ export const operations = {
   saveOfferVersion: {
     method: "PUT",
     path: "/v1/offers/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  savePersonaVersion: {
+    method: "PUT",
+    path: "/v1/personas/{id}",
     pathParams: ["id"],
     queryParams: [],
     body: true,

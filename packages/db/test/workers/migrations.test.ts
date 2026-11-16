@@ -26,6 +26,8 @@ const TABLES = [
   "offer_versions",
   "offers",
   "outbox_events",
+  "persona_versions",
+  "personas",
   "processed_events",
   "provider_app_refresh_failures",
   "provider_apps",
@@ -96,6 +98,7 @@ describe("migrations on local D1", () => {
       "0013_approvals.sql",
       "0014_sequences.sql",
       "0015_offers.sql",
+      "0016_personas.sql",
     ]);
   });
 

@@ -55,6 +55,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `OFFER_PAGE_MAX_BYTES` | `1000000` | bytes | fixed | Most bytes of a product page the offer agent reads; the rest is ignored. |
 | `OFFER_PAGE_REDIRECTS_MAX` | `3` | redirects | fixed | Most redirects followed from a product address, each checked like the first. |
 | `OFFER_PAGE_TEXT_MAX_CHARACTERS` | `12000` | characters | fixed | Longest product page text, after markup is removed, that the offer agent passes to the model. |
+| `PERSONA_TEXT_MAX_CHARACTERS` | `200` | characters | fixed | Longest title, signal, keyword, negative keyword, pain, disqualifier, industry, location or page to read in a persona. |
+| `PERSONA_WHY_MAX_CHARACTERS` | `500` | characters | fixed | Longest why note of one part of a persona. |
+| `PERSONA_LIST_ITEMS_MAX` | `20` | items | fixed | Most values one list of a persona version may hold (titles, signals, keywords and the rest). |
+| `FIT_SCORE_MAX` | `100` | score | fixed | Top of the fit score scale; a persona's fit threshold lies between 0 and this. |
 
 ## Sync
 

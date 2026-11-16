@@ -2,7 +2,7 @@
  * The offer screens in Chromium (T-043; F-033): against the real API
  * Worker, the App Worker and the fake BuildBase, with the demo seeded
  * (InvoiceBot at version 2 with one approved answer), the signed-in founder
- * follows Personas to the offers, saves an edit as version 3 and reads
+ * follows Personas to their offers, saves an edit as version 3 and reads
  * version 1, adds an approved answer, and describes a new offer from the
  * agent's draft of a product page. The agent's request is answered in the
  * browser (the page is never fetched and no model is asked), so nothing
@@ -42,11 +42,13 @@ async function openOffers(page: Page): Promise<void> {
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Personas" })
     .click();
+  await page.getByRole("heading", { level: 1, name: "Personas" }).waitFor();
+  await page.getByRole("link", { name: "Your offers" }).click();
   await page.getByRole("heading", { level: 1, name: "Offers" }).waitFor();
 }
 
 describe("the offer screens", () => {
-  it("AC-F033-1 Personas opens the offers; an edit is saved as version 3 and version 1 stays readable", async () => {
+  it("AC-F033-1 the personas lead to the offers; an edit is saved as version 3 and version 1 stays readable", async () => {
     const page = await founder.newPage();
     await openOffers(page);
     await page

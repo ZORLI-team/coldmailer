@@ -51,6 +51,10 @@ export const POLICY_CONSTANTS = Object.freeze({
   OFFER_PAGE_MAX_BYTES: policy(1000000, "bytes", "fixed"),
   OFFER_PAGE_REDIRECTS_MAX: policy(3, "redirects", "fixed"),
   OFFER_PAGE_TEXT_MAX_CHARACTERS: policy(12000, "characters", "fixed"),
+  PERSONA_TEXT_MAX_CHARACTERS: policy(200, "characters", "fixed"),
+  PERSONA_WHY_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  PERSONA_LIST_ITEMS_MAX: policy(20, "items", "fixed"),
+  FIT_SCORE_MAX: policy(100, "score", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

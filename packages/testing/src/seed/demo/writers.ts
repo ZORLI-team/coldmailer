@@ -29,6 +29,7 @@ import { draftsWriter } from "./drafts-writer.ts";
 import { inboxWriter } from "./inbox-writer.ts";
 import { modelsWriter } from "./models-writer.ts";
 import { offersWriter } from "./offers-writer.ts";
+import { personasWriter } from "./personas-writer.ts";
 import { sequencesWriter } from "./sequences-writer.ts";
 import { teamMailboxesWriter } from "./team-mailboxes-writer.ts";
 import { threadsWriter } from "./threads-writer.ts";
@@ -280,6 +281,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   workspaceWriter,
   ownershipWriter,
   offersWriter,
+  personasWriter,
   mailboxWriter,
   sendingDomainWriter,
   threadsWriter,
@@ -292,8 +294,4 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
 ];
 
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
-export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [
-  "persona",
-  "companies",
-  "contacts",
-];
+export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = ["companies", "contacts"];

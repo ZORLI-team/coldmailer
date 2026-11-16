@@ -117,6 +117,7 @@ describe("seedDemoDatabase", () => {
       { writer: "workspace", rows: 4 },
       { writer: "ownership", rows: 2 },
       { writer: "offers", rows: 4 },
+      { writer: "personas", rows: 4 },
       { writer: "mailboxes", rows: 3 },
       { writer: "sending_domains", rows: 2 },
       { writer: "threads", rows: 20 },
@@ -127,7 +128,7 @@ describe("seedDemoDatabase", () => {
       { writer: "team_mailboxes", rows: 6 },
       { writer: "sequences", rows: 21 },
     ]);
-    expect(result.notStoredYet).toEqual(["persona", "companies", "contacts"]);
+    expect(result.notStoredYet).toEqual(["companies", "contacts"]);
   });
 
   it("T-023 seeds the owner's sending mailbox, connected with SMTP and IMAP and shared", async () => {
@@ -273,7 +274,6 @@ describe("seedDemoDatabase", () => {
     expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 5 }]);
     expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 3 }]);
   });
-
   it("T-071 writes all or nothing: one failing writer leaves the database as it was", async () => {
     const { db, query } = setup();
     const failing: DemoWriter = {

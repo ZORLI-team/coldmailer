@@ -35,6 +35,9 @@ export const useCountThreads = createQueryHook("countThreads");
 /** Create an offer (its version 1), shared with the workspace: `POST /v1/offers`, needs `offers.update`. */
 export const useCreateOffer = createMutationHook("createOffer");
 
+/** Create a persona (its version 1), personal unless shared: `POST /v1/personas`, needs `offers.update`. */
+export const useCreatePersona = createMutationHook("createPersona");
+
 /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
 export const useCreateSequence = createMutationHook("createSequence");
 
@@ -91,6 +94,9 @@ export const useGetOffer = createQueryHook("getOffer");
 /** This API's OpenAPI document: `GET /openapi.json`, public. */
 export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
 
+/** A persona at its current (or a named) version: `GET /v1/personas/{id}`, needs `resources.read`. */
+export const useGetPersona = createQueryHook("getPersona");
+
 /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
 export const useGetSequence = createQueryHook("getSequence");
 
@@ -135,6 +141,9 @@ export const useListOffers = createQueryHook("listOffers");
 
 /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
 export const useListPendingTransfers = createQueryHook("listPendingTransfers");
+
+/** The personas you may see: your own and the shared ones: `GET /v1/personas`, needs `resources.read`. */
+export const useListPersonas = createQueryHook("listPersonas");
 
 /** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
 export const useListProviderApps = createQueryHook("listProviderApps");
@@ -219,6 +228,9 @@ export const useSaveModelProviderKey = createMutationHook("saveModelProviderKey"
 
 /** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
 export const useSaveOfferVersion = createMutationHook("saveOfferVersion");
+
+/** Save a new version of a persona; saved versions never change: `PUT /v1/personas/{id}`, needs `offers.update`. */
+export const useSavePersonaVersion = createMutationHook("savePersonaVersion");
 
 /** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
 export const useSaveSavedView = createMutationHook("saveSavedView");

@@ -169,8 +169,7 @@ describe("the shell", () => {
       "/companies",
       // Campaigns opens the sequences until campaigns are built (T-040, T-053).
       "/sequences",
-      // Personas opens the offers until personas are built (T-043, T-044).
-      "/offers",
+      "/personas",
       "/mailboxes",
       "/results",
     ]);

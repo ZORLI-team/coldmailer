@@ -11,6 +11,7 @@ export * from "./messages.ts";
 export * from "./models.ts";
 export * from "./offers.ts";
 export * from "./outbox-events.ts";
+export * from "./personas.ts";
 export * from "./ownership.ts";
 export * from "./processed-events.ts";
 export * from "./provider-apps.ts";

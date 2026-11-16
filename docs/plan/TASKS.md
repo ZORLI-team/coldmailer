@@ -2066,7 +2066,7 @@ Evidence:
 
 ### T-044 Personas
 
-**Status:** in progress
+**Status:** done
 
 Kind: fullstack. Size: M. Features: F-034. Depends on: T-043.
 
@@ -2085,13 +2085,27 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-16: built and tested against local D1 (Miniflare), the fake BuildBase, and in Chromium against the real API and App Workers under `wrangler dev` with the demo seeded. No model, page, real host or BuildBase is reached (the persona builder agent is T-045's). No Cloudflare resource and no environment variable (D-024). Files outside the lists, judgment calls and follow-ups are in CR-068.
+- Step 1 (schema with why-notes per field): `packages/db/src/schema/personas.ts` (`personas`, `persona_versions`), one line in `schema/index.ts`, migration `0016_personas.sql` (locked). Each version holds titles, seniority, company filters (industries, staff range, locations), buying signals, keywords, negative keywords, pains, disqualifiers ("Skip when") and research settings (pages to read, page budget up to RESEARCH_MAX_PAGES, fit threshold out of FIT_SCORE_MAX), each with its why note. `apps/api/src/features/personas/`: create (version 1, ownership row personal or shared in the same batch), save a new version against the edited one (stale edit 409 `persona.version_changed`), read any version, list the visible ones; the offer must be the workspace's (422 `persona.offer_not_found`); someone who may not see a persona gets 404 `persona.not_found`. Routes `GET`/`POST /v1/personas`, `GET`/`PUT /v1/personas/{id}`; reads need `resources.read`, changes `offers.update` (docs/permissions.md, CR-068); sharing is the existing `PUT /v1/resources/persona/{id}/scope`. Four constants (PERSONA_TEXT_MAX_CHARACTERS, PERSONA_WHY_MAX_CHARACTERS, PERSONA_LIST_ITEMS_MAX, FIT_SCORE_MAX). openapi.json and the typed client regenerated.
+- Step 2 (editor screen from design/screens/Persona.dc.html): `/personas`, `/personas/new`, `/personas/$id` (`apps/app/src/routes/personas/**`): the list (offer, version, who sees it, "Your offers"); the editor with the name, the offer and "Save version N" on top, then each part in two columns that wrap to one, each with its why note; who sees it with Share / Make it personal for the owner; earlier versions read only. Personas in the navigation opens `/personas` (`config/nav.ts`); each persona links its offer (`/offers/$id`). The design's agent chat (T-045), sample companies (T-052) and "Start from a template" (T-046) are left to their tasks.
+- Tests (Workers): `personas.test.ts`: `CL-SEC-01 reading needs resources.read; creating and saving versions need offers.update`, `AC-F034-1 a persona holds titles, seniority, company filters, signals, keywords, negatives, pains, disqualifiers and research settings, each with a why note`, `AC-F034-1 a blank why note is kept as none; research takes the default page budget and fit threshold`, `AC-F034-2 an edit saves a new version; a saved version never changes; a stale edit answers 409`, the offer check, refused input. `visibility.test.ts`: `AC-F034-4 a personal persona is visible only to its owner unless shared`, `AC-F034-4 a persona created shared is seen by the whole workspace and by no other`, `AC-F034-4 only the owner may share or un-share a persona`. App (jsdom): `test/personas.test.tsx` (`AC-F015-5`, `CL-UI-04` x3, `AC-F034-1` x2, `AC-F034-2`, `AC-F034-4` x2, axe). Browser: `e2e/personas.e2e.ts` (`AC-F034-1`, `AC-F034-2`, `AC-F034-4`, four `CL-UI-05 CL-UI-06` axe with no sideways scroll at 375 and 1280 px in both themes). Demo: `personas-writer.test.ts` (version 3, versions 1 and 2 kept, every why note). AC-F034-3 (the builder agent) is T-045's; T-045 completes F-034.
+- Screenshots (D-024), light and dark at 375 and 1280 px: `docs/screenshots/personas/` (`list-*`, `{375,1280}-{light,dark}.png`, `version-1-*`, `new-*`); `pnpm screenshots` saved all 224 again (other screens' images changed only by dates and rendering).
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 157, core 88, app 132, client 26, config 234, db 36, testing 89, ui 54; Workers: api 769, db 11, testing 3; budgets API 510 of 3072 KB, app initial JS 231 of 250 KB). `pnpm test:e2e` passed (ui 16, client 3, app 57).
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: the four constants added to CONSTANTS.md and the constants module together; the demo's staff range is data, named so. 04 pass: bodies, params and queries parsed with zod (strict objects, ranges, enum seniority). 05 pass: AppError codes `persona.not_found`, `persona.version_changed`, `persona.offer_not_found`. 06 pass: no logging added. 07 pass (largest new file under 300 lines; `screenshots.ts` and `seed.test.ts` at 300). 08 pass. 09 pass (no dependency).
+- CL-ARCH: 01 pass. 02 pass with CR-068. 03 pass: one route `register` line, one schema line, one nav change, one demo writer line; visibility through the ownership feature's exports. 04 n/a (no outside call). 05 pass: every query through `forWorkspace`; EXPLAIN QUERY PLAN below. 06 pass: no event (F-034 lists none; nothing reacts to personas yet). 07 n/a. 08 pass: new paths, fields and schemas only.
+- CL-TEST: 01 pass (AC-F034-1, 2, 4 named; AC-F034-3 is T-045's). 02 pass: fake BuildBase, local D1, no outside call. 03 n/a. 04 pass (coverage thresholds in verify). 05 pass; `app.test.tsx`, `offers.test.tsx` and `offers.e2e.ts` changed only where Personas no longer opens the offers, as strict as before.
+- CL-SEC: 01 pass: every route declares `resources.read` or `offers.update`. 02 pass: no secret. 03 n/a. 04 pass: React escapes every value; no untrusted page or model output here. 05 pass: personas are workspace-scoped; a personal one answers 404 to anyone but its owner, in reads, edits and lists. 06 pass: no outside call.
+- CL-UI: 01 pass (tokens only). 02 pass: no Letter or marker on these screens. 03 pass: sentence case; buttons name their action; problems say what happened and what to do. 04 pass: loading, empty and error states (tests). 05 pass: axe in jsdom and Chromium, a label on every control, icon buttons labelled. 06 pass: 375 and 1280 px, light and dark (e2e and screenshots). 07 pass. 08 pass: `@ce/client` hooks only.
+- CL-DATA: 01 pass (new migration, locked). 02 pass: both tables have `workspace_id`, `created_at`, `updated_at` and an index starting with `workspace_id`. 03 pass: EXPLAIN QUERY PLAN: the list pages `resource_scopes_workspace_type`, then reads personas by id through `personas_workspace_id` and offer names by primary key; versions through `persona_versions_workspace_persona_version`. 04 pass: `prs_` ids; versions keyed by persona and number. 05 pass: short texts only, capped by the PERSONA_* constants.
+- Change requests: CR-068 raised (non-blocking).
 
 ### T-045 Persona builder agent
 

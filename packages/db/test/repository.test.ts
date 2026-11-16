@@ -94,7 +94,7 @@ describe("db.forWorkspace(id)", () => {
 
   it("every table has workspace_id, created_at and updated_at (CL-DATA-02)", () => {
     const tables = Object.values(schema);
-    expect(tables).toHaveLength(41);
+    expect(tables).toHaveLength(43);
     for (const table of tables) {
       expect(table.workspaceId.name).toBe("workspace_id");
       expect(table.createdAt.name).toBe("created_at");

@@ -1,0 +1,87 @@
+/** The persona screens' answers in jsdom: the demo's "Agency finance lead" at version 3, shared. */
+import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
+
+export const PERSONA_ID = "prs_01JD0000000000000000000001";
+export const OFFER_ID = "ofr_01JD0000000000000000000001";
+export const PERSONA = `GET ${API}/v1/personas/${PERSONA_ID}`;
+export const VERSION_1 = `GET ${API}/v1/personas/${PERSONA_ID}?version=1`;
+export const SAVE = `PUT ${API}/v1/personas/${PERSONA_ID}`;
+export const LIST = `GET ${API}/v1/personas`;
+export const CREATE = `POST ${API}/v1/personas`;
+export const SHARE = `PUT ${API}/v1/resources/persona/${PERSONA_ID}/scope`;
+export const OFFERS = `GET ${API}/v1/offers`;
+
+const NOW = Date.UTC(2026, 10, 16);
+const DAY = 24 * 60 * 60 * 1000;
+
+export function persona(overrides: Record<string, unknown> = {}) {
+  return {
+    id: PERSONA_ID,
+    version: 3,
+    contentVersion: 3,
+    name: "Agency finance lead",
+    offer: { id: OFFER_ID, name: "InvoiceBot" },
+    titles: {
+      values: ["Head of Finance", "Finance Manager", "Operations Director", "Founder"],
+      why: "In agencies this size, billing sits with finance or operations, or the founder.",
+    },
+    seniority: { values: ["founder", "head"], why: "Someone who owns billing can say yes." },
+    companies: {
+      industries: ["Marketing agencies", "Design studios"],
+      employeesMin: 20,
+      employeesMax: 200,
+      locations: ["US", "UK", "India"],
+      why: "Monthly retainers mean many small invoices and no collections team.",
+    },
+    signals: { values: ["Hiring for billing"], why: "A billing hire means reminders are manual." },
+    keywords: { values: ["monthly retainer"], why: null },
+    negatives: { values: [], why: null },
+    pains: { values: ["Chasing late invoices by hand"], why: null },
+    disqualifiers: { values: ["Fewer than 10 staff"], why: "You asked to skip small teams." },
+    research: { pages: ["Careers page"], maxPages: 8, fitThreshold: 60, why: null },
+    scope: "shared",
+    mine: true,
+    savedBy: "u1",
+    savedAt: NOW - DAY,
+    createdAt: NOW - 3 * DAY,
+    ...overrides,
+  };
+}
+
+export function summary(overrides: Record<string, unknown> = {}) {
+  return {
+    id: PERSONA_ID,
+    name: "Agency finance lead",
+    version: 3,
+    offer: { id: OFFER_ID, name: "InvoiceBot" },
+    scope: "shared",
+    mine: true,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+export function personaRoutes(extra: Routes = {}): Routes {
+  return {
+    ...readyRoutes(),
+    [LIST]: () => json(200, { items: [summary()], next: null }),
+    [PERSONA]: () => json(200, persona()),
+    [VERSION_1]: () =>
+      json(
+        200,
+        persona({
+          contentVersion: 1,
+          titles: { values: ["Head of Finance", "Finance Manager"], why: null },
+          disqualifiers: { values: [], why: null },
+        }),
+      ),
+    [OFFERS]: () =>
+      json(200, {
+        items: [
+          { id: OFFER_ID, name: "InvoiceBot", version: 2, usedForDrafts: true, updatedAt: NOW },
+        ],
+        next: null,
+      }),
+    ...extra,
+  };
+}
