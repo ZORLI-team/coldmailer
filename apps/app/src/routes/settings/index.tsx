@@ -9,6 +9,7 @@ import { AppearanceSettings } from "./components/appearance-settings.tsx";
 import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
 import { InstanceSettings } from "./components/instance-settings.tsx";
 import { ModelsSettings } from "./models/components/models-row.tsx";
+import { SlackSettings } from "./notifications/components/slack-row.tsx";
 import { ProviderAppsSettings } from "./provider-apps/components/provider-apps-row.tsx";
 
 export const Route = createFileRoute("/settings/")({
@@ -23,6 +24,7 @@ function SettingsScreen() {
       <BuildBaseSettings />
       <ProviderAppsSettings />
       <ModelsSettings />
+      <SlackSettings />
       <AppearanceSettings />
       <InstanceSettings />
     </div>

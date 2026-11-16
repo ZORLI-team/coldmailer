@@ -667,6 +667,10 @@
             "type": "string",
             "description": "The redirect URI to register with the provider for this app."
           },
+          "pushEndpoint": {
+            "type": ["string", "null"],
+            "description": "A Google app with a Pub/Sub topic: the push endpoint to give its push subscription. Null otherwise."
+          },
           "health": {
             "type": "object",
             "properties": {
@@ -713,6 +717,7 @@
           "disabled",
           "brokenAt",
           "redirectUri",
+          "pushEndpoint",
           "health",
           "createdAt",
           "updatedAt"
@@ -2114,6 +2119,93 @@
           "next": { "type": ["string", "null"] }
         },
         "required": ["items", "next"]
+      },
+      "MailboxHealthList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/MailboxHealth" } }
+        },
+        "required": ["items"]
+      },
+      "MailboxHealth": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "address": { "type": "string" },
+          "displayName": { "type": ["string", "null"] },
+          "provider": { "type": "string", "enum": ["google", "microsoft", "smtp"] },
+          "visibility": { "type": "string", "enum": ["personal", "shared"] },
+          "mine": { "type": "boolean", "description": "The viewer connected it." },
+          "access": {
+            "type": "string",
+            "enum": ["full", "metadata"],
+            "description": "`full` for your own and shared mailboxes; `metadata` for a member's private mailbox an Owner or Admin may only know of (its health and counts)."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["connected", "degraded", "reconnect_needed", "awaiting_transfer", "stopped"],
+            "description": "`connected`; `degraded` (token refreshes keep failing); `reconnect_needed` (its owner must reconnect it, its sends are paused); `awaiting_transfer` (its owner left); `stopped`."
+          },
+          "sending": {
+            "type": "object",
+            "properties": {
+              "paused": {
+                "type": "boolean",
+                "description": "The bounce rate paused its sends until a person resumes them."
+              },
+              "pausedAt": { "type": ["integer", "null"] },
+              "slotsToday": { "type": "integer", "minimum": 0 },
+              "dailyCap": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Today's cap on the ramp."
+              },
+              "warmedCap": { "type": "integer", "minimum": 0 },
+              "rampStepPerDay": { "type": "integer", "minimum": 0 },
+              "warming": {
+                "type": "boolean",
+                "description": "Today's cap is still below the warmed cap."
+              },
+              "bounces": {
+                "type": "object",
+                "properties": {
+                  "sent": { "type": "integer", "minimum": 0 },
+                  "bounced": { "type": "integer", "minimum": 0 },
+                  "rate": { "type": "number", "minimum": 0 }
+                },
+                "required": ["sent", "bounced", "rate"]
+              },
+              "pauseRate": { "type": "number", "minimum": 0, "maximum": 1 }
+            },
+            "required": [
+              "paused",
+              "pausedAt",
+              "slotsToday",
+              "dailyCap",
+              "warmedCap",
+              "rampStepPerDay",
+              "warming",
+              "bounces",
+              "pauseRate"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "displayName",
+          "provider",
+          "visibility",
+          "mine",
+          "access",
+          "status",
+          "sending"
+        ]
+      },
+      "ResumedMailbox": {
+        "type": "object",
+        "properties": { "mailbox": { "$ref": "#/components/schemas/MailboxHealth" } },
+        "required": ["mailbox"]
       },
       "OpenApiDocument": {
         "type": "object",
@@ -6335,6 +6427,82 @@
           },
           "404": {
             "description": "No such enrolment in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes/health": {
+      "get": {
+        "operationId": "getMailboxHealth",
+        "tags": ["mailboxes"],
+        "summary": "Every mailbox's health and sending today",
+        "description": "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS that pauses a mailbox above BOUNCE_PAUSE_RATE.",
+        "x-permission": "resources.read",
+        "responses": {
+          "200": {
+            "description": "The mailboxes, by address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MailboxHealthList" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes/{id}/resume": {
+      "post": {
+        "operationId": "resumeMailboxSends",
+        "tags": ["mailboxes"],
+        "summary": "Resume a mailbox the bounce rate paused",
+        "description": "Lifts the bounce pause (`mailbox.resumed`, reason `manual`) and starts the bounce window over. A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
+        "x-permission": "mailboxes.connect",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "mbx_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The mailbox's health after the resume.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ResumedMailbox" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `mailboxes.connect`, or neither its owner nor an Owner or Admin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such mailbox you may see.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

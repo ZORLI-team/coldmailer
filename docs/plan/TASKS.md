@@ -1859,7 +1859,7 @@ Evidence:
 
 ### T-040 Sequence and mailbox screens
 
-**Status:** in progress
+**Status:** done
 
 Kind: frontend. Size: M. Features: F-032, F-022, F-018. Depends on: T-039, T-028. Completes: F-022, F-018.
 
@@ -1878,12 +1878,24 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-16: built and tested against the fake BuildBase, local D1 and the mailbox coordinators (Miniflare), and in Chromium against the real API and App Workers under `wrangler dev` with the demo seeded; no mail host, DNS, model or real BuildBase is reached and nothing is sent. No Cloudflare resource and no environment variable (D-024). Files outside the lists, judgment calls and follow-ups are in CR-060.
+- Step 1 (sequence editor with AI slots and sending rules): `/sequences` (list, `routes/sequences/index.tsx`), `/sequences/new` and `/sequences/$id` (`routes/sequences/**`): the steps on the rail with the day each leaves, the wait, the first email's subject and each body in the Letter family, the slots each step uses as LetterSlot chips (AI slots marked), add and remove steps up to SEQUENCE_STEPS_MAX, problems said by field; saving an edit writes the next version (`saveSequenceVersion` with the edited version; a stale edit says so) and earlier versions are read only; beside them the sending rules: the workspace's `send_window` (shown and changed), the stop rules, tracking off (D-011) and the opt-out. Below: the enrolments with their state and why (held by a reply, out of office until a date, stopped and why, completed), steps sent of the version's, the version, the mailbox and last send; stopping one after asking; enrolling a contact by hand with mailbox, time zone and a value per slot. Campaigns opens `/sequences` until T-053 (AC-F015-5 keeps the design's navigation).
+- Step 2 (mailboxes table with caps, warm-up and health; reconnect flow): `/mailboxes` (`routes/mailboxes/index.tsx` and `routes/mailboxes/index/**`): every mailbox with today's sends against today's cap (Meter), warm-up, bounces over BOUNCE_PAUSE_WINDOW_DAYS and one status (Healthy, Warming up, Paused for bounces, Reconnect needed, Degraded, Waiting for a new owner, Stopped); a Banner per mailbox to reconnect (to `/mailboxes/connect`) or paused for bounces (Resume, CR-045); members' private mailboxes as metadata for admins; the sending domains' checks with the link to `/mailboxes/domains` and the main domain (CR-041, CR-046, CR-058). New API (CR-060): `GET /v1/mailboxes/health` (`resources.read`) and `POST /v1/mailboxes/{id}/resume` (`mailboxes.connect`; its owner or an Owner or Admin) in `apps/api/src/features/mailbox-health/`. Also: the Gmail push endpoint (`pushEndpoint`) on the provider apps screen (CR-043), the Slack webhook in Settings, Notifications (CR-058), and nav entries with built screens link them directly (CR-057). openapi.json and the typed client regenerated. Demo: `team_mailboxes` (alex@ waiting to be reconnected, hello@ warming up) and `sequences` ("Agency finance leads" v2 with v1 kept, seven enrolments) writers.
+- Tests: API (Workers): `features/mailbox-health/health.test.ts`: `AC-F021-2 shows today's sends against today's cap on the ramp, and the warmed cap`, `AC-F021-3 shows a mailbox the bounce rate paused, with its bounces`, `AC-F013-1 an admin knows of a member's private mailbox as metadata; another member does not`, `AC-F018-4 a mailbox waiting for its owner to reconnect shows Reconnect needed; a removed one is gone`, `AC-F021-3 its owner resumes a bounce-paused mailbox; the window starts over`, `CL-SEC-01 another member may not resume a shared mailbox; an admin may`, `CL-SEC-05 a mailbox of another workspace is not found`; `features/provider-apps/push-endpoint.test.ts`: `AC-F019-2 a Google app with a Pub/Sub topic shows where its subscription pushes`. App (jsdom): `test/mailboxes.test.tsx` (`AC-F021-2`, `AC-F021-3`, `AC-F018-1`, `AC-F013-1`, `AC-F022-1 AC-F022-3`, `CL-UI-04`, axe), `test/sequences.test.tsx` (`AC-F032-4` list, write v1, edit into v3, stale edit, earlier version; `AC-F032-1` send window; `AC-F015-5` Campaigns opens the sequences; `CL-UI-04`), `test/sequence-enrolments.test.tsx` (`AC-F032-2 AC-F032-3` states and why, `AC-F032-3` stop, `AC-F032-1` enrol by hand, `CL-UI-04`), `test/notification-settings.test.tsx` (`AC-F031-3`, `CL-SEC-01`, `AC-F019-2`). Browser: `e2e/sequences.e2e.ts` (`AC-F021-2 AC-F018-1`, `AC-F032-4`, `AC-F032-1`, four `CL-UI-05 CL-UI-06` axe and no sideways scroll at 375 and 1280 px in both themes). Demo: `sequences-writer.test.ts` (two T-040 tests). F-018's and F-022's other criteria were tested by T-023 and T-028 (AC-F018-1 to 4, AC-F022-1 to 4 each have named tests); T-040 completes F-018 and F-022; FEATURES.md's boxes are left to a person.
+- Screenshots (D-024), light and dark at 375 and 1280 px: `docs/screenshots/mailboxes/` (`{375,1280}-{light,dark}.png` with a working day's sends filled in by the browser, CR-060, and `as-seeded-*`), `docs/screenshots/sequences/` (`list-*`, `{375,1280}-{light,dark}.png`, `version-1-*`, `new-*`), and `docs/screenshots/settings/` now showing Notifications; `pnpm screenshots` saved all 184 again.
+- `pnpm verify` green (unit: adapters 157, core 88, app 114, client 26, config 233, db 36, testing 85, ui 54; Workers: api 711, db 11, testing 3; budgets API 495 of 3072 KB, app initial JS 227 of 250 KB; the Workers run prints the known `EnvironmentTeardownError` during teardown, not counted as a failure). `pnpm test:e2e` passed (ui 16, client 3, app 43).
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass: BOUNCE_PAUSE_WINDOW_DAYS, SEQUENCE_STEPS_MAX, SEQUENCE_STEP_DELAY_MAX_DAYS and the pacing constants from `@ce/core/constants`; no new constant. 04 pass: route params with zod; the coordinator's answers are its own parsed state; settings values read defensively. 05 pass: AppError `mailbox.resume_not_allowed` and `not_found`. 06 pass: core logger, ids only. 07 pass (largest new file under 300 lines). 08 pass. 09 pass (no dependency).
+- CL-ARCH: 01 pass. 02 pass with CR-060. 03 pass: one route `register` line, routes and nav through their registries. 04 pass. 05 pass: scoped repository; pacing through the coordinator. 06 pass: the resume's `mailbox.resumed` is the coordinator's. 07 pass. 08 pass: new paths and one new field only.
+- CL-TEST: 01 pass (criteria named above). 02 pass: fakes only, fake clock. 03 n/a. 04 pass (coverage thresholds in verify). 05 pass; `permissions.test.ts`'s walk over every route got an explicit 30 s limit (it took 4.3 of the default 5 s idle and timed out under load; no assertion changed, CR-060 item 1 should list it).
+- CL-UI: 01 pass (components and tokens only). 02 pass: Letter only for step bodies; no marker. 03 pass: sentence case; buttons name their action; problems say what happened and what to do. 04 pass: loading, empty and error states on every view (tests). 05 pass: axe in jsdom and Chromium, labels on every control. 06 pass: 375 and 1280 px, light and dark (e2e and screenshots). 07 pass: strings in en.json. 08 pass: `@ce/client` hooks only.
+- Change requests: CR-060 raised (non-blocking).
 
 ### T-041 Stop-on-reply simulation
 

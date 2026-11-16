@@ -16,8 +16,10 @@ import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { shootInbox } from "./inbox-shots.ts";
 import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
+import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootModels } from "./models-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
+import { shootSequences } from "./sequences-shots.ts";
 import { startStack } from "./stack.ts";
 import { shootUnsubscribe } from "./unsubscribe-shots.ts";
 
@@ -273,6 +275,8 @@ try {
   // The inbox (F-028, F-030): the demo's replies, a draft to approve, one that needs input.
   await shootInbox(stack, (state, open) => shoot(asAdmin, "inbox", state, open));
 
+  await shootMailboxes(stack, (state, open) => shoot(asAdmin, "mailboxes", state, open));
+  await shootSequences(stack, (state, open) => shoot(asAdmin, "sequences", state, open));
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
 

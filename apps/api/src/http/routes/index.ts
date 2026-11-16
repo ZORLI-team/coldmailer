@@ -8,6 +8,7 @@ import { smtpImapTester } from "@ce/adapters/mail/smtp-imap";
 import { connect } from "cloudflare:sockets";
 import type { RuntimeConfigSource } from "../../config/index.ts";
 import { draftRoutes } from "../../features/approval/http/index.ts";
+import { mailboxHealthRoutes } from "../../features/mailbox-health/index.ts";
 import {
   dnsResolverSection,
   domainRoutes,
@@ -120,4 +121,6 @@ export function registerRoutes(api: Api): void {
   // Sequence engine (T-039): sequences, manual enrolment, and stopping an enrolment.
   register(api, "/v1/sequences", sequenceRoutes);
   register(api, "/v1/enrollments", enrollmentRoutes);
+  // Sequence and mailbox screens (T-040): each mailbox's health, and resuming a bounce pause.
+  register(api, "/v1/mailboxes", mailboxHealthRoutes);
 }

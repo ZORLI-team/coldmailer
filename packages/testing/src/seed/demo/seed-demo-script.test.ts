@@ -88,6 +88,8 @@ describe("pnpm seed:demo", () => {
       ).toEqual([
         [
           { resource_type: "mailbox", scope: "shared" },
+          { resource_type: "mailbox", scope: "shared" },
+          { resource_type: "mailbox", scope: "shared" },
           { resource_type: "offer", scope: "shared" },
           { resource_type: "persona", scope: "shared" },
         ],

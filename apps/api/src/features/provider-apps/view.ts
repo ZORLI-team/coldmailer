@@ -6,6 +6,7 @@
 import { PROVIDER_APP_FAILURE_WINDOW_HOURS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Database } from "@ce/db";
+import { gmailPushPath } from "../../http/routes/webhooks/gmail/index.ts";
 import type { SecretMetadata } from "../../platform/vault/index.ts";
 import { healthStatus, isUsable, secretExpiresInDays, type HealthStatus } from "./health.ts";
 import { secretNameOf, timeToDay } from "./model.ts";
@@ -31,6 +32,8 @@ export interface ProviderAppView {
   disabled: boolean;
   brokenAt: number | null;
   redirectUri: string;
+  /** A Google app with a Pub/Sub topic: where its push subscription delivers (CR-043). */
+  pushEndpoint: string | null;
   health: {
     status: HealthStatus;
     usable: boolean;
@@ -53,6 +56,17 @@ export interface ViewContext {
   secrets: ReadonlyMap<string, SecretMetadata>;
 }
 
+const REDIRECT_PATH = "/v1/mailboxes/oauth/callback";
+
+/** The push endpoint on the same API as the redirect URI, for a Google app with a topic. */
+function pushEndpointOf(row: ProviderAppRow, redirectUri: string): string | null {
+  if (row.provider !== "google" || row.pubsubTopic === null) return null;
+  const base = redirectUri.endsWith(REDIRECT_PATH)
+    ? redirectUri.slice(0, -REDIRECT_PATH.length)
+    : new URL(redirectUri).origin;
+  return `${base}${gmailPushPath(row.workspaceId as Id<"ws"> | null, row.id as Id<"app">)}`;
+}
+
 export async function viewOf(row: ProviderAppRow, context: ViewContext): Promise<ProviderAppView> {
   const id = row.id as Id<"app">;
   const since = context.now - PROVIDER_APP_FAILURE_WINDOW_HOURS * MS_PER_HOUR;
@@ -72,6 +86,7 @@ export async function viewOf(row: ProviderAppRow, context: ViewContext): Promise
     disabled: row.disabledAt !== null,
     brokenAt: row.brokenAt,
     redirectUri: context.redirectUri,
+    pushEndpoint: pushEndpointOf(row, context.redirectUri),
     health: {
       status,
       usable: isUsable(status),

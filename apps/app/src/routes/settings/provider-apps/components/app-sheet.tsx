@@ -106,6 +106,11 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
           <Field label={t("providerApps.form.redirect")} hint={t("providerApps.form.redirectHint")}>
             <Input readOnly value={app?.redirectUri ?? redirectUri} />
           </Field>
+          {app?.pushEndpoint === undefined || app.pushEndpoint === null ? null : (
+            <Field label={t("providerApps.form.push")} hint={t("providerApps.form.pushHint")}>
+              <Input readOnly value={app.pushEndpoint} />
+            </Field>
+          )}
           <Choice
             label={t("providerApps.form.provider")}
             value={form.provider}

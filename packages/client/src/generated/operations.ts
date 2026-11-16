@@ -245,6 +245,13 @@ export interface Operations {
     output: Schemas.MailboxConnectOptions;
     errorStatus: 401 | 403;
   };
+  /** Every mailbox's health and sending today: `GET /v1/mailboxes/health`, needs `resources.read`. */
+  getMailboxHealth: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.MailboxHealthList;
+    errorStatus: 401 | 403;
+  };
   /** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
   getModels: {
     input: Record<string, never>;
@@ -644,6 +651,17 @@ export interface Operations {
       deadLetter: Schemas.DeadLetter;
     };
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
+  resumeMailboxSends: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ResumedMailbox;
+    errorStatus: 401 | 403 | 404;
   };
   /** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
   rewriteDraft: {
@@ -1185,6 +1203,16 @@ export const operations = {
     permission: "mailboxes.connect",
     recentSignIn: false,
   },
+  getMailboxHealth: {
+    method: "GET",
+    path: "/v1/mailboxes/health",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getModels: {
     method: "GET",
     path: "/v1/models",
@@ -1523,6 +1551,16 @@ export const operations = {
     body: false,
     successStatus: 202,
     permission: "dead_letters.replay",
+    recentSignIn: false,
+  },
+  resumeMailboxSends: {
+    method: "POST",
+    path: "/v1/mailboxes/{id}/resume",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "mailboxes.connect",
     recentSignIn: false,
   },
   rewriteDraft: {

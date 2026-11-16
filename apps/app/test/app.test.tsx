@@ -167,7 +167,8 @@ describe("the shell", () => {
       "/inbox",
       "/review",
       "/companies",
-      "/campaigns",
+      // Campaigns opens the sequences until campaigns are built (T-040, T-053).
+      "/sequences",
       "/personas",
       "/mailboxes",
       "/results",

@@ -108,7 +108,9 @@ describe("connecting a mailbox in the browser", () => {
     const dialog = page.getByRole("dialog", { name: `Remove ${DEMO_ADDRESS}?` });
     await dialog.getByRole("button", { name: "Remove" }).click();
     await page.getByText(`${DEMO_ADDRESS} is removed.`).waitFor();
-    await list.getByText("No mailbox is connected yet.", { exact: false }).waitFor();
+    // The demo's other mailboxes (T-040) stay; the removed one is gone.
+    await list.getByText(DEMO_ADDRESS, { exact: true }).waitFor({ state: "detached" });
+    await list.getByText("hello@example.com", { exact: false }).waitFor();
     await page.close();
   });
 

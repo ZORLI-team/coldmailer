@@ -62,7 +62,11 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
             <CommandItem
               key={entry.id}
               onSelect={() => {
-                run(() => navigate({ to: "/$section", params: { section: entry.id } }));
+                run(() =>
+                  entry.to === undefined
+                    ? navigate({ to: "/$section", params: { section: entry.id } })
+                    : navigate({ to: entry.to }),
+                );
               }}
             >
               <Icon name={entry.icon} />

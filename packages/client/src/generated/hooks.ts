@@ -70,6 +70,9 @@ export const useGetInstanceSetting = createQueryHook("getInstanceSetting");
 /** What a mailbox may be connected through: `GET /v1/mailboxes/connect-options`, needs `mailboxes.connect`. */
 export const useGetMailboxConnectOptions = createQueryHook("getMailboxConnectOptions");
 
+/** Every mailbox's health and sending today: `GET /v1/mailboxes/health`, needs `resources.read`. */
+export const useGetMailboxHealth = createQueryHook("getMailboxHealth");
+
 /** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
 export const useGetModels = createQueryHook("getModels");
 
@@ -171,6 +174,9 @@ export const useRemoveSlackWebhook = createMutationHook("removeSlackWebhook");
 
 /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
 export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
+
+/** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
+export const useResumeMailboxSends = createMutationHook("resumeMailboxSends");
 
 /** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
 export const useRewriteDraft = createMutationHook("rewriteDraft");

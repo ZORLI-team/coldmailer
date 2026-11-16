@@ -26,9 +26,13 @@ export function AppNav() {
             asChild
             icon={entry.icon}
             label={t(entry.label)}
-            current={section === entry.id}
+            current={section === entry.id || entry.to === `/${section}`}
           >
-            <Link to="/$section" params={{ section: entry.id }} />
+            {entry.to === undefined ? (
+              <Link to="/$section" params={{ section: entry.id }} />
+            ) : (
+              <Link to={entry.to} />
+            )}
           </NavItem>
         ))}
       </Nav>

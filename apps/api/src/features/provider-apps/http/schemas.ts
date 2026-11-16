@@ -90,6 +90,10 @@ export const providerAppSchema = z
     redirectUri: z.string().openapi({
       description: "The redirect URI to register with the provider for this app.",
     }),
+    pushEndpoint: z.string().nullable().openapi({
+      description:
+        "A Google app with a Pub/Sub topic: the push endpoint to give its push subscription. Null otherwise.",
+    }),
     health: z.object({
       status: z.enum(HEALTH_STATUSES),
       usable: z.boolean().openapi({ description: "Whether mailboxes may connect through it." }),

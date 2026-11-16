@@ -306,6 +306,8 @@ export type ProviderApp = {
   brokenAt: number | null;
   /** The redirect URI to register with the provider for this app. */
   redirectUri: string;
+  /** A Google app with a Pub/Sub topic: the push endpoint to give its push subscription. Null otherwise. */
+  pushEndpoint: string | null;
   health: {
     status: "active" | "testing" | "secret_expiring" | "secret_expired" | "broken" | "disabled";
     /** Whether mailboxes may connect through it. */
@@ -1007,6 +1009,46 @@ export type EnrolmentInput = {
 export type EnrolmentPage = {
   items: Enrolment[];
   next: string | null;
+};
+
+export type MailboxHealthList = {
+  items: MailboxHealth[];
+};
+
+export type MailboxHealth = {
+  id: string;
+  address: string;
+  displayName: string | null;
+  provider: "google" | "microsoft" | "smtp";
+  visibility: "personal" | "shared";
+  /** The viewer connected it. */
+  mine: boolean;
+  /** `full` for your own and shared mailboxes; `metadata` for a member's private mailbox an Owner or Admin may only know of (its health and counts). */
+  access: "full" | "metadata";
+  /** `connected`; `degraded` (token refreshes keep failing); `reconnect_needed` (its owner must reconnect it, its sends are paused); `awaiting_transfer` (its owner left); `stopped`. */
+  status: "connected" | "degraded" | "reconnect_needed" | "awaiting_transfer" | "stopped";
+  sending: {
+    /** The bounce rate paused its sends until a person resumes them. */
+    paused: boolean;
+    pausedAt: number | null;
+    slotsToday: number;
+    /** Today's cap on the ramp. */
+    dailyCap: number;
+    warmedCap: number;
+    rampStepPerDay: number;
+    /** Today's cap is still below the warmed cap. */
+    warming: boolean;
+    bounces: {
+      sent: number;
+      bounced: number;
+      rate: number;
+    };
+    pauseRate: number;
+  };
+};
+
+export type ResumedMailbox = {
+  mailbox: MailboxHealth;
 };
 
 /** An OpenAPI 3.1 document. */

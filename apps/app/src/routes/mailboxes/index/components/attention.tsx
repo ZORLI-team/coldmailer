@@ -1,0 +1,59 @@
+/**
+ * What stops a mailbox's sends until someone acts, as a Banner each
+ * (design/screens/Mailboxes.dc.html): a mailbox signed out says so and
+ * offers Reconnect (the connect screen, AC-F018-1); one the bounce rate
+ * paused says how many bounced and offers Resume (AC-F021-3). Nothing was
+ * lost either way.
+ */
+import { Banner, Button } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { t } from "../../../../messages/index.ts";
+import type { MailboxHealth } from "../queries.ts";
+import { needsAction, percent } from "./labels.ts";
+
+export interface AttentionProps {
+  mailboxes: readonly MailboxHealth[];
+  busy: boolean;
+  onResume: (mailbox: MailboxHealth) => void;
+}
+
+export function Attention({ mailboxes, busy, onResume }: AttentionProps) {
+  return needsAction(mailboxes).map((mailbox) =>
+    mailbox.status === "reconnect_needed" ? (
+      <Banner
+        key={mailbox.id}
+        actions={
+          <Button asChild variant="caution">
+            <Link to="/mailboxes/connect">{t("mailboxes.reconnect")}</Link>
+          </Button>
+        }
+      >
+        <strong>{t("mailboxes.signedOut.title", { address: mailbox.address })}</strong>{" "}
+        {t("mailboxes.signedOut.text")}
+      </Banner>
+    ) : (
+      <Banner
+        key={mailbox.id}
+        actions={
+          <Button
+            variant="caution"
+            disabled={busy}
+            onClick={() => {
+              onResume(mailbox);
+            }}
+          >
+            {t("mailboxes.resume")}
+          </Button>
+        }
+      >
+        <strong>{t("mailboxes.paused.title", { address: mailbox.address })}</strong>{" "}
+        {t("mailboxes.paused.text", {
+          bounced: mailbox.sending.bounces.bounced,
+          sent: mailbox.sending.bounces.sent,
+          rate: percent(mailbox.sending.bounces.rate),
+          limit: percent(mailbox.sending.pauseRate),
+        })}
+      </Banner>
+    ),
+  );
+}

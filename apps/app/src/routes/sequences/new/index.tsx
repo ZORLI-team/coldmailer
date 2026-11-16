@@ -1,0 +1,52 @@
+/**
+ * `/sequences/new` (F-032; T-040): writing a new sequence, its first email
+ * and follow-ups, beside the workspace's sending rules. Saved as version 1,
+ * then its own screen opens.
+ */
+import { toast } from "@ce/ui";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { t } from "../../../messages/index.ts";
+import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
+import { SendingRules } from "../components/sending-rules.tsx";
+import { SequenceEditor } from "../components/sequence-editor.tsx";
+import "../components/sequences.css";
+import { useSequenceChanges } from "../queries.ts";
+
+export const Route = createFileRoute("/sequences/new/")({
+  component: NewSequenceScreen,
+});
+
+function NewSequenceScreen() {
+  const changes = useSequenceChanges();
+  const navigate = useNavigate();
+  return (
+    <div className="ce-app-page ce-sequence">
+      <Link to="/sequences" className="ui-small">
+        {t("sequences.back")}
+      </Link>
+      <div className="ce-sequence__title">
+        <h1 className="ui-display">{t("sequences.newTitle")}</h1>
+        <p className="ui-body">{t("sequences.newText")}</p>
+      </div>
+      <SequenceEditor
+        initial={EMPTY_DRAFT}
+        isNew
+        saveLabel={t("sequences.editor.create")}
+        saving={changes.create.isPending}
+        error={changes.create.error}
+        onSave={(draft) => {
+          changes.create.mutate(
+            { body: bodyOf(draft) },
+            {
+              onSuccess: (sequence) => {
+                toast(t("sequences.editor.created", { name: sequence.name }));
+                void navigate({ to: "/sequences/$id", params: { id: sequence.id } });
+              },
+            },
+          );
+        }}
+        aside={<SendingRules saveWindow={changes.saveWindow} />}
+      />
+    </div>
+  );
+}

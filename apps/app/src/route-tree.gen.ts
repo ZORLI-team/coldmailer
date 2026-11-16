@@ -18,11 +18,15 @@ import { Route as errors500RouteImport } from "./routes/(errors)/500";
 import { Route as errors503RouteImport } from "./routes/(errors)/503";
 import { Route as DevGalleryRouteImport } from "./routes/dev/gallery";
 import { Route as InboxIndexRouteImport } from "./routes/inbox/index";
+import { Route as MailboxesIndexRouteImport } from "./routes/mailboxes/index";
+import { Route as SequencesIndexRouteImport } from "./routes/sequences/index";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
 import { Route as MailboxesConnectIndexRouteImport } from "./routes/mailboxes/connect/index";
 import { Route as MailboxesDomainsIndexRouteImport } from "./routes/mailboxes/domains/index";
+import { Route as SequencesIdIndexRouteImport } from "./routes/sequences/$id/index";
+import { Route as SequencesNewIndexRouteImport } from "./routes/sequences/new/index";
 import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 
@@ -71,6 +75,16 @@ const InboxIndexRoute = InboxIndexRouteImport.update({
   path: "/inbox/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const MailboxesIndexRoute = MailboxesIndexRouteImport.update({
+  id: "/mailboxes/",
+  path: "/mailboxes/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SequencesIndexRoute = SequencesIndexRouteImport.update({
+  id: "/sequences/",
+  path: "/sequences/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: "/settings/",
   path: "/settings/",
@@ -96,6 +110,16 @@ const MailboxesDomainsIndexRoute = MailboxesDomainsIndexRouteImport.update({
   path: "/mailboxes/domains/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const SequencesIdIndexRoute = SequencesIdIndexRouteImport.update({
+  id: "/sequences/$id/",
+  path: "/sequences/$id/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SequencesNewIndexRoute = SequencesNewIndexRouteImport.update({
+  id: "/sequences/new/",
+  path: "/sequences/new/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsModelsIndexRoute = SettingsModelsIndexRouteImport.update({
   id: "/settings/models/",
   path: "/settings/models/",
@@ -118,11 +142,15 @@ export interface FileRoutesByFullPath {
   "/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
   "/inbox/": typeof InboxIndexRoute;
+  "/mailboxes/": typeof MailboxesIndexRoute;
+  "/sequences/": typeof SequencesIndexRoute;
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
+  "/sequences/$id/": typeof SequencesIdIndexRoute;
+  "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
@@ -136,11 +164,15 @@ export interface FileRoutesByTo {
   "/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
   "/inbox": typeof InboxIndexRoute;
+  "/mailboxes": typeof MailboxesIndexRoute;
+  "/sequences": typeof SequencesIndexRoute;
   "/settings": typeof SettingsIndexRoute;
   "/setup": typeof SetupIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
   "/mailboxes/connect": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains": typeof MailboxesDomainsIndexRoute;
+  "/sequences/$id": typeof SequencesIdIndexRoute;
+  "/sequences/new": typeof SequencesNewIndexRoute;
   "/settings/models": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
 }
@@ -155,11 +187,15 @@ export interface FileRoutesById {
   "/(errors)/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
   "/inbox/": typeof InboxIndexRoute;
+  "/mailboxes/": typeof MailboxesIndexRoute;
+  "/sequences/": typeof SequencesIndexRoute;
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
+  "/sequences/$id/": typeof SequencesIdIndexRoute;
+  "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
@@ -175,11 +211,15 @@ export interface FileRouteTypes {
     | "/503"
     | "/dev/gallery"
     | "/inbox/"
+    | "/mailboxes/"
+    | "/sequences/"
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
     | "/mailboxes/connect/"
     | "/mailboxes/domains/"
+    | "/sequences/$id/"
+    | "/sequences/new/"
     | "/settings/models/"
     | "/settings/provider-apps/";
   fileRoutesByTo: FileRoutesByTo;
@@ -193,11 +233,15 @@ export interface FileRouteTypes {
     | "/503"
     | "/dev/gallery"
     | "/inbox"
+    | "/mailboxes"
+    | "/sequences"
     | "/settings"
     | "/setup"
     | "/sign-in"
     | "/mailboxes/connect"
     | "/mailboxes/domains"
+    | "/sequences/$id"
+    | "/sequences/new"
     | "/settings/models"
     | "/settings/provider-apps";
   id:
@@ -211,11 +255,15 @@ export interface FileRouteTypes {
     | "/(errors)/503"
     | "/dev/gallery"
     | "/inbox/"
+    | "/mailboxes/"
+    | "/sequences/"
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
     | "/mailboxes/connect/"
     | "/mailboxes/domains/"
+    | "/sequences/$id/"
+    | "/sequences/new/"
     | "/settings/models/"
     | "/settings/provider-apps/";
   fileRoutesById: FileRoutesById;
@@ -230,11 +278,15 @@ export interface RootRouteChildren {
   errors503Route: typeof errors503Route;
   DevGalleryRoute: typeof DevGalleryRoute;
   InboxIndexRoute: typeof InboxIndexRoute;
+  MailboxesIndexRoute: typeof MailboxesIndexRoute;
+  SequencesIndexRoute: typeof SequencesIndexRoute;
   SettingsIndexRoute: typeof SettingsIndexRoute;
   SetupIndexRoute: typeof SetupIndexRoute;
   SignInIndexRoute: typeof SignInIndexRoute;
   MailboxesConnectIndexRoute: typeof MailboxesConnectIndexRoute;
   MailboxesDomainsIndexRoute: typeof MailboxesDomainsIndexRoute;
+  SequencesIdIndexRoute: typeof SequencesIdIndexRoute;
+  SequencesNewIndexRoute: typeof SequencesNewIndexRoute;
   SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
 }
@@ -304,6 +356,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof InboxIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/mailboxes/": {
+      id: "/mailboxes/";
+      path: "/mailboxes";
+      fullPath: "/mailboxes/";
+      preLoaderRoute: typeof MailboxesIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/sequences/": {
+      id: "/sequences/";
+      path: "/sequences";
+      fullPath: "/sequences/";
+      preLoaderRoute: typeof SequencesIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/": {
       id: "/settings/";
       path: "/settings";
@@ -339,6 +405,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof MailboxesDomainsIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/sequences/$id/": {
+      id: "/sequences/$id/";
+      path: "/sequences/$id";
+      fullPath: "/sequences/$id/";
+      preLoaderRoute: typeof SequencesIdIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/sequences/new/": {
+      id: "/sequences/new/";
+      path: "/sequences/new";
+      fullPath: "/sequences/new/";
+      preLoaderRoute: typeof SequencesNewIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/models/": {
       id: "/settings/models/";
       path: "/settings/models";
@@ -366,11 +446,15 @@ const rootRouteChildren: RootRouteChildren = {
   errors503Route: errors503Route,
   DevGalleryRoute: DevGalleryRoute,
   InboxIndexRoute: InboxIndexRoute,
+  MailboxesIndexRoute: MailboxesIndexRoute,
+  SequencesIndexRoute: SequencesIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
   MailboxesConnectIndexRoute: MailboxesConnectIndexRoute,
   MailboxesDomainsIndexRoute: MailboxesDomainsIndexRoute,
+  SequencesIdIndexRoute: SequencesIdIndexRoute,
+  SequencesNewIndexRoute: SequencesNewIndexRoute,
   SettingsModelsIndexRoute: SettingsModelsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
 };

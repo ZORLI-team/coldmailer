@@ -124,6 +124,8 @@ describe("seedDemoDatabase", () => {
       { writer: "triage", rows: 5 },
       { writer: "inbox", rows: 23 },
       { writer: "drafts", rows: 9 },
+      { writer: "team_mailboxes", rows: 6 },
+      { writer: "sequences", rows: 21 },
     ]);
     expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts"]);
   });
@@ -133,21 +135,19 @@ describe("seedDemoDatabase", () => {
     const result = await seedDemoDatabase(db, { now });
     const workspace = db.forWorkspace(result.workspaceId);
     const target = demoTarget();
-    expect(await workspace.select(mailboxes)).toMatchObject([
-      {
-        id: demoMailboxId(),
-        address: "founder@example.com",
-        displayName: "Fran Founder",
-        provider: "smtp",
-        connectedBy: target.ownerId,
-        removedAt: null,
-      },
-    ]);
-    expect(await workspace.select(mailboxCredentials)).toMatchObject([
-      { mailboxId: demoMailboxId(), kind: "password", smtpPort: 465, imapPort: 993 },
-    ]);
+    const owned = (await workspace.select(mailboxes)).find((row) => row.id === demoMailboxId());
+    expect(owned).toMatchObject({
+      address: "founder@example.com",
+      displayName: "Fran Founder",
+      provider: "smtp",
+      connectedBy: target.ownerId,
+      removedAt: null,
+    });
+    const credentials = await workspace.select(mailboxCredentials);
+    const smtp = { kind: "password", smtpPort: 465, imapPort: 993 };
+    expect(credentials.find((row) => row.mailboxId === demoMailboxId())).toMatchObject(smtp);
     const owners = await workspace.select(resourceScopes);
-    expect(owners.find((row) => row.resourceType === "mailbox")).toMatchObject({
+    expect(owners.find((row) => row.resourceId === demoMailboxId())).toMatchObject({
       resourceId: demoMailboxId(),
       ownerId: target.ownerId,
       scope: "shared",
@@ -218,8 +218,8 @@ describe("seedDemoDatabase", () => {
     expect(second.data).toEqual(first.data);
     expect(query("select count(*) as n from settings")).toEqual([{ n: 3 }]);
     expect(query("select count(*) as n from outbox_events")).toEqual([{ n: 1 }]);
-    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 3 }]);
-    expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 1 }]);
+    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 5 }]);
+    expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 3 }]);
     expect(query("select count(*) as n from sending_domains")).toEqual([{ n: 1 }]);
     expect(query("select count(*) as n from sending_domain_rechecks")).toEqual([{ n: 1 }]);
     expect(query("select count(*) as n from threads")).toEqual([{ n: 5 }]);
@@ -270,8 +270,8 @@ describe("seedDemoDatabase", () => {
     ]);
     await expect(seedDemoDatabase(db, { now })).rejects.toThrow(AppError);
     await expect(seedDemoDatabase(db, { now })).rejects.toThrow(/archived/);
-    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 3 }]);
-    expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 1 }]);
+    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 5 }]);
+    expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 3 }]);
   });
 
   it("T-071 writes all or nothing: one failing writer leaves the database as it was", async () => {

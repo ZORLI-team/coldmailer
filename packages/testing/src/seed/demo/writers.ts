@@ -28,6 +28,8 @@ import type { DemoTarget } from "./target.ts";
 import { draftsWriter } from "./drafts-writer.ts";
 import { inboxWriter } from "./inbox-writer.ts";
 import { modelsWriter } from "./models-writer.ts";
+import { sequencesWriter } from "./sequences-writer.ts";
+import { teamMailboxesWriter } from "./team-mailboxes-writer.ts";
 import { threadsWriter } from "./threads-writer.ts";
 import { triageWriter } from "./triage-writer.ts";
 import type { DemoData } from "./types.ts";
@@ -283,6 +285,8 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   triageWriter,
   inboxWriter,
   draftsWriter,
+  teamMailboxesWriter,
+  sequencesWriter,
 ];
 
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
