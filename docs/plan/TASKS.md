@@ -2424,7 +2424,7 @@ Evidence:
 
 ### T-052 Review queue and calibration
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-041. Depends on: T-051. Completes: F-041.
 
