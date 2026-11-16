@@ -51,7 +51,7 @@ import { addApp } from "../../provider-apps/add.ts";
 import { createMailboxCounters } from "../../provider-apps/index.ts";
 import { setMailboxesClock } from "../http/index.ts";
 import { oauthConnectors, type OAuthConnector } from "../oauth/connector.ts";
-import { mailServerTesters } from "../smtp/tester.ts";
+import { mailServerTesters, type MailServerTester } from "../smtp/tester.ts";
 import { provider, scriptedConnector, scriptedTester, tester } from "./scripted.ts";
 
 export { provider, tester };
@@ -116,8 +116,7 @@ export function useMailboxesApi(options: { connectors?: boolean; tester?: boolea
     previous.removers.push(
       ...replaceConnectors(options.connectors === false ? null : scriptedConnector()),
     );
-    if (options.tester !== false)
-      previous.removers.push(mailServerTesters.define(scriptedTester()));
+    previous.removers.push(replaceTester(options.tester === false ? null : scriptedTester()));
   });
   afterEach(() => {
     provider.reset();
@@ -148,6 +147,21 @@ function replaceConnectors(connector: OAuthConnector | null): (() => void)[] {
       if (installed !== null) oauthConnectors.define(kind, installed);
     };
   });
+}
+
+/**
+ * Puts the scripted tester in place of the installed one, or (null) takes
+ * out the one the SMTP and IMAP adapter registered (T-026), so a test sees
+ * a server without it; answers what restores it.
+ */
+function replaceTester(replacement: MailServerTester | null): () => void {
+  const installed = mailServerTesters.get();
+  const remove = mailServerTesters.define(replacement ?? scriptedTester());
+  if (replacement === null) remove();
+  return () => {
+    remove();
+    if (installed !== null) mailServerTesters.define(installed);
+  };
 }
 
 function hexId(): string {

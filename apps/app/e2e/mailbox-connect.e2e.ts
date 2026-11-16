@@ -2,9 +2,10 @@
  * F-018's browser checks: in Chromium against the real API Worker and the
  * fake BuildBase (e2e/stack.ts), the instance's first admin opens Connect a
  * mailbox. The Gmail adapter is installed (T-025), so Google asks only for
- * a provider app; the others are not yet (T-026, T-056), so the screen says
- * this server cannot connect those mailboxes and offers no way to save
- * untested credentials. With the demo's mailbox seeded as
+ * a provider app; the SMTP and IMAP adapter is installed (T-026), so its
+ * form opens (nothing is submitted: no real mail server is ever asked);
+ * Microsoft's is not yet (T-056), so the screen says this server cannot
+ * connect those mailboxes. With the demo's mailbox seeded as
  * `pnpm seed:demo` does, the owner removes it. The page passes axe at 375
  * and 1280 px in both themes without scrolling sideways. Fake values only.
  */
@@ -66,7 +67,7 @@ afterAll(async () => {
 });
 
 describe("connecting a mailbox in the browser", () => {
-  it("AC-F018-1 AC-F018-3 Google waits for a provider app; without the other adapters the screen says so and nothing can be saved untested", async () => {
+  it("AC-F018-1 AC-F018-3 Google waits for a provider app, SMTP and IMAP opens its form; without Microsoft's adapter the screen says so", async () => {
     const page = await openConnect();
     // The Gmail adapter (T-025) is installed: Google needs only a provider app.
     await page.getByText("No Google app is set up yet", { exact: false }).waitFor();
@@ -81,9 +82,18 @@ describe("connecting a mailbox in the browser", () => {
         .count(),
     ).toBe(1);
     expect(await page.getByRole("button", { name: "Connect with Google" }).isDisabled()).toBe(true);
+    // The SMTP and IMAP adapter (T-026) is installed: its form opens; nothing is submitted.
     expect(
-      await page.getByRole("button", { name: "Connect with SMTP and IMAP" }).isDisabled(),
-    ).toBe(true);
+      await page
+        .getByText("This server cannot connect SMTP and IMAP mailboxes yet", { exact: false })
+        .count(),
+    ).toBe(0);
+    const smtp = page.getByRole("button", { name: "Connect with SMTP and IMAP" });
+    expect(await smtp.isDisabled()).toBe(false);
+    await smtp.click();
+    const form = page.getByRole("form", { name: "Connect with SMTP and IMAP" });
+    await form.waitFor();
+    expect(await form.getByRole("button", { name: "Cancel" }).isEnabled()).toBe(true);
     await page.getByText("No mailbox is connected yet.", { exact: false }).waitFor();
     await page.close();
   });

@@ -42,6 +42,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   TOKEN_REFRESH_DEGRADED_AFTER: policy(3, "failures", "fixed"),
   SMTP_PORTS: policy([465, 587], "ports", "fixed"),
   IMAP_PORTS: policy([993], "ports", "fixed"),
+  MAIL_SERVER_TIMEOUT_SECONDS: policy(30, "seconds", "fixed"),
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),

@@ -228,3 +228,11 @@ Decided 2026-11-15 by the owner. A deployment needs as few environment variables
 Every task that adds or changes a screen saves screenshots of each screen it touches, light and dark at 375 and 1280 px, to `docs/screenshots/<screen>/`, and lists them in its evidence. `docs/screenshots/**` is always editable.
 
 Why: Self-hosters should deploy one build, open it, and be guided through setup without editing dashboard variables; screenshots let the owner review the product without running it.
+
+## D-025 SMTP and IMAP client
+
+**Status:** default, pending review
+
+Recorded 2026-11-16 by T-026 (F-020). The SMTP and IMAP adapter speaks both protocols with its own small clients in `packages/adapters/src/mail/smtp-imap/` (`smtp/session.ts`, `imap/session.ts`, `imap/mailbox.ts`) over Workers' TCP sockets (`connect()` from `cloudflare:sockets`), instead of an outside library. They cover only what the adapter needs: SMTP submission on 465 (TLS) or 587 (STARTTLS required), EHLO, AUTH PLAIN or LOGIN, MAIL, RCPT, DATA; IMAP4rev1 on 993 (TLS) with LOGIN, LIST (SPECIAL-USE `\Sent`), EXAMINE, UID SEARCH, UID FETCH with BODY.PEEK and APPEND with literals (UIDPLUS's APPENDUID when offered). Every wait is bounded by MAIL_SERVER_TIMEOUT_SECONDS. No runtime dependency is added; MIME is rendered by the shared `renderMime` and read by `postal-mime` (D-018).
+
+Why: D-018 allows no SMTP or IMAP package, and the common Node clients (nodemailer, imapflow) depend on Node's `net` and `tls` modules rather than Workers sockets. A narrow client is small, fully tested against the fakes in `@ce/testing` and the shared contract suite, and keeps the dependency surface unchanged.

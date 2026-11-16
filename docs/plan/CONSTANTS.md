@@ -50,6 +50,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TOKEN_REFRESH_DEGRADED_AFTER` | `3` | failures | fixed | Token refreshes in a row that may fail with a 429, 5xx or timeout before the mailbox shows Degraded. |
 | `SMTP_PORTS` | `[465, 587]` | ports | fixed | The only SMTP ports a mailbox may use: 465 (TLS) and 587 (STARTTLS). |
 | `IMAP_PORTS` | `[993]` | ports | fixed | The only IMAP port a mailbox may use: 993 (TLS). |
+| `MAIL_SERVER_TIMEOUT_SECONDS` | `30` | seconds | fixed | Longest wait for an SMTP or IMAP server to connect or answer before the call counts as unavailable and is retried. |
 
 ## Auth
 

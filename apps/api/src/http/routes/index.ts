@@ -4,11 +4,14 @@
  * Every route names a permission or `public`; `register` refuses any other.
  */
 import { googleOAuth } from "@ce/adapters/mail/gmail";
+import { smtpImapTester } from "@ce/adapters/mail/smtp-imap";
+import { connect } from "cloudflare:sockets";
 import type { RuntimeConfigSource } from "../../config/index.ts";
 import {
   mailboxCounter,
   mailboxLister,
   mailboxRoutes,
+  mailServerTesters,
   oauthConnectors,
 } from "../../features/mailboxes/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
@@ -49,6 +52,8 @@ providerAppMailboxes.define(mailboxCounter);
 const google = googleOAuth((input, init) => fetch(input, init));
 oauthConnectors.define("google", google.connector);
 tokenRefreshers.define("google", google.refresher);
+// SMTP and IMAP (T-026): both servers are signed in to over Workers' TCP sockets before a mailbox is saved.
+mailServerTesters.define(smtpImapTester((address, options) => connect(address, options)));
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).

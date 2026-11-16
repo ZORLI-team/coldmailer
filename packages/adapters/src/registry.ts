@@ -14,6 +14,7 @@ import { z } from "zod";
 import type { MailboxAdapter, MailboxAdapterContext } from "./mail/contract/types.ts";
 import { MAIL_PROVIDERS } from "./mail/contract/types.ts";
 import { createGmailAdapter, gmailManifest } from "./mail/gmail/index.ts";
+import { createSmtpImapAdapter, smtpImapManifest } from "./mail/smtp-imap/index.ts";
 
 /** What each kind of adapter builds, and what its factory is given. Later kinds add an entry. */
 export interface AdapterKinds {
@@ -175,3 +176,4 @@ export const registerAdapter: AdapterRegistry["register"] = (manifest, factory) 
 
 // Installed adapters, one line each (T-025 Gmail, T-026 SMTP and IMAP, T-056 Microsoft 365).
 registerAdapter(gmailManifest, createGmailAdapter);
+registerAdapter(smtpImapManifest, createSmtpImapAdapter);
