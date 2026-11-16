@@ -136,6 +136,12 @@ export const useListEvents = createQueryHook("listEvents");
 /** List the instance's provider apps: `GET /v1/provider-apps/instance`, needs `instance_settings.read`. */
 export const useListInstanceProviderApps = createQueryHook("listInstanceProviderApps");
 
+/** The persona templates every workspace may start from: `GET /v1/template-library/personas`, needs `resources.read`. */
+export const useListLibraryPersonas = createQueryHook("listLibraryPersonas");
+
+/** The sequence templates every workspace may start from: `GET /v1/template-library/sequences`, needs `resources.read`. */
+export const useListLibrarySequences = createQueryHook("listLibrarySequences");
+
 /** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
 export const useListMailboxes = createQueryHook("listMailboxes");
 
@@ -261,6 +267,12 @@ export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMe
 
 /** Sign out: `POST /v1/auth/signout`, public. */
 export const useSignOut = createMutationHook("signOut");
+
+/** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
+export const useStartLibraryPersona = createMutationHook("startLibraryPersona");
+
+/** Copy a sequence template into the workspace as a new sequence of yours: `POST /v1/template-library/sequences/{id}/start`, needs `campaigns.launch`. */
+export const useStartLibrarySequence = createMutationHook("startLibrarySequence");
 
 /** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
 export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");

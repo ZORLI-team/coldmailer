@@ -4,10 +4,19 @@
  * the session cache, what a member may do in a workspace, recent sign-ins,
  * the service credential (the org API token) for background work, and the organisation's
  * workspaces read with it (T-078's provisioning backfill), and BuildBase
- * notification events (T-038's `notify`). The HTTP side
+ * notification events (T-038's `notify`), and the organisation's Collections
+ * read with the SDK's server client and cached (T-046). The HTTP side
  * (cookie, guards, `/v1/auth`) is in `src/http/routes/auth/`.
  */
 export { BUILDBASE_ERRORS } from "./errors.ts";
+export {
+  collectionsOf,
+  COLLECTIONS_CACHE_PREFIX,
+  createCollectionsReader,
+  type CollectionItem,
+  type CollectionsCache,
+  type CollectionsReader,
+} from "./collections.ts";
 export {
   createBuildBaseHttp,
   type BuildBaseCaller,

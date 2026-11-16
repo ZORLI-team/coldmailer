@@ -3252,6 +3252,222 @@
         "additionalProperties": false,
         "description": "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it."
       },
+      "PersonaTemplateList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PersonaTemplate" } },
+          "industries": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Every industry the templates name: the playbooks on offer."
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Templates left out because they failed their check (an admin fixes them)."
+          }
+        },
+        "required": ["items", "industries", "skipped"]
+      },
+      "PersonaTemplate": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "The template's BuildBase record id." },
+          "name": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "industry": {
+            "type": ["string", "null"],
+            "description": "The industry whose playbook this template belongs to, or none."
+          },
+          "kind": { "type": "string", "enum": ["persona"] },
+          "persona": {
+            "type": "object",
+            "properties": {
+              "titles": {
+                "type": "object",
+                "properties": {
+                  "values": { "type": "array", "items": { "type": "string" } },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["values", "why"]
+              },
+              "seniority": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "founder",
+                        "c_level",
+                        "vice_president",
+                        "head",
+                        "director",
+                        "manager",
+                        "individual"
+                      ]
+                    }
+                  },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["values", "why"]
+              },
+              "companies": {
+                "type": "object",
+                "properties": {
+                  "industries": { "type": "array", "items": { "type": "string" } },
+                  "employeesMin": { "type": ["integer", "null"] },
+                  "employeesMax": { "type": ["integer", "null"] },
+                  "locations": { "type": "array", "items": { "type": "string" } },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["industries", "employeesMin", "employeesMax", "locations", "why"]
+              },
+              "signals": {
+                "type": "object",
+                "properties": {
+                  "values": { "type": "array", "items": { "type": "string" } },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["values", "why"]
+              },
+              "keywords": {
+                "type": "object",
+                "properties": {
+                  "values": { "type": "array", "items": { "type": "string" } },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["values", "why"]
+              },
+              "negatives": {
+                "type": "object",
+                "properties": {
+                  "values": { "type": "array", "items": { "type": "string" } },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["values", "why"]
+              },
+              "pains": {
+                "type": "object",
+                "properties": {
+                  "values": { "type": "array", "items": { "type": "string" } },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["values", "why"]
+              },
+              "disqualifiers": {
+                "type": "object",
+                "properties": {
+                  "values": { "type": "array", "items": { "type": "string" } },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["values", "why"]
+              },
+              "research": {
+                "type": "object",
+                "properties": {
+                  "pages": { "type": "array", "items": { "type": "string" } },
+                  "maxPages": { "type": "integer" },
+                  "fitThreshold": { "type": "integer" },
+                  "why": { "type": ["string", "null"] }
+                },
+                "required": ["pages", "maxPages", "fitThreshold", "why"]
+              }
+            },
+            "required": [
+              "titles",
+              "seniority",
+              "companies",
+              "signals",
+              "keywords",
+              "negatives",
+              "pains",
+              "disqualifiers",
+              "research"
+            ]
+          }
+        },
+        "required": ["id", "name", "description", "industry", "kind", "persona"]
+      },
+      "StartPersonaTemplateInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 200,
+            "default": null,
+            "description": "The copy's name; the template's when left out."
+          },
+          "offerId": {
+            "type": ["string", "null"],
+            "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$",
+            "default": null,
+            "description": "An offer of this workspace for the copy, or none."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SequenceTemplateList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SequenceTemplate" }
+          },
+          "industries": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Every industry the templates name: the playbooks on offer."
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Templates left out because they failed their check (an admin fixes them)."
+          }
+        },
+        "required": ["items", "industries", "skipped"]
+      },
+      "SequenceTemplate": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "The template's BuildBase record id." },
+          "name": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "industry": {
+            "type": ["string", "null"],
+            "description": "The industry whose playbook this template belongs to, or none."
+          },
+          "kind": { "type": "string", "enum": ["sequence"] },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "delayDays": { "type": "integer", "minimum": 0 },
+                "subject": { "type": ["string", "null"] },
+                "body": { "type": "string" }
+              },
+              "required": ["delayDays", "subject", "body"]
+            }
+          }
+        },
+        "required": ["id", "name", "description", "industry", "kind", "steps"]
+      },
+      "StartSequenceTemplateInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 200,
+            "default": null,
+            "description": "The copy's name; the template's when left out."
+          }
+        },
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -8275,6 +8491,252 @@
           },
           "503": {
             "description": "The model did not answer just now; try again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/template-library/personas": {
+      "get": {
+        "operationId": "listLibraryPersonas",
+        "tags": ["template-library"],
+        "summary": "The persona templates every workspace may start from",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Only this industry's templates (its playbook), compared without case."
+            },
+            "required": false,
+            "description": "Only this industry's templates (its playbook), compared without case.",
+            "name": "industry",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The persona templates, in the library's order.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PersonaTemplateList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer and no copy was cached (`dependency.unavailable`), or refused the org API token (`buildbase.api_token_refused`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/template-library/personas/{id}/start": {
+      "post": {
+        "operationId": "startLibraryPersona",
+        "tags": ["template-library"],
+        "summary": "Copy a persona template into the workspace as your own personal persona",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "description": "The template's BuildBase record id."
+            },
+            "required": true,
+            "description": "The template's BuildBase record id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StartPersonaTemplateInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new persona at version 1, personal.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Persona" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing, too long, or out of range.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such template in the library (`template_library.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The template fails its check (`template_library.template_invalid`), or the offer named is not in this workspace (`persona.offer_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer and no copy was cached (`dependency.unavailable`), or refused the org API token (`buildbase.api_token_refused`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/template-library/sequences": {
+      "get": {
+        "operationId": "listLibrarySequences",
+        "tags": ["template-library"],
+        "summary": "The sequence templates every workspace may start from",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Only this industry's templates (its playbook), compared without case."
+            },
+            "required": false,
+            "description": "Only this industry's templates (its playbook), compared without case.",
+            "name": "industry",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sequence templates, in the library's order.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SequenceTemplateList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer and no copy was cached (`dependency.unavailable`), or refused the org API token (`buildbase.api_token_refused`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/template-library/sequences/{id}/start": {
+      "post": {
+        "operationId": "startLibrarySequence",
+        "tags": ["template-library"],
+        "summary": "Copy a sequence template into the workspace as a new sequence of yours",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "description": "The template's BuildBase record id."
+            },
+            "required": true,
+            "description": "The template's BuildBase record id.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StartSequenceTemplateInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new sequence at version 1.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Sequence" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing or too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such template in the library (`template_library.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The template fails its check (`template_library.template_invalid`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer and no copy was cached (`dependency.unavailable`), or refused the org API token (`buildbase.api_token_refused`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

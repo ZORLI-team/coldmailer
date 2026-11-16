@@ -62,6 +62,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   PERSONA_AGENT_PAGE_TIMEOUT_SECONDS: policy(30, "seconds", "fixed"),
   PERSONA_AGENT_PAGE_MAX_CHARACTERS: policy(1000000, "characters", "fixed"),
   PERSONA_AGENT_PAGE_TEXT_MAX_CHARACTERS: policy(6000, "characters", "fixed"),
+  TEMPLATE_LIBRARY_CACHE_SECONDS: policy(300, "seconds", "fixed"),
+  TEMPLATE_LIBRARY_ITEMS_MAX: policy(100, "templates", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

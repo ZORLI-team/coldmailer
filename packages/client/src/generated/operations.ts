@@ -494,6 +494,30 @@ export interface Operations {
     output: Schemas.ProviderAppList;
     errorStatus: 401 | 403;
   };
+  /** The persona templates every workspace may start from: `GET /v1/template-library/personas`, needs `resources.read`. */
+  listLibraryPersonas: {
+    input: {
+      query?: {
+        /** Only this industry's templates (its playbook), compared without case. */
+        industry?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.PersonaTemplateList;
+    errorStatus: 401 | 403 | 503;
+  };
+  /** The sequence templates every workspace may start from: `GET /v1/template-library/sequences`, needs `resources.read`. */
+  listLibrarySequences: {
+    input: {
+      query?: {
+        /** Only this industry's templates (its playbook), compared without case. */
+        industry?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.SequenceTemplateList;
+    errorStatus: 401 | 403 | 503;
+  };
   /** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
   listMailboxes: {
     input: Record<string, never>;
@@ -1001,6 +1025,32 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.SignOutAnswer;
     errorStatus: 503;
+  };
+  /** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
+  startLibraryPersona: {
+    input: {
+      path: {
+        /** The template's BuildBase record id. */
+        id: string;
+      };
+      body: Schemas.StartPersonaTemplateInput;
+    };
+    inputRequired: true;
+    output: Schemas.Persona;
+    errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
+  };
+  /** Copy a sequence template into the workspace as a new sequence of yours: `POST /v1/template-library/sequences/{id}/start`, needs `campaigns.launch`. */
+  startLibrarySequence: {
+    input: {
+      path: {
+        /** The template's BuildBase record id. */
+        id: string;
+      };
+      body: Schemas.StartSequenceTemplateInput;
+    };
+    inputRequired: true;
+    output: Schemas.Sequence;
+    errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
   };
   /** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
   startMailboxOAuth: {
@@ -1589,6 +1639,26 @@ export const operations = {
     permission: "instance_settings.read",
     recentSignIn: false,
   },
+  listLibraryPersonas: {
+    method: "GET",
+    path: "/v1/template-library/personas",
+    pathParams: [],
+    queryParams: ["industry"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listLibrarySequences: {
+    method: "GET",
+    path: "/v1/template-library/sequences",
+    pathParams: [],
+    queryParams: ["industry"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listMailboxes: {
     method: "GET",
     path: "/v1/mailboxes",
@@ -2007,6 +2077,26 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  startLibraryPersona: {
+    method: "POST",
+    path: "/v1/template-library/personas/{id}/start",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  startLibrarySequence: {
+    method: "POST",
+    path: "/v1/template-library/sequences/{id}/start",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   startMailboxOAuth: {

@@ -66,6 +66,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PERSONA_AGENT_PAGE_TIMEOUT_SECONDS` | `30` | seconds | fixed | Longest wait for one page the persona agent reads before it counts as unreadable. |
 | `PERSONA_AGENT_PAGE_MAX_CHARACTERS` | `1000000` | characters | fixed | Most characters of a rendered page the persona agent reads; the rest is ignored. |
 | `PERSONA_AGENT_PAGE_TEXT_MAX_CHARACTERS` | `6000` | characters | fixed | Longest text of one page, after markup is removed, that the persona agent passes to the model. |
+| `TEMPLATE_LIBRARY_CACHE_SECONDS` | `300` | seconds | fixed | How long templates read from BuildBase Collections stay fresh in the shared cache when BuildBase names no max-age; then the copy is checked again. |
+| `TEMPLATE_LIBRARY_ITEMS_MAX` | `100` | templates | fixed | Most templates of one kind the template library offers; the rest of the collection is left out. |
 
 ## Sync
 

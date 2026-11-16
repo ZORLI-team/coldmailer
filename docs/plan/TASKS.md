@@ -2155,7 +2155,7 @@ Evidence:
 
 ### T-046 Shared template library
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: S. Features: F-035. Depends on: T-044. Completes: F-035.
 
@@ -2174,12 +2174,23 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- 2026-11-16: built and tested against local D1 and KV (Miniflare) and the fake BuildBase from `@ce/testing` (its Collections routes, reached through the global fetch with the org API token; workspaces provisioned by signed webhooks and every key decided by the fake). No real host or BuildBase is reached. No Cloudflare resource, no dependency (the SDK's `@buildbase/sdk/server` was already allowed in the facade) and no environment variable (D-024): the collection slugs are fixed in code and the cache is the existing `CACHE` namespace. No screen (backend task). Files outside the lists, judgment calls and follow-ups are in CR-070.
+- Step 1 (Collections client in the facade with caching): `apps/api/src/platform/buildbase/collections.ts` (`createCollectionsReader`, `collectionsOf`, exported from the facade's `index.ts`): the SDK's `createServerClient` with the org API token (CR-065), cached with the SDK's `kvCache` on `CACHE` under `buildbase-collections:<orgId>:`, fresh for BuildBase's max-age or TEMPLATE_LIBRARY_CACHE_SECONDS, revalidated by ETag, the last good copy served while BuildBase is down; a missing collection is empty; 401/403 `buildbase.api_token_refused`, no answer `dependency.unavailable`; records parsed with zod. `apps/api/src/features/templates-library/`: `model.ts` (collections `persona-templates` and `sequence-templates`; record fields `name`, `description`, `industry`, `content` as an object or JSON text, checked with the personas' and sequences' own schemas, empty persona parts and follow-up subjects filled in), `library.ts` (lists at most TEMPLATE_LIBRARY_ITEMS_MAX per kind, filters by industry (the playbooks), counts and logs records that fail their check; finds one by id: 404 `template_library.not_found`, 422 `template_library.template_invalid` with field paths only). Two constants (TEMPLATE_LIBRARY_CACHE_SECONDS, TEMPLATE_LIBRARY_ITEMS_MAX).
+- Step 2 (start-from-template routes): `start.ts` and `http/`, registered at `/v1/template-library` (one line): `GET /personas` and `GET /sequences` (`resources.read`; `?industry=`; answer the templates, the industries on offer and how many were left out); `POST /personas/{id}/start` (`offers.update`, body `{ name?, offerId? }`) copies the template through `createPersona` as a personal persona of the caller at version 1 (an offer must be the workspace's: 422 `persona.offer_not_found`); `POST /sequences/{id}/start` (`campaigns.launch`, body `{ name? }`) copies it through `createSequence` as a new sequence at version 1 created by the caller. openapi.json and the typed client regenerated; docs/permissions.md lists the routes.
+- Tests (Workers): `templates-library.test.ts`: `CL-SEC-01 listing needs resources.read; starting a persona needs offers.update, a sequence campaigns.launch`, `AC-F035-1 lists the persona and sequence templates read from BuildBase Collections with the org API token`, `AC-F035-1 caches the templates: later reads, from any workspace, do not ask BuildBase again`, `AC-F035-1 an industry's playbook: only its templates, matched without case`, `AC-F035-1 a template that fails its check is left out and counted; starting from it answers 422`, `AC-F035-1 a library BuildBase has no collection for is empty`, `AC-F035-2 starting from a persona template copies it into the workspace as a new personal persona` (a colleague gets 404 until it is shared; the template is unchanged), `AC-F035-2 a persona copy may name an offer of the workspace, and no other`, `AC-F035-2 starting from a sequence template copies it into the workspace as a new sequence of the starter`, `AC-F035-2 nothing is copied when the template is missing or the request is refused`. `collections.test.ts` (the facade's client): `AC-F035-1` reads with the org API token, caches in KV per organisation, serves the last good copy while BuildBase is unreachable, a missing collection is empty, refusals and no answer mapped; `CL-CODE-04` records parsed, unreadable and archived ones left out. `library.test.ts`: three `AC-F035-1` (content as object or JSON with empty parts filled, the personas' and sequences' checks, TEMPLATE_LIBRARY_ITEMS_MAX). Every F-035 criterion has a named test; T-046 completes F-035, FEATURES.md's boxes are left to a person.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 157, core 88, app 136, client 26, config 234, db 36, testing 91, ui 54; Workers: api 804, db 11, testing 3; budgets API 850 of 3072 KB, app initial JS 231 of 250 KB). No UI changed, so no e2e run or screenshots.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: TEMPLATE_LIBRARY_CACHE_SECONDS and TEMPLATE_LIBRARY_ITEMS_MAX added to CONSTANTS.md and the constants module together; text limits reuse the personas' constants. 04 pass: bodies, params and queries parsed with zod; BuildBase's records parsed in the facade, each template's fields in `model.ts`. 05 pass: AppError codes `template_library.not_found`, `template_library.template_invalid`, and the facade's `buildbase.api_token_refused` and `dependency.unavailable`. 06 pass: core logger only; a left-out template is logged by kind and count, never its content. 07 pass (largest new file 297 lines). 08 pass. 09 pass (no dependency).
+- CL-ARCH: 01 pass (`@buildbase/sdk/server` imported only in the facade). 02 pass with CR-070. 03 pass: one route `register` line, one facade export block; personas and sequences reached through their own writers (`createPersona`, `createSequence`) and schemas. 04 pass: BuildBase only through the facade. 05 pass: D1 only through the personas' and sequences' writers, all `forWorkspace`. 06 pass: no event (F-035 lists none; creating a persona or sequence emits none today). 07 n/a. 08 pass: new paths and schemas only.
+- CL-TEST: 01 pass (AC-F035-1 and AC-F035-2 named). 02 pass: fake BuildBase (Collections, sign-in, permissions, webhooks), local D1 and KV, hand-made answers for refusals; no real host. 03 n/a (no adapter). 04 pass (coverage thresholds in verify). 05 pass: `openapi.test.ts` only gained the four paths; nothing skipped or weakened.
+- CL-SEC: 01 pass: every route declares `resources.read`, `offers.update` or `campaigns.launch`, decided by BuildBase in the tests. 02 pass: the org API token stays in the vault and the facade's memory; the cache holds only the Collections' public template content, keyed by organisation id, never the token. 03 n/a (no webhook). 04 pass: template content is data checked by the personas' and sequences' schemas, never executed; copies are a person's own items they review and edit. 05 pass: copies are workspace-scoped; a persona copy is personal (404 to others); no mail involved. 06 pass: the only outside call is BuildBase's Collections read.
+- Change requests: CR-070 raised (non-blocking).
 
 ### T-047 Prospect import and discovery interface
 

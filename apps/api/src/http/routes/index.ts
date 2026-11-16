@@ -33,6 +33,7 @@ import { draftingSources } from "../../features/drafting/index.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
+import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
@@ -135,4 +136,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/personas", personaRoutes);
   // The persona agent (T-045): a conversation per person and persona, and its draft.
   register(api, "/v1/personas", personaAgentRoutes);
+  // The shared template library (T-046): templates from BuildBase Collections, copied on start.
+  register(api, "/v1/template-library", templateLibraryRoutes);
 }

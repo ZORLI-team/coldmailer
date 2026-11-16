@@ -1474,6 +1474,104 @@ export type PersonaAgentDraftInput = {
   };
 };
 
+export type PersonaTemplateList = {
+  items: PersonaTemplate[];
+  /** Every industry the templates name: the playbooks on offer. */
+  industries: string[];
+  /** Templates left out because they failed their check (an admin fixes them). */
+  skipped: number;
+};
+
+export type PersonaTemplate = {
+  /** The template's BuildBase record id. */
+  id: string;
+  name: string;
+  description: string | null;
+  /** The industry whose playbook this template belongs to, or none. */
+  industry: string | null;
+  kind: "persona";
+  persona: {
+    titles: {
+      values: string[];
+      why: string | null;
+    };
+    seniority: {
+      values: (
+        "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+      )[];
+      why: string | null;
+    };
+    companies: {
+      industries: string[];
+      employeesMin: number | null;
+      employeesMax: number | null;
+      locations: string[];
+      why: string | null;
+    };
+    signals: {
+      values: string[];
+      why: string | null;
+    };
+    keywords: {
+      values: string[];
+      why: string | null;
+    };
+    negatives: {
+      values: string[];
+      why: string | null;
+    };
+    pains: {
+      values: string[];
+      why: string | null;
+    };
+    disqualifiers: {
+      values: string[];
+      why: string | null;
+    };
+    research: {
+      pages: string[];
+      maxPages: number;
+      fitThreshold: number;
+      why: string | null;
+    };
+  };
+};
+
+export type StartPersonaTemplateInput = {
+  /** The copy's name; the template's when left out. */
+  name?: string | null;
+  /** An offer of this workspace for the copy, or none. */
+  offerId?: string | null;
+};
+
+export type SequenceTemplateList = {
+  items: SequenceTemplate[];
+  /** Every industry the templates name: the playbooks on offer. */
+  industries: string[];
+  /** Templates left out because they failed their check (an admin fixes them). */
+  skipped: number;
+};
+
+export type SequenceTemplate = {
+  /** The template's BuildBase record id. */
+  id: string;
+  name: string;
+  description: string | null;
+  /** The industry whose playbook this template belongs to, or none. */
+  industry: string | null;
+  kind: "sequence";
+  steps: {
+    delayDays: number;
+    subject: string | null;
+    body: string;
+  }[];
+};
+
+export type StartSequenceTemplateInput = {
+  /** The copy's name; the template's when left out. */
+  name?: string | null;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;
