@@ -47,6 +47,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PROVIDER_APP_FAILURE_WINDOW_HOURS` | `24` | hours | fixed | Window of the token refresh failures a provider app's health counts. |
 | `PROVIDER_APP_FAILURES_COUNTED_MAX` | `1000` | failures | fixed | Most refresh failures a provider app's health counts in its window; more show as this number. |
 | `PROVIDER_APP_SECRET_WARN_DAYS` | `30` | days | fixed | Days before a Microsoft client secret expires that its provider app shows a warning. |
+| `TOKEN_REFRESH_DEGRADED_AFTER` | `3` | failures | fixed | Token refreshes in a row that may fail with a 429, 5xx or timeout before the mailbox shows Degraded. |
 
 ## Auth
 

@@ -39,6 +39,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   PROVIDER_APP_FAILURE_WINDOW_HOURS: policy(24, "hours", "fixed"),
   PROVIDER_APP_FAILURES_COUNTED_MAX: policy(1000, "failures", "fixed"),
   PROVIDER_APP_SECRET_WARN_DAYS: policy(30, "days", "fixed"),
+  TOKEN_REFRESH_DEGRADED_AFTER: policy(3, "failures", "fixed"),
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),

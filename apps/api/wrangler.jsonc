@@ -93,6 +93,13 @@
   // Cron Triggers (src/cron/index.ts): the outbox sweep every OUTBOX_SWEEP_SECONDS
   // and the alert check (T-010) every minute share this schedule.
   "triggers": { "crons": ["* * * * *"] },
+  // Durable Objects (src/index.ts exports each class): one MailboxCoordinator
+  // per mailbox (T-022). Cloudflare creates the namespace on deploy; the
+  // migration tags are append-only and shared by both environments.
+  "durable_objects": {
+    "bindings": [{ "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MailboxCoordinator"] }],
   "env": {
     "dev": {
       "name": "coldmailer-api-dev",
@@ -165,7 +172,10 @@
           { "queue": "coldmailer-dev-dead-letters", "max_retries": 6 }
         ]
       },
-      "triggers": { "crons": ["* * * * *"] }
+      "triggers": { "crons": ["* * * * *"] },
+      "durable_objects": {
+        "bindings": [{ "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" }]
+      }
     }
   }
 }

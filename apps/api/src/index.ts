@@ -18,3 +18,6 @@ const worker = Object.assign(app, {
 }) satisfies ExportedHandler<WorkerEnv>;
 
 export default worker;
+
+// Durable Objects (docs/ARCHITECTURE.md, Extension points); bindings in wrangler.jsonc.
+export { MailboxCoordinator } from "./objects/mailbox-coordinator/index.ts";

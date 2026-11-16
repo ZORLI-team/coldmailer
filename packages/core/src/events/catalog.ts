@@ -153,4 +153,84 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
       reason: z.enum(["invalid_client"]),
     }),
   ),
+
+  // F-021 Mailbox coordinator (docs/REFERENCE.md, Token lifecycle). Subject: `mailbox:<id>`.
+  /** The coordinator refreshed the access token; `expiresAt` is the new token's expiry (ms). */
+  credentialRefreshed: defineEvent(
+    "credential.refreshed",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      providerAppId: idSchema("app"),
+      expiresAt: z.number().int(),
+      refreshTokenRotated: z.boolean(),
+    }),
+    { topic: "mail" },
+  ),
+  /**
+   * A refresh failed and will be tried again: the provider was rate limited,
+   * failed or timed out, refused the app (`invalid_client`), or the app is
+   * disabled or Broken, or the refresh could not be attempted. `failures` is
+   * how many refreshes in a row have failed.
+   */
+  credentialRefreshFailed: defineEvent(
+    "credential.refresh_failed",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      providerAppId: idSchema("app"),
+      reason: z.enum([
+        "rate_limited",
+        "server_error",
+        "timeout",
+        "invalid_client",
+        "provider_app_unusable",
+        "unavailable",
+      ]),
+      failures: z.number().int().positive(),
+    }),
+    { topic: "mail" },
+  ),
+  /** The refresh token no longer works (`invalid_grant`, or it is gone): the owner must reconnect. */
+  credentialRevoked: defineEvent(
+    "credential.revoked",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      providerAppId: idSchema("app"),
+      reason: z.enum(["invalid_grant", "refresh_token_missing"]),
+    }),
+    { topic: "mail" },
+  ),
+  /** A mailbox's health changed. */
+  mailboxHealthChanged: defineEvent(
+    "mailbox.health_changed",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      health: z.enum(["healthy", "degraded", "reconnect_needed", "stopped"]),
+      previousHealth: z.enum(["healthy", "degraded", "reconnect_needed", "stopped"]),
+    }),
+    { topic: "mail" },
+  ),
+  /** Sends from the mailbox are paused (Reconnect needed; the bounce pause is T-027's). */
+  mailboxPaused: defineEvent(
+    "mailbox.paused",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      reason: z.enum(["reconnect_needed", "bounce_rate"]),
+    }),
+    { topic: "mail" },
+  ),
+  /** Sends from the mailbox may go again (its owner reconnected it, or a person resumed it). */
+  mailboxResumed: defineEvent(
+    "mailbox.resumed",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      reason: z.enum(["reconnected", "manual"]),
+    }),
+    { topic: "mail" },
+  ),
 });

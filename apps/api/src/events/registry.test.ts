@@ -55,6 +55,7 @@ describe("the handler registry", () => {
     expect(handlers.list()).toEqual([
       { type: "setting.changed", handler: "settings.cache_invalidator" },
       { type: "member.role_changed", handler: "ownership.member_departures" },
+      { type: "workspace.archived", handler: "mailbox_coordinator.workspace_archived" },
     ]);
   });
 });
