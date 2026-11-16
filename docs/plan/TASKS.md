@@ -1116,7 +1116,7 @@ Evidence:
 
 ### T-023 Mailbox connection
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-018. Depends on: T-022.
 
