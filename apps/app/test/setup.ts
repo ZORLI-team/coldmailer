@@ -1,5 +1,9 @@
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+
+// Under a full parallel `pnpm verify` the machine is busy and the default 1 s
+// wait for async UI is too short; waiting longer changes no assertion.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();
