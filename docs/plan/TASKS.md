@@ -1205,7 +1205,7 @@ Evidence:
 
 ### T-025 Gmail adapter
 
-**Status:** todo
+**Status:** in progress
 
 Kind: adapter. Size: M. Features: F-019. Depends on: T-024, T-023. Completes: F-019.
 
