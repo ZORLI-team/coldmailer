@@ -2381,7 +2381,7 @@ Evidence:
 
 ### T-051 Angle writer and evidence check
 
-**Status:** todo
+**Status:** in progress
 
 Kind: ai. Size: M. Features: F-040. Depends on: T-050. Completes: F-040.
 
