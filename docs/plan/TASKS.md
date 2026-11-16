@@ -2155,7 +2155,7 @@ Evidence:
 
 ### T-046 Shared template library
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: S. Features: F-035. Depends on: T-044. Completes: F-035.
 
