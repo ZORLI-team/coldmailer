@@ -117,6 +117,7 @@ export const EVENT_CATALOG_VERSIONS = Object.freeze({
 });
 
 const provider = z.enum(["google", "microsoft"]);
+const mailboxProvider = z.enum(["google", "microsoft", "smtp"]);
 
 /**
  * Mailbox and sending events (E3, from F-017), kept apart from the platform
@@ -230,6 +231,54 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     z.strictObject({
       mailboxId: idSchema("mbx"),
       reason: z.enum(["reconnected", "manual"]),
+    }),
+    { topic: "mail" },
+  ),
+  // F-018 Mailbox connection (docs/REFERENCE.md, Token lifecycle). Subject: `mailbox:<id>`.
+  /**
+   * A mailbox was connected for the first time: through a provider app's
+   * OAuth flow (`providerAppId`) or with SMTP and IMAP credentials (null).
+   * `visibility` is `personal` (private to its owner) or `shared`.
+   */
+  mailboxConnected: defineEvent(
+    "mailbox.connected",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      provider: mailboxProvider,
+      providerAppId: idSchema("app").nullable(),
+      visibility: z.enum(["personal", "shared"]),
+    }),
+    { topic: "mail" },
+  ),
+  /**
+   * The mailbox's credentials were saved: tokens (`oauth`) or a password, at
+   * the first connect or when its owner reconnects it (`reconnect`), which
+   * replaces them.
+   */
+  credentialConnected: defineEvent(
+    "credential.connected",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      providerAppId: idSchema("app").nullable(),
+      kind: z.enum(["oauth", "password"]),
+      reconnect: z.boolean(),
+    }),
+    { topic: "mail" },
+  ),
+  /**
+   * The mailbox was removed: its credentials are wiped from the vault and,
+   * for OAuth, revoked at the provider when it answered (`revokedAtProvider`).
+   */
+  credentialRemoved: defineEvent(
+    "credential.removed",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      providerAppId: idSchema("app").nullable(),
+      kind: z.enum(["oauth", "password"]),
+      revokedAtProvider: z.boolean(),
     }),
     { topic: "mail" },
   ),

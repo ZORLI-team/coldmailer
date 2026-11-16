@@ -4,7 +4,9 @@
  * Every route names a permission or `public`; `register` refuses any other.
  */
 import type { RuntimeConfigSource } from "../../config/index.ts";
-import { providerAppRoutes } from "../../features/provider-apps/index.ts";
+import { mailboxCounter, mailboxLister, mailboxRoutes } from "../../features/mailboxes/index.ts";
+import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
+import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts";
 import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
 import { ownershipRoutes, resourceRoutes } from "../../platform/ownership/http/index.ts";
 import { privateMailboxesSection } from "../../platform/ownership/index.ts";
@@ -32,6 +34,9 @@ setCallerResolver(sessionCaller);
 setWorkspaceDirectory(provisionedWorkspaces);
 // Whether admins may read private mailboxes' content (T-016, AC-F013-4).
 settingsSections.define(privateMailboxesSection);
+// Mailboxes (T-023): the coordinators stop on `workspace.archived`; provider apps count them.
+workspaceMailboxes.define(mailboxLister);
+providerAppMailboxes.define(mailboxCounter);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -47,4 +52,5 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/resources", resourceRoutes);
   register(api, "/v1/ownership", ownershipRoutes);
   register(api, "/v1/provider-apps", providerAppRoutes);
+  register(api, "/v1/mailboxes", mailboxRoutes);
 }

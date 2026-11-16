@@ -818,6 +818,194 @@
         },
         "additionalProperties": false
       },
+      "MailboxList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Mailbox" } }
+        },
+        "required": ["items"]
+      },
+      "Mailbox": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "address": { "type": "string" },
+          "displayName": { "type": ["string", "null"] },
+          "provider": { "type": "string", "enum": ["google", "microsoft", "smtp"] },
+          "providerAppId": { "type": ["string", "null"] },
+          "visibility": {
+            "type": "string",
+            "enum": ["personal", "shared"],
+            "description": "`personal`: private, its content its owner's alone; `shared`: every member sees it."
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "The viewer connected it and may remove it."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["connected", "degraded", "reconnect_needed", "awaiting_transfer", "stopped"]
+          },
+          "connectedAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "address",
+          "displayName",
+          "provider",
+          "providerAppId",
+          "visibility",
+          "mine",
+          "status",
+          "connectedAt"
+        ]
+      },
+      "MailboxConnectOptions": {
+        "type": "object",
+        "properties": {
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "provider": { "type": "string", "enum": ["google", "microsoft"] },
+                "scope": { "type": "string", "enum": ["workspace", "instance"] }
+              },
+              "required": ["id", "name", "provider", "scope"]
+            }
+          },
+          "available": {
+            "type": "object",
+            "properties": {
+              "google": { "type": "boolean" },
+              "microsoft": { "type": "boolean" },
+              "smtp": { "type": "boolean" }
+            },
+            "required": ["google", "microsoft", "smtp"],
+            "description": "Whether this server has the adapter to connect each kind."
+          },
+          "smtpPorts": { "type": "array", "items": { "type": "integer" } },
+          "imapPorts": { "type": "array", "items": { "type": "integer" } }
+        },
+        "required": ["apps", "available", "smtpPorts", "imapPorts"]
+      },
+      "MailboxAuthorization": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string",
+            "description": "The provider's sign-in page; the app sends the person there."
+          }
+        },
+        "required": ["authorizationUrl"]
+      },
+      "StartMailboxOAuth": {
+        "type": "object",
+        "properties": {
+          "providerAppId": {
+            "type": "string",
+            "pattern": "^app_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The provider app to sign in through."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["personal", "shared"],
+            "description": "`personal`: private, its content its owner's alone; `shared`: every member sees it."
+          }
+        },
+        "required": ["providerAppId", "visibility"],
+        "additionalProperties": false
+      },
+      "ConnectedMailbox": {
+        "type": "object",
+        "properties": {
+          "mailbox": { "$ref": "#/components/schemas/Mailbox" },
+          "reconnected": { "type": "boolean" }
+        },
+        "required": ["mailbox", "reconnected"]
+      },
+      "SmtpMailbox": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email",
+            "example": "sam@trybrightside.co"
+          },
+          "displayName": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320,
+            "description": "The sign-in name, when it is not the address."
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "description": "Often an app password. Stored in the vault and never answered back."
+          },
+          "smtp": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253,
+                "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$",
+                "example": "smtp.fastmail.com"
+              },
+              "port": { "type": "integer", "exclusiveMinimum": 0, "example": 465 }
+            },
+            "required": ["host", "port"],
+            "additionalProperties": false,
+            "description": "Port 465 (TLS) or 587 (STARTTLS)."
+          },
+          "imap": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253,
+                "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$",
+                "example": "smtp.fastmail.com"
+              },
+              "port": { "type": "integer", "exclusiveMinimum": 0, "example": 465 }
+            },
+            "required": ["host", "port"],
+            "additionalProperties": false,
+            "description": "Port 993 (TLS)."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["personal", "shared"],
+            "description": "`personal`: private, its content its owner's alone; `shared`: every member sees it."
+          }
+        },
+        "required": ["address", "password", "smtp", "imap", "visibility"],
+        "additionalProperties": false
+      },
+      "RemovedMailbox": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "revokedAtProvider": {
+                "type": "boolean",
+                "description": "The provider confirmed the tokens are revoked (false for SMTP and IMAP)."
+              }
+            },
+            "required": ["id", "revokedAtProvider"]
+          }
+        },
+        "required": ["removed"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -2398,6 +2586,234 @@
           },
           "503": {
             "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes": {
+      "get": {
+        "operationId": "listMailboxes",
+        "tags": ["mailboxes"],
+        "summary": "List the mailboxes you connected and the ones shared with the workspace",
+        "x-permission": "resources.read",
+        "responses": {
+          "200": {
+            "description": "Your mailboxes and the workspace's shared ones, by address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MailboxList" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes/connect-options": {
+      "get": {
+        "operationId": "getMailboxConnectOptions",
+        "tags": ["mailboxes"],
+        "summary": "What a mailbox may be connected through",
+        "description": "The usable provider apps (the workspace's own by name, then the instance's), whether this server can connect Google, Microsoft and SMTP and IMAP mailboxes, and the ports accepted.",
+        "x-permission": "mailboxes.connect",
+        "responses": {
+          "200": {
+            "description": "The apps and kinds of mailbox available.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MailboxConnectOptions" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `mailboxes.connect` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes/oauth/start": {
+      "post": {
+        "operationId": "startMailboxOAuth",
+        "tags": ["mailboxes"],
+        "summary": "Start connecting a Google or Microsoft mailbox",
+        "description": "Saves a one-time state with a PKCE verifier for OAUTH_STATE_TTL_SECONDS and answers the provider's sign-in page. The provider sends the person back to `/v1/mailboxes/oauth/callback`.",
+        "x-permission": "mailboxes.connect",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/StartMailboxOAuth" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the person to sign in.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MailboxAuthorization" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not come from an app origin the API allows.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `mailboxes.connect`, or the workspace is archived.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace may use no such provider app.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The provider app is disabled, Broken or its secret has expired.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "This server has no adapter for the app's provider yet.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes/smtp": {
+      "post": {
+        "operationId": "connectSmtpMailbox",
+        "tags": ["mailboxes"],
+        "summary": "Connect a mailbox with SMTP and IMAP",
+        "description": "Only SMTP ports 465 and 587 and IMAP port 993 are accepted. Both servers are signed in to before anything is saved; the password goes to the vault.",
+        "x-permission": "mailboxes.connect",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SmtpMailbox" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The mailbox, connected or reconnected.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ConnectedMailbox" } }
+            }
+          },
+          "400": {
+            "description": "A port other than 465 or 587 (SMTP) and 993 (IMAP).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `mailboxes.connect`, a recent sign-in, or the workspace is archived.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The address is connected in another workspace, or by another member.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "A server refused the sign-in or could not be reached.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "This server has no SMTP and IMAP adapter yet.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes/{id}": {
+      "delete": {
+        "operationId": "removeMailbox",
+        "tags": ["mailboxes"],
+        "summary": "Remove a mailbox you connected",
+        "description": "Stops its sync and sends, revokes its tokens at the provider, wipes its secrets from the vault and frees its address.",
+        "x-permission": "mailboxes.connect",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "mbx_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The mailbox is removed.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/RemovedMailbox" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `mailboxes.connect` or a recent sign-in, or not your mailbox.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such mailbox.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

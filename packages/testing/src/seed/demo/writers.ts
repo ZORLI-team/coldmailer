@@ -6,16 +6,21 @@
  * personas, companies, contacts, threads) adds one writer here.
  */
 import { createEvent, EVENT_CATALOG } from "@ce/core/events";
-import type { Id, IdFactory } from "@ce/core/ids";
+import { createIdFactory, type Id, type IdFactory } from "@ce/core/ids";
 import {
+  and,
   auditLog,
+  eq,
   inArray,
+  mailboxCredentials,
+  mailboxes,
   resourceScopes,
   settings,
   type Database,
   type ScopedQuery,
   type UnitOfWork,
 } from "@ce/db";
+import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
 import type { DemoData } from "./types.ts";
 
@@ -140,8 +145,76 @@ export const ownershipWriter: DemoWriter = {
   },
 };
 
+/** The demo's sending mailbox id: the same on every run. */
+export function demoMailboxId(): Id<"mbx"> {
+  return createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(1) })("mbx");
+}
+
+/** The demo's SMTP and IMAP servers; `.example` names reach nothing. */
+export const DEMO_MAIL_SERVERS = Object.freeze({
+  smtp: { host: "smtp.mail.example", port: 465 },
+  imap: { host: "imap.mail.example", port: 993 },
+});
+
+/**
+ * The mailbox the demo mail is sent from (T-023): the owner's own address,
+ * connected with SMTP and IMAP and shared with the workspace. Its password
+ * is not stored (the demo never sends), so a real send would ask to
+ * reconnect it first. Rewritten on every seed.
+ */
+export const mailboxWriter: DemoWriter = {
+  name: "mailboxes",
+  write(context) {
+    const { db, workspaceId, target, data, now } = context;
+    const workspace = db.forWorkspace(workspaceId);
+    const id = demoMailboxId();
+    add(context, [
+      workspace.delete(mailboxCredentials, eq(mailboxCredentials.mailboxId, id)),
+      workspace.delete(mailboxes, eq(mailboxes.id, id)),
+      workspace.delete(
+        resourceScopes,
+        and(eq(resourceScopes.resourceType, "mailbox"), eq(resourceScopes.resourceId, id)),
+      ),
+      workspace.insert(mailboxes, {
+        id,
+        address: data.sender.email.toLowerCase(),
+        displayName: data.sender.name,
+        provider: "smtp",
+        providerAppId: null,
+        providerAppScope: null,
+        connectedBy: target.ownerId,
+        connectedAt: now,
+      }),
+      workspace.insert(mailboxCredentials, {
+        mailboxId: id,
+        kind: "password",
+        providerAppId: null,
+        scopes: null,
+        username: data.sender.email.toLowerCase(),
+        smtpHost: DEMO_MAIL_SERVERS.smtp.host,
+        smtpPort: DEMO_MAIL_SERVERS.smtp.port,
+        imapHost: DEMO_MAIL_SERVERS.imap.host,
+        imapPort: DEMO_MAIL_SERVERS.imap.port,
+      }),
+      workspace.insert(resourceScopes, {
+        resourceType: "mailbox",
+        resourceId: id,
+        ownerId: target.ownerId,
+        scope: "shared",
+        state: "active",
+      }),
+    ]);
+    // The mailbox, its credential and its ownership row.
+    return 3;
+  },
+};
+
 /** The writers, in the order they run. */
-export const DEMO_WRITERS: readonly DemoWriter[] = [workspaceWriter, ownershipWriter];
+export const DEMO_WRITERS: readonly DemoWriter[] = [
+  workspaceWriter,
+  ownershipWriter,
+  mailboxWriter,
+];
 
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
 export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [

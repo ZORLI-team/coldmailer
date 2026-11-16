@@ -14,6 +14,9 @@ export const useBackfillProvisioning = createMutationHook("backfillProvisioning"
 /** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
 export const useChangeResourceScope = createMutationHook("changeResourceScope");
 
+/** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
+export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
+
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
 
@@ -25,6 +28,9 @@ export const useGetHealth = createQueryHook("getHealth");
 
 /** Read a settings section's instance value: `GET /v1/settings/{section}/instance`, needs `instance_settings.read`. */
 export const useGetInstanceSetting = createQueryHook("getInstanceSetting");
+
+/** What a mailbox may be connected through: `GET /v1/mailboxes/connect-options`, needs `mailboxes.connect`. */
+export const useGetMailboxConnectOptions = createQueryHook("getMailboxConnectOptions");
 
 /** This API's OpenAPI document: `GET /openapi.json`, public. */
 export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
@@ -44,6 +50,9 @@ export const useListEvents = createQueryHook("listEvents");
 /** List the instance's provider apps: `GET /v1/provider-apps/instance`, needs `instance_settings.read`. */
 export const useListInstanceProviderApps = createQueryHook("listInstanceProviderApps");
 
+/** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
+export const useListMailboxes = createQueryHook("listMailboxes");
+
 /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
 export const useListPendingTransfers = createQueryHook("listPendingTransfers");
 
@@ -59,6 +68,9 @@ export const useReadSession = createQueryHook("readSession");
 /** Receive a signed BuildBase webhook: `POST /v1/webhooks/buildbase`, public. */
 export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWebhook");
 
+/** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
+export const useRemoveMailbox = createMutationHook("removeMailbox");
+
 /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
 export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
 
@@ -73,6 +85,9 @@ export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
 
 /** Sign out: `POST /v1/auth/signout`, public. */
 export const useSignOut = createMutationHook("signOut");
+
+/** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
+export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
 
 /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
 export const useTransferItems = createMutationHook("transferItems");

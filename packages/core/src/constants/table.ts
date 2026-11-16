@@ -40,6 +40,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   PROVIDER_APP_FAILURES_COUNTED_MAX: policy(1000, "failures", "fixed"),
   PROVIDER_APP_SECRET_WARN_DAYS: policy(30, "days", "fixed"),
   TOKEN_REFRESH_DEGRADED_AFTER: policy(3, "failures", "fixed"),
+  SMTP_PORTS: policy([465, 587], "ports", "fixed"),
+  IMAP_PORTS: policy([993], "ports", "fixed"),
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),
@@ -51,6 +53,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SETUP_CLAIM_COOKIE_SECONDS: policy(3600, "seconds", "fixed"),
   APP_ORIGINS_MAX: policy(20, "origins", "fixed"),
   PROVIDER_APPS_MAX: policy(50, "apps", "fixed"),
+  MAILBOXES_MAX: policy(200, "mailboxes", "fixed"),
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),

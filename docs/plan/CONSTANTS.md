@@ -48,6 +48,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PROVIDER_APP_FAILURES_COUNTED_MAX` | `1000` | failures | fixed | Most refresh failures a provider app's health counts in its window; more show as this number. |
 | `PROVIDER_APP_SECRET_WARN_DAYS` | `30` | days | fixed | Days before a Microsoft client secret expires that its provider app shows a warning. |
 | `TOKEN_REFRESH_DEGRADED_AFTER` | `3` | failures | fixed | Token refreshes in a row that may fail with a 429, 5xx or timeout before the mailbox shows Degraded. |
+| `SMTP_PORTS` | `[465, 587]` | ports | fixed | The only SMTP ports a mailbox may use: 465 (TLS) and 587 (STARTTLS). |
+| `IMAP_PORTS` | `[993]` | ports | fixed | The only IMAP port a mailbox may use: 993 (TLS). |
 
 ## Auth
 
@@ -67,6 +69,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `SETUP_CLAIM_COOKIE_SECONDS` | `3600` | seconds | fixed | How long the browser that entered the setup code may claim the first instance admin at sign-in (D-024). |
 | `APP_ORIGINS_MAX` | `20` | origins | fixed | Most app origins an instance admin may save in setup (D-024). |
 | `PROVIDER_APPS_MAX` | `50` | apps | fixed | Most provider apps one workspace, or the instance, may hold. |
+| `MAILBOXES_MAX` | `200` | mailboxes | fixed | Most mailboxes one workspace may have connected at once. |
 
 ## Inbox
 

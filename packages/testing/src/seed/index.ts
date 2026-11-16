@@ -54,7 +54,7 @@ export function findOrAddUser(
   return existing ?? fake.addUser(input);
 }
 
-const MEMBER_KEYS = ["resources.read", "resources.share", "settings.read"];
+const MEMBER_KEYS = ["mailboxes.connect", "resources.read", "resources.share", "settings.read"];
 const REVIEWER_KEYS = ["resources.read", "settings.read"];
 
 /**
@@ -67,6 +67,7 @@ export const DEMO_ROLE_PERMISSIONS: Record<string, string[]> = {
   admin: [
     "dead_letters.replay",
     "events.read",
+    "mailboxes.connect",
     "ownership.manage",
     "resources.read",
     "resources.share",

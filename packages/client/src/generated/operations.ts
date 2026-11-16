@@ -61,6 +61,15 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
+  /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
+  connectSmtpMailbox: {
+    input: {
+      body: Schemas.SmtpMailbox;
+    };
+    inputRequired: true;
+    output: Schemas.ConnectedMailbox;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
   /** Runtime config for the app: `GET /config.json`, public. */
   getConfig: {
     input: Record<string, never>;
@@ -97,6 +106,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SettingAnswer;
     errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** What a mailbox may be connected through: `GET /v1/mailboxes/connect-options`, needs `mailboxes.connect`. */
+  getMailboxConnectOptions: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.MailboxConnectOptions;
+    errorStatus: 401 | 403;
   };
   /** This API's OpenAPI document: `GET /openapi.json`, public. */
   getOpenApiDocument: {
@@ -170,6 +186,13 @@ export interface Operations {
     output: Schemas.ProviderAppList;
     errorStatus: 401 | 403;
   };
+  /** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
+  listMailboxes: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.MailboxList;
+    errorStatus: 401 | 403;
+  };
   /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
   listPendingTransfers: {
     input: {
@@ -223,6 +246,17 @@ export interface Operations {
     output: Schemas.WebhookReceipt;
     errorStatus: 400 | 401 | 503;
   };
+  /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
+  removeMailbox: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedMailbox;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
   replayDeadLetter: {
     input: {
@@ -270,6 +304,15 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.SignOutAnswer;
     errorStatus: 503;
+  };
+  /** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
+  startMailboxOAuth: {
+    input: {
+      body: Schemas.StartMailboxOAuth;
+    };
+    inputRequired: true;
+    output: Schemas.MailboxAuthorization;
+    errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
   };
   /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
   transferItems: {
@@ -403,6 +446,16 @@ export const operations = {
     permission: "resources.share",
     recentSignIn: false,
   },
+  connectSmtpMailbox: {
+    method: "POST",
+    path: "/v1/mailboxes/smtp",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "mailboxes.connect",
+    recentSignIn: true,
+  },
   getConfig: {
     method: "GET",
     path: "/config.json",
@@ -441,6 +494,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "instance_settings.read",
+    recentSignIn: false,
+  },
+  getMailboxConnectOptions: {
+    method: "GET",
+    path: "/v1/mailboxes/connect-options",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "mailboxes.connect",
     recentSignIn: false,
   },
   getOpenApiDocument: {
@@ -503,6 +566,16 @@ export const operations = {
     permission: "instance_settings.read",
     recentSignIn: false,
   },
+  listMailboxes: {
+    method: "GET",
+    path: "/v1/mailboxes",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listPendingTransfers: {
     method: "GET",
     path: "/v1/ownership/transfers",
@@ -553,6 +626,16 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  removeMailbox: {
+    method: "DELETE",
+    path: "/v1/mailboxes/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: true,
+  },
   replayDeadLetter: {
     method: "POST",
     path: "/v1/dead-letters/{id}/replay",
@@ -601,6 +684,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  startMailboxOAuth: {
+    method: "POST",
+    path: "/v1/mailboxes/oauth/start",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "mailboxes.connect",
     recentSignIn: false,
   },
   transferItems: {

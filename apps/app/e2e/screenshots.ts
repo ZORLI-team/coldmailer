@@ -14,6 +14,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page } from "playwright";
+import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
 import { startStack } from "./stack.ts";
 
 const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
@@ -252,6 +253,9 @@ try {
     await page.getByRole("button", { name: "Add a provider app" }).click();
     await page.getByRole("dialog", { name: "Add a provider app" }).waitFor();
   });
+
+  // Connect a mailbox (F-018): the demo's mailbox, then the screen once adapters exist.
+  await shootMailboxConnect(stack, (state, open) => shoot(asAdmin, "mailbox-connect", state, open));
 
   await shoot(asAdmin, "navigation", "menu", async (page) => {
     await page.goto(`${stack.appOrigin}/inbox`);

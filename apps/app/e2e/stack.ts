@@ -31,6 +31,8 @@ export interface Stack {
   appOrigin: string;
   apiOrigin: string;
   buildbase: FakeBuildBase;
+  /** The API's local state folder (`--persist-to`), for `pnpm seed:demo --persist-to`. */
+  statePath: string;
   /** The setup code the API wrote to its logs; waits until it has. */
   setupCode: () => Promise<string>;
   /** Everything the API has written so far. */
@@ -163,6 +165,7 @@ export async function startStack(): Promise<Stack> {
     appOrigin,
     apiOrigin,
     buildbase,
+    statePath: state,
     apiOutput: () => output,
     setupCode: async () => {
       const deadline = Date.now() + READY_TIMEOUT_MS;

@@ -7,6 +7,9 @@ const TABLES = [
   "audit_log",
   "data_keys",
   "dead_letters",
+  "mailbox_app_links",
+  "mailbox_credentials",
+  "mailboxes",
   "outbox_events",
   "processed_events",
   "provider_app_refresh_failures",
@@ -38,6 +41,7 @@ describe("migrations on local D1", () => {
       "0001_base.sql",
       "0002_ownership.sql",
       "0003_provider_apps.sql",
+      "0004_mailboxes.sql",
     ]);
   });
 

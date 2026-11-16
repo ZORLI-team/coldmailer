@@ -20,6 +20,7 @@ import { Route as DevGalleryRouteImport } from "./routes/dev/gallery";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
+import { Route as MailboxesConnectIndexRouteImport } from "./routes/mailboxes/connect/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,11 @@ const SignInIndexRoute = SignInIndexRouteImport.update({
   path: "/sign-in/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const MailboxesConnectIndexRoute = MailboxesConnectIndexRouteImport.update({
+  id: "/mailboxes/connect/",
+  path: "/mailboxes/connect/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsProviderAppsIndexRoute =
   SettingsProviderAppsIndexRouteImport.update({
     id: "/settings/provider-apps/",
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRoutesByTo {
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   "/settings": typeof SettingsIndexRoute;
   "/setup": typeof SetupIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
+  "/mailboxes/connect": typeof MailboxesConnectIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRoutesById {
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRouteTypes {
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
+    | "/mailboxes/connect/"
     | "/settings/provider-apps/";
   fileRoutesByTo: FileRoutesByTo;
   to:
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | "/settings"
     | "/setup"
     | "/sign-in"
+    | "/mailboxes/connect"
     | "/settings/provider-apps";
   id:
     | "__root__"
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
+    | "/mailboxes/connect/"
     | "/settings/provider-apps/";
   fileRoutesById: FileRoutesById;
 }
@@ -184,6 +196,7 @@ export interface RootRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute;
   SetupIndexRoute: typeof SetupIndexRoute;
   SignInIndexRoute: typeof SignInIndexRoute;
+  MailboxesConnectIndexRoute: typeof MailboxesConnectIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
 }
 
@@ -266,6 +279,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SignInIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/mailboxes/connect/": {
+      id: "/mailboxes/connect/";
+      path: "/mailboxes/connect";
+      fullPath: "/mailboxes/connect/";
+      preLoaderRoute: typeof MailboxesConnectIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/provider-apps/": {
       id: "/settings/provider-apps/";
       path: "/settings/provider-apps";
@@ -288,6 +308,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
+  MailboxesConnectIndexRoute: MailboxesConnectIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
 };
 export const routeTree = rootRouteImport

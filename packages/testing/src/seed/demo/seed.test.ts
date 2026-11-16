@@ -1,12 +1,12 @@
 import { AppError } from "@ce/core/errors";
-import { createDatabase, resourceScopes, settings } from "@ce/db";
+import { createDatabase, mailboxCredentials, mailboxes, resourceScopes, settings } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { createFakeBuildBase } from "../../buildbase/index.ts";
 import { seedDemo } from "../index.ts";
 import { sqliteD1 } from "./fixtures/sqlite-d1.ts";
 import { demoWorkspaceId, seedDemoDatabase } from "./seed.ts";
 import { demoTarget } from "./target.ts";
-import { ownershipWriter, workspaceWriter, type DemoWriter } from "./writers.ts";
+import { demoMailboxId, ownershipWriter, workspaceWriter, type DemoWriter } from "./writers.ts";
 
 const NOW = Date.UTC(2026, 10, 15);
 const now = () => NOW;
@@ -72,7 +72,9 @@ describe("seedDemoDatabase", () => {
   it("T-071 records the offer and persona as shared, owned by the workspace's owner", async () => {
     const { db } = setup();
     const result = await seedDemoDatabase(db, { now });
-    const rows = await db.forWorkspace(result.workspaceId).select(resourceScopes);
+    const rows = (await db.forWorkspace(result.workspaceId).select(resourceScopes)).filter(
+      (row) => row.resourceType !== "mailbox",
+    );
     expect(
       rows.map(({ resourceType, resourceId, ownerId, scope, state }) => ({
         resourceType,
@@ -100,8 +102,36 @@ describe("seedDemoDatabase", () => {
     expect(result.written).toEqual([
       { writer: "workspace", rows: 4 },
       { writer: "ownership", rows: 2 },
+      { writer: "mailboxes", rows: 3 },
     ]);
     expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts", "threads"]);
+  });
+
+  it("T-023 seeds the owner's sending mailbox, connected with SMTP and IMAP and shared", async () => {
+    const { db } = setup();
+    const result = await seedDemoDatabase(db, { now });
+    const workspace = db.forWorkspace(result.workspaceId);
+    const target = demoTarget();
+    expect(await workspace.select(mailboxes)).toMatchObject([
+      {
+        id: demoMailboxId(),
+        address: "founder@example.com",
+        displayName: "Fran Founder",
+        provider: "smtp",
+        connectedBy: target.ownerId,
+        removedAt: null,
+      },
+    ]);
+    expect(await workspace.select(mailboxCredentials)).toMatchObject([
+      { mailboxId: demoMailboxId(), kind: "password", smtpPort: 465, imapPort: 993 },
+    ]);
+    const owners = await workspace.select(resourceScopes);
+    expect(owners.find((row) => row.resourceType === "mailbox")).toMatchObject({
+      resourceId: demoMailboxId(),
+      ownerId: target.ownerId,
+      scope: "shared",
+      state: "active",
+    });
   });
 
   it("T-071 seeding again changes nothing: same workspace, provisioned once", async () => {
@@ -113,7 +143,8 @@ describe("seedDemoDatabase", () => {
     expect(second.data).toEqual(first.data);
     expect(query("select count(*) as n from settings")).toEqual([{ n: 2 }]);
     expect(query("select count(*) as n from outbox_events")).toEqual([{ n: 1 }]);
-    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 2 }]);
+    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 3 }]);
+    expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 1 }]);
   });
 
   it("T-071 a workspace BuildBase already provisioned is seeded in place", async () => {
@@ -160,7 +191,8 @@ describe("seedDemoDatabase", () => {
     ]);
     await expect(seedDemoDatabase(db, { now })).rejects.toThrow(AppError);
     await expect(seedDemoDatabase(db, { now })).rejects.toThrow(/archived/);
-    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 2 }]);
+    expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 3 }]);
+    expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 1 }]);
   });
 
   it("T-071 writes all or nothing: one failing writer leaves the database as it was", async () => {

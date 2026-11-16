@@ -14,13 +14,14 @@ Workspace keys are custom permissions defined in the BuildBase console and grant
 | `dead_letters.replay` | workspace | Send a dead letter again | `POST /v1/dead-letters/{id}/replay` | Yes | Yes | No | No |
 | `settings.read` | workspace | Read the workspace's settings, and list the provider apps it may use (its own, then the instance's) | `GET /v1/settings/{section}`, `GET /v1/provider-apps` | Yes | Yes | Yes | Yes |
 | `settings.update` | workspace | Change the workspace's settings, and add, edit, disable or enable its own provider apps (provider apps need a recent sign-in) | `PUT /v1/settings/{section}`, `POST /v1/provider-apps`, `PATCH /v1/provider-apps/{id}` | Yes | Yes | No | No |
-| `resources.read` | workspace | See the mailboxes, personas, offers and provider apps you may see: your own, shared ones and the instance's; for Owners and Admins, also that members' private mailboxes exist | `GET /v1/resources` | Yes | Yes | Yes | Yes |
+| `resources.read` | workspace | See the mailboxes, personas, offers and provider apps you may see: your own, shared ones and the instance's; for Owners and Admins, also that members' private mailboxes exist. On the connect screen: your own mailboxes and the shared ones | `GET /v1/resources`, `GET /v1/mailboxes` | Yes | Yes | Yes | Yes |
 | `resources.share` | workspace | Share or un-share a resource you own | `PUT /v1/resources/{type}/{id}/scope` | Yes | Yes | Yes | No |
+| `mailboxes.connect` | workspace | Connect your own mailboxes (through a provider app's OAuth flow, or with SMTP and IMAP) and remove the ones you connected; saving an SMTP password and removing a mailbox need a recent sign-in | `GET /v1/mailboxes/connect-options`, `POST /v1/mailboxes/oauth/start`, `POST /v1/mailboxes/smtp`, `DELETE /v1/mailboxes/{id}` | Yes | Yes | Yes | No |
 | `ownership.manage` | workspace | Pick who receives a departed member's items; see private mailboxes' existence, health and counts (their content only when the workspace's `private_mailboxes` setting allows, each read audited). The transfer needs a recent sign-in | `GET /v1/ownership/transfers`, `POST /v1/ownership/transfers` | Yes | Yes | No | No |
 | `instance_settings.read` | instance | Read the instance's settings and list its provider apps | `GET /v1/settings/{section}/instance`, `GET /v1/provider-apps/instance` | Instance admin only | | | |
 | `instance_settings.update` | instance | Change the instance's settings, save BuildBase's webhook signing secret, provision the BuildBase workspaces no webhook provisioned, and add, edit, disable or enable the provider apps every workspace may use (needs a recent sign-in) | `PUT /v1/settings/{section}/instance`, `PUT /v1/webhooks/buildbase/secret`, `POST /v1/provisioning/backfill`, `POST /v1/provider-apps/instance`, `PATCH /v1/provider-apps/instance/{id}` | Instance admin only | | | |
 
-Routes marked `public` check no key: sign-in (`/v1/auth/*`), first-run setup (`/v1/setup/*`, guarded by SETUP_TOKEN or an instance admin), `/health`, `/config.json`, `/openapi.json`, and `POST /v1/webhooks/buildbase`, which checks BuildBase's signature instead. `apps/api/openapi.json` shows each route's key as `x-permission`, and `x-recent-sign-in` on routes that need a sign-in within `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES`.
+Routes marked `public` check no key: sign-in (`/v1/auth/*`), first-run setup (`/v1/setup/*`, guarded by SETUP_TOKEN or an instance admin), `/health`, `/config.json`, `/openapi.json`, `POST /v1/webhooks/buildbase`, which checks BuildBase's signature instead, and `GET /v1/mailboxes/oauth/callback`, where Google and Microsoft send the person back after they sign in: the one-time OAuth state stands for the member who started (it is not in `openapi.json`, since it answers a redirect). `apps/api/openapi.json` shows each route's key as `x-permission`, and `x-recent-sign-in` on routes that need a sign-in within `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES`.
 
 The workspace's creator (Owner) holds every key the organisation defines, whatever the role maps say.
 
@@ -30,7 +31,6 @@ These rows of the permission table in `docs/REFERENCE.md` get their keys when th
 
 | Proposed key | REFERENCE.md row | Owner | Admin | Member | Reviewer |
 | --- | --- | --- | --- | --- | --- |
-| `mailboxes.connect` | Connect or remove own mailboxes | Yes | Yes | Yes | No |
 | `threads.read_shared` | See shared threads | Yes | Yes | Yes | Yes |
 | `mailboxes.send_shared` | Send from shared mailboxes | Yes | Yes | Yes | No |
 | `drafts.approve` | Approve drafts (a Member only on their own mailboxes) | Yes | Yes | Own mailboxes | Yes |
@@ -48,7 +48,7 @@ BuildBase's roles map to the roles in `docs/REFERENCE.md`: the workspace's creat
 ## Setting it up in the BuildBase console
 
 1. Open the BuildBase console for the organisation whose ids are saved in setup (F-009).
-2. **Access control: custom permissions.** Add each workspace key from the first table (`events.read`, `dead_letters.replay`, `settings.read`, `settings.update`, `resources.read`, `resources.share`, `ownership.manage`) with the description from the table. Do not add `instance_*` keys.
+2. **Access control: custom permissions.** Add each workspace key from the first table (`events.read`, `dead_letters.replay`, `settings.read`, `settings.update`, `resources.read`, `resources.share`, `mailboxes.connect`, `ownership.manage`) with the description from the table. Do not add `instance_*` keys.
 3. **Access control: roles.** For each role, grant the keys marked Yes in its column. A workspace can override the map for its own roles; the API reads the workspace's map first, then the organisation's.
 4. **Webhooks.** Add an endpoint at `https://<API host>/v1/webhooks/buildbase` (staging: the API Worker on `zorli.workers.dev`, see `docs/infrastructure.md`) with the events `workspace.created`, `workspace.deleted`, `workspace.member_added`, `workspace.member_removed` and `workspace.member_role_changed`. Copy the endpoint's signing secret.
 5. **Save the signing secret.** Signed in as the instance admin, within `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES` of signing in, send it to `PUT /v1/webhooks/buildbase/secret` as `{ "secret": "<the secret>" }`. It is stored encrypted in the instance vault as `buildbase.webhook_secret` and never shown again (only its last 4 characters). Until it is saved, the webhook answers 503 `webhook.not_configured` and BuildBase retries.

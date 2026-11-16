@@ -362,6 +362,87 @@ export type ProviderAppChanges = {
   disabled?: boolean;
 };
 
+export type MailboxList = {
+  items: Mailbox[];
+};
+
+export type Mailbox = {
+  id: string;
+  address: string;
+  displayName: string | null;
+  provider: "google" | "microsoft" | "smtp";
+  providerAppId: string | null;
+  /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
+  visibility: "personal" | "shared";
+  /** The viewer connected it and may remove it. */
+  mine: boolean;
+  status: "connected" | "degraded" | "reconnect_needed" | "awaiting_transfer" | "stopped";
+  connectedAt: number;
+};
+
+export type MailboxConnectOptions = {
+  apps: {
+    id: string;
+    name: string;
+    provider: "google" | "microsoft";
+    scope: "workspace" | "instance";
+  }[];
+  /** Whether this server has the adapter to connect each kind. */
+  available: {
+    google: boolean;
+    microsoft: boolean;
+    smtp: boolean;
+  };
+  smtpPorts: number[];
+  imapPorts: number[];
+};
+
+export type MailboxAuthorization = {
+  /** The provider's sign-in page; the app sends the person there. */
+  authorizationUrl: string;
+};
+
+export type StartMailboxOAuth = {
+  /** The provider app to sign in through. */
+  providerAppId: string;
+  /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
+  visibility: "personal" | "shared";
+};
+
+export type ConnectedMailbox = {
+  mailbox: Mailbox;
+  reconnected: boolean;
+};
+
+export type SmtpMailbox = {
+  address: string;
+  displayName?: string | null;
+  /** The sign-in name, when it is not the address. */
+  username?: string;
+  /** Often an app password. Stored in the vault and never answered back. */
+  password: string;
+  /** Port 465 (TLS) or 587 (STARTTLS). */
+  smtp: {
+    host: string;
+    port: number;
+  };
+  /** Port 993 (TLS). */
+  imap: {
+    host: string;
+    port: number;
+  };
+  /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
+  visibility: "personal" | "shared";
+};
+
+export type RemovedMailbox = {
+  removed: {
+    id: string;
+    /** The provider confirmed the tokens are revoked (false for SMTP and IMAP). */
+    revokedAtProvider: boolean;
+  };
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;
