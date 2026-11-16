@@ -33,6 +33,7 @@ export default defineConfig([
       "**/dist/",
       "**/.turbo/",
       "**/.wrangler/",
+      ".claude/",
       "**/coverage/",
       "design/",
       "docs/",
