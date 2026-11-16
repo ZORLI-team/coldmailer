@@ -59,6 +59,9 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `SMTP_PORTS` | `[465, 587]` | ports | fixed | The only SMTP ports a mailbox may use: 465 (TLS) and 587 (STARTTLS). |
 | `IMAP_PORTS` | `[993]` | ports | fixed | The only IMAP port a mailbox may use: 993 (TLS). |
 | `MAIL_SERVER_TIMEOUT_SECONDS` | `30` | seconds | fixed | Longest wait for an SMTP or IMAP server to connect or answer before the call counts as unavailable and is retried. |
+| `SYNC_READ_BATCH_MESSAGES` | `25` | messages | fixed | Most messages asked of a mailbox's adapter in one read of the inbound sync. |
+| `SYNC_READS_PER_RUN` | `4` | reads | fixed | Most reads in one sync run of a mailbox; what is left waits for the next run, so a run stays within a Worker's subrequests. |
+| `RESYNC_THREADS_MAX` | `50` | threads | fixed | Most recent outreach threads of a mailbox re-read after its cursor expired. |
 
 ## Auth
 

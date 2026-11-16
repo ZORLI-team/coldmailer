@@ -3,16 +3,12 @@
  * id, that owns the mailbox's tokens, lifecycle and health
  * (docs/ARCHITECTURE.md). Calls reach it one at a time per mailbox; a
  * refresh in progress is shared by every caller that needs it.
- *
- * - `track` (the mailbox feature, T-023, at connect and reconnect) records
- *   the issuing provider app and the access token's expiry; the tokens are
- *   saved in the vault first with `saveMailboxTokens`.
+ * - `track` (T-023, at connect and reconnect) records the issuing provider
+ *   app and the access token's expiry; the tokens are saved in the vault first.
  * - `accessToken` answers a valid access token for sync and send, refreshing
- *   it first when it is within TOKEN_REFRESH_SKEW_SECONDS of expiry or the
- *   provider just answered 401 (`rejected`).
- * - The alarm refreshes ahead of expiry, and retries failures; it also runs
- *   the catch-up sync every CATCHUP_SYNC_MINUTES. Pacing (send slots, the
- *   bounce pause, the catch-up) is in `pacing/` (T-027).
+ *   it first near expiry or after a 401 (`rejected`).
+ * - The alarm refreshes ahead of expiry and retries failures; it also runs the
+ *   catch-up sync (`pacing/`, T-027), which `syncNow` runs at once (T-031).
  * - `stop` ends refreshes, slots and catch-ups for good (`workspace.archived`).
  */
 import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
@@ -37,6 +33,7 @@ import {
   type ResumeInput,
   type ReserveSlotAnswer,
   type StartSyncInput,
+  type SyncNowInput,
 } from "./pacing/index.ts";
 import { refreshCredential, type RefreshContext } from "./refresh.ts";
 import { tokenRefreshers } from "./refresher.ts";
@@ -79,6 +76,7 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     now: () => this.#now(),
     random: cryptoRandom,
     context: (cause, identity) => this.#context(cause, identity.mailboxId),
+    tokens: (request) => this.accessToken(request),
   });
   readonly #alarm = new CoordinatorAlarm(
     this.ctx.storage,
@@ -141,10 +139,7 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
   }
 
   /** No more refreshes or health checks (the workspace was archived). */
-  async stop(cause: {
-    correlationId: string;
-    causationId: Id<"evt"> | null;
-  }): Promise<CoordinatorStatus | null> {
+  async stop(cause: Cause): Promise<CoordinatorStatus | null> {
     await this.#pacer.stop();
     const state = await this.#load();
     if (state === null) return await this.#alarm.arm().then(() => null);
@@ -188,12 +183,18 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     return this.#pacer.status();
   }
 
+  /** Reads the mailbox now with the catch-up syncs (a push, a connect); one read at a time. */
+  async syncNow(input: SyncNowInput): Promise<PacingStatus | null> {
+    if (!(await this.#ended())) await this.#pacer.syncNow(input);
+    await this.#alarm.arm();
+    return this.#pacer.status();
+  }
+
   override async alarm(): Promise<void> {
     const work = await this.#alarm.work(this.#now());
     const correlationId = newId("cor");
     if (work.refresh) await this.#refreshOnce({ correlationId, causationId: null });
-    if (work.catchUp && !(await this.#ended()))
-      await this.#pacer.catchUp(correlationId, () => this.accessToken({ correlationId }));
+    if (work.catchUp && !(await this.#ended())) await this.#pacer.catchUp(correlationId);
     await this.#alarm.arm();
   }
 

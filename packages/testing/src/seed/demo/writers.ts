@@ -25,6 +25,7 @@ import {
 } from "@ce/db";
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
+import { threadsWriter } from "./threads-writer.ts";
 import type { DemoData } from "./types.ts";
 
 /** The actor the seed's rows, audit entries and events name. */
@@ -273,6 +274,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   ownershipWriter,
   mailboxWriter,
   sendingDomainWriter,
+  threadsWriter,
 ];
 
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
@@ -281,5 +283,4 @@ export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [
   "persona",
   "companies",
   "contacts",
-  "threads",
 ];

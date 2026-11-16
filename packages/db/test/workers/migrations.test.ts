@@ -9,6 +9,7 @@ const TABLES = [
   "dead_letters",
   "mailbox_app_links",
   "mailbox_credentials",
+  "mailbox_syncs",
   "mailboxes",
   "messages",
   "outbox_events",
@@ -22,6 +23,8 @@ const TABLES = [
   "signatures",
   "suppressions",
   "templates",
+  "thread_participants",
+  "threads",
   "vault_entries",
 ];
 
@@ -51,6 +54,7 @@ describe("migrations on local D1", () => {
       "0005_sending_domains.sql",
       "0006_suppressions.sql",
       "0007_messages.sql",
+      "0008_threads.sql",
     ]);
   });
 

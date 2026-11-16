@@ -47,3 +47,7 @@ export const startSyncInputSchema = z.strictObject({
   workspaceId: idSchema("ws"),
 });
 export type StartSyncInput = z.input<typeof startSyncInputSchema>;
+
+/** Reads the mailbox now with the catch-up syncs (a push arrived, the mailbox connected). */
+export const syncNowInputSchema = z.strictObject(cause);
+export type SyncNowInput = z.input<typeof syncNowInputSchema>;

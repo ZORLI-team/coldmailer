@@ -3,12 +3,28 @@
  * feature adds one line, `.on("<event.type>", handler)`. Handlers are small,
  * idempotent and never call each other; they emit.
  */
+import { inboundSync } from "../../features/inbound/context.ts";
+import {
+  bounceRecorder,
+  pushReader,
+  sentThreader,
+  syncStarter,
+} from "../../features/inbound/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
+import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
 import { memberDepartures } from "../../platform/ownership/departures.ts";
 import { settingsCacheInvalidator } from "../../platform/settings/handler.ts";
 import { createHandlerRegistry } from "../registry.ts";
 
+// The inbound sync (T-031) is what every mailbox's coordinator runs at its
+// catch-up, poll and push times; this module loads wherever coordinators run.
+catchUpSyncs.define(inboundSync());
+
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())
   .on("member.role_changed", memberDepartures())
-  .on("workspace.archived", coordinatorArchiver());
+  .on("workspace.archived", coordinatorArchiver())
+  .on("mail.notification_received", pushReader())
+  .on("mailbox.connected", syncStarter())
+  .on("message.sent", sentThreader())
+  .on("bounce.detected", bounceRecorder());

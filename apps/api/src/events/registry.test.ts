@@ -56,6 +56,10 @@ describe("the handler registry", () => {
       { type: "setting.changed", handler: "settings.cache_invalidator" },
       { type: "member.role_changed", handler: "ownership.member_departures" },
       { type: "workspace.archived", handler: "mailbox_coordinator.workspace_archived" },
+      { type: "mail.notification_received", handler: "inbound.push_read" },
+      { type: "mailbox.connected", handler: "inbound.sync_started" },
+      { type: "message.sent", handler: "inbound.sent_threaded" },
+      { type: "bounce.detected", handler: "inbound.bounce_recorded" },
     ]);
   });
 });

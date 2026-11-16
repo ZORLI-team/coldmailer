@@ -3,10 +3,13 @@ import {
   createDatabase,
   mailboxCredentials,
   mailboxes,
+  messages,
   resourceScopes,
   sendingDomainRechecks,
   sendingDomains,
   settings,
+  threadParticipants,
+  threads,
 } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { createFakeBuildBase } from "../../buildbase/index.ts";
@@ -119,8 +122,9 @@ describe("seedDemoDatabase", () => {
       { writer: "ownership", rows: 2 },
       { writer: "mailboxes", rows: 3 },
       { writer: "sending_domains", rows: 2 },
+      { writer: "threads", rows: 20 },
     ]);
-    expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts", "threads"]);
+    expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts"]);
   });
 
   it("T-023 seeds the owner's sending mailbox, connected with SMTP and IMAP and shared", async () => {
@@ -174,6 +178,37 @@ describe("seedDemoDatabase", () => {
     ]);
   });
 
+  it("T-031 seeds the five demo threads in the demo mailbox: opened by the cold email, the reply in each", async () => {
+    const { db } = setup();
+    const result = await seedDemoDatabase(db, { now });
+    const workspace = db.forWorkspace(result.workspaceId);
+    const rows = await workspace.select(threads);
+    expect(rows).toHaveLength(result.data.threads.length);
+    const [first] = result.data.threads;
+    const [opening, reply] = first?.messages ?? [];
+    expect(rows.find((row) => row.id === first?.id)).toMatchObject({
+      mailboxId: demoMailboxId(),
+      originMessageId: opening?.id,
+      startedBy: "us",
+      subject: first?.subject,
+      contactId: first?.contactId,
+      companyId: first?.companyId,
+      lastInboundAt: Date.parse(reply?.sentAt ?? ""),
+    });
+    const stored = await workspace.select(messages);
+    const inbound = stored.find((row) => row.id === reply?.id);
+    const outbound = stored.find((row) => row.id === opening?.id);
+    expect(outbound).toMatchObject({ direction: "outbound", status: "sent", threadId: first?.id });
+    expect(inbound).toMatchObject({
+      direction: "inbound",
+      status: "received",
+      threadId: first?.id,
+      inReplyTo: outbound?.rfcMessageId,
+      fromAddress: reply?.from.email.toLowerCase(),
+    });
+    expect(await workspace.select(threadParticipants)).toHaveLength(result.data.threads.length);
+  });
+
   it("T-071 seeding again changes nothing: same workspace, provisioned once", async () => {
     const { db, query } = setup();
     const first = await seedDemoDatabase(db, { now });
@@ -187,6 +222,8 @@ describe("seedDemoDatabase", () => {
     expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 1 }]);
     expect(query("select count(*) as n from sending_domains")).toEqual([{ n: 1 }]);
     expect(query("select count(*) as n from sending_domain_rechecks")).toEqual([{ n: 1 }]);
+    expect(query("select count(*) as n from threads")).toEqual([{ n: 5 }]);
+    expect(query("select count(*) as n from messages")).toEqual([{ n: 10 }]);
   });
 
   it("T-071 a workspace BuildBase already provisioned is seeded in place", async () => {

@@ -2,8 +2,8 @@
  * The coordinator's pacing (F-021, T-027): send slots under the daily cap,
  * the ramp and random spacing; the bounce pause; the catch-up sync every
  * CATCHUP_SYNC_MINUTES. `../index.ts` exposes them as the coordinator's
- * `reserveSlot`, `releaseSlot`, `recordBounce`, `resumeSends`, `pacing` and
- * `startSync`.
+ * `reserveSlot`, `releaseSlot`, `recordBounce`, `resumeSends`, `pacing`,
+ * `startSync` and `syncNow`.
  */
 export { alarmWork, CoordinatorAlarm, nextAlarmAt, REFRESH_AT_KEY } from "./alarm.ts";
 export { bounceWindow, overBounceRate, type BounceWindow } from "./bounces.ts";
@@ -12,6 +12,7 @@ export {
   catchUpSyncs,
   createCatchUpSyncs,
   isCatchUpDue,
+  type CatchUpAccessToken,
   type CatchUpRequest,
   type CatchUpSync,
   type CatchUpSyncs,
@@ -29,5 +30,6 @@ export type {
   ReserveSlotInput,
   ResumeInput,
   StartSyncInput,
+  SyncNowInput,
 } from "./requests.ts";
 export { dailyCapOn, type ReserveSlotAnswer, type SlotAnswer } from "./slots.ts";

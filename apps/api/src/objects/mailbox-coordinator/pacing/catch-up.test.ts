@@ -19,6 +19,7 @@ import {
   refresher,
   useCoordinator,
 } from "../fixtures/coordinator.ts";
+import { catchUpSyncs } from "./catch-up.ts";
 import { alarmOf, idsOf, recordingCatchUp, untrackedMailbox } from "./fixtures/pacing.ts";
 
 useCoordinator();
@@ -91,6 +92,29 @@ describe("catch-up sync", () => {
     expect(catchUp.runs).toHaveLength(1);
     expect(logs.some((line) => line.includes("catch-up sync failed"))).toBe(true);
     expect(await alarmOf(mailbox.stub)).toBe(clock.now() + CATCH_UP_MS);
+  });
+
+  it("T-031 syncNow runs the syncs at once, and a sync that polls brings the next run forward with runAgainBy", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = untrackedMailbox(workspaceId);
+    await mailbox.stub.startSync(idsOf(mailbox));
+    const pollMs = 90 * MS_PER_SECOND;
+    const remove = catchUpSyncs.define({
+      name: "test-poll",
+      run(request) {
+        request.runAgainBy(request.runtime.now() + pollMs);
+        return Promise.resolve();
+      },
+    });
+    try {
+      const correlationId = newId("cor");
+      await mailbox.stub.syncNow({ correlationId });
+      expect(catchUp.runs.map((run) => run.correlationId)).toEqual([correlationId]);
+      expect(await alarmOf(mailbox.stub)).toBe(clock.now() + pollMs);
+      expect(await mailbox.stub.pacing()).toMatchObject({ lastCatchUpAt: clock.now() });
+    } finally {
+      remove();
+    }
   });
 
   it("AC-F021-4 no catch-up while the mailbox needs reconnecting or once stopped; reconnecting brings it back", async () => {

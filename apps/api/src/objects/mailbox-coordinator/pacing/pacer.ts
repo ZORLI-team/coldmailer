@@ -5,6 +5,7 @@
  * interleave and a pause is committed once.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import type { TransitionContext } from "../transitions.ts";
 import type { Cause } from "../events.ts";
@@ -17,11 +18,13 @@ import {
   reserveSlotInputSchema,
   resumeInputSchema,
   startSyncInputSchema,
+  syncNowInputSchema,
   type BounceInput,
   type ReleaseSlotInput,
   type ReserveSlotInput,
   type ResumeInput,
   type StartSyncInput,
+  type SyncNowInput,
 } from "./requests.ts";
 import {
   dailyCapAt,
@@ -47,7 +50,15 @@ export interface PacerHost {
   /** A number in [0, 1) for the random spacing. */
   random(): number;
   context(cause: Cause, identity: PacingIdentity): TransitionContext;
+  /** The coordinator's `accessToken`, for the catch-up's syncs. */
+  tokens: TokenSource;
 }
+
+/** The coordinator's `accessToken`, as a catch-up's syncs ask it. */
+export type TokenSource = (request: {
+  correlationId: string;
+  rejected: boolean;
+}) => ReturnType<CatchUpAccessToken>;
 
 export interface PacingStatus {
   readonly mailboxId: PacingState["mailboxId"];
@@ -72,6 +83,8 @@ export function cryptoRandom(): number {
 export class Pacer {
   readonly #host: PacerHost;
   #queue: Promise<unknown> = Promise.resolve();
+  /** Sync runs, one after another: a push during a catch-up waits for it, then reads again. */
+  #syncs: Promise<unknown> = Promise.resolve();
 
   constructor(host: PacerHost) {
     this.#host = host;
@@ -164,19 +177,39 @@ export class Pacer {
   }
 
   /**
-   * Runs the catch-up syncs (outside the queue: a slow provider never holds
-   * up a slot), then schedules the next catch-up.
+   * Runs the catch-up syncs (outside the slot queue: a slow provider never
+   * holds up a slot, but one run at a time), then schedules the next
+   * catch-up: CATCHUP_SYNC_MINUTES later, or sooner when a sync polls.
    */
-  async catchUp(correlationId: string, accessToken: CatchUpAccessToken): Promise<void> {
-    const state = await this.load();
-    if (state === null || state.stopped) return;
-    const { runtime, logger } = this.#host.context({ correlationId, causationId: null }, state);
-    const { mailboxId, workspaceId } = state;
-    await runCatchUpSyncs({ mailboxId, workspaceId, correlationId, runtime, logger, accessToken });
-    await this.#serial(async () => {
-      const latest = await this.load();
-      if (latest !== null) await this.save(caughtUp(latest, this.#host.now()));
+  catchUp(correlationId: string, causationId: Id<"evt"> | null = null): Promise<void> {
+    const accessToken: CatchUpAccessToken = (options) =>
+      this.#host.tokens({ correlationId, rejected: options?.rejected === true });
+    const run = this.#syncs.then(async () => {
+      const state = await this.load();
+      if (state === null || state.stopped) return;
+      const { runtime, logger } = this.#host.context({ correlationId, causationId }, state);
+      const { mailboxId, workspaceId } = state;
+      const ids = { mailboxId, workspaceId, correlationId, causationId };
+      const request = { ...ids, runtime, logger, accessToken };
+      const runAgainBy = await runCatchUpSyncs(request);
+      await this.#serial(async () => {
+        const latest = await this.load();
+        if (latest !== null) await this.save(caughtUp(latest, this.#host.now(), runAgainBy));
+      });
     });
+    this.#syncs = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  /** Reads the mailbox now, as a catch-up does (T-031: a push arrived, the mailbox connected). */
+  syncNow(input: SyncNowInput): Promise<void> {
+    const { correlationId, causationId } = parseWith(syncNowInputSchema, input, {
+      source: "coordinator syncNow",
+    });
+    return this.catchUp(correlationId, causationId ?? null);
   }
 
   /** No more slots or catch-up syncs. */

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { idSchema } from "../ids/index.ts";
 import { defineEvent } from "./define.ts";
 import { EVENT_TOPICS, EVENT_TYPE_PATTERN } from "./envelope.ts";
+import { INBOUND_EVENTS } from "./inbound-catalog.ts";
 import { SEND_EVENTS } from "./send-catalog.ts";
 import { SENDING_EVENTS } from "./sending-catalog.ts";
 import { SUPPRESSION_EVENTS } from "./suppression-catalog.ts";
@@ -295,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...SENDING_EVENTS,
   ...SUPPRESSION_EVENTS,
   ...SEND_EVENTS,
+  ...INBOUND_EVENTS,
 });

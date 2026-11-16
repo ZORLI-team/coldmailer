@@ -51,6 +51,9 @@ export const POLICY_CONSTANTS = Object.freeze({
   SMTP_PORTS: policy([465, 587], "ports", "fixed"),
   IMAP_PORTS: policy([993], "ports", "fixed"),
   MAIL_SERVER_TIMEOUT_SECONDS: policy(30, "seconds", "fixed"),
+  SYNC_READ_BATCH_MESSAGES: policy(25, "messages", "fixed"),
+  SYNC_READS_PER_RUN: policy(4, "reads", "fixed"),
+  RESYNC_THREADS_MAX: policy(50, "threads", "fixed"),
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),
