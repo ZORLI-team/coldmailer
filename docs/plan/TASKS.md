@@ -1466,7 +1466,7 @@ Evidence:
 
 ### T-031 Inbound sync and threading
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: L. Features: F-025. Depends on: T-030.
 
