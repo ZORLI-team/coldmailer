@@ -1248,7 +1248,7 @@ Evidence:
 
 ### T-026 SMTP and IMAP adapter
 
-**Status:** todo
+**Status:** in progress
 
 Kind: adapter. Size: L. Features: F-020. Depends on: T-024, T-023. Completes: F-020.
 
