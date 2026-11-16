@@ -9,7 +9,10 @@
  * or never (a sync that has not caught up; triage waiting for a person). One
  * timeline in time order runs it all on the fake clock, one event at a time.
  * Triage stores its row (`triage_results`) as triage does: decided when its
- * event is handled, waiting for a person when it never is.
+ * event is handled, waiting for a person when it never is. Some contacts also
+ * send an out-of-office auto-reply at a random time, which triage always
+ * labels `out_of_office` (a pause, not a stop), sometimes after an earlier
+ * reply holding the same enrolment that still waits for a person.
  */
 import type { Id } from "@ce/core/ids";
 import { checkEnrollment } from "../../../src/features/sequences/engine.ts";
@@ -57,6 +60,8 @@ export interface ReplyModel {
   readonly atDueRate: number;
   /** Replies at a uniform random time up to this many days after the first email. */
   readonly replyWithinDays: number;
+  /** The share of contacts who also send an out-of-office auto-reply in that time. */
+  readonly outOfOfficeRate: number;
   /** The share of replies whose `message.received` reaches the handlers. */
   readonly receivedRate: number;
   /** The share of replies triage decides (the rest wait for a person). */
@@ -74,11 +79,13 @@ export interface ReplyRecord extends SimReply {
   /** Steps sent to the enrolment before its contact replied. */
   readonly stepsBefore: number;
   triage: { order: number; actions: readonly string[] } | null;
+  readonly outOfOffice: boolean;
 }
 
 type SimEvent =
   | { readonly kind: "check"; readonly enrollment: SimEnrollment; readonly version: number }
   | { readonly kind: "reply"; readonly enrollment: SimEnrollment }
+  | { readonly kind: "away"; readonly enrollment: SimEnrollment }
   | { readonly kind: "received"; readonly reply: ReplyRecord }
   | { readonly kind: "triage"; readonly reply: ReplyRecord; readonly intent: TriageIntent };
 
@@ -89,6 +96,8 @@ export interface SimulationResult {
   readonly checks: number;
   readonly wakes: number;
   readonly events: number;
+  /** Out-of-office replies triaged while an earlier reply holding the same enrolment was not. */
+  readonly awayOverUntriaged: number;
 }
 
 export async function simulate(
@@ -106,6 +115,7 @@ export async function simulate(
   let order = 0;
   let checks = 0;
   let wakes = 0;
+  let awayOverUntriaged = 0;
 
   const scheduleCheck = (enrollment: SimEnrollment, at: number) => {
     queue.push(at, { kind: "check", enrollment, version: enrollment.version });
@@ -114,6 +124,10 @@ export async function simulate(
   };
 
   const planReply = (enrollment: SimEnrollment) => {
+    if (random.chance(model.outOfOfficeRate)) {
+      const within = Math.floor(random.next() * model.replyWithinDays * MS_PER_DAY);
+      queue.push(clock.now() + within, { kind: "away", enrollment });
+    }
     if (!random.chance(model.replyRate)) return;
     if (random.chance(model.atDueRate)) replyAtDue.add(enrollment.id);
     else {
@@ -151,6 +165,36 @@ export async function simulate(
       messageId: reply.messageId,
       threadId: reply.threadId,
     };
+  };
+  /** Stores a reply from the enrolment's contact in its thread, as the inbound sync does. */
+  const storeReply = async (enrollment: SimEnrollment, outOfOffice: boolean) => {
+    const row = await findEnrollment(db(), enrollment.workspaceId, enrollment.id);
+    if (row === null) throw new Error("a simulated enrolment is gone");
+    const ids = await replyTo(row);
+    const reply: ReplyRecord = {
+      enrollment: enrollment.id,
+      ...ids,
+      storedOrder: order,
+      storedAt: clock.now(),
+      stepsBefore: sentCount.get(enrollment.id) ?? 0,
+      triage: null,
+      outOfOffice,
+    };
+    replies.push(reply);
+    if (random.chance(model.receivedRate))
+      queue.push(clock.now() + random.int(0, 30 * MS_PER_MINUTE), { kind: "received", reply });
+    return reply;
+  };
+  /** Whether a reply stored before `reply`, from its contact or company, is still untriaged. */
+  const earlierUntriaged = (reply: ReplyRecord) => {
+    const company = enrollmentOf(reply).company;
+    return replies.some(
+      (other) =>
+        other.storedOrder < reply.storedOrder &&
+        other.triage === null &&
+        (other.enrollment === reply.enrollment ||
+          (company !== null && enrollmentOf(other).company === company)),
+    );
   };
   const holder = replyHolder(deps);
   const applier = triageApplier(deps);
@@ -193,25 +237,18 @@ export async function simulate(
         const { enrollment } = event;
         if (replied.has(enrollment.id)) return;
         replied.add(enrollment.id);
-        const row = await findEnrollment(db(), enrollment.workspaceId, enrollment.id);
-        if (row === null) throw new Error("a simulated enrolment is gone");
-        const ids = await replyTo(row);
-        const reply: ReplyRecord = {
-          enrollment: enrollment.id,
-          ...ids,
-          storedOrder: order,
-          storedAt: clock.now(),
-          stepsBefore: sentCount.get(enrollment.id) ?? 0,
-          triage: null,
-        };
-        replies.push(reply);
-        if (random.chance(model.receivedRate))
-          queue.push(clock.now() + random.int(0, 30 * MS_PER_MINUTE), { kind: "received", reply });
+        const reply = await storeReply(enrollment, false);
         if (random.chance(model.triagedRate)) {
           const delay = random.int(MS_PER_MINUTE, model.triageWithinDays * MS_PER_DAY);
           const intent = random.pick(REPLY_INTENTS);
           queue.push(clock.now() + delay, { kind: "triage", reply, intent });
         } else await storeTriage(triaged(reply), null);
+        return;
+      }
+      case "away": {
+        const reply = await storeReply(event.enrollment, true);
+        const delay = random.int(MS_PER_MINUTE, model.triageWithinDays * MS_PER_DAY);
+        queue.push(clock.now() + delay, { kind: "triage", reply, intent: "out_of_office" });
         return;
       }
       case "received": {
@@ -231,6 +268,7 @@ export async function simulate(
       }
       case "triage": {
         const { reply } = event;
+        if (reply.outOfOffice && earlierUntriaged(reply)) awayOverUntriaged += 1;
         const outcome = await triage(applier, triaged(reply), event.intent);
         if (outcome.kind !== "processed") throw new Error(`a handler answered ${outcome.kind}`);
         reply.triage = { order, actions: INTENT_TABLE[event.intent].actions };
@@ -248,5 +286,5 @@ export async function simulate(
     events += 1;
     await run(next.event);
   }
-  return { sends, replies, ended, checks, wakes, events };
+  return { sends, replies, ended, checks, wakes, events, awayOverUntriaged };
 }

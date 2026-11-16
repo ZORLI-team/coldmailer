@@ -1,7 +1,9 @@
 // T-041: the cases the stop-on-reply simulation found, pinned down (F-032,
 // AC-F032-5): a reply's triage lets the enrolments it held go on only once
-// every other reply holding them is triaged and none of those stops them.
+// every other reply holding them is triaged and none of those stops them,
+// and an out-of-office pause does not hide an earlier reply still waiting.
 // Local D1 with the fake mail servers and a fake clock; no real mail host.
+import { OUT_OF_OFFICE_PAUSE_DAYS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import {
@@ -144,5 +146,74 @@ describe("replies waiting for triage", () => {
       status: "stopped",
       stopReason: "company_replied",
     });
+  });
+});
+
+/** Moves the clock past the out-of-office pause of a reply without a return date. */
+function pastTheirReturn() {
+  clock.advance((OUT_OF_OFFICE_PAUSE_DAYS + 1) * MS_PER_DAY);
+}
+
+describe("an out-of-office reply after a reply waiting for triage", () => {
+  it("AC-F032-5 a contact's out-of-office pause does not hide a colleague's earlier reply waiting for a person", async () => {
+    const { ana, ben, applier } = await company();
+    const anas = await replied(ana);
+    await storeTriage(anas, null);
+    const bens = await replied(ben);
+    await heldNow(ben);
+    expect((await triage(applier, bens, "out_of_office")).kind).toBe("processed");
+
+    pastTheirReturn();
+    await laterCheck(ben);
+    expect(sentTo(ben)).toBe(1);
+    expect(await enrollmentNow(ben)).toMatchObject({ status: "paused", pauseReason: "reply" });
+
+    // A person picks Ana's intent, which stops only her: Ben is back and gets his follow-up.
+    await triage(applier, anas, "not_interested");
+    expect(await enrollmentNow(ben)).toMatchObject({ status: "active" });
+    await laterCheck(ben);
+    expect(sentTo(ben)).toBe(2);
+  });
+
+  it("AC-F032-5 a contact's out-of-office pause does not hide their own earlier reply waiting for a person", async () => {
+    const { ben, applier } = await company();
+    const first = await replied(ben);
+    await storeTriage(first, null);
+    const away = await replied(ben);
+    await heldNow(ben);
+    await triage(applier, away, "out_of_office");
+
+    pastTheirReturn();
+    await laterCheck(ben);
+    expect(sentTo(ben)).toBe(1);
+    expect(await enrollmentNow(ben)).toMatchObject({ status: "paused", pauseReason: "reply" });
+
+    await triage(applier, first, "not_interested");
+    expect(await enrollmentNow(ben)).toMatchObject({ status: "stopped", stopReason: "replied" });
+    expect(sentTo(ben)).toBe(1);
+  });
+
+  it("AC-F032-5 the earlier reply's triage during the out-of-office pause leaves the pause to run its course", async () => {
+    const { ana, ben, applier } = await company();
+    const anas = await replied(ana);
+    await storeTriage(anas, null);
+    const bens = await replied(ben);
+    await heldNow(ben);
+    await triage(applier, bens, "out_of_office");
+    await triage(applier, anas, "objection");
+    expect(await enrollmentNow(ben)).toMatchObject({
+      status: "paused",
+      pauseReason: "out_of_office",
+    });
+
+    // Still away: nothing goes to Ben.
+    await laterCheck(ben);
+    expect(sentTo(ben)).toBe(1);
+
+    // Back: Ben gets his follow-up (the last step), and neither reply holds him again.
+    pastTheirReturn();
+    await laterCheck(ben);
+    expect(sentTo(ben)).toBe(2);
+    expect(await enrollmentNow(ben)).toMatchObject({ status: "completed" });
   });
 });

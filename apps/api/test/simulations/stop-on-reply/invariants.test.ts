@@ -53,6 +53,24 @@ describe("the rule the simulation checks", () => {
     expect(stopOnReplyViolations(parties, [released], sends)).toEqual([]);
   });
 
+  it("AC-F032-5 allows steps after an out-of-office reply only once triage has paused its contact", () => {
+    const away = {
+      ...reply("ana", 5, { order: 7, actions: ["pause_contact"] }),
+      outOfOffice: true,
+    };
+    const before = [
+      { enrollment: "ana", position: 2, order: 6 },
+      { enrollment: "ben", position: 2, order: 6 },
+    ];
+    expect(stopOnReplyViolations(parties, [away], before)).toHaveLength(2);
+    const after = [
+      { enrollment: "ana", position: 2, order: 9 },
+      { enrollment: "ben", position: 2, order: 9 },
+    ];
+    expect(stopOnReplyViolations(parties, [away], after)).toEqual([]);
+    expect(stopOnReplyViolations(parties, [reply("ana", 3), away], after)).toHaveLength(2);
+  });
+
   it("AC-F032-5 reads the same rule from stored rows: no step stored after the contact's reply", () => {
     const steps = [
       { enrollment: "ana", position: 1, createdAt: 100 },

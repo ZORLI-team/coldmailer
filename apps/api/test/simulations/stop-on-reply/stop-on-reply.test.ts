@@ -34,6 +34,7 @@ const MODEL: ReplyModel = {
   replyRate: 0.6,
   atDueRate: 0.4,
   replyWithinDays: 9,
+  outOfOfficeRate: 0.3,
   receivedRate: 0.8,
   triagedRate: 0.85,
   triageWithinDays: 2,
@@ -65,14 +66,18 @@ describe("stop on reply", () => {
       expect(storedStepsAfterReplies(stored.steps, stored.replies)).toEqual([]);
       expect(stored.steps).toHaveLength(result.sends.length);
       expect(stored.submissions).toBe(result.sends.length);
-      expect(stored.replies).toHaveLength(result.replies.length);
+      const real = result.replies.filter((reply) => !reply.outOfOffice);
+      expect(stored.replies).toHaveLength(real.length);
+      expect(stored.away).toBe(result.replies.length - real.length);
 
-      // Not vacuous: replies came between steps, and those who did not reply got every step.
-      const replied = new Set(result.replies.map((reply) => reply.enrollment));
-      const heldMidway = result.replies.filter((reply) => reply.stepsBefore < THREE_STEPS.length);
-      expect(result.replies.length).toBeGreaterThan(ENROLLMENTS / 4);
+      // Not vacuous: replies came between steps, some out-of-office replies came after a
+      // reply still waiting for triage, and those who did not reply got every step.
+      const replied = new Set(real.map((reply) => reply.enrollment));
+      const heldMidway = real.filter((reply) => reply.stepsBefore < THREE_STEPS.length);
+      expect(real.length).toBeGreaterThan(ENROLLMENTS / 4);
       expect(heldMidway.length).toBeGreaterThan(ENROLLMENTS / 10);
-      expect(result.replies.some((reply) => reply.triage === null)).toBe(true);
+      expect(real.some((reply) => reply.triage === null)).toBe(true);
+      expect(result.awayOverUntriaged).toBeGreaterThan(0);
       expect(result.sends.filter((each) => each.position > 1).length).toBeGreaterThan(0);
       const completed = world.enrollments.filter((each) => !replied.has(each.id));
       const sentTo = (id: string) => result.sends.filter((each) => each.enrollment === id).length;
@@ -84,7 +89,8 @@ describe("stop on reply", () => {
             world.byId.get(reply.enrollment)?.company === each.company,
         ),
       );
-      // A contact who never replied misses a step only because a colleague did.
+      // A contact who never replied (their own out-of-office reply only pauses them) misses
+      // a step only because a colleague replied (out-of-office included).
       expect(silentNotFinished).toEqual(colleaguesStopped);
       expect(result.ended.completed ?? 0).toBeGreaterThan(0);
       expect(result.wakes).toBeGreaterThan(0);

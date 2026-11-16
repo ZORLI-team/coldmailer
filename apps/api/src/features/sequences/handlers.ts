@@ -9,8 +9,9 @@
  *   until triage says what to do (AC-F032-3, AC-F032-5);
  * - `triage.completed`: `stop_company` stops the company, `stop_contact`
  *   the contact, `pause_contact` pauses it until the day after the return
- *   date (OUT_OF_OFFICE_PAUSE_DAYS without one); held enrolments that
- *   nothing stopped or paused go on;
+ *   date (OUT_OF_OFFICE_PAUSE_DAYS without one) once no earlier reply
+ *   holding it waits for triage; held enrolments that nothing stopped or
+ *   paused go on;
  * - `bounce.detected` (hard): stops the enrolment whose step bounced;
  * - and in `stop-handlers.ts`: `contact.suppressed`, `credential.removed`
  *   and `workspace.archived`.
@@ -29,8 +30,7 @@ import { findMessage } from "../send/store.ts";
 import { companyDomainOf, normalizedAddress } from "./company.ts";
 import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
-import { defaultResumeAt } from "./timing.ts";
-import { settledThrough } from "./replies.ts";
+import { outOfOfficeResumeAt, settledThrough } from "./replies.ts";
 import { findEnrollment } from "./store.ts";
 import {
   changeEach,
@@ -169,23 +169,36 @@ export function triageApplier(deps: SequenceDeps = workerDeps): EventHandler {
           ),
         );
       } else if (actions.includes("pause_contact")) {
-        const resumeAt =
-          payload.resumeOn === null
-            ? defaultResumeAt(seen)
-            : Date.parse(`${payload.resumeOn}T00:00:00Z`);
+        const resumeAt = outOfOfficeResumeAt(seen, payload.resumeOn);
         collect(
-          await changeEach(runtime, workspaceId, parties.contact, (row) =>
-            pauseEnrollment(change, row, "out_of_office", { resumeAt, repliesSeenAt: seen }),
-          ),
+          await changeEach(runtime, workspaceId, parties.contact, async (row) => {
+            // The pause starts only once no earlier reply holding them still waits for
+            // triage or stops them, or it would hide that reply; until then they stay
+            // held, and the last of those replies' triage starts it (AC-F032-5).
+            const settled = await settledThrough(runtime.db, row, messageId, seen);
+            if (settled === null) return null;
+            return await pauseEnrollment(change, row, "out_of_office", {
+              resumeAt: Math.max(resumeAt, settled.resumeAt ?? resumeAt),
+              repliesSeenAt: settled.through,
+            });
+          }),
         );
       }
       // Whatever the reply did not stop or pause goes on: it held them only for triage,
-      // once no other reply holding them still waits for triage or stops them (AC-F032-5).
+      // once no other reply holding them still waits for triage or stops them (AC-F032-5),
+      // after the out-of-office pause one of those replies asked of their contact, if any.
+      const now = runtime.now();
       collect(
         await changeEach(runtime, workspaceId, parties.any, async (row) => {
           if (row.status !== "paused" || row.pauseReason !== "reply") return null;
-          const through = await settledThrough(runtime.db, row, messageId, seen);
-          return through === null ? null : await resumeEnrollment(change, row, through);
+          const settled = await settledThrough(runtime.db, row, messageId, seen);
+          if (settled === null) return null;
+          if (settled.resumeAt !== null && settled.resumeAt > now)
+            return await pauseEnrollment(change, row, "out_of_office", {
+              resumeAt: settled.resumeAt,
+              repliesSeenAt: settled.through,
+            });
+          return await resumeEnrollment(change, row, settled.through);
         }),
       );
       await wakeAll(deps, context, [...changed]);

@@ -7,7 +7,10 @@
  *   a reply triage cannot place waits for a person and stays held);
  * - a reply from anyone else at its company holds it too, until triage of
  *   that reply has said it stops only the replier (`stop_contact`); after
- *   `stop_company`, or while untriaged, no step to anyone there may leave.
+ *   `stop_company`, or while untriaged, no step to anyone there may leave;
+ * - an out-of-office auto-reply holds the same way until triage has paused
+ *   its contact (`pause_contact`): steps after that pause are expected, but
+ *   never while it, or any earlier reply holding the enrolment, is untriaged.
  *
  * Enrolments are all made before the first email leaves, so every reply is
  * stored while the enrolments it concerns are running.
@@ -26,6 +29,8 @@ export interface SimReply {
   readonly storedOrder: number;
   /** Triage's actions and when they were applied, or null while untriaged. */
   readonly triage: { readonly order: number; readonly actions: readonly string[] } | null;
+  /** An out-of-office auto-reply: once triaged, it pauses its contact rather than stopping them. */
+  readonly outOfOffice?: boolean;
 }
 
 export interface SimParty {
@@ -46,7 +51,15 @@ export interface Violation {
 function releasedBefore(reply: SimReply, order: number): boolean {
   const triage = reply.triage;
   if (triage === null || triage.order >= order) return false;
-  return triage.actions.includes("stop_contact") && !triage.actions.includes("stop_company");
+  const onlyReplier = ["stop_contact", "pause_contact"].some((action) =>
+    triage.actions.includes(action),
+  );
+  return onlyReplier && !triage.actions.includes("stop_company");
+}
+
+/** Whether `reply` was an out-of-office auto-reply already triaged before event `order`. */
+function pausedBefore(reply: SimReply, order: number): boolean {
+  return reply.outOfOffice === true && reply.triage !== null && reply.triage.order < order;
 }
 
 export function stopOnReplyViolations(
@@ -66,7 +79,7 @@ export function stopOnReplyViolations(
   for (const send of sends) {
     const base = { enrollment: send.enrollment, position: send.position, sendOrder: send.order };
     for (const reply of byOwner.get(send.enrollment) ?? []) {
-      if (reply.storedOrder < send.order)
+      if (reply.storedOrder < send.order && !pausedBefore(reply, send.order))
         violations.push({ ...base, kind: "own_reply", replyOrder: reply.storedOrder });
     }
     const company = companyOf.get(send.enrollment) ?? null;
