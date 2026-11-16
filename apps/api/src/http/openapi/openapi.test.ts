@@ -52,6 +52,7 @@ describe("the OpenAPI document", () => {
       "/v1/models/instance/profiles",
       "/v1/models/keys/{provider}",
       "/v1/models/profiles",
+      "/v1/notifications/slack",
       "/v1/ownership/transfers",
       "/v1/provider-apps",
       "/v1/provider-apps/instance",

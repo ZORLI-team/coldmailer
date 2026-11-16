@@ -895,6 +895,17 @@ export type DraftRewrite = {
   instruction: string;
 };
 
+/** The workspace's Slack incoming webhook (off until one is saved). The URL is kept in the vault and only ever answered masked. */
+export type SlackNotifications = {
+  enabled: boolean;
+  masked: string | null;
+};
+
+export type SlackWebhook = {
+  /** The incoming webhook URL Slack gave for a channel: https://hooks.slack.com/services/... */
+  url: string;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

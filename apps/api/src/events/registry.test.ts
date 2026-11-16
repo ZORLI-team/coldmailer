@@ -67,11 +67,20 @@ describe("the handler registry", () => {
       { type: "triage.completed", handler: "inbox.label_indexed" },
       { type: "triage.completed", handler: "inbox.live_notified" },
       { type: "triage.completed", handler: "drafting.reply_drafted" },
+      { type: "triage.completed", handler: "notifications.reply_interested" },
       { type: "triage.needs_review", handler: "inbox.label_indexed" },
       { type: "triage.needs_review", handler: "inbox.live_notified" },
       { type: "draft.created", handler: "approval.reminders_started" },
+      { type: "draft.created", handler: "notifications.draft_waiting" },
       { type: "draft.approved", handler: "approval.reply_held" },
       { type: "draft.released", handler: "approval.reply_sent" },
+      { type: "draft.approval_reminded", handler: "notifications.approval_reminded" },
+      { type: "draft.approval_escalated", handler: "notifications.approval_escalated" },
+      { type: "credential.revoked", handler: "notifications.mailbox_disconnected" },
+      { type: "mailbox.paused", handler: "notifications.mailbox_paused" },
+      { type: "domain.failed", handler: "notifications.domain_failed" },
+      { type: "provider_app.broken", handler: "notifications.provider_app_broken" },
+      { type: "alert.raised", handler: "notifications.system_alert" },
     ]);
   });
 });

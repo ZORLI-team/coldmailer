@@ -1889,6 +1889,27 @@
         "required": ["version", "instruction"],
         "additionalProperties": false
       },
+      "SlackNotifications": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "masked": { "type": ["string", "null"] }
+        },
+        "required": ["enabled", "masked"],
+        "description": "The workspace's Slack incoming webhook (off until one is saved). The URL is kept in the vault and only ever answered masked."
+      },
+      "SlackWebhook": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The incoming webhook URL Slack gave for a channel: https://hooks.slack.com/services/..."
+          }
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -5652,6 +5673,112 @@
           },
           "409": {
             "description": "The draft changed since you opened it, or is not in a state that allows this.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/slack": {
+      "get": {
+        "operationId": "getSlackNotifications",
+        "tags": ["notifications"],
+        "summary": "Whether this workspace posts notifications to Slack",
+        "x-permission": "settings.read",
+        "responses": {
+          "200": {
+            "description": "Whether a webhook is saved, and its masked form.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SlackNotifications" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveSlackWebhook",
+        "tags": ["notifications"],
+        "summary": "Save this workspace's Slack incoming webhook",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SlackWebhook" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The webhook is saved; only its masked form is answered.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SlackNotifications" }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not a Slack incoming webhook URL.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeSlackWebhook",
+        "tags": ["notifications"],
+        "summary": "Stop posting this workspace's notifications to Slack",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "responses": {
+          "200": {
+            "description": "No webhook is kept; nothing is posted to Slack.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SlackNotifications" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

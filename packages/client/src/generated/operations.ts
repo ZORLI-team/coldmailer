@@ -257,6 +257,13 @@ export interface Operations {
     output: Schemas.PublicSetupStatus;
     errorStatus: never;
   };
+  /** Whether this workspace posts notifications to Slack: `GET /v1/notifications/slack`, needs `settings.read`. */
+  getSlackNotifications: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SlackNotifications;
+    errorStatus: 401 | 403;
+  };
   /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
   getThread: {
     input: {
@@ -554,6 +561,13 @@ export interface Operations {
     output: Schemas.RemovedSendingDomain;
     errorStatus: 401 | 403 | 404;
   };
+  /** Stop posting this workspace's notifications to Slack: `DELETE /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
+  removeSlackWebhook: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SlackNotifications;
+    errorStatus: 401 | 403;
+  };
   /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
   replayDeadLetter: {
     input: {
@@ -677,6 +691,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SetupAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Save this workspace's Slack incoming webhook: `PUT /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
+  saveSlackWebhook: {
+    input: {
+      body: Schemas.SlackWebhook;
+    };
+    inputRequired: true;
+    output: Schemas.SlackNotifications;
+    errorStatus: 400 | 401 | 403 | 503;
   };
   /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
   searchThreads: {
@@ -1096,6 +1119,16 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  getSlackNotifications: {
+    method: "GET",
+    path: "/v1/notifications/slack",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
   getThread: {
     method: "GET",
     path: "/v1/threads/{id}",
@@ -1336,6 +1369,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: false,
   },
+  removeSlackWebhook: {
+    method: "DELETE",
+    path: "/v1/notifications/slack",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
   replayDeadLetter: {
     method: "POST",
     path: "/v1/dead-letters/{id}/replay",
@@ -1445,6 +1488,16 @@ export const operations = {
     successStatus: 200,
     permission: "public",
     recentSignIn: false,
+  },
+  saveSlackWebhook: {
+    method: "PUT",
+    path: "/v1/notifications/slack",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
   },
   searchThreads: {
     method: "GET",

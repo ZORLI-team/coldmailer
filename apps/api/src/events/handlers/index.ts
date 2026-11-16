@@ -13,6 +13,17 @@ import {
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { drafter, outdater } from "../../features/drafting/handlers.ts";
 import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
+import {
+  alertNotifier,
+  disconnectNotifier,
+  domainNotifier,
+  draftNotifier,
+  escalationNotifier,
+  interestedNotifier,
+  pauseNotifier,
+  providerAppNotifier,
+  reminderNotifier,
+} from "../../features/notifications/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
@@ -46,4 +57,14 @@ export const handlers = createHandlerRegistry()
   // Approval (T-036): reminders for waiting drafts, the undo hold, then the send.
   .on("draft.created", reminderStarter())
   .on("draft.approved", replyHolder())
-  .on("draft.released", replySender());
+  .on("draft.released", replySender())
+  // Notifications (T-038): BuildBase notification events, and Slack for interested replies.
+  .on("triage.completed", interestedNotifier())
+  .on("draft.created", draftNotifier())
+  .on("draft.approval_reminded", reminderNotifier())
+  .on("draft.approval_escalated", escalationNotifier())
+  .on("credential.revoked", disconnectNotifier())
+  .on("mailbox.paused", pauseNotifier())
+  .on("domain.failed", domainNotifier())
+  .on("provider_app.broken", providerAppNotifier())
+  .on("alert.raised", alertNotifier());

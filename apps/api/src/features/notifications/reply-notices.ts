@@ -1,0 +1,146 @@
+/**
+ * Notifications about replies (AC-F031-1): an interested reply or a meeting
+ * request (triage's `notify_owner`, docs/REFERENCE.md Triage), a draft that
+ * waits for approval or needs input, the approval reminder and its
+ * escalation (T-036). The mailbox's owner is told, with the thread's subject
+ * and a link to it; admins hear of an escalation without the subject, since
+ * a private mailbox's content is its owner's (CL-SEC-05). An interested
+ * reply in a shared mailbox also goes to the workspace's Slack.
+ */
+import { APPROVAL_ESCALATE_HOURS } from "@ce/core/constants";
+import type { EventEnvelope } from "@ce/core/events";
+import { idSchema } from "@ce/core/ids";
+import { parseWith } from "@ce/core/validation";
+import { z } from "zod";
+import type { HandlerContext } from "../../events/registry.ts";
+import type { Notification } from "./deliver.ts";
+import { mailboxFacts, threadSubject } from "./facts.ts";
+
+const thread = { threadId: idSchema("thr"), mailboxId: idSchema("mbx") };
+const triaged = z.object({
+  ...thread,
+  intent: z.string(),
+  actions: z.array(z.string()),
+});
+const drafted = z.object({
+  ...thread,
+  status: z.enum(["needs_approval", "needs_input"]),
+  reason: z.string().nullable(),
+  cause: z.string(),
+});
+const waiting = z.object({ ...thread, approverId: z.string().min(1).nullable() });
+
+const NOTIFY_OWNER = "notify_owner";
+/** A person's own rewrite: they are looking at the draft already. */
+const REWRITE = "rewrite";
+
+const linkTo = (threadId: string) => `/inbox?thread=${threadId}`;
+const quoted = (subject: string | null) => (subject === null ? "a thread" : `"${subject}"`);
+
+async function aboutThread(
+  context: HandlerContext,
+  payload: { readonly threadId: string; readonly mailboxId: string },
+) {
+  const [subject, mailbox] = await Promise.all([
+    threadSubject(context.repository, payload.threadId),
+    mailboxFacts(context.repository, payload.mailboxId),
+  ]);
+  return { subject, mailbox };
+}
+
+export async function interestedReply(
+  event: EventEnvelope,
+  context: HandlerContext,
+): Promise<Notification | null> {
+  const payload = parseWith(triaged, event.payload, { source: "triage.completed payload" });
+  if (!payload.actions.includes(NOTIFY_OWNER)) return null;
+  const { subject, mailbox } = await aboutThread(context, payload);
+  const title =
+    payload.intent === "meeting_request" ? "A prospect asked to meet" : "A prospect is interested";
+  const where = mailbox.address === null ? "" : ` in ${mailbox.address}`;
+  const text = `Reply to ${quoted(subject)}${where}.`;
+  const shared = mailbox.scope === "shared" || mailbox.scope === "instance";
+  return {
+    kind: "reply_interested",
+    audience: { kind: "people", userIds: [mailbox.ownerId] },
+    data: { title, message: text, link: linkTo(payload.threadId), intent: payload.intent },
+    slack: shared ? { title, text, link: null } : null,
+  };
+}
+
+const INPUT_REASONS: Readonly<Record<string, string>> = {
+  check_failed: "it did not pass its checks",
+  invalid_output: "the model could not write it",
+  no_model: "no model is set up for drafting",
+  spend_cap: "the workspace reached its AI spend cap",
+};
+
+export async function draftCreated(
+  event: EventEnvelope,
+  context: HandlerContext,
+): Promise<Notification | null> {
+  const payload = parseWith(drafted, event.payload, { source: "draft.created payload" });
+  if (payload.cause === REWRITE) return null;
+  const { subject, mailbox } = await aboutThread(context, payload);
+  const audience = { kind: "people", userIds: [mailbox.ownerId] } as const;
+  const link = linkTo(payload.threadId);
+  if (payload.status === "needs_approval")
+    return {
+      kind: "draft_needs_approval",
+      audience,
+      data: {
+        title: "A reply is ready for approval",
+        message: `Reply to ${quoted(subject)}.`,
+        link,
+      },
+      slack: null,
+    };
+  const why = INPUT_REASONS[payload.reason ?? ""] ?? "it could not be finished";
+  return {
+    kind: "draft_needs_input",
+    audience,
+    data: {
+      title: "A reply needs your input",
+      message: `The reply to ${quoted(subject)} needs you: ${why}.`,
+      link,
+    },
+    slack: null,
+  };
+}
+
+export async function approvalReminded(
+  event: EventEnvelope,
+  context: HandlerContext,
+): Promise<Notification> {
+  const payload = parseWith(waiting, event.payload, { source: "draft.approval_reminded payload" });
+  const { subject, mailbox } = await aboutThread(context, payload);
+  return {
+    kind: "draft_approval_reminder",
+    audience: { kind: "people", userIds: [payload.approverId ?? mailbox.ownerId] },
+    data: {
+      title: "A reply is waiting for your approval",
+      message: `The reply to ${quoted(subject)} is still waiting.`,
+      link: linkTo(payload.threadId),
+    },
+    slack: null,
+  };
+}
+
+export async function approvalEscalated(
+  event: EventEnvelope,
+  context: HandlerContext,
+): Promise<Notification> {
+  const payload = parseWith(waiting, event.payload, { source: "draft.approval_escalated payload" });
+  const mailbox = await mailboxFacts(context.repository, payload.mailboxId);
+  const where = mailbox.address === null ? "a mailbox" : mailbox.address;
+  return {
+    kind: "draft_approval_escalated",
+    audience: { kind: "admins" },
+    data: {
+      title: "A reply has waited too long for approval",
+      message: `A reply in ${where} has waited more than ${String(APPROVAL_ESCALATE_HOURS)} hours for approval.`,
+      link: "/inbox",
+    },
+    slack: null,
+  };
+}

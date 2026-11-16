@@ -3,7 +3,8 @@
  * that talks to BuildBase. Sign-in and sessions (F-011): the code exchange,
  * the session cache, what a member may do in a workspace, recent sign-ins,
  * the service session for background work, and the organisation's
- * workspaces read with it (T-078's provisioning backfill). The HTTP side
+ * workspaces read with it (T-078's provisioning backfill), and BuildBase
+ * notification events (T-038's `notify`). The HTTP side
  * (cookie, guards, `/v1/auth`) is in `src/http/routes/auth/`.
  */
 export { BUILDBASE_ERRORS } from "./errors.ts";
@@ -13,6 +14,14 @@ export {
   type BuildBaseServer,
   type ServiceSessionGrant,
 } from "./http.ts";
+export {
+  createBuildBaseNotifier,
+  notifierOf,
+  type BuildBaseNotifier,
+  type NotificationData,
+  type NotificationRequest,
+  type NotificationResult,
+} from "./notify.ts";
 export { NO_ACCESS, resolveAccess, type MemberAccess } from "./permissions.ts";
 export {
   createServiceSessions,

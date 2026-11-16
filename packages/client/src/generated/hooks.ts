@@ -76,6 +76,9 @@ export const useGetSetting = createQueryHook("getSetting");
 /** Where first-run setup stands, without the setup code: `GET /v1/setup/status`, public. */
 export const useGetSetupStatus = createQueryHook("getSetupStatus");
 
+/** Whether this workspace posts notifications to Slack: `GET /v1/notifications/slack`, needs `settings.read`. */
+export const useGetSlackNotifications = createQueryHook("getSlackNotifications");
+
 /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
 export const useGetThread = createQueryHook("getThread");
 
@@ -148,6 +151,9 @@ export const useRemoveSavedView = createMutationHook("removeSavedView");
 /** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
 export const useRemoveSendingDomain = createMutationHook("removeSendingDomain");
 
+/** Stop posting this workspace's notifications to Slack: `DELETE /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
+export const useRemoveSlackWebhook = createMutationHook("removeSlackWebhook");
+
 /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
 export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
 
@@ -180,6 +186,9 @@ export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");
 
 /** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
 export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
+
+/** Save this workspace's Slack incoming webhook: `PUT /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
+export const useSaveSlackWebhook = createMutationHook("saveSlackWebhook");
 
 /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
 export const useSearchThreads = createQueryHook("searchThreads");

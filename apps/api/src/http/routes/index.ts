@@ -28,6 +28,7 @@ import {
   threadRoutes,
 } from "../../features/inbox/index.ts";
 import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/models/index.ts";
+import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
 import { UNSUBSCRIBE_PATH } from "../../features/suppression/index.ts";
@@ -106,4 +107,6 @@ export function registerRoutes(api: Api): void {
   register(api, LIVE_PATH, liveRoutes);
   // Approval and sending replies (T-036): read, edit, rewrite, approve, undo and discard drafts.
   register(api, "/v1/drafts", draftRoutes);
+  // Notifications (T-038): the workspace's optional Slack incoming webhook.
+  register(api, "/v1/notifications", notificationRoutes);
 }

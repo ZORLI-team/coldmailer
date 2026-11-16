@@ -15,13 +15,21 @@ import type { MailboxAdapter, MailboxAdapterContext } from "./mail/contract/type
 import { MAIL_PROVIDERS } from "./mail/contract/types.ts";
 import { createGmailAdapter, gmailManifest } from "./mail/gmail/index.ts";
 import { createSmtpImapAdapter, smtpImapManifest } from "./mail/smtp-imap/index.ts";
+import { createSlackAdapter } from "./integrations/slack/adapter.ts";
+import { slackManifest } from "./integrations/slack/manifest.ts";
+import type { NotifierAdapter, NotifierAdapterContext } from "./integrations/slack/types.ts";
 
 /** What each kind of adapter builds, and what its factory is given. Later kinds add an entry. */
 export interface AdapterKinds {
   mailbox: { adapter: MailboxAdapter; context: MailboxAdapterContext };
+  /** Posts notices to a place a workspace chose (T-038: Slack incoming webhooks). */
+  notifier: { adapter: NotifierAdapter; context: NotifierAdapterContext };
 }
 export type AdapterKind = keyof AdapterKinds;
-export const ADAPTER_KINDS = Object.freeze(["mailbox"] as const satisfies readonly AdapterKind[]);
+export const ADAPTER_KINDS = Object.freeze([
+  "mailbox",
+  "notifier",
+] as const satisfies readonly AdapterKind[]);
 
 /** cold: first emails and sequence steps; replies: answers in a thread; notices: product notices to members. */
 export const ADAPTER_USES = Object.freeze(["cold", "replies", "notices"] as const);
@@ -29,6 +37,7 @@ export type AdapterUse = (typeof ADAPTER_USES)[number];
 
 const PROVIDER_IDS: Readonly<Record<AdapterKind, readonly string[]>> = {
   mailbox: MAIL_PROVIDERS,
+  notifier: ["slack"],
 };
 /** D-008: the kinds that may carry cold mail. */
 const COLD_KINDS: readonly string[] = ["mailbox"];
@@ -174,6 +183,7 @@ export const adapterRegistry = createAdapterRegistry();
 export const registerAdapter: AdapterRegistry["register"] = (manifest, factory) =>
   adapterRegistry.register(manifest, factory);
 
-// Installed adapters, one line each (T-025 Gmail, T-026 SMTP and IMAP, T-056 Microsoft 365).
+// Installed adapters, one line each (T-025 Gmail, T-026 SMTP and IMAP, T-056 Microsoft 365, T-038 Slack).
 registerAdapter(gmailManifest, createGmailAdapter);
 registerAdapter(smtpImapManifest, createSmtpImapAdapter);
+registerAdapter(slackManifest, createSlackAdapter);

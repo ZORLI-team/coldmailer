@@ -14,12 +14,11 @@ import { SEND_EVENTS } from "./send-catalog.ts";
 import { SENDING_EVENTS } from "./sending-catalog.ts";
 import { SUPPRESSION_EVENTS } from "./suppression-catalog.ts";
 import { DRAFTING_EVENTS } from "./drafting-catalog.ts";
+import { NOTIFICATION_EVENTS } from "./notification-catalog.ts";
 import { TRIAGE_EVENTS } from "./triage-catalog.ts";
-
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
 const count = z.number().int().nonnegative();
-
 export const EVENT_CATALOG = Object.freeze({
   // F-005 Event bus
   /** A handler gave up on an event; the row is in `dead_letters`. Subject: the event id. */
@@ -297,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...TRIAGE_EVENTS,
   ...DRAFTING_EVENTS,
   ...APPROVAL_EVENTS,
+  ...NOTIFICATION_EVENTS,
 });
