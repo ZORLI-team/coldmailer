@@ -1726,7 +1726,7 @@ Evidence:
 
 ### T-037 Inbox screens
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: L. Features: F-028, F-030. Depends on: T-034, T-036. Completes: F-028, F-030.
 
