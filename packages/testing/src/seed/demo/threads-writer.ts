@@ -2,13 +2,13 @@
  * The demo inbox's threads (T-031): each of the example's five threads in
  * the demo mailbox, opened by its cold email, with the prospect's reply in
  * it and the prospect as its participant, linked to the contact and company.
- * Rows only, as the inbound sync stores them; the raw copies in R2 and the
- * bodies are not seeded (no R2 here), so a screen that shows a body reads
- * it from the example's data until a later task seeds R2. Rewritten on
- * every seed.
+ * Rows as the inbound sync stores them, each message naming its raw copy
+ * in R2 (`raw-messages.ts`), which `pnpm seed:demo` writes after the rows
+ * (T-037). Rewritten on every seed.
  */
 import type { Id } from "@ce/core/ids";
 import { inArray, messages, threadParticipants, threads, type ScopedQuery } from "@ce/db";
+import { demoRawKey } from "./raw-messages.ts";
 import type { DemoMessage, DemoThread } from "./types.ts";
 import { DEMO_ACTOR, demoMailboxId, type DemoWriteContext, type DemoWriter } from "./writers.ts";
 
@@ -21,7 +21,7 @@ export function demoRfcMessageId(message: DemoMessage): string {
   return `<${message.id.toLowerCase()}@${domainOf(message.from.email)}>`;
 }
 
-function messageRows(thread: DemoThread) {
+function messageRows(thread: DemoThread, workspaceId: string) {
   const [first] = thread.messages;
   const opening = first === undefined ? null : demoRfcMessageId(first);
   return thread.messages.map((message) => {
@@ -46,7 +46,7 @@ function messageRows(thread: DemoThread) {
       subject: replyTo === null ? thread.subject : `Re: ${thread.subject}`,
       fromAddress: message.from.email.toLowerCase(),
       addresses: { to: [message.to.email.toLowerCase()], cc: [] },
-      rawKey: null,
+      rawKey: demoRawKey(workspaceId, message.id),
       sentAt: Date.parse(message.sentAt),
       failureCode: null,
       requestedBy: outbound ? DEMO_ACTOR : null,
@@ -105,7 +105,9 @@ export const threadsWriter: DemoWriter = {
       workspace.insert(threads, rows),
       workspace.insert(threadParticipants, participants),
       // One statement per message: D1 binds at most 100 parameters to a statement.
-      ...data.threads.flatMap(messageRows).map((row) => workspace.insert(messages, row)),
+      ...data.threads
+        .flatMap((thread) => messageRows(thread, workspaceId))
+        .map((row) => workspace.insert(messages, row)),
     ];
     for (const query of queries) context.uow.add(query);
     // The threads, their participants and their messages.

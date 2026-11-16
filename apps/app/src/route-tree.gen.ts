@@ -17,6 +17,7 @@ import { Route as errors404RouteImport } from "./routes/(errors)/404";
 import { Route as errors500RouteImport } from "./routes/(errors)/500";
 import { Route as errors503RouteImport } from "./routes/(errors)/503";
 import { Route as DevGalleryRouteImport } from "./routes/dev/gallery";
+import { Route as InboxIndexRouteImport } from "./routes/inbox/index";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
@@ -65,6 +66,11 @@ const DevGalleryRoute = DevGalleryRouteImport.update({
   path: "/dev/gallery",
   getParentRoute: () => rootRouteImport,
 } as any);
+const InboxIndexRoute = InboxIndexRouteImport.update({
+  id: "/inbox/",
+  path: "/inbox/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: "/settings/",
   path: "/settings/",
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   "/500": typeof errors500Route;
   "/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/inbox/": typeof InboxIndexRoute;
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   "/500": typeof errors500Route;
   "/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/inbox": typeof InboxIndexRoute;
   "/settings": typeof SettingsIndexRoute;
   "/setup": typeof SetupIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   "/(errors)/500": typeof errors500Route;
   "/(errors)/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/inbox/": typeof InboxIndexRoute;
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | "/500"
     | "/503"
     | "/dev/gallery"
+    | "/inbox/"
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | "/500"
     | "/503"
     | "/dev/gallery"
+    | "/inbox"
     | "/settings"
     | "/setup"
     | "/sign-in"
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | "/(errors)/500"
     | "/(errors)/503"
     | "/dev/gallery"
+    | "/inbox/"
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
@@ -217,6 +229,7 @@ export interface RootRouteChildren {
   errors500Route: typeof errors500Route;
   errors503Route: typeof errors503Route;
   DevGalleryRoute: typeof DevGalleryRoute;
+  InboxIndexRoute: typeof InboxIndexRoute;
   SettingsIndexRoute: typeof SettingsIndexRoute;
   SetupIndexRoute: typeof SetupIndexRoute;
   SignInIndexRoute: typeof SignInIndexRoute;
@@ -284,6 +297,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DevGalleryRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/inbox/": {
+      id: "/inbox/";
+      path: "/inbox";
+      fullPath: "/inbox/";
+      preLoaderRoute: typeof InboxIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/": {
       id: "/settings/";
       path: "/settings";
@@ -345,6 +365,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors500Route: errors500Route,
   errors503Route: errors503Route,
   DevGalleryRoute: DevGalleryRoute,
+  InboxIndexRoute: InboxIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   SignInIndexRoute: SignInIndexRoute,

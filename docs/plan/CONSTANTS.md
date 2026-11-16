@@ -92,6 +92,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `APPROVAL_REMINDER_WORKING_HOURS` | `4` | working hours | workspace | Remind the approver after this long. |
 | `APPROVAL_ESCALATE_HOURS` | `24` | hours | workspace | Tell admins after this long. |
 | `APPROVAL_REMINDERS_PER_SWEEP` | `50` | drafts | fixed | Most waiting drafts one run of the approval reminder job reminds or escalates; the rest wait for the next minute's run. |
+| `DRAFT_REFRESH_SECONDS` | `5` | seconds | fixed | How often the inbox reads an open draft again while it is being written, waits out its undo window or is being sent. |
 
 ## Ai
 

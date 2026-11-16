@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createDatabase } from "@ce/db";
-import { parseSeedArgs, seedDemoDatabase } from "@ce/testing/seed/demo";
+import { parseSeedArgs, seedDemoDatabase, seedDemoRawMessages } from "@ce/testing/seed/demo";
 import { getPlatformProxy } from "wrangler";
 
 const API_DIR = fileURLToPath(new URL("../apps/api", import.meta.url));
@@ -66,8 +66,10 @@ const proxy = await getPlatformProxy({
   persist: { path: join(args.persistTo ?? join(API_DIR, ".wrangler/state"), "v3") },
 });
 try {
-  const { DB } = /** @type {{ DB: D1Database }} */ (proxy.env);
+  const { DB, BLOBS } = /** @type {{ DB: D1Database, BLOBS: R2Bucket }} */ (proxy.env);
   const result = await seedDemoDatabase(createDatabase(DB));
+  // The messages' raw copies, which the rows just written name (T-037).
+  const raw = await seedDemoRawMessages(BLOBS, result);
   const { data } = result;
   say(
     `Demo workspace ${result.workspaceId} (BuildBase ${result.buildBaseWorkspaceId}) ${
@@ -75,6 +77,7 @@ try {
     }; sign in as ${data.sender.email} under \`pnpm dev\`.`,
   );
   for (const { writer, rows } of result.written) say(`  ${writer}: ${rows} rows`);
+  say(`  raw messages: ${raw} copies in the local R2 bucket`);
   say(
     `  example: ${data.offer.name} offer, "${data.persona.name}" persona, ${data.companies.length} companies, ${data.contacts.length} contacts, ${data.threads.length} threads`,
   );

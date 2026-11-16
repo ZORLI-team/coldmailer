@@ -18,6 +18,12 @@ export {
   type SeedDemoOptions,
   type SeedDemoResult,
 } from "./seed.ts";
+export {
+  demoRawKey,
+  demoRawMessage,
+  seedDemoRawMessages,
+  type DemoBlobWriter,
+} from "./raw-messages.ts";
 export { demoTarget, type DemoTarget } from "./target.ts";
 export type * from "./types.ts";
 export {

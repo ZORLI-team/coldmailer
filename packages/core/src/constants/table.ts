@@ -72,6 +72,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   APPROVAL_REMINDER_WORKING_HOURS: policy(4, "working hours", "workspace"),
   APPROVAL_ESCALATE_HOURS: policy(24, "hours", "workspace"),
   APPROVAL_REMINDERS_PER_SWEEP: policy(50, "drafts", "fixed"),
+  DRAFT_REFRESH_SECONDS: policy(5, "seconds", "fixed"),
   // Ai
   TRIAGE_CONFIDENCE_MIN: policy(0.7, "ratio", "workspace"),
   DRAFT_MAX_REGENERATIONS: policy(1, "attempts", "fixed"),
