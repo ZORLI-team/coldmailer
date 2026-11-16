@@ -2296,7 +2296,7 @@ Evidence:
 
 ### T-049 Fit scoring
 
-**Status:** todo
+**Status:** in progress
 
 Kind: ai. Size: M. Features: F-038. Depends on: T-048. Completes: F-038.
 
