@@ -1422,7 +1422,7 @@ Evidence:
 
 ### T-030 Send interface, templates and signatures
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-024. Depends on: T-027, T-029. Completes: F-024.
 
