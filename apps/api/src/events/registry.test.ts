@@ -60,6 +60,7 @@ describe("the handler registry", () => {
       { type: "mailbox.connected", handler: "inbound.sync_started" },
       { type: "message.sent", handler: "inbound.sent_threaded" },
       { type: "bounce.detected", handler: "inbound.bounce_recorded" },
+      { type: "message.stored", handler: "triage.message_triaged" },
     ]);
   });
 });

@@ -28,6 +28,7 @@ const TABLES = [
   "templates",
   "thread_participants",
   "threads",
+  "triage_results",
   "vault_entries",
 ];
 
@@ -59,6 +60,7 @@ describe("migrations on local D1", () => {
       "0007_messages.sql",
       "0008_threads.sql",
       "0009_models.sql",
+      "0010_triage.sql",
     ]);
   });
 

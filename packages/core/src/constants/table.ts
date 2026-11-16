@@ -81,6 +81,12 @@ export const POLICY_CONSTANTS = Object.freeze({
   MODEL_CALL_TIMEOUT_SECONDS: policy(60, "seconds", "fixed"),
   MODEL_INVALID_OUTPUT_RETRIES: policy(1, "attempts", "fixed"),
   MODEL_SPEND_WRITE_ATTEMPTS: policy(3, "attempts", "fixed"),
+  TRIAGE_TEXT_MAX_CHARACTERS: policy(4000, "characters", "fixed"),
+  TRIAGE_SUMMARY_MAX_CHARACTERS: policy(300, "characters", "fixed"),
+  TRIAGE_LIST_MAX_ITEMS: policy(10, "items", "fixed"),
+  TRIAGE_EVAL_ACCURACY_MIN: policy(0.85, "ratio", "fixed"),
+  TRIAGE_EVAL_MIN_REPLIES: policy(150, "replies", "fixed"),
+  TRIAGE_EVAL_MIN_PER_INTENT: policy(5, "replies", "fixed"),
   // Events
   RETRY_DELAYS_SECONDS: policy([10, 30, 120, 600, 1800, 7200], "seconds", "fixed"),
   OUTBOX_SWEEP_SECONDS: policy(60, "seconds", "fixed"),

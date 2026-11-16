@@ -28,7 +28,6 @@ import {
 const NOW = Date.UTC(2026, 10, 15);
 const DAY = 24 * 60 * 60 * 1000;
 const now = () => NOW;
-
 function setup() {
   const sqlite = sqliteD1();
   return { ...sqlite, db: createDatabase(sqlite.d1, { now }) };
@@ -123,6 +122,7 @@ describe("seedDemoDatabase", () => {
       { writer: "sending_domains", rows: 2 },
       { writer: "threads", rows: 20 },
       { writer: "models", rows: 5 },
+      { writer: "triage", rows: 5 },
     ]);
     expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts"]);
   });

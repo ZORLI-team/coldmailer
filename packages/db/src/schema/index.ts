@@ -13,4 +13,5 @@ export * from "./provider-apps.ts";
 export * from "./settings.ts";
 export * from "./suppression.ts";
 export * from "./threads.ts";
+export * from "./triage.ts";
 export * from "./vault-entries.ts";

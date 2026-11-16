@@ -27,6 +27,7 @@ import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
 import { modelsWriter } from "./models-writer.ts";
 import { threadsWriter } from "./threads-writer.ts";
+import { triageWriter } from "./triage-writer.ts";
 import type { DemoData } from "./types.ts";
 
 /** The actor the seed's rows, audit entries and events name. */
@@ -277,6 +278,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   sendingDomainWriter,
   threadsWriter,
   modelsWriter,
+  triageWriter,
 ];
 
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */

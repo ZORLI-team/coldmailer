@@ -10,6 +10,7 @@ import {
   sentThreader,
   syncStarter,
 } from "../../features/inbound/handlers.ts";
+import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
 import { memberDepartures } from "../../platform/ownership/departures.ts";
@@ -27,4 +28,5 @@ export const handlers = createHandlerRegistry()
   .on("mail.notification_received", pushReader())
   .on("mailbox.connected", syncStarter())
   .on("message.sent", sentThreader())
-  .on("bounce.detected", bounceRecorder());
+  .on("bounce.detected", bounceRecorder())
+  .on("message.stored", triager());

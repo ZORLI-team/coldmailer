@@ -12,6 +12,7 @@ import { INBOUND_EVENTS } from "./inbound-catalog.ts";
 import { SEND_EVENTS } from "./send-catalog.ts";
 import { SENDING_EVENTS } from "./sending-catalog.ts";
 import { SUPPRESSION_EVENTS } from "./suppression-catalog.ts";
+import { TRIAGE_EVENTS } from "./triage-catalog.ts";
 
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
@@ -94,7 +95,6 @@ export const EVENT_CATALOG = Object.freeze({
     }),
   ),
 });
-
 /**
  * Later versions of platform events (CL-EVENT-05). They are kept apart from
  * `EVENT_CATALOG`, which lists every type at its first version; consumers
@@ -119,7 +119,6 @@ export const EVENT_CATALOG_VERSIONS = Object.freeze({
     }),
   ),
 });
-
 const provider = z.enum(["google", "microsoft"]);
 const mailboxProvider = z.enum(["google", "microsoft", "smtp"]);
 
@@ -297,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...SUPPRESSION_EVENTS,
   ...SEND_EVENTS,
   ...INBOUND_EVENTS,
+  ...TRIAGE_EVENTS,
 });

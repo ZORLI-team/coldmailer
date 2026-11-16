@@ -105,6 +105,12 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `MODEL_CALL_TIMEOUT_SECONDS` | `60` | seconds | fixed | Longest wait for a model provider to answer one call before it counts as unavailable and may be retried. |
 | `MODEL_INVALID_OUTPUT_RETRIES` | `1` | attempts | fixed | Times a call is asked again when a model's structured output does not match its schema; then the call fails (CL-AI-03). |
 | `MODEL_SPEND_WRITE_ATTEMPTS` | `3` | attempts | fixed | Tries at adding one call's cost to the workspace's monthly spend when another call changed it at the same moment. |
+| `TRIAGE_TEXT_MAX_CHARACTERS` | `4000` | characters | fixed | Longest cleaned reply, and longest earlier email of ours, sent to the triage classifier; longer text is cut. |
+| `TRIAGE_SUMMARY_MAX_CHARACTERS` | `300` | characters | fixed | Longest one-line summary the triage classifier may return. |
+| `TRIAGE_LIST_MAX_ITEMS` | `10` | items | fixed | Most questions or proposed times the triage classifier may return for one reply. |
+| `TRIAGE_EVAL_ACCURACY_MIN` | `0.85` | ratio | fixed | Share of the triage evaluation set whose intent must be right for `pnpm verify` to pass (CL-AI-05). |
+| `TRIAGE_EVAL_MIN_REPLIES` | `150` | replies | fixed | Fewest labelled replies a triage evaluation set may have. |
+| `TRIAGE_EVAL_MIN_PER_INTENT` | `5` | replies | fixed | Fewest replies of each intent in a triage evaluation set. |
 
 ## Events
 
