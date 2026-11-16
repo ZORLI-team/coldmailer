@@ -1977,7 +1977,7 @@ Evidence:
 
 ### T-042 Gate G1: send and receive
 
-**Status:** todo
+**Status:** in progress
 
 Kind: gate. Size: S. Features: F-017, F-018, F-019, F-020, F-021, F-022, F-023, F-024, F-025, F-026, F-027, F-028, F-029, F-030, F-031, F-032. Depends on: T-037, T-038, T-040, T-041, T-073, T-078.
 
