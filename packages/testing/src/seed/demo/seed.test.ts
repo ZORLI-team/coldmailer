@@ -50,11 +50,10 @@ describe("seedDemoDatabase", () => {
     const { db, query } = setup();
     const result = await seedDemoDatabase(db, { now });
     const target = demoTarget();
-
     expect(result.provisioned).toBe(true);
     expect(result.workspaceId).toBe(demoWorkspaceId());
     const rows = query(
-      "select workspace_id, section, value, updated_by from settings order by section",
+      "select workspace_id, section, value, updated_by from settings where section != 'models' order by section",
     );
     expect(rows).toEqual([
       {
@@ -123,6 +122,7 @@ describe("seedDemoDatabase", () => {
       { writer: "mailboxes", rows: 3 },
       { writer: "sending_domains", rows: 2 },
       { writer: "threads", rows: 20 },
+      { writer: "models", rows: 5 },
     ]);
     expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts"]);
   });
@@ -216,7 +216,7 @@ describe("seedDemoDatabase", () => {
     expect(second.workspaceId).toBe(first.workspaceId);
     expect(second.provisioned).toBe(false);
     expect(second.data).toEqual(first.data);
-    expect(query("select count(*) as n from settings")).toEqual([{ n: 2 }]);
+    expect(query("select count(*) as n from settings")).toEqual([{ n: 3 }]);
     expect(query("select count(*) as n from outbox_events")).toEqual([{ n: 1 }]);
     expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 3 }]);
     expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 1 }]);

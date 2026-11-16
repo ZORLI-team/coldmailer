@@ -19,6 +19,7 @@ import {
   mailServerTesters,
   oauthConnectors,
 } from "../../features/mailboxes/index.ts";
+import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/models/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
 import { UNSUBSCRIBE_PATH } from "../../features/suppression/index.ts";
@@ -66,6 +67,8 @@ mailServerTesters.define(smtpImapTester((address, options) => connect(address, o
 settingsSections.define(sendingDomainsSection).define(dnsResolverSection);
 // Send interface (T-030): the workspace's sending values (pacing and the first-email lint).
 settingsSections.define(sendingSection);
+// AI model layer (T-032): the workspace's rules for members and spend cap, and the instance's AI Gateway.
+settingsSections.define(modelsSection).define(modelGatewaySection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -86,4 +89,6 @@ export function registerRoutes(api: Api): void {
   register(api, GMAIL_PUSH_PREFIX, gmailWebhookRoutes);
   // Suppression and unsubscribe (T-029): the one-click link of every cold email.
   register(api, UNSUBSCRIBE_PATH, unsubscribeRoutes);
+  // AI model layer (T-032): Settings: models.
+  register(api, "/v1/models", modelRoutes);
 }

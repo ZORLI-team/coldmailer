@@ -26,6 +26,14 @@ export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useForgetCloudflareToken = createMutationHook("forgetCloudflareToken");
 
+/** Forget the instance's key for a model provider: `DELETE /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
+export const useForgetInstanceModelProviderKey = createMutationHook(
+  "forgetInstanceModelProviderKey",
+);
+
+/** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
+export const useForgetModelProviderKey = createMutationHook("forgetModelProviderKey");
+
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
 
@@ -40,6 +48,9 @@ export const useGetInstanceSetting = createQueryHook("getInstanceSetting");
 
 /** What a mailbox may be connected through: `GET /v1/mailboxes/connect-options`, needs `mailboxes.connect`. */
 export const useGetMailboxConnectOptions = createQueryHook("getMailboxConnectOptions");
+
+/** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
+export const useGetModels = createQueryHook("getModels");
 
 /** This API's OpenAPI document: `GET /openapi.json`, public. */
 export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
@@ -83,8 +94,14 @@ export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWe
 /** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
 export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
 
+/** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
+export const useRemoveInstanceModelProfile = createMutationHook("removeInstanceModelProfile");
+
 /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useRemoveMailbox = createMutationHook("removeMailbox");
+
+/** Remove the model chosen for one slot, so the next level applies: `DELETE /v1/models/profiles`, needs `settings.update`. */
+export const useRemoveModelProfile = createMutationHook("removeModelProfile");
 
 /** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
 export const useRemoveSendingDomain = createMutationHook("removeSendingDomain");
@@ -97,6 +114,18 @@ export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWe
 
 /** Save the Cloudflare API token that writes DNS records: `PUT /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useSaveCloudflareToken = createMutationHook("saveCloudflareToken");
+
+/** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
+export const useSaveInstanceModelProfile = createMutationHook("saveInstanceModelProfile");
+
+/** Save the instance's key for a model provider: `PUT /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveInstanceModelProviderKey = createMutationHook("saveInstanceModelProviderKey");
+
+/** Choose the model for the workspace, a campaign, a mailbox or a member: `PUT /v1/models/profiles`, needs `settings.update`. */
+export const useSaveModelProfile = createMutationHook("saveModelProfile");
+
+/** Save this workspace's key for a model provider: `PUT /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
+export const useSaveModelProviderKey = createMutationHook("saveModelProviderKey");
 
 /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
 export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");

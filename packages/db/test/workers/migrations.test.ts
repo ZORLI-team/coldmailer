@@ -12,6 +12,9 @@ const TABLES = [
   "mailbox_syncs",
   "mailboxes",
   "messages",
+  "model_profiles",
+  "model_spend",
+  "model_usage",
   "outbox_events",
   "processed_events",
   "provider_app_refresh_failures",
@@ -55,6 +58,7 @@ describe("migrations on local D1", () => {
       "0006_suppressions.sql",
       "0007_messages.sql",
       "0008_threads.sql",
+      "0009_models.sql",
     ]);
   });
 

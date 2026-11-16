@@ -97,6 +97,28 @@ export interface Operations {
     output: Schemas.CloudflareConnection;
     errorStatus: 401 | 403;
   };
+  /** Forget the instance's key for a model provider: `DELETE /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
+  forgetInstanceModelProviderKey: {
+    input: {
+      path: {
+        provider: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ModelProviderKeyState;
+    errorStatus: 401 | 403 | 422;
+  };
+  /** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
+  forgetModelProviderKey: {
+    input: {
+      path: {
+        provider: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ModelProviderKeyState;
+    errorStatus: 401 | 403 | 422;
+  };
   /** Runtime config for the app: `GET /config.json`, public. */
   getConfig: {
     input: Record<string, never>;
@@ -139,6 +161,13 @@ export interface Operations {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.MailboxConnectOptions;
+    errorStatus: 401 | 403;
+  };
+  /** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
+  getModels: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ModelsOverview;
     errorStatus: 401 | 403;
   };
   /** This API's OpenAPI document: `GET /openapi.json`, public. */
@@ -292,6 +321,19 @@ export interface Operations {
     output: Schemas.GmailPushReceipt;
     errorStatus: 400 | 401 | 404 | 503;
   };
+  /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
+  removeInstanceModelProfile: {
+    input: {
+      query?: {
+        task?: "triage" | "drafting" | "research" | "chat" | "embedding";
+      };
+    };
+    inputRequired: false;
+    output: {
+      removed: boolean;
+    };
+    errorStatus: 401 | 403;
+  };
   /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
   removeMailbox: {
     input: {
@@ -302,6 +344,21 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.RemovedMailbox;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Remove the model chosen for one slot, so the next level applies: `DELETE /v1/models/profiles`, needs `settings.update`. */
+  removeModelProfile: {
+    input: {
+      query: {
+        level: "campaign" | "mailbox" | "member" | "workspace";
+        scopeId?: string;
+        task?: "triage" | "drafting" | "research" | "chat" | "embedding";
+      };
+    };
+    inputRequired: true;
+    output: {
+      removed: boolean;
+    };
+    errorStatus: 400 | 401 | 403;
   };
   /** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
   removeSendingDomain: {
@@ -345,6 +402,52 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.CloudflareConnection;
     errorStatus: 401 | 403 | 422 | 502 | 503;
+  };
+  /** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
+  saveInstanceModelProfile: {
+    input: {
+      body: Schemas.NewInstanceModelProfile;
+    };
+    inputRequired: true;
+    output: {
+      profile: Schemas.ModelProfile;
+    };
+    errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Save the instance's key for a model provider: `PUT /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
+  saveInstanceModelProviderKey: {
+    input: {
+      path: {
+        provider: string;
+      };
+      body: Schemas.ModelProviderKey;
+    };
+    inputRequired: true;
+    output: Schemas.ModelProviderKeyState;
+    errorStatus: 400 | 401 | 403 | 422 | 503;
+  };
+  /** Choose the model for the workspace, a campaign, a mailbox or a member: `PUT /v1/models/profiles`, needs `settings.update`. */
+  saveModelProfile: {
+    input: {
+      body: Schemas.NewModelProfile;
+    };
+    inputRequired: true;
+    output: {
+      profile: Schemas.ModelProfile;
+    };
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
+  /** Save this workspace's key for a model provider: `PUT /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
+  saveModelProviderKey: {
+    input: {
+      path: {
+        provider: string;
+      };
+      body: Schemas.ModelProviderKey;
+    };
+    inputRequired: true;
+    output: Schemas.ModelProviderKeyState;
+    errorStatus: 400 | 401 | 403 | 422 | 503;
   };
   /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
   saveSetupAppOrigins: {
@@ -576,6 +679,26 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  forgetInstanceModelProviderKey: {
+    method: "DELETE",
+    path: "/v1/models/instance/keys/{provider}",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  forgetModelProviderKey: {
+    method: "DELETE",
+    path: "/v1/models/keys/{provider}",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
   getConfig: {
     method: "GET",
     path: "/config.json",
@@ -624,6 +747,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  getModels: {
+    method: "GET",
+    path: "/v1/models",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
     recentSignIn: false,
   },
   getOpenApiDocument: {
@@ -766,6 +899,16 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  removeInstanceModelProfile: {
+    method: "DELETE",
+    path: "/v1/models/instance/profiles",
+    pathParams: [],
+    queryParams: ["task"],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: false,
+  },
   removeMailbox: {
     method: "DELETE",
     path: "/v1/mailboxes/{id}",
@@ -775,6 +918,16 @@ export const operations = {
     successStatus: 200,
     permission: "mailboxes.connect",
     recentSignIn: true,
+  },
+  removeModelProfile: {
+    method: "DELETE",
+    path: "/v1/models/profiles",
+    pathParams: [],
+    queryParams: ["level", "scopeId", "task"],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
   },
   removeSendingDomain: {
     method: "DELETE",
@@ -810,6 +963,46 @@ export const operations = {
     method: "PUT",
     path: "/v1/domains/cloudflare-token",
     pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveInstanceModelProfile: {
+    method: "PUT",
+    path: "/v1/models/instance/profiles",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: false,
+  },
+  saveInstanceModelProviderKey: {
+    method: "PUT",
+    path: "/v1/models/instance/keys/{provider}",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  saveModelProfile: {
+    method: "PUT",
+    path: "/v1/models/profiles",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  saveModelProviderKey: {
+    method: "PUT",
+    path: "/v1/models/keys/{provider}",
+    pathParams: ["provider"],
     queryParams: [],
     body: true,
     successStatus: 200,

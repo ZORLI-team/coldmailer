@@ -22,6 +22,7 @@ import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
 import { Route as MailboxesConnectIndexRouteImport } from "./routes/mailboxes/connect/index";
 import { Route as MailboxesDomainsIndexRouteImport } from "./routes/mailboxes/domains/index";
+import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 
 const IndexRoute = IndexRouteImport.update({
@@ -89,6 +90,11 @@ const MailboxesDomainsIndexRoute = MailboxesDomainsIndexRouteImport.update({
   path: "/mailboxes/domains/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const SettingsModelsIndexRoute = SettingsModelsIndexRouteImport.update({
+  id: "/settings/models/",
+  path: "/settings/models/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsProviderAppsIndexRoute =
   SettingsProviderAppsIndexRouteImport.update({
     id: "/settings/provider-apps/",
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   "/sign-in/": typeof SignInIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
+  "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRoutesByTo {
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   "/sign-in": typeof SignInIndexRoute;
   "/mailboxes/connect": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains": typeof MailboxesDomainsIndexRoute;
+  "/settings/models": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRoutesById {
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   "/sign-in/": typeof SignInIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
+  "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRouteTypes {
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | "/sign-in/"
     | "/mailboxes/connect/"
     | "/mailboxes/domains/"
+    | "/settings/models/"
     | "/settings/provider-apps/";
   fileRoutesByTo: FileRoutesByTo;
   to:
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | "/sign-in"
     | "/mailboxes/connect"
     | "/mailboxes/domains"
+    | "/settings/models"
     | "/settings/provider-apps";
   id:
     | "__root__"
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | "/sign-in/"
     | "/mailboxes/connect/"
     | "/mailboxes/domains/"
+    | "/settings/models/"
     | "/settings/provider-apps/";
   fileRoutesById: FileRoutesById;
 }
@@ -210,6 +222,7 @@ export interface RootRouteChildren {
   SignInIndexRoute: typeof SignInIndexRoute;
   MailboxesConnectIndexRoute: typeof MailboxesConnectIndexRoute;
   MailboxesDomainsIndexRoute: typeof MailboxesDomainsIndexRoute;
+  SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
 }
 
@@ -306,6 +319,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof MailboxesDomainsIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/models/": {
+      id: "/settings/models/";
+      path: "/settings/models";
+      fullPath: "/settings/models/";
+      preLoaderRoute: typeof SettingsModelsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/provider-apps/": {
       id: "/settings/provider-apps/";
       path: "/settings/provider-apps";
@@ -330,6 +350,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInIndexRoute: SignInIndexRoute,
   MailboxesConnectIndexRoute: MailboxesConnectIndexRoute,
   MailboxesDomainsIndexRoute: MailboxesDomainsIndexRoute,
+  SettingsModelsIndexRoute: SettingsModelsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
 };
 export const routeTree = rootRouteImport

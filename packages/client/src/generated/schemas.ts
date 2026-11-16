@@ -536,6 +536,110 @@ export type GmailPushReceipt = {
   outcome: "woken" | "ignored" | "replayed";
 };
 
+export type ModelsOverview = {
+  providers: ModelProvider[];
+  transport: {
+    gateway: boolean;
+    binding: boolean;
+  };
+  profiles: ModelProfile[];
+  tasks: ModelTaskUse[];
+  usage: {
+    period: string;
+    spentMicros: number;
+    capMicros: number | null;
+    ratio: number | null;
+    alert: boolean;
+    reached: boolean;
+  };
+};
+
+export type ModelProvider = {
+  id: string;
+  name: string;
+  capabilities: ("chat" | "structured" | "embed" | "tools")[];
+  key: "none" | "optional" | "required";
+  models: {
+    id: string;
+    label: string;
+    capabilities: ("chat" | "structured" | "embed" | "tools")[];
+    pricing: ModelPricing;
+  }[];
+  keys: {
+    workspace: string | null;
+    instance: string | null;
+  };
+};
+
+/** Estimated US dollars per million tokens. */
+export type ModelPricing = {
+  inputUsdPerMillion: number;
+  outputUsdPerMillion: number;
+} | null;
+
+export type ModelProfile = {
+  level: "request" | "campaign" | "mailbox" | "member" | "workspace" | "instance";
+  scopeId: string | null;
+  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
+  provider: string;
+  model: string;
+  capabilities: ("chat" | "structured" | "embed" | "tools")[];
+  keySource: "platform" | "workspace" | "instance";
+  temperature: number | null;
+  maxTokens: number | null;
+  pricing: ModelPricing;
+};
+
+export type ModelTaskUse = {
+  task: "triage" | "drafting" | "research" | "chat" | "embedding";
+  needs: ("chat" | "structured" | "embed" | "tools")[];
+  /** The model the workspace uses for the task; null when none can do it. */
+  uses:
+    | (ModelProfile & {
+        source: "workspace" | "instance" | "default";
+      })
+    | null;
+  calls: number;
+  costMicros: number;
+};
+
+export type NewModelProfile = {
+  level: "campaign" | "mailbox" | "member" | "workspace";
+  /** The campaign, mailbox or member id; null at the workspace level. */
+  scopeId: string | null;
+  /** The task it is for; null for every task. */
+  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
+  provider: string;
+  model: string;
+  capabilities: ("chat" | "structured" | "embed" | "tools")[];
+  /** `platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there. */
+  keySource: "platform" | "workspace" | "instance";
+  temperature?: number | null;
+  maxTokens?: number | null;
+  pricing?: ModelPricing;
+};
+
+export type ModelProviderKeyState = {
+  provider: string;
+  masked: string | null;
+};
+
+export type ModelProviderKey = {
+  key: string;
+};
+
+export type NewInstanceModelProfile = {
+  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
+  provider: string;
+  model: string;
+  capabilities: ("chat" | "structured" | "embed" | "tools")[];
+  /** `platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there. */
+  keySource: "platform" | "workspace" | "instance";
+  temperature?: number | null;
+  maxTokens?: number | null;
+  pricing?: ModelPricing;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

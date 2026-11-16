@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
+import { shootModels } from "./models-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { startStack } from "./stack.ts";
 import { shootUnsubscribe } from "./unsubscribe-shots.ts";
@@ -264,6 +265,9 @@ try {
     () => admin.newPage(),
     (state, open) => shoot(asAdmin, "sending-domains", state, open),
   );
+
+  // Settings: models (F-026): the demo's tasks, spend and keys, then adding a key.
+  await shootModels(stack, (state, open) => shoot(asAdmin, "models", state, open));
 
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));

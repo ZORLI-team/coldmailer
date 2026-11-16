@@ -102,6 +102,9 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `EVIDENCE_TOP_K` | `5` | snippets | fixed | Evidence snippets included in drafting context. |
 | `MEMORY_TOP_K` | `5` | items | fixed | Workspace memory items retrieved for drafting. |
 | `AI_SPEND_ALERT_RATIO` | `0.8` | ratio | workspace | Alert when spend reaches this share of a cap. |
+| `MODEL_CALL_TIMEOUT_SECONDS` | `60` | seconds | fixed | Longest wait for a model provider to answer one call before it counts as unavailable and may be retried. |
+| `MODEL_INVALID_OUTPUT_RETRIES` | `1` | attempts | fixed | Times a call is asked again when a model's structured output does not match its schema; then the call fails (CL-AI-03). |
+| `MODEL_SPEND_WRITE_ATTEMPTS` | `3` | attempts | fixed | Tries at adding one call's cost to the workspace's monthly spend when another call changed it at the same moment. |
 
 ## Events
 

@@ -78,6 +78,9 @@ export const POLICY_CONSTANTS = Object.freeze({
   EVIDENCE_TOP_K: policy(5, "snippets", "fixed"),
   MEMORY_TOP_K: policy(5, "items", "fixed"),
   AI_SPEND_ALERT_RATIO: policy(0.8, "ratio", "workspace"),
+  MODEL_CALL_TIMEOUT_SECONDS: policy(60, "seconds", "fixed"),
+  MODEL_INVALID_OUTPUT_RETRIES: policy(1, "attempts", "fixed"),
+  MODEL_SPEND_WRITE_ATTEMPTS: policy(3, "attempts", "fixed"),
   // Events
   RETRY_DELAYS_SECONDS: policy([10, 30, 120, 600, 1800, 7200], "seconds", "fixed"),
   OUTBOX_SWEEP_SECONDS: policy(60, "seconds", "fixed"),

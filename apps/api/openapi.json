@@ -1197,6 +1197,230 @@
         "required": ["received", "outcome"],
         "additionalProperties": false
       },
+      "ModelsOverview": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ModelProvider" }
+          },
+          "transport": {
+            "type": "object",
+            "properties": { "gateway": { "type": "boolean" }, "binding": { "type": "boolean" } },
+            "required": ["gateway", "binding"]
+          },
+          "profiles": { "type": "array", "items": { "$ref": "#/components/schemas/ModelProfile" } },
+          "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/ModelTaskUse" } },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "period": { "type": "string", "example": "2026-11" },
+              "spentMicros": { "type": "integer" },
+              "capMicros": { "type": ["integer", "null"] },
+              "ratio": { "type": ["number", "null"] },
+              "alert": { "type": "boolean" },
+              "reached": { "type": "boolean" }
+            },
+            "required": ["period", "spentMicros", "capMicros", "ratio", "alert", "reached"]
+          }
+        },
+        "required": ["providers", "transport", "profiles", "tasks", "usage"]
+      },
+      "ModelProvider": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "capabilities": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] }
+          },
+          "key": { "type": "string", "enum": ["none", "optional", "required"] },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "label": { "type": "string" },
+                "capabilities": {
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] }
+                },
+                "pricing": { "$ref": "#/components/schemas/ModelPricing" }
+              },
+              "required": ["id", "label", "capabilities", "pricing"]
+            }
+          },
+          "keys": {
+            "type": "object",
+            "properties": {
+              "workspace": { "type": ["string", "null"] },
+              "instance": { "type": ["string", "null"] }
+            },
+            "required": ["workspace", "instance"]
+          }
+        },
+        "required": ["id", "name", "capabilities", "key", "models", "keys"]
+      },
+      "ModelPricing": {
+        "type": ["object", "null"],
+        "properties": {
+          "inputUsdPerMillion": { "type": "number" },
+          "outputUsdPerMillion": { "type": "number" }
+        },
+        "required": ["inputUsdPerMillion", "outputUsdPerMillion"],
+        "description": "Estimated US dollars per million tokens."
+      },
+      "ModelProfile": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": ["request", "campaign", "mailbox", "member", "workspace", "instance"]
+          },
+          "scopeId": { "type": ["string", "null"] },
+          "task": {
+            "type": ["string", "null"],
+            "enum": ["triage", "drafting", "research", "chat", "embedding", null]
+          },
+          "provider": { "type": "string" },
+          "model": { "type": "string" },
+          "capabilities": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] }
+          },
+          "keySource": { "type": "string", "enum": ["platform", "workspace", "instance"] },
+          "temperature": { "type": ["number", "null"] },
+          "maxTokens": { "type": ["integer", "null"] },
+          "pricing": { "$ref": "#/components/schemas/ModelPricing" }
+        },
+        "required": [
+          "level",
+          "scopeId",
+          "task",
+          "provider",
+          "model",
+          "capabilities",
+          "keySource",
+          "temperature",
+          "maxTokens",
+          "pricing"
+        ]
+      },
+      "ModelTaskUse": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "enum": ["triage", "drafting", "research", "chat", "embedding"]
+          },
+          "needs": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] }
+          },
+          "uses": {
+            "allOf": [
+              { "$ref": "#/components/schemas/ModelProfile" },
+              {
+                "type": ["object", "null"],
+                "properties": {
+                  "source": { "type": "string", "enum": ["workspace", "instance", "default"] }
+                },
+                "required": ["source"]
+              }
+            ],
+            "description": "The model the workspace uses for the task; null when none can do it."
+          },
+          "calls": { "type": "integer" },
+          "costMicros": { "type": "integer" }
+        },
+        "required": ["task", "needs", "uses", "calls", "costMicros"]
+      },
+      "NewModelProfile": {
+        "type": "object",
+        "properties": {
+          "level": { "type": "string", "enum": ["campaign", "mailbox", "member", "workspace"] },
+          "scopeId": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The campaign, mailbox or member id; null at the workspace level."
+          },
+          "task": {
+            "type": ["string", "null"],
+            "enum": ["triage", "drafting", "research", "chat", "embedding", null],
+            "description": "The task it is for; null for every task."
+          },
+          "provider": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "workers-ai" },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "example": "@cf/meta/llama-3.1-8b-instruct-fast"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] },
+            "minItems": 1
+          },
+          "keySource": {
+            "type": "string",
+            "enum": ["platform", "workspace", "instance"],
+            "description": "`platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there."
+          },
+          "temperature": { "type": ["number", "null"], "minimum": 0, "maximum": 2 },
+          "maxTokens": { "type": ["integer", "null"], "exclusiveMinimum": 0 },
+          "pricing": { "$ref": "#/components/schemas/ModelPricing" }
+        },
+        "required": ["level", "scopeId", "task", "provider", "model", "capabilities", "keySource"],
+        "additionalProperties": false
+      },
+      "ModelProviderKeyState": {
+        "type": "object",
+        "properties": {
+          "provider": { "type": "string" },
+          "masked": { "type": ["string", "null"] }
+        },
+        "required": ["provider", "masked"]
+      },
+      "ModelProviderKey": {
+        "type": "object",
+        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 500 } },
+        "required": ["key"],
+        "additionalProperties": false
+      },
+      "NewInstanceModelProfile": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": ["string", "null"],
+            "enum": ["triage", "drafting", "research", "chat", "embedding", null]
+          },
+          "provider": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "workers-ai" },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "example": "@cf/meta/llama-3.1-8b-instruct-fast"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["chat", "structured", "embed", "tools"] },
+            "minItems": 1
+          },
+          "keySource": {
+            "type": "string",
+            "enum": ["platform", "workspace", "instance"],
+            "description": "`platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there."
+          },
+          "temperature": { "type": ["number", "null"], "minimum": 0, "maximum": 2 },
+          "maxTokens": { "type": ["integer", "null"], "exclusiveMinimum": 0 },
+          "pricing": { "$ref": "#/components/schemas/ModelPricing" }
+        },
+        "required": ["task", "provider", "model", "capabilities", "keySource"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -3460,6 +3684,462 @@
           },
           "503": {
             "description": "Google's signing keys could not be read; Pub/Sub tries again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/models": {
+      "get": {
+        "operationId": "getModels",
+        "tags": ["models"],
+        "summary": "What models this workspace uses, the providers it may use, and this month's spend",
+        "x-permission": "settings.read",
+        "responses": {
+          "200": {
+            "description": "Providers, profiles, the model of each task, and usage.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ModelsOverview" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/models/profiles": {
+      "put": {
+        "operationId": "saveModelProfile",
+        "tags": ["models"],
+        "summary": "Choose the model for the workspace, a campaign, a mailbox or a member",
+        "x-permission": "settings.update",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NewModelProfile" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The profile as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "profile": { "$ref": "#/components/schemas/ModelProfile" } },
+                  "required": ["profile"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not a model profile.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such mailbox.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The provider is not installed, cannot do what the profile claims, or members may not use it.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeModelProfile",
+        "tags": ["models"],
+        "summary": "Remove the model chosen for one slot, so the next level applies",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["campaign", "mailbox", "member", "workspace"] },
+            "required": true,
+            "name": "level",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": false,
+            "name": "scopeId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["triage", "drafting", "research", "chat", "embedding"]
+            },
+            "required": false,
+            "name": "task",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether there was a profile to remove.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "removed": { "type": "boolean" } },
+                  "required": ["removed"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The slot is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/models/keys/{provider}": {
+      "put": {
+        "operationId": "saveModelProviderKey",
+        "tags": ["models"],
+        "summary": "Save this workspace's key for a model provider",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "anthropic" },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ModelProviderKey" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The key is saved; only its masked form is answered.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ModelProviderKeyState" }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not a key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No such provider is installed, or it takes no key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "forgetModelProviderKey",
+        "tags": ["models"],
+        "summary": "Forget this workspace's key for a model provider",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "anthropic" },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No key is kept for the provider here.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ModelProviderKeyState" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No such provider is installed, or it takes no key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/models/instance/profiles": {
+      "put": {
+        "operationId": "saveInstanceModelProfile",
+        "tags": ["models"],
+        "summary": "Choose the instance's model, the default of every workspace",
+        "x-permission": "instance_settings.update",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/NewInstanceModelProfile" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The profile as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "profile": { "$ref": "#/components/schemas/ModelProfile" } },
+                  "required": ["profile"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not a model profile.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `instance_settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The provider is not installed or cannot do what the profile claims.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeInstanceModelProfile",
+        "tags": ["models"],
+        "summary": "Remove the instance's model for a task, so the built-in default applies",
+        "x-permission": "instance_settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["triage", "drafting", "research", "chat", "embedding"]
+            },
+            "required": false,
+            "name": "task",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether there was a profile to remove.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "removed": { "type": "boolean" } },
+                  "required": ["removed"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `instance_settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/models/instance/keys/{provider}": {
+      "put": {
+        "operationId": "saveInstanceModelProviderKey",
+        "tags": ["models"],
+        "summary": "Save the instance's key for a model provider",
+        "x-permission": "instance_settings.update",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "anthropic" },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ModelProviderKey" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The key is saved; only its masked form is answered.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ModelProviderKeyState" }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not a key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `instance_settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No such provider is installed, or it takes no key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "forgetInstanceModelProviderKey",
+        "tags": ["models"],
+        "summary": "Forget the instance's key for a model provider",
+        "x-permission": "instance_settings.update",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "example": "anthropic" },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No key is kept for the provider here.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ModelProviderKeyState" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `instance_settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No such provider is installed, or it takes no key.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
