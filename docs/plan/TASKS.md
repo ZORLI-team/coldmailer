@@ -1899,7 +1899,7 @@ Evidence:
 
 ### T-041 Stop-on-reply simulation
 
-**Status:** todo
+**Status:** in progress
 
 Kind: test. Size: M. Features: F-032. Depends on: T-039.
 
