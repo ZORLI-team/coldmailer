@@ -5,6 +5,7 @@ export {
   type DatabaseOptions,
 } from "./database.ts";
 export { DB_ERRORS } from "./errors.ts";
+export { increment, inJsonList, matchesFullText } from "./expressions.ts";
 export { outboxEventSchema, type OutboxEvent } from "./outbox-event.ts";
 export {
   createHealthReader,
@@ -22,6 +23,7 @@ export {
 export type { ResultOf, ScopedQuery } from "./query.ts";
 export {
   ScopedRepository,
+  type InsertOptions,
   type NewRow,
   type Row,
   type RowChanges,

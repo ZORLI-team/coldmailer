@@ -90,6 +90,20 @@ export interface Operations {
     output: Schemas.ConnectedMailbox;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
   };
+  /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
+  countThreads: {
+    input: {
+      query?: {
+        /** My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see). */
+        view?: "mine" | "team" | "all";
+        /** Only this mailbox. */
+        mailboxId?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.InboxCounts;
+    errorStatus: 400 | 401 | 403;
+  };
   /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
   forgetCloudflareToken: {
     input: Record<string, never>;
@@ -196,6 +210,24 @@ export interface Operations {
     output: Schemas.PublicSetupStatus;
     errorStatus: never;
   };
+  /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
+  getThread: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.InboxThreadView;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
+  issueLiveTicket: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.InboxLiveTicket;
+    errorStatus: 401 | 403;
+  };
   /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
   listDeadLetters: {
     input: {
@@ -288,12 +320,64 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403;
   };
+  /** List your saved inbox views: `GET /v1/saved-views`, needs `threads.read_shared`. */
+  listSavedViews: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.InboxSavedViews;
+    errorStatus: 401 | 403;
+  };
   /** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
   listSendingDomains: {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.SendingDomainList;
     errorStatus: 401 | 403;
+  };
+  /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
+  listThreads: {
+    input: {
+      query?: {
+        /** My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see). */
+        view?: "mine" | "team" | "all";
+        /** Only this mailbox. */
+        mailboxId?: string;
+        /** `all`, `needs_reply`, `needs_review` (Needs a look) or one intent. */
+        filter?:
+          | "all"
+          | "needs_reply"
+          | "needs_review"
+          | "interested"
+          | "meeting_request"
+          | "question"
+          | "objection"
+          | "not_now"
+          | "not_interested"
+          | "out_of_office"
+          | "referral"
+          | "wrong_person"
+          | "unsubscribe"
+          | "auto_reply"
+          | "bounce";
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.InboxThreadPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
+  pickThreadIntent: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.InboxIntentPick;
+    };
+    inputRequired: true;
+    output: Schemas.InboxIntentAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Read the signed-in session: `GET /v1/auth/session`, public. */
   readSession: {
@@ -352,6 +436,19 @@ export interface Operations {
         level: "campaign" | "mailbox" | "member" | "workspace";
         scopeId?: string;
         task?: "triage" | "drafting" | "research" | "chat" | "embedding";
+      };
+    };
+    inputRequired: true;
+    output: {
+      removed: boolean;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Remove one of your saved inbox views: `DELETE /v1/saved-views/{name}`, needs `threads.read_shared`. */
+  removeSavedView: {
+    input: {
+      path: {
+        name: string;
       };
     };
     inputRequired: true;
@@ -449,6 +546,22 @@ export interface Operations {
     output: Schemas.ModelProviderKeyState;
     errorStatus: 400 | 401 | 403 | 422 | 503;
   };
+  /** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
+  saveSavedView: {
+    input: {
+      path: {
+        name: string;
+      };
+      body: {
+        filters: Schemas.InboxViewFilters;
+      };
+    };
+    inputRequired: true;
+    output: {
+      view: Schemas.InboxSavedView;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
   /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
   saveSetupAppOrigins: {
     input: {
@@ -466,6 +579,41 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SetupAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
+  searchThreads: {
+    input: {
+      query: {
+        /** Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter. */
+        q: string;
+        /** My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see). */
+        view?: "mine" | "team" | "all";
+        /** Only this mailbox. */
+        mailboxId?: string;
+        /** `all`, `needs_reply`, `needs_review` (Needs a look) or one intent. */
+        filter?:
+          | "all"
+          | "needs_reply"
+          | "needs_review"
+          | "interested"
+          | "meeting_request"
+          | "question"
+          | "objection"
+          | "not_now"
+          | "not_interested"
+          | "out_of_office"
+          | "referral"
+          | "wrong_person"
+          | "unsubscribe"
+          | "auto_reply"
+          | "bounce";
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.InboxThreadPage;
+    errorStatus: 400 | 401 | 403;
   };
   /** Sign out: `POST /v1/auth/signout`, public. */
   signOut: {
@@ -669,6 +817,16 @@ export const operations = {
     permission: "mailboxes.connect",
     recentSignIn: true,
   },
+  countThreads: {
+    method: "GET",
+    path: "/v1/threads/counts",
+    pathParams: [],
+    queryParams: ["view", "mailboxId"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
   forgetCloudflareToken: {
     method: "DELETE",
     path: "/v1/domains/cloudflare-token",
@@ -789,6 +947,26 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  getThread: {
+    method: "GET",
+    path: "/v1/threads/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  issueLiveTicket: {
+    method: "POST",
+    path: "/v1/live/tickets",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
   listDeadLetters: {
     method: "GET",
     path: "/v1/dead-letters",
@@ -859,6 +1037,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listSavedViews: {
+    method: "GET",
+    path: "/v1/saved-views",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
   listSendingDomains: {
     method: "GET",
     path: "/v1/domains",
@@ -867,6 +1055,26 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.read",
+    recentSignIn: false,
+  },
+  listThreads: {
+    method: "GET",
+    path: "/v1/threads",
+    pathParams: [],
+    queryParams: ["view", "mailboxId", "filter", "before"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  pickThreadIntent: {
+    method: "PUT",
+    path: "/v1/threads/{id}/intent",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.label",
     recentSignIn: false,
   },
   readSession: {
@@ -927,6 +1135,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.update",
+    recentSignIn: false,
+  },
+  removeSavedView: {
+    method: "DELETE",
+    path: "/v1/saved-views/{name}",
+    pathParams: ["name"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
     recentSignIn: false,
   },
   removeSendingDomain: {
@@ -1009,6 +1227,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  saveSavedView: {
+    method: "PUT",
+    path: "/v1/saved-views/{name}",
+    pathParams: ["name"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
   saveSetupAppOrigins: {
     method: "PUT",
     path: "/v1/setup/app-origins",
@@ -1027,6 +1255,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  searchThreads: {
+    method: "GET",
+    path: "/v1/search",
+    pathParams: [],
+    queryParams: ["q", "view", "mailboxId", "filter", "before"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
     recentSignIn: false,
   },
   signOut: {

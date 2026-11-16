@@ -9,6 +9,7 @@ import {
   and,
   eq,
   isNull,
+  sql,
   type InferInsertModel,
   type InferSelectModel,
   type SQL,
@@ -34,8 +35,14 @@ export type NewRow<T extends ScopedTable> = {
     Key in keyof InferInsertModel<T> as Key extends ScopeField ? never : Key
   ]: InferInsertModel<T>[Key];
 };
-/** Columns to change: the workspace and creation time never change. */
-export type RowChanges<T extends ScopedTable> = Partial<NewRow<T>>;
+/**
+ * Columns to change: the workspace and creation time never change. A value
+ * may be an SQL expression, worked out by D1 inside the batch's transaction
+ * (counters, values read from other rows of the same workspace).
+ */
+export type RowChanges<T extends ScopedTable> = {
+  [Key in keyof NewRow<T>]?: NewRow<T>[Key] | SQL;
+};
 export type Row<T extends ScopedTable> = InferSelectModel<T>;
 
 export interface SelectOptions {
@@ -43,6 +50,11 @@ export interface SelectOptions {
   orderBy?: readonly (SQL | SQLiteColumn)[];
   limit?: number;
   offset?: number;
+}
+
+export interface InsertOptions {
+  /** Skip rows that would break a unique index instead of failing (`ON CONFLICT DO NOTHING`). */
+  ignoreConflicts?: boolean;
 }
 
 export interface RepositoryContext {
@@ -91,6 +103,7 @@ export class ScopedRepository {
   insert<T extends ScopedTable>(
     table: T,
     rows: NewRow<T> | readonly NewRow<T>[],
+    options: InsertOptions = {},
   ): ScopedQuery<Row<T>[]> {
     const list: readonly object[] = Array.isArray(rows) ? rows : [rows];
     if (list.length === 0)
@@ -103,7 +116,12 @@ export class ScopedRepository {
       updatedAt: time,
     })) as InferInsertModel<T>[];
     const { db, registry } = this.#context;
-    return registry.track(db.insert(table).values(values).returning());
+    const insert = db.insert(table).values(values);
+    return registry.track(
+      options.ignoreConflicts === true
+        ? insert.onConflictDoNothing().returning()
+        : insert.returning(),
+    );
   }
 
   update<T extends ScopedTable>(
@@ -125,6 +143,49 @@ export class ScopedRepository {
   delete<T extends ScopedTable>(table: T, where?: SQL): ScopedQuery<Row<T>[]> {
     const { db, registry } = this.#context;
     return registry.track(db.delete(table).where(this.#filter(table, where)).returning());
+  }
+
+  /**
+   * The first value of `column` in the rows of `table` that match, as an SQL
+   * expression for an update or a filter of the same batch: `(select column
+   * from table where <workspace> and where order by ... limit 1)`.
+   */
+  first(
+    table: ScopedTable,
+    column: SQLiteColumn,
+    options: Pick<SelectOptions, "where" | "orderBy"> = {},
+  ): SQL {
+    let query = this.#context.db
+      .select({ value: column })
+      .from(table)
+      .where(this.#filter(table, options.where))
+      .$dynamic();
+    if (options.orderBy !== undefined) query = query.orderBy(...options.orderBy);
+    return sql`(${query.limit(1)})`;
+  }
+
+  /** Every value of `column` in the matching rows, as a subquery for `inArray`. */
+  values(table: ScopedTable, column: SQLiteColumn, where?: SQL): SQL {
+    const query = this.#context.db
+      .select({ value: column })
+      .from(table)
+      .where(this.#filter(table, where));
+    return sql`(${query})`;
+  }
+
+  /** How many rows match, as an SQL expression: `(select count(*) from ...)`. */
+  count(table: ScopedTable, where?: SQL): SQL<number> {
+    return sql<number>`(select count(*) from ${table} where ${this.#filter(table, where)})`;
+  }
+
+  /** Whether any row matches, as an SQL condition: `exists (select 1 from ...)`. */
+  exists(table: ScopedTable, where?: SQL): SQL {
+    return sql`exists (select 1 from ${table} where ${this.#filter(table, where)})`;
+  }
+
+  /** The matching rows' values of `column` as a JSON array (text), as an SQL expression. */
+  jsonArray(table: ScopedTable, column: SQLiteColumn, where?: SQL): SQL<string> {
+    return sql<string>`(select json_group_array(${column}) from ${table} where ${this.#filter(table, where)})`;
   }
 
   /** Collects state changes and their outbox events for one atomic batch. */

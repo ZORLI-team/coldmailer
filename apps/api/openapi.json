@@ -1421,6 +1421,199 @@
         "required": ["task", "provider", "model", "capabilities", "keySource"],
         "additionalProperties": false
       },
+      "InboxThreadPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/InboxThread" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "InboxThread": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "mailboxId": { "type": "string" },
+          "subject": { "type": "string" },
+          "participants": { "type": "array", "items": { "type": "string" } },
+          "contactId": { "type": ["string", "null"] },
+          "companyId": { "type": ["string", "null"] },
+          "lastActivityAt": { "type": "integer" },
+          "lastInboundAt": { "type": ["integer", "null"] },
+          "lastDirection": { "type": ["string", "null"], "enum": ["inbound", "outbound", null] },
+          "messageCount": { "type": "integer" },
+          "intent": { "type": ["string", "null"] },
+          "triageStatus": {
+            "type": ["string", "null"],
+            "enum": ["completed", "needs_review", null]
+          },
+          "needsReply": { "type": "boolean" }
+        },
+        "required": [
+          "id",
+          "mailboxId",
+          "subject",
+          "participants",
+          "contactId",
+          "companyId",
+          "lastActivityAt",
+          "lastInboundAt",
+          "lastDirection",
+          "messageCount",
+          "intent",
+          "triageStatus",
+          "needsReply"
+        ]
+      },
+      "InboxCounts": {
+        "type": "object",
+        "properties": {
+          "counts": { "type": "object", "additionalProperties": { "type": "integer" } }
+        },
+        "required": ["counts"],
+        "description": "Threads per filter, from the inbox's counters."
+      },
+      "InboxThreadView": {
+        "type": "object",
+        "properties": {
+          "thread": { "$ref": "#/components/schemas/InboxThread" },
+          "messages": { "type": "array", "items": { "$ref": "#/components/schemas/InboxMessage" } },
+          "triage": { "$ref": "#/components/schemas/InboxTriage" }
+        },
+        "required": ["thread", "messages", "triage"]
+      },
+      "InboxMessage": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+          "from": { "type": "string" },
+          "to": { "type": "array", "items": { "type": "string" } },
+          "cc": { "type": "array", "items": { "type": "string" } },
+          "subject": { "type": "string" },
+          "sentAt": { "type": ["integer", "null"] },
+          "text": { "type": ["string", "null"] }
+        },
+        "required": ["id", "direction", "from", "to", "cc", "subject", "sentAt", "text"]
+      },
+      "InboxTriage": {
+        "type": ["object", "null"],
+        "properties": {
+          "messageId": { "type": "string" },
+          "status": { "type": "string", "enum": ["completed", "needs_review"] },
+          "intent": { "type": ["string", "null"] },
+          "confidence": { "type": ["number", "null"] },
+          "source": { "type": ["string", "null"], "enum": ["rules", "model", "person", null] },
+          "reviewReason": { "type": ["string", "null"] },
+          "summary": { "type": ["string", "null"] },
+          "questions": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": [
+          "messageId",
+          "status",
+          "intent",
+          "confidence",
+          "source",
+          "reviewReason",
+          "summary",
+          "questions"
+        ]
+      },
+      "InboxIntentAnswer": {
+        "type": "object",
+        "properties": { "triage": { "$ref": "#/components/schemas/InboxTriage" } },
+        "required": ["triage"]
+      },
+      "InboxIntentPick": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "interested",
+              "meeting_request",
+              "question",
+              "objection",
+              "not_now",
+              "not_interested",
+              "out_of_office",
+              "referral",
+              "wrong_person",
+              "unsubscribe",
+              "auto_reply"
+            ]
+          }
+        },
+        "required": ["intent"],
+        "additionalProperties": false
+      },
+      "InboxSavedViews": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/InboxSavedView" } }
+        },
+        "required": ["items"]
+      },
+      "InboxSavedView": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "view": { "type": "string", "enum": ["mine", "team", "all"] },
+              "mailboxId": { "type": ["string", "null"] },
+              "filter": { "type": "string" },
+              "query": { "type": ["string", "null"] }
+            },
+            "required": ["view", "mailboxId", "filter", "query"]
+          },
+          "updatedAt": { "type": "integer" }
+        },
+        "required": ["name", "filters", "updatedAt"]
+      },
+      "InboxViewFilters": {
+        "type": "object",
+        "properties": {
+          "view": { "type": "string", "enum": ["mine", "team", "all"] },
+          "mailboxId": { "type": ["string", "null"], "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "filter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "needs_reply",
+              "needs_review",
+              "interested",
+              "meeting_request",
+              "question",
+              "objection",
+              "not_now",
+              "not_interested",
+              "out_of_office",
+              "referral",
+              "wrong_person",
+              "unsubscribe",
+              "auto_reply",
+              "bounce"
+            ]
+          },
+          "query": { "type": ["string", "null"], "minLength": 1 }
+        },
+        "required": ["view", "mailboxId", "filter", "query"],
+        "additionalProperties": false
+      },
+      "InboxLiveTicket": {
+        "type": "object",
+        "properties": {
+          "ticket": { "type": "string" },
+          "url": {
+            "type": "string",
+            "description": "Open with a WebSocket, from the app's origin."
+          },
+          "expiresAt": { "type": "integer" }
+        },
+        "required": ["ticket", "url", "expiresAt"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -4140,6 +4333,545 @@
           },
           "422": {
             "description": "No such provider is installed, or it takes no key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/threads": {
+      "get": {
+        "operationId": "listThreads",
+        "tags": ["inbox"],
+        "summary": "List the threads of the mailboxes you may read, newest first",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["mine", "team", "all"],
+              "default": "all",
+              "description": "My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see)."
+            },
+            "required": false,
+            "description": "My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see).",
+            "name": "view",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "Only this mailbox."
+            },
+            "required": false,
+            "description": "Only this mailbox.",
+            "name": "mailboxId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "needs_reply",
+                "needs_review",
+                "interested",
+                "meeting_request",
+                "question",
+                "objection",
+                "not_now",
+                "not_interested",
+                "out_of_office",
+                "referral",
+                "wrong_person",
+                "unsubscribe",
+                "auto_reply",
+                "bounce"
+              ],
+              "default": "all",
+              "description": "`all`, `needs_reply`, `needs_review` (Needs a look) or one intent."
+            },
+            "required": false,
+            "description": "`all`, `needs_reply`, `needs_review` (Needs a look) or one intent.",
+            "name": "filter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{1,15}):(thr_[0-9A-HJKMNP-TV-Z]{26})$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of threads, INBOX_PAGE_SIZE at most.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InboxThreadPage" } }
+            }
+          },
+          "400": {
+            "description": "A filter or the cursor is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/threads/counts": {
+      "get": {
+        "operationId": "countThreads",
+        "tags": ["inbox"],
+        "summary": "Count the threads of each inbox filter",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["mine", "team", "all"],
+              "default": "all",
+              "description": "My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see)."
+            },
+            "required": false,
+            "description": "My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see).",
+            "name": "view",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "Only this mailbox."
+            },
+            "required": false,
+            "description": "Only this mailbox.",
+            "name": "mailboxId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Threads per filter, from the inbox's counters.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InboxCounts" } }
+            }
+          },
+          "400": {
+            "description": "The view or mailbox is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/threads/{id}": {
+      "get": {
+        "operationId": "getThread",
+        "tags": ["inbox"],
+        "summary": "Read a thread: its messages and its triage label",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The thread, its newest messages oldest first, and its newest label.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InboxThreadView" } }
+            }
+          },
+          "400": {
+            "description": "The id is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the permission, or the thread is in a private mailbox.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such thread you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/threads/{id}/intent": {
+      "put": {
+        "operationId": "pickThreadIntent",
+        "tags": ["inbox"],
+        "summary": "Pick the intent of a thread's newest reply",
+        "description": "Labels the reply as a person (kept for evaluation) and runs the intent's actions, as triage does.",
+        "x-permission": "threads.label",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/InboxIntentPick" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply's new label.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InboxIntentAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The id or the intent is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.label` permission, or the mailbox is private.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such thread you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "No reply in the thread was triaged.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/search": {
+      "get": {
+        "operationId": "searchThreads",
+        "tags": ["inbox"],
+        "summary": "Search the threads of the mailboxes you may read",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter.",
+              "example": "pricing from:priya@copperleaf.co"
+            },
+            "required": true,
+            "description": "Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter.",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["mine", "team", "all"],
+              "default": "all",
+              "description": "My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see)."
+            },
+            "required": false,
+            "description": "My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see).",
+            "name": "view",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "Only this mailbox."
+            },
+            "required": false,
+            "description": "Only this mailbox.",
+            "name": "mailboxId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "needs_reply",
+                "needs_review",
+                "interested",
+                "meeting_request",
+                "question",
+                "objection",
+                "not_now",
+                "not_interested",
+                "out_of_office",
+                "referral",
+                "wrong_person",
+                "unsubscribe",
+                "auto_reply",
+                "bounce"
+              ],
+              "default": "all",
+              "description": "`all`, `needs_reply`, `needs_review` (Needs a look) or one intent."
+            },
+            "required": false,
+            "description": "`all`, `needs_reply`, `needs_review` (Needs a look) or one intent.",
+            "name": "filter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{1,15}):(thr_[0-9A-HJKMNP-TV-Z]{26})$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of matching threads, newest activity first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InboxThreadPage" } }
+            }
+          },
+          "400": {
+            "description": "The query, a filter or the cursor is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/saved-views": {
+      "get": {
+        "operationId": "listSavedViews",
+        "tags": ["inbox"],
+        "summary": "List your saved inbox views",
+        "x-permission": "threads.read_shared",
+        "responses": {
+          "200": {
+            "description": "Your views, by name.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InboxSavedViews" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/saved-views/{name}": {
+      "put": {
+        "operationId": "saveSavedView",
+        "tags": ["inbox"],
+        "summary": "Save an inbox view under a name, replacing one of the same name",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 80 },
+            "required": true,
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "filters": { "$ref": "#/components/schemas/InboxViewFilters" } },
+                "required": ["filters"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved view.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "view": { "$ref": "#/components/schemas/InboxSavedView" } },
+                  "required": ["view"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The name or the filters are invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeSavedView",
+        "tags": ["inbox"],
+        "summary": "Remove one of your saved inbox views",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 80 },
+            "required": true,
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether there was such a view.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "removed": { "type": "boolean" } },
+                  "required": ["removed"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The name is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/live/tickets": {
+      "post": {
+        "operationId": "issueLiveTicket",
+        "tags": ["inbox"],
+        "summary": "Get a one-time ticket to open the inbox's live updates",
+        "x-permission": "threads.read_shared",
+        "responses": {
+          "200": {
+            "description": "The ticket and the address to open with a WebSocket.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/InboxLiveTicket" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `threads.read_shared` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

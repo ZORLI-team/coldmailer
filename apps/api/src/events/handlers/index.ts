@@ -10,6 +10,7 @@ import {
   sentThreader,
   syncStarter,
 } from "../../features/inbound/handlers.ts";
+import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
@@ -29,4 +30,11 @@ export const handlers = createHandlerRegistry()
   .on("mailbox.connected", syncStarter())
   .on("message.sent", sentThreader())
   .on("bounce.detected", bounceRecorder())
-  .on("message.stored", triager());
+  .on("message.stored", triager())
+  // Unified inbox (T-034): the thread index, counters and search, then live updates.
+  .on("thread.matched", threadIndexer())
+  .on("triage.completed", labelIndexer())
+  .on("triage.needs_review", labelIndexer())
+  .on("thread.matched", liveNotifier())
+  .on("triage.completed", liveNotifier())
+  .on("triage.needs_review", liveNotifier());

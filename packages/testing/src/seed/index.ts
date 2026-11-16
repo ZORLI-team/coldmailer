@@ -54,8 +54,15 @@ export function findOrAddUser(
   return existing ?? fake.addUser(input);
 }
 
-const MEMBER_KEYS = ["mailboxes.connect", "resources.read", "resources.share", "settings.read"];
-const REVIEWER_KEYS = ["resources.read", "settings.read"];
+const MEMBER_KEYS = [
+  "mailboxes.connect",
+  "resources.read",
+  "resources.share",
+  "settings.read",
+  "threads.label",
+  "threads.read_shared",
+];
+const REVIEWER_KEYS = ["resources.read", "settings.read", "threads.read_shared"];
 
 /**
  * The roles of docs/permissions.md ("Keys the API checks"), as a person
@@ -73,6 +80,8 @@ export const DEMO_ROLE_PERMISSIONS: Record<string, string[]> = {
     "resources.share",
     "settings.read",
     "settings.update",
+    "threads.label",
+    "threads.read_shared",
   ],
   member: MEMBER_KEYS,
   reviewer: REVIEWER_KEYS,

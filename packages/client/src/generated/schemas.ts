@@ -640,6 +640,125 @@ export type NewInstanceModelProfile = {
   pricing?: ModelPricing;
 };
 
+export type InboxThreadPage = {
+  items: InboxThread[];
+  next: string | null;
+};
+
+export type InboxThread = {
+  id: string;
+  mailboxId: string;
+  subject: string;
+  participants: string[];
+  contactId: string | null;
+  companyId: string | null;
+  lastActivityAt: number;
+  lastInboundAt: number | null;
+  lastDirection: "inbound" | "outbound" | null;
+  messageCount: number;
+  intent: string | null;
+  triageStatus: "completed" | "needs_review" | null;
+  needsReply: boolean;
+};
+
+/** Threads per filter, from the inbox's counters. */
+export type InboxCounts = {
+  counts: {
+    [key: string]: number;
+  };
+};
+
+export type InboxThreadView = {
+  thread: InboxThread;
+  messages: InboxMessage[];
+  triage: InboxTriage;
+};
+
+export type InboxMessage = {
+  id: string;
+  direction: "inbound" | "outbound";
+  from: string;
+  to: string[];
+  cc: string[];
+  subject: string;
+  sentAt: number | null;
+  text: string | null;
+};
+
+export type InboxTriage = {
+  messageId: string;
+  status: "completed" | "needs_review";
+  intent: string | null;
+  confidence: number | null;
+  source: "rules" | "model" | "person" | null;
+  reviewReason: string | null;
+  summary: string | null;
+  questions: string[];
+} | null;
+
+export type InboxIntentAnswer = {
+  triage: InboxTriage;
+};
+
+export type InboxIntentPick = {
+  intent:
+    | "interested"
+    | "meeting_request"
+    | "question"
+    | "objection"
+    | "not_now"
+    | "not_interested"
+    | "out_of_office"
+    | "referral"
+    | "wrong_person"
+    | "unsubscribe"
+    | "auto_reply";
+};
+
+export type InboxSavedViews = {
+  items: InboxSavedView[];
+};
+
+export type InboxSavedView = {
+  name: string;
+  filters: {
+    view: "mine" | "team" | "all";
+    mailboxId: string | null;
+    filter: string;
+    query: string | null;
+  };
+  updatedAt: number;
+};
+
+export type InboxViewFilters = {
+  view: "mine" | "team" | "all";
+  mailboxId: string | null;
+  filter:
+    | "all"
+    | "needs_reply"
+    | "needs_review"
+    | "interested"
+    | "meeting_request"
+    | "question"
+    | "objection"
+    | "not_now"
+    | "not_interested"
+    | "out_of_office"
+    | "referral"
+    | "wrong_person"
+    | "unsubscribe"
+    | "auto_reply"
+    | "bounce";
+  query: string | null;
+};
+
+export type InboxLiveTicket = {
+  ticket: string;
+  /** Open with a WebSocket, from the app's origin. */
+  url: string;
+  expiresAt: number;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

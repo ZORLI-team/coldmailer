@@ -123,6 +123,7 @@ describe("seedDemoDatabase", () => {
       { writer: "threads", rows: 20 },
       { writer: "models", rows: 5 },
       { writer: "triage", rows: 5 },
+      { writer: "inbox", rows: 23 },
     ]);
     expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts"]);
   });
@@ -208,7 +209,6 @@ describe("seedDemoDatabase", () => {
     });
     expect(await workspace.select(threadParticipants)).toHaveLength(result.data.threads.length);
   });
-
   it("T-071 seeding again changes nothing: same workspace, provisioned once", async () => {
     const { db, query } = setup();
     const first = await seedDemoDatabase(db, { now });

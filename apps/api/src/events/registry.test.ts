@@ -61,6 +61,12 @@ describe("the handler registry", () => {
       { type: "message.sent", handler: "inbound.sent_threaded" },
       { type: "bounce.detected", handler: "inbound.bounce_recorded" },
       { type: "message.stored", handler: "triage.message_triaged" },
+      { type: "thread.matched", handler: "inbox.thread_indexed" },
+      { type: "thread.matched", handler: "inbox.live_notified" },
+      { type: "triage.completed", handler: "inbox.label_indexed" },
+      { type: "triage.completed", handler: "inbox.live_notified" },
+      { type: "triage.needs_review", handler: "inbox.label_indexed" },
+      { type: "triage.needs_review", handler: "inbox.live_notified" },
     ]);
   });
 });

@@ -7,6 +7,8 @@ const TABLES = [
   "audit_log",
   "data_keys",
   "dead_letters",
+  "inbox_search_documents",
+  "inbox_threads",
   "mailbox_app_links",
   "mailbox_credentials",
   "mailbox_syncs",
@@ -20,16 +22,31 @@ const TABLES = [
   "provider_app_refresh_failures",
   "provider_apps",
   "resource_scopes",
+  "saved_views",
   "sending_domain_rechecks",
   "sending_domains",
   "settings",
   "signatures",
   "suppressions",
   "templates",
+  "thread_counters",
   "thread_participants",
   "threads",
   "triage_results",
   "vault_entries",
+];
+
+/**
+ * The inbox's FTS5 index (T-034) and the tables SQLite keeps for it. Its
+ * rows are reached through `inbox_search_documents`, which is scoped, so
+ * they need no workspace index of their own.
+ */
+const FULL_TEXT_TABLES = [
+  "inbox_search",
+  "inbox_search_config",
+  "inbox_search_data",
+  "inbox_search_docsize",
+  "inbox_search_idx",
 ];
 
 async function tableNames(db: D1Database): Promise<string[]> {
@@ -45,7 +62,9 @@ describe("migrations on local D1", () => {
   it("AC-F004-4 apply cleanly from an empty database, once", async () => {
     expect(await tableNames(env.EMPTY_DB)).toEqual([]);
     await applyD1Migrations(env.EMPTY_DB, env.TEST_MIGRATIONS);
-    expect(await tableNames(env.EMPTY_DB)).toEqual(["d1_migrations", ...TABLES].sort());
+    expect(await tableNames(env.EMPTY_DB)).toEqual(
+      ["d1_migrations", ...TABLES, ...FULL_TEXT_TABLES].sort(),
+    );
     await applyD1Migrations(env.EMPTY_DB, env.TEST_MIGRATIONS);
     const applied = await env.EMPTY_DB.prepare("select name from d1_migrations").all<{
       name: string;
@@ -61,6 +80,7 @@ describe("migrations on local D1", () => {
       "0008_threads.sql",
       "0009_models.sql",
       "0010_triage.sql",
+      "0011_inbox.sql",
     ]);
   });
 

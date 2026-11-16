@@ -72,6 +72,8 @@ export const messages = sqliteTable(
       table.mailboxId,
       table.createdAt,
     ),
+    // A thread's messages, for the inbox and drafting (T-034, CR-050).
+    index("messages_workspace_thread").on(table.workspaceId, table.threadId, table.sentAt),
   ],
 );
 

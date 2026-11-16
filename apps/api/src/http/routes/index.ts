@@ -19,6 +19,13 @@ import {
   mailServerTesters,
   oauthConnectors,
 } from "../../features/mailboxes/index.ts";
+import {
+  LIVE_PATH,
+  liveRoutes,
+  savedViewRoutes,
+  searchRoutes,
+  threadRoutes,
+} from "../../features/inbox/index.ts";
 import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/models/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
@@ -91,4 +98,9 @@ export function registerRoutes(api: Api): void {
   register(api, UNSUBSCRIBE_PATH, unsubscribeRoutes);
   // AI model layer (T-032): Settings: models.
   register(api, "/v1/models", modelRoutes);
+  // Unified inbox (T-034): threads, counts, search, saved views and live updates.
+  register(api, "/v1/threads", threadRoutes);
+  register(api, "/v1/search", searchRoutes);
+  register(api, "/v1/saved-views", savedViewRoutes);
+  register(api, LIVE_PATH, liveRoutes);
 }

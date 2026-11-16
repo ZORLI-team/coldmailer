@@ -23,6 +23,9 @@ export const useCheckSendingDomain = createMutationHook("checkSendingDomain");
 /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 
+/** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
+export const useCountThreads = createQueryHook("countThreads");
+
 /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useForgetCloudflareToken = createMutationHook("forgetCloudflareToken");
 
@@ -61,6 +64,12 @@ export const useGetSetting = createQueryHook("getSetting");
 /** Where first-run setup stands, without the setup code: `GET /v1/setup/status`, public. */
 export const useGetSetupStatus = createQueryHook("getSetupStatus");
 
+/** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
+export const useGetThread = createQueryHook("getThread");
+
+/** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
+export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
+
 /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
 export const useListDeadLetters = createQueryHook("listDeadLetters");
 
@@ -82,8 +91,17 @@ export const useListProviderApps = createQueryHook("listProviderApps");
 /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
 export const useListResources = createQueryHook("listResources");
 
+/** List your saved inbox views: `GET /v1/saved-views`, needs `threads.read_shared`. */
+export const useListSavedViews = createQueryHook("listSavedViews");
+
 /** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
 export const useListSendingDomains = createQueryHook("listSendingDomains");
+
+/** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
+export const useListThreads = createQueryHook("listThreads");
+
+/** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
+export const usePickThreadIntent = createMutationHook("pickThreadIntent");
 
 /** Read the signed-in session: `GET /v1/auth/session`, public. */
 export const useReadSession = createQueryHook("readSession");
@@ -102,6 +120,9 @@ export const useRemoveMailbox = createMutationHook("removeMailbox");
 
 /** Remove the model chosen for one slot, so the next level applies: `DELETE /v1/models/profiles`, needs `settings.update`. */
 export const useRemoveModelProfile = createMutationHook("removeModelProfile");
+
+/** Remove one of your saved inbox views: `DELETE /v1/saved-views/{name}`, needs `threads.read_shared`. */
+export const useRemoveSavedView = createMutationHook("removeSavedView");
 
 /** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
 export const useRemoveSendingDomain = createMutationHook("removeSendingDomain");
@@ -127,11 +148,17 @@ export const useSaveModelProfile = createMutationHook("saveModelProfile");
 /** Save this workspace's key for a model provider: `PUT /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
 export const useSaveModelProviderKey = createMutationHook("saveModelProviderKey");
 
+/** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
+export const useSaveSavedView = createMutationHook("saveSavedView");
+
 /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
 export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");
 
 /** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
 export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
+
+/** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
+export const useSearchThreads = createQueryHook("searchThreads");
 
 /** Sign out: `POST /v1/auth/signout`, public. */
 export const useSignOut = createMutationHook("signOut");
