@@ -1,0 +1,59 @@
+/**
+ * What one mailbox's coordinator keeps for pacing and the catch-up sync, in
+ * its Durable Object storage beside the token state (`../state.ts`). It is
+ * kept for every mailbox, SMTP and IMAP ones included, which have no token
+ * state. Slots and bounces carry the caller's key (the outbound message's
+ * idempotency key) and a time only: no address, subject or body.
+ */
+import { idSchema } from "@ce/core/ids";
+import { z } from "zod";
+
+/** A send's key: the send interface's idempotency key for the message. */
+export const slotKeySchema = z.string().min(1).max(200);
+
+const timed = z.strictObject({ key: slotKeySchema, at: z.number().int() });
+
+export const pacingStateSchema = z.strictObject({
+  mailboxId: idSchema("mbx"),
+  workspaceId: idSchema("ws"),
+  /** The first slot ever reserved: day 0 of the ramp. */
+  rampStartedAt: z.number().int().nullable(),
+  /** Reserved send slots, kept for the bounce window and today's count. */
+  slots: z.array(timed).readonly(),
+  /** Bounces the inbound sync reported, kept for the bounce window. */
+  bounces: z.array(timed).readonly(),
+  /** When a person last resumed the mailbox: the bounce window starts no earlier. */
+  windowStartsAt: z.number().int().nullable(),
+  /** Set while the bounce rate keeps the mailbox's sends paused. */
+  pausedAt: z.number().int().nullable(),
+  /** When the next catch-up sync is due, or null before the mailbox is known. */
+  catchUpAt: z.number().int().nullable(),
+  lastCatchUpAt: z.number().int().nullable(),
+  /** No more slots or catch-up syncs (the workspace was archived). */
+  stopped: z.boolean(),
+});
+export type PacingState = z.infer<typeof pacingStateSchema>;
+
+/** The key of the pacing state in the object's storage. */
+export const PACING_KEY = "pacing";
+
+/** Who the pacing state is about. */
+export const pacingIdentitySchema = z.strictObject({
+  mailboxId: idSchema("mbx"),
+  workspaceId: idSchema("ws"),
+});
+export type PacingIdentity = z.infer<typeof pacingIdentitySchema>;
+
+export function newPacingState(identity: PacingIdentity): PacingState {
+  return {
+    ...identity,
+    rampStartedAt: null,
+    slots: [],
+    bounces: [],
+    windowStartsAt: null,
+    pausedAt: null,
+    catchUpAt: null,
+    lastCatchUpAt: null,
+    stopped: false,
+  };
+}

@@ -10,8 +10,10 @@
  * - `accessToken` answers a valid access token for sync and send, refreshing
  *   it first when it is within TOKEN_REFRESH_SKEW_SECONDS of expiry or the
  *   provider just answered 401 (`rejected`).
- * - The alarm refreshes ahead of expiry, and retries failures.
- * - `stop` ends refreshes for good (`workspace.archived`).
+ * - The alarm refreshes ahead of expiry, and retries failures; it also runs
+ *   the catch-up sync every CATCHUP_SYNC_MINUTES. Pacing (send slots, the
+ *   bounce pause, the catch-up) is in `pacing/` (T-027).
+ * - `stop` ends refreshes, slots and catch-ups for good (`workspace.archived`).
  */
 import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
 import { newId, type Id } from "@ce/core/ids";
@@ -23,6 +25,19 @@ import { createVault, type VaultEnv } from "../../platform/vault/index.ts";
 import type { CoordinatorBindings } from "./client.ts";
 import type { Cause } from "./events.ts";
 import { coordinatorOverrides } from "./overrides.ts";
+import {
+  CoordinatorAlarm,
+  cryptoRandom,
+  Pacer,
+  type BounceInput,
+  type PacingPolicyInput,
+  type PacingStatus,
+  type ReleaseSlotInput,
+  type ReserveSlotInput,
+  type ResumeInput,
+  type ReserveSlotAnswer,
+  type StartSyncInput,
+} from "./pacing/index.ts";
 import { refreshCredential, type RefreshContext } from "./refresh.ts";
 import { tokenRefreshers } from "./refresher.ts";
 import { isRefreshDue, nextRefreshAt } from "./schedule.ts";
@@ -59,6 +74,17 @@ function endedBy(state: CoordinatorState): "reconnect_needed" | "stopped" | null
 
 export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
   #refreshing: Promise<CoordinatorState | null> | null = null;
+  readonly #pacer = new Pacer({
+    storage: this.ctx.storage,
+    now: () => this.#now(),
+    random: cryptoRandom,
+    context: (cause, identity) => this.#context(cause, identity.mailboxId),
+  });
+  readonly #alarm = new CoordinatorAlarm(
+    this.ctx.storage,
+    () => this.#pacer.load(),
+    () => this.#ended(),
+  );
 
   /** Starts (connect) or resumes (reconnect) refreshing for the mailbox. */
   async track(input: TrackInput): Promise<CoordinatorStatus> {
@@ -67,6 +93,7 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     const existing = await this.#load();
     if (existing !== null && existing.workspaceId !== fields.workspaceId)
       throw new AppError(CORE_ERRORS.conflict, { details: { mailboxId: fields.mailboxId } });
+    await this.#pacer.startSync({ mailboxId: fields.mailboxId, workspaceId: fields.workspaceId });
     const context = this.#context({ correlationId, causationId: null }, fields.mailboxId);
     const state =
       existing === null
@@ -118,15 +145,61 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     correlationId: string;
     causationId: Id<"evt"> | null;
   }): Promise<CoordinatorStatus | null> {
+    await this.#pacer.stop();
     const state = await this.#load();
-    if (state === null) return null;
+    if (state === null) return await this.#alarm.arm().then(() => null);
     if (state.health === "stopped") return this.#status(state);
     const context = this.#context(cause, state.mailboxId);
     return this.#status(await this.#save(await stopped(context, state), context.runtime.now()));
   }
 
+  /** The next send slot (AC-F021-2); refused while sends are paused or the cap is reached. */
+  async reserveSlot(input: ReserveSlotInput): Promise<ReserveSlotAnswer> {
+    const state = await this.#load();
+    const ended = state === null ? null : endedBy(state);
+    if (ended !== null) return { ok: false, reason: ended };
+    if (state?.sendsPaused === true) return { ok: false, reason: "paused" };
+    const answer = await this.#pacer.reserve(input);
+    await this.#alarm.arm();
+    return answer;
+  }
+
+  async releaseSlot(input: ReleaseSlotInput): Promise<void> {
+    await this.#pacer.release(input);
+  }
+
+  /** A send from the mailbox bounced (AC-F021-3). */
+  recordBounce(input: BounceInput): Promise<PacingStatus> {
+    return this.#pacer.recordBounce(input);
+  }
+
+  resumeSends(input: ResumeInput): Promise<PacingStatus | null> {
+    return this.#pacer.resume(input);
+  }
+
+  pacing(policy?: PacingPolicyInput): Promise<PacingStatus | null> {
+    return this.#pacer.status(policy);
+  }
+
+  /** Starts the catch-up sync of a mailbox that is not tracked for tokens (AC-F021-4). */
+  async startSync(input: StartSyncInput): Promise<PacingStatus | null> {
+    await this.#pacer.startSync(input);
+    await this.#alarm.arm();
+    return this.#pacer.status();
+  }
+
   override async alarm(): Promise<void> {
-    await this.#refreshOnce({ correlationId: newId("cor"), causationId: null });
+    const work = await this.#alarm.work(this.#now());
+    const correlationId = newId("cor");
+    if (work.refresh) await this.#refreshOnce({ correlationId, causationId: null });
+    if (work.catchUp && !(await this.#ended()))
+      await this.#pacer.catchUp(correlationId, () => this.accessToken({ correlationId }));
+    await this.#alarm.arm();
+  }
+
+  async #ended(): Promise<boolean> {
+    const state = await this.#load();
+    return state !== null && endedBy(state) !== null;
   }
 
   #refreshOnce(cause: Cause): Promise<CoordinatorState | null> {
@@ -177,9 +250,7 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
 
   async #save(state: CoordinatorState, now: number): Promise<CoordinatorState> {
     await this.ctx.storage.put(STATE_KEY, state);
-    const next = nextRefreshAt(state, now);
-    if (next === null) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(next);
+    await this.#alarm.setRefreshAt(nextRefreshAt(state, now));
     return state;
   }
 
@@ -192,7 +263,7 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
       health: state.health,
       sendsPaused: state.sendsPaused,
       failures: state.failures,
-      nextRefreshAt: await this.ctx.storage.getAlarm(),
+      nextRefreshAt: await this.#alarm.refreshAt(),
     };
   }
 }
@@ -201,6 +272,17 @@ export { ARCHIVED_HANDLER, coordinatorArchiver, workspaceMailboxes } from "./arc
 export type { MailboxLister, WorkspaceMailboxes } from "./archive.ts";
 export { coordinatorFor, type CoordinatorBindings } from "./client.ts";
 export { COORDINATOR_EVENTS } from "./events.ts";
+export {
+  catchUpSyncs,
+  type BounceInput,
+  type CatchUpRequest,
+  type CatchUpSync,
+  type PacingPolicyInput,
+  type PacingStatus,
+  type ReserveSlotAnswer,
+  type ReserveSlotInput,
+  type SlotAnswer,
+} from "./pacing/index.ts";
 export { setCoordinatorOverrides, type CoordinatorOverrides } from "./overrides.ts";
 export {
   tokenRefreshers,

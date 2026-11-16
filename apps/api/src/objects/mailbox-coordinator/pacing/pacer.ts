@@ -1,0 +1,220 @@
+/**
+ * The coordinator's pacing (F-021): send slots, the bounce pause and the
+ * catch-up schedule, kept in the Durable Object's storage under PACING_KEY.
+ * Changes run one at a time (`#serial`), so two calls that wait on D1 never
+ * interleave and a pause is committed once.
+ */
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { parseWith } from "@ce/core/validation";
+import type { TransitionContext } from "../transitions.ts";
+import type { Cause } from "../events.ts";
+import { bounceWindow, recordBounce, resume, type BounceWindow } from "./bounces.ts";
+import { caughtUp, runCatchUpSyncs, withCatchUp, type CatchUpAccessToken } from "./catch-up.ts";
+import { resolvePolicy, type PacingPolicyInput } from "./policy.ts";
+import {
+  bounceInputSchema,
+  releaseSlotInputSchema,
+  reserveSlotInputSchema,
+  resumeInputSchema,
+  startSyncInputSchema,
+  type BounceInput,
+  type ReleaseSlotInput,
+  type ReserveSlotInput,
+  type ResumeInput,
+  type StartSyncInput,
+} from "./requests.ts";
+import {
+  dailyCapAt,
+  dayOf,
+  pruned,
+  release,
+  reserve,
+  slotsOnDay,
+  type SlotAnswer,
+} from "./slots.ts";
+import {
+  newPacingState,
+  PACING_KEY,
+  pacingStateSchema,
+  type PacingIdentity,
+  type PacingState,
+} from "./state.ts";
+import { pausedForBounces, resumedByPerson } from "./transitions.ts";
+
+export interface PacerHost {
+  readonly storage: DurableObjectStorage;
+  now(): number;
+  /** A number in [0, 1) for the random spacing. */
+  random(): number;
+  context(cause: Cause, identity: PacingIdentity): TransitionContext;
+}
+
+export interface PacingStatus {
+  readonly mailboxId: PacingState["mailboxId"];
+  readonly workspaceId: PacingState["workspaceId"];
+  readonly paused: boolean;
+  readonly pausedAt: number | null;
+  /** Today's cap (UTC day) on the ramp, and the slots taken today. */
+  readonly dailyCap: number;
+  readonly slotsToday: number;
+  readonly bounces: BounceWindow;
+  readonly catchUpAt: number | null;
+  readonly lastCatchUpAt: number | null;
+  readonly stopped: boolean;
+}
+
+/** A number in [0, 1) from the platform's random source. */
+export function cryptoRandom(): number {
+  const [value = 0] = crypto.getRandomValues(new Uint32Array(1));
+  return value / 2 ** 32;
+}
+
+export class Pacer {
+  readonly #host: PacerHost;
+  #queue: Promise<unknown> = Promise.resolve();
+
+  constructor(host: PacerHost) {
+    this.#host = host;
+  }
+
+  async load(): Promise<PacingState | null> {
+    const stored = await this.#host.storage.get(PACING_KEY);
+    return stored === undefined
+      ? null
+      : parseWith(pacingStateSchema, stored, { source: "coordinator pacing state" });
+  }
+
+  async save(state: PacingState): Promise<PacingState> {
+    await this.#host.storage.put(PACING_KEY, state);
+    return state;
+  }
+
+  /** The mailbox's pacing state, made on first use; another workspace's mailbox is a conflict. */
+  async known(identity: PacingIdentity): Promise<PacingState> {
+    const state = (await this.load()) ?? newPacingState(identity);
+    if (state.workspaceId !== identity.workspaceId || state.mailboxId !== identity.mailboxId)
+      throw new AppError(CORE_ERRORS.conflict, { details: { mailboxId: identity.mailboxId } });
+    return state;
+  }
+
+  /** Starts the catch-up schedule (a mailbox connected or tracked). */
+  startSync(input: StartSyncInput): Promise<PacingState> {
+    const identity = parseWith(startSyncInputSchema, input, { source: "coordinator startSync" });
+    return this.#serial(async () =>
+      this.save(withCatchUp(await this.known(identity), this.#host.now())),
+    );
+  }
+
+  reserve(input: ReserveSlotInput): Promise<SlotAnswer> {
+    const { key, policy, ...identity } = parseWith(reserveSlotInputSchema, input, {
+      source: "coordinator reserveSlot",
+    });
+    const resolved = resolvePolicy(policy);
+    return this.#serial(async () => {
+      const now = this.#host.now();
+      const current = withCatchUp(await this.known(identity), now);
+      const { state, answer } = reserve(current, key, resolved, now, () => this.#host.random());
+      await this.save(state);
+      return answer;
+    });
+  }
+
+  release(input: ReleaseSlotInput): Promise<void> {
+    const { key } = parseWith(releaseSlotInputSchema, input, { source: "coordinator releaseSlot" });
+    return this.#serial(async () => {
+      const state = await this.load();
+      if (state !== null) await this.save(release(state, key));
+    });
+  }
+
+  recordBounce(input: BounceInput): Promise<PacingStatus> {
+    const { key, policy, correlationId, causationId, ...identity } = parseWith(
+      bounceInputSchema,
+      input,
+      { source: "coordinator recordBounce" },
+    );
+    const resolved = resolvePolicy(policy);
+    return this.#serial(async () => {
+      const now = this.#host.now();
+      const result = recordBounce(await this.known(identity), key, resolved, now);
+      if (result.pause) {
+        const cause = { correlationId, causationId: causationId ?? null };
+        await pausedForBounces(this.#host.context(cause, identity), identity);
+      }
+      return this.#status(await this.save(result.state), now, policy);
+    });
+  }
+
+  /** A person resumed the mailbox; nothing changes when it was not paused. */
+  resume(input: ResumeInput): Promise<PacingStatus | null> {
+    const { correlationId, causationId } = parseWith(resumeInputSchema, input, {
+      source: "coordinator resumeSends",
+    });
+    return this.#serial(async () => {
+      const state = await this.load();
+      if (state === null) return null;
+      const now = this.#host.now();
+      const result = resume(state, now);
+      if (result.resumed) {
+        const cause = { correlationId, causationId: causationId ?? null };
+        await resumedByPerson(this.#host.context(cause, state), state);
+      }
+      return this.#status(await this.save(result.state), now);
+    });
+  }
+
+  /**
+   * Runs the catch-up syncs (outside the queue: a slow provider never holds
+   * up a slot), then schedules the next catch-up.
+   */
+  async catchUp(correlationId: string, accessToken: CatchUpAccessToken): Promise<void> {
+    const state = await this.load();
+    if (state === null || state.stopped) return;
+    const { runtime, logger } = this.#host.context({ correlationId, causationId: null }, state);
+    const { mailboxId, workspaceId } = state;
+    await runCatchUpSyncs({ mailboxId, workspaceId, correlationId, runtime, logger, accessToken });
+    await this.#serial(async () => {
+      const latest = await this.load();
+      if (latest !== null) await this.save(caughtUp(latest, this.#host.now()));
+    });
+  }
+
+  /** No more slots or catch-up syncs. */
+  stop(): Promise<void> {
+    return this.#serial(async () => {
+      const state = await this.load();
+      if (state !== null && !state.stopped) await this.save({ ...state, stopped: true });
+    });
+  }
+
+  async status(policy?: PacingPolicyInput): Promise<PacingStatus | null> {
+    const state = await this.load();
+    return state === null ? null : this.#status(state, this.#host.now(), policy);
+  }
+
+  #status(state: PacingState, now: number, policy?: PacingPolicyInput): PacingStatus {
+    const current = pruned(state, now);
+    return {
+      mailboxId: state.mailboxId,
+      workspaceId: state.workspaceId,
+      paused: state.pausedAt !== null,
+      pausedAt: state.pausedAt,
+      dailyCap: dailyCapAt(now, state.rampStartedAt, resolvePolicy(policy)),
+      slotsToday: slotsOnDay(current, dayOf(now)),
+      bounces: bounceWindow(current, now),
+      catchUpAt: state.catchUpAt,
+      lastCatchUpAt: state.lastCatchUpAt,
+      stopped: state.stopped,
+    };
+  }
+
+  #serial<Result>(work: () => Promise<Result>): Promise<Result> {
+    const run = this.#queue.then(work);
+    // The caller gets `run`'s failure; the queue only waits for it to settle.
+    this.#queue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+}

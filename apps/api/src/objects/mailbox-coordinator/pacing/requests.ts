@@ -1,0 +1,49 @@
+/**
+ * What callers ask of a coordinator's pacing, parsed with zod at the
+ * Durable Object's boundary (CL-CODE-04).
+ */
+import { idSchema } from "@ce/core/ids";
+import { z } from "zod";
+import { pacingPolicyInputSchema } from "./policy.ts";
+import { slotKeySchema } from "./state.ts";
+
+const cause = {
+  correlationId: idSchema("cor"),
+  causationId: idSchema("evt").nullish(),
+};
+
+/** The send interface (T-030) asks for a slot before each send. */
+export const reserveSlotInputSchema = z.strictObject({
+  mailboxId: idSchema("mbx"),
+  workspaceId: idSchema("ws"),
+  /** The message's idempotency key: the same key keeps the same slot. */
+  key: slotKeySchema,
+  /** The workspace's own sending values; the constants otherwise. */
+  policy: pacingPolicyInputSchema.optional(),
+});
+export type ReserveSlotInput = z.input<typeof reserveSlotInputSchema>;
+
+export const releaseSlotInputSchema = z.strictObject({ key: slotKeySchema });
+export type ReleaseSlotInput = z.input<typeof releaseSlotInputSchema>;
+
+/** The inbound sync (T-031) reports each bounce of a send from the mailbox. */
+export const bounceInputSchema = z.strictObject({
+  mailboxId: idSchema("mbx"),
+  workspaceId: idSchema("ws"),
+  /** The bounced send's key, as its slot was reserved. */
+  key: slotKeySchema,
+  policy: pacingPolicyInputSchema.optional(),
+  ...cause,
+});
+export type BounceInput = z.input<typeof bounceInputSchema>;
+
+/** A person resumes a mailbox the bounce rate paused (the mailbox screens, T-040). */
+export const resumeInputSchema = z.strictObject(cause);
+export type ResumeInput = z.input<typeof resumeInputSchema>;
+
+/** Starts the catch-up sync of a mailbox that has no tokens to track (SMTP and IMAP). */
+export const startSyncInputSchema = z.strictObject({
+  mailboxId: idSchema("mbx"),
+  workspaceId: idSchema("ws"),
+});
+export type StartSyncInput = z.input<typeof startSyncInputSchema>;
