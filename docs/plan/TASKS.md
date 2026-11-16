@@ -1509,7 +1509,7 @@ Evidence:
 
 ### T-032 AI model layer
 
-**Status:** todo
+**Status:** in progress
 
 Kind: ai. Size: L. Features: F-026. Depends on: T-020. Completes: F-026.
 
