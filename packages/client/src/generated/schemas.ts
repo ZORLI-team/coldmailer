@@ -443,6 +443,94 @@ export type RemovedMailbox = {
   };
 };
 
+export type CloudflareConnection = {
+  connected: boolean;
+  masked: string | null;
+};
+
+export type CloudflareToken = {
+  /** A Cloudflare API token with Zone, DNS, Edit. Stored in the vault, never shown again. */
+  token: string;
+};
+
+export type SendingDomainList = {
+  items: SendingDomain[];
+  /** Domains of connected mailboxes that are not sending domains yet. */
+  suggestions: string[];
+  mainDomain: string | null;
+  cloudflare: CloudflareConnection;
+};
+
+export type SendingDomain = {
+  id: string;
+  domain: string;
+  status: "pending" | "passing" | "failing";
+  dkimSelector: string | null;
+  checkedAt: number | null;
+  failingSince: number | null;
+  /** The workspace's main domain, blocked for cold campaigns. */
+  main: boolean;
+  /** Its mailboxes may not send until all four records pass. */
+  sendsPaused: boolean;
+  mailboxes: {
+    addresses: string[];
+    max: number;
+  };
+  records: DnsRecordCheck[];
+};
+
+export type DnsRecordCheck = {
+  kind: "mx" | "spf" | "dkim" | "dmarc";
+  status: "pass" | "missing" | "invalid" | "lookup_failed";
+  /** Why it is invalid: `null_mx`, `multiple_records`, `allows_anyone`, `no_policy` or `key_revoked`. */
+  problem: string | null;
+  found: string[];
+  selector: string | null;
+  fix: DnsRecordFix;
+};
+
+export type DnsRecordFix = {
+  type: "MX" | "TXT";
+  host: string;
+  /** The value to enter, or null when only the mail provider can give it. */
+  value: string | null;
+  /** Cloudflare can write it for you. */
+  writable: boolean;
+} | null;
+
+export type SendingDomainAnswer = {
+  domain: SendingDomain;
+};
+
+export type NewSendingDomain = {
+  domain: string;
+  /** The DKIM selector to check, such as `google`; null checks the usual ones. */
+  dkimSelector?: string | null;
+};
+
+export type SendingDomainChanges = {
+  /** The DKIM selector to check, such as `google`; null checks the usual ones. */
+  dkimSelector: string | null;
+};
+
+export type DnsRecordsWritten = {
+  domain: SendingDomain;
+  outcomes: {
+    record: "spf" | "dmarc";
+    result: "written" | "present";
+  }[];
+};
+
+export type DnsRecordWrite = {
+  records: ("spf" | "dmarc")[];
+};
+
+export type RemovedSendingDomain = {
+  removed: {
+    id: string;
+  };
+};
+
 export type GmailPushReceipt = {
   received: true;
   outcome: "woken" | "ignored" | "replayed";

@@ -15,6 +15,8 @@ const TABLES = [
   "provider_app_refresh_failures",
   "provider_apps",
   "resource_scopes",
+  "sending_domain_rechecks",
+  "sending_domains",
   "settings",
   "vault_entries",
 ];
@@ -42,6 +44,7 @@ describe("migrations on local D1", () => {
       "0002_ownership.sql",
       "0003_provider_apps.sql",
       "0004_mailboxes.sql",
+      "0005_sending_domains.sql",
     ]);
   });
 

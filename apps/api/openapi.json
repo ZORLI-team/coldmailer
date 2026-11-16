@@ -1006,6 +1006,188 @@
         },
         "required": ["removed"]
       },
+      "CloudflareConnection": {
+        "type": "object",
+        "properties": {
+          "connected": { "type": "boolean" },
+          "masked": { "type": ["string", "null"] }
+        },
+        "required": ["connected", "masked"]
+      },
+      "CloudflareToken": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "A Cloudflare API token with Zone, DNS, Edit. Stored in the vault, never shown again."
+          }
+        },
+        "required": ["token"],
+        "additionalProperties": false
+      },
+      "SendingDomainList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/SendingDomain" } },
+          "suggestions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Domains of connected mailboxes that are not sending domains yet."
+          },
+          "mainDomain": { "type": ["string", "null"] },
+          "cloudflare": { "$ref": "#/components/schemas/CloudflareConnection" }
+        },
+        "required": ["items", "suggestions", "mainDomain", "cloudflare"]
+      },
+      "SendingDomain": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "domain": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "passing", "failing"] },
+          "dkimSelector": { "type": ["string", "null"] },
+          "checkedAt": { "type": ["integer", "null"] },
+          "failingSince": { "type": ["integer", "null"] },
+          "main": {
+            "type": "boolean",
+            "description": "The workspace's main domain, blocked for cold campaigns."
+          },
+          "sendsPaused": {
+            "type": "boolean",
+            "description": "Its mailboxes may not send until all four records pass."
+          },
+          "mailboxes": {
+            "type": "object",
+            "properties": {
+              "addresses": { "type": "array", "items": { "type": "string" } },
+              "max": { "type": "integer" }
+            },
+            "required": ["addresses", "max"]
+          },
+          "records": { "type": "array", "items": { "$ref": "#/components/schemas/DnsRecordCheck" } }
+        },
+        "required": [
+          "id",
+          "domain",
+          "status",
+          "dkimSelector",
+          "checkedAt",
+          "failingSince",
+          "main",
+          "sendsPaused",
+          "mailboxes",
+          "records"
+        ]
+      },
+      "DnsRecordCheck": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["mx", "spf", "dkim", "dmarc"] },
+          "status": { "type": "string", "enum": ["pass", "missing", "invalid", "lookup_failed"] },
+          "problem": {
+            "type": ["string", "null"],
+            "description": "Why it is invalid: `null_mx`, `multiple_records`, `allows_anyone`, `no_policy` or `key_revoked`."
+          },
+          "found": { "type": "array", "items": { "type": "string" } },
+          "selector": { "type": ["string", "null"] },
+          "fix": { "$ref": "#/components/schemas/DnsRecordFix" }
+        },
+        "required": ["kind", "status", "problem", "found", "selector", "fix"]
+      },
+      "DnsRecordFix": {
+        "type": ["object", "null"],
+        "properties": {
+          "type": { "type": "string", "enum": ["MX", "TXT"] },
+          "host": { "type": "string" },
+          "value": {
+            "type": ["string", "null"],
+            "description": "The value to enter, or null when only the mail provider can give it."
+          },
+          "writable": { "type": "boolean", "description": "Cloudflare can write it for you." }
+        },
+        "required": ["type", "host", "value", "writable"]
+      },
+      "SendingDomainAnswer": {
+        "type": "object",
+        "properties": { "domain": { "$ref": "#/components/schemas/SendingDomain" } },
+        "required": ["domain"]
+      },
+      "NewSendingDomain": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253,
+            "example": "trybrightside.co"
+          },
+          "dkimSelector": {
+            "type": ["string", "null"],
+            "maxLength": 253,
+            "description": "The DKIM selector to check, such as `google`; null checks the usual ones.",
+            "example": "google"
+          }
+        },
+        "required": ["domain"],
+        "additionalProperties": false
+      },
+      "SendingDomainChanges": {
+        "type": "object",
+        "properties": {
+          "dkimSelector": {
+            "type": ["string", "null"],
+            "maxLength": 253,
+            "description": "The DKIM selector to check, such as `google`; null checks the usual ones.",
+            "example": "google"
+          }
+        },
+        "required": ["dkimSelector"],
+        "additionalProperties": false
+      },
+      "DnsRecordsWritten": {
+        "type": "object",
+        "properties": {
+          "domain": { "$ref": "#/components/schemas/SendingDomain" },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "record": { "type": "string", "enum": ["spf", "dmarc"] },
+                "result": { "type": "string", "enum": ["written", "present"] }
+              },
+              "required": ["record", "result"]
+            }
+          }
+        },
+        "required": ["domain", "outcomes"]
+      },
+      "DnsRecordWrite": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["spf", "dmarc"] },
+            "minItems": 1,
+            "maxItems": 2
+          }
+        },
+        "required": ["records"],
+        "additionalProperties": false
+      },
+      "RemovedSendingDomain": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "object",
+            "properties": { "id": { "type": "string" } },
+            "required": ["id"]
+          }
+        },
+        "required": ["removed"]
+      },
       "GmailPushReceipt": {
         "type": "object",
         "properties": {
@@ -2823,6 +3005,398 @@
           },
           "404": {
             "description": "The workspace has no such mailbox.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/domains/cloudflare-token": {
+      "put": {
+        "operationId": "saveCloudflareToken",
+        "tags": ["domains"],
+        "summary": "Save the Cloudflare API token that writes DNS records",
+        "description": "Tested against Cloudflare first; kept in the vault and shown only masked.",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CloudflareToken" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The token is saved.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CloudflareConnection" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Cloudflare refused the token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "502": {
+            "description": "Cloudflare did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "forgetCloudflareToken",
+        "tags": ["domains"],
+        "summary": "Forget the Cloudflare API token",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "responses": {
+          "200": {
+            "description": "No token is kept.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CloudflareConnection" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/domains": {
+      "get": {
+        "operationId": "listSendingDomains",
+        "tags": ["domains"],
+        "summary": "List the workspace's sending domains and their DNS checks",
+        "x-permission": "settings.read",
+        "responses": {
+          "200": {
+            "description": "The domains by name, with each record's result and fix.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SendingDomainList" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addSendingDomain",
+        "tags": ["domains"],
+        "summary": "Add a sending domain and check its DNS records",
+        "x-permission": "settings.update",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NewSendingDomain" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The domain after its first check.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SendingDomainAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a domain, or not a DKIM selector.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The domain is already added.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The workspace holds the most sending domains it may.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/domains/{id}": {
+      "patch": {
+        "operationId": "updateSendingDomain",
+        "tags": ["domains"],
+        "summary": "Name the DKIM selector to check, then check again",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "dom_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SendingDomainChanges" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The domain after the check.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SendingDomainAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a DKIM selector.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such domain.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeSendingDomain",
+        "tags": ["domains"],
+        "summary": "Remove a sending domain",
+        "description": "Its mailboxes stop sending cold email until the domain is added again.",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "dom_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The domain is removed.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RemovedSendingDomain" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such domain.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/domains/{id}/check": {
+      "post": {
+        "operationId": "checkSendingDomain",
+        "tags": ["domains"],
+        "summary": "Check a sending domain's MX, SPF, DKIM and DMARC records now",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "dom_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The domain after the check.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SendingDomainAnswer" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such domain.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/domains/{id}/records": {
+      "post": {
+        "operationId": "writeSendingDomainRecords",
+        "tags": ["domains"],
+        "summary": "Write a domain's missing SPF and DMARC records through Cloudflare",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "dom_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DnsRecordWrite" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was written, and the domain checked again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DnsRecordsWritten" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such domain.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "No Cloudflare token is saved, or the record is not missing.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Cloudflare refused, holds no zone for the domain, or SPF is unknown.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "502": {
+            "description": "Cloudflare did not answer.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
+import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { startStack } from "./stack.ts";
 
 const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
@@ -256,6 +257,12 @@ try {
 
   // Connect a mailbox (F-018): the demo's mailbox, then the screen once adapters exist.
   await shootMailboxConnect(stack, (state, open) => shoot(asAdmin, "mailbox-connect", state, open));
+  // Sending domains (F-022): the demo's domain failing DMARC, then configured.
+  await shootSendingDomains(
+    stack,
+    () => admin.newPage(),
+    (state, open) => shoot(asAdmin, "sending-domains", state, open),
+  );
 
   await shoot(asAdmin, "navigation", "menu", async (page) => {
     await page.goto(`${stack.appOrigin}/inbox`);

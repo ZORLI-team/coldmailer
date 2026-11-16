@@ -83,7 +83,11 @@ describe("the outbox sweeper", () => {
     expect(EVERY_SWEEP).toBe("* * * * *");
     expect(cronEvery(OUTBOX_SWEEP_SECONDS * 5)).toBe("*/5 * * * *");
     // The alert check (T-010) shares the every-minute schedule.
-    expect(Object.keys(CRON_JOBS[EVERY_SWEEP] ?? {})).toEqual(["outbox_sweep", "alert_check"]);
+    expect(Object.keys(CRON_JOBS[EVERY_SWEEP] ?? {})).toEqual([
+      "outbox_sweep",
+      "alert_check",
+      "domain_recheck",
+    ]);
     const test = testRuntime();
     await commitOnly(test, [orderPlaced()]);
     test.clock.advance(SWEEP_MS);

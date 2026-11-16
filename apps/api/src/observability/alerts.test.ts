@@ -167,7 +167,11 @@ describe("the alert check", () => {
   });
 
   it("AC-F006-4 runs every minute from cron, next to the outbox sweep", async () => {
-    expect(Object.keys(CRON_JOBS[EVERY_MINUTE] ?? {})).toEqual(["outbox_sweep", "alert_check"]);
+    expect(Object.keys(CRON_JOBS[EVERY_MINUTE] ?? {})).toEqual([
+      "outbox_sweep",
+      "alert_check",
+      "domain_recheck",
+    ]);
     const test = runtimeOnDay(4);
     await deadLetter(test);
     test.clock.advance(DLQ_ALERT_MINUTES * MINUTE_MS);

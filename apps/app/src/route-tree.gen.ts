@@ -21,6 +21,7 @@ import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
 import { Route as MailboxesConnectIndexRouteImport } from "./routes/mailboxes/connect/index";
+import { Route as MailboxesDomainsIndexRouteImport } from "./routes/mailboxes/domains/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 
 const IndexRoute = IndexRouteImport.update({
@@ -83,6 +84,11 @@ const MailboxesConnectIndexRoute = MailboxesConnectIndexRouteImport.update({
   path: "/mailboxes/connect/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const MailboxesDomainsIndexRoute = MailboxesDomainsIndexRouteImport.update({
+  id: "/mailboxes/domains/",
+  path: "/mailboxes/domains/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsProviderAppsIndexRoute =
   SettingsProviderAppsIndexRouteImport.update({
     id: "/settings/provider-apps/",
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
+  "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRoutesByTo {
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   "/setup": typeof SetupIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
   "/mailboxes/connect": typeof MailboxesConnectIndexRoute;
+  "/mailboxes/domains": typeof MailboxesDomainsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRoutesById {
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
+  "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
 export interface FileRouteTypes {
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | "/setup/"
     | "/sign-in/"
     | "/mailboxes/connect/"
+    | "/mailboxes/domains/"
     | "/settings/provider-apps/";
   fileRoutesByTo: FileRoutesByTo;
   to:
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | "/setup"
     | "/sign-in"
     | "/mailboxes/connect"
+    | "/mailboxes/domains"
     | "/settings/provider-apps";
   id:
     | "__root__"
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | "/setup/"
     | "/sign-in/"
     | "/mailboxes/connect/"
+    | "/mailboxes/domains/"
     | "/settings/provider-apps/";
   fileRoutesById: FileRoutesById;
 }
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   SetupIndexRoute: typeof SetupIndexRoute;
   SignInIndexRoute: typeof SignInIndexRoute;
   MailboxesConnectIndexRoute: typeof MailboxesConnectIndexRoute;
+  MailboxesDomainsIndexRoute: typeof MailboxesDomainsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
 }
 
@@ -286,6 +299,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof MailboxesConnectIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/mailboxes/domains/": {
+      id: "/mailboxes/domains/";
+      path: "/mailboxes/domains";
+      fullPath: "/mailboxes/domains/";
+      preLoaderRoute: typeof MailboxesDomainsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/provider-apps/": {
       id: "/settings/provider-apps/";
       path: "/settings/provider-apps";
@@ -309,6 +329,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupIndexRoute: SetupIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
   MailboxesConnectIndexRoute: MailboxesConnectIndexRoute,
+  MailboxesDomainsIndexRoute: MailboxesDomainsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
 };
 export const routeTree = rootRouteImport

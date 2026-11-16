@@ -8,6 +8,7 @@ import { z } from "zod";
 import { idSchema } from "../ids/index.ts";
 import { defineEvent } from "./define.ts";
 import { EVENT_TOPICS, EVENT_TYPE_PATTERN } from "./envelope.ts";
+import { SENDING_EVENTS } from "./sending-catalog.ts";
 
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
@@ -295,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     }),
     { topic: "mail" },
   ),
+  ...SENDING_EVENTS,
 });

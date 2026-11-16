@@ -5,6 +5,7 @@
  * not at all. A feature that adds a table for part of the example (offers,
  * personas, companies, contacts, threads) adds one writer here.
  */
+import { DOMAIN_RECHECK_HOURS } from "@ce/core/constants";
 import { createEvent, EVENT_CATALOG } from "@ce/core/events";
 import { createIdFactory, type Id, type IdFactory } from "@ce/core/ids";
 import {
@@ -15,6 +16,8 @@ import {
   mailboxCredentials,
   mailboxes,
   resourceScopes,
+  sendingDomainRechecks,
+  sendingDomains,
   settings,
   type Database,
   type ScopedQuery,
@@ -209,11 +212,67 @@ export const mailboxWriter: DemoWriter = {
   },
 };
 
+const MS_PER_HOUR = 60 * 60 * 1000;
+
+/** The demo's sending domain id: the same on every run. */
+export function demoDomainId(): Id<"dom"> {
+  return createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(2) })("dom");
+}
+
+/**
+ * The sending domain of the demo's mailbox (T-028), as its last check left
+ * it: MX, SPF and DKIM pass, DMARC is missing, so its sends are paused and
+ * the screen shows the record to add. Its next recheck is a day after the
+ * seed. Rewritten on every seed; no DNS is asked.
+ */
+export const sendingDomainWriter: DemoWriter = {
+  name: "sending_domains",
+  write(context) {
+    const { db, workspaceId, target, data, now } = context;
+    const workspace = db.forWorkspace(workspaceId);
+    const id = demoDomainId();
+    const domain = data.sender.email.slice(data.sender.email.lastIndexOf("@") + 1).toLowerCase();
+    const pass = (found: string[], selector: string | null = null) => ({
+      status: "pass" as const,
+      problem: null,
+      found,
+      selector,
+    });
+    add(context, [
+      workspace.delete(sendingDomains, eq(sendingDomains.id, id)),
+      db.forInstance().delete(sendingDomainRechecks, eq(sendingDomainRechecks.domainId, id)),
+      workspace.insert(sendingDomains, {
+        id,
+        domain,
+        dkimSelector: null,
+        status: "failing",
+        checks: {
+          mx: pass([`10 ${DEMO_MAIL_SERVERS.smtp.host}.`]),
+          spf: pass([`v=spf1 include:${DEMO_MAIL_SERVERS.smtp.host} ~all`]),
+          dkim: pass([], "default"),
+          dmarc: { status: "missing", problem: null, found: [], selector: null },
+        },
+        checkedAt: now,
+        failingSince: now,
+        addedBy: target.ownerId,
+      }),
+      db.forInstance().insert(sendingDomainRechecks, {
+        domainId: id,
+        domainWorkspaceId: workspaceId,
+        dueAt: now + DOMAIN_RECHECK_HOURS * MS_PER_HOUR,
+      }),
+    ]);
+    // The domain and its place in the recheck schedule.
+    return 2;
+  },
+};
+
 /** The writers, in the order they run. */
 export const DEMO_WRITERS: readonly DemoWriter[] = [
   workspaceWriter,
   ownershipWriter,
   mailboxWriter,
+  sendingDomainWriter,
 ];
 
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */

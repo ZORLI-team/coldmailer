@@ -36,6 +36,15 @@ export interface Operations {
     output: Schemas.ProviderAppAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
   };
+  /** Add a sending domain and check its DNS records: `POST /v1/domains`, needs `settings.update`. */
+  addSendingDomain: {
+    input: {
+      body: Schemas.NewSendingDomain;
+    };
+    inputRequired: true;
+    output: Schemas.SendingDomainAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
   /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
   backfillProvisioning: {
     input: Record<string, never>;
@@ -61,6 +70,17 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
+  /** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
+  checkSendingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.SendingDomainAnswer;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
   connectSmtpMailbox: {
     input: {
@@ -69,6 +89,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ConnectedMailbox;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
+  forgetCloudflareToken: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.CloudflareConnection;
+    errorStatus: 401 | 403;
   };
   /** Runtime config for the app: `GET /config.json`, public. */
   getConfig: {
@@ -232,6 +259,13 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403;
   };
+  /** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
+  listSendingDomains: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SendingDomainList;
+    errorStatus: 401 | 403;
+  };
   /** Read the signed-in session: `GET /v1/auth/session`, public. */
   readSession: {
     input: Record<string, never>;
@@ -269,6 +303,17 @@ export interface Operations {
     output: Schemas.RemovedMailbox;
     errorStatus: 401 | 403 | 404;
   };
+  /** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
+  removeSendingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedSendingDomain;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
   replayDeadLetter: {
     input: {
@@ -291,6 +336,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.WebhookSecret;
     errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Save the Cloudflare API token that writes DNS records: `PUT /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
+  saveCloudflareToken: {
+    input: {
+      body: Schemas.CloudflareToken;
+    };
+    inputRequired: true;
+    output: Schemas.CloudflareConnection;
+    errorStatus: 401 | 403 | 422 | 502 | 503;
   };
   /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
   saveSetupAppOrigins: {
@@ -381,6 +435,18 @@ export interface Operations {
     output: Schemas.ProviderAppAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
   };
+  /** Name the DKIM selector to check, then check again: `PATCH /v1/domains/{id}`, needs `settings.update`. */
+  updateSendingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SendingDomainChanges;
+    };
+    inputRequired: true;
+    output: Schemas.SendingDomainAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
   updateSetting: {
     input: {
@@ -412,6 +478,18 @@ export interface Operations {
     output: Schemas.SessionAnswer;
     errorStatus: 400 | 401 | 503;
   };
+  /** Write a domain's missing SPF and DMARC records through Cloudflare: `POST /v1/domains/{id}/records`, needs `settings.update`. */
+  writeSendingDomainRecords: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DnsRecordWrite;
+    };
+    inputRequired: true;
+    output: Schemas.DnsRecordsWritten;
+    errorStatus: 401 | 403 | 404 | 409 | 422 | 502;
+  };
 }
 
 export type OperationId = keyof Operations;
@@ -438,6 +516,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  addSendingDomain: {
+    method: "POST",
+    path: "/v1/domains",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   backfillProvisioning: {
     method: "POST",
     path: "/v1/provisioning/backfill",
@@ -458,6 +546,16 @@ export const operations = {
     permission: "resources.share",
     recentSignIn: false,
   },
+  checkSendingDomain: {
+    method: "POST",
+    path: "/v1/domains/{id}/check",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   connectSmtpMailbox: {
     method: "POST",
     path: "/v1/mailboxes/smtp",
@@ -466,6 +564,16 @@ export const operations = {
     body: true,
     successStatus: 201,
     permission: "mailboxes.connect",
+    recentSignIn: true,
+  },
+  forgetCloudflareToken: {
+    method: "DELETE",
+    path: "/v1/domains/cloudflare-token",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: true,
   },
   getConfig: {
@@ -618,6 +726,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listSendingDomains: {
+    method: "GET",
+    path: "/v1/domains",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
   readSession: {
     method: "GET",
     path: "/v1/auth/session",
@@ -658,6 +776,16 @@ export const operations = {
     permission: "mailboxes.connect",
     recentSignIn: true,
   },
+  removeSendingDomain: {
+    method: "DELETE",
+    path: "/v1/domains/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   replayDeadLetter: {
     method: "POST",
     path: "/v1/dead-letters/{id}/replay",
@@ -676,6 +804,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  saveCloudflareToken: {
+    method: "PUT",
+    path: "/v1/domains/cloudflare-token",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: true,
   },
   saveSetupAppOrigins: {
@@ -758,6 +896,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  updateSendingDomain: {
+    method: "PATCH",
+    path: "/v1/domains/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   updateSetting: {
     method: "PUT",
     path: "/v1/settings/{section}",
@@ -786,6 +934,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  writeSendingDomainRecords: {
+    method: "POST",
+    path: "/v1/domains/{id}/records",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: false,
   },
 } as const satisfies Record<OperationId, OperationSpec>;

@@ -29,6 +29,13 @@
       "when": 1794788784899,
       "tag": "0004_mailboxes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1794797154700,
+      "tag": "0005_sending_domains",
+      "breakpoints": true
     }
   ]
 }

@@ -1,14 +1,29 @@
 import { AppError } from "@ce/core/errors";
-import { createDatabase, mailboxCredentials, mailboxes, resourceScopes, settings } from "@ce/db";
+import {
+  createDatabase,
+  mailboxCredentials,
+  mailboxes,
+  resourceScopes,
+  sendingDomainRechecks,
+  sendingDomains,
+  settings,
+} from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { createFakeBuildBase } from "../../buildbase/index.ts";
 import { seedDemo } from "../index.ts";
 import { sqliteD1 } from "./fixtures/sqlite-d1.ts";
 import { demoWorkspaceId, seedDemoDatabase } from "./seed.ts";
 import { demoTarget } from "./target.ts";
-import { demoMailboxId, ownershipWriter, workspaceWriter, type DemoWriter } from "./writers.ts";
+import {
+  demoDomainId,
+  demoMailboxId,
+  ownershipWriter,
+  workspaceWriter,
+  type DemoWriter,
+} from "./writers.ts";
 
 const NOW = Date.UTC(2026, 10, 15);
+const DAY = 24 * 60 * 60 * 1000;
 const now = () => NOW;
 
 function setup() {
@@ -103,6 +118,7 @@ describe("seedDemoDatabase", () => {
       { writer: "workspace", rows: 4 },
       { writer: "ownership", rows: 2 },
       { writer: "mailboxes", rows: 3 },
+      { writer: "sending_domains", rows: 2 },
     ]);
     expect(result.notStoredYet).toEqual(["offer", "persona", "companies", "contacts", "threads"]);
   });
@@ -134,6 +150,30 @@ describe("seedDemoDatabase", () => {
     });
   });
 
+  it("T-028 seeds the demo mailbox's sending domain, failing its DMARC check, due for its daily recheck", async () => {
+    const { db } = setup();
+    const result = await seedDemoDatabase(db, { now });
+    const [domain] = await db.forWorkspace(result.workspaceId).select(sendingDomains);
+    expect(domain).toMatchObject({
+      id: demoDomainId(),
+      domain: "example.com",
+      status: "failing",
+      checkedAt: NOW,
+      failingSince: NOW,
+      addedBy: demoTarget().ownerId,
+    });
+    const checks = domain?.checks;
+    expect([
+      checks?.mx.status,
+      checks?.spf.status,
+      checks?.dkim.status,
+      checks?.dmarc.status,
+    ]).toEqual(["pass", "pass", "pass", "missing"]);
+    expect(await db.forInstance().select(sendingDomainRechecks)).toMatchObject([
+      { domainId: demoDomainId(), domainWorkspaceId: result.workspaceId, dueAt: NOW + DAY },
+    ]);
+  });
+
   it("T-071 seeding again changes nothing: same workspace, provisioned once", async () => {
     const { db, query } = setup();
     const first = await seedDemoDatabase(db, { now });
@@ -145,6 +185,8 @@ describe("seedDemoDatabase", () => {
     expect(query("select count(*) as n from outbox_events")).toEqual([{ n: 1 }]);
     expect(query("select count(*) as n from resource_scopes")).toEqual([{ n: 3 }]);
     expect(query("select count(*) as n from mailboxes")).toEqual([{ n: 1 }]);
+    expect(query("select count(*) as n from sending_domains")).toEqual([{ n: 1 }]);
+    expect(query("select count(*) as n from sending_domain_rechecks")).toEqual([{ n: 1 }]);
   });
 
   it("T-071 a workspace BuildBase already provisioned is seeded in place", async () => {

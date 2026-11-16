@@ -13,6 +13,7 @@ import {
   type EventRuntime,
   type EventRuntimeOverrides,
 } from "../events/runtime.ts";
+import { recheckSendingDomains } from "../features/domains/index.ts";
 import { checkAlerts } from "../observability/alerts.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
 
@@ -31,6 +32,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "outbox_sweep", everySeconds: OUTBOX_SWEEP_SECONDS, job: sweepOutbox },
   // The alert check (AC-F006-4) runs every minute, the smallest Cron interval.
   { name: "alert_check", everySeconds: SECONDS_PER_MINUTE, job: checkAlerts },
+  // The daily DNS recheck of sending domains (AC-F022-2) takes the due ones each minute.
+  { name: "domain_recheck", everySeconds: SECONDS_PER_MINUTE, job: recheckSendingDomains },
 ];
 
 /** Schedule to jobs; jobs that share a schedule run together, in order. */

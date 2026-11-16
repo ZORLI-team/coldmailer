@@ -8,6 +8,11 @@ import { smtpImapTester } from "@ce/adapters/mail/smtp-imap";
 import { connect } from "cloudflare:sockets";
 import type { RuntimeConfigSource } from "../../config/index.ts";
 import {
+  dnsResolverSection,
+  domainRoutes,
+  sendingDomainsSection,
+} from "../../features/domains/index.ts";
+import {
   mailboxCounter,
   mailboxLister,
   mailboxRoutes,
@@ -54,6 +59,8 @@ oauthConnectors.define("google", google.connector);
 tokenRefreshers.define("google", google.refresher);
 // SMTP and IMAP (T-026): both servers are signed in to over Workers' TCP sockets before a mailbox is saved.
 mailServerTesters.define(smtpImapTester((address, options) => connect(address, options)));
+// Sending domains (T-028): the workspace's main domain, and the resolver the DNS checks ask.
+settingsSections.define(sendingDomainsSection).define(dnsResolverSection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -70,5 +77,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/ownership", ownershipRoutes);
   register(api, "/v1/provider-apps", providerAppRoutes);
   register(api, "/v1/mailboxes", mailboxRoutes);
+  register(api, "/v1/domains", domainRoutes);
   register(api, GMAIL_PUSH_PREFIX, gmailWebhookRoutes);
 }

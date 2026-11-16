@@ -8,14 +8,23 @@ export const useAddInstanceProviderApp = createMutationHook("addInstanceProvider
 /** Add a provider app to this workspace: `POST /v1/provider-apps`, needs `settings.update`, and a recent sign-in. */
 export const useAddProviderApp = createMutationHook("addProviderApp");
 
+/** Add a sending domain and check its DNS records: `POST /v1/domains`, needs `settings.update`. */
+export const useAddSendingDomain = createMutationHook("addSendingDomain");
+
 /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
 export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
 
 /** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
 export const useChangeResourceScope = createMutationHook("changeResourceScope");
 
+/** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
+export const useCheckSendingDomain = createMutationHook("checkSendingDomain");
+
 /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
+
+/** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
+export const useForgetCloudflareToken = createMutationHook("forgetCloudflareToken");
 
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
@@ -62,6 +71,9 @@ export const useListProviderApps = createQueryHook("listProviderApps");
 /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
 export const useListResources = createQueryHook("listResources");
 
+/** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
+export const useListSendingDomains = createQueryHook("listSendingDomains");
+
 /** Read the signed-in session: `GET /v1/auth/session`, public. */
 export const useReadSession = createQueryHook("readSession");
 
@@ -74,11 +86,17 @@ export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
 /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useRemoveMailbox = createMutationHook("removeMailbox");
 
+/** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
+export const useRemoveSendingDomain = createMutationHook("removeSendingDomain");
+
 /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
 export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
 
 /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWebhookSecret");
+
+/** Save the Cloudflare API token that writes DNS records: `PUT /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
+export const useSaveCloudflareToken = createMutationHook("saveCloudflareToken");
 
 /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
 export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");
@@ -104,6 +122,9 @@ export const useUpdateInstanceSetting = createMutationHook("updateInstanceSettin
 /** Edit, disable or enable one of this workspace's provider apps: `PATCH /v1/provider-apps/{id}`, needs `settings.update`, and a recent sign-in. */
 export const useUpdateProviderApp = createMutationHook("updateProviderApp");
 
+/** Name the DKIM selector to check, then check again: `PATCH /v1/domains/{id}`, needs `settings.update`. */
+export const useUpdateSendingDomain = createMutationHook("updateSendingDomain");
+
 /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
 export const useUpdateSetting = createMutationHook("updateSetting");
 
@@ -112,3 +133,6 @@ export const useVerifySetup = createMutationHook("verifySetup");
 
 /** Finish a hosted sign-in: `POST /v1/auth/verify`, public. */
 export const useVerifySignIn = createMutationHook("verifySignIn");
+
+/** Write a domain's missing SPF and DMARC records through Cloudflare: `POST /v1/domains/{id}/records`, needs `settings.update`. */
+export const useWriteSendingDomainRecords = createMutationHook("writeSendingDomainRecords");

@@ -16,6 +16,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `SEND_WINDOW_DAYS` | `["mon", "tue", "wed", "thu", "fri"]` | days | workspace | Days the send window is open. |
 | `MAX_MAILBOXES_PER_DOMAIN` | `3` | mailboxes | instance | Most mailboxes allowed on one sending domain. |
 | `DOMAIN_WARN_DAILY_VOLUME` | `2000` | emails/day | instance | Warn when a primary domain sends this many in a day. |
+| `SENDING_DOMAINS_MAX` | `100` | domains | fixed | Most sending domains one workspace may add. |
+| `DOMAIN_RECHECK_HOURS` | `24` | hours | fixed | How often each sending domain's MX, SPF, DKIM and DMARC records are checked again. |
+| `DOMAIN_CHECKS_PER_SWEEP` | `3` | domains | fixed | Most sending domains one run of the recheck job checks, so its DNS lookups stay within a Worker's 50 subrequests; the rest wait for the next minute's run. |
+| `DNS_LOOKUP_TIMEOUT_SECONDS` | `5` | seconds | fixed | Longest wait for one DNS-over-HTTPS lookup or Cloudflare DNS call before it counts as failed. |
 | `BOUNCE_PAUSE_RATE` | `0.03` | ratio | workspace | Bounce rate that pauses a mailbox. |
 | `BOUNCE_PAUSE_WINDOW_DAYS` | `7` | days | fixed | Window for the bounce rate. |
 | `UNDO_WINDOW_SECONDS` | `30` | seconds | workspace | Delay after approval before a reply leaves. |
