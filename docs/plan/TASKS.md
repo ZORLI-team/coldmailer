@@ -1937,7 +1937,7 @@ Evidence:
 
 ### T-073 Real mailbox round-trip harness
 
-**Status:** todo
+**Status:** in progress
 
 Kind: test. Size: M. Features: F-025, F-032. Depends on: T-039, T-036, T-072. Completes: F-025, F-032.
 
