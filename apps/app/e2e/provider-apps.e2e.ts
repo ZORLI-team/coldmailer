@@ -42,16 +42,6 @@ async function finishSetup(page: Page): Promise<void> {
   await page.getByText("Webhook secret saved.").waitFor();
 }
 
-/**
- * The roles of docs/permissions.md for the settings keys, as a person grants
- * them in the BuildBase console; the demo seed defines none.
- */
-const SETTINGS_PERMISSIONS = {
-  admin: ["settings.read", "settings.update"],
-  editor: ["settings.read"],
-  viewer: ["settings.read"],
-};
-
 /** Matches exactly `text`, so "Google" does not also match "External: any Google account". */
 function exactly(text: string): RegExp {
   return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
@@ -64,8 +54,6 @@ async function choose(scope: Locator, label: string): Promise<void> {
 
 beforeAll(async () => {
   stack = await startStack();
-  for (const workspace of stack.buildbase.state.workspaces.values())
-    workspace.permissions = SETTINGS_PERMISSIONS;
   browser = await chromium.launch();
   admin = await browser.newContext();
   const page = await admin.newPage();

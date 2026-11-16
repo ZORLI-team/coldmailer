@@ -17,8 +17,8 @@
     "test:workers": "turbo run test:workers",
     "test:e2e": "turbo run test:e2e --concurrency=1",
     "budget": "ce-budget",
-    "format": "prettier --write . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\"",
-    "format:check": "prettier --check . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\"",
+    "format": "prettier --write . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\" \"!apps/app/src/route-tree.gen.ts\"",
+    "format:check": "prettier --check . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\" \"!apps/app/src/route-tree.gen.ts\"",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:workers && pnpm budget",
     "screenshots": "node scripts/screenshots.mjs",
     "seed:demo": "node scripts/seed-demo.mjs"

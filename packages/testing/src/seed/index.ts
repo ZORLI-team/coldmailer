@@ -54,16 +54,46 @@ export function findOrAddUser(
   return existing ?? fake.addUser(input);
 }
 
-/** The demo data `pnpm dev` starts with: one founder workspace and one team workspace. */
+const MEMBER_KEYS = ["resources.read", "resources.share", "settings.read"];
+const REVIEWER_KEYS = ["resources.read", "settings.read"];
+
+/**
+ * The roles of docs/permissions.md ("Keys the API checks"), as a person
+ * grants them in the BuildBase console: `admin`, `member` and `reviewer`, and
+ * BuildBase's defaults `editor` and `viewer` granted as Member and Reviewer.
+ * A test fails when the doc and this map disagree.
+ */
+export const DEMO_ROLE_PERMISSIONS: Record<string, string[]> = {
+  admin: [
+    "dead_letters.replay",
+    "events.read",
+    "ownership.manage",
+    "resources.read",
+    "resources.share",
+    "settings.read",
+    "settings.update",
+  ],
+  member: MEMBER_KEYS,
+  reviewer: REVIEWER_KEYS,
+  editor: MEMBER_KEYS,
+  viewer: REVIEWER_KEYS,
+};
+
+/**
+ * The demo data `pnpm dev` starts with: one founder workspace and one team
+ * workspace, each granting the documented roles (DEMO_ROLE_PERMISSIONS).
+ */
 export function seedDemo(fake: FakeBuildBase): SeededWorkspace[] {
   return [
     seedWorkspace(fake, {
       name: "Founder workspace",
       owner: { email: "founder@example.com", name: "Fran Founder" },
+      permissions: DEMO_ROLE_PERMISSIONS,
     }),
     seedWorkspace(fake, {
       name: "Team workspace",
       owner: { email: "admin@example.com", name: "Ada Admin" },
+      permissions: DEMO_ROLE_PERMISSIONS,
       members: [
         { email: "founder@example.com", role: "editor" },
         { email: "reviewer@example.com", name: "Rae Reviewer", role: "viewer" },

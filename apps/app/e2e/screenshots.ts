@@ -24,21 +24,10 @@ const SECTIONS = ["inbox", "review", "companies", "campaigns", "personas", "mail
 const ERRORS = ["401", "403", "404", "500", "503"];
 const WEBHOOK_SECRET = "whsec-screenshots-fake";
 
-/**
- * The roles of docs/permissions.md for the settings keys, as a person grants
- * them in the BuildBase console; the demo seed defines none.
- */
-const SETTINGS_PERMISSIONS = {
-  admin: ["settings.read", "settings.update"],
-  editor: ["settings.read"],
-  viewer: ["settings.read"],
-};
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const EXPIRY_NOTICE_DAYS = 23;
 
 const stack = await startStack();
-for (const workspace of stack.buildbase.state.workspaces.values())
-  workspace.permissions = SETTINGS_PERMISSIONS;
 const browser = await chromium.launch();
 const saved: string[] = [];
 
