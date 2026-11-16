@@ -8,9 +8,15 @@ importers:
 
   .:
     devDependencies:
+      '@ce/client':
+        specifier: workspace:*
+        version: link:packages/client
       '@ce/config':
         specifier: workspace:*
         version: link:packages/config
+      '@ce/core':
+        specifier: workspace:*
+        version: link:packages/core
       '@ce/db':
         specifier: workspace:*
         version: link:packages/db
@@ -32,6 +38,9 @@ importers:
       wrangler:
         specifier: ^4.162.0
         version: 4.162.0(@cloudflare/workers-types@5.20261115.1)(@types/node@22.20.5)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   apps/api:
     dependencies:

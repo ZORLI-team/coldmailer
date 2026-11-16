@@ -46,6 +46,40 @@ Build variables for Workers Builds (`NODE_VERSION`, `TURBO_TELEMETRY_DISABLED`, 
 
 `GET /health` then answers `"setup": { "status": "complete", "adminClaimed": true }`.
 
+## Real mailbox round trip
+
+`pnpm e2e:real` (T-073, `scripts/e2e-real/`) is run by a person, from their own machine, against staging with two Google test users: the sender (its mailbox connected on staging) and the prospect. It enrols the prospect in a two-step test sequence, reads step 1 in the prospect's Gmail, replies as the prospect, and checks that the reply lands in the thread labelled interested, that the enrolment stops before step 2, that a draft is ready, and, once the harness approves it, that the reply arrives in the same Gmail thread. It also checks step 1's delivery: inbox or spam, one-click List-Unsubscribe, a DKIM signature over List-Unsubscribe with `dkim=pass`, and that Gmail kept the Message-ID the API set. It prints a report (`--json` for JSON) and exits 0 only when every check passed. Only the prospect test user is ever emailed, and only after its Gmail has answered as `TEST_PROSPECT_EMAIL`.
+
+`pnpm e2e:real --dry-run` runs the same harness against the fakes of `@ce/testing`, with no network; `pnpm verify` runs it (root `test:workers`).
+
+These variables belong to the person's shell for this one command. They are not Worker variables or secrets (D-024 is unaffected): never set them in Cloudflare, and never write their values into the repository.
+
+| Name | Needed | What it is |
+| --- | --- | --- |
+| `E2E_API_URL` | yes | The staging API's address, `https://coldmailer-api.zorli.workers.dev`. |
+| `TEST_SENDER_EMAIL` | yes | Google test user 1: the sender mailbox, connected on staging once by a person (Mailboxes, Connect, Google). |
+| `TEST_PROSPECT_EMAIL` | yes | Google test user 2: the prospect. Never a real person's address. |
+| `TEST_PROSPECT_GOOGLE_CLIENT_ID` | yes | The OAuth client the prospect's refresh token was issued to (a Desktop client in a Google Cloud project of your own, the prospect added as a test user). |
+| `TEST_PROSPECT_GOOGLE_CLIENT_SECRET` | yes | That client's secret. |
+| `TEST_PROSPECT_GOOGLE_REFRESH_TOKEN` | yes | A refresh token of the prospect for that client, with the `gmail.readonly` and `gmail.send` scopes (for example from Google's OAuth 2.0 Playground, using your own client). |
+| `E2E_SESSION_ID` | no | A signed-in session of the test person: sign in to the staging app as the sender's owner, open `https://coldmailer-api.zorli.workers.dev/v1/auth/session` in the same browser and copy `sessionId`. Without it the harness prints a BuildBase sign-in address to open, which needs `http://127.0.0.1:<E2E_SIGNIN_PORT>/callback` allowed as a sign-in return address in BuildBase (CR-009: there is no token exchange for a named person yet). |
+| `E2E_SIGNIN_PORT` | no | The local port of that sign-in return address; 8976 when unset. |
+| `E2E_WORKSPACE_ID` | no | The BuildBase workspace to act in, when the test person belongs to more than one. |
+| `E2E_WAIT_MINUTES` | no | The longest wait of each stage; `CATCHUP_SYNC_MINUTES` (15) when unset. |
+
+Before the first run, once:
+
+1. Connect the sender's Gmail on staging and turn on test mode for it: as an instance admin, `PUT /v1/settings/test_mode/instance` with the mailbox's id, or run the harness once with `--enable-test-mode`. Test mode only skips the send window for the listed mailboxes.
+2. Give triage and drafting a model that can run on staging (Settings, Models): the staging API Worker has no Workers AI binding, so the built-in default cannot run there until one is added or an instance model with a key is chosen. The harness checks this first.
+
+Then, from the repository root:
+
+```bash
+pnpm e2e:real
+```
+
+A failed precondition stops the run before anything is sent. The run leaves its sequence (named `Round trip <run id>`) and its thread on staging; the report lists their ids.
+
 ## Deploying
 
 Normally Workers Builds deploys both Workers on every push to `main` once a person has connected the repository: docs/deploy.md, "Connecting the repository", lists the exact dashboard steps (including the two permissions to add to the build token). Until then, or by hand, from the repository root with Wrangler signed in:
