@@ -1771,7 +1771,7 @@ Evidence:
 
 ### T-038 Notifications
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-031. Depends on: T-033. Completes: F-031.
 
