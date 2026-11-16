@@ -2247,7 +2247,7 @@ Evidence:
 
 ### T-048 Research workflow
 
-**Status:** todo
+**Status:** in progress
 
 Kind: workflow. Size: L. Features: F-037. Depends on: T-045, T-047. Completes: F-037.
 
