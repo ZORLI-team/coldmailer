@@ -1290,7 +1290,7 @@ Evidence:
 
 ### T-027 Pacing, ramp and bounce pause
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-021. Depends on: T-025, T-026. Completes: F-021.
 
