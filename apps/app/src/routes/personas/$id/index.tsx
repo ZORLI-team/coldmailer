@@ -20,7 +20,10 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
-import { bodyOf, draftOf } from "../components/draft.ts";
+import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
+import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
+import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
+import { bodyOf, draftOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import { PersonaView } from "../components/persona-view.tsx";
 import "../components/personas.css";
@@ -85,6 +88,7 @@ function PersonaScreen() {
   const current = usePersona(id, undefined);
   const older = usePersona(id, viewing, viewing !== undefined);
   const changes = usePersonaChanges();
+  const agent = usePersonaAgent(EMPTY_DRAFT);
 
   let body;
   if (current.isPending)
@@ -104,24 +108,33 @@ function PersonaScreen() {
         </div>
         <Sharing persona={persona} share={changes.share} />
         {viewing === undefined ? (
-          <PersonaEditor
-            key={persona.version}
-            initial={draftOf(persona)}
-            offer={persona.offer}
-            saveLabel={t("personas.editor.save", { version: persona.version + 1 })}
-            saving={changes.save.isPending}
-            error={changes.save.error}
-            onSave={(draft) => {
-              changes.save.mutate(
-                { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
-                {
-                  onSuccess: (next) => {
-                    toast(t("personas.editor.saved", { version: next.version }));
+          <AgentLayout
+            chat={
+              <AgentChat personaKey={id} draftNow={agent.draftNow} onDraft={agent.setProposal} />
+            }
+          >
+            <PersonaEditor
+              key={persona.version}
+              initial={draftOf(persona)}
+              proposal={agent.proposal}
+              onDraftChange={agent.onDraftChange}
+              offer={persona.offer}
+              saveLabel={t("personas.editor.save", { version: persona.version + 1 })}
+              saving={changes.save.isPending}
+              error={changes.save.error}
+              onSave={(draft) => {
+                changes.save.mutate(
+                  { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
+                  {
+                    onSuccess: (next) => {
+                      agent.setProposal(null);
+                      toast(t("personas.editor.saved", { version: next.version }));
+                    },
                   },
-                },
-              );
-            }}
-          />
+                );
+              }}
+            />
+          </AgentLayout>
         ) : (
           <>
             <Notice

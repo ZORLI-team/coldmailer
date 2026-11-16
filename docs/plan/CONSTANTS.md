@@ -59,6 +59,13 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PERSONA_WHY_MAX_CHARACTERS` | `500` | characters | fixed | Longest why note of one part of a persona. |
 | `PERSONA_LIST_ITEMS_MAX` | `20` | items | fixed | Most values one list of a persona version may hold (titles, signals, keywords and the rest). |
 | `FIT_SCORE_MAX` | `100` | score | fixed | Top of the fit score scale; a persona's fit threshold lies between 0 and this. |
+| `PERSONA_AGENT_MESSAGE_MAX_CHARACTERS` | `2000` | characters | fixed | Longest message a person sends the persona agent, and longest reply it keeps. |
+| `PERSONA_AGENT_MESSAGES_MAX` | `200` | messages | fixed | Most messages one persona agent conversation keeps; the oldest are dropped first. |
+| `PERSONA_AGENT_HISTORY_MESSAGES` | `20` | messages | fixed | Most recent messages of a conversation the persona agent passes to the model with each new message. |
+| `PERSONA_AGENT_PAGES_PER_MESSAGE` | `4` | pages | fixed | Most pages the persona agent reads through Browser Run for one message. |
+| `PERSONA_AGENT_PAGE_TIMEOUT_SECONDS` | `30` | seconds | fixed | Longest wait for one page the persona agent reads before it counts as unreadable. |
+| `PERSONA_AGENT_PAGE_MAX_CHARACTERS` | `1000000` | characters | fixed | Most characters of a rendered page the persona agent reads; the rest is ignored. |
+| `PERSONA_AGENT_PAGE_TEXT_MAX_CHARACTERS` | `6000` | characters | fixed | Longest text of one page, after markup is removed, that the persona agent passes to the model. |
 
 ## Sync
 

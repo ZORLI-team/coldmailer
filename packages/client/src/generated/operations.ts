@@ -335,6 +335,18 @@ export interface Operations {
     output: Schemas.Persona;
     errorStatus: 401 | 403 | 404;
   };
+  /** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
+  getPersonaAgent: {
+    input: {
+      path: {
+        /** The persona's id, or `new` for a persona not saved yet. */
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PersonaAgentConversation;
+    errorStatus: 401 | 403 | 404;
+  };
   /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
   getSequence: {
     input: {
@@ -757,6 +769,18 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
+  resetPersonaAgent: {
+    input: {
+      path: {
+        /** The persona's id, or `new` for a persona not saved yet. */
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PersonaAgentConversation;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
   resumeMailboxSends: {
     input: {
@@ -957,6 +981,19 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.InboxThreadPage;
     errorStatus: 400 | 401 | 403;
+  };
+  /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
+  sendPersonaAgentMessage: {
+    input: {
+      path: {
+        /** The persona's id, or `new` for a persona not saved yet. */
+        id: string;
+      };
+      body: Schemas.PersonaAgentMessage;
+    };
+    inputRequired: true;
+    output: Schemas.PersonaAgentConversation;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
   };
   /** Sign out: `POST /v1/auth/signout`, public. */
   signOut: {
@@ -1422,6 +1459,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  getPersonaAgent: {
+    method: "GET",
+    path: "/v1/personas/{id}/agent",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getSequence: {
     method: "GET",
     path: "/v1/sequences/{id}",
@@ -1772,6 +1819,16 @@ export const operations = {
     permission: "dead_letters.replay",
     recentSignIn: false,
   },
+  resetPersonaAgent: {
+    method: "DELETE",
+    path: "/v1/personas/{id}/agent",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   resumeMailboxSends: {
     method: "POST",
     path: "/v1/mailboxes/{id}/resume",
@@ -1930,6 +1987,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  sendPersonaAgentMessage: {
+    method: "POST",
+    path: "/v1/personas/{id}/agent/messages",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   signOut: {

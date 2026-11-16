@@ -2856,6 +2856,402 @@
           }
         ]
       },
+      "PersonaAgentConversation": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PersonaAgentChatMessage" }
+          },
+          "draft": { "$ref": "#/components/schemas/PersonaAgentDraft" }
+        },
+        "required": ["messages", "draft"]
+      },
+      "PersonaAgentChatMessage": {
+        "type": "object",
+        "properties": {
+          "number": { "type": "integer", "exclusiveMinimum": 0 },
+          "from": { "type": "string", "enum": ["person", "agent"] },
+          "text": { "type": "string" },
+          "at": { "type": "integer" },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": { "type": "string" },
+                "title": { "type": ["string", "null"] }
+              },
+              "required": ["url", "title"]
+            },
+            "description": "The pages the agent read for this answer."
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "titles",
+                "seniority",
+                "companies",
+                "signals",
+                "keywords",
+                "negatives",
+                "pains",
+                "disqualifiers",
+                "research"
+              ]
+            },
+            "description": "The parts of the draft this answer changed."
+          }
+        },
+        "required": ["number", "from", "text", "at", "pages", "changed"]
+      },
+      "PersonaAgentDraft": {
+        "type": ["object", "null"],
+        "properties": {
+          "name": { "type": "string" },
+          "offerId": { "type": ["string", "null"] },
+          "titles": {
+            "type": "object",
+            "properties": {
+              "values": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["values", "why"]
+          },
+          "seniority": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "founder",
+                    "c_level",
+                    "vice_president",
+                    "head",
+                    "director",
+                    "manager",
+                    "individual"
+                  ]
+                }
+              },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["values", "why"]
+          },
+          "companies": {
+            "type": "object",
+            "properties": {
+              "industries": { "type": "array", "items": { "type": "string" } },
+              "employeesMin": { "type": ["integer", "null"] },
+              "employeesMax": { "type": ["integer", "null"] },
+              "locations": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["industries", "employeesMin", "employeesMax", "locations", "why"]
+          },
+          "signals": {
+            "type": "object",
+            "properties": {
+              "values": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["values", "why"]
+          },
+          "keywords": {
+            "type": "object",
+            "properties": {
+              "values": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["values", "why"]
+          },
+          "negatives": {
+            "type": "object",
+            "properties": {
+              "values": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["values", "why"]
+          },
+          "pains": {
+            "type": "object",
+            "properties": {
+              "values": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["values", "why"]
+          },
+          "disqualifiers": {
+            "type": "object",
+            "properties": {
+              "values": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["values", "why"]
+          },
+          "research": {
+            "type": "object",
+            "properties": {
+              "pages": { "type": "array", "items": { "type": "string" } },
+              "maxPages": { "type": "integer" },
+              "fitThreshold": { "type": "integer" },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["pages", "maxPages", "fitThreshold", "why"]
+          }
+        },
+        "required": [
+          "name",
+          "offerId",
+          "titles",
+          "seniority",
+          "companies",
+          "signals",
+          "keywords",
+          "negatives",
+          "pains",
+          "disqualifiers",
+          "research"
+        ],
+        "description": "The persona draft as the agent left it; a person saves it as a version."
+      },
+      "PersonaAgentMessage": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "example": "We want agencies that bill clients every month. Skip anyone under 10 people."
+          },
+          "draft": { "$ref": "#/components/schemas/PersonaAgentDraftInput" }
+        },
+        "required": ["text", "draft"],
+        "additionalProperties": false
+      },
+      "PersonaAgentDraftInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "maxLength": 200 },
+          "offerId": {
+            "type": ["string", "null"],
+            "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The offer this persona is for (an offer in the workspace), or null."
+          },
+          "titles": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["values", "why"],
+            "additionalProperties": false,
+            "description": "Job titles to write to."
+          },
+          "seniority": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "founder",
+                    "c_level",
+                    "vice_president",
+                    "head",
+                    "director",
+                    "manager",
+                    "individual"
+                  ]
+                },
+                "maxItems": 7
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["values", "why"],
+            "additionalProperties": false,
+            "description": "Seniority levels to write to."
+          },
+          "companies": {
+            "type": "object",
+            "properties": {
+              "industries": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20
+              },
+              "employeesMin": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "description": "Fewest staff; null for no floor."
+              },
+              "employeesMax": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "description": "Most staff; null for no ceiling."
+              },
+              "locations": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20,
+                "description": "Countries or regions."
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["industries", "employeesMin", "employeesMax", "locations", "why"],
+            "additionalProperties": false,
+            "description": "Which companies fit."
+          },
+          "signals": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["values", "why"],
+            "additionalProperties": false,
+            "description": "Buying signals: what suggests a company needs the offer now."
+          },
+          "keywords": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["values", "why"],
+            "additionalProperties": false,
+            "description": "Words that mark a fitting company on its own pages."
+          },
+          "negatives": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["values", "why"],
+            "additionalProperties": false,
+            "description": "Negative keywords: words that mark a company that does not fit."
+          },
+          "pains": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["values", "why"],
+            "additionalProperties": false,
+            "description": "The problems the offer solves for these people."
+          },
+          "disqualifiers": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["values", "why"],
+            "additionalProperties": false,
+            "description": "Skip when: what rules a company out."
+          },
+          "research": {
+            "type": "object",
+            "properties": {
+              "pages": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "maxItems": 20,
+                "description": "The pages research looks for, such as the careers page."
+              },
+              "maxPages": { "type": "integer", "minimum": 1, "maximum": 8, "default": 8 },
+              "fitThreshold": { "type": "integer", "minimum": 0, "maximum": 100, "default": 60 },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["pages", "why"],
+            "additionalProperties": false,
+            "description": "How research reads each company, and the fit score that qualifies it."
+          }
+        },
+        "required": [
+          "name",
+          "offerId",
+          "titles",
+          "seniority",
+          "companies",
+          "signals",
+          "keywords",
+          "negatives",
+          "pains",
+          "disqualifiers",
+          "research"
+        ],
+        "additionalProperties": false,
+        "description": "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it."
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -7704,6 +8100,181 @@
           },
           "422": {
             "description": "The offer named is not in this workspace (`persona.offer_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/agent": {
+      "get": {
+        "operationId": "getPersonaAgent",
+        "tags": ["personas"],
+        "summary": "Your conversation with the persona agent about a persona, and its draft",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(new|prs_[0-9A-HJKMNP-TV-Z]{26})$",
+              "description": "The persona's id, or `new` for a persona not saved yet."
+            },
+            "required": true,
+            "description": "The persona's id, or `new` for a persona not saved yet.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversation, oldest message first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PersonaAgentConversation" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona that you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "resetPersonaAgent",
+        "tags": ["personas"],
+        "summary": "Start the conversation with the persona agent over; saved versions stay",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(new|prs_[0-9A-HJKMNP-TV-Z]{26})$",
+              "description": "The persona's id, or `new` for a persona not saved yet."
+            },
+            "required": true,
+            "description": "The persona's id, or `new` for a persona not saved yet.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The empty conversation.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PersonaAgentConversation" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona that you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/agent/messages": {
+      "post": {
+        "operationId": "sendPersonaAgentMessage",
+        "tags": ["personas"],
+        "summary": "Tell the persona agent something; it may read pages and changes the draft",
+        "x-permission": "offers.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(new|prs_[0-9A-HJKMNP-TV-Z]{26})$",
+              "description": "The persona's id, or `new` for a persona not saved yet."
+            },
+            "required": true,
+            "description": "The persona's id, or `new` for a persona not saved yet.",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PersonaAgentMessage" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The conversation with the agent's answer and its draft.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PersonaAgentConversation" }
+              }
+            }
+          },
+          "400": {
+            "description": "The message is empty or too long, or the draft is not a persona.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona that you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The agent is still answering your last message (`persona_agent.busy`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The draft's offer is not in this workspace (`persona.offer_not_found`), or the agent could not answer with a usable draft (`persona_agent.reply_failed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "The model did not answer just now; try again.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

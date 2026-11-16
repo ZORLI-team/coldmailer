@@ -33,6 +33,7 @@ import { draftingSources } from "../../features/drafting/index.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
+import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
 import {
@@ -132,4 +133,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/offers", offerRoutes);
   // Personas (T-044): personas and their versions, personal or shared.
   register(api, "/v1/personas", personaRoutes);
+  // The persona agent (T-045): a conversation per person and persona, and its draft.
+  register(api, "/v1/personas", personaAgentRoutes);
 }

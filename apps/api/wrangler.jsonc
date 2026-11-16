@@ -9,8 +9,9 @@
   //     Builds' deploy command). The top level's bindings plus the Workers AI
   //     binding `AI` (CR-051, CR-062): an AI binding always reaches Cloudflare,
   //     even under `wrangler dev`, so it lives only here, where nothing local
-  //     reads it. Named `coldmailer-api` like the top level, so its address
-  //     and its secrets stay those of the one deployed Worker.
+  //     reads it; and Browser Run's `BROWSER` (T-045), for the same reason.
+  //     Named `coldmailer-api` like the top level, so its address and its
+  //     secrets stay those of the one deployed Worker.
   //   - `dev`: local development only (`wrangler dev --env dev`, which the
   //     root `pnpm dev` selects with CLOUDFLARE_ENV=dev), with local-only
   //     resources, so it can never reach the staging data.
@@ -103,12 +104,14 @@
   // and the alert check (T-010) every minute share this schedule.
   "triggers": { "crons": ["* * * * *"] },
   // Durable Objects (src/index.ts exports each class): one MailboxCoordinator
-  // per mailbox (T-022) and one WorkspaceLive per workspace (T-034). Cloudflare creates the namespace on deploy; the
+  // per mailbox (T-022), one WorkspaceLive per workspace (T-034), and one
+  // PersonaBuilder agent (Agents SDK) per person and persona (T-045). Cloudflare creates the namespace on deploy; the
   // migration tags are append-only and shared by every environment.
   "durable_objects": {
     "bindings": [
       { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
-      { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" }
+      { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
+      { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
     ]
   },
   // Workflows (src/index.ts exports each class): one SequenceWorkflow per
@@ -123,7 +126,9 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["MailboxCoordinator"] },
     // One WorkspaceLive per workspace (T-034): the inbox's live updates.
-    { "tag": "v2", "new_sqlite_classes": ["WorkspaceLive"] }
+    { "tag": "v2", "new_sqlite_classes": ["WorkspaceLive"] },
+    // The persona agent (T-045): its conversation and draft in the object's SQLite.
+    { "tag": "v3", "new_sqlite_classes": ["PersonaBuilder"] }
   ],
   "env": {
     "staging": {
@@ -131,6 +136,10 @@
       // Workers AI (D-016): the built-in default models run through this
       // binding with no key (src/features/models/network.ts reads env.AI).
       "ai": { "binding": "AI" },
+      // Browser Run (T-045): the persona agent reads pages with its `content`
+      // quick action. Like Workers AI it lives only here; without it (tests,
+      // `wrangler dev`) the agent reads pages with the Worker's own fetch.
+      "browser": { "binding": "BROWSER" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -196,7 +205,8 @@
       "durable_objects": {
         "bindings": [
           { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
-          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" }
+          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
+          { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
         ]
       },
       "workflows": [
@@ -289,7 +299,8 @@
       "durable_objects": {
         "bindings": [
           { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
-          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" }
+          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
+          { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
         ]
       }
     }

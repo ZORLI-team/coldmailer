@@ -1318,6 +1318,162 @@ export type PersonaVersionInput = PersonaInput & {
   version: number;
 };
 
+export type PersonaAgentConversation = {
+  messages: PersonaAgentChatMessage[];
+  draft: PersonaAgentDraft;
+};
+
+export type PersonaAgentChatMessage = {
+  number: number;
+  from: "person" | "agent";
+  text: string;
+  at: number;
+  /** The pages the agent read for this answer. */
+  pages: {
+    url: string;
+    title: string | null;
+  }[];
+  /** The parts of the draft this answer changed. */
+  changed: (
+    | "name"
+    | "titles"
+    | "seniority"
+    | "companies"
+    | "signals"
+    | "keywords"
+    | "negatives"
+    | "pains"
+    | "disqualifiers"
+    | "research"
+  )[];
+};
+
+/** The persona draft as the agent left it; a person saves it as a version. */
+export type PersonaAgentDraft = {
+  name: string;
+  offerId: string | null;
+  titles: {
+    values: string[];
+    why: string | null;
+  };
+  seniority: {
+    values: (
+      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+    )[];
+    why: string | null;
+  };
+  companies: {
+    industries: string[];
+    employeesMin: number | null;
+    employeesMax: number | null;
+    locations: string[];
+    why: string | null;
+  };
+  signals: {
+    values: string[];
+    why: string | null;
+  };
+  keywords: {
+    values: string[];
+    why: string | null;
+  };
+  negatives: {
+    values: string[];
+    why: string | null;
+  };
+  pains: {
+    values: string[];
+    why: string | null;
+  };
+  disqualifiers: {
+    values: string[];
+    why: string | null;
+  };
+  research: {
+    pages: string[];
+    maxPages: number;
+    fitThreshold: number;
+    why: string | null;
+  };
+} | null;
+
+export type PersonaAgentMessage = {
+  text: string;
+  draft: PersonaAgentDraftInput;
+};
+
+/** The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. */
+export type PersonaAgentDraftInput = {
+  name: string;
+  /** The offer this persona is for (an offer in the workspace), or null. */
+  offerId: string | null;
+  /** Job titles to write to. */
+  titles: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Seniority levels to write to. */
+  seniority: {
+    values: (
+      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+    )[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Which companies fit. */
+  companies: {
+    industries: string[];
+    /** Fewest staff; null for no floor. */
+    employeesMin: number | null;
+    /** Most staff; null for no ceiling. */
+    employeesMax: number | null;
+    /** Countries or regions. */
+    locations: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Buying signals: what suggests a company needs the offer now. */
+  signals: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Words that mark a fitting company on its own pages. */
+  keywords: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Negative keywords: words that mark a company that does not fit. */
+  negatives: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** The problems the offer solves for these people. */
+  pains: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Skip when: what rules a company out. */
+  disqualifiers: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** How research reads each company, and the fit score that qualifies it. */
+  research: {
+    /** The pages research looks for, such as the careers page. */
+    pages: string[];
+    maxPages?: number;
+    fitThreshold?: number;
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

@@ -22,5 +22,7 @@ export default worker;
 // Durable Objects (docs/ARCHITECTURE.md, Extension points); bindings in wrangler.jsonc.
 export { MailboxCoordinator } from "./objects/mailbox-coordinator/index.ts";
 export { WorkspaceLive } from "./objects/workspace-live/index.ts";
+// Agents (Agents SDK classes on Durable Objects, docs/ARCHITECTURE.md); bindings in wrangler.jsonc.
+export { PersonaBuilder } from "./agents/persona-builder/index.ts";
 // Workflows (docs/ARCHITECTURE.md, Extension points); bindings in wrangler.jsonc.
 export { SequenceWorkflow } from "./workflows/sequence/index.ts";

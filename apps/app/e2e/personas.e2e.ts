@@ -3,15 +3,24 @@
  * Worker, the App Worker and the fake BuildBase, with the demo seeded
  * ("Agency finance lead" for InvoiceBot at version 3, shared), the signed-in
  * founder follows Personas to the demo persona, reads every part's why
- * note, saves an edit as version 4 and reads version 1, and builds a new
- * personal persona. Nothing outside localhost is reached. Every screen
+ * note, saves an edit as version 4 and reads version 1, builds a new
+ * personal persona, and chats with the persona agent and saves its draft
+ * (T-045; the agent's answer is given in the browser, so no page is read
+ * and no model is asked). Nothing outside localhost is reached. Every screen
  * passes axe with no sideways scroll at 375 and 1280 px in both themes.
  */
 import { chromium, type Browser, type BrowserContext } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
-import { openDemoPersona } from "./personas-shots.ts";
+import {
+  AGENT_ASK,
+  AGENT_SKIP,
+  AGENT_SKIP_FIELD,
+  answerAgent,
+  askAgent,
+  openDemoPersona,
+} from "./personas-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 
@@ -92,6 +101,43 @@ describe("the persona screens", () => {
     await page.getByRole("button", { name: "Share with the workspace" }).click();
     await page.getByText("Shared with the workspace.").waitFor();
     await page.getByRole("button", { name: "Make it personal" }).waitFor();
+    await page.close();
+  });
+
+  it("AC-F034-3 chats with the persona agent, and saves its draft as the next version", async () => {
+    const page = await founder.newPage();
+    const asked = await answerAgent(stack, page);
+    await openDemoPersona(stack, page);
+    const chat = page.getByRole("region", { name: "Chat with the persona agent" });
+    await chat.getByText(/No messages yet/).waitFor();
+    await askAgent(page);
+    expect(asked).toMatchObject([
+      {
+        text: AGENT_ASK,
+        draft: {
+          name: "Agency finance lead",
+          disqualifiers: {
+            values: ["Fewer than 10 staff", "Already uses a payment-reminder tool"],
+          },
+        },
+      },
+    ]);
+    await chat.getByText("Changed in the persona: Skip when. Check it, then save.").waitFor();
+    const form = page.getByRole("form", { name: "Persona" });
+    const skip = form.getByRole("group", { name: "Skip when" });
+    expect(await skip.getByLabel(AGENT_SKIP_FIELD, { exact: true }).inputValue()).toBe(AGENT_SKIP);
+    const save = form.getByRole("button", { name: /^Save version \d+$/ });
+    const label = (await save.textContent()) ?? "";
+    await save.click();
+    await page.getByText(`Saved ${label.replace("Save ", "")}.`).waitFor();
+    await page.reload();
+    expect(
+      await page
+        .getByRole("form", { name: "Persona" })
+        .getByRole("group", { name: "Skip when" })
+        .getByLabel(AGENT_SKIP_FIELD, { exact: true })
+        .inputValue(),
+    ).toBe(AGENT_SKIP);
     await page.close();
   });
 

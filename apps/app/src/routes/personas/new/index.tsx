@@ -6,6 +6,9 @@
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
+import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
+import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
+import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import "../components/personas.css";
@@ -18,6 +21,7 @@ export const Route = createFileRoute("/personas/new/")({
 function NewPersonaScreen() {
   const changes = usePersonaChanges();
   const navigate = useNavigate();
+  const agent = usePersonaAgent(EMPTY_DRAFT);
   return (
     <div className="ce-app-page">
       <Link to="/personas" className="ui-small">
@@ -27,25 +31,31 @@ function NewPersonaScreen() {
         <h1 className="ui-display">{t("personas.newTitle")}</h1>
         <p className="ui-body">{t("personas.newText")}</p>
       </div>
-      <PersonaEditor
-        initial={EMPTY_DRAFT}
-        offer={null}
-        isNew
-        saveLabel={t("personas.editor.create")}
-        saving={changes.create.isPending}
-        error={changes.create.error}
-        onSave={(draft, shared) => {
-          changes.create.mutate(
-            { body: { ...bodyOf(draft), scope: shared ? "shared" : "personal" } },
-            {
-              onSuccess: (persona) => {
-                toast(t("personas.editor.created", { name: persona.name }));
-                void navigate({ to: "/personas/$id", params: { id: persona.id } });
+      <AgentLayout
+        chat={<AgentChat personaKey="new" draftNow={agent.draftNow} onDraft={agent.setProposal} />}
+      >
+        <PersonaEditor
+          initial={EMPTY_DRAFT}
+          proposal={agent.proposal}
+          onDraftChange={agent.onDraftChange}
+          offer={null}
+          isNew
+          saveLabel={t("personas.editor.create")}
+          saving={changes.create.isPending}
+          error={changes.create.error}
+          onSave={(draft, shared) => {
+            changes.create.mutate(
+              { body: { ...bodyOf(draft), scope: shared ? "shared" : "personal" } },
+              {
+                onSuccess: (persona) => {
+                  toast(t("personas.editor.created", { name: persona.name }));
+                  void navigate({ to: "/personas/$id", params: { id: persona.id } });
+                },
               },
-            },
-          );
-        }}
-      />
+            );
+          }}
+        />
+      </AgentLayout>
     </div>
   );
 }

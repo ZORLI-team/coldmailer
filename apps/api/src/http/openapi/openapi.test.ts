@@ -64,6 +64,8 @@ describe("the OpenAPI document", () => {
       "/v1/ownership/transfers",
       "/v1/personas",
       "/v1/personas/{id}",
+      "/v1/personas/{id}/agent",
+      "/v1/personas/{id}/agent/messages",
       "/v1/provider-apps",
       "/v1/provider-apps/instance",
       "/v1/provider-apps/instance/{id}",

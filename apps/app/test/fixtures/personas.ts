@@ -10,6 +10,13 @@ export const LIST = `GET ${API}/v1/personas`;
 export const CREATE = `POST ${API}/v1/personas`;
 export const SHARE = `PUT ${API}/v1/resources/persona/${PERSONA_ID}/scope`;
 export const OFFERS = `GET ${API}/v1/offers`;
+/** The persona agent's conversations (T-045): about the demo persona, and about a new one. */
+export const AGENT = `GET ${API}/v1/personas/${PERSONA_ID}/agent`;
+export const AGENT_NEW = `GET ${API}/v1/personas/new/agent`;
+export const TELL = `POST ${API}/v1/personas/${PERSONA_ID}/agent/messages`;
+export const TELL_NEW = `POST ${API}/v1/personas/new/agent/messages`;
+export const RESET = `DELETE ${API}/v1/personas/${PERSONA_ID}/agent`;
+export const EMPTY_CONVERSATION = { messages: [], draft: null };
 
 const NOW = Date.UTC(2026, 10, 16);
 const DAY = 24 * 60 * 60 * 1000;
@@ -82,6 +89,8 @@ export function personaRoutes(extra: Routes = {}): Routes {
         ],
         next: null,
       }),
+    [AGENT]: () => json(200, EMPTY_CONVERSATION),
+    [AGENT_NEW]: () => json(200, EMPTY_CONVERSATION),
     ...extra,
   };
 }

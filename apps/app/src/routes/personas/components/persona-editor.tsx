@@ -9,7 +9,7 @@
  */
 import type { ApiError } from "@ce/client";
 import { Button, CheckboxField, Field, Input } from "@ce/ui";
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { CompaniesField } from "./companies-field.tsx";
 import { problemsOf, type LinePart, type PersonaDraft } from "./draft.ts";
@@ -29,11 +29,24 @@ export interface PersonaEditorProps {
   onSave: (draft: PersonaDraft, shared: boolean) => void;
   /** A new persona may be saved as it is and asks who sees it; an edit needs a change. */
   isNew?: boolean;
+  /** A draft from the persona agent (T-045): it replaces the fields when it arrives. */
+  proposal?: PersonaDraft | null;
+  /** Told the fields as they are after each change, for the persona agent. */
+  onDraftChange?: (draft: PersonaDraft) => void;
 }
 
 export function PersonaEditor(props: PersonaEditorProps) {
   const { initial, offer, saveLabel, saving, error, onSave, isNew = false } = props;
-  const [draft, setDraft] = useState(initial);
+  const { proposal = null, onDraftChange } = props;
+  const [draft, setDraft] = useState(proposal ?? initial);
+  const [applied, setApplied] = useState(proposal);
+  if (proposal !== applied) {
+    setApplied(proposal);
+    if (proposal !== null) setDraft(proposal);
+  }
+  useEffect(() => {
+    onDraftChange?.(draft);
+  }, [draft, onDraftChange]);
   const [shared, setShared] = useState(false);
   const [tried, setTried] = useState(false);
   const problems = problemsOf(draft);

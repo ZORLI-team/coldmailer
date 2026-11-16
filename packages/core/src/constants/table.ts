@@ -55,6 +55,13 @@ export const POLICY_CONSTANTS = Object.freeze({
   PERSONA_WHY_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   PERSONA_LIST_ITEMS_MAX: policy(20, "items", "fixed"),
   FIT_SCORE_MAX: policy(100, "score", "fixed"),
+  PERSONA_AGENT_MESSAGE_MAX_CHARACTERS: policy(2000, "characters", "fixed"),
+  PERSONA_AGENT_MESSAGES_MAX: policy(200, "messages", "fixed"),
+  PERSONA_AGENT_HISTORY_MESSAGES: policy(20, "messages", "fixed"),
+  PERSONA_AGENT_PAGES_PER_MESSAGE: policy(4, "pages", "fixed"),
+  PERSONA_AGENT_PAGE_TIMEOUT_SECONDS: policy(30, "seconds", "fixed"),
+  PERSONA_AGENT_PAGE_MAX_CHARACTERS: policy(1000000, "characters", "fixed"),
+  PERSONA_AGENT_PAGE_TEXT_MAX_CHARACTERS: policy(6000, "characters", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

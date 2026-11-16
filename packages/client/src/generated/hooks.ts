@@ -97,6 +97,9 @@ export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
 /** A persona at its current (or a named) version: `GET /v1/personas/{id}`, needs `resources.read`. */
 export const useGetPersona = createQueryHook("getPersona");
 
+/** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
+export const useGetPersonaAgent = createQueryHook("getPersonaAgent");
+
 /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
 export const useGetSequence = createQueryHook("getSequence");
 
@@ -202,6 +205,9 @@ export const useRemoveSlackWebhook = createMutationHook("removeSlackWebhook");
 /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
 export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
 
+/** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
+export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
+
 /** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
 export const useResumeMailboxSends = createMutationHook("resumeMailboxSends");
 
@@ -249,6 +255,9 @@ export const useSaveSlackWebhook = createMutationHook("saveSlackWebhook");
 
 /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
 export const useSearchThreads = createQueryHook("searchThreads");
+
+/** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
+export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
 
 /** Sign out: `POST /v1/auth/signout`, public. */
 export const useSignOut = createMutationHook("signOut");
