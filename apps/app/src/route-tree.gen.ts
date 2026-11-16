@@ -16,6 +16,7 @@ import { Route as errors403RouteImport } from "./routes/(errors)/403";
 import { Route as errors404RouteImport } from "./routes/(errors)/404";
 import { Route as errors500RouteImport } from "./routes/(errors)/500";
 import { Route as errors503RouteImport } from "./routes/(errors)/503";
+import { Route as CompaniesIndexRouteImport } from "./routes/companies/index";
 import { Route as DevGalleryRouteImport } from "./routes/dev/gallery";
 import { Route as InboxIndexRouteImport } from "./routes/inbox/index";
 import { Route as MailboxesIndexRouteImport } from "./routes/mailboxes/index";
@@ -25,6 +26,8 @@ import { Route as SequencesIndexRouteImport } from "./routes/sequences/index";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
+import { Route as CompaniesIdIndexRouteImport } from "./routes/companies/$id/index";
+import { Route as CompaniesImportIndexRouteImport } from "./routes/companies/import/index";
 import { Route as MailboxesConnectIndexRouteImport } from "./routes/mailboxes/connect/index";
 import { Route as MailboxesDomainsIndexRouteImport } from "./routes/mailboxes/domains/index";
 import { Route as OffersIdIndexRouteImport } from "./routes/offers/$id/index";
@@ -71,6 +74,11 @@ const errors503Route = errors503RouteImport.update({
   path: "/503",
   getParentRoute: () => rootRouteImport,
 } as any);
+const CompaniesIndexRoute = CompaniesIndexRouteImport.update({
+  id: "/companies/",
+  path: "/companies/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const DevGalleryRoute = DevGalleryRouteImport.update({
   id: "/dev/gallery",
   path: "/dev/gallery",
@@ -114,6 +122,16 @@ const SetupIndexRoute = SetupIndexRouteImport.update({
 const SignInIndexRoute = SignInIndexRouteImport.update({
   id: "/sign-in/",
   path: "/sign-in/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const CompaniesIdIndexRoute = CompaniesIdIndexRouteImport.update({
+  id: "/companies/$id/",
+  path: "/companies/$id/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const CompaniesImportIndexRoute = CompaniesImportIndexRouteImport.update({
+  id: "/companies/import/",
+  path: "/companies/import/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const MailboxesConnectIndexRoute = MailboxesConnectIndexRouteImport.update({
@@ -177,6 +195,7 @@ export interface FileRoutesByFullPath {
   "/500": typeof errors500Route;
   "/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/companies/": typeof CompaniesIndexRoute;
   "/inbox/": typeof InboxIndexRoute;
   "/mailboxes/": typeof MailboxesIndexRoute;
   "/offers/": typeof OffersIndexRoute;
@@ -185,6 +204,8 @@ export interface FileRoutesByFullPath {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/companies/$id/": typeof CompaniesIdIndexRoute;
+  "/companies/import/": typeof CompaniesImportIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
   "/offers/$id/": typeof OffersIdIndexRoute;
@@ -205,6 +226,7 @@ export interface FileRoutesByTo {
   "/500": typeof errors500Route;
   "/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/companies": typeof CompaniesIndexRoute;
   "/inbox": typeof InboxIndexRoute;
   "/mailboxes": typeof MailboxesIndexRoute;
   "/offers": typeof OffersIndexRoute;
@@ -213,6 +235,8 @@ export interface FileRoutesByTo {
   "/settings": typeof SettingsIndexRoute;
   "/setup": typeof SetupIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
+  "/companies/$id": typeof CompaniesIdIndexRoute;
+  "/companies/import": typeof CompaniesImportIndexRoute;
   "/mailboxes/connect": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains": typeof MailboxesDomainsIndexRoute;
   "/offers/$id": typeof OffersIdIndexRoute;
@@ -234,6 +258,7 @@ export interface FileRoutesById {
   "/(errors)/500": typeof errors500Route;
   "/(errors)/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/companies/": typeof CompaniesIndexRoute;
   "/inbox/": typeof InboxIndexRoute;
   "/mailboxes/": typeof MailboxesIndexRoute;
   "/offers/": typeof OffersIndexRoute;
@@ -242,6 +267,8 @@ export interface FileRoutesById {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/companies/$id/": typeof CompaniesIdIndexRoute;
+  "/companies/import/": typeof CompaniesImportIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
   "/offers/$id/": typeof OffersIdIndexRoute;
@@ -264,6 +291,7 @@ export interface FileRouteTypes {
     | "/500"
     | "/503"
     | "/dev/gallery"
+    | "/companies/"
     | "/inbox/"
     | "/mailboxes/"
     | "/offers/"
@@ -272,6 +300,8 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
+    | "/companies/$id/"
+    | "/companies/import/"
     | "/mailboxes/connect/"
     | "/mailboxes/domains/"
     | "/offers/$id/"
@@ -292,6 +322,7 @@ export interface FileRouteTypes {
     | "/500"
     | "/503"
     | "/dev/gallery"
+    | "/companies"
     | "/inbox"
     | "/mailboxes"
     | "/offers"
@@ -300,6 +331,8 @@ export interface FileRouteTypes {
     | "/settings"
     | "/setup"
     | "/sign-in"
+    | "/companies/$id"
+    | "/companies/import"
     | "/mailboxes/connect"
     | "/mailboxes/domains"
     | "/offers/$id"
@@ -320,6 +353,7 @@ export interface FileRouteTypes {
     | "/(errors)/500"
     | "/(errors)/503"
     | "/dev/gallery"
+    | "/companies/"
     | "/inbox/"
     | "/mailboxes/"
     | "/offers/"
@@ -328,6 +362,8 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
+    | "/companies/$id/"
+    | "/companies/import/"
     | "/mailboxes/connect/"
     | "/mailboxes/domains/"
     | "/offers/$id/"
@@ -349,6 +385,7 @@ export interface RootRouteChildren {
   errors500Route: typeof errors500Route;
   errors503Route: typeof errors503Route;
   DevGalleryRoute: typeof DevGalleryRoute;
+  CompaniesIndexRoute: typeof CompaniesIndexRoute;
   InboxIndexRoute: typeof InboxIndexRoute;
   MailboxesIndexRoute: typeof MailboxesIndexRoute;
   OffersIndexRoute: typeof OffersIndexRoute;
@@ -357,6 +394,8 @@ export interface RootRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute;
   SetupIndexRoute: typeof SetupIndexRoute;
   SignInIndexRoute: typeof SignInIndexRoute;
+  CompaniesIdIndexRoute: typeof CompaniesIdIndexRoute;
+  CompaniesImportIndexRoute: typeof CompaniesImportIndexRoute;
   MailboxesConnectIndexRoute: typeof MailboxesConnectIndexRoute;
   MailboxesDomainsIndexRoute: typeof MailboxesDomainsIndexRoute;
   OffersIdIndexRoute: typeof OffersIdIndexRoute;
@@ -420,6 +459,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof errors503RouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/companies/": {
+      id: "/companies/";
+      path: "/companies";
+      fullPath: "/companies/";
+      preLoaderRoute: typeof CompaniesIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/dev/gallery": {
       id: "/dev/gallery";
       path: "/dev/gallery";
@@ -481,6 +527,20 @@ declare module "@tanstack/react-router" {
       path: "/sign-in";
       fullPath: "/sign-in/";
       preLoaderRoute: typeof SignInIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/companies/$id/": {
+      id: "/companies/$id/";
+      path: "/companies/$id";
+      fullPath: "/companies/$id/";
+      preLoaderRoute: typeof CompaniesIdIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/companies/import/": {
+      id: "/companies/import/";
+      path: "/companies/import";
+      fullPath: "/companies/import/";
+      preLoaderRoute: typeof CompaniesImportIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/mailboxes/connect/": {
@@ -565,6 +625,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors500Route: errors500Route,
   errors503Route: errors503Route,
   DevGalleryRoute: DevGalleryRoute,
+  CompaniesIndexRoute: CompaniesIndexRoute,
   InboxIndexRoute: InboxIndexRoute,
   MailboxesIndexRoute: MailboxesIndexRoute,
   OffersIndexRoute: OffersIndexRoute,
@@ -573,6 +634,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
+  CompaniesIdIndexRoute: CompaniesIdIndexRoute,
+  CompaniesImportIndexRoute: CompaniesImportIndexRoute,
   MailboxesConnectIndexRoute: MailboxesConnectIndexRoute,
   MailboxesDomainsIndexRoute: MailboxesDomainsIndexRoute,
   OffersIdIndexRoute: OffersIdIndexRoute,

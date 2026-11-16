@@ -68,6 +68,14 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PERSONA_AGENT_PAGE_TEXT_MAX_CHARACTERS` | `6000` | characters | fixed | Longest text of one page, after markup is removed, that the persona agent passes to the model. |
 | `TEMPLATE_LIBRARY_CACHE_SECONDS` | `300` | seconds | fixed | How long templates read from BuildBase Collections stay fresh in the shared cache when BuildBase names no max-age; then the copy is checked again. |
 | `TEMPLATE_LIBRARY_ITEMS_MAX` | `100` | templates | fixed | Most templates of one kind the template library offers; the rest of the collection is left out. |
+| `IMPORT_ROWS_MAX` | `1000` | rows | fixed | Most data rows one CSV import, or most domains one domain list, may hold; a longer file is refused before anything is saved. |
+| `IMPORT_CSV_MAX_CHARACTERS` | `2000000` | characters | fixed | Longest CSV text one import accepts. |
+| `IMPORT_FIELD_MAX_CHARACTERS` | `200` | characters | fixed | Longest value an import keeps for one field (a name, title, industry, location, address or domain); a row with a longer one is skipped with its reason. |
+| `IMPORT_COLUMNS_MAX` | `50` | columns | fixed | Most columns a CSV import reads; a file with more is refused. |
+| `COMPANIES_PAGE_SIZE` | `50` | rows | fixed | Most companies per page of the companies API, and most imports listed. |
+| `DISCOVERY_RESULTS_MAX` | `25` | companies | fixed | Most companies one discovery search asks an outside provider for. |
+| `DISCOVERY_TIMEOUT_SECONDS` | `15` | seconds | fixed | Longest wait for an outside discovery provider's answer before the search fails as unavailable. |
+| `D1_BOUND_PARAMETERS_MAX` | `100` | parameters | fixed | Most values D1 binds to one statement; inserts of many rows are split to stay within it. |
 
 ## Sync
 

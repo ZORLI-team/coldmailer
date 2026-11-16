@@ -1572,6 +1572,167 @@ export type StartSequenceTemplateInput = {
   name?: string | null;
 };
 
+export type CompanyPage = {
+  items: CompanySummary[];
+  next: string | null;
+};
+
+export type CompanySummary = {
+  id: string;
+  name: string | null;
+  domain: string;
+  employees: number | null;
+  industry: string | null;
+  location: string | null;
+  status: string;
+  source: "csv" | "domains" | "discovery";
+  importId: string | null;
+  addedBy: string;
+  addedAt: number;
+  people: number;
+};
+
+export type Company = {
+  id: string;
+  name: string | null;
+  domain: string;
+  employees: number | null;
+  industry: string | null;
+  location: string | null;
+  status: string;
+  source: "csv" | "domains" | "discovery";
+  importId: string | null;
+  addedBy: string;
+  addedAt: number;
+  people: Contact[];
+};
+
+export type Contact = {
+  id: string;
+  email: string | null;
+  name: string | null;
+  firstName: string | null;
+  title: string | null;
+  timeZone: string | null;
+  status: string;
+};
+
+export type ImportPreview = {
+  columns: {
+    index: number;
+    header: string;
+    samples: string[];
+  }[];
+  mapping: ImportMapping;
+  rows: number;
+  /** New companies the import would add. */
+  companies: number;
+  /** New people the import would add. */
+  contacts: number;
+  skipped: ImportSkip[];
+};
+
+/** Which column (0 for the first) feeds each field. Without it, columns are guessed from their headers. */
+export type ImportMapping = {
+  company_name?: number;
+  domain?: number;
+  employees?: number;
+  industry?: number;
+  location?: number;
+  email?: number;
+  name?: number;
+  first_name?: number;
+  last_name?: number;
+  title?: number;
+  time_zone?: number;
+};
+
+export type ImportSkip = {
+  /** 1 is the first row after the header. */
+  row: number;
+  /** `company`: the whole row was left out; `contact`: only its person was. */
+  part: "company" | "contact";
+  reason:
+    | "missing_domain"
+    | "invalid_domain"
+    | "personal_email_domain"
+    | "value_too_long"
+    | "invalid_email"
+    | "invalid_time_zone"
+    | "duplicate_in_file"
+    | "already_in_workspace"
+    | "suppressed"
+    | "do_not_contact";
+};
+
+export type ImportInput =
+  | {
+      source: "csv";
+      /** The file's text: a header row, then one company (and at most one person) per row. */
+      csv: string;
+      fileName?: string | null;
+      mapping?: ImportMapping;
+    }
+  | {
+      /** `discovery` when the domains are suggestions a discovery provider made. */
+      source: "domains" | "discovery";
+      /** Domains or website addresses, one per line (or separated by commas or spaces). */
+      domains: string;
+    };
+
+export type Import = {
+  id: string;
+  source: "csv" | "domains" | "discovery";
+  fileName: string | null;
+  mapping: {
+    [key: string]: string;
+  } | null;
+  rows: number;
+  companiesAdded: number;
+  contactsAdded: number;
+  skipped: ImportSkip[];
+  importedBy: string;
+  importedAt: number;
+};
+
+export type ImportList = {
+  items: Import[];
+};
+
+export type DiscoveryProviders = {
+  items: DiscoveryProvider[];
+};
+
+export type DiscoveryProvider = {
+  provider: "exa";
+  name: string;
+  /** Turned on in the `discovery` settings. */
+  enabled: boolean;
+  /** The workspace's key, masked; null when none. */
+  key: string | null;
+  /** Enabled and a key is saved: searches may run. */
+  ready: boolean;
+};
+
+export type DiscoveryKey = {
+  key: string;
+};
+
+export type DiscoveryResults = {
+  items: {
+    name: string | null;
+    domain: string;
+    url: string;
+    /** The workspace has this company already. */
+    inWorkspace: boolean;
+  }[];
+};
+
+export type DiscoverySearch = {
+  query: string;
+  limit?: number;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

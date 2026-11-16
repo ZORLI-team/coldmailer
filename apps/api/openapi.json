@@ -3468,6 +3468,296 @@
         },
         "additionalProperties": false
       },
+      "CompanyPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/CompanySummary" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "CompanySummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": ["string", "null"] },
+          "domain": { "type": "string" },
+          "employees": { "type": ["integer", "null"] },
+          "industry": { "type": ["string", "null"] },
+          "location": { "type": ["string", "null"] },
+          "status": { "type": "string" },
+          "source": { "type": "string", "enum": ["csv", "domains", "discovery"] },
+          "importId": { "type": ["string", "null"] },
+          "addedBy": { "type": "string" },
+          "addedAt": { "type": "integer" },
+          "people": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "name",
+          "domain",
+          "employees",
+          "industry",
+          "location",
+          "status",
+          "source",
+          "importId",
+          "addedBy",
+          "addedAt",
+          "people"
+        ]
+      },
+      "Company": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": ["string", "null"] },
+          "domain": { "type": "string" },
+          "employees": { "type": ["integer", "null"] },
+          "industry": { "type": ["string", "null"] },
+          "location": { "type": ["string", "null"] },
+          "status": { "type": "string" },
+          "source": { "type": "string", "enum": ["csv", "domains", "discovery"] },
+          "importId": { "type": ["string", "null"] },
+          "addedBy": { "type": "string" },
+          "addedAt": { "type": "integer" },
+          "people": { "type": "array", "items": { "$ref": "#/components/schemas/Contact" } }
+        },
+        "required": [
+          "id",
+          "name",
+          "domain",
+          "employees",
+          "industry",
+          "location",
+          "status",
+          "source",
+          "importId",
+          "addedBy",
+          "addedAt",
+          "people"
+        ]
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "email": { "type": ["string", "null"] },
+          "name": { "type": ["string", "null"] },
+          "firstName": { "type": ["string", "null"] },
+          "title": { "type": ["string", "null"] },
+          "timeZone": { "type": ["string", "null"] },
+          "status": { "type": "string" }
+        },
+        "required": ["id", "email", "name", "firstName", "title", "timeZone", "status"]
+      },
+      "ImportPreview": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": { "type": "integer" },
+                "header": { "type": "string" },
+                "samples": { "type": "array", "items": { "type": "string" } }
+              },
+              "required": ["index", "header", "samples"]
+            }
+          },
+          "mapping": { "$ref": "#/components/schemas/ImportMapping" },
+          "rows": { "type": "integer" },
+          "companies": { "type": "integer", "description": "New companies the import would add." },
+          "contacts": { "type": "integer", "description": "New people the import would add." },
+          "skipped": { "type": "array", "items": { "$ref": "#/components/schemas/ImportSkip" } }
+        },
+        "required": ["columns", "mapping", "rows", "companies", "contacts", "skipped"]
+      },
+      "ImportMapping": {
+        "type": "object",
+        "properties": {
+          "company_name": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "domain": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "employees": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "industry": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "location": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "email": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "name": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "first_name": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "last_name": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "title": { "type": "integer", "minimum": 0, "maximum": 49 },
+          "time_zone": { "type": "integer", "minimum": 0, "maximum": 49 }
+        },
+        "description": "Which column (0 for the first) feeds each field. Without it, columns are guessed from their headers."
+      },
+      "ImportSkip": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "1 is the first row after the header."
+          },
+          "part": {
+            "type": "string",
+            "enum": ["company", "contact"],
+            "description": "`company`: the whole row was left out; `contact`: only its person was."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "missing_domain",
+              "invalid_domain",
+              "personal_email_domain",
+              "value_too_long",
+              "invalid_email",
+              "invalid_time_zone",
+              "duplicate_in_file",
+              "already_in_workspace",
+              "suppressed",
+              "do_not_contact"
+            ]
+          }
+        },
+        "required": ["row", "part", "reason"]
+      },
+      "ImportInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "source": { "type": "string", "enum": ["csv"] },
+              "csv": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000000,
+                "description": "The file's text: a header row, then one company (and at most one person) per row."
+              },
+              "fileName": { "type": ["string", "null"], "maxLength": 200, "default": null },
+              "mapping": { "$ref": "#/components/schemas/ImportMapping" }
+            },
+            "required": ["source", "csv"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": ["domains", "discovery"],
+                "description": "`discovery` when the domains are suggestions a discovery provider made."
+              },
+              "domains": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000000,
+                "description": "Domains or website addresses, one per line (or separated by commas or spaces)."
+              }
+            },
+            "required": ["source", "domains"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Import": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "source": { "type": "string", "enum": ["csv", "domains", "discovery"] },
+          "fileName": { "type": ["string", "null"] },
+          "mapping": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
+          "rows": { "type": "integer" },
+          "companiesAdded": { "type": "integer" },
+          "contactsAdded": { "type": "integer" },
+          "skipped": { "type": "array", "items": { "$ref": "#/components/schemas/ImportSkip" } },
+          "importedBy": { "type": "string" },
+          "importedAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "source",
+          "fileName",
+          "mapping",
+          "rows",
+          "companiesAdded",
+          "contactsAdded",
+          "skipped",
+          "importedBy",
+          "importedAt"
+        ]
+      },
+      "ImportList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Import" } }
+        },
+        "required": ["items"]
+      },
+      "DiscoveryProviders": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/DiscoveryProvider" }
+          }
+        },
+        "required": ["items"]
+      },
+      "DiscoveryProvider": {
+        "type": "object",
+        "properties": {
+          "provider": { "type": "string", "enum": ["exa"] },
+          "name": { "type": "string" },
+          "enabled": { "type": "boolean", "description": "Turned on in the `discovery` settings." },
+          "key": {
+            "type": ["string", "null"],
+            "description": "The workspace's key, masked; null when none."
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Enabled and a key is saved: searches may run."
+          }
+        },
+        "required": ["provider", "name", "enabled", "key", "ready"]
+      },
+      "DiscoveryKey": {
+        "type": "object",
+        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 500 } },
+        "required": ["key"],
+        "additionalProperties": false
+      },
+      "DiscoveryResults": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": ["string", "null"] },
+                "domain": { "type": "string" },
+                "url": { "type": "string" },
+                "inWorkspace": {
+                  "type": "boolean",
+                  "description": "The workspace has this company already."
+                }
+              },
+              "required": ["name", "domain", "url", "inWorkspace"]
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "DiscoverySearch": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 25, "default": 25 }
+        },
+        "required": ["query"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -8737,6 +9027,451 @@
           },
           "503": {
             "description": "BuildBase did not answer and no copy was cached (`dependency.unavailable`), or refused the org API token (`buildbase.api_token_refused`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies": {
+      "get": {
+        "operationId": "listCompanies",
+        "tags": ["companies"],
+        "summary": "The workspace's companies, newest first",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of companies, with the number of people known at each.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CompanyPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}": {
+      "get": {
+        "operationId": "getCompany",
+        "tags": ["companies"],
+        "summary": "One company and the people known there",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company and its people.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Company" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company in this workspace (`company.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/imports/preview": {
+      "post": {
+        "operationId": "previewImport",
+        "tags": ["imports"],
+        "summary": "What an import would add and skip, with reasons; nothing is saved",
+        "x-permission": "campaigns.launch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ImportInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The mapping and the outcome.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ImportPreview" } }
+            }
+          },
+          "400": {
+            "description": "The body is missing a field, or a value is too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The CSV cannot be read, has too many rows or columns, or the mapping is wrong (`import.*`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/imports": {
+      "post": {
+        "operationId": "runImport",
+        "tags": ["imports"],
+        "summary": "Import companies and people from a CSV or a domain list",
+        "x-permission": "campaigns.launch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ImportInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The import: what it added, and each skipped row with its reason.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Import" } }
+            }
+          },
+          "400": {
+            "description": "The body is missing a field, or a value is too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Another import added one of these companies at the same moment; try again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The CSV cannot be read, has too many rows or columns, or the mapping is wrong (`import.*`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listImports",
+        "tags": ["imports"],
+        "summary": "The workspace's latest imports, newest first",
+        "x-permission": "resources.read",
+        "responses": {
+          "200": {
+            "description": "The latest imports.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ImportList" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/imports/{id}": {
+      "get": {
+        "operationId": "getImport",
+        "tags": ["imports"],
+        "summary": "One import and the rows it skipped",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Import" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such import in this workspace (`import.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery": {
+      "get": {
+        "operationId": "listDiscoveryProviders",
+        "tags": ["discovery"],
+        "summary": "The discovery providers, and whether this workspace may run each",
+        "x-permission": "settings.read",
+        "responses": {
+          "200": {
+            "description": "Each provider: turned on or not, and its key masked.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DiscoveryProviders" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery/{provider}/key": {
+      "put": {
+        "operationId": "saveDiscoveryKey",
+        "tags": ["discovery"],
+        "summary": "Save the workspace's own key for a discovery provider",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["exa"] },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DiscoveryKey" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The providers; the key is answered only masked.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DiscoveryProviders" }
+              }
+            }
+          },
+          "400": {
+            "description": "No key in the body.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeDiscoveryKey",
+        "tags": ["discovery"],
+        "summary": "Forget the workspace's key for a discovery provider; it stops running",
+        "x-permission": "settings.update",
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["exa"] },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The providers.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DiscoveryProviders" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery/{provider}/search": {
+      "post": {
+        "operationId": "searchDiscovery",
+        "tags": ["discovery"],
+        "summary": "Suggested companies from a discovery provider; nothing is saved",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["exa"] },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DiscoverySearch" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The suggestions, one per domain.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DiscoveryResults" } }
+            }
+          },
+          "400": {
+            "description": "No search words, or too many.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The provider is off, or has no key (`discovery.not_enabled`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The provider refused the key (`discovery.key_refused`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "502": {
+            "description": "The provider answered something unreadable (`discovery.bad_answer`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "The provider is unreachable or busy (`discovery.unavailable`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

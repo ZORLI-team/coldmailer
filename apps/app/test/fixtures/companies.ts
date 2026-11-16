@@ -1,0 +1,100 @@
+/** The company screens' answers in jsdom: the demo's agencies, and an import of a messy CSV. */
+import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
+
+export const LIST = `GET ${API}/v1/companies`;
+export const PREVIEW = `POST ${API}/v1/imports/preview`;
+export const RUN = `POST ${API}/v1/imports`;
+export const NEXT_CURSOR = "co_01JD0000000000000000000002";
+export const NEXT = `GET ${API}/v1/companies?before=${NEXT_CURSOR}`;
+export const COMPANY_ID = "co_01JD0000000000000000000001";
+export const ONE = `GET ${API}/v1/companies/${COMPANY_ID}`;
+
+const NOW = Date.UTC(2026, 10, 16);
+
+export function company(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "co_01JD0000000000000000000001",
+    name: "Copperleaf Digital",
+    domain: "copperleafdigital.example",
+    employees: 40,
+    industry: null,
+    location: null,
+    status: "new",
+    source: "csv",
+    importId: "cor_01JD0000000000000000000001",
+    addedBy: "u1",
+    addedAt: NOW,
+    people: 3,
+    ...overrides,
+  };
+}
+
+export const CSV = [
+  "Company,Website,Email,Time zone",
+  "Copperleaf Digital,copperleafdigital.example,priya@copperleafdigital.example,Europe/London",
+  "Lumen Works,not a domain,lena@lumenworks.example,",
+].join("\n");
+
+export function preview(overrides: Record<string, unknown> = {}) {
+  return {
+    columns: [
+      { index: 0, header: "Company", samples: ["Copperleaf Digital", "Lumen Works"] },
+      { index: 1, header: "Website", samples: ["copperleafdigital.example", "not a domain"] },
+      { index: 2, header: "Email", samples: ["priya@copperleafdigital.example"] },
+      { index: 3, header: "Time zone", samples: ["Europe/London"] },
+    ],
+    mapping: { company_name: 0, domain: 1, email: 2, time_zone: 3 },
+    rows: 2,
+    companies: 1,
+    contacts: 1,
+    skipped: [{ row: 2, part: "company", reason: "invalid_domain" }],
+    ...overrides,
+  };
+}
+
+export function companyRoutes(extra: Routes = {}): Routes {
+  return {
+    ...readyRoutes(),
+    [LIST]: () => json(200, { items: [company()], next: null }),
+    [ONE]: () =>
+      json(200, {
+        ...company(),
+        location: "London",
+        people: [
+          {
+            id: "ct_01JD0000000000000000000001",
+            email: "priya@copperleafdigital.example",
+            name: "Priya Raman",
+            firstName: "Priya",
+            title: "Head of Finance",
+            timeZone: "Europe/London",
+            status: "new",
+          },
+          {
+            id: "ct_01JD0000000000000000000002",
+            email: null,
+            name: "James Holt",
+            firstName: "James",
+            title: null,
+            timeZone: null,
+            status: "new",
+          },
+        ],
+      }),
+    [PREVIEW]: () => json(200, preview()),
+    [RUN]: () =>
+      json(201, {
+        id: "cor_01JD0000000000000000000009",
+        source: "csv",
+        fileName: "agencies.csv",
+        mapping: { company_name: "Company", domain: "Website" },
+        rows: 2,
+        companiesAdded: 1,
+        contactsAdded: 1,
+        skipped: [{ row: 2, part: "company", reason: "invalid_domain" }],
+        importedBy: "u1",
+        importedAt: NOW,
+      }),
+    ...extra,
+  };
+}

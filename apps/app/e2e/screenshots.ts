@@ -6,14 +6,14 @@
  *
  * It starts the same local stack as the browser checks (`stack.ts`: the fake
  * BuildBase, the API and the App Worker under `wrangler dev`, every value
- * fake and made per run), walks first-run setup with the setup code from the
- * API's logs, signs in and opens each screen in Chromium. Images are PNG at
- * device scale 1 to keep the repository small.
+ * fake and made per run), walks setup with the code from the API's logs,
+ * signs in and opens each screen in Chromium (PNG at device scale 1, small).
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page } from "playwright";
+import { shootCompanies } from "./companies-shots.ts";
 import { shootInbox } from "./inbox-shots.ts";
 import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
 import { shootMailboxes } from "./mailboxes-shots.ts";
@@ -97,7 +97,6 @@ interface ProviderAppInput {
   expiresOn?: string;
 }
 
-/** Adds a provider app through Settings, Provider apps (F-017), as an admin would. */
 /** Matches exactly `text`, so "Google" does not also match "External: any Google account". */
 function exactly(text: string): RegExp {
   return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
@@ -277,6 +276,7 @@ try {
   await shootSequences(stack, (state, open) => shoot(asAdmin, "sequences", state, open));
   await shootOffers(stack, (screen, state, open) => shoot(asAdmin, screen, state, open));
   await shootPersonas(stack, (state, open) => shoot(asAdmin, "personas", state, open));
+  await shootCompanies(stack, (state, open) => shoot(asAdmin, "companies", state, open));
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
 

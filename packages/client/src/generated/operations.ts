@@ -229,6 +229,17 @@ export interface Operations {
     output: Schemas.ModelProviderKeyState;
     errorStatus: 401 | 403 | 422;
   };
+  /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
+  getCompany: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Company;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Runtime config for the app: `GET /config.json`, public. */
   getConfig: {
     input: Record<string, never>;
@@ -264,6 +275,17 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.Health;
     errorStatus: never;
+  };
+  /** One import and the rows it skipped: `GET /v1/imports/{id}`, needs `resources.read`. */
+  getImport: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Import;
+    errorStatus: 401 | 403 | 404;
   };
   /** Read a settings section's instance value: `GET /v1/settings/{section}/instance`, needs `instance_settings.read`. */
   getInstanceSetting: {
@@ -418,6 +440,18 @@ export interface Operations {
     output: Schemas.InboxLiveTicket;
     errorStatus: 401 | 403;
   };
+  /** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
+  listCompanies: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.CompanyPage;
+    errorStatus: 401 | 403;
+  };
   /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
   listDeadLetters: {
     input: {
@@ -433,6 +467,13 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.DeadLetterPage;
     errorStatus: 400 | 401 | 403;
+  };
+  /** The discovery providers, and whether this workspace may run each: `GET /v1/discovery`, needs `settings.read`. */
+  listDiscoveryProviders: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.DiscoveryProviders;
+    errorStatus: 401 | 403;
   };
   /** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
   listDraftVersions: {
@@ -486,6 +527,13 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.EventPage;
     errorStatus: 400 | 401 | 403;
+  };
+  /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
+  listImports: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ImportList;
+    errorStatus: 401 | 403;
   };
   /** List the instance's provider apps: `GET /v1/provider-apps/instance`, needs `instance_settings.read`. */
   listInstanceProviderApps: {
@@ -671,6 +719,15 @@ export interface Operations {
     output: Schemas.InboxIntentAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** What an import would add and skip, with reasons; nothing is saved: `POST /v1/imports/preview`, needs `campaigns.launch`. */
+  previewImport: {
+    input: {
+      body: Schemas.ImportInput;
+    };
+    inputRequired: true;
+    output: Schemas.ImportPreview;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
   /** Read the signed-in session: `GET /v1/auth/session`, public. */
   readSession: {
     input: Record<string, never>;
@@ -708,6 +765,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ApprovedAnswer;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  removeDiscoveryKey: {
+    input: {
+      path: {
+        provider: "exa";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DiscoveryProviders;
+    errorStatus: 401 | 403;
   };
   /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
   removeInstanceModelProfile: {
@@ -828,6 +896,15 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
+  runImport: {
+    input: {
+      body: Schemas.ImportInput;
+    };
+    inputRequired: true;
+    output: Schemas.Import;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
   /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
   saveBuildBaseWebhookSecret: {
     input: {
@@ -845,6 +922,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.CloudflareConnection;
     errorStatus: 401 | 403 | 422 | 502 | 503;
+  };
+  /** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  saveDiscoveryKey: {
+    input: {
+      path: {
+        provider: "exa";
+      };
+      body: Schemas.DiscoveryKey;
+    };
+    inputRequired: true;
+    output: Schemas.DiscoveryProviders;
+    errorStatus: 400 | 401 | 403 | 503;
   };
   /** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
   saveInstanceModelProfile: {
@@ -970,6 +1059,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SlackNotifications;
     errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Suggested companies from a discovery provider; nothing is saved: `POST /v1/discovery/{provider}/search`, needs `campaigns.launch`. */
+  searchDiscovery: {
+    input: {
+      path: {
+        provider: "exa";
+      };
+      body: Schemas.DiscoverySearch;
+    };
+    inputRequired: true;
+    output: Schemas.DiscoveryResults;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 502 | 503;
   };
   /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
   searchThreads: {
@@ -1399,6 +1500,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  getCompany: {
+    method: "GET",
+    path: "/v1/companies/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getConfig: {
     method: "GET",
     path: "/config.json",
@@ -1437,6 +1548,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  getImport: {
+    method: "GET",
+    path: "/v1/imports/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   getInstanceSetting: {
@@ -1589,6 +1710,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  listCompanies: {
+    method: "GET",
+    path: "/v1/companies",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listDeadLetters: {
     method: "GET",
     path: "/v1/dead-letters",
@@ -1597,6 +1728,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "events.read",
+    recentSignIn: false,
+  },
+  listDiscoveryProviders: {
+    method: "GET",
+    path: "/v1/discovery",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
     recentSignIn: false,
   },
   listDraftVersions: {
@@ -1627,6 +1768,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "events.read",
+    recentSignIn: false,
+  },
+  listImports: {
+    method: "GET",
+    path: "/v1/imports",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listInstanceProviderApps: {
@@ -1779,6 +1930,16 @@ export const operations = {
     permission: "threads.label",
     recentSignIn: false,
   },
+  previewImport: {
+    method: "POST",
+    path: "/v1/imports/preview",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   readSession: {
     method: "GET",
     path: "/v1/auth/session",
@@ -1818,6 +1979,16 @@ export const operations = {
     successStatus: 200,
     permission: "offers.update",
     recentSignIn: false,
+  },
+  removeDiscoveryKey: {
+    method: "DELETE",
+    path: "/v1/discovery/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
   },
   removeInstanceModelProfile: {
     method: "DELETE",
@@ -1919,6 +2090,16 @@ export const operations = {
     permission: "drafts.approve",
     recentSignIn: false,
   },
+  runImport: {
+    method: "POST",
+    path: "/v1/imports",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   saveBuildBaseWebhookSecret: {
     method: "PUT",
     path: "/v1/webhooks/buildbase/secret",
@@ -1933,6 +2114,16 @@ export const operations = {
     method: "PUT",
     path: "/v1/domains/cloudflare-token",
     pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveDiscoveryKey: {
+    method: "PUT",
+    path: "/v1/discovery/{provider}/key",
+    pathParams: ["provider"],
     queryParams: [],
     body: true,
     successStatus: 200,
@@ -2048,6 +2239,16 @@ export const operations = {
     successStatus: 200,
     permission: "settings.update",
     recentSignIn: true,
+  },
+  searchDiscovery: {
+    method: "POST",
+    path: "/v1/discovery/{provider}/search",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
   },
   searchThreads: {
     method: "GET",

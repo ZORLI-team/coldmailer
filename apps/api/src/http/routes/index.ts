@@ -30,6 +30,15 @@ import {
 } from "../../features/inbox/index.ts";
 import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/models/index.ts";
 import { draftingSources } from "../../features/drafting/index.ts";
+import {
+  companyRoutes,
+  contactDirectory,
+  contactSource,
+  discoveryRoutes,
+  discoverySection,
+  importRoutes,
+} from "../../features/import/index.ts";
+import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
@@ -94,6 +103,11 @@ settingsSections.define(modelsSection).define(modelGatewaySection);
 settingsSections.define(sendWindowSection).define(testModeSection);
 // Offers (T-043): reply drafts read the workspace's offer and its approved answers (CR-054).
 draftingSources.define("offer", "offers", offerSource);
+// Prospect import (T-047): imported people are known to the outreach filter and fill the contact
+// layer of reply drafts (CR-050, CR-054); discovery providers are off until a workspace turns them on.
+outreachDirectory.define(contactDirectory);
+draftingSources.define("contact", "contacts", contactSource);
+settingsSections.define(discoverySection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -138,4 +152,8 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/personas", personaAgentRoutes);
   // The shared template library (T-046): templates from BuildBase Collections, copied on start.
   register(api, "/v1/template-library", templateLibraryRoutes);
+  // Prospect import and discovery (T-047): companies, CSV and domain-list imports, discovery providers.
+  register(api, "/v1/companies", companyRoutes);
+  register(api, "/v1/imports", importRoutes);
+  register(api, "/v1/discovery", discoveryRoutes);
 }

@@ -25,6 +25,7 @@ import {
 } from "@ce/db";
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
+import { companiesWriter } from "./companies-writer.ts";
 import { draftsWriter } from "./drafts-writer.ts";
 import { inboxWriter } from "./inbox-writer.ts";
 import { modelsWriter } from "./models-writer.ts";
@@ -282,6 +283,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   ownershipWriter,
   offersWriter,
   personasWriter,
+  companiesWriter,
   mailboxWriter,
   sendingDomainWriter,
   threadsWriter,
@@ -294,4 +296,4 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
 ];
 
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
-export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = ["companies", "contacts"];
+export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [];

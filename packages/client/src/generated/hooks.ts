@@ -64,6 +64,9 @@ export const useForgetInstanceModelProviderKey = createMutationHook(
 /** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
 export const useForgetModelProviderKey = createMutationHook("forgetModelProviderKey");
 
+/** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
+export const useGetCompany = createQueryHook("getCompany");
+
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
 
@@ -75,6 +78,9 @@ export const useGetEvent = createQueryHook("getEvent");
 
 /** Liveness check, with setup and vault status: `GET /health`, public. */
 export const useGetHealth = createQueryHook("getHealth");
+
+/** One import and the rows it skipped: `GET /v1/imports/{id}`, needs `resources.read`. */
+export const useGetImport = createQueryHook("getImport");
 
 /** Read a settings section's instance value: `GET /v1/settings/{section}/instance`, needs `instance_settings.read`. */
 export const useGetInstanceSetting = createQueryHook("getInstanceSetting");
@@ -121,8 +127,14 @@ export const useGetThreadDraft = createQueryHook("getThreadDraft");
 /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
 export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
 
+/** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
+export const useListCompanies = createQueryHook("listCompanies");
+
 /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
 export const useListDeadLetters = createQueryHook("listDeadLetters");
+
+/** The discovery providers, and whether this workspace may run each: `GET /v1/discovery`, needs `settings.read`. */
+export const useListDiscoveryProviders = createQueryHook("listDiscoveryProviders");
 
 /** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
 export const useListDraftVersions = createQueryHook("listDraftVersions");
@@ -132,6 +144,9 @@ export const useListEnrollments = createQueryHook("listEnrollments");
 
 /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
 export const useListEvents = createQueryHook("listEvents");
+
+/** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
+export const useListImports = createQueryHook("listImports");
 
 /** List the instance's provider apps: `GET /v1/provider-apps/instance`, needs `instance_settings.read`. */
 export const useListInstanceProviderApps = createQueryHook("listInstanceProviderApps");
@@ -178,6 +193,9 @@ export const useListWaitingSharedDrafts = createQueryHook("listWaitingSharedDraf
 /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
 export const usePickThreadIntent = createMutationHook("pickThreadIntent");
 
+/** What an import would add and skip, with reasons; nothing is saved: `POST /v1/imports/preview`, needs `campaigns.launch`. */
+export const usePreviewImport = createMutationHook("previewImport");
+
 /** Read the signed-in session: `GET /v1/auth/session`, public. */
 export const useReadSession = createQueryHook("readSession");
 
@@ -189,6 +207,9 @@ export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
 
 /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
 export const useRemoveApprovedAnswer = createMutationHook("removeApprovedAnswer");
+
+/** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useRemoveDiscoveryKey = createMutationHook("removeDiscoveryKey");
 
 /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
 export const useRemoveInstanceModelProfile = createMutationHook("removeInstanceModelProfile");
@@ -220,11 +241,17 @@ export const useResumeMailboxSends = createMutationHook("resumeMailboxSends");
 /** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
 export const useRewriteDraft = createMutationHook("rewriteDraft");
 
+/** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
+export const useRunImport = createMutationHook("runImport");
+
 /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWebhookSecret");
 
 /** Save the Cloudflare API token that writes DNS records: `PUT /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useSaveCloudflareToken = createMutationHook("saveCloudflareToken");
+
+/** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useSaveDiscoveryKey = createMutationHook("saveDiscoveryKey");
 
 /** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
 export const useSaveInstanceModelProfile = createMutationHook("saveInstanceModelProfile");
@@ -258,6 +285,9 @@ export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
 
 /** Save this workspace's Slack incoming webhook: `PUT /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
 export const useSaveSlackWebhook = createMutationHook("saveSlackWebhook");
+
+/** Suggested companies from a discovery provider; nothing is saved: `POST /v1/discovery/{provider}/search`, needs `campaigns.launch`. */
+export const useSearchDiscovery = createMutationHook("searchDiscovery");
 
 /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
 export const useSearchThreads = createQueryHook("searchThreads");

@@ -118,6 +118,7 @@ describe("seedDemoDatabase", () => {
       { writer: "ownership", rows: 2 },
       { writer: "offers", rows: 4 },
       { writer: "personas", rows: 4 },
+      { writer: "companies", rows: 18 },
       { writer: "mailboxes", rows: 3 },
       { writer: "sending_domains", rows: 2 },
       { writer: "threads", rows: 20 },
@@ -128,7 +129,6 @@ describe("seedDemoDatabase", () => {
       { writer: "team_mailboxes", rows: 6 },
       { writer: "sequences", rows: 21 },
     ]);
-    expect(result.notStoredYet).toEqual(["companies", "contacts"]);
   });
 
   it("T-023 seeds the owner's sending mailbox, connected with SMTP and IMAP and shared", async () => {
