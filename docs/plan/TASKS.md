@@ -1169,7 +1169,7 @@ Evidence:
 
 ### T-024 Mail fakes and mailbox contract suite
 
-**Status:** todo
+**Status:** in progress
 
 Kind: test. Size: M. Features: F-019, F-020. Depends on: T-022.
 
