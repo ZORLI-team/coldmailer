@@ -1859,7 +1859,7 @@ Evidence:
 
 ### T-040 Sequence and mailbox screens
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: M. Features: F-032, F-022, F-018. Depends on: T-039, T-028. Completes: F-022, F-018.
 
