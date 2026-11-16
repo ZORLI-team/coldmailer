@@ -1332,7 +1332,7 @@ Evidence:
 
 ### T-028 Sending domains and DNS checks
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-022. Depends on: T-023.
 
