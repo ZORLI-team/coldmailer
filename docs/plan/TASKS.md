@@ -2066,7 +2066,7 @@ Evidence:
 
 ### T-044 Personas
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-034. Depends on: T-043.
 
