@@ -1071,7 +1071,7 @@ Evidence:
 
 ### T-022 Mailbox coordinator: tokens and health
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-021. Depends on: T-021.
 
