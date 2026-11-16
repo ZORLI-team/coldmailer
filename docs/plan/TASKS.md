@@ -1812,7 +1812,7 @@ Evidence:
 
 ### T-039 Sequence engine
 
-**Status:** todo
+**Status:** in progress
 
 Kind: workflow. Size: L. Features: F-032. Depends on: T-030, T-033.
 
