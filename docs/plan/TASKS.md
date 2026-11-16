@@ -1378,7 +1378,7 @@ Evidence:
 
 ### T-029 Suppression and unsubscribe
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-023. Depends on: T-020. Completes: F-023.
 
