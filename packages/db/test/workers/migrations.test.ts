@@ -18,6 +18,7 @@ const TABLES = [
   "sending_domain_rechecks",
   "sending_domains",
   "settings",
+  "suppressions",
   "vault_entries",
 ];
 
@@ -45,6 +46,7 @@ describe("migrations on local D1", () => {
       "0003_provider_apps.sql",
       "0004_mailboxes.sql",
       "0005_sending_domains.sql",
+      "0006_suppressions.sql",
     ]);
   });
 

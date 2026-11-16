@@ -17,6 +17,7 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { startStack } from "./stack.ts";
+import { shootUnsubscribe } from "./unsubscribe-shots.ts";
 
 const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
 const THEMES = ["light", "dark"] as const;
@@ -263,6 +264,9 @@ try {
     () => admin.newPage(),
     (state, open) => shoot(asAdmin, "sending-domains", state, open),
   );
+
+  // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
+  await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
 
   await shoot(asAdmin, "navigation", "menu", async (page) => {
     await page.goto(`${stack.appOrigin}/inbox`);

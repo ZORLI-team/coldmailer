@@ -9,4 +9,5 @@ export * from "./ownership.ts";
 export * from "./processed-events.ts";
 export * from "./provider-apps.ts";
 export * from "./settings.ts";
+export * from "./suppression.ts";
 export * from "./vault-entries.ts";

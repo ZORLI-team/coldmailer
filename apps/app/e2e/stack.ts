@@ -33,6 +33,8 @@ export interface Stack {
   buildbase: FakeBuildBase;
   /** The API's local state folder (`--persist-to`), for `pnpm seed:demo --persist-to`. */
   statePath: string;
+  /** The fake MASTER_KEY made for this run, which signs unsubscribe links (T-029). */
+  masterKey: string;
   /** The setup code the API wrote to its logs; waits until it has. */
   setupCode: () => Promise<string>;
   /** Everything the API has written so far. */
@@ -166,6 +168,7 @@ export async function startStack(): Promise<Stack> {
     apiOrigin,
     buildbase,
     statePath: state,
+    masterKey,
     apiOutput: () => output,
     setupCode: async () => {
       const deadline = Date.now() + READY_TIMEOUT_MS;

@@ -9,6 +9,7 @@ import { idSchema } from "../ids/index.ts";
 import { defineEvent } from "./define.ts";
 import { EVENT_TOPICS, EVENT_TYPE_PATTERN } from "./envelope.ts";
 import { SENDING_EVENTS } from "./sending-catalog.ts";
+import { SUPPRESSION_EVENTS } from "./suppression-catalog.ts";
 
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
@@ -155,7 +156,6 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
       reason: z.enum(["invalid_client"]),
     }),
   ),
-
   // F-021 Mailbox coordinator (docs/REFERENCE.md, Token lifecycle). Subject: `mailbox:<id>`.
   /** The coordinator refreshed the access token; `expiresAt` is the new token's expiry (ms). */
   credentialRefreshed: defineEvent(
@@ -283,7 +283,6 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     }),
     { topic: "mail" },
   ),
-
   // F-019 Gmail adapter. Subject: `mailbox:<id>`.
   /** A verified push says the mailbox changed: the sync (F-025) reads from its stored position. */
   mailNotificationReceived: defineEvent(
@@ -297,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     { topic: "mail" },
   ),
   ...SENDING_EVENTS,
+  ...SUPPRESSION_EVENTS,
 });

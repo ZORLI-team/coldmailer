@@ -20,6 +20,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   DOMAIN_RECHECK_HOURS: policy(24, "hours", "fixed"),
   DOMAIN_CHECKS_PER_SWEEP: policy(3, "domains", "fixed"),
   DNS_LOOKUP_TIMEOUT_SECONDS: policy(5, "seconds", "fixed"),
+  UNSUBSCRIBE_TOKEN_MAX_CHARACTERS: policy(256, "characters", "fixed"),
   BOUNCE_PAUSE_RATE: policy(0.03, "ratio", "workspace"),
   BOUNCE_PAUSE_WINDOW_DAYS: policy(7, "days", "fixed"),
   UNDO_WINDOW_SECONDS: policy(30, "seconds", "workspace"),

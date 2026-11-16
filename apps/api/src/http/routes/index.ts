@@ -20,6 +20,7 @@ import {
   oauthConnectors,
 } from "../../features/mailboxes/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
+import { UNSUBSCRIBE_PATH } from "../../features/suppression/index.ts";
 import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts";
 import { tokenRefreshers } from "../../objects/mailbox-coordinator/refresher.ts";
 import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
@@ -36,6 +37,7 @@ import { platformRoutes } from "./platform/index.ts";
 import { provisioningRoutes } from "./provisioning/index.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { setupGate, setupRoutes } from "./setup/index.ts";
+import { unsubscribeRoutes } from "./unsubscribe/index.ts";
 import { buildBaseWebhookRoutes } from "./webhooks/buildbase/index.ts";
 import { GMAIL_PUSH_PREFIX, gmailWebhookRoutes } from "./webhooks/gmail/index.ts";
 
@@ -79,4 +81,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/mailboxes", mailboxRoutes);
   register(api, "/v1/domains", domainRoutes);
   register(api, GMAIL_PUSH_PREFIX, gmailWebhookRoutes);
+  // Suppression and unsubscribe (T-029): the one-click link of every cold email.
+  register(api, UNSUBSCRIBE_PATH, unsubscribeRoutes);
 }

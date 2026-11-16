@@ -20,6 +20,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `DOMAIN_RECHECK_HOURS` | `24` | hours | fixed | How often each sending domain's MX, SPF, DKIM and DMARC records are checked again. |
 | `DOMAIN_CHECKS_PER_SWEEP` | `3` | domains | fixed | Most sending domains one run of the recheck job checks, so its DNS lookups stay within a Worker's 50 subrequests; the rest wait for the next minute's run. |
 | `DNS_LOOKUP_TIMEOUT_SECONDS` | `5` | seconds | fixed | Longest wait for one DNS-over-HTTPS lookup or Cloudflare DNS call before it counts as failed. |
+| `UNSUBSCRIBE_TOKEN_MAX_CHARACTERS` | `256` | characters | fixed | Longest `/u/{token}` unsubscribe token read; a longer one is refused as not ours before any work. |
 | `BOUNCE_PAUSE_RATE` | `0.03` | ratio | workspace | Bounce rate that pauses a mailbox. |
 | `BOUNCE_PAUSE_WINDOW_DAYS` | `7` | days | fixed | Window for the bounce rate. |
 | `UNDO_WINDOW_SECONDS` | `30` | seconds | workspace | Delay after approval before a reply leaves. |
