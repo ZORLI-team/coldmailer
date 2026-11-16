@@ -10,6 +10,8 @@
  * 3. A slot from the mailbox's coordinator (pacing, the bounce pause): a
  *    slot later than now answers `deferred` (retry then, with the same key,
  *    which keeps the slot); a full day answers `deferred` until midnight.
+ *    A reply asks with priority `reply`: it keeps the spacing and the daily
+ *    cap but takes the next free slot ahead of queued cold steps (CR-049).
  * 4. The message is claimed (`sending`, `send.requested`), sent through the
  *    mailbox's adapter with its Message-ID, then stored: raw in R2 and the
  *    row `sent` with `message.sent` (AC-F024-4). A provider failure marks
@@ -129,6 +131,7 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
     workspaceId: message.workspaceId,
     key,
     policy: prepared.policy.pacing,
+    priority: message.purpose,
   });
   if (!slot.ok && slot.reason === "daily_cap")
     return { outcome: "deferred", retryAt: slot.retryAt, reason: "daily_cap" };

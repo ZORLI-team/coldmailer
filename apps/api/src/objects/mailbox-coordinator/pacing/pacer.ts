@@ -119,14 +119,15 @@ export class Pacer {
   }
 
   reserve(input: ReserveSlotInput): Promise<SlotAnswer> {
-    const { key, policy, ...identity } = parseWith(reserveSlotInputSchema, input, {
+    const { key, policy, priority, ...identity } = parseWith(reserveSlotInputSchema, input, {
       source: "coordinator reserveSlot",
     });
     const resolved = resolvePolicy(policy);
     return this.#serial(async () => {
       const now = this.#host.now();
       const current = withCatchUp(await this.known(identity), now);
-      const { state, answer } = reserve(current, key, resolved, now, () => this.#host.random());
+      const random = () => this.#host.random();
+      const { state, answer } = reserve(current, key, resolved, now, random, priority);
       await this.save(state);
       return answer;
     });

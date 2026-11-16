@@ -1039,7 +1039,7 @@ Steps:
 
 Creates: `apps/api/src/features/provider-apps/**`, `packages/db/src/schema/provider-apps.ts`, `apps/app/src/routes/settings/provider-apps/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`, `packages/core/src/events/catalog.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`, `packages/core/src/events/catalog.ts`; and the files listed in CR-038 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
@@ -1086,7 +1086,7 @@ Steps:
 
 Creates: `apps/api/src/objects/mailbox-coordinator/**`
 
-May edit: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`
+May edit: `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`; and the files listed in CR-040 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT.
 
@@ -1132,7 +1132,7 @@ Steps:
 
 Creates: `apps/api/src/features/mailboxes/**`, `packages/db/src/schema/mailboxes.ts`, `apps/app/src/routes/mailboxes/connect/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`; and the files listed in CR-041 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
@@ -1182,7 +1182,7 @@ Steps:
 
 Creates: `packages/testing/src/fakes/gmail/**`, `packages/testing/src/fakes/smtp-imap/**`, `packages/adapters/src/mail/contract/**`, `packages/adapters/src/registry.ts`
 
-May edit: `packages/testing/src/index.ts`
+May edit: `packages/testing/src/index.ts`; and the files listed in CR-042 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-TEST.
 
@@ -1219,7 +1219,7 @@ Steps:
 
 Creates: `packages/adapters/src/mail/gmail/**`, `apps/api/src/http/routes/webhooks/gmail/**`
 
-May edit: `packages/adapters/src/registry.ts`, `apps/api/src/http/routes/index.ts`
+May edit: `packages/adapters/src/registry.ts`, `apps/api/src/http/routes/index.ts`; and the files listed in CR-043 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
@@ -1261,7 +1261,7 @@ Steps:
 
 Creates: `packages/adapters/src/mail/smtp-imap/**`
 
-May edit: `packages/adapters/src/registry.ts`, `docs/plan/DECISIONS.md`
+May edit: `packages/adapters/src/registry.ts`, `docs/plan/DECISIONS.md`; and the files listed in CR-044 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
@@ -1346,7 +1346,7 @@ Steps:
 
 Creates: `apps/api/src/features/domains/**`, `packages/db/src/schema/domains.ts`, `apps/app/src/routes/mailboxes/domains/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/cron/index.ts`, `packages/core/src/events/catalog.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/cron/index.ts`, `packages/core/src/events/catalog.ts`; and the files listed in CR-046 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
@@ -1392,7 +1392,7 @@ Steps:
 
 Creates: `apps/api/src/features/suppression/**`, `packages/db/src/schema/suppression.ts`, `apps/api/src/http/routes/unsubscribe/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/handlers/index.ts`; and the files listed in CR-048 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
 
@@ -1436,7 +1436,7 @@ Steps:
 
 Creates: `apps/api/src/features/send/**`, `packages/core/src/templates/**`, `packages/db/src/schema/messages.ts`
 
-May edit: `packages/db/src/schema/index.ts`, `packages/core/src/events/catalog.ts`
+May edit: `packages/db/src/schema/index.ts`, `packages/core/src/events/catalog.ts`; and the files listed in CR-049 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-EVENT.
 
@@ -1480,7 +1480,7 @@ Steps:
 
 Creates: `apps/api/src/features/inbound/**`, `packages/db/src/schema/threads.ts`, `packages/testing/src/fixtures/mime/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/queues.ts`, `packages/testing/src/seed/demo/writers.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/events/queues.ts`, `packages/testing/src/seed/demo/writers.ts`; and the files listed in CR-050 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-EVENT.
 
@@ -1524,7 +1524,7 @@ Steps:
 
 Creates: `packages/adapters/src/models/**`, `packages/core/src/models/**`, `apps/api/src/features/models/**`, `packages/db/src/schema/models.ts`, `apps/app/src/routes/settings/models/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`; and the files listed in CR-051 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI, CL-UI.
 
@@ -1567,7 +1567,7 @@ Steps:
 
 Creates: `apps/api/src/features/triage/**`, `packages/testing/src/fixtures/triage/**`, `data/eval/synthetic/triage/**`
 
-May edit: `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`
+May edit: `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`; and the files listed in CR-052 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI, CL-EVENT.
 
@@ -1610,7 +1610,7 @@ Steps:
 
 Creates: `apps/api/src/features/inbox/**`, `apps/api/src/objects/workspace-live/**`, `packages/db/src/schema/inbox.ts`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`; and the files listed in CR-053 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-PERF.
 
@@ -1654,7 +1654,7 @@ Steps:
 
 Creates: `apps/api/src/features/drafting/**`, `packages/db/src/schema/drafts.ts`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`; and the files listed in CR-054 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI, CL-EVENT.
 
@@ -1697,7 +1697,7 @@ Steps:
 
 Creates: `apps/api/src/features/approval/**`
 
-May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/cron/index.ts`, `apps/api/src/objects/mailbox-coordinator/index.ts`
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/cron/index.ts`, `apps/api/src/objects/mailbox-coordinator/index.ts`; and the files listed in CR-056 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
 
@@ -1741,7 +1741,7 @@ Steps:
 
 Creates: `apps/app/src/routes/inbox/**`
 
-May edit: `apps/app/src/config/nav.ts`
+May edit: `apps/app/src/config/nav.ts`; and the files listed in CR-057 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
 
@@ -1785,7 +1785,7 @@ Steps:
 
 Creates: `apps/api/src/features/notifications/**`, `packages/adapters/src/integrations/slack/**`
 
-May edit: `apps/api/src/events/handlers/index.ts`, `packages/adapters/src/registry.ts`, `apps/api/src/platform/settings/registry.ts`
+May edit: `apps/api/src/events/handlers/index.ts`, `packages/adapters/src/registry.ts`, `apps/api/src/platform/settings/registry.ts`; and the files listed in CR-058 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
@@ -1828,7 +1828,7 @@ Steps:
 
 Creates: `apps/api/src/workflows/sequence/**`, `apps/api/src/features/sequences/**`, `packages/db/src/schema/sequences.ts`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/index.ts`, `apps/api/wrangler.jsonc`, `apps/api/src/events/handlers/index.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/http/routes/index.ts`, `apps/api/src/platform/settings/registry.ts`; and the files listed in CR-059 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-EVENT, CL-DATA.
 
@@ -1872,7 +1872,7 @@ Steps:
 
 Creates: `apps/app/src/routes/sequences/**`, `apps/app/src/routes/mailboxes/index/**`
 
-May edit: `apps/app/src/config/nav.ts`
+May edit: `apps/app/src/config/nav.ts`; and the files listed in CR-060 item (1) (approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI.
 
@@ -1912,7 +1912,7 @@ Steps:
 
 Creates: `apps/api/test/simulations/stop-on-reply/**`
 
-May edit: only always-editable files
+May edit: `apps/api/src/features/sequences/replies.ts`, `apps/api/src/features/sequences/handlers.ts` (CR-061, approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-TEST.
 
@@ -1952,7 +1952,7 @@ Steps:
 
 Creates: `scripts/e2e-real/**`
 
-May edit: `package.json`
+May edit: `package.json`, `docs/staging.md` (CR-062, approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-TEST.
 
@@ -2030,6 +2030,7 @@ Steps:
 1. Schema and routes.
 2. Offer editor screen.
 3. Save-as-answer hook from the inbox composer.
+4. Define the drafting layers offers own with `draftingSources.define` (offer facts, approved answers, pricing policy, product URL), so reply drafts can cite them (CR-054).
 
 Creates: `apps/api/src/features/offers/**`, `packages/db/src/schema/offers.ts`, `apps/app/src/routes/offers/**`
 
@@ -2089,6 +2090,7 @@ Steps:
 1. Agent class, tools and binding.
 2. Chat panel beside the persona editor.
 3. Untrusted-content handling for fetched pages.
+4. Call the model through `createModelRunner(modelsContextFor(env))` with the task, prompt version and scope, and pass fetched pages through `quoteUntrusted` (CR-051).
 
 Creates: `apps/api/src/agents/persona-builder/**`, `apps/app/src/routes/personas/components/agent-chat/**`
 
@@ -2146,6 +2148,9 @@ Steps:
 1. Companies and contacts schemas.
 2. Import routes and the import screen.
 3. DiscoveryAdapter interface; optional Exa adapter disabled by default.
+4. Skip imported addresses that `isSuppressed` finds (CR-048).
+5. Store each contact's IANA time zone, which enrolments use for the send window (CR-059).
+6. Define the drafting `contact` source and an `outreachDirectory` lookup for imported contacts (CR-050, CR-054).
 
 Creates: `apps/api/src/features/import/**`, `packages/db/src/schema/companies.ts`, `packages/adapters/src/discovery/**`, `apps/app/src/routes/companies/**`
 
@@ -2177,6 +2182,8 @@ Steps:
 2. Fetcher with politeness rules; fake web for tests.
 3. Extraction schema and evidence verification.
 4. Handle `workspace.archived`: stop the workspace's research runs, and check `isWorkspaceActive(db, ws)` before starting or continuing one (AC-F012-2, CR-027).
+5. Emit `research.completed` and register `.on("research.completed", notificationHandler("notifications.research_finished", ...))` with its recipients, with a test (CR-058).
+6. Define the drafting sources for the company brief and ranked evidence (CR-054); call models through `createModelRunner` and pass pages through `quoteUntrusted` (CR-051).
 
 Creates: `apps/api/src/workflows/research/**`, `packages/db/src/schema/research.ts`, `packages/testing/src/fakes/web/**`
 
@@ -2206,10 +2213,11 @@ Steps:
 1. Rules engine in core.
 2. Score step in the research Workflow.
 3. Evaluation set of scored companies.
+4. Evaluation runs (CR-052, CR-054, decided at G1): `pnpm verify` keeps the stand-in floors of triage and the draft checker on the synthetic sets in `data/eval/synthetic/` only; add a manual command, outside `pnpm verify`, that scores triage, drafting and fit with the real model (staging's Workers AI) on the owner's sets in `data/eval/` (docs/EVALUATION-DATA.md) and prints the results for the gate notes.
 
-Creates: `apps/api/src/features/fit/**`, `packages/core/src/fit/**`
+Creates: `apps/api/src/features/fit/**`, `packages/core/src/fit/**`, `scripts/eval-real/**`
 
-May edit: `apps/api/src/workflows/research/steps.ts`, `packages/core/src/events/catalog.ts`
+May edit: `apps/api/src/workflows/research/steps.ts`, `packages/core/src/events/catalog.ts`, `apps/api/src/features/triage/eval.test.ts`, `apps/api/src/features/drafting/eval.test.ts`, `package.json` (CR-052, CR-054, approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI.
 
@@ -2264,6 +2272,7 @@ Steps:
 1. Angle schema and prompt.
 2. Verifier against stored evidence.
 3. Planted-fabrication tests.
+4. Define the drafting `angle` source (CR-054).
 
 Creates: `apps/api/src/features/angles/**`, `packages/db/src/schema/angles.ts`
 
@@ -2323,10 +2332,14 @@ Steps:
 1. Schemas and routes.
 2. Campaign screen tying offer, persona version, sequence, mailboxes and model.
 3. Enrol approved contacts into SequenceWorkflow.
+4. Enrol approved contacts through the sequence engine's `enrol`; move the enrolments of a removed mailbox (paused as `mailbox_removed` on `credential.removed`) to another mailbox of the campaign's pool, or leave them paused when none is left (AC-F018-4, CR-041, CR-059).
+5. With company ownership, hold colleagues enrolled after a company's reply as colleagues enrolled before it are held, until triage of that reply lets them go (CR-061, decided at G1).
+6. Give Campaigns its own screen in place of `/sequences`, with the sequence's mailbox pool, A/B subjects and launch (CR-060), and fill the inbox's context pane and row names from contacts, companies and campaigns (CR-057).
+7. Stuck sends (CR-049, CR-050, CR-056, decided at G1): a message left in `sending` after a crash is still never retried automatically (never twice beats never). After a new constant SEND_STUCK_MINUTES it shows as Needs a look on its thread and on its enrolment or draft, until the Sent sync reads its copy (then it is `sent`) or a person marks it sent or failed.
 
 Creates: `apps/api/src/features/campaigns/**`, `packages/db/src/schema/campaigns.ts`, `apps/app/src/routes/campaigns/**`
 
-May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `apps/api/src/events/handlers/index.ts`
+May edit: `packages/db/src/schema/index.ts`, `apps/api/src/http/routes/index.ts`, `apps/app/src/config/nav.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/features/send/**`, `apps/api/src/features/inbound/**`, `apps/api/src/features/sequences/**`, `apps/app/src/routes/inbox/**` (CR-049, CR-057, CR-059, CR-060, CR-061, approved by the owner on 2026-11-16)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
@@ -2352,6 +2365,8 @@ Steps:
 
 1. Aggregation handlers into results tables.
 2. Results screen with drill-down to threads.
+3. Count `message.sent` per sending domain and warn at DOMAIN_WARN_DAILY_VOLUME (CR-046, CR-049).
+4. Read the enrolment events and the steps' idempotency keys `<enrolment>:<position>` for the step rates (CR-059).
 
 Creates: `apps/api/src/features/results/**`, `packages/db/src/schema/results.ts`, `apps/app/src/routes/results/**`
 
@@ -2382,6 +2397,7 @@ Steps:
 1. Run CL-GATE.
 2. Use data/eval/companies/target-companies.csv when the owner provided it; otherwise stop and ask for it (a synthetic sample cannot pass this gate).
 3. Write docs/gates/G2.md with the sample, approval rate and unedited share.
+4. Report triage and drafting accuracy measured with the real model on the owner's sets (T-049's manual command), not the stand-ins (CR-052, CR-054); G1 waived this and the real data is still owed.
 
 Creates: `docs/gates/G2.md`
 
@@ -2412,6 +2428,7 @@ Steps:
 1. Fake Graph in @ce/testing.
 2. Adapter and webhook routes with validation and clientState checks.
 3. Renewal cron; pass the contract suite.
+4. Register Microsoft's OAuth connector and token refresher (`oauthConnectors.define("microsoft", ...)`, `tokenRefreshers.define("microsoft", ...)`) from `apps/api/src/http/routes/index.ts`, as Google's are (CR-040, CR-041, CR-043).
 
 Creates: `packages/adapters/src/mail/graph/**`, `packages/testing/src/fakes/graph/**`, `apps/api/src/http/routes/webhooks/graph/**`
 
@@ -2644,6 +2661,8 @@ Steps:
 1. Credits helpers in the facade.
 2. Wrap research and drafting entry points.
 3. Feature flag checks for autopilot, MCP writes and tracking.
+4. Suppression scope (CR-048, decided at G1): self-host keeps the instance-wide list; decide with the owner whether hosted mode keeps it instance-wide or per customer, and build that.
+5. Charge hosted Workers AI calls to credits (CR-051).
 
 Creates: `apps/api/src/platform/billing/**`
 
@@ -2672,6 +2691,7 @@ Steps:
 
 1. Export job and route.
 2. Delete job across every table with tests proving nothing remains.
+3. Deleting a person suppresses the address with reason `deleted` (`suppressAddress`, CR-048) and reindexes the threads whose messages are deleted (their `inbox_search_documents` rows, CR-053).
 
 Creates: `apps/api/src/features/data-rights/**`
 
@@ -2838,10 +2858,12 @@ Steps:
 1. Dependency audit and licence check.
 2. Bundle and latency budgets measured.
 3. Write docs/reviews/launch-review.md.
+4. Security review of the own SMTP and IMAP clients in `packages/adapters/src/mail/smtp-imap/` (D-025, CR-044): TLS on 465 and 993, STARTTLS required on 587 with no password before TLS, parsing of server answers and IMAP literals, timeouts and error mapping.
+5. MASTER_KEY and unsubscribe links (CR-048): before launch, either add a key version to `/u/{token}` links so MASTER_KEY can rotate, or state in docs/deploy.md that MASTER_KEY must never rotate once links are sent.
 
 Creates: `docs/reviews/launch-review.md`
 
-May edit: only always-editable files
+May edit: `docs/deploy.md` (CR-048, approved by the owner on 2026-11-16)
 
 Checklists: CL-SEC, CL-PERF.
 

@@ -13,13 +13,20 @@ export const slotKeySchema = z.string().min(1).max(200);
 
 const timed = z.strictObject({ key: slotKeySchema, at: z.number().int() });
 
+/** Whose slot it is: cold sends queue in order; replies go ahead of queued cold sends (CR-049). */
+export const slotPrioritySchema = z.enum(["cold", "reply"]);
+export type SlotPriority = z.infer<typeof slotPrioritySchema>;
+
+/** A reserved slot; `reply` marks a reply's, which queued cold sends wait behind (CR-049). */
+const slot = timed.extend({ reply: z.literal(true).optional() });
+
 export const pacingStateSchema = z.strictObject({
   mailboxId: idSchema("mbx"),
   workspaceId: idSchema("ws"),
   /** The first slot ever reserved: day 0 of the ramp. */
   rampStartedAt: z.number().int().nullable(),
   /** Reserved send slots, kept for the bounce window and today's count. */
-  slots: z.array(timed).readonly(),
+  slots: z.array(slot).readonly(),
   /** Bounces the inbound sync reported, kept for the bounce window. */
   bounces: z.array(timed).readonly(),
   /** When a person last resumed the mailbox: the bounce window starts no earlier. */

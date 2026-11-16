@@ -5,7 +5,7 @@
 import { idSchema } from "@ce/core/ids";
 import { z } from "zod";
 import { pacingPolicyInputSchema } from "./policy.ts";
-import { slotKeySchema } from "./state.ts";
+import { slotKeySchema, slotPrioritySchema } from "./state.ts";
 
 const cause = {
   correlationId: idSchema("cor"),
@@ -20,6 +20,8 @@ export const reserveSlotInputSchema = z.strictObject({
   key: slotKeySchema,
   /** The workspace's own sending values; the constants otherwise. */
   policy: pacingPolicyInputSchema.optional(),
+  /** `reply`: an approved reply, which takes the next free slot ahead of queued cold sends (CR-049). */
+  priority: slotPrioritySchema.optional(),
 });
 export type ReserveSlotInput = z.input<typeof reserveSlotInputSchema>;
 
