@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { Clock } from "../clock/index.ts";
 import { systemClock, unixSeconds } from "../clock/index.ts";
 import {
@@ -14,12 +14,13 @@ import {
 import { authRoutes, issueSignInCode, profileRoutes, startUserSession } from "./auth-routes.ts";
 import { contentRoutes } from "./content-routes.ts";
 import type { FakeBuildBaseConfig, FakeCore, FakeEnv } from "./core.ts";
-import { createCore, liveSession, refuse } from "./core.ts";
+import { bearer, createCore, liveSession, refuse } from "./core.ts";
 import { creditRoutes } from "./credit-routes.ts";
 import type {
   FakeBuildBaseState,
   FakeCollectionRecord,
   FakeMember,
+  FakeSession,
   FakeUser,
   FakeWorkspace,
 } from "./state.ts";
@@ -81,6 +82,7 @@ export function createFakeBuildBase(options: FakeBuildBaseOptions = {}): FakeBui
     apiToken: options.apiToken ?? FAKE_API_TOKEN,
     webhookSecret: options.webhookSecret ?? FAKE_WEBHOOK_SECRET,
     serviceSessionSeconds: options.serviceSessionSeconds ?? FAKE_SERVICE_SESSION_SECONDS,
+    orgTokenOnPublicRoutes: options.orgTokenOnPublicRoutes ?? true,
     holdDefaultSeconds: options.holdDefaultSeconds ?? FAKE_HOLD_DEFAULT_SECONDS,
     startingCredits: options.startingCredits ?? FAKE_STARTING_CREDITS,
   };
@@ -179,14 +181,31 @@ export function createFakeBuildBase(options: FakeBuildBaseOptions = {}): FakeBui
   return fake;
 }
 
+/**
+ * The org API token as the Bearer on a `/api/v1/public` route: a service
+ * caller that reaches every workspace. The fake's assumption (CR-009); off
+ * with `orgTokenOnPublicRoutes: false`, as the real workspace list behaves.
+ */
+function orgTokenCaller(core: FakeCore, c: Context): FakeSession | null {
+  if (!core.config.orgTokenOnPublicRoutes || bearer(c) !== core.config.apiToken) return null;
+  return {
+    sessionId: "org-api-token",
+    kind: "service",
+    createdAt: core.clock.now(),
+    revoked: false,
+  };
+}
+
 function buildApp(core: FakeCore): Hono {
   const app = new Hono();
   app.use(async (c, next) => {
     const sessionId = c.req.header("x-session-id");
+    const orgToken = bearer(c) === core.config.apiToken;
     core.state.requests.push({
       method: c.req.method,
       path: c.req.path,
       ...(sessionId === undefined ? {} : { sessionId }),
+      ...(orgToken ? { orgToken: true as const } : {}),
       at: core.clock.now(),
     });
     await next();
@@ -201,7 +220,7 @@ function buildApp(core: FakeCore): Hono {
       await next();
       return undefined;
     }
-    const session = liveSession(core, c.req.header("x-session-id"));
+    const session = liveSession(core, c.req.header("x-session-id")) ?? orgTokenCaller(core, c);
     if (!session) return refuse(c, 401, "Unauthorized - Please check your session");
     c.set("session", session);
     await next();

@@ -20,6 +20,8 @@ async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
   return undefined;
 }
 
+const SERVICE = { kind: "service", apiToken: "0123456789abcdef01234567:t", expiresAt: 0 } as const;
+
 const answering =
   (status: number, body: unknown): Fetch =>
   () =>
@@ -36,6 +38,8 @@ describe("BuildBase's HTTP routes", () => {
     const http = createBuildBaseHttp(SERVER, answering(401, { success: false }));
     expect(await codeOf(http.profile("s"))).toBe("auth.signed_out");
     expect(await codeOf(http.workspace("s", "w"))).toBe("auth.signed_out");
+    // With the org API token it is the token BuildBase refused, never a signed-out person.
+    expect(await codeOf(http.workspace(SERVICE, "w"))).toBe("buildbase.api_token_refused");
     // Signing out a session BuildBase already ended is fine.
     await expect(http.signOut("s")).resolves.toBeUndefined();
   });
@@ -46,7 +50,7 @@ describe("BuildBase's HTTP routes", () => {
       const http = createBuildBaseHttp(SERVER, fetchImpl);
       expect(await codeOf(http.profile("s"))).toBe("dependency.unavailable");
       expect(await codeOf(http.orgSettings())).toBe("dependency.unavailable");
-      expect(await codeOf(http.serviceSession("t"))).toBe("dependency.unavailable");
+      expect(await codeOf(http.members(SERVICE, "w"))).toBe("dependency.unavailable");
     }
   });
 

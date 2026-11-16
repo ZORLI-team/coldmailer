@@ -9,18 +9,23 @@
  * - the profile: `GET /api/v1/public/profile` with `x-session-id` (`users.getProfile()`);
  * - sign-out: `POST /api/v1/public/logout` with `x-session-id` (`AuthApi.logout`);
  * - what a member may do: the workspace, its members and the org settings,
- *   the three reads of the SDK's `permissions.check` (`permissions.ts`);
- * - the service session: `POST /api/v1/auth/service-session` with the org
- *   API token (CR-009: the plan's org-token exchange, not yet confirmed).
+ *   the three reads of the SDK's `permissions.check` (`permissions.ts`).
+ *
+ * The workspace and members reads are also made for background work with
+ * the service credential (`service-session.ts`): the org API token as the
+ * Bearer, as the SDK's server client sends it. Whether BuildBase takes an
+ * org token on these `/api/v1/public` routes is not confirmed (CR-009).
  *
  * Every answer is parsed with zod. A 401 on a session route means BuildBase
- * ended the session (`auth.signed_out`); no answer, a 5xx or an answer we
- * cannot read is `dependency.unavailable`. No secret is logged or returned.
+ * ended the session (`auth.signed_out`); with the org API token it is
+ * `buildbase.api_token_refused`. No answer, a 5xx or an answer we cannot read
+ * is `dependency.unavailable`. No secret is logged or returned.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { z } from "zod";
 import type { Fetch } from "../../observability/index.ts";
 import { BUILDBASE_ERRORS } from "./errors.ts";
+import { serviceCallRefused, serviceHeaders, type ServiceSession } from "./service-session.ts";
 
 const STATUS_BAD_REQUEST = 400;
 const STATUS_UNAUTHORIZED = 401;
@@ -34,9 +39,6 @@ function enveloped<T>(schema: z.ZodType<T>): z.ZodType<T> {
 }
 
 const sessionAnswer = z.object({ data: z.object({ sessionId: z.string().min(1) }) });
-const serviceSessionAnswer = z.object({
-  data: z.object({ sessionId: z.string().min(1), expiresAt: z.iso.datetime({ offset: true }) }),
-});
 const profileAnswer = enveloped(
   z.object({ _id: z.string().min(1), email: z.string(), name: z.string().optional() }),
 );
@@ -73,10 +75,8 @@ export interface BuildBaseServer {
   clientId: string;
 }
 
-export interface ServiceSessionGrant {
-  sessionId: string;
-  expiresAt: number;
-}
+/** Who asks: a person's session id, or the service credential for background work. */
+export type BuildBaseCaller = string | ServiceSession;
 
 export interface BuildBaseHttp {
   /** Swaps a hosted sign-in code for a session id; `auth.sign_in_failed` when BuildBase refuses. */
@@ -84,12 +84,10 @@ export interface BuildBaseHttp {
   profile(sessionId: string): Promise<BuildBaseProfile>;
   /** Ends the session at BuildBase; an already-ended session is fine. */
   signOut(sessionId: string): Promise<void>;
-  /** The workspace as the session sees it, or null when it is not theirs to see. */
-  workspace(sessionId: string, workspaceId: string): Promise<BuildBaseWorkspace | null>;
-  members(sessionId: string, workspaceId: string): Promise<BuildBaseMembers | null>;
+  /** The workspace as the caller sees it, or null when it is not theirs to see. */
+  workspace(caller: BuildBaseCaller, workspaceId: string): Promise<BuildBaseWorkspace | null>;
+  members(caller: BuildBaseCaller, workspaceId: string): Promise<BuildBaseMembers | null>;
   orgSettings(): Promise<BuildBaseOrgSettings>;
-  /** The org-token exchange (CR-009). */
-  serviceSession(apiToken: string): Promise<ServiceSessionGrant>;
 }
 
 function unavailable(check: string, status?: number, cause?: unknown): AppError {
@@ -127,11 +125,16 @@ export function createBuildBaseHttp(server: BuildBaseServer, fetchImpl: Fetch): 
   async function sessionRead<T>(
     check: string,
     path: string,
-    sessionId: string,
+    caller: BuildBaseCaller,
     schema: z.ZodType<T>,
   ) {
-    const response = await send(check, path, { headers: asSession(sessionId) });
-    if (response.status === STATUS_UNAUTHORIZED) throw new AppError(CORE_ERRORS.signedOut);
+    const service = typeof caller !== "string";
+    const headers = service ? serviceHeaders(caller) : asSession(caller);
+    const response = await send(check, path, { headers });
+    if (response.status === STATUS_UNAUTHORIZED) {
+      if (service) throw serviceCallRefused(check, response.status);
+      throw new AppError(CORE_ERRORS.signedOut);
+    }
     if (response.status === STATUS_FORBIDDEN || response.status === STATUS_NOT_FOUND) return null;
     return read(check, response, schema);
   }
@@ -168,34 +171,23 @@ export function createBuildBaseHttp(server: BuildBaseServer, fetchImpl: Fetch): 
       if (!response.ok && response.status !== STATUS_UNAUTHORIZED)
         throw unavailable("sign_out", response.status);
     },
-    workspace: (sessionId, workspaceId) =>
+    workspace: (caller, workspaceId) =>
       sessionRead(
         "workspace",
         `/api/v1/public/workspaces/${encodeURIComponent(workspaceId)}`,
-        sessionId,
+        caller,
         workspaceAnswer,
       ),
-    members: (sessionId, workspaceId) =>
+    members: (caller, workspaceId) =>
       sessionRead(
         "workspace_members",
         `/api/v1/public/workspaces/${encodeURIComponent(workspaceId)}/users`,
-        sessionId,
+        caller,
         membersAnswer,
       ),
     async orgSettings() {
       const path = `/api/v1/public/${encodeURIComponent(server.orgId)}/settings`;
       return read("org_settings", await send("org_settings", path, {}), settingsAnswer);
-    },
-    async serviceSession(apiToken) {
-      const response = await send(
-        "service_session",
-        "/api/v1/auth/service-session",
-        json({}, { authorization: `Bearer ${apiToken}` }),
-      );
-      if (response.status === STATUS_UNAUTHORIZED || response.status === STATUS_FORBIDDEN)
-        throw new AppError(BUILDBASE_ERRORS.apiTokenRefused);
-      const { data } = await read("service_session", response, serviceSessionAnswer);
-      return { sessionId: data.sessionId, expiresAt: Date.parse(data.expiresAt) };
     },
   } satisfies BuildBaseHttp);
 }

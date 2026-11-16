@@ -1,4 +1,6 @@
-// T-014: the service session for background work (AC-F011-3), with a fake BuildBase.
+// T-014: the service credential for background work (AC-F011-3), with a fake
+// BuildBase. CR-009: BuildBase has no org-token exchange, so background work
+// sends the org API token itself as the Bearer, as the SDK's server client does.
 import { SESSION_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
@@ -9,7 +11,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { APP_ORIGIN } from "../../http/fixtures/http.ts";
 import { setupFor, useSetupHarness } from "../setup/fixtures/setup.ts";
 import { createBuildBaseHttp } from "./http.ts";
-import { createServiceSessions, forgetServiceSessions } from "./service-session.ts";
+import {
+  createServiceSessions,
+  forgetServiceSessions,
+  serviceCallRefused,
+  serviceHeaders,
+} from "./service-session.ts";
 import { buildBaseOf, setBuildBaseClock } from "./worker.ts";
 
 const MS_PER_SECOND = 1000;
@@ -20,14 +27,13 @@ afterEach(() => {
 
 function standalone(options: { apiToken?: string } = {}) {
   const clock = new FakeClock();
-  const fake = createFakeBuildBase({ clock, serviceSessionSeconds: SESSION_CACHE_SECONDS * 3 });
+  const fake = createFakeBuildBase({ clock });
   const http = createBuildBaseHttp(
     { serverUrl: fake.baseUrl, orgId: fake.config.orgId, clientId: fake.config.clientId },
     fake.fetch,
   );
   let tokenReads = 0;
   const sessions = createServiceSessions({
-    http,
     apiToken: () => {
       tokenReads += 1;
       return Promise.resolve(options.apiToken ?? fake.config.apiToken);
@@ -35,13 +41,7 @@ function standalone(options: { apiToken?: string } = {}) {
     now: () => clock.now(),
     account: `${fake.baseUrl}|${fake.config.orgId}`,
   });
-  return {
-    clock,
-    fake,
-    sessions,
-    exchanges: () => fake.requestsTo("/service-session").length,
-    tokenReads: () => tokenReads,
-  };
+  return { clock, fake, http, sessions, tokenReads: () => tokenReads };
 }
 
 async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
@@ -53,56 +53,85 @@ async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
   return undefined;
 }
 
-describe("the service session", () => {
-  it("AC-F011-3 background work uses a service session from the org-token exchange, never a user's session", async () => {
-    const { fake, sessions } = standalone();
+describe("the service credential", () => {
+  it("AC-F011-3 background work sends the org API token as the Bearer, never a user's session, and buys no session", async () => {
+    const { fake, http, sessions } = standalone();
     const user = fake.addUser({ email: "person@example.com" });
+    const workspace = fake.addWorkspace({ name: "Acme", createdBy: user._id });
     fake.signIn(user._id);
 
     const session = await sessions.current();
     expect(session.kind).toBe("service");
-    const granted = fake.state.sessions.get(session.sessionId);
-    expect(granted?.kind).toBe("service");
-    expect(granted?.userId).toBeUndefined();
-    // The exchange carried the org API token, not a person's session.
-    expect(fake.requestsTo("/service-session").map((r) => r.sessionId)).toEqual([undefined]);
-    // BuildBase accepts it on the routes background work calls.
-    const workspaces = await fake.fetch(`${fake.baseUrl}/api/v1/public/workspaces`, {
-      headers: { "x-session-id": session.sessionId },
-    });
-    expect(workspaces.status).toBe(200);
+    expect(serviceHeaders(session)).toEqual({ authorization: `Bearer ${fake.config.apiToken}` });
+    expect(await http.workspace(session, workspace._id)).toMatchObject({ _id: workspace._id });
+    const [request] = fake.requestsTo(`/api/v1/public/workspaces/${workspace._id}`);
+    expect(request).toMatchObject({ orgToken: true });
+    expect(request?.sessionId).toBeUndefined();
+    // No exchange: the route the plan assumed answers 401 on the real server.
+    expect(fake.requestsTo("/service-session")).toHaveLength(0);
   });
 
-  it("AC-F011-3 is cached, and renewed once less than SESSION_CACHE_SECONDS of it is left", async () => {
-    const { clock, sessions, exchanges, tokenReads } = standalone();
+  it("AC-F011-3 is kept in memory, and read from the vault again after SESSION_CACHE_SECONDS", async () => {
+    const { clock, sessions, tokenReads } = standalone();
     const first = await sessions.current();
-    expect((await sessions.current()).sessionId).toBe(first.sessionId);
-    expect(exchanges()).toBe(1);
+    expect(await sessions.current()).toBe(first);
     expect(tokenReads()).toBe(1);
 
-    clock.set(first.expiresAt - SESSION_CACHE_SECONDS * MS_PER_SECOND + 1);
-    const renewed = await sessions.current();
-    expect(renewed.sessionId).not.toBe(first.sessionId);
-    expect(renewed.expiresAt).toBeGreaterThan(first.expiresAt);
-    expect(exchanges()).toBe(2);
+    clock.set(first.expiresAt - 1);
+    expect(await sessions.current()).toBe(first);
+    clock.set(first.expiresAt);
+    const again = await sessions.current();
+    expect(again).not.toBe(first);
+    expect(again.expiresAt).toBe(first.expiresAt + SESSION_CACHE_SECONDS * MS_PER_SECOND);
+    expect(tokenReads()).toBe(2);
   });
 
-  it("AC-F011-3 callers asking at the same time share one exchange", async () => {
-    const { sessions, exchanges } = standalone();
+  it("AC-F011-3 callers asking at the same time share one vault read", async () => {
+    const { sessions, tokenReads } = standalone();
     const all = await Promise.all([sessions.current(), sessions.current(), sessions.current()]);
-    expect(new Set(all.map((s) => s.sessionId)).size).toBe(1);
-    expect(exchanges()).toBe(1);
+    expect(new Set(all).size).toBe(1);
+    expect(tokenReads()).toBe(1);
   });
 
-  it("AC-F011-3 a refused org API token answers buildbase.api_token_refused, and nothing is cached", async () => {
-    const { sessions, exchanges } = standalone({ apiToken: "0123456789abcdef01234567:wrong" });
-    expect(await codeOf(sessions.current())).toBe("buildbase.api_token_refused");
-    expect(await codeOf(sessions.current())).toBe("buildbase.api_token_refused");
-    expect(exchanges()).toBe(2);
+  it("AC-F011-3 a refused org API token answers buildbase.api_token_refused, and the cached token is forgotten", async () => {
+    const { fake, http, sessions, tokenReads } = standalone({
+      apiToken: "0123456789abcdef01234567:wrong",
+    });
+    const owner = fake.addUser({ email: "owner@example.com" });
+    const workspace = fake.addWorkspace({ name: "Acme", createdBy: owner._id });
+    expect(await codeOf(http.workspace(await sessions.current(), workspace._id))).toBe(
+      "buildbase.api_token_refused",
+    );
+    expect(await codeOf(http.members(await sessions.current(), workspace._id))).toBe(
+      "buildbase.api_token_refused",
+    );
+    expect(tokenReads()).toBe(2);
+    expect(serviceCallRefused("x", 401)).toMatchObject({
+      code: "buildbase.api_token_refused",
+      details: { service: "buildbase", check: "x", status: 401 },
+    });
+    expect(JSON.stringify(serviceCallRefused("x", 401))).not.toContain("wrong");
+  });
+
+  it("CR-009 where BuildBase does not take an org token on a route, the call fails with buildbase.api_token_refused, not a crash", async () => {
+    const clock = new FakeClock();
+    const strict = createFakeBuildBase({ clock, orgTokenOnPublicRoutes: false });
+    const http = createBuildBaseHttp(
+      { serverUrl: strict.baseUrl, orgId: strict.config.orgId, clientId: strict.config.clientId },
+      strict.fetch,
+    );
+    const sessions = createServiceSessions({
+      apiToken: () => Promise.resolve(strict.config.apiToken),
+      now: () => clock.now(),
+      account: "strict",
+    });
+    expect(await codeOf(http.members(await sessions.current(), "w"))).toBe(
+      "buildbase.api_token_refused",
+    );
   });
 });
 
-describe("the service session on the Worker", () => {
+describe("the service credential on the Worker", () => {
   const harness = useSetupHarness();
 
   it("AC-F011-3 reads the org API token setup saved in the vault, and calls only BuildBase", async () => {
@@ -114,14 +143,12 @@ describe("the service session on the Worker", () => {
     const previous = setBuildBaseClock(() => harness.clock.now());
     try {
       const logger = createLogger({ correlationId: newId("cor"), sink: () => undefined });
-      const facade = buildBaseOf(harness.workerEnv, logger);
       harness.outbound.length = 0;
-      const session = await facade.serviceSession();
-      expect(harness.fake.state.sessions.get(session.sessionId)?.kind).toBe("service");
-      expect((await buildBaseOf(harness.workerEnv, logger).serviceSession()).sessionId).toBe(
-        session.sessionId,
-      );
-      expect(new Set(harness.outbound)).toEqual(new Set([new URL(harness.fake.baseUrl).origin]));
+      const session = await buildBaseOf(harness.workerEnv, logger).serviceSession();
+      expect(session.apiToken).toBe(harness.fake.config.apiToken);
+      expect(await buildBaseOf(harness.workerEnv, logger).serviceSession()).toBe(session);
+      // Reading the credential calls nothing outside; it is used as it is.
+      expect(harness.outbound).toEqual([]);
     } finally {
       setBuildBaseClock(previous);
     }

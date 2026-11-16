@@ -12,7 +12,14 @@ export interface FakeBuildBaseConfig {
   /** The org API token, `<orgId>:<secret>`. */
   apiToken: string;
   webhookSecret: string;
+  /** Unused since the service-session exchange was found not to exist (CR-009); kept for callers. */
   serviceSessionSeconds: number;
+  /**
+   * Whether `/api/v1/public` routes take the org API token as the Bearer, as a
+   * service caller reaching every workspace. Assumed (CR-009): the real server
+   * refuses it on `GET /api/v1/public/workspaces`; false makes the fake do so too.
+   */
+  orgTokenOnPublicRoutes: boolean;
   holdDefaultSeconds: number;
   startingCredits: number;
 }

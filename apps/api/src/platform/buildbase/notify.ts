@@ -1,7 +1,7 @@
 /**
  * The facade's `notify` (docs/ARCHITECTURE.md, Platform facade; F-031):
- * BuildBase notification events, sent with the service session (AC-F011-3)
- * on the SDK's own route, `POST /api/v1/public/workspaces/{id}/notifications/send`
+ * BuildBase notification events, sent with the service credential (AC-F011-3:
+ * the org API token as the Bearer) on the SDK's own route, `POST /api/v1/public/workspaces/{id}/notifications/send`
  * with `{ event, userId?, data? }` (`notification.send` in `@buildbase/sdk`
  * 1.2). BuildBase applies the organisation's event settings and each
  * person's preferences (AC-F031-2) and answers which channels it used.
@@ -10,10 +10,14 @@
  * the `admin` role) and, for an instance admin, the first workspace of the
  * organisation they belong to, since BuildBase sends inside a workspace.
  *
- * Answers are parsed with zod. A 401 forgets the service session, and that,
- * no answer or a 5xx is `dependency.unavailable` (retried); a 403 or 404
- * (the workspace or person is gone) is a notification not sent. Nothing is
- * logged here.
+ * Whether BuildBase takes an org token on these `/api/v1/public` routes is
+ * not confirmed (CR-009); they are proved against the fake BuildBase.
+ *
+ * Answers are parsed with zod. A 401 is `buildbase.api_token_refused`
+ * (permanent: the token is wrong or the route does not take org tokens; the
+ * cached token is forgotten); no answer or a 5xx is `dependency.unavailable`
+ * (retried); a 403 or 404 (the workspace or person is gone) is a notification
+ * not sent. Nothing is logged here.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
@@ -21,7 +25,7 @@ import { z } from "zod";
 import type { WorkerBindings } from "../../config/index.ts";
 import { correlatedFetch, type Fetch } from "../../observability/index.ts";
 import { createBuildBaseHttp, type BuildBaseHttp } from "./http.ts";
-import { forgetServiceSessions } from "./service-session.ts";
+import { serviceCallRefused, serviceHeaders, type ServiceSession } from "./service-session.ts";
 import { listWorkspaces } from "./workspace-list.ts";
 import { buildBaseOf } from "./worker.ts";
 
@@ -90,29 +94,16 @@ function reasonOf(value: string | undefined, fallback: string | null): string | 
 export interface NotifierOptions {
   readonly serverUrl: string;
   readonly http: BuildBaseHttp;
-  readonly sessionId: () => Promise<string>;
+  /** The service credential (the org API token), never a person's session. */
+  readonly service: () => Promise<ServiceSession>;
   readonly fetch: Fetch;
 }
 
 export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNotifier {
-  const { http, sessionId, fetch: send } = options;
+  const { http, service, fetch: send } = options;
   const base = options.serverUrl.replace(/\/+$/, "");
 
-  /** A read with the service session; BuildBase ending it forgets it and retries later. */
-  async function asService<T>(check: string, read: (session: string) => Promise<T>): Promise<T> {
-    const session = await sessionId();
-    try {
-      return await read(session);
-    } catch (error) {
-      if (error instanceof AppError && error.code === CORE_ERRORS.signedOut.code) {
-        forgetServiceSessions();
-        throw unavailable(check, STATUS_UNAUTHORIZED, error);
-      }
-      throw error;
-    }
-  }
-  const members = (workspaceId: string) =>
-    asService("workspace_members", (session) => http.members(session, workspaceId));
+  const members = async (workspaceId: string) => http.members(await service(), workspaceId);
 
   return Object.freeze({
     async send(request) {
@@ -121,7 +112,7 @@ export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNoti
       try {
         response = await send(`${base}${path}`, {
           method: "POST",
-          headers: { "content-type": "application/json", "x-session-id": await sessionId() },
+          headers: { "content-type": "application/json", ...serviceHeaders(await service()) },
           body: JSON.stringify({
             event: request.event,
             userId: request.userId,
@@ -131,10 +122,7 @@ export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNoti
       } catch (error) {
         throw unavailable(CHECK, undefined, error);
       }
-      if (response.status === STATUS_UNAUTHORIZED) {
-        forgetServiceSessions();
-        throw unavailable(CHECK, response.status);
-      }
+      if (response.status === STATUS_UNAUTHORIZED) throw serviceCallRefused(CHECK, response.status);
       if (response.status === STATUS_FORBIDDEN || response.status === STATUS_NOT_FOUND)
         return { sent: false, email: false, push: false, reason: "not_reachable" };
       if (!response.ok) throw unavailable(CHECK, response.status);
@@ -150,7 +138,7 @@ export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNoti
     },
     async admins(workspaceId) {
       const [workspace, list] = await Promise.all([
-        asService("workspace", (session) => http.workspace(session, workspaceId)),
+        service().then((session) => http.workspace(session, workspaceId)),
         members(workspaceId),
       ]);
       const ids = (list ?? [])
@@ -160,8 +148,7 @@ export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNoti
       return [...new Set(creator === undefined || creator === null ? ids : [creator, ...ids])];
     },
     async workspaceOf(userId) {
-      const session = { kind: "service" as const, sessionId: await sessionId(), expiresAt: 0 };
-      for (const workspaceId of await listWorkspaces({ serverUrl: base }, session, send)) {
+      for (const workspaceId of await listWorkspaces({ serverUrl: base }, await service(), send)) {
         const list = await members(workspaceId);
         if (list?.some((member) => member.user === userId) === true) return workspaceId;
       }
@@ -170,7 +157,7 @@ export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNoti
   } satisfies BuildBaseNotifier);
 }
 
-/** The notifier on the running Worker: BuildBase's details from setup, the service session. */
+/** The notifier on the running Worker: BuildBase's details from setup, the service credential. */
 export function notifierOf(
   env: WorkerBindings,
   logger: Logger,
@@ -183,7 +170,7 @@ export function notifierOf(
     (ready ??= facade.server().then((server) => ({
       serverUrl: server.serverUrl,
       http: createBuildBaseHttp(server, send),
-      sessionId: async () => (await facade.serviceSession()).sessionId,
+      service: () => facade.serviceSession(),
       fetch: send,
     })));
   return Object.freeze({

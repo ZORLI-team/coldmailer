@@ -6,11 +6,11 @@ export const FAKE_ORG_ID = "0123456789abcdef01234567";
 export const FAKE_CLIENT_ID = "fake-client-id";
 export const FAKE_CLIENT_SECRET = "fake-client-secret";
 export const FAKE_API_SECRET = "fake-api-secret";
-/** The org API token (`<orgId>:<secret>`) the fake accepts on server routes and the service-session exchange. */
+/** The org API token (`<orgId>:<secret>`) the fake accepts as the Bearer on server routes (and, assumed, `/api/v1/public` routes). */
 export const FAKE_API_TOKEN = `${FAKE_ORG_ID}:${FAKE_API_SECRET}`;
 export const FAKE_WEBHOOK_SECRET = "fake-webhook-secret";
 
-/** How long a fake service session lives before the fake answers 401 for it. */
+/** Unused since BuildBase was found to have no service-session exchange (CR-009); kept for callers. */
 export const FAKE_SERVICE_SESSION_SECONDS = 3600;
 /** How long an unsettled credit hold lives when the reserve names no ttlSeconds (the SDK's documented default). */
 export const FAKE_HOLD_DEFAULT_SECONDS = 900;

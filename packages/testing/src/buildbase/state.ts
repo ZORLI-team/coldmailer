@@ -106,6 +106,8 @@ export interface RecordedRequest {
   method: string;
   path: string;
   sessionId?: string;
+  /** True when the request carried the org API token as its Bearer. */
+  orgToken?: true;
   at: number;
 }
 

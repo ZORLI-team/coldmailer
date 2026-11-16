@@ -26,6 +26,6 @@ export const BUILDBASE_ERRORS = Object.freeze({
     kind: "permanent",
     status: 503,
     description:
-      "BuildBase refused the org API token. An instance admin should save a new one on the setup page.",
+      "BuildBase refused the org API token for a background call. An instance admin should check it on the setup page.",
   }),
 });

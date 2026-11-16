@@ -1,5 +1,5 @@
 // T-038: the facade's `notify` (F-031) against the fake BuildBase: the SDK's
-// notification route with the service session, the admins of a workspace,
+// notification route with the service credential (the org API token, CR-009), the admins of a workspace,
 // and how BuildBase's refusals are read.
 import { AppError } from "@ce/core/errors";
 import { createFakeBuildBase } from "@ce/testing/buildbase";
@@ -30,7 +30,8 @@ function standalone(answer?: (request: Request) => Response | null) {
   const notifier = createBuildBaseNotifier({
     serverUrl: fake.baseUrl,
     http,
-    sessionId: async () => (await http.serviceSession(fake.config.apiToken)).sessionId,
+    service: () =>
+      Promise.resolve({ kind: "service" as const, apiToken: fake.config.apiToken, expiresAt: 0 }),
     fetch: send,
   });
   return { fake, seeded, notifier };
@@ -46,7 +47,7 @@ async function codeOf(promise: Promise<unknown>): Promise<string | null> {
 }
 
 describe("the facade's notify", () => {
-  it("AC-F031-1 sends a BuildBase notification event to one person with the service session", async () => {
+  it("AC-F031-1 sends a BuildBase notification event to one person with the service credential", async () => {
     const { fake, seeded, notifier } = standalone();
     const lee = seeded.members.get("lee@example.com");
     if (lee === undefined) throw new Error("seed failed");
@@ -66,7 +67,8 @@ describe("the facade's notify", () => {
       }),
     ]);
     const [request] = fake.requestsTo("/notifications/send");
-    expect(fake.state.sessions.get(request?.sessionId ?? "")?.kind).toBe("service");
+    expect(request).toMatchObject({ orgToken: true });
+    expect(request?.sessionId).toBeUndefined();
   });
 
   it("AC-F031-1 names a workspace's admins: its creator and the members with the admin role", async () => {
@@ -79,7 +81,7 @@ describe("the facade's notify", () => {
     expect(await notifier.workspaceOf("0123456789abcdef01234567")).toBeNull();
   });
 
-  it("AC-F031-2 a refused or unknown workspace is not sent; an ended session or a 5xx is retried", async () => {
+  it("AC-F031-2 a refused or unknown workspace is not sent; a refused org token is permanent; a 5xx is retried", async () => {
     let status = 404;
     const { seeded, notifier } = standalone((request) =>
       request.url.endsWith("/notifications/send") ? new Response("{}", { status }) : null,
@@ -97,7 +99,7 @@ describe("the facade's notify", () => {
       reason: "not_reachable",
     });
     status = 401;
-    expect(await codeOf(notifier.send(request))).toBe("dependency.unavailable");
+    expect(await codeOf(notifier.send(request))).toBe("buildbase.api_token_refused");
     status = 502;
     expect(await codeOf(notifier.send(request))).toBe("dependency.unavailable");
     status = 200;

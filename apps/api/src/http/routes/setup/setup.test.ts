@@ -85,8 +85,8 @@ describe("POST /v1/setup/verify", () => {
 });
 
 describe("POST /v1/setup/buildbase", () => {
-  it("AC-F009-2 tests the credentials with a token exchange before saving them to the vault", async () => {
-    const exchanges = api.fake.requestsTo("/api/v1/auth/service-session").length;
+  it("AC-F009-2 tests the credentials (the org API token on a server route) before saving them to the vault", async () => {
+    const checks = api.fake.requestsTo("/api/v1/server/subscribers/").length;
     const refused = await saveWith(api.setupToken, null, {
       apiToken: `${api.fake.config.orgId}:wrong`,
     });
@@ -95,7 +95,8 @@ describe("POST /v1/setup/buildbase", () => {
       code: "setup.credentials_refused",
       details: { fields: ["apiToken"] },
     });
-    expect(api.fake.requestsTo("/api/v1/auth/service-session")).toHaveLength(exchanges + 1);
+    expect(api.fake.requestsTo("/api/v1/server/subscribers/")).toHaveLength(checks + 1);
+    expect(api.fake.requestsTo("/api/v1/auth/service-session")).toHaveLength(0);
     expect((await api.call("/v1/events", null)).status).toBe(503);
 
     const saved = await saveWith(api.setupToken);

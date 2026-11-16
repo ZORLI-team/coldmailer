@@ -1,8 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { MS_PER_SECOND } from "../clock/index.ts";
 import type { FakeCore, FakeEnv } from "./core.ts";
-import { bearer, ok, readBody, refuse } from "./core.ts";
+import { ok, readBody, refuse } from "./core.ts";
 import type { FakeUser } from "./state.ts";
 
 const authRequestBody = z.object({
@@ -22,7 +21,8 @@ const tokenBody = z.object({
 /**
  * Sign-in: the hosted page request, the hosted page itself (which signs in a
  * seeded person at once, with no outside account), the code-for-session
- * exchange, and the service-session exchange with the org API token.
+ * exchange, and the refusal the real server gives the assumed service-session
+ * exchange (CR-009).
  */
 export function authRoutes(core: FakeCore): Hono<FakeEnv> {
   const app = new Hono<FakeEnv>();
@@ -30,8 +30,13 @@ export function authRoutes(core: FakeCore): Hono<FakeEnv> {
   app.post("/api/v1/auth/request", async (c) => {
     const body = await readBody(c, authRequestBody);
     if (!body) return refuse(c, 400, "Invalid sign-in request");
-    if (body.orgId !== core.config.orgId || body.clientId !== core.config.clientId) {
-      return refuse(c, 400, "Unknown organization or client");
+    // As the real server answers (checked 2026-11-16): 404 for an unknown
+    // organization, but 200 with `success: false` for a wrong client id.
+    if (body.orgId !== core.config.orgId) {
+      return refuse(c, 404, `Organization not found with id ${body.orgId}`);
+    }
+    if (body.clientId !== core.config.clientId) {
+      return c.json({ success: false, message: "Invalid client id" }, 200);
     }
     const id = core.newToken("request");
     core.state.signInRequests.set(id, {
@@ -74,23 +79,10 @@ export function authRoutes(core: FakeCore): Hono<FakeEnv> {
     return ok(c, { sessionId });
   });
 
-  // Assumed shape of the plan's "org-token exchange" (AC-F011-3): the org API
-  // token buys a short-lived service session. T-004 confirms it against the
-  // SDK (see packages/testing/README.md).
-  app.post("/api/v1/auth/service-session", (c) => {
-    if (bearer(c) !== core.config.apiToken) return refuse(c, 401, "Invalid API token");
-    const sessionId = core.newToken("session");
-    const now = core.clock.now();
-    const expiresAt = now + core.config.serviceSessionSeconds * MS_PER_SECOND;
-    core.state.sessions.set(sessionId, {
-      sessionId,
-      kind: "service",
-      createdAt: now,
-      expiresAt,
-      revoked: false,
-    });
-    return ok(c, { sessionId, expiresAt: new Date(expiresAt).toISOString() });
-  });
+  // The plan's "org-token exchange" does not exist on the real server: it
+  // answers 401 even for a valid org API token (checked 2026-11-16, CR-009).
+  // Background work sends the org API token itself as the Bearer instead.
+  app.post("/api/v1/auth/service-session", (c) => refuse(c, 401, "Unauthorized"));
 
   return app;
 }

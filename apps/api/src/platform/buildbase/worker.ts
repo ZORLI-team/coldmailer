@@ -40,7 +40,7 @@ export interface BuildBaseFacade {
   sessions(): Promise<Sessions>;
   /** The client secret, for the code exchange only. */
   clientSecret(): Promise<string>;
-  /** A service session for background work (AC-F011-3), never a person's. */
+  /** The service credential for background work (AC-F011-3): the org API token, never a person's session. */
   serviceSession(): Promise<ServiceSession>;
 }
 
@@ -77,7 +77,6 @@ export function buildBaseOf(
     async serviceSession() {
       const { serverUrl, orgId } = await serverOnce();
       const sessions = createServiceSessions({
-        http: await httpOnce(),
         apiToken: () => secret(BUILDBASE_API_TOKEN),
         now,
         account: `${serverUrl}|${orgId}`,

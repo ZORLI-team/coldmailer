@@ -1,6 +1,6 @@
 import BuildBase from "@buildbase/sdk";
 import { describe, expect, it } from "vitest";
-import { FakeClock, MS_PER_SECOND } from "../src/clock/index.ts";
+import { FakeClock } from "../src/clock/index.ts";
 import { createFakeBuildBase } from "../src/buildbase/index.ts";
 import { seedWorkspace } from "../src/seed/index.ts";
 
@@ -51,17 +51,27 @@ describe("fake BuildBase sign-in", () => {
     expect(fake.state.codes.get(back.searchParams.get("code") ?? "")?.userId).toBe(owner._id);
   });
 
-  it("refuses a sign-in request for another organization", async () => {
+  it("answers a sign-in request for an unknown organization or client as BuildBase does", async () => {
     const { fake } = setup();
-    const response = await fake.fetch(`${fake.baseUrl}/api/v1/auth/request`, {
-      method: "POST",
-      body: JSON.stringify({
-        orgId: "ffffffffffffffffffffffff",
-        clientId: fake.config.clientId,
-        redirect: { success: "http://app.fake/callback", error: "http://app.fake/error" },
-      }),
+    const ask = (orgId: string, clientId: string) =>
+      fake.fetch(`${fake.baseUrl}/api/v1/auth/request`, {
+        method: "POST",
+        body: JSON.stringify({
+          orgId,
+          clientId,
+          redirect: { success: "http://app.fake/callback", error: "http://app.fake/error" },
+        }),
+      });
+    // The real server: 404 for an unknown organization, 200 with success false for a wrong client.
+    const unknownOrg = await ask("ffffffffffffffffffffffff", fake.config.clientId);
+    expect(unknownOrg.status).toBe(404);
+    expect(await unknownOrg.json()).toEqual({
+      success: false,
+      message: "Organization not found with id ffffffffffffffffffffffff",
     });
-    expect(response.status).toBe(400);
+    const wrongClient = await ask(fake.config.orgId, "someone-else");
+    expect(wrongClient.status).toBe(200);
+    expect(await wrongClient.json()).toEqual({ success: false, message: "Invalid client id" });
   });
 
   it("swaps a code for a session once, and only with the client secret", async () => {
@@ -106,25 +116,44 @@ describe("fake BuildBase sign-in", () => {
     expect(fake.state.sessions.get(sessionId)?.revoked).toBe(true);
   });
 
-  it("exchanges the org API token for a service session that expires", async () => {
-    const { clock, fake, sdk } = setup();
+  it("CR-009 refuses the service-session exchange even with the org API token, as BuildBase does", async () => {
+    const { fake } = setup();
     const swap = (token: string) =>
       fake.fetch(`${fake.baseUrl}/api/v1/auth/service-session`, {
         method: "POST",
         headers: { authorization: `Bearer ${token}` },
       });
-
     expect((await swap("other:token")).status).toBe(401);
-    const response = await swap(fake.config.apiToken);
-    const { data } = (await response.json()) as { data: { sessionId: string; expiresAt: string } };
-    expect(Date.parse(data.expiresAt)).toBe(
-      clock.now() + fake.config.serviceSessionSeconds * MS_PER_SECOND,
-    );
+    expect((await swap(fake.config.apiToken)).status).toBe(401);
+    expect(fake.state.sessions.size).toBe(0);
+  });
 
-    const service = sdk.withSession(data.sessionId);
-    expect(await service.workspace.list()).toHaveLength(1);
-    clock.advance(fake.config.serviceSessionSeconds * MS_PER_SECOND);
-    await expect(service.users.getProfile()).rejects.toMatchObject({ status: 401 });
+  it("CR-009 takes the org API token as the Bearer on server routes: 404 SUBSCRIBER_NOT_FOUND, 401 for a bad token", async () => {
+    const { fake } = setup();
+    const path = `${fake.baseUrl}/api/v1/server/subscribers/nobody%40example.invalid`;
+    const subscriber = (token: string) =>
+      fake.fetch(path, { headers: { authorization: `Bearer ${token}` } });
+    const unknown = await subscriber(fake.config.apiToken);
+    expect(unknown.status).toBe(404);
+    expect(await unknown.json()).toMatchObject({ success: false, code: "SUBSCRIBER_NOT_FOUND" });
+    expect((await subscriber(`${fake.config.orgId}:wrong`)).status).toBe(401);
+    expect((await fake.fetch(path)).status).toBe(401);
+  });
+
+  it("CR-009 lets the org API token reach the workspace routes background work calls (assumed), or refuses it as the real list does", async () => {
+    const { fake } = setup();
+    const list = (target: typeof fake, token: string) =>
+      target.fetch(`${target.baseUrl}/api/v1/public/workspaces`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+    const answer = await list(fake, fake.config.apiToken);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toHaveLength(1);
+    expect(fake.requestsTo("/api/v1/public/workspaces").map((r) => r.orgToken)).toEqual([true]);
+    expect((await list(fake, `${fake.config.orgId}:wrong`)).status).toBe(401);
+
+    const strict = createFakeBuildBase({ orgTokenOnPublicRoutes: false });
+    expect((await list(strict, strict.config.apiToken)).status).toBe(401);
   });
 });
 

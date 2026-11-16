@@ -4,7 +4,6 @@ import { newId } from "@ce/core/ids";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { CONFIGURED } from "../../http/fixtures/http.ts";
-import { buildBaseCredentialsSchema, testBuildBaseCredentials } from "./credentials.ts";
 import { instanceAudit, setupFor, storedText, useSetupHarness } from "./fixtures/setup.ts";
 import { setupConfigSource } from "./worker.ts";
 import { checkSetupToken, sameToken } from "./token.ts";
@@ -20,13 +19,6 @@ async function codeOf(run: () => Promise<unknown>): Promise<unknown> {
     return error instanceof AppError ? { code: error.code, details: error.details } : error;
   }
   return "no error";
-}
-
-function credentialTest(overrides: Partial<ReturnType<typeof harness.credentials>> = {}) {
-  return testBuildBaseCredentials(
-    { ...harness.credentials(), ...overrides },
-    { fetch: (input, init) => fetch(input, init), returnUrl: RETURN_URL },
-  );
 }
 
 const fresh = setupStateSchema.parse({
@@ -62,73 +54,6 @@ describe("SETUP_TOKEN", () => {
     ).toMatchObject({
       code: "setup.token_retired",
     });
-  });
-});
-
-describe("the BuildBase credential test", () => {
-  it("AC-F009-2 accepts details BuildBase accepts, with a token exchange", async () => {
-    const exchanges = harness.fake.requestsTo("/api/v1/auth/service-session").length;
-    const requests = harness.fake.requestsTo("/api/v1/auth/request").length;
-    await expect(credentialTest()).resolves.toBeUndefined();
-    expect(harness.fake.requestsTo("/api/v1/auth/service-session")).toHaveLength(exchanges + 1);
-    expect(harness.fake.requestsTo("/api/v1/auth/request")).toHaveLength(requests + 1);
-    expect(new Set(harness.outbound)).toEqual(new Set(["https://buildbase.test"]));
-  });
-
-  it("AC-F009-2 names the fields BuildBase refused, never their values", async () => {
-    const wrongToken = `${harness.fake.config.orgId}:not-the-secret`;
-    const refused = await codeOf(() => credentialTest({ apiToken: wrongToken }));
-    expect(refused).toEqual({
-      code: "setup.credentials_refused",
-      details: { fields: ["apiToken"] },
-    });
-    expect(JSON.stringify(refused)).not.toContain("not-the-secret");
-
-    expect(await codeOf(() => credentialTest({ clientId: "someone-else" }))).toEqual({
-      code: "setup.credentials_refused",
-      details: { fields: ["clientId", "orgId"] },
-    });
-  });
-
-  it("AC-F009-2 refuses a token of another organisation without sending it", async () => {
-    const before = harness.fake.requestsTo("/api/v1/auth/service-session").length;
-    const otherOrg = `fedcba9876543210fedcba98:${"x".repeat(8)}`;
-    expect(await codeOf(() => credentialTest({ apiToken: otherOrg }))).toMatchObject({
-      details: { fields: ["apiToken"] },
-    });
-    expect(harness.fake.requestsTo("/api/v1/auth/service-session")).toHaveLength(before);
-  });
-
-  it("AC-F009-2 answers 503 when BuildBase cannot be reached or does not have the route", async () => {
-    const down = await codeOf(() =>
-      testBuildBaseCredentials(harness.credentials(), {
-        fetch: () => Promise.reject(new Error("connection refused")),
-        returnUrl: RETURN_URL,
-      }),
-    );
-    expect(down).toMatchObject({
-      code: "dependency.unavailable",
-      details: { service: "buildbase" },
-    });
-    const missing = await codeOf(() =>
-      testBuildBaseCredentials(harness.credentials(), {
-        fetch: () => Promise.resolve(new Response("not here", { status: 404 })),
-        returnUrl: RETURN_URL,
-      }),
-    );
-    expect(missing).toMatchObject({ code: "dependency.unavailable", details: { status: 404 } });
-  });
-
-  it("AC-F009-2 takes only an https BuildBase URL (http only for a local host)", () => {
-    const base = harness.credentials();
-    expect(
-      buildBaseCredentialsSchema.safeParse({ ...base, serverUrl: "http://buildbase.example" })
-        .success,
-    ).toBe(false);
-    expect(
-      buildBaseCredentialsSchema.parse({ ...base, serverUrl: "http://localhost:8790/" }).serverUrl,
-    ).toBe("http://localhost:8790");
-    expect(buildBaseCredentialsSchema.safeParse({ ...base, extra: 1 }).success).toBe(false);
   });
 });
 

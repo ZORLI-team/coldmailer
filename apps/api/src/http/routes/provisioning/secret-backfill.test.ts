@@ -30,17 +30,20 @@ describe("saving the webhook signing secret", () => {
 
   it("T-078 saves the secret even when the backfill cannot reach BuildBase, and logs the code", async () => {
     const { admin } = await api.sessions();
-    await api.backfill(admin); // caches a service session
+    await api.backfill(admin); // caches the service credential
     const ws = api.workspace();
-    for (const session of api.fake.state.sessions.values())
-      if (session.kind === "service") session.revoked = true;
-
-    const response = await save(admin);
+    api.fake.config.orgTokenOnPublicRoutes = false;
+    let response: Response;
+    try {
+      response = await save(admin);
+    } finally {
+      api.fake.config.orgTokenOnPublicRoutes = true;
+    }
     expect(response.status).toBe(200);
     expect(await storedWorkspace(db(), ws._id)).toBeNull();
     const warning = api.logs.find(
       (log) => log.line["msg"] === "provisioning backfill after saving the webhook secret failed",
     );
-    expect(warning).toMatchObject({ level: "warn", line: { code: "dependency.unavailable" } });
+    expect(warning).toMatchObject({ level: "warn", line: { code: "buildbase.api_token_refused" } });
   });
 });

@@ -1,7 +1,8 @@
 // T-078: the provisioning backfill (F-012, CR-027) end to end on local D1:
 // POST /v1/provisioning/backfill provisions the BuildBase workspaces no
-// webhook provisioned, read with the service session from the fake BuildBase
-// (CR-009's assumed route).
+// webhook provisioned, read with the service credential (the org API token as
+// the Bearer) from the fake BuildBase (CR-009: the org token on this route is
+// assumed; the real server answers 401, which is buildbase.api_token_refused).
 import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES } from "@ce/core/constants";
 import { seedWorkspace } from "@ce/testing/seed";
 import { describe, expect, it } from "vitest";
@@ -149,7 +150,7 @@ describe("POST /v1/provisioning/backfill", () => {
     expect(event).toMatchObject({ correlationId, actor: "buildbase", subject: workspaceId });
   });
 
-  it("T-078 lists the workspaces with the service session, never a person's", async () => {
+  it("T-078 lists the workspaces with the service credential, never a person's", async () => {
     const { admin } = await api.sessions();
     api.workspace();
     const listedBefore = api.fake.requestsTo("/api/v1/public/workspaces").length;
@@ -159,26 +160,28 @@ describe("POST /v1/provisioning/backfill", () => {
       .slice(listedBefore)
       .filter((request) => request.path === "/api/v1/public/workspaces");
     expect(lists).toHaveLength(1);
-    const session = api.fake.state.sessions.get(lists[0]?.sessionId ?? "");
-    expect(session?.kind).toBe("service");
-    expect(session?.sessionId).not.toBe(admin);
+    expect(lists[0]).toMatchObject({ orgToken: true });
+    expect(lists[0]?.sessionId).toBeUndefined();
   });
 
-  it("T-078 answers 503 and provisions nothing when BuildBase ends the service session; the next run works", async () => {
+  it("T-078 answers 503 and provisions nothing when BuildBase refuses the org API token; the next run works", async () => {
     const { admin } = await api.sessions();
     const ws = api.workspace();
-    expect((await api.backfill(admin)).status).toBe(200); // buys and caches a service session
+    expect((await api.backfill(admin)).status).toBe(200); // caches the service credential
     const later = api.workspace();
-    for (const session of api.fake.state.sessions.values())
-      if (session.kind === "service") session.revoked = true;
-
-    const response = await api.backfill(admin);
-    expect(response.status).toBe(503);
-    expect(await errorOf(response)).toMatchObject({
-      code: "dependency.unavailable",
-      details: { service: "buildbase", check: "workspace_list", status: 401 },
-    });
-    expect(await storedWorkspace(db(), later._id)).toBeNull();
+    // As the real server answers an org token on the workspace list (CR-009).
+    api.fake.config.orgTokenOnPublicRoutes = false;
+    try {
+      const response = await api.backfill(admin);
+      expect(response.status).toBe(503);
+      expect(await errorOf(response)).toMatchObject({
+        code: "buildbase.api_token_refused",
+        details: { service: "buildbase", check: "workspace_list", status: 401 },
+      });
+      expect(await storedWorkspace(db(), later._id)).toBeNull();
+    } finally {
+      api.fake.config.orgTokenOnPublicRoutes = true;
+    }
 
     expect(await (await api.backfill(admin)).json()).toEqual({ provisioned: 1, skipped: 1 });
     expect((await provisioned(later._id)).workspaceId).not.toBe(
