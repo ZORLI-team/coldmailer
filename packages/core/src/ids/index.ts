@@ -28,6 +28,8 @@ export const ID_PREFIXES = Object.freeze([
   "cor",
   "app",
   "key",
+  "tpl",
+  "sig",
 ] as const);
 
 export type IdPrefix = (typeof ID_PREFIXES)[number];

@@ -26,6 +26,9 @@ export const POLICY_CONSTANTS = Object.freeze({
   UNDO_WINDOW_SECONDS: policy(30, "seconds", "workspace"),
   FIRST_EMAIL_MAX_WORDS: policy(120, "words", "workspace"),
   FIRST_EMAIL_MAX_LINKS: policy(0, "links", "workspace"),
+  SEND_RECIPIENTS_MAX: policy(20, "addresses", "fixed"),
+  TEMPLATE_MAX_CHARACTERS: policy(20000, "characters", "fixed"),
+  SIGNATURE_MAX_CHARACTERS: policy(2000, "characters", "fixed"),
   COOLDOWN_AFTER_SEQUENCE_DAYS: policy(90, "days", "workspace"),
   // Prospecting
   REVERIFY_EMAIL_AFTER_DAYS: policy(90, "days", "workspace"),

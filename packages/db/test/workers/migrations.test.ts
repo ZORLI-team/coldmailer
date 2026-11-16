@@ -10,6 +10,7 @@ const TABLES = [
   "mailbox_app_links",
   "mailbox_credentials",
   "mailboxes",
+  "messages",
   "outbox_events",
   "processed_events",
   "provider_app_refresh_failures",
@@ -18,7 +19,9 @@ const TABLES = [
   "sending_domain_rechecks",
   "sending_domains",
   "settings",
+  "signatures",
   "suppressions",
+  "templates",
   "vault_entries",
 ];
 
@@ -47,6 +50,7 @@ describe("migrations on local D1", () => {
       "0004_mailboxes.sql",
       "0005_sending_domains.sql",
       "0006_suppressions.sql",
+      "0007_messages.sql",
     ]);
   });
 

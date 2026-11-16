@@ -8,6 +8,7 @@ import { z } from "zod";
 import { idSchema } from "../ids/index.ts";
 import { defineEvent } from "./define.ts";
 import { EVENT_TOPICS, EVENT_TYPE_PATTERN } from "./envelope.ts";
+import { SEND_EVENTS } from "./send-catalog.ts";
 import { SENDING_EVENTS } from "./sending-catalog.ts";
 import { SUPPRESSION_EVENTS } from "./suppression-catalog.ts";
 
@@ -121,11 +122,7 @@ export const EVENT_CATALOG_VERSIONS = Object.freeze({
 const provider = z.enum(["google", "microsoft"]);
 const mailboxProvider = z.enum(["google", "microsoft", "smtp"]);
 
-/**
- * Mailbox and sending events (E3, from F-017), kept apart from the platform
- * events in `EVENT_CATALOG`, whose list is fixed by its own test. Importing
- * `@ce/core/events` registers them; read one with `getEvent(type, version)`.
- */
+/** Mail and send events (E3), apart from `EVENT_CATALOG`; read one with `getEvent(type, version)`. */
 export const MAIL_EVENT_CATALOG = Object.freeze({
   // F-017 Provider apps
   /**
@@ -297,4 +294,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ),
   ...SENDING_EVENTS,
   ...SUPPRESSION_EVENTS,
+  ...SEND_EVENTS,
 });

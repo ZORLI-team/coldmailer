@@ -48,6 +48,8 @@ describe("newId", () => {
       "cor",
       "app",
       "key",
+      "tpl",
+      "sig",
     ]);
   });
 

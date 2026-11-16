@@ -20,6 +20,7 @@ import {
   oauthConnectors,
 } from "../../features/mailboxes/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
+import { sendingSection } from "../../features/send/index.ts";
 import { UNSUBSCRIBE_PATH } from "../../features/suppression/index.ts";
 import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts";
 import { tokenRefreshers } from "../../objects/mailbox-coordinator/refresher.ts";
@@ -63,6 +64,8 @@ tokenRefreshers.define("google", google.refresher);
 mailServerTesters.define(smtpImapTester((address, options) => connect(address, options)));
 // Sending domains (T-028): the workspace's main domain, and the resolver the DNS checks ask.
 settingsSections.define(sendingDomainsSection).define(dnsResolverSection);
+// Send interface (T-030): the workspace's sending values (pacing and the first-email lint).
+settingsSections.define(sendingSection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).

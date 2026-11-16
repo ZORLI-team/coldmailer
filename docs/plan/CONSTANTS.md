@@ -26,6 +26,9 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `UNDO_WINDOW_SECONDS` | `30` | seconds | workspace | Delay after approval before a reply leaves. |
 | `FIRST_EMAIL_MAX_WORDS` | `120` | words | workspace | Lint limit for a sequence's first email. |
 | `FIRST_EMAIL_MAX_LINKS` | `0` | links | workspace | Links allowed in a first email. |
+| `SEND_RECIPIENTS_MAX` | `20` | addresses | fixed | Most To and Cc addresses one sent message may carry. |
+| `TEMPLATE_MAX_CHARACTERS` | `20000` | characters | fixed | Longest template subject or body, or slot value, the send interface accepts. |
+| `SIGNATURE_MAX_CHARACTERS` | `2000` | characters | fixed | Longest signature of a mailbox or member. |
 | `COOLDOWN_AFTER_SEQUENCE_DAYS` | `90` | days | workspace | Wait before a finished contact can join another campaign. |
 
 ## Prospecting
