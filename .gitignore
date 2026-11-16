@@ -21,3 +21,6 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Agent worktrees used by Claude Code sessions
+.claude/worktrees/
