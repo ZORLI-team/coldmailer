@@ -2339,7 +2339,7 @@ Evidence:
 
 ### T-050 Contact finding and verification
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-039. Depends on: T-049. Completes: F-039.
 
