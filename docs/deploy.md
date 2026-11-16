@@ -59,7 +59,7 @@ From the repository root, in order, stopping at the first failure:
 1. `pnpm format:check`: Prettier, check only.
 2. `pnpm lint`: ESLint with the repository's rules (import boundaries, no policy literals, no skipped tests and the rest; see `packages/config/README.md`).
 3. `pnpm typecheck`: `tsc` in strict mode in every package.
-4. `pnpm test`: unit tests in every package.
+4. `pnpm test`: unit tests in every package, two packages at a time (`--concurrency=2`): each Vitest run already uses every core, and running all of them at once on a 4-core build machine pushed tests past their time limits.
 5. `pnpm test:workers`: Workers integration tests in workerd.
 6. `pnpm budget`: builds each app into a temporary folder and checks the gzip budgets from `docs/plan/CONSTANTS.md`.
 

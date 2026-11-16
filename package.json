@@ -13,7 +13,7 @@
     "build": "turbo run build",
     "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js --config packages/config/eslint.config.js --max-warnings 0 .",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test --",
+    "test": "turbo run test --concurrency=2 --",
     "test:workers": "turbo run test:workers && pnpm test:e2e-real",
     "test:e2e": "turbo run test:e2e --concurrency=1",
     "budget": "ce-budget",

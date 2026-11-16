@@ -104,8 +104,14 @@ describe.each(THEMES)("the gallery in the %s theme", (theme) => {
       expect(await axeViolations(page, skip), overlay.open).toEqual([]);
       await page.keyboard.press("Escape");
       await page.getByRole(overlay.role).waitFor({ state: "detached" });
+      // Radix gives focus back in a task after the overlay leaves the page, so
+      // a single read right after it detaches can come too early: poll for it.
       if (overlay.open !== "Search")
-        expect(await trigger.evaluate((node) => node === document.activeElement)).toBe(true);
+        await expect
+          .poll(() => trigger.evaluate((node) => node === document.activeElement), {
+            message: overlay.open,
+          })
+          .toBe(true);
     }
     await page.close();
   });

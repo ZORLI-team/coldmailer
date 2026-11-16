@@ -58,14 +58,20 @@ describe("pnpm seed:demo", () => {
     expect(manifest.scripts["seed:demo"]).toBe("node scripts/seed-demo.mjs");
   });
 
-  it("T-071 refuses to run against a remote database, before touching anything", () => {
-    for (const flag of ["--remote", "--env=production"]) {
-      const run = seed(flag, "--persist-to", state);
-      expect(run.status).toBe(1);
-      expect(run.stderr).toMatch(/only the local database/);
-      expect(run.stdout).not.toMatch(/Executing on/);
-    }
-  });
+  // Each run starts Node and loads Wrangler before it reads its flags: about two
+  // seconds alone, past five under the parallel Workers tests.
+  it(
+    "T-071 refuses to run against a remote database, before touching anything",
+    () => {
+      for (const flag of ["--remote", "--env=production"]) {
+        const run = seed(flag, "--persist-to", state);
+        expect(run.status).toBe(1);
+        expect(run.stderr).toMatch(/only the local database/);
+        expect(run.stdout).not.toMatch(/Executing on/);
+      }
+    },
+    SCRIPT_MS,
+  );
 
   it(
     "T-071 migrates and seeds a local D1 through the scoped repository, and a second run changes nothing",
