@@ -1,6 +1,6 @@
 # Staging
 
-Staging runs on workers.dev under the account subdomain `zorli` (decision D-019): the app and the API are two Workers on the same subdomain, so they are one site for cookies. It is bound to the resources in docs/infrastructure.md. No real prospect is ever emailed from staging.
+Staging runs on workers.dev under the account subdomain `zorli` (decision D-019): the app and the API are two Workers on the same subdomain, so they are one site for cookies. It is bound to the resources in docs/infrastructure.md. The API Worker is deployed from the `staging` environment of `apps/api/wrangler.jsonc`, which adds the Workers AI binding `AI` to the top level's bindings (docs/deploy.md), so the built-in default models run with no key. No real prospect is ever emailed from staging.
 
 | Worker | Address | Folder |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ These variables belong to the person's shell for this one command. They are not 
 Before the first run, once:
 
 1. Connect the sender's Gmail on staging and turn on test mode for it: as an instance admin, `PUT /v1/settings/test_mode/instance` with the mailbox's id, or run the harness once with `--enable-test-mode`. Test mode only skips the send window for the listed mailboxes.
-2. Give triage and drafting a model that can run on staging (Settings, Models): the staging API Worker has no Workers AI binding, so the built-in default cannot run there until one is added or an instance model with a key is chosen. The harness checks this first.
+2. Check that triage and drafting have a model that can run on staging (Settings, Models): the staging API Worker has the Workers AI binding `AI`, so the built-in default runs there with no key; an instance model with a key works too. The harness checks this first.
 
 Then, from the repository root:
 
@@ -96,7 +96,7 @@ pnpm --filter @ce/api run deploy
 pnpm --filter @ce/app build && pnpm --filter @ce/app run deploy
 ```
 
-Deploy the API first: its deploy applies pending D1 migrations to `coldmailer-staging` before the new version goes live.
+Deploy the API first: its deploy applies pending D1 migrations to `coldmailer-staging` before the new version goes live, then deploys the `staging` environment (`--env staging`, the Worker `coldmailer-api` with the Workers AI binding).
 
 ## Status
 

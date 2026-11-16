@@ -3,6 +3,8 @@
 // resources in docs/infrastructure.md, the API's deploy applies pending D1
 // migrations before the new version goes live, the App Worker finds the API
 // by name, and docs/staging.md names every variable and secret, never values.
+// The API deploys its `staging` environment: the top level's bindings plus
+// Workers AI, which nothing local may reach (CR-051, CR-062).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -77,6 +79,19 @@ function variableNames(text) {
 const api = wranglerConfig("apps/api/wrangler.jsonc");
 const app = wranglerConfig("apps/app/wrangler.jsonc");
 const TOP_LEVEL = '--env=""';
+const STAGING = "--env staging";
+/** The deployed API Worker: its `staging` environment. */
+const deployedApi = /** @type {Record<string, any>} */ (api["env"]?.["staging"] ?? {});
+/** Bindings an environment does not inherit, so `staging` repeats the top level's. */
+const BINDINGS = [
+  "d1_databases",
+  "r2_buckets",
+  "kv_namespaces",
+  "analytics_engine_datasets",
+  "queues",
+  "durable_objects",
+  "workflows",
+];
 
 describe("the staging deploy", () => {
   it("T-072 the API's deploy applies pending D1 migrations to the deployed database, then deploys", () => {
@@ -84,16 +99,28 @@ describe("the staging deploy", () => {
       .split("&&")
       .map((step) => step.trim());
     expect(steps).toEqual([
-      `wrangler d1 migrations apply DB --remote ${TOP_LEVEL}`,
-      `wrangler deploy ${TOP_LEVEL}`,
+      `wrangler d1 migrations apply DB --remote ${STAGING}`,
+      `wrangler deploy ${STAGING}`,
     ]);
-    const db = /** @type {{ binding: string, migrations_dir?: string }[]} */ (api["d1_databases"]);
+    const db = /** @type {{ binding: string, migrations_dir?: string }[]} */ (
+      deployedApi["d1_databases"]
+    );
     expect(db.find((entry) => entry.binding === "DB")?.migrations_dir).toBe(
       "../../packages/db/migrations",
     );
   });
 
-  it("T-072 both deploys name the top-level Worker, never the local dev environment", () => {
+  it("T-072 the deployed API Worker keeps its name and every top-level binding, and adds Workers AI", () => {
+    expect(deployedApi["name"]).toBe(api["name"]);
+    for (const key of BINDINGS) expect(deployedApi[key], key).toEqual(api[key]);
+    expect(deployedApi["ai"]).toEqual({ binding: "AI" });
+    expect(deployedApi["vars"]).toBeUndefined();
+    // Only the deployed Worker reaches Workers AI: never the tests or `wrangler dev`.
+    expect(api["ai"]).toBeUndefined();
+    expect(api["env"]?.["dev"]?.["ai"]).toBeUndefined();
+  });
+
+  it("T-072 both deploys name the deployed Worker, never the local dev environment", () => {
     expect(deployScript("apps/app")).toBe(`wrangler deploy ${TOP_LEVEL}`);
     for (const config of [api, app]) {
       expect(config["workers_dev"]).toBe(true);
@@ -114,7 +141,7 @@ describe("the staging deploy", () => {
   });
 
   it("T-072 the deployed API Worker is bound to every resource in docs/infrastructure.md", () => {
-    const deployed = JSON.stringify({ ...api, env: undefined });
+    const deployed = JSON.stringify(deployedApi);
     const rows = tableRows(section(read("docs/infrastructure.md"), "Resources")).slice(1);
     expect(rows.length).toBeGreaterThan(0);
     for (const [name = "", kind = "", id = "", binding = ""] of rows) {

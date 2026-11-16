@@ -25,10 +25,10 @@ The site Worker (`apps/site`) follows the same pattern when it arrives in the La
 
 | Worker | `pnpm run deploy` runs |
 | --- | --- |
-| API (`coldmailer-api`) | `wrangler d1 migrations apply DB --remote --env="" && wrangler deploy --env=""`: pending D1 migrations are applied to the database bound as `DB` first, and only if they succeed is the new version deployed, so it never runs against an older schema. Migrations are append-only (AGENTS.md), so the version still serving while they run keeps working. |
+| API (`coldmailer-api`) | `wrangler d1 migrations apply DB --remote --env staging && wrangler deploy --env staging`: pending D1 migrations are applied to the database bound as `DB` first, and only if they succeed is the new version deployed, so it never runs against an older schema. Migrations are append-only (AGENTS.md), so the version still serving while they run keeps working. |
 | App (`coldmailer-app`) | `wrangler deploy --env=""`: uploads `dist/` (built by `pnpm build`) as static assets and the small Worker that answers `/config.json`. |
 
-`--env=""` names the top level of each `wrangler.jsonc` (the deployed Worker) explicitly; the `dev` environment is for `pnpm dev` only and never deploys. In a build, `wrangler d1 migrations apply` does not ask for confirmation, and Cloudflare captures a D1 backup before applying.
+The API deploys the `staging` environment of `apps/api/wrangler.jsonc`: the Worker `coldmailer-api` (same name, address and secrets as before) with every binding of the file's top level plus the Workers AI binding `AI`. The top level has no AI binding because an AI binding always reaches Cloudflare, even under `wrangler dev`, and the Workers tests and `pnpm dev` read the top level and must never call Workers AI. Bindings are not inherited by environments, so `staging` repeats each of them; `packages/config/test/staging.test.js` fails if the two drift apart. The app has no such binding, so its `--env=""` names the top level of its `wrangler.jsonc` (the deployed Worker) explicitly. The `dev` environments are for `pnpm dev` only and never deploy. In a build, `wrangler d1 migrations apply` does not ask for confirmation, and Cloudflare captures a D1 backup before applying.
 
 ## Connecting the repository (a person, in the dashboard)
 

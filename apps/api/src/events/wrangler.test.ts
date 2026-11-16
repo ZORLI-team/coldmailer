@@ -1,6 +1,6 @@
 // T-009: apps/api/wrangler.jsonc consumes every topic queue and the dead-letter
 // queue, with retries matching RETRY_DELAYS_SECONDS, and runs the outbox sweep
-// every OUTBOX_SWEEP_SECONDS, in both environments.
+// every OUTBOX_SWEEP_SECONDS, in every environment.
 import { OUTBOX_SWEEP_SECONDS, RETRY_DELAYS_SECONDS } from "@ce/core/constants";
 import { EVENT_TOPICS } from "@ce/core/events";
 import { describe, expect, it } from "vitest";
@@ -30,10 +30,12 @@ const config = JSON.parse(
     .split("\n")
     .filter((line) => !line.trimStart().startsWith("//"))
     .join("\n"),
-) as WorkerConfig & { env: { dev: WorkerConfig } };
+) as WorkerConfig & { env: { dev: WorkerConfig; staging: WorkerConfig } };
 
 describe.each([
-  ["the deployed Worker", config, "coldmailer-staging"],
+  ["the top level", config, "coldmailer-staging"],
+  // The deployed Worker: `staging` inherits the top level's crons.
+  ["env.staging", { ...config, ...config.env.staging }, "coldmailer-staging"],
   ["env.dev", config.env.dev, "coldmailer-dev"],
 ] as const)("wrangler.jsonc, %s", (_label, worker, prefix) => {
   const deadLetterQueue = `${prefix}${DEAD_LETTER_QUEUE_SUFFIX}`;
