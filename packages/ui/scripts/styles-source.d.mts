@@ -9,6 +9,7 @@ export interface TokensJson {
   version: number;
   color: { themes: { id: string }[]; tokens: Token[] };
   shadow: { tokens: Token[] };
+  zIndex: { tokens: Token[] };
 }
 
 export const DESIGN_DIR: string;

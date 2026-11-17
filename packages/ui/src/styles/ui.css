@@ -149,7 +149,8 @@ body {
   background: var(--on-accent);
 }
 
-/* Floating layers: menus, selects, popovers, tooltips */
+/* Floating layers: menus, selects, popovers, comboboxes, tooltips. --z-popover
+   sits above --z-dialog so they open over a dialog or the drawer. */
 .ce-ui-popover {
   z-index: var(--z-popover);
   animation: ce-ui-fade-in var(--duration-base) var(--ease-standard);

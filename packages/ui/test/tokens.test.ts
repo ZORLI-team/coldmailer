@@ -51,6 +51,19 @@ describe("tokens", () => {
     expect(css).toMatch(/\.letter-body \{\s*font: 400 17px\/27px var\(--font-letter\);/);
   });
 
+  it("AC-F014-1 floating layers stack above dialogs and the drawer, and toasts above them", () => {
+    const z = Object.fromEntries(
+      readTokensJson().zIndex.tokens.map((token) => [token.name, Number(token.value)]),
+    );
+    const order = ["z-sticky", "z-dialog", "z-popover", "z-toast"].map((name) => z[name] ?? NaN);
+    expect(order.every(Number.isFinite)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(new Set(order).size).toBe(order.length);
+    const ui = read("src/styles/ui.css");
+    expect(ui).toMatch(/\.ce-ui-popover \{\s*z-index: var\(--z-popover\);/);
+    expect(ui).toMatch(/\.ce-ui-overlay \{[^}]*z-index: var\(--z-dialog\);/);
+  });
+
   it("AC-F014-1 the Tailwind entry loads the tokens, then the shadcn mapping and components", () => {
     const entry = read("src/styles/index.css");
     const order = ["tailwindcss", "tokens.css", "fonts.css", "shadcn-theme.css", "components.css"];

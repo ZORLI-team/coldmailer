@@ -116,6 +116,60 @@ describe.each(THEMES)("the gallery in the %s theme", (theme) => {
     await page.close();
   });
 
+  it(`AC-F014-4 a Select inside a dialog or drawer opens above it and picks by pointer and keyboard (${theme})`, async () => {
+    const { page } = await openGallery(harness, `?theme=${theme}`, 1280);
+    const hosts = [
+      { open: "Remove mailbox", select: "Move contacts to", role: "dialog" },
+      { open: "Open company", select: "Send from", role: "dialog" },
+    ] as const;
+    for (const host of hosts) {
+      await page.getByRole("button", { name: host.open, exact: true }).click();
+      const overlay = page.getByRole(host.role);
+      await overlay.waitFor();
+      const select = overlay.getByRole("combobox", { name: host.select });
+
+      // Pointer: the option is the topmost element where it is drawn.
+      await select.click();
+      const option = page.getByRole("option", { name: "jo@trybrightside.co" });
+      await option.waitFor();
+      const box = await option.boundingBox();
+      if (box === null) throw new Error(`${host.select}: the option has no box`);
+      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const hit = await page.evaluate(
+        ({ x, y }) =>
+          document.elementFromPoint(x, y)?.closest("[role=option]")?.textContent ?? null,
+        point,
+      );
+      expect(hit, host.select).toBe("jo@trybrightside.co");
+      await page.mouse.click(point.x, point.y);
+      await page.getByRole("listbox").waitFor({ state: "detached" });
+      await expect
+        .poll(() => select.textContent(), { message: host.select })
+        .toBe("jo@trybrightside.co");
+
+      // Keyboard: open on the picked option, move up one and choose it.
+      await select.focus();
+      await page.keyboard.press("Enter");
+      await page.getByRole("listbox").waitFor();
+      const focused = () =>
+        page.evaluate(() => document.activeElement?.closest("[role=option]")?.textContent ?? null);
+      await expect.poll(focused, { message: host.select }).toBe("jo@trybrightside.co");
+      await page.keyboard.press("ArrowUp");
+      await expect.poll(focused, { message: host.select }).toBe("alex@trybrightside.co");
+      await page.keyboard.press("Enter");
+      await page.getByRole("listbox").waitFor({ state: "detached" });
+      await expect
+        .poll(() => select.textContent(), { message: host.select })
+        .toBe("alex@trybrightside.co");
+
+      // The overlay is still open after both picks; Escape closes it.
+      expect(await overlay.isVisible(), host.open).toBe(true);
+      await page.keyboard.press("Escape");
+      await overlay.waitFor({ state: "detached" });
+    }
+    await page.close();
+  });
+
   it.each(WIDTHS)(`CL-UI-06 matches its visual snapshot at %ipx (${theme})`, async (width) => {
     const { page } = await openGallery(harness, `?theme=${theme}`, width);
     const overflow = await page.evaluate(

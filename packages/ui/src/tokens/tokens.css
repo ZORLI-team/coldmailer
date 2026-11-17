@@ -107,7 +107,7 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --z-sticky: 10;
-  --z-popover: 40;
+  --z-popover: 55;
   --z-dialog: 50;
   --z-toast: 60;
   --bp-phone: 480px;

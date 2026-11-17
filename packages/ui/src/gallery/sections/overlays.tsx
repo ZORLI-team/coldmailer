@@ -18,12 +18,40 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../../components/dialog.tsx";
+import { Field } from "../../components/field.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/popover.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/select.tsx";
 import { Sheet, SheetContent, SheetTrigger } from "../../components/sheet.tsx";
 import { StatusChip } from "../../components/status-chip.tsx";
 import { Icon } from "../../icons/index.ts";
 import { useState } from "react";
 import { GallerySection, type SectionProps } from "./section.tsx";
+
+/** A Select inside an overlay: its list must open above the overlay. */
+function MailboxSelect({ label, value }: { label: string; value: "sam" | "alex" }) {
+  return (
+    <Field label={label}>
+      {(control) => (
+        <Select defaultValue={value}>
+          <SelectTrigger {...control}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="sam">sam@trybrightside.co</SelectItem>
+            <SelectItem value="alex">alex@trybrightside.co</SelectItem>
+            <SelectItem value="jo">jo@trybrightside.co</SelectItem>
+          </SelectContent>
+        </Select>
+      )}
+    </Field>
+  );
+}
 
 export function OverlaysSection({ prefix }: SectionProps) {
   const [palette, setPalette] = useState(false);
@@ -38,8 +66,9 @@ export function OverlaysSection({ prefix }: SectionProps) {
             <DialogBody>
               <DialogTitle>Remove sam@trybrightside.co?</DialogTitle>
               <DialogDescription>
-                Its threads stay readable. 12 contacts mid-sequence move to alex@trybrightside.co.
+                Its threads stay readable. 12 contacts mid-sequence move to the mailbox you pick.
               </DialogDescription>
+              <MailboxSelect label="Move contacts to" value="alex" />
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>
@@ -61,6 +90,7 @@ export function OverlaysSection({ prefix }: SectionProps) {
           >
             <StatusChip tone="positive">Interested</StatusChip>
             <p className="ui-body">Fit 84 of 100. About 40 people.</p>
+            <MailboxSelect label="Send from" value="sam" />
           </SheetContent>
         </Sheet>
         <Popover>
