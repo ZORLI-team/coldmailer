@@ -2239,6 +2239,86 @@ export type ResultThread = {
   readable: boolean;
 };
 
+export type TrackingDomainsSetup = {
+  configured: boolean;
+  zoneId: string | null;
+  zoneName: string | null;
+  cnameTarget: string | null;
+  /** The token, masked. */
+  masked: string | null;
+};
+
+export type TrackingDomainsSetupChange = {
+  /** The Cloudflare for SaaS zone's id. */
+  zoneId: string;
+  /** A Cloudflare API token with Zone, SSL and Certificates, Edit on the zone. Stored in the vault, never shown again. */
+  token: string;
+  /** The hostname customers CNAME to; the zone's fallback origin when left out. */
+  cnameTarget?: string | null;
+};
+
+export type TrackingDomainList = {
+  items: TrackingDomain[];
+  max: number;
+  /** Whether the instance has Cloudflare for SaaS set up, and the CNAME target. */
+  setup: {
+    configured: boolean;
+    cnameTarget: string | null;
+  };
+};
+
+export type TrackingDomain = {
+  id: string;
+  hostname: string;
+  websiteUrl: string;
+  /** `pending` until Cloudflare sees the CNAME and issues the certificate; `active` while new emails may use it; `paused` when a check found it broken after it was active. */
+  status: "pending" | "active" | "paused";
+  problem:
+    | "cname_pending"
+    | "cname_moved"
+    | "certificate_pending"
+    | "certificate_failed"
+    | "hostname_removed"
+    | "blocked"
+    | null;
+  /** Cloudflare's hostname status. */
+  hostnameStatus: string | null;
+  /** Cloudflare's certificate status. */
+  certificateStatus: string | null;
+  checkedAt: number | null;
+  activeSince: number | null;
+  pausedSince: number | null;
+  /** The record to add at the company's DNS host. */
+  cname: {
+    type: "CNAME";
+    host: string;
+    value: string | null;
+  };
+  /** New emails are tracked through it. */
+  tracking: boolean;
+};
+
+export type TrackingDomainAnswer = {
+  domain: TrackingDomain;
+};
+
+export type NewTrackingDomain = {
+  hostname: string;
+  /** Where the hostname's root path redirects: the company's website (https). Null or empty: the hostname's parent domain. */
+  websiteUrl?: string | null;
+};
+
+export type TrackingDomainChanges = {
+  /** Where the hostname's root path redirects: the company's website (https). Null or empty: the hostname's parent domain. */
+  websiteUrl: string | null;
+};
+
+export type RemovedTrackingDomain = {
+  removed: {
+    id: string;
+  };
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

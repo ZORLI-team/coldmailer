@@ -23,6 +23,7 @@ import { shootSequences } from "./sequences-shots.ts";
 import { shootSettingsProviders } from "./settings-providers-shots.ts";
 import { startStack } from "./stack.ts";
 import { shootTemplates } from "./templates-shots.ts";
+import { shootTrackingDomains } from "./tracking-domains-shots.ts";
 import { shootUnsubscribe } from "./unsubscribe-shots.ts";
 
 const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
@@ -259,7 +260,6 @@ try {
     () => admin.newPage(),
     (state, open) => shoot(asAdmin, "sending-domains", state, open),
   );
-
   // Settings: models (F-026): the demo's tasks, spend and keys, then adding a key.
   await shootModels(stack, (state, open) => shoot(asAdmin, "models", state, open));
   // The inbox (F-028, F-030): the demo's replies, a draft to approve, one that needs input.
@@ -272,11 +272,12 @@ try {
   await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
   await shootCampaigns(stack, (state, open) => shoot(asAdmin, "campaigns", state, open));
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
-  // Discovery and contact finding settings, Find companies, and the template pickers (T-079).
+  // Discovery, contact finding, Find companies, template pickers (T-079); tracking domains (T-057).
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);
   await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
+  await shootTrackingDomains(stack, () => admin.newPage(), byScreen);
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
   await shoot(asAdmin, "navigation", "menu", async (page) => {

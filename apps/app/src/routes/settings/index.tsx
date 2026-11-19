@@ -12,6 +12,7 @@ import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx"
 import { ModelsSettings } from "./models/components/models-row.tsx";
 import { SlackSettings } from "./notifications/components/slack-row.tsx";
 import { ProviderAppsSettings } from "./provider-apps/components/provider-apps-row.tsx";
+import { TrackingSettings } from "./tracking-domains/components/tracking-domains-row.tsx";
 
 export const Route = createFileRoute("/settings/")({
   component: SettingsScreen,
@@ -26,6 +27,7 @@ function SettingsScreen() {
       <ProviderAppsSettings />
       <ModelsSettings />
       <ProspectingSettings />
+      <TrackingSettings />
       <SlackSettings />
       <AppearanceSettings />
       <InstanceSettings />

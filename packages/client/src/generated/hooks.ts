@@ -14,6 +14,9 @@ export const useAddProviderApp = createMutationHook("addProviderApp");
 /** Add a sending domain and check its DNS records: `POST /v1/domains`, needs `settings.update`. */
 export const useAddSendingDomain = createMutationHook("addSendingDomain");
 
+/** Add a tracking domain as a custom hostname: `POST /v1/tracking-domains`, needs `settings.update`. */
+export const useAddTrackingDomain = createMutationHook("addTrackingDomain");
+
 /** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
 export const useApplyPersonaProposal = createMutationHook("applyPersonaProposal");
 
@@ -34,6 +37,9 @@ export const useChangeResourceScope = createMutationHook("changeResourceScope");
 
 /** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
 export const useCheckSendingDomain = createMutationHook("checkSendingDomain");
+
+/** Check the tracking domain's CNAME and certificate now: `POST /v1/tracking-domains/{id}/check`, needs `settings.update`. */
+export const useCheckTrackingDomain = createMutationHook("checkTrackingDomain");
 
 /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
@@ -78,6 +84,9 @@ export const useForgetInstanceModelProviderKey = createMutationHook(
 
 /** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
 export const useForgetModelProviderKey = createMutationHook("forgetModelProviderKey");
+
+/** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
+export const useForgetTrackingDomainsSetup = createMutationHook("forgetTrackingDomainsSetup");
 
 /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
 export const useGetCalibration = createQueryHook("getCalibration");
@@ -156,6 +165,9 @@ export const useGetThread = createQueryHook("getThread");
 
 /** Read a thread's newest reply draft: `GET /v1/drafts`, needs `threads.read_shared`. */
 export const useGetThreadDraft = createQueryHook("getThreadDraft");
+
+/** Read the instance's Cloudflare for SaaS setup for tracking domains: `GET /v1/tracking-domains/setup`, needs `instance_settings.read`. */
+export const useGetTrackingDomainsSetup = createQueryHook("getTrackingDomainsSetup");
 
 /** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
 export const useImportDoNotContact = createMutationHook("importDoNotContact");
@@ -253,6 +265,9 @@ export const useListStuckSends = createQueryHook("listStuckSends");
 /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
 export const useListThreads = createQueryHook("listThreads");
 
+/** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */
+export const useListTrackingDomains = createQueryHook("listTrackingDomains");
+
 /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
 export const useListWaitingSharedDrafts = createQueryHook("listWaitingSharedDrafts");
 
@@ -315,6 +330,9 @@ export const useRemoveSendingDomain = createMutationHook("removeSendingDomain");
 
 /** Stop posting this workspace's notifications to Slack: `DELETE /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
 export const useRemoveSlackWebhook = createMutationHook("removeSlackWebhook");
+
+/** Remove a tracking domain and its custom hostname: `DELETE /v1/tracking-domains/{id}`, needs `settings.update`. */
+export const useRemoveTrackingDomain = createMutationHook("removeTrackingDomain");
 
 /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
 export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
@@ -379,6 +397,9 @@ export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
 /** Save this workspace's Slack incoming webhook: `PUT /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
 export const useSaveSlackWebhook = createMutationHook("saveSlackWebhook");
 
+/** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveTrackingDomainsSetup = createMutationHook("saveTrackingDomainsSetup");
+
 /** Suggested companies from a discovery provider; nothing is saved: `POST /v1/discovery/{provider}/search`, needs `campaigns.launch`. */
 export const useSearchDiscovery = createMutationHook("searchDiscovery");
 
@@ -432,6 +453,9 @@ export const useUpdateSendingDomain = createMutationHook("updateSendingDomain");
 
 /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
 export const useUpdateSetting = createMutationHook("updateSetting");
+
+/** Change where the tracking domain's root path redirects: `PATCH /v1/tracking-domains/{id}`, needs `settings.update`. */
+export const useUpdateTrackingDomain = createMutationHook("updateTrackingDomain");
 
 /** Check the setup code and read where setup stands: `POST /v1/setup/verify`, public. */
 export const useVerifySetup = createMutationHook("verifySetup");

@@ -1,6 +1,7 @@
 import type { WorkerEnv } from "./config/env.ts";
 import { handleScheduled } from "./cron/index.ts";
 import { handleQueue } from "./events/index.ts";
+import { routeByHost } from "./features/tracking-domains/index.ts";
 import { createApp } from "./http/index.ts";
 
 /**
@@ -8,11 +9,15 @@ import { createApp } from "./http/index.ts";
  * (`src/http/routes/index.ts`), plus the queue consumers of the event bus
  * (`src/events/`) and the Cron Triggers (`src/cron/`). Workflows and Durable
  * Objects are exported from here as they arrive (docs/ARCHITECTURE.md,
- * Extension points).
+ * Extension points). Every request passes the host router first (T-057):
+ * tracking domains are served there, unknown custom hostnames refused.
  */
 const app = createApp();
+const apiFetch = app.fetch;
 
 const worker = Object.assign(app, {
+  fetch: (request: Request, env: WorkerEnv, context?: ExecutionContext) =>
+    routeByHost(request, env, () => apiFetch(request, env, context)),
   queue: (batch: MessageBatch, env: WorkerEnv) => handleQueue(batch, env),
   scheduled: (controller: ScheduledController, env: WorkerEnv) => handleScheduled(controller, env),
 }) satisfies ExportedHandler<WorkerEnv>;

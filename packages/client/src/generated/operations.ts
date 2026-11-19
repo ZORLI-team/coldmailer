@@ -57,6 +57,15 @@ export interface Operations {
     output: Schemas.SendingDomainAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422;
   };
+  /** Add a tracking domain as a custom hostname: `POST /v1/tracking-domains`, needs `settings.update`. */
+  addTrackingDomain: {
+    input: {
+      body: Schemas.NewTrackingDomain;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingDomainAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 502;
+  };
   /** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
   applyPersonaProposal: {
     input: {
@@ -139,6 +148,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SendingDomainAnswer;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Check the tracking domain's CNAME and certificate now: `POST /v1/tracking-domains/{id}/check`, needs `settings.update`. */
+  checkTrackingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.TrackingDomainAnswer;
+    errorStatus: 401 | 403 | 404 | 409 | 422 | 502;
   };
   /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
   connectSmtpMailbox: {
@@ -284,6 +304,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ModelProviderKeyState;
     errorStatus: 401 | 403 | 422;
+  };
+  /** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
+  forgetTrackingDomainsSetup: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TrackingDomainsSetup;
+    errorStatus: 401 | 403;
   };
   /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
   getCalibration: {
@@ -560,6 +587,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ThreadDraftAnswer;
     errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Read the instance's Cloudflare for SaaS setup for tracking domains: `GET /v1/tracking-domains/setup`, needs `instance_settings.read`. */
+  getTrackingDomainsSetup: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TrackingDomainsSetup;
+    errorStatus: 401 | 403;
   };
   /** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
   importDoNotContact: {
@@ -958,6 +992,13 @@ export interface Operations {
     output: Schemas.InboxThreadPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */
+  listTrackingDomains: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TrackingDomainList;
+    errorStatus: 401 | 403;
+  };
   /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
   listWaitingSharedDrafts: {
     input: {
@@ -1195,6 +1236,17 @@ export interface Operations {
     output: Schemas.SlackNotifications;
     errorStatus: 401 | 403;
   };
+  /** Remove a tracking domain and its custom hostname: `DELETE /v1/tracking-domains/{id}`, needs `settings.update`. */
+  removeTrackingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedTrackingDomain;
+    errorStatus: 401 | 403 | 404 | 409 | 422 | 502;
+  };
   /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
   replayDeadLetter: {
     input: {
@@ -1430,6 +1482,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.SlackNotifications;
     errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
+  saveTrackingDomainsSetup: {
+    input: {
+      body: Schemas.TrackingDomainsSetupChange;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingDomainsSetup;
+    errorStatus: 400 | 401 | 403 | 422 | 502 | 503;
   };
   /** Suggested companies from a discovery provider; nothing is saved: `POST /v1/discovery/{provider}/search`, needs `campaigns.launch`. */
   searchDiscovery: {
@@ -1670,6 +1731,18 @@ export interface Operations {
     output: Schemas.SettingAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
+  /** Change where the tracking domain's root path redirects: `PATCH /v1/tracking-domains/{id}`, needs `settings.update`. */
+  updateTrackingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.TrackingDomainChanges;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingDomainAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Check the setup code and read where setup stands: `POST /v1/setup/verify`, public. */
   verifySetup: {
     input: {
@@ -1746,6 +1819,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: false,
   },
+  addTrackingDomain: {
+    method: "POST",
+    path: "/v1/tracking-domains",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   applyPersonaProposal: {
     method: "POST",
     path: "/v1/personas/{id}/proposals/apply",
@@ -1809,6 +1892,16 @@ export const operations = {
   checkSendingDomain: {
     method: "POST",
     path: "/v1/domains/{id}/check",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  checkTrackingDomain: {
+    method: "POST",
+    path: "/v1/tracking-domains/{id}/check",
     pathParams: ["id"],
     queryParams: [],
     body: false,
@@ -1954,6 +2047,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.update",
+    recentSignIn: true,
+  },
+  forgetTrackingDomainsSetup: {
+    method: "DELETE",
+    path: "/v1/tracking-domains/setup",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
     recentSignIn: true,
   },
   getCalibration: {
@@ -2214,6 +2317,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  getTrackingDomainsSetup: {
+    method: "GET",
+    path: "/v1/tracking-domains/setup",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
     recentSignIn: false,
   },
   importDoNotContact: {
@@ -2536,6 +2649,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  listTrackingDomains: {
+    method: "GET",
+    path: "/v1/tracking-domains",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
   listWaitingSharedDrafts: {
     method: "GET",
     path: "/v1/drafts/waiting",
@@ -2745,6 +2868,16 @@ export const operations = {
     successStatus: 200,
     permission: "settings.update",
     recentSignIn: true,
+  },
+  removeTrackingDomain: {
+    method: "DELETE",
+    path: "/v1/tracking-domains/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
   },
   replayDeadLetter: {
     method: "POST",
@@ -2956,6 +3089,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  saveTrackingDomainsSetup: {
+    method: "PUT",
+    path: "/v1/tracking-domains/setup",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
   searchDiscovery: {
     method: "POST",
     path: "/v1/discovery/{provider}/search",
@@ -3130,6 +3273,16 @@ export const operations = {
     method: "PUT",
     path: "/v1/settings/{section}",
     pathParams: ["section"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  updateTrackingDomain: {
+    method: "PATCH",
+    path: "/v1/tracking-domains/{id}",
+    pathParams: ["id"],
     queryParams: [],
     body: true,
     successStatus: 200,

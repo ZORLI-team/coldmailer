@@ -56,6 +56,16 @@ No variable configures these (D-013, D-024). A workspace admin turns each provid
 | Settings, Discovery       | `discovery`       | `enabled`: the discovery providers turned on (`exa`); none by default. The import screen's "Find companies" searches only these.                                                                                                      | Exa's API key (`PUT` or `DELETE /v1/discovery/exa/key`)                      |
 | Settings, Contact finding | `contact_finding` | `acceptRisky` (risky addresses may be enrolled; off: valid ones only), `allowFreeMail` (addresses at free mail services may be enrolled; off by default), `finders` (`hunter`) and `verifiers` (`zerobounce`), both empty by default. | Hunter's and ZeroBounce's API keys (`/v1/contacts/providers/{provider}/key`) |
 
+## Tracking domains (optional)
+
+Workspaces can use a subdomain of their own website (such as `track.brightside.com`) for tracking and unsubscribe links (F-045). Each is a Cloudflare for SaaS custom hostname on one zone of the instance, and no variable configures it (D-024). To offer it:
+
+1. In Cloudflare, on a zone you own (for example the product's own domain), turn on Cloudflare for SaaS (SSL/TLS, Custom Hostnames), set a fallback origin (such as `track.<your domain>`, a proxied record on that zone), and route the zone's traffic for custom hostnames to the API Worker (a Worker route `*/*` for `coldmailer-api` on that zone).
+2. Create an API token with Zone, SSL and Certificates, Edit on that zone.
+3. Signed in as the instance admin, open Settings, Tracking domains, and enter the zone id and the token under "Cloudflare for SaaS (this instance)". Both are tested first. The token goes to the instance vault as `tracking_domains.cloudflare_token` and is shown back only by its last four characters; the zone id, the zone's name and the CNAME target (the fallback origin, unless named) go to the instance settings section `tracking_domains`, whose `apiUrl` is Cloudflare's API (only `http://localhost` or `http://127.0.0.1` may replace it, for local checks).
+
+Once connected, the API Worker serves the API on the zone and its subdomains, on `API_BASE_URL`'s host and on workers.dev, serves tracking domains on their own hostnames (`/robots.txt` disallows crawling, `/` redirects to the company's website), and refuses any other host. Before it is connected, every host reaches the API as before.
+
 ## Local development
 
 ```bash

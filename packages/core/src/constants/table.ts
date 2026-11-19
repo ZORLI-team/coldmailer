@@ -190,6 +190,10 @@ export const POLICY_CONSTANTS = Object.freeze({
   TRACKING_RETENTION_DAYS: policy(365, "days", "workspace"),
   IP_TRUNCATE_V4_BITS: policy(24, "bits", "fixed"),
   IP_TRUNCATE_V6_BITS: policy(48, "bits", "fixed"),
+  TRACKING_DOMAINS_MAX: policy(5, "domains", "fixed"),
+  TRACKING_DOMAIN_RECHECK_HOURS: policy(24, "hours", "fixed"),
+  TRACKING_DOMAIN_PENDING_CHECK_MINUTES: policy(5, "minutes", "fixed"),
+  TRACKING_DOMAIN_CHECKS_PER_SWEEP: policy(10, "domains", "fixed"),
   // Budgets
   API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
   APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),

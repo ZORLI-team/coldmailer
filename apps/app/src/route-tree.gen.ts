@@ -47,6 +47,7 @@ import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settin
 import { Route as SettingsDiscoveryIndexRouteImport } from "./routes/settings/discovery/index";
 import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
+import { Route as SettingsTrackingDomainsIndexRouteImport } from "./routes/settings/tracking-domains/index";
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -241,6 +242,12 @@ const SettingsProviderAppsIndexRoute =
     path: "/settings/provider-apps/",
     getParentRoute: () => rootRouteImport,
   } as any);
+const SettingsTrackingDomainsIndexRoute =
+  SettingsTrackingDomainsIndexRouteImport.update({
+    id: "/settings/tracking-domains/",
+    path: "/settings/tracking-domains/",
+    getParentRoute: () => rootRouteImport,
+  } as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
@@ -281,6 +288,7 @@ export interface FileRoutesByFullPath {
   "/settings/discovery/": typeof SettingsDiscoveryIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
+  "/settings/tracking-domains/": typeof SettingsTrackingDomainsIndexRoute;
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
@@ -321,6 +329,7 @@ export interface FileRoutesByTo {
   "/settings/discovery": typeof SettingsDiscoveryIndexRoute;
   "/settings/models": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
+  "/settings/tracking-domains": typeof SettingsTrackingDomainsIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -362,6 +371,7 @@ export interface FileRoutesById {
   "/settings/discovery/": typeof SettingsDiscoveryIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
+  "/settings/tracking-domains/": typeof SettingsTrackingDomainsIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -403,7 +413,8 @@ export interface FileRouteTypes {
     | "/settings/contact-finding/"
     | "/settings/discovery/"
     | "/settings/models/"
-    | "/settings/provider-apps/";
+    | "/settings/provider-apps/"
+    | "/settings/tracking-domains/";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
@@ -443,7 +454,8 @@ export interface FileRouteTypes {
     | "/settings/contact-finding"
     | "/settings/discovery"
     | "/settings/models"
-    | "/settings/provider-apps";
+    | "/settings/provider-apps"
+    | "/settings/tracking-domains";
   id:
     | "__root__"
     | "/"
@@ -483,7 +495,8 @@ export interface FileRouteTypes {
     | "/settings/contact-finding/"
     | "/settings/discovery/"
     | "/settings/models/"
-    | "/settings/provider-apps/";
+    | "/settings/provider-apps/"
+    | "/settings/tracking-domains/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -525,6 +538,7 @@ export interface RootRouteChildren {
   SettingsDiscoveryIndexRoute: typeof SettingsDiscoveryIndexRoute;
   SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
+  SettingsTrackingDomainsIndexRoute: typeof SettingsTrackingDomainsIndexRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -795,6 +809,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SettingsProviderAppsIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/tracking-domains/": {
+      id: "/settings/tracking-domains/";
+      path: "/settings/tracking-domains";
+      fullPath: "/settings/tracking-domains/";
+      preLoaderRoute: typeof SettingsTrackingDomainsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -837,6 +858,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsDiscoveryIndexRoute: SettingsDiscoveryIndexRoute,
   SettingsModelsIndexRoute: SettingsModelsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
+  SettingsTrackingDomainsIndexRoute: SettingsTrackingDomainsIndexRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

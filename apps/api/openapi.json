@@ -4750,6 +4750,168 @@
           "readable"
         ]
       },
+      "TrackingDomainsSetup": {
+        "type": "object",
+        "properties": {
+          "configured": { "type": "boolean" },
+          "zoneId": { "type": ["string", "null"] },
+          "zoneName": { "type": ["string", "null"] },
+          "cnameTarget": { "type": ["string", "null"] },
+          "masked": { "type": ["string", "null"], "description": "The token, masked." }
+        },
+        "required": ["configured", "zoneId", "zoneName", "cnameTarget", "masked"]
+      },
+      "TrackingDomainsSetupChange": {
+        "type": "object",
+        "properties": {
+          "zoneId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "description": "The Cloudflare for SaaS zone's id.",
+            "example": "023e105f4ecef8ad9ca31a8372d0c353"
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "A Cloudflare API token with Zone, SSL and Certificates, Edit on the zone. Stored in the vault, never shown again."
+          },
+          "cnameTarget": {
+            "type": ["string", "null"],
+            "maxLength": 253,
+            "description": "The hostname customers CNAME to; the zone's fallback origin when left out.",
+            "example": "track.coldmailer.app"
+          }
+        },
+        "required": ["zoneId", "token"],
+        "additionalProperties": false
+      },
+      "TrackingDomainList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/TrackingDomain" } },
+          "max": { "type": "integer" },
+          "setup": {
+            "type": "object",
+            "properties": {
+              "configured": { "type": "boolean" },
+              "cnameTarget": { "type": ["string", "null"] }
+            },
+            "required": ["configured", "cnameTarget"],
+            "description": "Whether the instance has Cloudflare for SaaS set up, and the CNAME target."
+          }
+        },
+        "required": ["items", "max", "setup"]
+      },
+      "TrackingDomain": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "hostname": { "type": "string" },
+          "websiteUrl": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "active", "paused"],
+            "description": "`pending` until Cloudflare sees the CNAME and issues the certificate; `active` while new emails may use it; `paused` when a check found it broken after it was active."
+          },
+          "problem": {
+            "type": ["string", "null"],
+            "enum": [
+              "cname_pending",
+              "cname_moved",
+              "certificate_pending",
+              "certificate_failed",
+              "hostname_removed",
+              "blocked",
+              null
+            ]
+          },
+          "hostnameStatus": {
+            "type": ["string", "null"],
+            "description": "Cloudflare's hostname status."
+          },
+          "certificateStatus": {
+            "type": ["string", "null"],
+            "description": "Cloudflare's certificate status."
+          },
+          "checkedAt": { "type": ["integer", "null"] },
+          "activeSince": { "type": ["integer", "null"] },
+          "pausedSince": { "type": ["integer", "null"] },
+          "cname": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string", "enum": ["CNAME"] },
+              "host": { "type": "string" },
+              "value": { "type": ["string", "null"] }
+            },
+            "required": ["type", "host", "value"],
+            "description": "The record to add at the company's DNS host."
+          },
+          "tracking": { "type": "boolean", "description": "New emails are tracked through it." }
+        },
+        "required": [
+          "id",
+          "hostname",
+          "websiteUrl",
+          "status",
+          "problem",
+          "hostnameStatus",
+          "certificateStatus",
+          "checkedAt",
+          "activeSince",
+          "pausedSince",
+          "cname",
+          "tracking"
+        ]
+      },
+      "TrackingDomainAnswer": {
+        "type": "object",
+        "properties": { "domain": { "$ref": "#/components/schemas/TrackingDomain" } },
+        "required": ["domain"]
+      },
+      "NewTrackingDomain": {
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253,
+            "example": "track.brightside.com"
+          },
+          "websiteUrl": {
+            "type": ["string", "null"],
+            "maxLength": 2048,
+            "description": "Where the hostname's root path redirects: the company's website (https). Null or empty: the hostname's parent domain.",
+            "example": "https://brightside.com"
+          }
+        },
+        "required": ["hostname"],
+        "additionalProperties": false
+      },
+      "TrackingDomainChanges": {
+        "type": "object",
+        "properties": {
+          "websiteUrl": {
+            "type": ["string", "null"],
+            "maxLength": 2048,
+            "description": "Where the hostname's root path redirects: the company's website (https). Null or empty: the hostname's parent domain.",
+            "example": "https://brightside.com"
+          }
+        },
+        "required": ["websiteUrl"],
+        "additionalProperties": false
+      },
+      "RemovedTrackingDomain": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "object",
+            "properties": { "id": { "type": "string" } },
+            "required": ["id"]
+          }
+        },
+        "required": ["removed"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -12210,6 +12372,409 @@
           },
           "403": {
             "description": "Missing `threads.read_shared`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking-domains/setup": {
+      "get": {
+        "operationId": "getTrackingDomainsSetup",
+        "tags": ["tracking-domains"],
+        "summary": "Read the instance's Cloudflare for SaaS setup for tracking domains",
+        "x-permission": "instance_settings.read",
+        "responses": {
+          "200": {
+            "description": "The zone, the CNAME target and the token, masked.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingDomainsSetup" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `instance_settings.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveTrackingDomainsSetup",
+        "tags": ["tracking-domains"],
+        "summary": "Connect the Cloudflare for SaaS zone that carries tracking domains",
+        "description": "Reads the zone and its fallback origin with the token first; the token is kept in the vault and shown only masked.",
+        "x-permission": "instance_settings.update",
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TrackingDomainsSetupChange" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The setup is saved.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingDomainsSetup" }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a zone id, or the CNAME target is not a hostname.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `instance_settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Cloudflare refused the token, or the zone has no fallback origin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "502": {
+            "description": "Cloudflare did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "forgetTrackingDomainsSetup",
+        "tags": ["tracking-domains"],
+        "summary": "Disconnect Cloudflare for SaaS: forget the token and the zone",
+        "x-permission": "instance_settings.update",
+        "x-recent-sign-in": true,
+        "responses": {
+          "200": {
+            "description": "Nothing is kept; tracking domains cannot be added or checked.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingDomainsSetup" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `instance_settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking-domains": {
+      "get": {
+        "operationId": "listTrackingDomains",
+        "tags": ["tracking-domains"],
+        "summary": "List the workspace's tracking domains and the CNAME record each needs",
+        "x-permission": "settings.read",
+        "responses": {
+          "200": {
+            "description": "The domains by hostname, and whether the instance is set up.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingDomainList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addTrackingDomain",
+        "tags": ["tracking-domains"],
+        "summary": "Add a tracking domain as a custom hostname",
+        "description": "Answers the CNAME record to add; the domain stays Pending until Cloudflare sees it.",
+        "x-permission": "settings.update",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NewTrackingDomain" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The domain as Cloudflare first saw it.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingDomainAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a hostname, or the website is not an https address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Not set up on this instance, or the hostname is already added.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The workspace holds the most tracking domains it may, or Cloudflare refused.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "502": {
+            "description": "Cloudflare did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking-domains/{id}": {
+      "patch": {
+        "operationId": "updateTrackingDomain",
+        "tags": ["tracking-domains"],
+        "summary": "Change where the tracking domain's root path redirects",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "dom_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TrackingDomainChanges" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The domain as changed.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingDomainAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "The website is not an https address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such tracking domain.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeTrackingDomain",
+        "tags": ["tracking-domains"],
+        "summary": "Remove a tracking domain and its custom hostname",
+        "description": "Links already sent through it stop working.",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "dom_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The domain is removed.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RemovedTrackingDomain" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such tracking domain.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Tracking domains are not set up on this instance.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Cloudflare refused the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "502": {
+            "description": "Cloudflare did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking-domains/{id}/check": {
+      "post": {
+        "operationId": "checkTrackingDomain",
+        "tags": ["tracking-domains"],
+        "summary": "Check the tracking domain's CNAME and certificate now",
+        "x-permission": "settings.update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "dom_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The domain after the check.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingDomainAnswer" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such tracking domain.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Tracking domains are not set up on this instance.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Cloudflare refused the change.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "502": {
+            "description": "Cloudflare did not answer.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

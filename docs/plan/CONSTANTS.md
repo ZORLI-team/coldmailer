@@ -219,13 +219,17 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Tracking
 
-| Name                             | Value          | Unit              | Scope     | Meaning                                  |
-| -------------------------------- | -------------- | ----------------- | --------- | ---------------------------------------- |
-| `TRACKING_BLOCKED_COUNTRIES`     | `["FR"]`       | ISO country codes | instance  | Never track opens for recipients here.   |
-| `TRACKING_SUGGESTED_OFF_REGIONS` | `["EU", "UK"]` | regions           | instance  | Regions where tracking defaults to off.  |
-| `TRACKING_RETENTION_DAYS`        | `365`          | days              | workspace | How long open and click events are kept. |
-| `IP_TRUNCATE_V4_BITS`            | `24`           | bits              | fixed     | IPv4 prefix kept before storage.         |
-| `IP_TRUNCATE_V6_BITS`            | `48`           | bits              | fixed     | IPv6 prefix kept before storage.         |
+| Name                                    | Value          | Unit              | Scope     | Meaning                                                                                                                    |
+| --------------------------------------- | -------------- | ----------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `TRACKING_BLOCKED_COUNTRIES`            | `["FR"]`       | ISO country codes | instance  | Never track opens for recipients here.                                                                                     |
+| `TRACKING_SUGGESTED_OFF_REGIONS`        | `["EU", "UK"]` | regions           | instance  | Regions where tracking defaults to off.                                                                                    |
+| `TRACKING_RETENTION_DAYS`               | `365`          | days              | workspace | How long open and click events are kept.                                                                                   |
+| `IP_TRUNCATE_V4_BITS`                   | `24`           | bits              | fixed     | IPv4 prefix kept before storage.                                                                                           |
+| `IP_TRUNCATE_V6_BITS`                   | `48`           | bits              | fixed     | IPv6 prefix kept before storage.                                                                                           |
+| `TRACKING_DOMAINS_MAX`                  | `5`            | domains           | fixed     | Most tracking domains one workspace may add.                                                                               |
+| `TRACKING_DOMAIN_RECHECK_HOURS`         | `24`           | hours             | fixed     | How often an active or paused tracking domain's custom hostname and certificate are checked again.                         |
+| `TRACKING_DOMAIN_PENDING_CHECK_MINUTES` | `5`            | minutes           | fixed     | How often a pending tracking domain is checked until its CNAME and certificate are active.                                 |
+| `TRACKING_DOMAIN_CHECKS_PER_SWEEP`      | `10`           | domains           | fixed     | Most tracking domains one run of the check job checks (one Cloudflare call each); the rest wait for the next minute's run. |
 
 ## Budgets
 

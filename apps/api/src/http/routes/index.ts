@@ -55,6 +55,10 @@ import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
 import { calibrationRoutes, reviewRoutes } from "../../features/review/index.ts";
 import { resultRoutes } from "../../features/results/index.ts";
+import {
+  trackingDomainRoutes,
+  trackingDomainsSection,
+} from "../../features/tracking-domains/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
@@ -148,6 +152,8 @@ enrollmentGuards.define("campaigns", campaignGuard);
 doNotContactLists.define(dncList);
 outreachDirectory.define(claimedCompanyDirectory);
 resourceUsage.define(campaignUsage);
+// Tracking domains (T-057): the instance's Cloudflare for SaaS zone and CNAME target.
+settingsSections.define(trackingDomainsSection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -214,4 +220,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/sends", sendRoutes);
   // Results (T-054): rates by persona, angle, step, mailbox and model, and the threads behind them.
   register(api, "/v1/results", resultRoutes);
+  // Tracking domains (T-057): custom hostnames on the instance's Cloudflare for SaaS zone.
+  register(api, "/v1/tracking-domains", trackingDomainRoutes);
 }
