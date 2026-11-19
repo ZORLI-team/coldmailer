@@ -175,6 +175,7 @@ describe("the alert check", () => {
       "graph_subscriptions",
       "tracking_domains",
       "tracking_retention",
+      "webhook_retries",
     ]);
     const test = runtimeOnDay(4);
     await deadLetter(test);

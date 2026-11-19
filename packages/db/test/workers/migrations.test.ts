@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const TABLES = [
   "angle_reviews",
+  "api_keys",
   "angles",
   "approved_answers",
   "audit_log",
@@ -73,6 +74,9 @@ const TABLES = [
   "tracking_hostnames",
   "triage_results",
   "vault_entries",
+  "webhook_deliveries",
+  "webhook_endpoints",
+  "webhook_retries",
 ];
 
 /**
@@ -137,6 +141,7 @@ describe("migrations on local D1", () => {
       "0026_tracking_domains.sql",
       "0027_tracking.sql",
       "0028_tracking_labels.sql",
+      "0029_webhooks.sql",
     ]);
   });
 

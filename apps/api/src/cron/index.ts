@@ -17,6 +17,7 @@ import { remindApprovers } from "../features/approval/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
 import { purgeExpiredTracking } from "../features/tracking/index.ts";
+import { retryWebhooksJob } from "../features/webhooks-out/index.ts";
 import { keepGraphSubscriptionsJob } from "../http/routes/webhooks/graph/index.ts";
 import { checkAlerts } from "../observability/alerts.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
@@ -46,6 +47,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "tracking_domains", everySeconds: SECONDS_PER_MINUTE, job: checkTrackingDomains },
   // Opens and clicks past their retention (AC-F046-3): the due workspaces' expired ones, each minute.
   { name: "tracking_retention", everySeconds: SECONDS_PER_MINUTE, job: purgeExpiredTracking },
+  // Outgoing webhooks (AC-F048-1): failed deliveries due for another attempt, each minute.
+  { name: "webhook_retries", everySeconds: SECONDS_PER_MINUTE, job: retryWebhooksJob },
 ];
 
 /** Schedule to jobs; jobs that share a schedule run together, in order. */

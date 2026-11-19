@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { shootCampaigns } from "./campaigns-shots.ts";
 import { shootCompanies } from "./companies-shots.ts";
+import { shootDevelopers } from "./developers-shots.ts";
 import { shootInbox } from "./inbox-shots.ts";
 import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
 import { shootMailboxes } from "./mailboxes-shots.ts";
@@ -171,7 +172,6 @@ try {
     await page.goto(`${stack.appOrigin}/setup`);
     await page.getByRole("heading", { name: "Enter the setup code to become the admin" }).waitFor();
   });
-
   await owner.getByRole("button", { name: "Continue to sign in" }).click();
   await owner.getByRole("button", { name: "Sign in", exact: true }).click();
   await owner.getByText("Setup is complete.").waitFor();
@@ -181,7 +181,6 @@ try {
   await owner.getByText("Webhook secret saved.").waitFor();
   await owner.close();
   const asAdmin = () => Promise.resolve(admin);
-
   await shoot(asAdmin, "setup", "complete", async (page) => {
     await page.goto(`${stack.appOrigin}/setup`);
     await page.getByText("Setup is complete.").waitFor();
@@ -272,12 +271,13 @@ try {
   await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
   await shootCampaigns(stack, (state, open) => shoot(asAdmin, "campaigns", state, open));
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
-  // Discovery, contact finding, Find companies, template pickers (T-079); tracking domains (T-057).
+  // Discovery, contact finding, Find companies, template pickers (T-079); tracking domains (T-057); developers (T-061).
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);
   await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
-  await shootTrackingDomains(stack, () => admin.newPage(), byScreen);
+  for (const settings of [shootTrackingDomains, shootDevelopers])
+    await settings(stack, () => admin.newPage(), byScreen);
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
   await shoot(asAdmin, "navigation", "menu", async (page) => {

@@ -4,7 +4,7 @@ import { EVENTS_PAGE_SIZE } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { errorOf } from "../../fixtures/http.ts";
-import { sessionCaller } from "../auth/guards.ts";
+import { sessionOrKeyCaller } from "../index.ts";
 import {
   call,
   checked,
@@ -133,7 +133,7 @@ describe("before sign-in", () => {
       const response = await call(path, null, { method });
       expect(response.status).toBe(401);
     }
-    // The resolver T-014 installs refuses everyone without a live session.
-    expect(previous.resolver).toBe(sessionCaller);
+    // The resolver T-014 installs (with T-061's API keys around it) refuses everyone without a live session.
+    expect(previous.resolver).toBe(sessionOrKeyCaller);
   });
 });

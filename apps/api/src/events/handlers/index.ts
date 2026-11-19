@@ -46,6 +46,7 @@ import {
   workspaceArchiver,
 } from "../../features/sequences/stop-handlers.ts";
 import { replyUpgrader, trackingClassifier } from "../../features/tracking/classify/index.ts";
+import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
@@ -123,3 +124,6 @@ export const handlers = createHandlerRegistry()
   .on("tracking.open_recorded", trackingClassifier())
   .on("tracking.click_recorded", trackingClassifier())
   .on("triage.completed", replyUpgrader());
+
+// Outgoing webhooks (T-061): each offered event type goes to the endpoints that take it.
+for (const type of WEBHOOK_EVENT_TYPES) handlers.on(type, webhookDeliverer());

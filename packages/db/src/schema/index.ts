@@ -31,3 +31,4 @@ export * from "./vault-entries.ts";
 export * from "./results.ts";
 export * from "./tracking-domains.ts";
 export * from "./tracking.ts";
+export * from "./webhooks.ts";

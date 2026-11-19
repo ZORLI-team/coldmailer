@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { defineEvent } from "./define.ts";
+import { WEBHOOK_EVENTS } from "./webhook-catalog.ts";
 
 /** The notifications the product sends; each is a BuildBase notification event of the same name. */
 export const NOTIFICATION_KINDS = Object.freeze([
@@ -51,4 +52,6 @@ export const NOTIFICATION_EVENTS = Object.freeze({
         .nullable(),
     }),
   ),
+  // F-048 (T-061): outgoing webhook deliveries that ended.
+  ...WEBHOOK_EVENTS,
 });

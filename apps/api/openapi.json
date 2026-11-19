@@ -6,6 +6,19 @@
     "description": "The coldmailer API Worker. Every operation names its permission in `x-permission` (`public` or a permission key)."
   },
   "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-ce_session",
+        "description": "The signed-in person's session, with `X-Workspace-Id` naming the workspace."
+      },
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A workspace API key (`cmk.…`, Settings: developers): it acts in its own workspace with its role's permissions; routes that need a recent sign-in refuse it."
+      }
+    },
     "schemas": {
       "Health": {
         "type": "object",
@@ -5028,6 +5041,265 @@
         },
         "required": ["id", "kind", "linkPosition", "label", "reason", "occurredAt"]
       },
+      "WebhookEndpointList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WebhookEndpoint" } },
+          "max": { "type": "integer" },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "triage.completed",
+                "message.sent",
+                "bounce.detected",
+                "unsubscribe.received",
+                "contact.suppressed",
+                "draft.created",
+                "draft.approved",
+                "enrollment.started",
+                "enrollment.completed",
+                "enrollment.stopped",
+                "campaign.launched",
+                "campaign.paused",
+                "campaign.archived",
+                "research.completed",
+                "mailbox.paused",
+                "tracking.classified"
+              ]
+            },
+            "description": "The event types offered."
+          }
+        },
+        "required": ["items", "max", "events"]
+      },
+      "WebhookEndpoint": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "url": { "type": "string" },
+          "description": { "type": "string" },
+          "events": { "type": "array", "items": { "type": "string" } },
+          "enabled": { "type": "boolean" },
+          "secretLast4": {
+            "type": "string",
+            "description": "The signing secret's last 4 characters."
+          },
+          "createdAt": { "type": "integer" },
+          "createdBy": { "type": "string" }
+        },
+        "required": [
+          "id",
+          "url",
+          "description",
+          "events",
+          "enabled",
+          "secretLast4",
+          "createdAt",
+          "createdBy"
+        ]
+      },
+      "NewWebhookEndpointAnswer": {
+        "type": "object",
+        "properties": {
+          "endpoint": { "$ref": "#/components/schemas/WebhookEndpoint" },
+          "secret": {
+            "type": "string",
+            "description": "The signing secret. Shown only now: keep it where the receiver can read it."
+          }
+        },
+        "required": ["endpoint", "secret"]
+      },
+      "NewWebhookEndpoint": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "Where deliveries are posted: an https address.",
+            "example": "https://hooks.example.com/coldmailer"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "A note, such as what receives it."
+          },
+          "events": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1,
+            "maxItems": 16,
+            "description": "The event types it takes.",
+            "example": ["triage.completed"]
+          }
+        },
+        "required": ["url", "events"],
+        "additionalProperties": false
+      },
+      "WebhookEndpointAnswer": {
+        "type": "object",
+        "properties": { "endpoint": { "$ref": "#/components/schemas/WebhookEndpoint" } },
+        "required": ["endpoint"]
+      },
+      "WebhookEndpointChanges": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "Where deliveries are posted: an https address.",
+            "example": "https://hooks.example.com/coldmailer"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "A note, such as what receives it."
+          },
+          "events": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1,
+            "maxItems": 16,
+            "description": "The event types it takes.",
+            "example": ["triage.completed"]
+          },
+          "enabled": { "type": "boolean", "description": "False stops new deliveries." }
+        },
+        "additionalProperties": false
+      },
+      "RemovedWebhookEndpoint": {
+        "type": "object",
+        "properties": { "removed": { "type": "string" } },
+        "required": ["removed"]
+      },
+      "WebhookDeliveryAnswer": {
+        "type": "object",
+        "properties": { "delivery": { "$ref": "#/components/schemas/WebhookDelivery" } },
+        "required": ["delivery"]
+      },
+      "WebhookDelivery": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "endpointId": { "type": "string" },
+          "eventId": { "type": "string", "description": "The event delivered; a replay keeps it." },
+          "eventType": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "retrying", "delivered", "failed"] },
+          "attempts": { "type": "integer" },
+          "responseStatus": { "type": ["integer", "null"] },
+          "error": { "type": ["string", "null"] },
+          "createdAt": { "type": "integer" },
+          "lastAttemptAt": { "type": ["integer", "null"] },
+          "nextAttemptAt": { "type": ["integer", "null"] },
+          "deliveredAt": { "type": ["integer", "null"] },
+          "replayOf": {
+            "type": ["string", "null"],
+            "description": "The delivery this one replays."
+          }
+        },
+        "required": [
+          "id",
+          "endpointId",
+          "eventId",
+          "eventType",
+          "status",
+          "attempts",
+          "responseStatus",
+          "error",
+          "createdAt",
+          "lastAttemptAt",
+          "nextAttemptAt",
+          "deliveredAt",
+          "replayOf"
+        ]
+      },
+      "WebhookDeliveryList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WebhookDelivery" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "ApiKeyList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ApiKey" } },
+          "max": { "type": "integer" },
+          "roles": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The roles a new key may take."
+          }
+        },
+        "required": ["items", "max", "roles"]
+      },
+      "ApiKey": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "permissions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "What the key may do."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "The first characters of the key's secret part."
+          },
+          "createdAt": { "type": "integer" },
+          "createdBy": { "type": "string" },
+          "lastUsedAt": { "type": ["integer", "null"] },
+          "revokedAt": { "type": ["integer", "null"] }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "permissions",
+          "prefix",
+          "createdAt",
+          "createdBy",
+          "lastUsedAt",
+          "revokedAt"
+        ]
+      },
+      "NewApiKeyAnswer": {
+        "type": "object",
+        "properties": {
+          "key": { "$ref": "#/components/schemas/ApiKey" },
+          "token": {
+            "type": "string",
+            "description": "The key, sent as `Authorization: Bearer <key>`. Shown only now: only its hash is kept."
+          }
+        },
+        "required": ["key", "token"]
+      },
+      "NewApiKey": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "CRM sync" },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "A role of the workspace (`roles` of the list); the key may do what it may.",
+            "example": "member"
+          }
+        },
+        "required": ["name", "role"],
+        "additionalProperties": false
+      },
+      "ApiKeyAnswer": {
+        "type": "object",
+        "properties": { "key": { "$ref": "#/components/schemas/ApiKey" } },
+        "required": ["key"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -5081,6 +5353,7 @@
         "tags": ["events"],
         "summary": "Search the workspace's events",
         "x-permission": "events.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -5195,6 +5468,7 @@
         "tags": ["events"],
         "summary": "One event, its handlers and its follow-ups",
         "x-permission": "events.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "example": "evt_01JC7Z8V5Q3W2E1R0T9Y8U7I6O" },
@@ -5243,6 +5517,7 @@
         "tags": ["events"],
         "summary": "List the workspace's dead letters",
         "x-permission": "events.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -5315,6 +5590,7 @@
         "tags": ["events"],
         "summary": "Replay a dead letter",
         "x-permission": "dead_letters.replay",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "description": "`<event id>:<handler>`, as listed." },
@@ -5376,6 +5652,7 @@
         "tags": ["settings"],
         "summary": "Read a settings section for this workspace",
         "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -5428,6 +5705,7 @@
         "tags": ["settings"],
         "summary": "Change a settings section for this workspace",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -5500,6 +5778,7 @@
         "tags": ["settings"],
         "summary": "Read a settings section's instance value",
         "x-permission": "instance_settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -5552,6 +5831,7 @@
         "tags": ["settings"],
         "summary": "Change a settings section's instance value",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -5915,6 +6195,7 @@
         "tags": ["webhooks"],
         "summary": "Save BuildBase's webhook signing secret",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
@@ -5963,6 +6244,7 @@
         "summary": "Provision BuildBase workspaces no webhook provisioned",
         "description": "Lists the organisation's workspaces in BuildBase with the service session and provisions each one that is not provisioned yet, as a verified `workspace.created` would. Provisioned and archived workspaces are left unchanged.",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "responses": {
           "200": {
@@ -6000,6 +6282,7 @@
         "tags": ["ownership"],
         "summary": "List the resources of a kind you may see",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -6070,6 +6353,7 @@
         "tags": ["ownership"],
         "summary": "Share or un-share a resource you own",
         "x-permission": "resources.share",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "enum": ["mailbox", "persona", "offer", "provider_app"] },
@@ -6165,6 +6449,7 @@
         "tags": ["ownership"],
         "summary": "List the items of members who left, waiting for a new owner",
         "x-permission": "ownership.manage",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -6222,6 +6507,7 @@
         "tags": ["ownership"],
         "summary": "Give a departed member's items to another member",
         "x-permission": "ownership.manage",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
@@ -6308,6 +6594,7 @@
         "tags": ["provider-apps"],
         "summary": "List the instance's provider apps",
         "x-permission": "instance_settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The instance's apps by name, with health across every workspace.",
@@ -6334,6 +6621,7 @@
         "tags": ["provider-apps"],
         "summary": "Add a provider app every workspace may use",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
@@ -6393,6 +6681,7 @@
         "tags": ["provider-apps"],
         "summary": "Edit, disable or enable an instance provider app",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -6465,6 +6754,7 @@
         "summary": "List the provider apps this workspace may use",
         "description": "The workspace's own Google and Microsoft apps by name, then the instance's, each with the redirect URI to register and its health.",
         "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The workspace's apps, then the instance's.",
@@ -6491,6 +6781,7 @@
         "tags": ["provider-apps"],
         "summary": "Add a provider app to this workspace",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
@@ -6550,6 +6841,7 @@
         "tags": ["provider-apps"],
         "summary": "Edit, disable or enable one of this workspace's provider apps",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -6621,6 +6913,7 @@
         "tags": ["mailboxes"],
         "summary": "List the mailboxes you connected and the ones shared with the workspace",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "Your mailboxes and the workspace's shared ones, by address.",
@@ -6650,6 +6943,7 @@
         "summary": "What a mailbox may be connected through",
         "description": "The usable provider apps (the workspace's own by name, then the instance's), whether this server can connect Google, Microsoft and SMTP and IMAP mailboxes, and the ports accepted.",
         "x-permission": "mailboxes.connect",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The apps and kinds of mailbox available.",
@@ -6681,6 +6975,7 @@
         "summary": "Start connecting a Google or Microsoft mailbox",
         "description": "Saves a one-time state with a PKCE verifier for OAUTH_STATE_TTL_SECONDS and answers the provider's sign-in page. The provider sends the person back to `/v1/mailboxes/oauth/callback`.",
         "x-permission": "mailboxes.connect",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -6742,6 +7037,7 @@
         "summary": "Connect a mailbox with SMTP and IMAP",
         "description": "Only SMTP ports 465 and 587 and IMAP port 993 are accepted. Both servers are signed in to before anything is saved; the password goes to the vault.",
         "x-permission": "mailboxes.connect",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
@@ -6802,6 +7098,7 @@
         "summary": "Remove a mailbox you connected",
         "description": "Stops its sync and sends, revokes its tokens at the provider, wipes its secrets from the vault and frees its address.",
         "x-permission": "mailboxes.connect",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -6850,6 +7147,7 @@
         "summary": "Save the Cloudflare API token that writes DNS records",
         "description": "Tested against Cloudflare first; kept in the vault and shown only masked.",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
@@ -6903,6 +7201,7 @@
         "tags": ["domains"],
         "summary": "Forget the Cloudflare API token",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "responses": {
           "200": {
@@ -6934,6 +7233,7 @@
         "tags": ["domains"],
         "summary": "List the workspace's sending domains and their DNS checks",
         "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The domains by name, with each record's result and fix.",
@@ -6960,6 +7260,7 @@
         "tags": ["domains"],
         "summary": "Add a sending domain and check its DNS records",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -7014,6 +7315,7 @@
         "tags": ["domains"],
         "summary": "Name the DKIM selector to check, then check again",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -7075,6 +7377,7 @@
         "summary": "Remove a sending domain",
         "description": "Its mailboxes stop sending cold email until the domain is added again.",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -7123,6 +7426,7 @@
         "tags": ["domains"],
         "summary": "Check a sending domain's MX, SPF, DKIM and DMARC records now",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -7171,6 +7475,7 @@
         "tags": ["domains"],
         "summary": "Write a domain's missing SPF and DMARC records through Cloudflare",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -7357,6 +7662,7 @@
         "tags": ["models"],
         "summary": "What models this workspace uses, the providers it may use, and this month's spend",
         "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "Providers, profiles, the model of each task, and usage.",
@@ -7385,6 +7691,7 @@
         "tags": ["models"],
         "summary": "Choose the model for the workspace, a campaign, a mailbox or a member",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -7441,6 +7748,7 @@
         "tags": ["models"],
         "summary": "Remove the model chosen for one slot, so the next level applies",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "enum": ["campaign", "mailbox", "member", "workspace"] },
@@ -7504,6 +7812,7 @@
         "tags": ["models"],
         "summary": "Save this workspace's key for a model provider",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -7565,6 +7874,7 @@
         "tags": ["models"],
         "summary": "Forget this workspace's key for a model provider",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -7610,6 +7920,7 @@
         "tags": ["models"],
         "summary": "Choose the instance's model, the default of every workspace",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -7662,6 +7973,7 @@
         "tags": ["models"],
         "summary": "Remove the instance's model for a task, so the built-in default applies",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -7707,6 +8019,7 @@
         "tags": ["models"],
         "summary": "Save the instance's key for a model provider",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -7768,6 +8081,7 @@
         "tags": ["models"],
         "summary": "Forget the instance's key for a model provider",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -7813,6 +8127,7 @@
         "tags": ["inbox"],
         "summary": "List the threads of the mailboxes you may read, newest first",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -7911,6 +8226,7 @@
         "tags": ["inbox"],
         "summary": "Count the threads of each inbox filter",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -7970,6 +8286,7 @@
         "tags": ["inbox"],
         "summary": "Read a thread: its messages and its triage label",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8019,6 +8336,7 @@
         "summary": "Pick the intent of a thread's newest reply",
         "description": "Labels the reply as a person (kept for evaluation) and runs the intent's actions, as triage does.",
         "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8079,6 +8397,7 @@
         "tags": ["inbox"],
         "summary": "Search the threads of the mailboxes you may read",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -8189,6 +8508,7 @@
         "tags": ["inbox"],
         "summary": "List your saved inbox views",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "Your views, by name.",
@@ -8217,6 +8537,7 @@
         "tags": ["inbox"],
         "summary": "Save an inbox view under a name, replacing one of the same name",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "minLength": 1, "maxLength": 80 },
@@ -8276,6 +8597,7 @@
         "tags": ["inbox"],
         "summary": "Remove one of your saved inbox views",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "minLength": 1, "maxLength": 80 },
@@ -8324,6 +8646,7 @@
         "tags": ["inbox"],
         "summary": "Get a one-time ticket to open the inbox's live updates",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The ticket and the address to open with a WebSocket.",
@@ -8352,6 +8675,7 @@
         "tags": ["drafts"],
         "summary": "Read a thread's newest reply draft",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -8405,6 +8729,7 @@
         "tags": ["drafts"],
         "summary": "List the drafts waiting for approval in shared mailboxes",
         "x-permission": "drafts.approve_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -8453,6 +8778,7 @@
         "summary": "Read a reply draft",
         "description": "The current text, the checks it failed, the newest text the model wrote, the newest approval with its difference, and whether you may approve it.",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8502,6 +8828,7 @@
         "summary": "List a draft's versions, newest first",
         "description": "Every version written: by the model (with its model and prompt version), a rewrite (with the instruction) or a person's edit.",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8562,6 +8889,7 @@
         "summary": "Approve a draft; it is sent in its thread when the undo window closes",
         "description": "The reply leaves after UNDO_WINDOW_SECONDS unless it is undone first (`approval.sendAt`).",
         "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8622,6 +8950,7 @@
         "tags": ["drafts"],
         "summary": "Undo a draft's approval while its undo window is open",
         "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8676,6 +9005,7 @@
         "tags": ["drafts"],
         "summary": "Replace a draft's text with your own; it is ready for approval",
         "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8737,6 +9067,7 @@
         "summary": "Have the draft written again following your instruction",
         "description": "The new version passes the same checks as the first, or the draft needs your input.",
         "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8797,6 +9128,7 @@
         "tags": ["drafts"],
         "summary": "Discard a draft; nothing is sent",
         "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^drf_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -8857,6 +9189,7 @@
         "tags": ["notifications"],
         "summary": "Whether this workspace posts notifications to Slack",
         "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "Whether a webhook is saved, and its masked form.",
@@ -8885,6 +9218,7 @@
         "tags": ["notifications"],
         "summary": "Save this workspace's Slack incoming webhook",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
@@ -8932,6 +9266,7 @@
         "tags": ["notifications"],
         "summary": "Stop posting this workspace's notifications to Slack",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "responses": {
           "200": {
@@ -8963,6 +9298,7 @@
         "tags": ["sequences"],
         "summary": "The workspace's sequences, newest first",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -9002,6 +9338,7 @@
         "tags": ["sequences"],
         "summary": "Create a sequence (its version 1)",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -9042,6 +9379,7 @@
         "tags": ["sequences"],
         "summary": "A sequence with the steps of its current (or a named) version",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9093,6 +9431,7 @@
         "tags": ["sequences"],
         "summary": "Save a new version of a sequence; running enrolments keep theirs",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9155,6 +9494,7 @@
         "tags": ["sequences"],
         "summary": "Enrol a contact by email address; its first step waits for the send window",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9219,6 +9559,7 @@
         "tags": ["sequences"],
         "summary": "A sequence's enrolments, newest first",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9272,6 +9613,7 @@
         "tags": ["sequences"],
         "summary": "Stop an enrolment: no further step is sent",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^enr_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9315,6 +9657,7 @@
         "summary": "Every mailbox's health and sending today",
         "description": "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS that pauses a mailbox above BOUNCE_PAUSE_RATE.",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The mailboxes, by address.",
@@ -9344,6 +9687,7 @@
         "summary": "Resume a mailbox the bounce rate paused",
         "description": "Lifts the bounce pause (`mailbox.resumed`, reason `manual`) and starts the bounce window over. A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
         "x-permission": "mailboxes.connect",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -9390,6 +9734,7 @@
         "tags": ["offers"],
         "summary": "The workspace's offers, newest first",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -9429,6 +9774,7 @@
         "tags": ["offers"],
         "summary": "Create an offer (its version 1), shared with the workspace",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -9469,6 +9815,7 @@
         "tags": ["offers"],
         "summary": "Have the agent draft an offer from the product page at an address; nothing is saved",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -9521,6 +9868,7 @@
         "tags": ["offers"],
         "summary": "An offer at its current (or a named) version, with its approved answers",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9572,6 +9920,7 @@
         "tags": ["offers"],
         "summary": "Save a new version of an offer; earlier versions stay readable",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9632,6 +9981,7 @@
         "tags": ["offers"],
         "summary": "Save an approved answer to an offer; reply drafts may cite it from now on",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9692,6 +10042,7 @@
         "tags": ["offers"],
         "summary": "Remove an approved answer; reply drafts stop using it",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9740,6 +10091,7 @@
         "tags": ["personas"],
         "summary": "The personas you may see: your own and the shared ones",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -9779,6 +10131,7 @@
         "tags": ["personas"],
         "summary": "Create a persona (its version 1), personal unless shared",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -9825,6 +10178,7 @@
         "tags": ["personas"],
         "summary": "A persona at its current (or a named) version",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9876,6 +10230,7 @@
         "tags": ["personas"],
         "summary": "Save a new version of a persona; saved versions never change",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -9942,6 +10297,7 @@
         "tags": ["personas"],
         "summary": "Your conversation with the persona agent about a persona, and its draft",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -9989,6 +10345,7 @@
         "tags": ["personas"],
         "summary": "Start the conversation with the persona agent over; saved versions stay",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -10038,6 +10395,7 @@
         "tags": ["personas"],
         "summary": "Tell the persona agent something; it may read pages and changes the draft",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -10117,6 +10475,7 @@
         "tags": ["template-library"],
         "summary": "The persona templates every workspace may start from",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -10167,6 +10526,7 @@
         "tags": ["template-library"],
         "summary": "Copy a persona template into the workspace as your own personal persona",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -10240,6 +10600,7 @@
         "tags": ["template-library"],
         "summary": "The sequence templates every workspace may start from",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -10290,6 +10651,7 @@
         "tags": ["template-library"],
         "summary": "Copy a sequence template into the workspace as a new sequence of yours",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -10363,6 +10725,7 @@
         "tags": ["companies"],
         "summary": "The workspace's companies, newest first",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -10404,6 +10767,7 @@
         "tags": ["companies"],
         "summary": "One company and the people known there",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -10446,6 +10810,7 @@
         "tags": ["imports"],
         "summary": "What an import would add and skip, with reasons; nothing is saved",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -10492,6 +10857,7 @@
         "tags": ["imports"],
         "summary": "Import companies and people from a CSV or a domain list",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -10542,6 +10908,7 @@
         "tags": ["imports"],
         "summary": "The workspace's latest imports, newest first",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The latest imports.",
@@ -10570,6 +10937,7 @@
         "tags": ["imports"],
         "summary": "One import and the rows it skipped",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -10612,6 +10980,7 @@
         "tags": ["discovery"],
         "summary": "The discovery providers, and whether this workspace may run each",
         "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "Each provider: turned on or not, and its key masked.",
@@ -10642,6 +11011,7 @@
         "tags": ["discovery"],
         "summary": "Save the workspace's own key for a discovery provider",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -10697,6 +11067,7 @@
         "tags": ["discovery"],
         "summary": "Forget the workspace's key for a discovery provider; it stops running",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -10736,6 +11107,7 @@
         "tags": ["discovery"],
         "summary": "Suggested companies from a discovery provider; nothing is saved",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "enum": ["exa"] },
@@ -10808,6 +11180,7 @@
         "tags": ["fit"],
         "summary": "The companies fit scoring rejected, newest first, each with its reason",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -10849,6 +11222,7 @@
         "tags": ["fit"],
         "summary": "Where one company stands for the persona its last research read for",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -10891,6 +11265,7 @@
         "tags": ["fit"],
         "summary": "Move a rejected company back: accepted by a person, its reason kept",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -10939,6 +11314,7 @@
         "tags": ["contacts"],
         "summary": "The outside finders and verifiers, and whether this workspace may run each",
         "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "Each provider: turned on or not, and its key masked.",
@@ -10967,6 +11343,7 @@
         "tags": ["contacts"],
         "summary": "Save the workspace's own key for a finder or verifier",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -11020,6 +11397,7 @@
         "tags": ["contacts"],
         "summary": "Forget the workspace's key for a finder or verifier; it stops running",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "parameters": [
           {
@@ -11057,6 +11435,7 @@
         "tags": ["contacts"],
         "summary": "A company's people's addresses, with where each came from and its last check",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -11104,6 +11483,7 @@
         "tags": ["review"],
         "summary": "Researched contacts waiting for review, the best-fitting companies first",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -11145,6 +11525,7 @@
         "tags": ["review"],
         "summary": "A contact's newest angle: the first email, its numbered claims and their sources",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11187,6 +11568,7 @@
         "tags": ["review"],
         "summary": "Approve a contact's angle, edited or not, and enrol them in its persona's campaign",
         "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11259,6 +11641,7 @@
         "tags": ["review"],
         "summary": "Reject a contact's angle with a reason from the fixed list",
         "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11319,6 +11702,7 @@
         "tags": ["review"],
         "summary": "A persona's calibration sample with marks, and its proposed changes",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11359,6 +11743,7 @@
         "tags": ["review"],
         "summary": "Research a sample of the workspace's companies for the persona's current version",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11419,6 +11804,7 @@
         "tags": ["review"],
         "summary": "Mark a calibration sample company a fit or not a fit",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11481,6 +11867,7 @@
         "tags": ["review"],
         "summary": "Save the persona's next version with one proposed change",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11543,6 +11930,7 @@
         "tags": ["review"],
         "summary": "Dismiss a proposed persona change; it is not proposed again",
         "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11597,6 +11985,7 @@
         "tags": ["campaigns"],
         "summary": "The workspace's campaigns, newest first",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -11636,6 +12025,7 @@
         "tags": ["campaigns"],
         "summary": "Create a draft campaign: offer, persona version, sequence, mailbox pool",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -11688,6 +12078,7 @@
         "tags": ["do-not-contact"],
         "summary": "The workspace's do-not-contact domains, in domain order",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -11729,6 +12120,7 @@
         "tags": ["do-not-contact"],
         "summary": "Add do-not-contact domains from a CSV (or a CRM's list)",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -11777,6 +12169,7 @@
         "tags": ["do-not-contact"],
         "summary": "Take a domain off the do-not-contact list",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "minLength": 1, "maxLength": 500 },
@@ -11819,6 +12212,7 @@
         "tags": ["campaigns"],
         "summary": "Names of contacts and companies by id, and the campaign holding each company",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "description": "Contact ids, comma-separated." },
@@ -11863,6 +12257,7 @@
         "tags": ["campaigns"],
         "summary": "A campaign with its pool, A/B subjects, footer, models and launch checks",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11903,6 +12298,7 @@
         "tags": ["campaigns"],
         "summary": "Change a campaign: name, offer, persona version, pool, A/B subjects or footer",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -11963,6 +12359,7 @@
         "tags": ["campaigns"],
         "summary": "Launch a draft campaign once its mailboxes, domains and footer pass the checks",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -12017,6 +12414,7 @@
         "tags": ["campaigns"],
         "summary": "Pause a campaign: every enrolment waits where it is",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -12071,6 +12469,7 @@
         "tags": ["campaigns"],
         "summary": "Resume a paused campaign: every enrolment goes on from where it waited",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -12125,6 +12524,7 @@
         "tags": ["campaigns"],
         "summary": "Archive a campaign: its enrolments stop, its companies are released, its results stay",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -12173,6 +12573,7 @@
         "tags": ["campaigns"],
         "summary": "The campaign's enrolments (its sequence's), newest first",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -12226,6 +12627,7 @@
         "tags": ["sends"],
         "summary": "Messages stuck in sending (Needs a look) in a thread or under some idempotency keys",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -12278,6 +12680,7 @@
         "tags": ["sends"],
         "summary": "Mark a stuck message sent or failed; it is never sent again automatically",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": { "type": "string", "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$" },
@@ -12339,6 +12742,7 @@
         "summary": "Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited",
         "description": "Counted from the send, reply and approval events; opens and clicks are never counted.",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -12399,6 +12803,7 @@
         "tags": ["results"],
         "summary": "The threads behind one result, newest first",
         "x-permission": "threads.read_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -12501,6 +12906,7 @@
         "tags": ["tracking-domains"],
         "summary": "Read the instance's Cloudflare for SaaS setup for tracking domains",
         "x-permission": "instance_settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The zone, the CNAME target and the token, masked.",
@@ -12530,6 +12936,7 @@
         "summary": "Connect the Cloudflare for SaaS zone that carries tracking domains",
         "description": "Reads the zone and its fallback origin with the token first; the token is kept in the vault and shown only masked.",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "requestBody": {
           "required": true,
@@ -12591,6 +12998,7 @@
         "tags": ["tracking-domains"],
         "summary": "Disconnect Cloudflare for SaaS: forget the token and the zone",
         "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
         "responses": {
           "200": {
@@ -12622,6 +13030,7 @@
         "tags": ["tracking-domains"],
         "summary": "List the workspace's tracking domains and the CNAME record each needs",
         "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "The domains by hostname, and whether the instance is set up.",
@@ -12651,6 +13060,7 @@
         "summary": "Add a tracking domain as a custom hostname",
         "description": "Answers the CNAME record to add; the domain stays Pending until Cloudflare sees it.",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -12711,6 +13121,7 @@
         "tags": ["tracking-domains"],
         "summary": "Change where the tracking domain's root path redirects",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -12772,6 +13183,7 @@
         "summary": "Remove a tracking domain and its custom hostname",
         "description": "Links already sent through it stop working.",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -12838,6 +13250,7 @@
         "tags": ["tracking-domains"],
         "summary": "Check the tracking domain's CNAME and certificate now",
         "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -12904,6 +13317,7 @@
         "tags": ["tracking"],
         "summary": "List the tracking controls of the workspace's campaigns and sequence steps",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
           "200": {
             "description": "Every campaign and step that sets its own tracking.",
@@ -12934,6 +13348,7 @@
         "tags": ["tracking"],
         "summary": "Set whether a campaign's emails track opens and clicks, and links never tracked",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -12996,6 +13411,7 @@
         "tags": ["tracking"],
         "summary": "Set whether one step of a sequence tracks opens and clicks, and links never tracked",
         "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -13065,6 +13481,7 @@
         "summary": "A sent message's opens and clicks, labelled machine or person",
         "description": "Only opens and clicks labelled A person or Likely a person unless `include=all`. Opens are never used for decisions.",
         "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
           {
             "schema": {
@@ -13116,6 +13533,499 @@
           },
           "404": {
             "description": "No message the member may see has this id.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhook-endpoints": {
+      "get": {
+        "operationId": "listWebhookEndpoints",
+        "tags": ["webhooks"],
+        "summary": "List the workspace's webhook endpoints and the event types offered",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The endpoints, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookEndpointList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addWebhookEndpoint",
+        "tags": ["webhooks"],
+        "summary": "Add a webhook endpoint",
+        "description": "Answers the endpoint's signing secret, which is never shown again.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NewWebhookEndpoint" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The endpoint and its signing secret.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NewWebhookEndpointAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an https address, or an event type not offered.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The workspace holds the most webhook endpoints it may.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhook-endpoints/{id}": {
+      "patch": {
+        "operationId": "updateWebhookEndpoint",
+        "tags": ["webhooks"],
+        "summary": "Change a webhook endpoint, or turn it off or on",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^whk_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "whk_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WebhookEndpointChanges" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The endpoint as changed.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookEndpointAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an https address, or an event type not offered.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such webhook endpoint.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeWebhookEndpoint",
+        "tags": ["webhooks"],
+        "summary": "Remove a webhook endpoint, its secret and its delivery log",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^whk_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "whk_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The endpoint is gone.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RemovedWebhookEndpoint" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such webhook endpoint.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhook-endpoints/{id}/test": {
+      "post": {
+        "operationId": "testWebhookEndpoint",
+        "tags": ["webhooks"],
+        "summary": "Send a signed `webhook.test` delivery to the endpoint now",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^whk_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "whk_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The delivery and how the endpoint answered.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookDeliveryAnswer" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such webhook endpoint.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The endpoint is turned off.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhook-endpoints/{id}/deliveries": {
+      "get": {
+        "operationId": "listWebhookDeliveries",
+        "tags": ["webhooks"],
+        "summary": "List an endpoint's deliveries, newest first",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^whk_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "whk_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the page before."
+            },
+            "required": false,
+            "description": "The `next` of the page before.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the delivery log.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookDeliveryList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such webhook endpoint or delivery.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay": {
+      "post": {
+        "operationId": "replayWebhookDelivery",
+        "tags": ["webhooks"],
+        "summary": "Send a delivery again now, with the same event id and body",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^whk_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "whk_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^dlv_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "dlv_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "deliveryId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new delivery and how the endpoint answered.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookDeliveryAnswer" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such webhook endpoint or delivery.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The endpoint is turned off.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/api-keys": {
+      "get": {
+        "operationId": "listApiKeys",
+        "tags": ["api-keys"],
+        "summary": "List the workspace's API keys and the roles a new key may take",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The keys, oldest first, revoked ones included.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiKeyList" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createApiKey",
+        "tags": ["api-keys"],
+        "summary": "Make an API key for one role of the workspace",
+        "description": "Answers the key once; only its hash is kept.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NewApiKey" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The key's details and the key itself.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/NewApiKeyAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The role is not one the workspace defines.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The workspace holds the most API keys it may.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/api-keys/{id}": {
+      "delete": {
+        "operationId": "revokeApiKey",
+        "tags": ["api-keys"],
+        "summary": "Revoke an API key; it stops working at once",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^key_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "key_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The key as revoked.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiKeyAnswer" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `settings.update` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such API key.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

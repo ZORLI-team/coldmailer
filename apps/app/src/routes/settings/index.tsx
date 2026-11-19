@@ -7,6 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { t } from "../../messages/index.ts";
 import { AppearanceSettings } from "./components/appearance-settings.tsx";
 import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
+import { DevelopersSettings } from "./developers/components/developers-row.tsx";
 import { InstanceSettings } from "./components/instance-settings.tsx";
 import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx";
 import { ModelsSettings } from "./models/components/models-row.tsx";
@@ -29,6 +30,7 @@ function SettingsScreen() {
       <ProspectingSettings />
       <TrackingSettings />
       <SlackSettings />
+      <DevelopersSettings />
       <AppearanceSettings />
       <InstanceSettings />
     </div>

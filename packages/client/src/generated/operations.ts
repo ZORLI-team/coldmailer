@@ -66,6 +66,15 @@ export interface Operations {
     output: Schemas.TrackingDomainAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 502;
   };
+  /** Add a webhook endpoint: `POST /v1/webhook-endpoints`, needs `settings.update`, and a recent sign-in. */
+  addWebhookEndpoint: {
+    input: {
+      body: Schemas.NewWebhookEndpoint;
+    };
+    inputRequired: true;
+    output: Schemas.NewWebhookEndpointAnswer;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
   /** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
   applyPersonaProposal: {
     input: {
@@ -182,6 +191,15 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.InboxCounts;
     errorStatus: 400 | 401 | 403;
+  };
+  /** Make an API key for one role of the workspace: `POST /v1/api-keys`, needs `settings.update`, and a recent sign-in. */
+  createApiKey: {
+    input: {
+      body: Schemas.NewApiKey;
+    };
+    inputRequired: true;
+    output: Schemas.NewApiKeyAnswer;
+    errorStatus: 400 | 401 | 403 | 422;
   };
   /** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
   createCampaign: {
@@ -637,6 +655,13 @@ export interface Operations {
     output: Schemas.Campaign;
     errorStatus: 401 | 403 | 404 | 409 | 422;
   };
+  /** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
+  listApiKeys: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ApiKeyList;
+    errorStatus: 401 | 403;
+  };
   /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
   listCampaignEnrollments: {
     input: {
@@ -1033,6 +1058,28 @@ export interface Operations {
     output: Schemas.WaitingDraftPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** List an endpoint's deliveries, newest first: `GET /v1/webhook-endpoints/{id}/deliveries`, needs `settings.update`. */
+  listWebhookDeliveries: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the page before. */
+        before?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.WebhookDeliveryList;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** List the workspace's webhook endpoints and the event types offered: `GET /v1/webhook-endpoints`, needs `settings.update`. */
+  listWebhookEndpoints: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.WebhookEndpointList;
+    errorStatus: 401 | 403;
+  };
   /** Mark a calibration sample company a fit or not a fit: `PUT /v1/personas/{id}/calibration/marks/{companyId}`, needs `offers.update`. */
   markCalibrationCompany: {
     input: {
@@ -1269,6 +1316,17 @@ export interface Operations {
     output: Schemas.RemovedTrackingDomain;
     errorStatus: 401 | 403 | 404 | 409 | 422 | 502;
   };
+  /** Remove a webhook endpoint, its secret and its delivery log: `DELETE /v1/webhook-endpoints/{id}`, needs `settings.update`. */
+  removeWebhookEndpoint: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedWebhookEndpoint;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
   replayDeadLetter: {
     input: {
@@ -1282,6 +1340,18 @@ export interface Operations {
       deadLetter: Schemas.DeadLetter;
     };
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Send a delivery again now, with the same event id and body: `POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay`, needs `settings.update`. */
+  replayWebhookDelivery: {
+    input: {
+      path: {
+        id: string;
+        deliveryId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.WebhookDeliveryAnswer;
+    errorStatus: 401 | 403 | 404 | 409;
   };
   /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
   resetPersonaAgent: {
@@ -1315,6 +1385,17 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.ResumedMailbox;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Revoke an API key; it stops working at once: `DELETE /v1/api-keys/{id}`, needs `settings.update`. */
+  revokeApiKey: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ApiKeyAnswer;
     errorStatus: 401 | 403 | 404;
   };
   /** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
@@ -1675,6 +1756,17 @@ export interface Operations {
     output: Schemas.Enrolment;
     errorStatus: 401 | 403 | 404;
   };
+  /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
+  testWebhookEndpoint: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.WebhookDeliveryAnswer;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
   /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
   transferItems: {
     input: {
@@ -1790,6 +1882,18 @@ export interface Operations {
     output: Schemas.TrackingDomainAnswer;
     errorStatus: 400 | 401 | 403 | 404;
   };
+  /** Change a webhook endpoint, or turn it off or on: `PATCH /v1/webhook-endpoints/{id}`, needs `settings.update`. */
+  updateWebhookEndpoint: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.WebhookEndpointChanges;
+    };
+    inputRequired: true;
+    output: Schemas.WebhookEndpointAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Check the setup code and read where setup stands: `POST /v1/setup/verify`, public. */
   verifySetup: {
     input: {
@@ -1875,6 +1979,16 @@ export const operations = {
     successStatus: 201,
     permission: "settings.update",
     recentSignIn: false,
+  },
+  addWebhookEndpoint: {
+    method: "POST",
+    path: "/v1/webhook-endpoints",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: true,
   },
   applyPersonaProposal: {
     method: "POST",
@@ -1975,6 +2089,16 @@ export const operations = {
     successStatus: 200,
     permission: "threads.read_shared",
     recentSignIn: false,
+  },
+  createApiKey: {
+    method: "POST",
+    path: "/v1/api-keys",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: true,
   },
   createCampaign: {
     method: "POST",
@@ -2416,6 +2540,16 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
+  listApiKeys: {
+    method: "GET",
+    path: "/v1/api-keys",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   listCampaignEnrollments: {
     method: "GET",
     path: "/v1/campaigns/{id}/enrollments",
@@ -2736,6 +2870,26 @@ export const operations = {
     permission: "drafts.approve_shared",
     recentSignIn: false,
   },
+  listWebhookDeliveries: {
+    method: "GET",
+    path: "/v1/webhook-endpoints/{id}/deliveries",
+    pathParams: ["id"],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  listWebhookEndpoints: {
+    method: "GET",
+    path: "/v1/webhook-endpoints",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   markCalibrationCompany: {
     method: "PUT",
     path: "/v1/personas/{id}/calibration/marks/{companyId}",
@@ -2946,6 +3100,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: false,
   },
+  removeWebhookEndpoint: {
+    method: "DELETE",
+    path: "/v1/webhook-endpoints/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   replayDeadLetter: {
     method: "POST",
     path: "/v1/dead-letters/{id}/replay",
@@ -2954,6 +3118,16 @@ export const operations = {
     body: false,
     successStatus: 202,
     permission: "dead_letters.replay",
+    recentSignIn: false,
+  },
+  replayWebhookDelivery: {
+    method: "POST",
+    path: "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay",
+    pathParams: ["id", "deliveryId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: false,
   },
   resetPersonaAgent: {
@@ -2984,6 +3158,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  revokeApiKey: {
+    method: "DELETE",
+    path: "/v1/api-keys/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: false,
   },
   rewriteDraft: {
@@ -3286,6 +3470,16 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
+  testWebhookEndpoint: {
+    method: "POST",
+    path: "/v1/webhook-endpoints/{id}/test",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   transferItems: {
     method: "POST",
     path: "/v1/ownership/transfers",
@@ -3369,6 +3563,16 @@ export const operations = {
   updateTrackingDomain: {
     method: "PATCH",
     path: "/v1/tracking-domains/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  updateWebhookEndpoint: {
+    method: "PATCH",
+    path: "/v1/webhook-endpoints/{id}",
     pathParams: ["id"],
     queryParams: [],
     body: true,

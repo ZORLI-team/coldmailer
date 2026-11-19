@@ -212,10 +212,15 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Integrations
 
-| Name                            | Value | Unit    | Scope | Meaning                                           |
-| ------------------------------- | ----- | ------- | ----- | ------------------------------------------------- |
-| `WEBHOOK_REPLAY_WINDOW_SECONDS` | `300` | seconds | fixed | Reject signed webhooks older than this.           |
-| `WEBHOOK_OUT_MAX_HOURS`         | `24`  | hours   | fixed | How long outgoing webhook deliveries are retried. |
+| Name                            | Value | Unit       | Scope | Meaning                                                                                                |
+| ------------------------------- | ----- | ---------- | ----- | ------------------------------------------------------------------------------------------------------ |
+| `WEBHOOK_REPLAY_WINDOW_SECONDS` | `300` | seconds    | fixed | Reject signed webhooks older than this.                                                                |
+| `WEBHOOK_OUT_MAX_HOURS`         | `24`  | hours      | fixed | How long outgoing webhook deliveries are retried.                                                      |
+| `WEBHOOK_OUT_TIMEOUT_SECONDS`   | `10`  | seconds    | fixed | How long one outgoing webhook delivery waits for an answer before it counts as failed.                 |
+| `WEBHOOK_ENDPOINTS_MAX`         | `10`  | endpoints  | fixed | Most webhook endpoints one workspace may add.                                                          |
+| `WEBHOOK_DELIVERIES_PAGE_SIZE`  | `50`  | deliveries | fixed | Most deliveries per page of an endpoint's delivery log.                                                |
+| `WEBHOOK_RETRIES_PER_SWEEP`     | `25`  | deliveries | fixed | Most webhook deliveries one run of the retry job tries again; the rest wait for the next minute's run. |
+| `API_KEYS_MAX`                  | `20`  | keys       | fixed | Most API keys (not revoked) one workspace may hold.                                                    |
 
 ## Tracking
 

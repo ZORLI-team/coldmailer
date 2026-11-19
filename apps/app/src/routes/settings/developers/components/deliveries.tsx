@@ -1,0 +1,116 @@
+/**
+ * An endpoint's delivery log (AC-F048-2): each delivery, newest first, with
+ * its event, outcome, attempts and the endpoint's last answer, and a button
+ * to send it again now (same event id and body).
+ */
+import {
+  Button,
+  EmptyState,
+  Skeleton,
+  StatusChip,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableStack,
+  toast,
+} from "@ce/ui";
+import { t } from "../../../../messages/index.ts";
+import { useDeliveries, type DeveloperChanges, type WebhookEndpoint } from "../queries.ts";
+import { DELIVERY_STATUS, when } from "./labels.ts";
+import { Problem } from "./problem.tsx";
+
+export interface DeliveriesProps {
+  endpoint: WebhookEndpoint;
+  replay: DeveloperChanges["replay"];
+}
+
+export function Deliveries({ endpoint, replay }: DeliveriesProps) {
+  const deliveries = useDeliveries(endpoint.id);
+  const heading = t("developers.deliveries.heading", { url: endpoint.url });
+  let body;
+  if (deliveries.isPending)
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("developers.loading")} />;
+  else if (deliveries.isError) body = <Problem error={deliveries.error} />;
+  else if (deliveries.data.items.length === 0)
+    body = (
+      <EmptyState
+        title={t("developers.deliveries.emptyTitle")}
+        text={t("developers.deliveries.emptyText")}
+      />
+    );
+  else
+    body = (
+      <Table>
+        <TableCaption>{heading}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("developers.deliveries.event")}</TableHead>
+            <TableHead>{t("developers.deliveries.outcome")}</TableHead>
+            <TableHead aria-label={t("developers.actions")} />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {deliveries.data.items.map((delivery) => {
+            const status = DELIVERY_STATUS[delivery.status];
+            const answer =
+              delivery.responseStatus === null
+                ? (delivery.error ?? "")
+                : t("developers.deliveries.answer", { status: delivery.responseStatus });
+            return (
+              <TableRow key={delivery.id}>
+                <TableCell>
+                  <TableStack
+                    primary={delivery.eventType}
+                    secondary={t("developers.deliveries.when", {
+                      at: when(delivery.createdAt),
+                      id: delivery.eventId,
+                    })}
+                  />
+                </TableCell>
+                <TableCell>
+                  <TableStack
+                    primary={<StatusChip tone={status.tone}>{t(status.label)}</StatusChip>}
+                    secondary={t("developers.deliveries.attempts", {
+                      attempts: delivery.attempts,
+                      answer,
+                    })}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={replay.isPending || !endpoint.enabled}
+                    aria-label={t("developers.deliveries.replayOne", { event: delivery.eventType })}
+                    onClick={() => {
+                      replay.mutate(
+                        { path: { id: endpoint.id, deliveryId: delivery.id } },
+                        {
+                          onSuccess: () => {
+                            toast(t("developers.deliveries.replayed"));
+                          },
+                        },
+                      );
+                    }}
+                  >
+                    {t("developers.deliveries.replay")}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    );
+  return (
+    <section className="ce-app-settings" aria-label={heading}>
+      <h3 className="ui-heading">{heading}</h3>
+      {body}
+      <Problem error={replay.error} />
+    </section>
+  );
+}

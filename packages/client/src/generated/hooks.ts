@@ -17,6 +17,9 @@ export const useAddSendingDomain = createMutationHook("addSendingDomain");
 /** Add a tracking domain as a custom hostname: `POST /v1/tracking-domains`, needs `settings.update`. */
 export const useAddTrackingDomain = createMutationHook("addTrackingDomain");
 
+/** Add a webhook endpoint: `POST /v1/webhook-endpoints`, needs `settings.update`, and a recent sign-in. */
+export const useAddWebhookEndpoint = createMutationHook("addWebhookEndpoint");
+
 /** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
 export const useApplyPersonaProposal = createMutationHook("applyPersonaProposal");
 
@@ -46,6 +49,9 @@ export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 
 /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
 export const useCountThreads = createQueryHook("countThreads");
+
+/** Make an API key for one role of the workspace: `POST /v1/api-keys`, needs `settings.update`, and a recent sign-in. */
+export const useCreateApiKey = createMutationHook("createApiKey");
 
 /** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
 export const useCreateCampaign = createMutationHook("createCampaign");
@@ -181,6 +187,9 @@ export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
 /** Launch a draft campaign once its mailboxes, domains and footer pass the checks: `POST /v1/campaigns/{id}/launch`, needs `campaigns.launch`. */
 export const useLaunchCampaign = createMutationHook("launchCampaign");
 
+/** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
+export const useListApiKeys = createQueryHook("listApiKeys");
+
 /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
 export const useListCampaignEnrollments = createQueryHook("listCampaignEnrollments");
 
@@ -277,6 +286,12 @@ export const useListTrackingDomains = createQueryHook("listTrackingDomains");
 /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
 export const useListWaitingSharedDrafts = createQueryHook("listWaitingSharedDrafts");
 
+/** List an endpoint's deliveries, newest first: `GET /v1/webhook-endpoints/{id}/deliveries`, needs `settings.update`. */
+export const useListWebhookDeliveries = createQueryHook("listWebhookDeliveries");
+
+/** List the workspace's webhook endpoints and the event types offered: `GET /v1/webhook-endpoints`, needs `settings.update`. */
+export const useListWebhookEndpoints = createQueryHook("listWebhookEndpoints");
+
 /** Mark a calibration sample company a fit or not a fit: `PUT /v1/personas/{id}/calibration/marks/{companyId}`, needs `offers.update`. */
 export const useMarkCalibrationCompany = createMutationHook("markCalibrationCompany");
 
@@ -340,8 +355,14 @@ export const useRemoveSlackWebhook = createMutationHook("removeSlackWebhook");
 /** Remove a tracking domain and its custom hostname: `DELETE /v1/tracking-domains/{id}`, needs `settings.update`. */
 export const useRemoveTrackingDomain = createMutationHook("removeTrackingDomain");
 
+/** Remove a webhook endpoint, its secret and its delivery log: `DELETE /v1/webhook-endpoints/{id}`, needs `settings.update`. */
+export const useRemoveWebhookEndpoint = createMutationHook("removeWebhookEndpoint");
+
 /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
 export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
+
+/** Send a delivery again now, with the same event id and body: `POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay`, needs `settings.update`. */
+export const useReplayWebhookDelivery = createMutationHook("replayWebhookDelivery");
 
 /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
 export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
@@ -351,6 +372,9 @@ export const useResumeCampaign = createMutationHook("resumeCampaign");
 
 /** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
 export const useResumeMailboxSends = createMutationHook("resumeMailboxSends");
+
+/** Revoke an API key; it stops working at once: `DELETE /v1/api-keys/{id}`, needs `settings.update`. */
+export const useRevokeApiKey = createMutationHook("revokeApiKey");
 
 /** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
 export const useRewriteDraft = createMutationHook("rewriteDraft");
@@ -442,6 +466,9 @@ export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
 /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
 export const useStopEnrollment = createMutationHook("stopEnrollment");
 
+/** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
+export const useTestWebhookEndpoint = createMutationHook("testWebhookEndpoint");
+
 /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
 export const useTransferItems = createMutationHook("transferItems");
 
@@ -468,6 +495,9 @@ export const useUpdateSetting = createMutationHook("updateSetting");
 
 /** Change where the tracking domain's root path redirects: `PATCH /v1/tracking-domains/{id}`, needs `settings.update`. */
 export const useUpdateTrackingDomain = createMutationHook("updateTrackingDomain");
+
+/** Change a webhook endpoint, or turn it off or on: `PATCH /v1/webhook-endpoints/{id}`, needs `settings.update`. */
+export const useUpdateWebhookEndpoint = createMutationHook("updateWebhookEndpoint");
 
 /** Check the setup code and read where setup stands: `POST /v1/setup/verify`, public. */
 export const useVerifySetup = createMutationHook("verifySetup");

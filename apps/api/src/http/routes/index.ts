@@ -68,6 +68,13 @@ import {
   trackingRoutes,
   trackingSection,
 } from "../../features/tracking/index.ts";
+import {
+  apiKeyRoutes,
+  withApiKeys,
+  withApiKeysCaller,
+  withApiKeysRecentSignIn,
+} from "../../features/api-keys/index.ts";
+import { webhookEndpointRoutes } from "../../features/webhooks-out/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
@@ -116,9 +123,11 @@ import {
 export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
 
 // Sign-in and sessions (T-014): BuildBase decides who may call each route.
-setPermissionGuard(requirePermission);
-setRecentSignInGuard(requireRecentSignIn);
-setCallerResolver(sessionCaller);
+// Public API keys (T-061): a request with `Authorization: Bearer cmk.…` is the key's, else the session's.
+setPermissionGuard(withApiKeys(requirePermission));
+setRecentSignInGuard(withApiKeysRecentSignIn(requireRecentSignIn));
+export const sessionOrKeyCaller = withApiKeysCaller(sessionCaller);
+setCallerResolver(sessionOrKeyCaller);
 // Workspaces provisioned from BuildBase's webhooks (T-015).
 setWorkspaceDirectory(provisionedWorkspaces);
 // Whether admins may read private mailboxes' content (T-016, AC-F013-4).
@@ -243,4 +252,7 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/tracking-domains", trackingDomainRoutes);
   // Link and open tracking (T-058): the campaign and step controls.
   register(api, "/v1/tracking", trackingRoutes);
+  // Outgoing webhooks and public API keys (T-061): endpoints, delivery logs and replay; workspace keys.
+  register(api, "/v1/webhook-endpoints", webhookEndpointRoutes);
+  register(api, "/v1/api-keys", apiKeyRoutes);
 }

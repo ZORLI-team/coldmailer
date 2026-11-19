@@ -10,6 +10,10 @@
  * sign-in guard. Both refuse every request (`auth.signed_out`) until the
  * BuildBase facade installs its guards from `src/http/routes/index.ts`
  * (T-014): a protected route is never open by default.
+ *
+ * The OpenAPI document names how a protected route may be called (T-061):
+ * with the session cookie, or with a workspace API key as the Bearer token
+ * (`securitySchemes`, and `security` on every non-public operation).
  */
 import { OpenAPIHono, type RouteConfig, type RouteHandler } from "@hono/zod-openapi";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
@@ -99,6 +103,7 @@ export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R
         ...route,
         middleware: [guardFor(permission, recentSignIn)],
         "x-permission": permission,
+        ...(permission === PUBLIC ? {} : { security: ROUTE_SECURITY }),
         ...(recentSignIn ? { "x-recent-sign-in": true } : {}),
       };
       app.openapi(guarded, handler);
@@ -118,6 +123,23 @@ export function newApi(): Api {
   });
 }
 
+/** Either way of calling a protected route: the session cookie, or an API key (T-061). */
+const ROUTE_SECURITY = [{ session: [] }, { apiKey: [] }];
+const SECURITY_SCHEMES = {
+  session: {
+    type: "apiKey",
+    in: "cookie",
+    name: "__Host-ce_session",
+    description: "The signed-in person's session, with `X-Workspace-Id` naming the workspace.",
+  },
+  apiKey: {
+    type: "http",
+    scheme: "bearer",
+    description:
+      "A workspace API key (`cmk.…`, Settings: developers): it acts in its own workspace with its role's permissions; routes that need a recent sign-in refuse it.",
+  },
+} as const;
+
 const registered = new WeakMap<Api, Set<string>>();
 
 function joinPath(prefix: string, path: string): string {
@@ -127,6 +149,9 @@ function joinPath(prefix: string, path: string): string {
 
 /** Mounts `routes` under `prefix`, refusing any route without a permission (AC-F007-1). */
 export function register(api: Api, prefix: string, routes: readonly ApiRoute[]): void {
+  if (!registered.has(api))
+    for (const [name, scheme] of Object.entries(SECURITY_SCHEMES))
+      api.openAPIRegistry.registerComponent("securitySchemes", name, scheme);
   const seen = registered.get(api) ?? new Set<string>();
   const group = newApi();
   for (const route of routes) {

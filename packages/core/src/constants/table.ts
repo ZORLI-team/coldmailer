@@ -184,6 +184,11 @@ export const POLICY_CONSTANTS = Object.freeze({
   // Integrations
   WEBHOOK_REPLAY_WINDOW_SECONDS: policy(300, "seconds", "fixed"),
   WEBHOOK_OUT_MAX_HOURS: policy(24, "hours", "fixed"),
+  WEBHOOK_OUT_TIMEOUT_SECONDS: policy(10, "seconds", "fixed"),
+  WEBHOOK_ENDPOINTS_MAX: policy(10, "endpoints", "fixed"),
+  WEBHOOK_DELIVERIES_PAGE_SIZE: policy(50, "deliveries", "fixed"),
+  WEBHOOK_RETRIES_PER_SWEEP: policy(25, "deliveries", "fixed"),
+  API_KEYS_MAX: policy(20, "keys", "fixed"),
   // Tracking
   TRACKING_BLOCKED_COUNTRIES: policy(["FR"], "ISO country codes", "instance"),
   TRACKING_SUGGESTED_OFF_REGIONS: policy(["EU", "UK"], "regions", "instance"),

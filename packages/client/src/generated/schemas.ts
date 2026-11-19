@@ -2380,6 +2380,140 @@ export type TrackingActivityEvent = {
   occurredAt: number;
 };
 
+export type WebhookEndpointList = {
+  items: WebhookEndpoint[];
+  max: number;
+  /** The event types offered. */
+  events: (
+    | "triage.completed"
+    | "message.sent"
+    | "bounce.detected"
+    | "unsubscribe.received"
+    | "contact.suppressed"
+    | "draft.created"
+    | "draft.approved"
+    | "enrollment.started"
+    | "enrollment.completed"
+    | "enrollment.stopped"
+    | "campaign.launched"
+    | "campaign.paused"
+    | "campaign.archived"
+    | "research.completed"
+    | "mailbox.paused"
+    | "tracking.classified"
+  )[];
+};
+
+export type WebhookEndpoint = {
+  id: string;
+  url: string;
+  description: string;
+  events: string[];
+  enabled: boolean;
+  /** The signing secret's last 4 characters. */
+  secretLast4: string;
+  createdAt: number;
+  createdBy: string;
+};
+
+export type NewWebhookEndpointAnswer = {
+  endpoint: WebhookEndpoint;
+  /** The signing secret. Shown only now: keep it where the receiver can read it. */
+  secret: string;
+};
+
+export type NewWebhookEndpoint = {
+  /** Where deliveries are posted: an https address. */
+  url: string;
+  /** A note, such as what receives it. */
+  description?: string;
+  /** The event types it takes. */
+  events: string[];
+};
+
+export type WebhookEndpointAnswer = {
+  endpoint: WebhookEndpoint;
+};
+
+export type WebhookEndpointChanges = {
+  /** Where deliveries are posted: an https address. */
+  url?: string;
+  /** A note, such as what receives it. */
+  description?: string;
+  /** The event types it takes. */
+  events?: string[];
+  /** False stops new deliveries. */
+  enabled?: boolean;
+};
+
+export type RemovedWebhookEndpoint = {
+  removed: string;
+};
+
+export type WebhookDeliveryAnswer = {
+  delivery: WebhookDelivery;
+};
+
+export type WebhookDelivery = {
+  id: string;
+  endpointId: string;
+  /** The event delivered; a replay keeps it. */
+  eventId: string;
+  eventType: string;
+  status: "pending" | "retrying" | "delivered" | "failed";
+  attempts: number;
+  responseStatus: number | null;
+  error: string | null;
+  createdAt: number;
+  lastAttemptAt: number | null;
+  nextAttemptAt: number | null;
+  deliveredAt: number | null;
+  /** The delivery this one replays. */
+  replayOf: string | null;
+};
+
+export type WebhookDeliveryList = {
+  items: WebhookDelivery[];
+  next: string | null;
+};
+
+export type ApiKeyList = {
+  items: ApiKey[];
+  max: number;
+  /** The roles a new key may take. */
+  roles: string[];
+};
+
+export type ApiKey = {
+  id: string;
+  name: string;
+  role: string;
+  /** What the key may do. */
+  permissions: string[];
+  /** The first characters of the key's secret part. */
+  prefix: string;
+  createdAt: number;
+  createdBy: string;
+  lastUsedAt: number | null;
+  revokedAt: number | null;
+};
+
+export type NewApiKeyAnswer = {
+  key: ApiKey;
+  /** The key, sent as `Authorization: Bearer <key>`. Shown only now: only its hash is kept. */
+  token: string;
+};
+
+export type NewApiKey = {
+  name: string;
+  /** A role of the workspace (`roles` of the list); the key may do what it may. */
+  role: string;
+};
+
+export type ApiKeyAnswer = {
+  key: ApiKey;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

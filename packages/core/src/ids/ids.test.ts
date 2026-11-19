@@ -50,6 +50,8 @@ describe("newId", () => {
       "key",
       "tpl",
       "sig",
+      "whk",
+      "dlv",
     ]);
   });
 

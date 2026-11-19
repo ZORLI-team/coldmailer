@@ -1,0 +1,117 @@
+/**
+ * F-048's browser checks: in Chromium against the real API Worker and the
+ * fake BuildBase, the first admin adds a webhook endpoint (a fake receiver
+ * on localhost), copies its signing secret, sends a test event the receiver
+ * gets signed with that secret, sees it in the delivery log and sends it
+ * again with the same event id. Then makes an API key for the member role,
+ * calls the API with it, and revokes it. The page passes axe at 375 and
+ * 1280 px in both themes without scrolling sideways. Fake values only.
+ */
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { axeViolations, scrollsSideways } from "./browser.ts";
+import { finishSetup } from "./setup-flow.ts";
+import { startStack, type Stack } from "./stack.ts";
+import { signedWith, startWebhookReceiver, type WebhookReceiver } from "./webhook-receiver.ts";
+
+let stack: Stack;
+let receiver: WebhookReceiver;
+let browser: Browser;
+let admin: BrowserContext;
+
+async function openScreen(page?: Page): Promise<Page> {
+  const opened = page ?? (await admin.newPage());
+  await opened.goto(`${stack.appOrigin}/settings/developers`);
+  await opened.getByRole("heading", { level: 1, name: "Developers" }).waitFor();
+  return opened;
+}
+
+beforeAll(async () => {
+  stack = await startStack();
+  receiver = await startWebhookReceiver();
+  browser = await chromium.launch();
+  admin = await browser.newContext();
+  const page = await admin.newPage();
+  await finishSetup(stack, page);
+  await page.close();
+});
+
+afterAll(async () => {
+  await browser.close();
+  await stack.close();
+  await receiver.close();
+});
+
+describe("developers in the browser", () => {
+  it("AC-F048-1 AC-F048-2 an admin adds an endpoint, sends a signed test event, sees it delivered and sends it again", async () => {
+    const page = await openScreen();
+    await page.getByText("No endpoints yet").waitFor();
+    const form = page.getByRole("form", { name: "Add an endpoint" });
+    await form.getByLabel("Endpoint address", { exact: true }).fill(receiver.url);
+    await form.locator("label").filter({ hasText: "triage.completed" }).click();
+    await form.getByRole("button", { name: "Add endpoint" }).click();
+    const secret = await page.getByLabel("Signing secret", { exact: true }).inputValue();
+    expect(secret).toMatch(/^whsec_/);
+    await page.getByRole("button", { name: "I have saved it" }).click();
+    expect(await page.content()).not.toContain(secret);
+
+    await page.getByRole("button", { name: `Actions for ${receiver.url}` }).click();
+    await page.getByRole("menuitem", { name: "Send a test event" }).click();
+    const log = page.getByRole("region", { name: `Deliveries to ${receiver.url}` });
+    await log.getByText("Delivered").waitFor();
+    expect(receiver.received).toHaveLength(1);
+    const [first] = receiver.received;
+    if (first === undefined) throw new Error("nothing was delivered");
+    expect(signedWith(first, secret)).toBe(true);
+    const eventId = first.headers["coldmailer-event-id"] ?? "";
+    expect(JSON.parse(first.body)).toMatchObject({ id: eventId, type: "webhook.test" });
+
+    await log.getByRole("button", { name: "Send webhook.test again" }).first().click();
+    await log.getByRole("row").nth(2).waitFor();
+    expect(receiver.received).toHaveLength(2);
+    expect(receiver.received[1]?.headers["coldmailer-event-id"]).toBe(eventId);
+    expect(receiver.received[1]?.body).toBe(first.body);
+    await page.close();
+  });
+
+  it("AC-F048-3 an admin makes a member API key, shown once; it calls the API as the member role until revoked", async () => {
+    const page = await openScreen();
+    const form = page.getByRole("form", { name: "Make an API key" });
+    await form.getByLabel("Name", { exact: true }).fill("CRM sync");
+    await form.getByRole("combobox", { name: "Role" }).click();
+    await page.getByRole("option", { name: "member", exact: true }).click();
+    await form.getByRole("button", { name: "Make key" }).click();
+    const token = await page.getByLabel("API key", { exact: true }).inputValue();
+    expect(token).toMatch(/^cmk\.ws_/);
+    await page.getByRole("button", { name: "I have saved it" }).click();
+    await page.getByRole("row").filter({ hasText: "CRM sync" }).getByText("Active").waitFor();
+    expect(await page.content()).not.toContain(token);
+
+    const asKey = (path: string) =>
+      fetch(`${stack.apiOrigin}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    expect((await asKey("/v1/sequences")).status).toBe(200);
+    expect((await asKey("/v1/api-keys")).status).toBe(403);
+
+    await page.getByRole("button", { name: "Revoke CRM sync" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Revoke key" }).click();
+    await page.getByRole("row").filter({ hasText: "CRM sync" }).getByText("Revoked").waitFor();
+    expect((await asKey("/v1/sequences")).status).toBe(401);
+    await page.close();
+  });
+
+  it("CL-UI-05 CL-UI-06 the screen passes axe in both themes at 375 and 1280 px, without sideways scroll", async () => {
+    for (const theme of ["light", "dark"])
+      for (const width of [375, 1280]) {
+        const page = await admin.newPage();
+        await page.setViewportSize({ width, height: 900 });
+        await page.addInitScript((choice) => {
+          window.localStorage.setItem("ce-theme", choice);
+        }, theme);
+        await openScreen(page);
+        await page.getByRole("row").filter({ hasText: "CRM sync" }).waitFor();
+        expect(await axeViolations(page), `${theme} ${String(width)}`).toEqual([]);
+        expect(await scrollsSideways(page), `${theme} ${String(width)}`).toBe(false);
+        await page.close();
+      }
+  });
+});
