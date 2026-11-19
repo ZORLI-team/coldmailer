@@ -3319,7 +3319,7 @@ Evidence:
 
 ### T-068 Project site and docs
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: M. Features: F-054. Depends on: T-066. Completes: F-054.
 
