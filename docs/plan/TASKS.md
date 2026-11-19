@@ -3176,7 +3176,7 @@ Evidence:
 
 ### T-074 Legal page drafts
 
-**Status:** todo
+**Status:** in progress
 
 Kind: docs. Size: S. Features: F-054. Depends on: T-055.
 
