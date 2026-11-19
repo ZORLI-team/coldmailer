@@ -265,6 +265,9 @@ export const useListStuckSends = createQueryHook("listStuckSends");
 /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
 export const useListThreads = createQueryHook("listThreads");
 
+/** List the tracking controls of the workspace's campaigns and sequence steps: `GET /v1/tracking/controls`, needs `resources.read`. */
+export const useListTrackingControls = createQueryHook("listTrackingControls");
+
 /** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */
 export const useListTrackingDomains = createQueryHook("listTrackingDomains");
 
@@ -408,6 +411,12 @@ export const useSearchThreads = createQueryHook("searchThreads");
 
 /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
 export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
+
+/** Set whether a campaign's emails track opens and clicks, and links never tracked: `PUT /v1/tracking/controls/campaigns/{campaignId}`, needs `campaigns.launch`. */
+export const useSetCampaignTracking = createMutationHook("setCampaignTracking");
+
+/** Set whether one step of a sequence tracks opens and clicks, and links never tracked: `PUT /v1/tracking/controls/sequences/{sequenceId}/steps/{position}`, needs `campaigns.launch`. */
+export const useSetStepTracking = createMutationHook("setStepTracking");
 
 /** Mark a stuck message sent or failed; it is never sent again automatically: `POST /v1/sends/{id}/settle`, needs `campaigns.launch`. */
 export const useSettleStuckSend = createMutationHook("settleStuckSend");

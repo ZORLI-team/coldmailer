@@ -4912,6 +4912,74 @@
         },
         "required": ["removed"]
       },
+      "TrackingControlList": {
+        "type": "object",
+        "properties": {
+          "controls": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TrackingControl" }
+          }
+        },
+        "required": ["controls"]
+      },
+      "TrackingControl": {
+        "type": "object",
+        "properties": {
+          "target": { "type": "string", "enum": ["campaign", "step"] },
+          "campaignId": { "type": ["string", "null"] },
+          "sequenceId": { "type": ["string", "null"] },
+          "position": { "type": ["integer", "null"] },
+          "opens": { "type": ["boolean", "null"] },
+          "clicks": { "type": ["boolean", "null"] },
+          "untrackedLinks": { "type": "array", "items": { "type": "string" } },
+          "updatedBy": { "type": "string" },
+          "updatedAt": { "type": "integer" }
+        },
+        "required": [
+          "target",
+          "campaignId",
+          "sequenceId",
+          "position",
+          "opens",
+          "clicks",
+          "untrackedLinks",
+          "updatedBy",
+          "updatedAt"
+        ]
+      },
+      "TrackingControlAnswer": {
+        "type": "object",
+        "properties": { "control": { "$ref": "#/components/schemas/TrackingControl" } },
+        "required": ["control"]
+      },
+      "TrackingControlChange": {
+        "type": "object",
+        "properties": {
+          "opens": {
+            "type": ["boolean", "null"],
+            "description": "Track opens (the open image, only in emails with an HTML part and never for recipients in TRACKING_BLOCKED_COUNTRIES); null follows the level above."
+          },
+          "clicks": {
+            "type": ["boolean", "null"],
+            "description": "Track clicks (rewritten links); null follows the level above."
+          },
+          "untrackedLinks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "pattern": "^https?:\\/\\/[^\\s<>\"'`]+$/i"
+            },
+            "maxItems": 50,
+            "default": [],
+            "description": "Links never rewritten here: a URL, or a URL prefix ending in `*`.",
+            "example": ["https://cal.example/*"]
+          }
+        },
+        "required": ["opens", "clicks"],
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -12775,6 +12843,166 @@
           },
           "502": {
             "description": "Cloudflare did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking/controls": {
+      "get": {
+        "operationId": "listTrackingControls",
+        "tags": ["tracking"],
+        "summary": "List the tracking controls of the workspace's campaigns and sequence steps",
+        "x-permission": "resources.read",
+        "responses": {
+          "200": {
+            "description": "Every campaign and step that sets its own tracking.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingControlList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking/controls/campaigns/{campaignId}": {
+      "put": {
+        "operationId": "setCampaignTracking",
+        "tags": ["tracking"],
+        "summary": "Set whether a campaign's emails track opens and clicks, and links never tracked",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "cmp_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TrackingControlChange" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The campaign's controls.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingControlAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "The controls are not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `campaigns.launch` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such campaign.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking/controls/sequences/{sequenceId}/steps/{position}": {
+      "put": {
+        "operationId": "setStepTracking",
+        "tags": ["tracking"],
+        "summary": "Set whether one step of a sequence tracks opens and clicks, and links never tracked",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "seq_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "sequenceId",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "integer", "exclusiveMinimum": 0, "example": 1 },
+            "required": true,
+            "name": "position",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TrackingControlChange" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The step's controls.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingControlAnswer" }
+              }
+            }
+          },
+          "400": {
+            "description": "The controls are not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `campaigns.launch` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such sequence.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

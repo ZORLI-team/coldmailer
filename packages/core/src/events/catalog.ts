@@ -1,5 +1,5 @@
-// The event catalog (docs/ARCHITECTURE.md): one `defineEvent("<type>", <version>, schema)` per
-// type and version; strict payloads of ids, never content; a change adds the next version.
+// The event catalog (docs/ARCHITECTURE.md): one `defineEvent("<type>", <version>, schema)` per type
+// and version; strict payloads of ids, never content; a change adds the next version.
 import { z } from "zod";
 import { APPROVAL_EVENTS } from "./approval-catalog.ts";
 import { idSchema } from "../ids/index.ts";
@@ -18,12 +18,12 @@ import { ANGLE_EVENTS } from "./angle-catalog.ts";
 import { REVIEW_EVENTS } from "./review-catalog.ts";
 import { CAMPAIGN_EVENTS } from "./campaign-catalog.ts";
 import { TRIAGE_EVENTS } from "./triage-catalog.ts";
+import { TRACKING_EVENTS } from "./tracking-catalog.ts";
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
 const count = z.number().int().nonnegative();
 export const EVENT_CATALOG = Object.freeze({
-  // F-005 Event bus
-  /** A handler gave up on an event; the row is in `dead_letters`. Subject: the event id. */
+  // F-005 Event bus. A handler gave up on an event; the row is in `dead_letters`. Subject: the event id.
   deadLetterCreated: defineEvent(
     "dead_letter.created",
     1,
@@ -44,9 +44,8 @@ export const EVENT_CATALOG = Object.freeze({
       handler: name,
     }),
   ),
-  // F-006 Observability
-  // Dead letters unresolved past DLQ_ALERT_MINUTES, or a queue QUEUE_LAG_ALERT_MINUTES behind.
-  // `count`: dead letters or queued messages; `minutes`: age of the oldest; `topic`: the queue.
+  // F-006 Observability: dead letters unresolved past DLQ_ALERT_MINUTES, or a queue behind by
+  // QUEUE_LAG_ALERT_MINUTES; `count`: dead letters or queued messages, `minutes`: the oldest's age.
   alertRaised: defineEvent(
     "alert.raised",
     1,
@@ -297,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...ANGLE_EVENTS,
   ...REVIEW_EVENTS,
   ...CAMPAIGN_EVENTS,
+  ...TRACKING_EVENTS,
 });

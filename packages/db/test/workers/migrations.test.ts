@@ -65,7 +65,11 @@ const TABLES = [
   "thread_counters",
   "thread_participants",
   "threads",
+  "tracked_links",
+  "tracking_controls",
   "tracking_domains",
+  "tracking_events",
+  "tracking_expiry",
   "tracking_hostnames",
   "triage_results",
   "vault_entries",
@@ -131,6 +135,7 @@ describe("migrations on local D1", () => {
       "0024_results.sql",
       "0025_campaign_archive.sql",
       "0026_tracking_domains.sql",
+      "0027_tracking.sql",
     ]);
   });
 

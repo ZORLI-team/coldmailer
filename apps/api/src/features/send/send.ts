@@ -12,7 +12,8 @@
  *    which keeps the slot); a full day answers `deferred` until midnight.
  *    A reply asks with priority `reply`: it keeps the spacing and the daily
  *    cap but takes the next free slot ahead of queued cold steps (CR-049).
- * 4. The message is claimed (`sending`, `send.requested`), sent through the
+ * 4. The message is claimed (`sending`, `send.requested`), tracked as its
+ *    controls say (F-046, `../tracking`), sent through the
  *    mailbox's adapter with its Message-ID, then stored: raw in R2 and the
  *    row `sent` with `message.sent` (AC-F024-4). A provider failure marks
  *    it `failed` (`send.failed`) and gives the slot back.
@@ -27,6 +28,7 @@ import {
   type MailboxCoordinator,
 } from "../../objects/mailbox-coordinator/index.ts";
 import type { Vault } from "../../platform/vault/index.ts";
+import { trackOutgoing } from "../tracking/index.ts";
 import { blockReasonOf, checkSendable } from "./checks.ts";
 import { compose, outgoingMail } from "./compose.ts";
 import { deliver, rawOf, storeRaw } from "./deliver.ts";
@@ -172,7 +174,7 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
       : await claimRetry(context, existing, fields, requested);
   if (!claimed) return { outcome: "in_progress", messageId };
 
-  const mail = await outgoingMail(message, {
+  const composedMail = await outgoingMail(message, {
     messageId,
     rfcMessageId,
     from: { address: mailbox.address, name: mailbox.displayName },
@@ -180,6 +182,12 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
     masterKey: context.masterKey,
     baseUrl: context.baseUrl,
   });
+  // The rewrite step (F-046): links and the open image, as the email's tracking controls say.
+  const mail = await trackOutgoing(
+    context,
+    { ...message, messageId, recipient: message.to[0]?.address ?? "" },
+    composedMail,
+  );
   const row = { workspaceId: message.workspaceId, id: messageId };
   const opened = await openMailbox(
     {

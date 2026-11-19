@@ -992,6 +992,13 @@ export interface Operations {
     output: Schemas.InboxThreadPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** List the tracking controls of the workspace's campaigns and sequence steps: `GET /v1/tracking/controls`, needs `resources.read`. */
+  listTrackingControls: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TrackingControlList;
+    errorStatus: 401 | 403;
+  };
   /** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */
   listTrackingDomains: {
     input: Record<string, never>;
@@ -1551,6 +1558,31 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PersonaAgentConversation;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
+  };
+  /** Set whether a campaign's emails track opens and clicks, and links never tracked: `PUT /v1/tracking/controls/campaigns/{campaignId}`, needs `campaigns.launch`. */
+  setCampaignTracking: {
+    input: {
+      path: {
+        campaignId: string;
+      };
+      body: Schemas.TrackingControlChange;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingControlAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Set whether one step of a sequence tracks opens and clicks, and links never tracked: `PUT /v1/tracking/controls/sequences/{sequenceId}/steps/{position}`, needs `campaigns.launch`. */
+  setStepTracking: {
+    input: {
+      path: {
+        sequenceId: string;
+        position: number;
+      };
+      body: Schemas.TrackingControlChange;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingControlAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
   };
   /** Mark a stuck message sent or failed; it is never sent again automatically: `POST /v1/sends/{id}/settle`, needs `campaigns.launch`. */
   settleStuckSend: {
@@ -2649,6 +2681,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  listTrackingControls: {
+    method: "GET",
+    path: "/v1/tracking/controls",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listTrackingDomains: {
     method: "GET",
     path: "/v1/tracking-domains",
@@ -3127,6 +3169,26 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "offers.update",
+    recentSignIn: false,
+  },
+  setCampaignTracking: {
+    method: "PUT",
+    path: "/v1/tracking/controls/campaigns/{campaignId}",
+    pathParams: ["campaignId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  setStepTracking: {
+    method: "PUT",
+    path: "/v1/tracking/controls/sequences/{sequenceId}/steps/{position}",
+    pathParams: ["sequenceId", "position"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   settleStuckSend: {

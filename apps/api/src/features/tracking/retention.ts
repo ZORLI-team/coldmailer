@@ -1,0 +1,75 @@
+/**
+ * Retention of opens and clicks (AC-F046-3): the `tracking_retention` job of
+ * the every-minute Cron Trigger takes up to TRACKING_PURGE_WORKSPACES_PER_SWEEP
+ * workspaces whose oldest tracking event is due, deletes their events past
+ * `expires_at`, and schedules each again at its next expiry (or one
+ * retention period on, when none is left, so the entry never has to be
+ * removed while another request records a hit).
+ */
+import { TRACKING_PURGE_WORKSPACES_PER_SWEEP } from "@ce/core/constants";
+import { toAppError } from "@ce/core/errors";
+import { parseId } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import { asc, eq, lte, trackingEvents, trackingExpiry } from "@ce/db";
+import type { EventRuntime } from "../../events/runtime.ts";
+import { MS_PER_DAY } from "./record.ts";
+import { trackingSettingsOf } from "./settings.ts";
+
+export interface PurgeResult {
+  readonly workspaces: number;
+  readonly deleted: number;
+}
+
+async function purgeWorkspace(
+  runtime: EventRuntime,
+  logger: Logger,
+  eventsWorkspaceId: string,
+  now: number,
+): Promise<number> {
+  const workspaceId = parseId(eventsWorkspaceId, "ws");
+  const workspace = runtime.db.forWorkspace(workspaceId);
+  const [deleted] = await runtime.db.batch([
+    workspace.delete(trackingEvents, lte(trackingEvents.expiresAt, now)),
+  ]);
+  const [next] = await workspace.select(trackingEvents, {
+    orderBy: [asc(trackingEvents.expiresAt)],
+    limit: 1,
+  });
+  const { retentionDays } = await trackingSettingsOf(runtime, logger, workspaceId);
+  const later = now + retentionDays * MS_PER_DAY;
+  await runtime.db.batch([
+    runtime.db
+      .forInstance()
+      .update(
+        trackingExpiry,
+        { dueAt: Math.min(next?.expiresAt ?? later, later) },
+        eq(trackingExpiry.eventsWorkspaceId, eventsWorkspaceId),
+      ),
+  ]);
+  return deleted.length;
+}
+
+/** One run of the retention job. */
+export async function purgeExpiredTracking(
+  runtime: EventRuntime,
+  logger: Logger,
+): Promise<PurgeResult> {
+  const now = runtime.now();
+  const due = await runtime.db.forInstance().select(trackingExpiry, {
+    where: lte(trackingExpiry.dueAt, now),
+    orderBy: [asc(trackingExpiry.dueAt)],
+    limit: TRACKING_PURGE_WORKSPACES_PER_SWEEP,
+  });
+  let deleted = 0;
+  for (const row of due) {
+    try {
+      deleted += await purgeWorkspace(runtime, logger, row.eventsWorkspaceId, now);
+    } catch (error) {
+      // One workspace that cannot be purged now is tried again at the next run.
+      const { code, kind } = toAppError(error);
+      logger.warn("tracking events not purged", { workspaceId: row.eventsWorkspaceId, code, kind });
+    }
+  }
+  if (deleted > 0) logger.info("tracking events purged", { workspaces: due.length, deleted });
+  return { workspaces: due.length, deleted };
+}

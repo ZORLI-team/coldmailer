@@ -219,17 +219,21 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Tracking
 
-| Name                                    | Value          | Unit              | Scope     | Meaning                                                                                                                    |
-| --------------------------------------- | -------------- | ----------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `TRACKING_BLOCKED_COUNTRIES`            | `["FR"]`       | ISO country codes | instance  | Never track opens for recipients here.                                                                                     |
-| `TRACKING_SUGGESTED_OFF_REGIONS`        | `["EU", "UK"]` | regions           | instance  | Regions where tracking defaults to off.                                                                                    |
-| `TRACKING_RETENTION_DAYS`               | `365`          | days              | workspace | How long open and click events are kept.                                                                                   |
-| `IP_TRUNCATE_V4_BITS`                   | `24`           | bits              | fixed     | IPv4 prefix kept before storage.                                                                                           |
-| `IP_TRUNCATE_V6_BITS`                   | `48`           | bits              | fixed     | IPv6 prefix kept before storage.                                                                                           |
-| `TRACKING_DOMAINS_MAX`                  | `5`            | domains           | fixed     | Most tracking domains one workspace may add.                                                                               |
-| `TRACKING_DOMAIN_RECHECK_HOURS`         | `24`           | hours             | fixed     | How often an active or paused tracking domain's custom hostname and certificate are checked again.                         |
-| `TRACKING_DOMAIN_PENDING_CHECK_MINUTES` | `5`            | minutes           | fixed     | How often a pending tracking domain is checked until its CNAME and certificate are active.                                 |
-| `TRACKING_DOMAIN_CHECKS_PER_SWEEP`      | `10`           | domains           | fixed     | Most tracking domains one run of the check job checks (one Cloudflare call each); the rest wait for the next minute's run. |
+| Name                                    | Value          | Unit              | Scope     | Meaning                                                                                                                     |
+| --------------------------------------- | -------------- | ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `TRACKING_BLOCKED_COUNTRIES`            | `["FR"]`       | ISO country codes | instance  | Never track opens for recipients here.                                                                                      |
+| `TRACKING_SUGGESTED_OFF_REGIONS`        | `["EU", "UK"]` | regions           | instance  | Regions where tracking defaults to off.                                                                                     |
+| `TRACKING_RETENTION_DAYS`               | `365`          | days              | workspace | How long open and click events are kept.                                                                                    |
+| `IP_TRUNCATE_V4_BITS`                   | `24`           | bits              | fixed     | IPv4 prefix kept before storage.                                                                                            |
+| `IP_TRUNCATE_V6_BITS`                   | `48`           | bits              | fixed     | IPv6 prefix kept before storage.                                                                                            |
+| `TRACKING_DOMAINS_MAX`                  | `5`            | domains           | fixed     | Most tracking domains one workspace may add.                                                                                |
+| `TRACKING_DOMAIN_RECHECK_HOURS`         | `24`           | hours             | fixed     | How often an active or paused tracking domain's custom hostname and certificate are checked again.                          |
+| `TRACKING_DOMAIN_PENDING_CHECK_MINUTES` | `5`            | minutes           | fixed     | How often a pending tracking domain is checked until its CNAME and certificate are active.                                  |
+| `TRACKING_DOMAIN_CHECKS_PER_SWEEP`      | `10`           | domains           | fixed     | Most tracking domains one run of the check job checks (one Cloudflare call each); the rest wait for the next minute's run.  |
+| `TRACKING_USER_AGENT_MAX_CHARACTERS`    | `512`          | characters        | fixed     | Longest user agent kept with an open or click (F-047 reads it); the rest is cut.                                            |
+| `TRACKING_PURGE_WORKSPACES_PER_SWEEP`   | `10`           | workspaces        | fixed     | Most workspaces one run of the tracking retention job deletes expired opens and clicks for; the rest wait for the next run. |
+| `TRACKING_UNTRACKED_LINKS_MAX`          | `50`           | links             | fixed     | Most untracked links (URLs or prefixes) one workspace, campaign or step lists.                                              |
+| `TRACKED_URL_MAX_CHARACTERS`            | `2048`         | characters        | fixed     | Longest link rewritten for click tracking (a longer one is left as written), and longest untracked link entry.              |
 
 ## Budgets
 

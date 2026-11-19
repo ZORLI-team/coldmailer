@@ -66,6 +66,8 @@ Workspaces can use a subdomain of their own website (such as `track.brightside.c
 
 Once connected, the API Worker serves the API on the zone and its subdomains, on `API_BASE_URL`'s host and on workers.dev, serves tracking domains on their own hostnames (`/robots.txt` disallows crawling, `/` redirects to the company's website), and refuses any other host. Before it is connected, every host reaches the API as before.
 
+Link and open tracking (F-046) is off by default and uses a workspace's active tracking domain only. A workspace admin turns it on in the workspace settings section `tracking` (`enabled`, then `opens` and `clicks` as the default for campaigns, links never tracked, and `retentionDays`, at most TRACKING_RETENTION_DAYS); campaigns and sequence steps can set their own with `PUT /v1/tracking/controls/...`. Tokens are signed with a key derived from `MASTER_KEY`; no other variable is needed. The open image is only added to emails with an HTML part, never for recipients who look to be in TRACKING_BLOCKED_COUNTRIES (by time zone or country domain).
+
 ## Local development
 
 ```bash

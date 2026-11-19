@@ -2319,6 +2319,35 @@ export type RemovedTrackingDomain = {
   };
 };
 
+export type TrackingControlList = {
+  controls: TrackingControl[];
+};
+
+export type TrackingControl = {
+  target: "campaign" | "step";
+  campaignId: string | null;
+  sequenceId: string | null;
+  position: number | null;
+  opens: boolean | null;
+  clicks: boolean | null;
+  untrackedLinks: string[];
+  updatedBy: string;
+  updatedAt: number;
+};
+
+export type TrackingControlAnswer = {
+  control: TrackingControl;
+};
+
+export type TrackingControlChange = {
+  /** Track opens (the open image, only in emails with an HTML part and never for recipients in TRACKING_BLOCKED_COUNTRIES); null follows the level above. */
+  opens: boolean | null;
+  /** Track clicks (rewritten links); null follows the level above. */
+  clicks: boolean | null;
+  /** Links never rewritten here: a URL, or a URL prefix ending in `*`. */
+  untrackedLinks?: string[];
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;
