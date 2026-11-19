@@ -3091,7 +3091,7 @@ Evidence:
 
 ### T-064 Hosted mode
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: M. Features: F-050. Depends on: T-055. Completes: F-050.
 
@@ -3114,12 +3114,23 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- Built: `apps/api/src/platform/billing/` (`mode.ts`: the instance settings section `billing`, `self_host` by default or `hosted`, and the plan feature and limit slugs; `billing.ts`: `charge`, `allows`, `claim`, `release`; `meter.ts`: Workers AI tokens and Browser Run time per unit of work, and the refusing runner; `worker.ts`: `workerBilling()` on the Worker's bindings with test overrides; `errors.ts`: `billing.insufficient_credits` 402, `billing.feature_not_in_plan` 403, `billing.limit_reached` 402) and the facade's billing calls `apps/api/src/platform/buildbase/billing.ts` (credit reserve, settle and release, the workspace's subscription entitlement, limit claim and release, with the service credential).
+- Step 1: credits helpers in the facade (`createBuildBaseBilling`); every reserve carries an idempotency key from the unit of work. Step 2: research steps 1 to 5 (`workflows/research/steps.ts`, `charged`), the drafter (`features/drafting/handlers.ts`), rewrites (`features/drafting/index.ts`) and persona agent turns (`agents/persona-builder/index.ts`) hold credits first and settle at what they used; without credits a run stops as `no_credits`, a rewrite or turn answers 402, a draft lands as Needs your input (`spend_cap`). Step 3: tracking (`trackingSettingsOf`, CR-087's follow-up) and MCP write tools (`mcp/tools/define.ts`) are gated by the plan; `autopilot` is a plan feature with nothing to gate yet (Autopilot is not built). AC-F050-2: mailboxes and tracking domains are claimed against the plan's `mailboxes` and `tracking_domains` limits and given back on removal. Step 4: the suppression list stays instance-wide in hosted mode (owner to confirm, CR-093). Step 5 and step 6: Workers AI tokens (BILLING_TOKENS_PER_CREDIT) and Browser Run time (BILLING_BROWSER_SECONDS_PER_CREDIT) are charged in hosted mode only; self-host charges nothing.
+- Tests (Workers pool, fake BuildBase with new plan and limit routes, fake model server, fake web, fake Browser Run, fake Cloudflare, fake SMTP): `src/platform/billing/buildbase-billing.test.ts` (9), `billing.test.ts` (12), `research.test.ts` (2), `drafting.test.ts` (3), `persona.test.ts` (2), `limits.test.ts` (2), `tracking.test.ts` (3), `mcp.test.ts` (3). AC-F050-1: `AC-F050-1 holds credits before each step and settles at the Workers AI tokens it used`, `AC-F050-1 without credits the run stops as no_credits before any page is read or model asked`, `AC-F050-1 a reply draft holds credits first and settles at the Workers AI tokens it used`, `AC-F050-1 without credits no model is asked and the draft waits as Needs your input`, `AC-F050-1 a rewrite is charged, and refused with a clear message when credits run out`, `AC-F050-1 without credits the turn is refused with a clear message and the conversation stays`, `CR-069 CR-072 Browser Run time is charged, answered or not`. AC-F050-2: `AC-F050-2 a mailbox past the plan's limit is refused; removing one gives its place back`, `AC-F050-2 a tracking domain past the plan's limit is refused before Cloudflare is asked`. AC-F050-3: `AC-F050-3 gates autopilot, MCP write tools and tracking by the workspace's plan`, `AC-F050-3 a plan without tracking sends links untouched, even when the workspace turned tracking on`, `AC-F050-3 a plan without agent writes refuses write tools and keeps read tools`. AC-F050-4: `AC-F050-4 an instance is self-hosted, billing off, until an instance admin sets hosted; no code changes`, `AC-F050-4 charges nothing, turns every feature on and counts nothing, without asking BuildBase`.
+- No screen changed (backend task), so no screenshots; app initial JS unchanged.
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-19 (Workers: api 233 files; budgets API 1113 of 3072 KB, up 6 KB; app initial JS 245 of 250 KB); `pnpm --filter @ce/client test:e2e` green (3).
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass: seven new BILLING_* constants in CONSTANTS.md and `@ce/core/constants`. 04 pass: BuildBase answers parsed with zod; settings value parsed by its section schema. 05 pass: AppErrors with codes; BuildBase outages are `dependency.unavailable`, a refused token `buildbase.api_token_refused`; a claim that cannot be given back after a removal is logged by code, not swallowed silently. 06 pass (no console; no secrets logged). 07 pass (largest new file 166 lines). 08 pass.
+- CL-ARCH: 01 pass (lint boundaries; BuildBase only through the facade). 02 pass with CR-093. 03 pass: the `billing` section registered in the settings registry from `src/http/routes/index.ts`. 04 pass. 05 pass (D1 only through the scoped repository and settings). 06 pass: `research.failed` v1 gains the enum value `no_credits` only (CR-093). 07, 08 n/a.
+- CL-TEST: 01 pass (AC-F050-1..4 named by tests). 02 pass: fakes only, nothing reaches a real host. 03 n/a (no adapter). 04 pass (coverage thresholds). 05 pass (none skipped or weakened; existing tests unchanged and green in self-host mode).
+- CL-SEC: 01 pass: no new route; the mode is changed with the existing instance settings route (`instance_settings.update`). 02 pass: the org API token is read from the vault by the facade and never logged; tests use fake values. 03 pass: plan gates fail closed (no plan, nothing on; an unreadable plan turns tracking off). 04 n/a. 05 pass: idempotency keys stop a retried reserve charging twice.
+- Change requests: CR-093 raised (non-blocking). A person must add the slugs `autopilot`, `mcp_writes`, `tracking` (features) and `mailboxes`, `tracking_domains` (limits) to the hosted organisation's plans in the BuildBase console, and confirm with the owner that the suppression list stays instance-wide in hosted mode.
 
 ### T-065 Data rights
 

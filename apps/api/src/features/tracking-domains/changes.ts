@@ -11,6 +11,7 @@ import { TRACKING_DOMAINS_MAX } from "@ce/core/constants";
 import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { auditLog, eq, trackingDomains, trackingHostnames, type ScopedRepository } from "@ce/db";
+import { PLAN_LIMITS, workerBilling } from "../../platform/billing/index.ts";
 import { applyState } from "./check.ts";
 import { saasClient } from "./cloudflare/setup.ts";
 import type { Change, TrackingContext } from "./context.ts";
@@ -72,8 +73,22 @@ export async function addTrackingDomain(
     });
   if ((await findHostname(db, hostname)) !== null)
     throw new AppError(TRACKING_DOMAIN_ERRORS.alreadyAdded, { details: { hostname } });
-  const created = await client.createHostname(hostname);
   const id: Id<"dom"> = context.runtime.newId("dom");
+  // Hosted mode: held against the plan's `tracking_domains` limit first (AC-F050-2).
+  const billing = workerBilling();
+  await billing.claim(change.workspaceId, PLAN_LIMITS.trackingDomains, id);
+  const giveBack = () =>
+    billing
+      .release(change.workspaceId, PLAN_LIMITS.trackingDomains, id)
+      .catch((cleanup: unknown) => {
+        context.logger.warn("tracking domain claim left on the plan", {
+          code: toAppError(cleanup).code,
+        });
+      });
+  const created = await client.createHostname(hostname).catch(async (error: unknown) => {
+    await giveBack();
+    throw error;
+  });
   const now = context.runtime.now();
   const repository = db.forWorkspace(change.workspaceId);
   const row = {
@@ -107,6 +122,7 @@ export async function addTrackingDomain(
       const { code } = toAppError(cleanup);
       context.logger.warn("custom hostname left on Cloudflare", { domainId: id, code });
     });
+    await giveBack();
     if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
       throw new AppError(TRACKING_DOMAIN_ERRORS.alreadyAdded, {
         details: { hostname },
@@ -163,4 +179,11 @@ export async function removeTrackingDomain(
     removeHostname(db, row),
     audit(repository, change, "tracking_domain.removed", row.id, { hostname: row.hostname }, null),
   ]);
+  await workerBilling()
+    .release(change.workspaceId, PLAN_LIMITS.trackingDomains, row.id)
+    .catch((error: unknown) => {
+      context.logger.warn("tracking domain claim left on the plan", {
+        code: toAppError(error).code,
+      });
+    });
 }

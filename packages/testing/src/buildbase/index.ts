@@ -16,10 +16,12 @@ import { contentRoutes } from "./content-routes.ts";
 import type { FakeBuildBaseConfig, FakeCore, FakeEnv } from "./core.ts";
 import { bearer, createCore, liveSession, refuse } from "./core.ts";
 import { creditRoutes } from "./credit-routes.ts";
+import { planRoutes } from "./plan-routes.ts";
 import type {
   FakeBuildBaseState,
   FakeCollectionRecord,
   FakeMember,
+  FakePlan,
   FakeSession,
   FakeUser,
   FakeWorkspace,
@@ -58,6 +60,8 @@ export interface FakeBuildBase {
   }): FakeWorkspace;
   addMember(workspaceId: string, userId: string, role: string): FakeMember;
   setCollection(slug: string, records: Record<string, unknown>[]): FakeCollectionRecord[];
+  /** Puts the workspace on a plan: its features and limit ceilings (`-1` unlimited). */
+  setPlan(workspaceId: string, plan: FakePlan): void;
   /** A one-time code, as the hosted sign-in page hands back for this person. */
   issueSignInCode(userId: string): string;
   /** Skips the code: a live session for this person. */
@@ -157,6 +161,11 @@ export function createFakeBuildBase(options: FakeBuildBaseOptions = {}): FakeBui
       state.collections.set(slug, stored);
       return stored;
     },
+    setPlan(workspaceId, plan) {
+      if (!state.workspaces.has(workspaceId))
+        throw new Error(`setPlan: unknown workspace ${workspaceId}`);
+      state.plans.set(workspaceId, plan);
+    },
     issueSignInCode: (userId) => issueSignInCode(core, userId),
     signIn: (userId) => startUserSession(core, userId),
     revokeSession(sessionId) {
@@ -229,6 +238,7 @@ function buildApp(core: FakeCore): Hono {
   publicApi.route("/", profileRoutes(core));
   publicApi.route("/", workspaceRoutes(core));
   publicApi.route("/", creditRoutes(core));
+  publicApi.route("/", planRoutes(core));
   app.route("/api/v1/public", publicApi);
   return app;
 }

@@ -20,7 +20,18 @@
  * - offers (T-043), research (T-048), sequences (T-049), prospects (T-047),
  *   workspace memory and the voice and scheduling settings fill their layers
  *   with `draftingSources.define(layer, name, load)`.
+ *
+ * `rewriteDraft` here is charged in hosted mode (F-050, AC-F050-1): credits
+ * are held before the rewrite and settled at the Workers AI tokens it used;
+ * without enough credits it is refused with 402
+ * `billing.insufficient_credits` and the draft stays as it was. Drafting on
+ * `triage.completed` is charged in `handlers.ts`.
  */
+import { BILLING_DRAFT_CREDITS } from "@ce/core/constants";
+import { workerBilling } from "../../platform/billing/index.ts";
+import { rewriteDraft as rewrite, type RewriteContext, type RewriteRequest } from "./rewrite.ts";
+import type { Landed } from "./store.ts";
+
 export { checkDraft, contextCorpus, failedChecks, type CheckFailure } from "./check/checker.ts";
 export { buildContext, type DraftTarget } from "./context/build.ts";
 export { LAYER_KEYS, TRIM_STEPS, type DraftingContext, type LayerKey } from "./context/layers.ts";
@@ -40,6 +51,21 @@ export { generateDraft } from "./generate.ts";
 export { DRAFTING_HANDLERS, drafter, outdater } from "./handlers.ts";
 export { renderContext } from "./prompts/context-v1.ts";
 export { DRAFT_PROMPT_VERSION } from "./prompts/draft-v1.ts";
-export { rewriteDraft, type RewriteContext, type RewriteRequest } from "./rewrite.ts";
+export type { RewriteContext, RewriteRequest } from "./rewrite.ts";
+
+/** Rewrites the draft with the instruction, charged to the workspace's credits (hosted mode). */
+export async function rewriteDraft(
+  context: RewriteContext,
+  request: RewriteRequest,
+): Promise<Landed> {
+  const work = {
+    key: `rewrite:${context.correlationId}`,
+    credits: BILLING_DRAFT_CREDITS,
+    description: "Reply draft rewrite",
+  };
+  return await workerBilling().charge(context.workspaceId, work, (charge) =>
+    rewrite({ ...context, runner: charge.runner(context.runner) }, request),
+  );
+}
 export { draftAnswerSchema, type DraftAnswer } from "./schema.ts";
 export { WAITING_STATUSES } from "./store.ts";

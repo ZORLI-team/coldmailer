@@ -22,6 +22,7 @@ export const RESEARCH_FAILURE_REASONS = Object.freeze([
   "not_started",
   "not_found",
   "error",
+  "no_credits",
 ] as const);
 export type FailureReason = (typeof RESEARCH_FAILURE_REASONS)[number];
 

@@ -11,7 +11,14 @@
  * that already has its draft for the same intent is left alone, and a
  * version number is unique per draft. A retryable model failure retries
  * the event; a permanent one lands the draft as Needs your input.
+ *
+ * In hosted mode (F-050, AC-F050-1) credits are held before drafting and
+ * settled at the Workers AI tokens it used; without enough credits the draft
+ * lands as Needs your input with the spend cap reason, as when the
+ * workspace's AI spend cap is reached, and no model is asked.
  */
+import { BILLING_DRAFT_CREDITS } from "@ce/core/constants";
+import { isAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
@@ -20,6 +27,12 @@ import { z } from "zod";
 import type { WorkerBindings } from "../../config/env.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
+import {
+  BILLING_ERRORS,
+  creditsRefusedRunner,
+  workerBilling,
+} from "../../platform/billing/index.ts";
+import type { ModelRunner } from "../models/index.ts";
 import { arrivedAt, draftReply, outdateDrafts, type DraftingDeps } from "./draft.ts";
 import type { BatchSink } from "./store.ts";
 
@@ -53,7 +66,10 @@ async function workerBindings(): Promise<DraftingBindings> {
 }
 
 /** What drafting runs with in the Worker: the model layer and R2. */
-async function depsFor(context: HandlerContext): Promise<DraftingDeps> {
+async function depsFor(
+  context: HandlerContext,
+  wrap: (runner: ModelRunner) => ModelRunner,
+): Promise<DraftingDeps> {
   // Loaded on first use: the model layer imports the event runtime, which
   // imports the handler registry, so a static import would be circular.
   const { createModelRunner, modelsContextFor } = await import("../models/index.ts");
@@ -64,7 +80,7 @@ async function depsFor(context: HandlerContext): Promise<DraftingDeps> {
     { ...env, MASTER_KEY: overrides.masterKey ?? env.MASTER_KEY },
     { logger: context.logger, ...(now === undefined ? {} : { now }) },
   );
-  return { runner: createModelRunner(models), blobs: env.BLOBS, logger: context.logger };
+  return { runner: wrap(createModelRunner(models)), blobs: env.BLOBS, logger: context.logger };
 }
 
 /** The handler's batch as drafting writes to it. */
@@ -90,11 +106,25 @@ export function drafter(): EventHandler {
       const payload = parseWith(triagedPayload, event.payload, {
         source: "triage.completed payload",
       });
-      await draftReply(() => depsFor(context), context.repository, sinkOf(context), {
-        ...payload,
-        workspaceId: workspaceOf(event),
-        correlationId: event.correlationId,
-      });
+      const workspaceId = workspaceOf(event);
+      const draft = (wrap: (runner: ModelRunner) => ModelRunner) =>
+        draftReply(() => depsFor(context, wrap), context.repository, sinkOf(context), {
+          ...payload,
+          workspaceId,
+          correlationId: event.correlationId,
+        });
+      const work = {
+        key: `draft:${event.id}`,
+        credits: BILLING_DRAFT_CREDITS,
+        description: "Reply draft",
+      };
+      try {
+        await workerBilling().charge(workspaceId, work, (charge) => draft(charge.runner));
+      } catch (error) {
+        if (!isAppError(error) || error.code !== BILLING_ERRORS.insufficientCredits.code)
+          throw error;
+        await draft(creditsRefusedRunner);
+      }
     },
   } satisfies EventHandler);
 }

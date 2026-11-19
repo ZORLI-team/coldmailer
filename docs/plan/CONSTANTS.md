@@ -147,15 +147,22 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Platform
 
-| Name                         | Value  | Unit       | Scope | Meaning                                                                                                   |
-| ---------------------------- | ------ | ---------- | ----- | --------------------------------------------------------------------------------------------------------- |
-| `SETTINGS_CACHE_SECONDS`     | `60`   | seconds    | fixed | Settings cache lifetime in KV.                                                                            |
-| `RESOURCES_PAGE_SIZE`        | `100`  | resources  | fixed | Most resources per page of the visible resources API.                                                     |
-| `SETUP_CODE_CHARACTERS`      | `20`   | characters | fixed | Length of the one-time first-run setup code (base32, 100 random bits) the API writes to its logs (D-024). |
-| `SETUP_CLAIM_COOKIE_SECONDS` | `3600` | seconds    | fixed | How long the browser that entered the setup code may claim the first instance admin at sign-in (D-024).   |
-| `APP_ORIGINS_MAX`            | `20`   | origins    | fixed | Most app origins an instance admin may save in setup (D-024).                                             |
-| `PROVIDER_APPS_MAX`          | `50`   | apps       | fixed | Most provider apps one workspace, or the instance, may hold.                                              |
-| `MAILBOXES_MAX`              | `200`  | mailboxes  | fixed | Most mailboxes one workspace may have connected at once.                                                  |
+| Name                                 | Value  | Unit       | Scope | Meaning                                                                                                        |
+| ------------------------------------ | ------ | ---------- | ----- | -------------------------------------------------------------------------------------------------------------- |
+| `SETTINGS_CACHE_SECONDS`             | `60`   | seconds    | fixed | Settings cache lifetime in KV.                                                                                 |
+| `RESOURCES_PAGE_SIZE`                | `100`  | resources  | fixed | Most resources per page of the visible resources API.                                                          |
+| `SETUP_CODE_CHARACTERS`              | `20`   | characters | fixed | Length of the one-time first-run setup code (base32, 100 random bits) the API writes to its logs (D-024).      |
+| `SETUP_CLAIM_COOKIE_SECONDS`         | `3600` | seconds    | fixed | How long the browser that entered the setup code may claim the first instance admin at sign-in (D-024).        |
+| `APP_ORIGINS_MAX`                    | `20`   | origins    | fixed | Most app origins an instance admin may save in setup (D-024).                                                  |
+| `PROVIDER_APPS_MAX`                  | `50`   | apps       | fixed | Most provider apps one workspace, or the instance, may hold.                                                   |
+| `MAILBOXES_MAX`                      | `200`  | mailboxes  | fixed | Most mailboxes one workspace may have connected at once.                                                       |
+| `BILLING_PLAN_CACHE_SECONDS`         | `60`   | seconds    | fixed | Hosted mode: how long an isolate keeps a workspace's plan (features and limits) read from BuildBase.           |
+| `BILLING_HOLD_SECONDS`               | `900`  | seconds    | fixed | Hosted mode: how long an unsettled credit hold lives before BuildBase gives it back.                           |
+| `BILLING_RESEARCH_STEP_CREDITS`      | `10`   | credits    | fixed | Hosted mode: credits held before each research step that reads pages or asks a model, settled at what it used. |
+| `BILLING_DRAFT_CREDITS`              | `5`    | credits    | fixed | Hosted mode: credits held before drafting or rewriting a reply, settled at what it used.                       |
+| `BILLING_PERSONA_TURN_CREDITS`       | `5`    | credits    | fixed | Hosted mode: credits held before each persona agent turn, settled at what it used.                             |
+| `BILLING_TOKENS_PER_CREDIT`          | `1000` | tokens     | fixed | Hosted mode: Workers AI tokens (input and output) one credit pays for, rounded up per unit of work.            |
+| `BILLING_BROWSER_SECONDS_PER_CREDIT` | `10`   | seconds    | fixed | Hosted mode: Browser Run seconds one credit pays for, rounded up per unit of work.                             |
 
 ## Inbox
 

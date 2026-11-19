@@ -6,9 +6,18 @@
  * workspaces read with it (T-078's provisioning backfill), and BuildBase
  * notification events (T-038's `notify`), and the organisation's Collections
  * read with the SDK's server client and cached (T-046), and the agent
- * stack of the MCP endpoint with its token minting (T-063). The HTTP side
+ * stack of the MCP endpoint with its token minting (T-063), and credit
+ * holds, plans and limit claims for hosted mode (T-064). The HTTP side
  * (cookie, guards, `/v1/auth`) is in `src/http/routes/auth/`.
  */
+export {
+  createBuildBaseBilling,
+  type BuildBaseBilling,
+  type CreditHold,
+  type CreditsShort,
+  type PlanEntitlement,
+  type ReserveRequest,
+} from "./billing.ts";
 export { BUILDBASE_ERRORS } from "./errors.ts";
 export {
   collectionsOf,

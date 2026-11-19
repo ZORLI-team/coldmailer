@@ -140,6 +140,13 @@ export const POLICY_CONSTANTS = Object.freeze({
   APP_ORIGINS_MAX: policy(20, "origins", "fixed"),
   PROVIDER_APPS_MAX: policy(50, "apps", "fixed"),
   MAILBOXES_MAX: policy(200, "mailboxes", "fixed"),
+  BILLING_PLAN_CACHE_SECONDS: policy(60, "seconds", "fixed"),
+  BILLING_HOLD_SECONDS: policy(900, "seconds", "fixed"),
+  BILLING_RESEARCH_STEP_CREDITS: policy(10, "credits", "fixed"),
+  BILLING_DRAFT_CREDITS: policy(5, "credits", "fixed"),
+  BILLING_PERSONA_TURN_CREDITS: policy(5, "credits", "fixed"),
+  BILLING_TOKENS_PER_CREDIT: policy(1000, "tokens", "fixed"),
+  BILLING_BROWSER_SECONDS_PER_CREDIT: policy(10, "seconds", "fixed"),
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),

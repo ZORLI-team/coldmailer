@@ -84,6 +84,7 @@ import {
   WELL_KNOWN_PATH,
 } from "../../mcp/index.ts";
 import { crmRoutes, crmSection } from "../../features/crm/index.ts";
+import { billingSection } from "../../platform/billing/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
@@ -193,6 +194,8 @@ trackingHostRoutes.define(OPEN_PATH, serveOpen);
 trackingHostRoutes.define(UNSUBSCRIBE_HOST_PATH, unsubscribeHostHandler(unsubscribePages));
 // Optional CRM sync (T-062): HubSpot is off until a workspace saves its own key and turns it on.
 settingsSections.define(crmSection);
+// Hosted mode (T-064): whether the instance bills its workspaces; self-host (the default) does not.
+settingsSections.define(billingSection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).

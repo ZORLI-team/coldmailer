@@ -1694,7 +1694,7 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.PersonaAgentConversation;
-    errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
+    errorStatus: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 503;
   };
   /** Set whether a campaign's emails track opens and clicks, and links never tracked: `PUT /v1/tracking/controls/campaigns/{campaignId}`, needs `campaigns.launch`. */
   setCampaignTracking: {

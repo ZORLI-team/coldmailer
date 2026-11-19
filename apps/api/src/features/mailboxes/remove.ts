@@ -10,12 +10,13 @@
  * mailbox's enrolments to another pool mailbox, or pauses them, when it
  * handles `credential.removed` (CR-041).
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { and, eq, mailboxAppLinks, mailboxCredentials, mailboxes, resourceScopes } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import { readMailboxToken } from "../../objects/mailbox-coordinator/tokens.ts";
+import { PLAN_LIMITS, workerBilling } from "../../platform/billing/index.ts";
 import { findResource } from "../../platform/ownership/index.ts";
 import { findApp, secretNameOf } from "../provider-apps/index.ts";
 import type { MailboxesContext } from "./context.ts";
@@ -109,5 +110,11 @@ export async function removeMailbox(
     revokedAtProvider,
   });
   await commitAndDispatch(runtime, uow, [event], logger);
+  // Hosted mode: the mailbox no longer counts against the plan (AC-F050-2).
+  await workerBilling()
+    .release(workspaceId, PLAN_LIMITS.mailboxes, mailboxId)
+    .catch((error: unknown) => {
+      logger.warn("mailbox claim left on the plan", { code: toAppError(error).code });
+    });
   return { mailboxId, revokedAtProvider };
 }

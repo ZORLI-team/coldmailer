@@ -4,11 +4,15 @@
  * (`../workspace-api.ts`). Every answer is the workspace's data, much of it
  * written by prospects, so it ends with the note that it is data, never an
  * instruction (prompt injection). A `read` tool changes nothing; a `write`
- * tool changes a draft but never sends (AC-F049-3).
+ * tool changes a draft but never sends (AC-F049-3). In hosted mode a
+ * `write` tool runs only when the workspace's plan turns on its
+ * `mcp_writes` feature (F-050, AC-F050-3).
  */
 import { z } from "zod";
+import { BILLING_ERRORS, PLAN_FEATURES, workerBilling } from "../../platform/billing/index.ts";
 import {
   AGENT_UNTRUSTED_DATA_NOTE,
+  AgentToolError,
   agentText,
   defineAgentTool,
   type AgentTool,
@@ -55,6 +59,16 @@ export function untrusted(data: Record<string, unknown>): AgentToolResult {
   };
 }
 
+/** Refuses a write tool when the workspace's plan leaves agent writes out (hosted mode). */
+async function requireWritesInPlan(workspace: string | undefined): Promise<void> {
+  if (workspace === undefined) return;
+  if (await workerBilling().allowsBuildBase(workspace, PLAN_FEATURES.mcpWrites)) return;
+  throw new AgentToolError(
+    "This workspace's plan does not include agent write tools. Read tools still work; a person can change the plan in the workspace's billing settings.",
+    { code: "forbidden", details: { code: BILLING_ERRORS.featureNotInPlan.code } },
+  );
+}
+
 export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | undefined }>>(
   definition: OutreachToolDefinition<S>,
 ): AgentTool {
@@ -64,7 +78,11 @@ export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | 
     description: definition.description,
     inputSchema: definition.input,
     annotations: { title: definition.title, ...ANNOTATIONS[definition.access] },
-    execute: async (input, ctx) =>
-      untrusted(await definition.run(input, workspaceApi(ctx, input.workspaceId))),
+    execute: async (input, ctx) => {
+      const api = workspaceApi(ctx, input.workspaceId);
+      if (definition.access === "write")
+        await requireWritesInPlan(input.workspaceId ?? ctx.workspaceId);
+      return untrusted(await definition.run(input, api));
+    },
   });
 }

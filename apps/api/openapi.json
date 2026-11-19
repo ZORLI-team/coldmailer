@@ -10475,6 +10475,12 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
+          "402": {
+            "description": "Hosted mode: the workspace has no credits left for the agent (`billing.insufficient_credits`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
           "403": {
             "description": "Missing `offers.update`.",
             "content": {

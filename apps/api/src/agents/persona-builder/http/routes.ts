@@ -93,6 +93,9 @@ export const sendAgentMessageRoute = defineRoute({
       401: signedOut,
       403: errorResponse(`Missing \`${PERSONAS_UPDATE}\`.`),
       404: notFound,
+      402: errorResponse(
+        "Hosted mode: the workspace has no credits left for the agent (`billing.insufficient_credits`).",
+      ),
       409: errorResponse("The agent is still answering your last message (`persona_agent.busy`)."),
       422: errorResponse(
         "The draft's offer is not in this workspace (`persona.offer_not_found`), or the agent could not answer with a usable draft (`persona_agent.reply_failed`).",

@@ -68,6 +68,15 @@ Once connected, the API Worker serves the API on the zone and its subdomains, on
 
 Link and open tracking (F-046) is off by default and uses a workspace's active tracking domain only. A workspace admin turns it on in the workspace settings section `tracking` (`enabled`, then `opens` and `clicks` as the default for campaigns, links never tracked, and `retentionDays`, at most TRACKING_RETENTION_DAYS); campaigns and sequence steps can set their own with `PUT /v1/tracking/controls/...`. Tokens are signed with a key derived from `MASTER_KEY`; no other variable is needed. The open image is only added to emails with an HTML part, never for recipients who look to be in TRACKING_BLOCKED_COUNTRIES (by time zone or country domain).
 
+## Hosted mode (optional)
+
+An instance bills nothing by default (self-host, F-050). To run it as a hosted service, an instance admin sets the instance settings section `billing` to `{ "mode": "hosted" }` with `PUT /v1/settings/billing/instance`; no variable or code change is needed, and setting it back to `self_host` turns billing off again. In hosted mode, using the BuildBase organisation entered on the setup page:
+
+- research steps, reply drafts and rewrites, and persona agent turns hold BuildBase credits first and settle at the Workers AI tokens and Browser Run time they used (BILLING_* constants); a workspace without enough credits is told so (`billing.insufficient_credits`), and its drafts wait as Needs your input;
+- each workspace's plan turns the features `autopilot`, `mcp_writes` (the MCP write tools) and `tracking` on or off, and its limits `mailboxes` and `tracking_domains` count connected mailboxes and tracking domains (`billing.limit_reached` at the limit). Set these feature and limit slugs on the plans in the BuildBase console.
+
+The suppression list stays instance-wide in both modes.
+
 ## Local development
 
 ```bash

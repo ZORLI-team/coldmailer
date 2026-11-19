@@ -11,6 +11,10 @@
  * `active` again if it awaited reconnection (CR-028), and
  * `credential.connected` says `reconnect`. An OAuth mailbox is then tracked
  * by its coordinator (T-022), which refreshes its tokens.
+ *
+ * In hosted mode a new mailbox is also held against the workspace's plan
+ * limit `mailboxes` in BuildBase before it is saved (F-050, AC-F050-2;
+ * 402 `billing.limit_reached` at the limit), and given back if the save fails.
  */
 import { MAILBOXES_MAX } from "@ce/core/constants";
 import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
@@ -26,6 +30,7 @@ import {
 } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
+import { PLAN_LIMITS, workerBilling } from "../../platform/billing/index.ts";
 import { claimResource, findResource } from "../../platform/ownership/index.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/directory.ts";
 import type { MailboxesContext } from "./context.ts";
@@ -122,6 +127,8 @@ async function addNew(context: MailboxesContext, connection: Connection): Promis
   if ((await listConnected(db, workspaceId)).length >= MAILBOXES_MAX)
     throw new AppError(MAILBOX_ERRORS.limitReached, { details: { max: MAILBOXES_MAX } });
   const id: Id<"mbx"> = runtime.newId("mbx");
+  const billing = workerBilling();
+  await billing.claim(workspaceId, PLAN_LIMITS.mailboxes, id);
   const vault = context.vault.forWorkspace(workspaceId);
   await saveSecrets(vault, id, connection.secrets, { actor: userId, correlationId });
   const repository = db.forWorkspace(workspaceId);
@@ -161,6 +168,9 @@ async function addNew(context: MailboxesContext, connection: Connection): Promis
     await commitAndDispatch(runtime, uow, events, logger);
   } catch (error) {
     await wipeAfterFailure(context, connection, id);
+    await billing.release(workspaceId, PLAN_LIMITS.mailboxes, id).catch((cleanup: unknown) => {
+      logger.warn("mailbox claim left on the plan", { code: toAppError(cleanup).code });
+    });
     if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
       throw new AppError(MAILBOX_ERRORS.addressTaken, { cause: error });
     throw error;

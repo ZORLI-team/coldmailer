@@ -1,8 +1,9 @@
 /**
  * The workspace `tracking` settings section (F-010 registry; D-011): the
  * workspace level of tracking's controls. `enabled` is the switch for the
- * whole workspace (off by default; the plan's `tracking` feature flag will
- * gate it per plan, F-050); `opens` and `clicks` are what campaigns and
+ * whole workspace (off by default; in hosted mode it is also off unless the
+ * workspace's plan turns on its `tracking` feature, F-050, AC-F050-3);
+ * `opens` and `clicks` are what campaigns and
  * steps track unless they say otherwise; `untrackedLinks` are never
  * rewritten in any email; `retentionDays` is how long opens and clicks are
  * kept, at most the instance's TRACKING_RETENTION_DAYS.
@@ -12,10 +13,12 @@ import {
   TRACKING_RETENTION_DAYS,
   TRACKING_UNTRACKED_LINKS_MAX,
 } from "@ce/core/constants";
+import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { z } from "zod";
 import type { EventRuntime } from "../../events/runtime.ts";
+import { PLAN_FEATURES, workerBilling } from "../../platform/billing/index.ts";
 import {
   createSettings,
   defineSettingsSection,
@@ -65,12 +68,21 @@ const UNCACHED: SettingsCache = Object.freeze({
   clear: () => Promise.resolve(),
 });
 
-/** The workspace's tracking settings. */
+/** The workspace's tracking settings; not `enabled` when its plan leaves tracking out. */
 export async function trackingSettingsOf(
   runtime: EventRuntime,
   logger: Logger,
   workspaceId: Id<"ws">,
 ): Promise<TrackingSettings> {
   const settings = createSettings({ runtime, cache: UNCACHED, logger });
-  return await settings.forWorkspace(workspaceId).value(trackingSection);
+  const value = await settings.forWorkspace(workspaceId).value(trackingSection);
+  if (!value.enabled) return value;
+  // When the plan cannot be read, nothing is tracked rather than nothing sent.
+  const allowed = await workerBilling()
+    .allows(workspaceId, PLAN_FEATURES.tracking)
+    .catch((error: unknown) => {
+      logger.warn("tracking plan unreadable", { code: toAppError(error).code });
+      return false;
+    });
+  return allowed ? value : { ...value, enabled: false };
 }

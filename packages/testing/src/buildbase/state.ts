@@ -79,6 +79,26 @@ export interface FakeCreditHold {
   createdAt: number;
 }
 
+/** What a workspace's plan entitles it to (a subset of the SDK's IPlanEntitlement). */
+export interface FakePlan {
+  /** Null for a workspace with no subscription. */
+  planSlug: string | null;
+  features: Record<string, boolean>;
+  /** Limit slug to ceiling; `-1` is unlimited; a slug left out allows nothing. */
+  limits: Record<string, number>;
+}
+
+/** One resource held against a limit (the SDK's ILimitClaim). */
+export interface FakeLimitClaim {
+  id: string;
+  workspaceId: string;
+  slug: string;
+  resourceId: string;
+  status: "active" | "released";
+  claimedAt: string;
+  releasedAt?: string;
+}
+
 /** A notification the app asked BuildBase to send. */
 export interface SentNotification {
   workspaceId: string;
@@ -121,6 +141,8 @@ export interface FakeBuildBaseState {
   signInRequests: Map<string, FakeSignInRequest>;
   credits: Map<string, FakeCreditAccount>;
   holds: Map<string, FakeCreditHold>;
+  plans: Map<string, FakePlan>;
+  claims: FakeLimitClaim[];
   notifications: SentNotification[];
   collections: Map<string, FakeCollectionRecord[]>;
   requests: RecordedRequest[];
@@ -136,6 +158,8 @@ export function emptyState(): FakeBuildBaseState {
     signInRequests: new Map(),
     credits: new Map(),
     holds: new Map(),
+    plans: new Map(),
+    claims: [],
     notifications: [],
     collections: new Map(),
     requests: [],

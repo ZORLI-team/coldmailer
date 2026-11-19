@@ -9,8 +9,12 @@
  * runner (`createModelRunner(modelsContextFor(env))`, CL-AI-01); pages are
  * quoted with `quoteUntrusted` (CL-AI-04). Nothing is saved as a persona
  * version until the person saves the draft from the editor; the routes are
- * in `./http/`.
+ * in `./http/`. In hosted mode each turn is charged to the workspace's
+ * credits (F-050, CR-069): held before the turn, settled at the Workers AI
+ * tokens and Browser Run time it used; without enough credits the turn is
+ * refused (402 `billing.insufficient_credits`) and the conversation stays.
  */
+import { BILLING_PERSONA_TURN_CREDITS } from "@ce/core/constants";
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
@@ -18,6 +22,7 @@ import { parseWith } from "@ce/core/validation";
 import { Agent } from "agents";
 import { createModelRunner, modelsContextFor } from "../../features/models/index.ts";
 import { offerPageFetch } from "../../features/offers/index.ts";
+import { workerBilling, type Charge } from "../../platform/billing/index.ts";
 import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { sendInputSchema, type SendResult } from "./client.ts";
 import { PERSONA_AGENT_ERRORS } from "./errors.ts";
@@ -43,13 +48,15 @@ export class PersonaBuilder extends Agent<Cloudflare.Env, BuilderState> {
     return this.state;
   }
 
-  private reader(): PageReader {
+  private reader(charge: Charge): PageReader {
     const { browser } = personaBuilderOverrides();
     const binding = browser === undefined ? (this.env.BROWSER ?? null) : browser;
-    return binding === null ? fetchReader(offerPageFetch) : browserRunReader(binding);
+    return binding === null
+      ? fetchReader(offerPageFetch)
+      : browserRunReader(charge.browser(binding));
   }
 
-  private tools(correlationId: string) {
+  private tools(correlationId: string, charge: Charge) {
     const overrides = personaBuilderOverrides();
     const now = overrides.now ?? Date.now;
     const masterKey = overrides.masterKey ?? setupSecretsOf(this.env).MASTER_KEY;
@@ -61,7 +68,7 @@ export class PersonaBuilder extends Agent<Cloudflare.Env, BuilderState> {
       { ...this.env, MASTER_KEY: masterKey },
       { correlationId, now, ...(logger === undefined ? {} : { logger }) },
     );
-    return { runner: createModelRunner(models), reader: this.reader(), now };
+    return { runner: charge.runner(createModelRunner(models)), reader: this.reader(charge), now };
   }
 
   /** Runs one turn for the person's message; answers the conversation, or what failed. */
@@ -71,7 +78,14 @@ export class PersonaBuilder extends Agent<Cloudflare.Env, BuilderState> {
       if (this.answering) throw new AppError(PERSONA_AGENT_ERRORS.busy);
       this.answering = true;
       try {
-        const next = await runTurn(this.tools(parsed.correlationId), this.state, parsed);
+        const work = {
+          key: `persona:${parsed.correlationId}`,
+          credits: BILLING_PERSONA_TURN_CREDITS,
+          description: "Persona agent turn",
+        };
+        const next = await workerBilling().charge(parsed.workspaceId, work, (charge) =>
+          runTurn(this.tools(parsed.correlationId, charge), this.state, parsed),
+        );
         this.setState(next);
         return { ok: true, conversation: this.state };
       } finally {

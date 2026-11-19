@@ -17,12 +17,20 @@
  *    (T-051, `features/angles`); not for thin research.
  * 6. `save`: the brief and evidence with `research.completed`; thin research
  *    is flagged for review (AC-F037-4).
+ *
+ * Steps 1 to 5 are charged in hosted mode (F-050, AC-F050-1): credits are
+ * held before each, and settled at the Workers AI tokens and Browser Run
+ * time it used (CR-051, CR-072); with too few credits the run stops as
+ * `no_credits` before the step's work.
  */
+import { BILLING_RESEARCH_STEP_CREDITS } from "@ce/core/constants";
+import { isAppError } from "@ce/core/errors";
 import { companies, eq, personaVersions, and } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { writeAnglesInRun } from "../../features/angles/index.ts";
 import { findContactsInRun } from "../../features/contacts/index.ts";
 import { scoreFit } from "../../features/fit/index.ts";
+import { BILLING_ERRORS, workerBilling, type Charge } from "../../platform/billing/index.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import type { ResearchContext } from "./deps.ts";
 import { researchEvent, type FailureReason } from "./events.ts";
@@ -59,11 +67,14 @@ export async function endRun(
 
 const end = (outcome: RunOutcome): StepAnswer => ({ kind: "end", outcome });
 
+type StepWork = (
+  context: StepContext,
+  state: ResearchState,
+  brief: BriefRow,
+) => Promise<StepAnswer>;
+
 /** A step that runs only while the workspace is active and the brief names this run. */
-function guarded(
-  name: string,
-  run: (context: StepContext, state: ResearchState, brief: BriefRow) => Promise<StepAnswer>,
-): ResearchStep<StepContext> {
+function guarded(name: string, run: StepWork): ResearchStep<StepContext> {
   return {
     name,
     async run(context, state) {
@@ -78,7 +89,35 @@ function guarded(
   };
 }
 
-export const readPagesStep = guarded("read pages", async (context, state) => {
+/** The research context with its model runner and Browser Run metered for the charge. */
+function metered(research: ResearchContext, charge: Charge): ResearchContext {
+  const { site } = research;
+  const browser = site.browser === null ? null : charge.browser(site.browser);
+  return { ...research, runner: charge.runner(research.runner), site: { ...site, browser } };
+}
+
+/** A guarded step whose work is charged to the workspace's credits (hosted mode). */
+function charged(name: string, run: StepWork): ResearchStep<StepContext> {
+  return guarded(name, async (context, state, brief) => {
+    const { params } = context;
+    const work = {
+      key: `research:${params.runId}:${name}`,
+      credits: BILLING_RESEARCH_STEP_CREDITS,
+      description: `Research: ${name}`,
+    };
+    try {
+      return await workerBilling().charge(params.workspaceId, work, (charge) =>
+        run({ ...context, research: metered(context.research, charge) }, state, brief),
+      );
+    } catch (error) {
+      if (isAppError(error) && error.code === BILLING_ERRORS.insufficientCredits.code)
+        return end(await endRun(context, "no_credits", "stopped"));
+      throw error;
+    }
+  });
+}
+
+export const readPagesStep = charged("read pages", async (context, state) => {
   const { research, params } = context;
   const workspace = research.runtime.db.forWorkspace(params.workspaceId);
   const [company] = await workspace.select(companies, {
@@ -116,7 +155,7 @@ export const readPagesStep = guarded("read pages", async (context, state) => {
   };
 });
 
-export const extractStep = guarded("extract", async (context, state) => {
+export const extractStep = charged("extract", async (context, state) => {
   const { research, params } = context;
   if (state.siteThin !== null || state.focus === null) return { kind: "continue", state };
   const { sources, pages } = await sourcePages(research.site.cache, state.pages);
@@ -133,7 +172,7 @@ export const extractStep = guarded("extract", async (context, state) => {
   };
 });
 
-export const scoreFitStep = guarded("score fit", async (context, state) => {
+export const scoreFitStep = charged("score fit", async (context, state) => {
   const { extraction } = state;
   await scoreFit(context.research, context.params, {
     thinReason: state.siteThin ?? extraction?.thinReason ?? null,
@@ -143,12 +182,12 @@ export const scoreFitStep = guarded("score fit", async (context, state) => {
   return { kind: "continue", state };
 });
 
-export const findContactsStep = guarded("find contacts", async (context, state) => {
+export const findContactsStep = charged("find contacts", async (context, state) => {
   await findContactsInRun(context.research, context.params, state.extraction?.pages ?? state.pages);
   return { kind: "continue", state };
 });
 
-export const writeAnglesStep = guarded("write angles", async (context, state, brief) => {
+export const writeAnglesStep = charged("write angles", async (context, state, brief) => {
   const { extraction } = state;
   await writeAnglesInRun(context.research, context.params, {
     run: brief.run,

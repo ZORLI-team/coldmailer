@@ -35,6 +35,8 @@ export const RESEARCH_FAILURE_REASONS = Object.freeze([
   "not_found",
   /** Anything else, after the Workflow's retries. */
   "error",
+  /** Hosted mode: the workspace had no credits left for the next step (F-050). */
+  "no_credits",
 ] as const);
 
 const run = {
