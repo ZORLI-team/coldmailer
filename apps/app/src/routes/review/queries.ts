@@ -1,6 +1,6 @@
 /**
  * The review screens' data (F-041): the queue a page at a time, one
- * contact's angle, the sequences and mailboxes to enrol with, a persona's
+ * contact's angle, the campaigns to enrol in (and who holds its company), a persona's
  * calibration, and the decisions, which refresh what they touch.
  */
 import {
@@ -8,10 +8,10 @@ import {
   useApproveAngle,
   useDismissPersonaProposal,
   useGetCalibration,
+  useGetProspectDirectory,
   useGetReviewItem,
-  useListMailboxes,
+  useListCampaigns,
   useListReviewQueue,
-  useListSequences,
   useMarkCalibrationCompany,
   useRejectAngle,
   useStartCalibration,
@@ -47,12 +47,12 @@ export function useReviewItem(contactId: string | undefined) {
   );
 }
 
-/** The sequences and mailboxes an approval may enrol with. */
-export function useEnrolChoices(enabled: boolean) {
+/** The campaigns an approval may enrol in, and the campaign holding the company, if any. */
+export function useEnrolChoices(enabled: boolean, companyId: string) {
   const chosen = useWorkspaceChosen() && enabled;
   return {
-    sequences: useListSequences({}, { enabled: chosen }),
-    mailboxes: useListMailboxes({}, { enabled: chosen }),
+    campaigns: useListCampaigns({}, { enabled: chosen }),
+    directory: useGetProspectDirectory({ query: { companyIds: companyId } }, { enabled: chosen }),
   };
 }
 

@@ -6,6 +6,7 @@
  */
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import type { Database } from "@ce/db";
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
@@ -23,7 +24,19 @@ import {
   sequenceParamsSchema,
 } from "./schemas.ts";
 import { CAMPAIGNS_LAUNCH, RESOURCES_READ } from "./sequence-routes.ts";
-import { enrollmentView, pageOf } from "./views.ts";
+import { enrollmentsWithLook, enrollmentView, pageOf } from "./views.ts";
+
+/** The contact's stored time zone (CR-071); contacts are imported, so it is loaded on first use. */
+async function storedTimeZone(
+  context: { runtime: { db: Database }; workspaceId: Id<"ws"> },
+  email: string,
+) {
+  const { contactTimeZone } = await import("../../import/index.ts");
+  return await contactTimeZone(
+    context.runtime.db.forWorkspace(context.workspaceId),
+    email.trim().toLowerCase(),
+  );
+}
 
 const TAGS = ["sequences"];
 const json = <Schema>(description: string, schema: Schema) => ({
@@ -65,7 +78,7 @@ export const enrolRoute = defineRoute({
       mailboxId: body.mailboxId as Id<"mbx">,
       address: body.email,
       name: body.name,
-      timeZone: body.timeZone,
+      timeZone: body.timeZone ?? (await storedTimeZone(context, body.email)) ?? "UTC",
       values: body.values,
     });
     return c.json(enrollmentView(row), 201);
@@ -95,7 +108,7 @@ export const listEnrollmentsRoute = defineRoute({
       throw new AppError(SEQUENCE_ERRORS.notFound);
     const before = c.req.valid("query").before ?? null;
     const rows = await enrollmentPage(runtime.db, workspaceId, id, before);
-    return c.json(pageOf(rows, enrollmentView), 200);
+    return c.json(pageOf(rows, await enrollmentsWithLook(runtime, workspaceId, rows)), 200);
   },
 });
 

@@ -16,6 +16,7 @@ import { Route as errors403RouteImport } from "./routes/(errors)/403";
 import { Route as errors404RouteImport } from "./routes/(errors)/404";
 import { Route as errors500RouteImport } from "./routes/(errors)/500";
 import { Route as errors503RouteImport } from "./routes/(errors)/503";
+import { Route as CampaignsIndexRouteImport } from "./routes/campaigns/index";
 import { Route as CompaniesIndexRouteImport } from "./routes/companies/index";
 import { Route as DevGalleryRouteImport } from "./routes/dev/gallery";
 import { Route as InboxIndexRouteImport } from "./routes/inbox/index";
@@ -27,6 +28,9 @@ import { Route as SequencesIndexRouteImport } from "./routes/sequences/index";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
+import { Route as CampaignsIdIndexRouteImport } from "./routes/campaigns/$id/index";
+import { Route as CampaignsDoNotContactIndexRouteImport } from "./routes/campaigns/do-not-contact/index";
+import { Route as CampaignsNewIndexRouteImport } from "./routes/campaigns/new/index";
 import { Route as CompaniesIdIndexRouteImport } from "./routes/companies/$id/index";
 import { Route as CompaniesImportIndexRouteImport } from "./routes/companies/import/index";
 import { Route as MailboxesConnectIndexRouteImport } from "./routes/mailboxes/connect/index";
@@ -73,6 +77,11 @@ const errors500Route = errors500RouteImport.update({
 const errors503Route = errors503RouteImport.update({
   id: "/(errors)/503",
   path: "/503",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const CampaignsIndexRoute = CampaignsIndexRouteImport.update({
+  id: "/campaigns/",
+  path: "/campaigns/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const CompaniesIndexRoute = CompaniesIndexRouteImport.update({
@@ -128,6 +137,22 @@ const SetupIndexRoute = SetupIndexRouteImport.update({
 const SignInIndexRoute = SignInIndexRouteImport.update({
   id: "/sign-in/",
   path: "/sign-in/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const CampaignsIdIndexRoute = CampaignsIdIndexRouteImport.update({
+  id: "/campaigns/$id/",
+  path: "/campaigns/$id/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const CampaignsDoNotContactIndexRoute =
+  CampaignsDoNotContactIndexRouteImport.update({
+    id: "/campaigns/do-not-contact/",
+    path: "/campaigns/do-not-contact/",
+    getParentRoute: () => rootRouteImport,
+  } as any);
+const CampaignsNewIndexRoute = CampaignsNewIndexRouteImport.update({
+  id: "/campaigns/new/",
+  path: "/campaigns/new/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const CompaniesIdIndexRoute = CompaniesIdIndexRouteImport.update({
@@ -201,6 +226,7 @@ export interface FileRoutesByFullPath {
   "/500": typeof errors500Route;
   "/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/campaigns/": typeof CampaignsIndexRoute;
   "/companies/": typeof CompaniesIndexRoute;
   "/inbox/": typeof InboxIndexRoute;
   "/mailboxes/": typeof MailboxesIndexRoute;
@@ -211,6 +237,9 @@ export interface FileRoutesByFullPath {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/campaigns/$id/": typeof CampaignsIdIndexRoute;
+  "/campaigns/do-not-contact/": typeof CampaignsDoNotContactIndexRoute;
+  "/campaigns/new/": typeof CampaignsNewIndexRoute;
   "/companies/$id/": typeof CompaniesIdIndexRoute;
   "/companies/import/": typeof CompaniesImportIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
@@ -233,6 +262,7 @@ export interface FileRoutesByTo {
   "/500": typeof errors500Route;
   "/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/campaigns": typeof CampaignsIndexRoute;
   "/companies": typeof CompaniesIndexRoute;
   "/inbox": typeof InboxIndexRoute;
   "/mailboxes": typeof MailboxesIndexRoute;
@@ -243,6 +273,9 @@ export interface FileRoutesByTo {
   "/settings": typeof SettingsIndexRoute;
   "/setup": typeof SetupIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
+  "/campaigns/$id": typeof CampaignsIdIndexRoute;
+  "/campaigns/do-not-contact": typeof CampaignsDoNotContactIndexRoute;
+  "/campaigns/new": typeof CampaignsNewIndexRoute;
   "/companies/$id": typeof CompaniesIdIndexRoute;
   "/companies/import": typeof CompaniesImportIndexRoute;
   "/mailboxes/connect": typeof MailboxesConnectIndexRoute;
@@ -266,6 +299,7 @@ export interface FileRoutesById {
   "/(errors)/500": typeof errors500Route;
   "/(errors)/503": typeof errors503Route;
   "/dev/gallery": typeof DevGalleryRoute;
+  "/campaigns/": typeof CampaignsIndexRoute;
   "/companies/": typeof CompaniesIndexRoute;
   "/inbox/": typeof InboxIndexRoute;
   "/mailboxes/": typeof MailboxesIndexRoute;
@@ -276,6 +310,9 @@ export interface FileRoutesById {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/campaigns/$id/": typeof CampaignsIdIndexRoute;
+  "/campaigns/do-not-contact/": typeof CampaignsDoNotContactIndexRoute;
+  "/campaigns/new/": typeof CampaignsNewIndexRoute;
   "/companies/$id/": typeof CompaniesIdIndexRoute;
   "/companies/import/": typeof CompaniesImportIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
@@ -300,6 +337,7 @@ export interface FileRouteTypes {
     | "/500"
     | "/503"
     | "/dev/gallery"
+    | "/campaigns/"
     | "/companies/"
     | "/inbox/"
     | "/mailboxes/"
@@ -310,6 +348,9 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
+    | "/campaigns/$id/"
+    | "/campaigns/do-not-contact/"
+    | "/campaigns/new/"
     | "/companies/$id/"
     | "/companies/import/"
     | "/mailboxes/connect/"
@@ -332,6 +373,7 @@ export interface FileRouteTypes {
     | "/500"
     | "/503"
     | "/dev/gallery"
+    | "/campaigns"
     | "/companies"
     | "/inbox"
     | "/mailboxes"
@@ -342,6 +384,9 @@ export interface FileRouteTypes {
     | "/settings"
     | "/setup"
     | "/sign-in"
+    | "/campaigns/$id"
+    | "/campaigns/do-not-contact"
+    | "/campaigns/new"
     | "/companies/$id"
     | "/companies/import"
     | "/mailboxes/connect"
@@ -364,6 +409,7 @@ export interface FileRouteTypes {
     | "/(errors)/500"
     | "/(errors)/503"
     | "/dev/gallery"
+    | "/campaigns/"
     | "/companies/"
     | "/inbox/"
     | "/mailboxes/"
@@ -374,6 +420,9 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
+    | "/campaigns/$id/"
+    | "/campaigns/do-not-contact/"
+    | "/campaigns/new/"
     | "/companies/$id/"
     | "/companies/import/"
     | "/mailboxes/connect/"
@@ -397,6 +446,7 @@ export interface RootRouteChildren {
   errors500Route: typeof errors500Route;
   errors503Route: typeof errors503Route;
   DevGalleryRoute: typeof DevGalleryRoute;
+  CampaignsIndexRoute: typeof CampaignsIndexRoute;
   CompaniesIndexRoute: typeof CompaniesIndexRoute;
   InboxIndexRoute: typeof InboxIndexRoute;
   MailboxesIndexRoute: typeof MailboxesIndexRoute;
@@ -407,6 +457,9 @@ export interface RootRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute;
   SetupIndexRoute: typeof SetupIndexRoute;
   SignInIndexRoute: typeof SignInIndexRoute;
+  CampaignsIdIndexRoute: typeof CampaignsIdIndexRoute;
+  CampaignsDoNotContactIndexRoute: typeof CampaignsDoNotContactIndexRoute;
+  CampaignsNewIndexRoute: typeof CampaignsNewIndexRoute;
   CompaniesIdIndexRoute: typeof CompaniesIdIndexRoute;
   CompaniesImportIndexRoute: typeof CompaniesImportIndexRoute;
   MailboxesConnectIndexRoute: typeof MailboxesConnectIndexRoute;
@@ -470,6 +523,13 @@ declare module "@tanstack/react-router" {
       path: "/503";
       fullPath: "/503";
       preLoaderRoute: typeof errors503RouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/campaigns/": {
+      id: "/campaigns/";
+      path: "/campaigns";
+      fullPath: "/campaigns/";
+      preLoaderRoute: typeof CampaignsIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/companies/": {
@@ -547,6 +607,27 @@ declare module "@tanstack/react-router" {
       path: "/sign-in";
       fullPath: "/sign-in/";
       preLoaderRoute: typeof SignInIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/campaigns/$id/": {
+      id: "/campaigns/$id/";
+      path: "/campaigns/$id";
+      fullPath: "/campaigns/$id/";
+      preLoaderRoute: typeof CampaignsIdIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/campaigns/do-not-contact/": {
+      id: "/campaigns/do-not-contact/";
+      path: "/campaigns/do-not-contact";
+      fullPath: "/campaigns/do-not-contact/";
+      preLoaderRoute: typeof CampaignsDoNotContactIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/campaigns/new/": {
+      id: "/campaigns/new/";
+      path: "/campaigns/new";
+      fullPath: "/campaigns/new/";
+      preLoaderRoute: typeof CampaignsNewIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/companies/$id/": {
@@ -645,6 +726,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors500Route: errors500Route,
   errors503Route: errors503Route,
   DevGalleryRoute: DevGalleryRoute,
+  CampaignsIndexRoute: CampaignsIndexRoute,
   CompaniesIndexRoute: CompaniesIndexRoute,
   InboxIndexRoute: InboxIndexRoute,
   MailboxesIndexRoute: MailboxesIndexRoute,
@@ -655,6 +737,9 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
+  CampaignsIdIndexRoute: CampaignsIdIndexRoute,
+  CampaignsDoNotContactIndexRoute: CampaignsDoNotContactIndexRoute,
+  CampaignsNewIndexRoute: CampaignsNewIndexRoute,
   CompaniesIdIndexRoute: CompaniesIdIndexRoute,
   CompaniesImportIndexRoute: CompaniesImportIndexRoute,
   MailboxesConnectIndexRoute: MailboxesConnectIndexRoute,

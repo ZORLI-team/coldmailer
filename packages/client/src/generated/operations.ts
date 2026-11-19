@@ -69,7 +69,7 @@ export interface Operations {
     output: Schemas.PersonaProposalApplied;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
-  /** Approve a contact's angle, edited or not, and enrol them in a sequence: `POST /v1/review/{contactId}/approve`, needs `drafts.approve`. */
+  /** Approve a contact's angle, edited or not, and enrol them in its persona's campaign: `POST /v1/review/{contactId}/approve`, needs `drafts.approve`. */
   approveAngle: {
     input: {
       path: {
@@ -151,6 +151,15 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.InboxCounts;
     errorStatus: 400 | 401 | 403;
+  };
+  /** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
+  createCampaign: {
+    input: {
+      body: Schemas.CampaignInput;
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Create an offer (its version 1), shared with the workspace: `POST /v1/offers`, needs `offers.update`. */
   createOffer: {
@@ -274,6 +283,17 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.Calibration;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** A campaign with its pool, A/B subjects, footer, models and launch checks: `GET /v1/campaigns/{id}`, needs `resources.read`. */
+  getCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
     errorStatus: 401 | 403 | 404;
   };
   /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
@@ -427,6 +447,20 @@ export interface Operations {
     output: Schemas.PersonaAgentConversation;
     errorStatus: 401 | 403 | 404;
   };
+  /** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
+  getProspectDirectory: {
+    input: {
+      query?: {
+        /** Contact ids, comma-separated. */
+        contactIds?: string;
+        /** Company ids, comma-separated. */
+        companyIds?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.ProspectDirectory;
+    errorStatus: 401 | 403;
+  };
   /** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
   getReviewItem: {
     input: {
@@ -502,11 +536,58 @@ export interface Operations {
     output: Schemas.ThreadDraftAnswer;
     errorStatus: 400 | 401 | 403 | 404;
   };
+  /** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
+  importDoNotContact: {
+    input: {
+      body: Schemas.DoNotContactImport;
+    };
+    inputRequired: true;
+    output: Schemas.DoNotContactImportResult;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
   /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
   issueLiveTicket: {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.InboxLiveTicket;
+    errorStatus: 401 | 403;
+  };
+  /** Launch a draft campaign once its mailboxes, domains and footer pass the checks: `POST /v1/campaigns/{id}/launch`, needs `campaigns.launch`. */
+  launchCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
+  /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
+  listCampaignEnrollments: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EnrolmentPage;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** The workspace's campaigns, newest first: `GET /v1/campaigns`, needs `resources.read`. */
+  listCampaigns: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.CampaignPage;
     errorStatus: 401 | 403;
   };
   /** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
@@ -561,6 +642,18 @@ export interface Operations {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.DiscoveryProviders;
+    errorStatus: 401 | 403;
+  };
+  /** The workspace's do-not-contact domains, in domain order: `GET /v1/campaigns/do-not-contact`, needs `resources.read`. */
+  listDoNotContact: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        after?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.DoNotContactPage;
     errorStatus: 401 | 403;
   };
   /** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
@@ -774,6 +867,19 @@ export interface Operations {
     output: Schemas.SequencePage;
     errorStatus: 401 | 403;
   };
+  /** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
+  listStuckSends: {
+    input: {
+      query?: {
+        threadId?: string;
+        /** Idempotency keys, comma-separated (`<enrolment>:<step>`, `<draft>:<version>`). */
+        keys?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.StuckSends;
+    errorStatus: 400 | 401 | 403;
+  };
   /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
   listThreads: {
     input: {
@@ -842,6 +948,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.FitScore;
     errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Pause a campaign: every enrolment waits where it is: `POST /v1/campaigns/{id}/pause`, needs `campaigns.launch`. */
+  pauseCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404 | 409 | 422;
   };
   /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
   pickThreadIntent: {
@@ -934,6 +1051,19 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.DiscoveryProviders;
+    errorStatus: 401 | 403;
+  };
+  /** Take a domain off the do-not-contact list: `DELETE /v1/campaigns/do-not-contact/{domain}`, needs `campaigns.launch`. */
+  removeDoNotContact: {
+    input: {
+      path: {
+        domain: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      removed: boolean;
+    };
     errorStatus: 401 | 403;
   };
   /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
@@ -1031,6 +1161,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PersonaAgentConversation;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
+  resumeCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404 | 409 | 422;
   };
   /** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
   resumeMailboxSends: {
@@ -1291,6 +1432,18 @@ export interface Operations {
     output: Schemas.PersonaAgentConversation;
     errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
   };
+  /** Mark a stuck message sent or failed; it is never sent again automatically: `POST /v1/sends/{id}/settle`, needs `campaigns.launch`. */
+  settleStuckSend: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.StuckSendSettle;
+    };
+    inputRequired: true;
+    output: Schemas.StuckSend;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Sign out: `POST /v1/auth/signout`, public. */
   signOut: {
     input: Record<string, never>;
@@ -1382,6 +1535,18 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
+  updateCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.CampaignChanges;
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
@@ -1602,6 +1767,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  createCampaign: {
+    method: "POST",
+    path: "/v1/campaigns",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   createOffer: {
     method: "POST",
     path: "/v1/offers",
@@ -1715,6 +1890,16 @@ export const operations = {
   getCalibration: {
     method: "GET",
     path: "/v1/personas/{id}/calibration",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getCampaign: {
+    method: "GET",
+    path: "/v1/campaigns/{id}",
     pathParams: ["id"],
     queryParams: [],
     body: false,
@@ -1872,6 +2057,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  getProspectDirectory: {
+    method: "GET",
+    path: "/v1/campaigns/directory",
+    pathParams: [],
+    queryParams: ["contactIds", "companyIds"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getReviewItem: {
     method: "GET",
     path: "/v1/review/{contactId}",
@@ -1942,6 +2137,16 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  importDoNotContact: {
+    method: "POST",
+    path: "/v1/campaigns/do-not-contact/import",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   issueLiveTicket: {
     method: "POST",
     path: "/v1/live/tickets",
@@ -1950,6 +2155,36 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  launchCampaign: {
+    method: "POST",
+    path: "/v1/campaigns/{id}/launch",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  listCampaignEnrollments: {
+    method: "GET",
+    path: "/v1/campaigns/{id}/enrollments",
+    pathParams: ["id"],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listCampaigns: {
+    method: "GET",
+    path: "/v1/campaigns",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listCompanies: {
@@ -2000,6 +2235,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.read",
+    recentSignIn: false,
+  },
+  listDoNotContact: {
+    method: "GET",
+    path: "/v1/campaigns/do-not-contact",
+    pathParams: [],
+    queryParams: ["after"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listDraftVersions: {
@@ -2182,6 +2427,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listStuckSends: {
+    method: "GET",
+    path: "/v1/sends/stuck",
+    pathParams: [],
+    queryParams: ["threadId", "keys"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
   listThreads: {
     method: "GET",
     path: "/v1/threads",
@@ -2216,6 +2471,16 @@ export const operations = {
     method: "POST",
     path: "/v1/fit/{companyId}/move-back",
     pathParams: ["companyId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  pauseCampaign: {
+    method: "POST",
+    path: "/v1/campaigns/{id}/pause",
+    pathParams: ["id"],
     queryParams: [],
     body: false,
     successStatus: 200,
@@ -2312,6 +2577,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  removeDoNotContact: {
+    method: "DELETE",
+    path: "/v1/campaigns/do-not-contact/{domain}",
+    pathParams: ["domain"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   removeInstanceModelProfile: {
     method: "DELETE",
     path: "/v1/models/instance/profiles",
@@ -2390,6 +2665,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "offers.update",
+    recentSignIn: false,
+  },
+  resumeCampaign: {
+    method: "POST",
+    path: "/v1/campaigns/{id}/resume",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   resumeMailboxSends: {
@@ -2602,6 +2887,16 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  settleStuckSend: {
+    method: "POST",
+    path: "/v1/sends/{id}/settle",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   signOut: {
     method: "POST",
     path: "/v1/auth/signout",
@@ -2680,6 +2975,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  updateCampaign: {
+    method: "PUT",
+    path: "/v1/campaigns/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   updateInstanceProviderApp: {

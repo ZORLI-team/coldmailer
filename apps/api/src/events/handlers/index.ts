@@ -14,6 +14,7 @@ import {
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { draftingSources } from "../../features/drafting/index.ts";
 import { proposalsFromMarks, proposalsFromRejections } from "../../features/review/index.ts";
+import { enrollmentWaker } from "../../features/campaigns/handlers.ts";
 import { drafter, outdater } from "../../features/drafting/handlers.ts";
 import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
 import {
@@ -99,4 +100,7 @@ export const handlers = createHandlerRegistry()
   .on("research.completed", researchNotifier())
   // Review and calibration (T-052): marks and rejections become proposed persona changes.
   .on("calibration.marked", proposalsFromMarks())
-  .on("angle.rejected", proposalsFromRejections());
+  .on("angle.rejected", proposalsFromRejections())
+  // Campaigns (T-053): launching or resuming a campaign wakes its enrolments.
+  .on("campaign.launched", enrollmentWaker())
+  .on("campaign.resumed", enrollmentWaker());

@@ -1,0 +1,208 @@
+/** Request and answer schemas of `/v1/campaigns` (F-042). */
+import { z } from "@hono/zod-openapi";
+import {
+  CAMPAIGN_MAILBOXES_MAX,
+  CAMPAIGN_SUBJECTS_MAX,
+  CAMPAIGN_TEXT_MAX_CHARACTERS,
+  CAMPAIGNS_PAGE_SIZE,
+  IMPORT_CSV_MAX_CHARACTERS,
+  TEMPLATE_MAX_CHARACTERS,
+} from "@ce/core/constants";
+import { LAUNCH_PROBLEMS } from "../checks.ts";
+
+const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
+const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
+const text = z.string().trim().min(1).max(CAMPAIGN_TEXT_MAX_CHARACTERS);
+
+export const campaignParamsSchema = z.object({ id: id("cmp") });
+export const pageQuerySchema = z.object({
+  before: id("cmp").optional().openapi({ description: "The `next` of the previous page." }),
+});
+export const enrollmentPageQuerySchema = z.object({
+  before: id("enr").optional().openapi({ description: "The `next` of the previous page." }),
+});
+export const dncQuerySchema = z.object({
+  after: z.string().max(CAMPAIGN_TEXT_MAX_CHARACTERS).optional().openapi({
+    description: "The `next` of the previous page.",
+  }),
+});
+export const dncParamsSchema = z.object({
+  domain: z.string().min(1).max(CAMPAIGN_TEXT_MAX_CHARACTERS),
+});
+
+const idList = (prefix: string) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => (value === undefined || value === "" ? [] : value.split(",")))
+    .pipe(z.array(id(prefix)).max(CAMPAIGNS_PAGE_SIZE));
+
+export const directoryQuerySchema = z.object({
+  contactIds: idList("ct").openapi({ description: "Contact ids, comma-separated." }),
+  companyIds: idList("co").openapi({ description: "Company ids, comma-separated." }),
+});
+
+const footerSchema = z
+  .strictObject({
+    postalAddress: text.openapi({ example: "Brightside Ltd, 1 Example Street, London" }),
+    optOutLine: text.openapi({
+      example: "If this isn't relevant, reply 'stop' and I won't write again.",
+    }),
+  })
+  .openapi("CampaignFooter");
+
+const subjectsSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(Math.min(CAMPAIGN_TEXT_MAX_CHARACTERS, TEMPLATE_MAX_CHARACTERS))
+      .refine((value) => !/[\r\n]/.test(value), "a subject is one line"),
+  )
+  .max(CAMPAIGN_SUBJECTS_MAX)
+  .openapi({
+    description:
+      "First-email subject lines tested against each other (slots allowed); none uses the sequence's own.",
+  });
+
+const fields = {
+  name: text,
+  personaId: id("prs"),
+  personaVersion: z.number().int().positive().optional().openapi({
+    description: "The persona version; its current one when left out.",
+  }),
+  offerId: id("ofr").nullable().optional().openapi({
+    description: "The offer it sells; the persona version's when left out.",
+  }),
+  sequenceId: id("seq").openapi({ description: "A sequence no other campaign runs." }),
+  mailboxIds: z.array(id("mbx")).max(CAMPAIGN_MAILBOXES_MAX).openapi({
+    description: "The mailbox pool: your own mailboxes or shared ones.",
+  }),
+  subjects: subjectsSchema,
+  footer: footerSchema.nullable(),
+};
+
+export const campaignInputSchema = z
+  .strictObject({
+    ...fields,
+    mailboxIds: fields.mailboxIds.default([]),
+    subjects: subjectsSchema.default([]),
+    footer: footerSchema.nullable().default(null),
+  })
+  .openapi("CampaignInput");
+
+export const campaignChangesSchema = z
+  .strictObject({
+    name: fields.name.optional(),
+    personaId: fields.personaId.optional(),
+    personaVersion: fields.personaVersion,
+    offerId: fields.offerId,
+    sequenceId: fields.sequenceId.optional(),
+    mailboxIds: fields.mailboxIds.optional(),
+    subjects: subjectsSchema.optional(),
+    footer: footerSchema.nullable().optional(),
+  })
+  .openapi("CampaignChanges");
+
+const named = z.object({ id: z.string(), name: z.string().nullable() });
+
+const summaryFields = {
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(["draft", "active", "paused"]),
+  offer: named.nullable(),
+  persona: named.extend({ version: z.number().int().positive() }),
+  sequence: named.extend({ version: z.number().int().positive().nullable() }),
+  launchedAt: z.number().int().nullable(),
+  pausedAt: z.number().int().nullable(),
+  createdAt: z.number().int(),
+  updatedAt: z.number().int(),
+};
+
+export const campaignSummarySchema = z.object(summaryFields).openapi("CampaignSummary");
+export const campaignPageSchema = z
+  .object({ items: z.array(campaignSummarySchema), next: z.string().nullable() })
+  .openapi("CampaignPage");
+
+const checkSchema = z
+  .object({
+    key: z.enum(["pool", "mailbox", "footer", "sequence"]),
+    mailboxId: z.string().nullable(),
+    ok: z.boolean(),
+    problem: z.enum(LAUNCH_PROBLEMS).nullable(),
+    slots: z.array(z.string()),
+  })
+  .openapi("CampaignLaunchCheck");
+
+export const campaignSchema = z
+  .object({
+    ...summaryFields,
+    mailboxIds: z.array(z.string()),
+    subjects: z.array(z.string()),
+    footer: footerSchema.nullable(),
+    models: z.array(
+      z.object({ task: z.string().nullable(), provider: z.string(), model: z.string() }),
+    ),
+    checks: z.array(checkSchema),
+    ready: z.boolean().openapi({ description: "True when every launch check passes." }),
+  })
+  .openapi("Campaign");
+
+export const dncImportSchema = z
+  .strictObject({
+    csv: z.string().min(1).max(IMPORT_CSV_MAX_CHARACTERS).openapi({
+      description:
+        "CSV text with a domain, website or email column, or one domain a line. Web and email addresses are read as their domain.",
+    }),
+    source: z.enum(["csv", "crm"]).default("csv").openapi({
+      description: "`crm` when a CRM adapter hands the list over.",
+    }),
+  })
+  .openapi("DoNotContactImport");
+
+export const dncImportResultSchema = z
+  .object({
+    added: z.number().int().nonnegative(),
+    alreadyListed: z.number().int().nonnegative(),
+    invalid: z.number().int().nonnegative(),
+  })
+  .openapi("DoNotContactImportResult");
+
+export const dncPageSchema = z
+  .object({
+    items: z.array(
+      z.object({
+        domain: z.string(),
+        source: z.enum(["csv", "crm", "manual"]),
+        addedAt: z.number().int(),
+      }),
+    ),
+    next: z.string().nullable(),
+  })
+  .openapi("DoNotContactPage");
+
+export const removedSchema = z.object({ removed: z.boolean() });
+
+export const directorySchema = z
+  .object({
+    contacts: z.array(
+      z.object({
+        id: z.string(),
+        companyId: z.string(),
+        name: z.string().nullable(),
+        title: z.string().nullable(),
+      }),
+    ),
+    companies: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string().nullable(),
+        domain: z.string(),
+        employees: z.number().int().nullable(),
+        location: z.string().nullable(),
+        campaign: z.object({ id: z.string(), name: z.string(), status: z.string() }).nullable(),
+      }),
+    ),
+  })
+  .openapi("ProspectDirectory");

@@ -28,7 +28,8 @@ import {
   START,
 } from "./fixtures/review.ts";
 import { resetSdk } from "./fixtures/sdk.ts";
-import { MAILBOX_ID, SEQUENCE_ID } from "./fixtures/sequences.ts";
+import { CAMPAIGN_ID } from "./fixtures/campaigns.ts";
+import { SEQUENCE_ID } from "./fixtures/sequences.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -97,7 +98,7 @@ describe("the review queue", () => {
     await screen.findByText(/Your role cannot do this/);
   });
 
-  it("AC-F041-1 approve and enrol sends the angle's run, the sequence and the mailbox", async () => {
+  it("AC-F041-1 AC-F042-2 approve and enrol sends the angle's run and its persona's campaign", async () => {
     const network = installNetwork(
       reviewRoutes({
         [APPROVE]: () =>
@@ -127,8 +128,7 @@ describe("the review queue", () => {
     await screen.findByText("Enrolled Daniel Okafor");
     expect(network.sent(APPROVE)[0]?.body).toEqual({
       runId: RUN,
-      sequenceId: SEQUENCE_ID,
-      mailboxId: MAILBOX_ID,
+      campaignId: CAMPAIGN_ID,
       timeZone: "America/New_York",
     });
   });
@@ -147,7 +147,7 @@ describe("the review queue", () => {
     await userEvent.type(opener, "Saw Northwind is hiring billing help.");
     await userEvent.click(pane.getByRole("button", { name: "Approve and enrol" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await dialog.findByRole("radio", { name: "founder@example.com" });
+    await dialog.findByRole("radio", { name: "Agency finance leads" });
     await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
     await dialog.findByText(/Pick a sequence whose first email uses the angle's parts/);
     expect(network.sent(APPROVE)[0]?.body).toMatchObject({

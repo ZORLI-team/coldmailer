@@ -123,8 +123,14 @@ export const reviewItemSchema = z
 export const approveSchema = z
   .strictObject({
     runId: id("cor").openapi({ description: "The research run of the angle shown." }),
-    sequenceId: id("seq"),
-    mailboxId: id("mbx"),
+    campaignId: id("cmp").optional().openapi({
+      description:
+        "The campaign to enrol in (its sequence, from its mailbox pool); left out with no sequence named, the campaign that targets the angle's persona.",
+    }),
+    sequenceId: id("seq").optional().openapi({
+      description: "A sequence to enrol in outside any campaign, with `mailboxId`.",
+    }),
+    mailboxId: id("mbx").optional(),
     timeZone: z
       .string()
       .refine(isTimeZone, "an IANA time zone, such as Europe/London")
@@ -135,6 +141,14 @@ export const approveSchema = z
       .refine((slots) => Object.keys(slots).length <= ANGLE_SLOTS_MAX, "too many slots")
       .optional()
       .openapi({ description: "Edited AI slot texts, by slot name; an edit is recorded." }),
+  })
+  .refine((input) => (input.sequenceId === undefined) === (input.mailboxId === undefined), {
+    message: "name a sequence and a mailbox together, or neither (the campaign's)",
+    path: ["mailboxId"],
+  })
+  .refine((input) => input.campaignId === undefined || input.sequenceId === undefined, {
+    message: "name a campaign or a sequence, not both",
+    path: ["sequenceId"],
   })
   .openapi("ApproveAngleInput");
 

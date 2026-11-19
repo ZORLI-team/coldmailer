@@ -82,17 +82,17 @@ describe("the inbox", () => {
     await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
     const pills = page.getByRole("group", { name: "Show" });
     await pills.getByRole("button", { name: "Needs reply 4" }).waitFor();
-    await row(page, "priya@copperleafdigital.example").waitFor();
+    await row(page, "Priya Raman").waitFor();
     expect(await conversations(page).getByRole("link").count()).toBe(4);
     await pills.getByRole("button", { name: "Out of office 1" }).click();
-    await row(page, "maya@").waitFor();
+    await row(page, "Maya Chen").waitFor();
     expect(await conversations(page).getByRole("link").count()).toBe(1);
     const search = page.getByRole("search", { name: "Search conversations" });
     await search.getByRole("searchbox").fill("Xero");
     await search.getByRole("searchbox").press("Enter");
-    await row(page, "daniel@").waitFor();
+    await row(page, "Daniel Okafor").waitFor();
     expect(await conversations(page).getByRole("link").count()).toBe(1);
-    await row(page, "daniel@").click();
+    await row(page, "Daniel Okafor").click();
     const thread = page.getByRole("region", { name: "Conversation: Reminders for 120+ retainers" });
     await thread.getByText("Does it work with Xero, or only QuickBooks?").waitFor();
     await thread.getByText("Needs your input.").waitFor();
@@ -102,7 +102,7 @@ describe("the inbox", () => {
   it("AC-F030-2 approves a draft in the composer, and Undo in the toast returns it to Needs approval", async () => {
     const page = await founder.newPage();
     await page.goto(`${stack.appOrigin}/inbox`);
-    await row(page, "priya@copperleafdigital.example").click();
+    await row(page, "Priya Raman").click();
     const thread = page.getByRole("region", {
       name: "Conversation: Chasing 40+ retainer invoices each month",
     });
@@ -129,7 +129,7 @@ describe("the inbox", () => {
     const page = await founder.newPage();
     const ticket = page.waitForResponse((response) => response.url().endsWith("/v1/live/tickets"));
     await page.goto(`${stack.appOrigin}/inbox?filter=all`);
-    const tom = row(page, "tom@");
+    const tom = row(page, "Tom Becker");
     await tom.getByText("Not now").waitFor();
     // Let the socket open before the change is made.
     expect((await ticket).status()).toBe(200);
@@ -158,7 +158,7 @@ describe("the inbox", () => {
           window.localStorage.setItem("ce-theme", choice);
         }, theme);
         await page.goto(`${stack.appOrigin}/inbox`);
-        await row(page, "priya@copperleafdigital.example").click();
+        await row(page, "Priya Raman").click();
         await page.getByRole("form", { name: "Reply" }).waitFor();
         await page.getByText(/This is timely/).waitFor();
         expect(await axeViolations(page)).toEqual([]);

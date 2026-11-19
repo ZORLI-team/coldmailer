@@ -16,6 +16,7 @@ import { RESEARCH_EVENTS } from "./research-catalog.ts";
 import { FIT_EVENTS } from "../fit/events.ts";
 import { ANGLE_EVENTS } from "./angle-catalog.ts";
 import { REVIEW_EVENTS } from "./review-catalog.ts";
+import { CAMPAIGN_EVENTS } from "./campaign-catalog.ts";
 import { TRIAGE_EVENTS } from "./triage-catalog.ts";
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
@@ -295,4 +296,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...FIT_EVENTS,
   ...ANGLE_EVENTS,
   ...REVIEW_EVENTS,
+  ...CAMPAIGN_EVENTS,
 });

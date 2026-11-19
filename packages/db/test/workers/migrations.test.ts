@@ -10,11 +10,15 @@ const TABLES = [
   "audit_log",
   "calibration_marks",
   "calibrations",
+  "campaign_mailboxes",
+  "campaigns",
   "companies",
+  "company_claims",
   "contact_emails",
   "contacts",
   "data_keys",
   "dead_letters",
+  "dnc_domains",
   "draft_approvals",
   "draft_reminders",
   "draft_versions",
@@ -117,6 +121,7 @@ describe("migrations on local D1", () => {
       "0020_contacts.sql",
       "0021_angles.sql",
       "0022_review.sql",
+      "0023_campaigns.sql",
     ]);
   });
 

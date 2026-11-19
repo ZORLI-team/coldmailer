@@ -1,0 +1,7 @@
+/* The campaign screens beside the sequence screens' layout
+   (sequences.css): long addresses in tables wrap instead of pushing the
+   page sideways at 375 px. Tokens only. */
+
+.ce-campaign__table td {
+  overflow-wrap: anywhere;
+}

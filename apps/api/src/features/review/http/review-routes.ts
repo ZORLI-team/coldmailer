@@ -92,18 +92,18 @@ export const approveRoute = defineRoute({
     path: "/{contactId}/approve",
     operationId: "approveAngle",
     tags: TAGS,
-    summary: "Approve a contact's angle, edited or not, and enrol them in a sequence",
+    summary: "Approve a contact's angle, edited or not, and enrol them in its persona's campaign",
     request: { params: contactParamsSchema, body: body(approveSchema) },
     responses: {
       200: json("Approved; the enrolment has started.", decisionSchema),
       400: errorResponse("The body is not valid."),
       ...refusals(DRAFTS_APPROVE),
-      404: errorResponse("No such angle, sequence or mailbox in this workspace."),
+      404: errorResponse("No such angle, campaign, sequence or mailbox in this workspace."),
       409: errorResponse(
-        "Already decided, the address cannot be enrolled (`review.not_enrollable`), or the contact is already in a running sequence.",
+        "Already decided, the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
       ),
       422: errorResponse(
-        "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, or the sequence needs slots the angle cannot fill.",
+        "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, the sequence needs slots the angle cannot fill, or no campaign targets the persona (`campaign.none_for_persona`).",
       ),
       503: errorResponse("The sequence could not be started just now; try again."),
     },

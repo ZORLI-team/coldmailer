@@ -23,18 +23,23 @@ describe("enrolment events", () => {
     for (const type of TYPES) {
       const definition = findEvent(type, 1);
       expect(definition?.topic, type).toBe("send");
-      expect(findEvent(type, 2)).toBeUndefined();
+      // Only `enrollment.stopped` has a version 2 (the reasons campaigns add, T-053).
+      expect(findEvent(type, 2) === undefined, type).toBe(type !== "enrollment.stopped");
       for (const field of Object.keys(definition?.schema.shape ?? {}))
         expect(CONTENT_FIELD_NAMES).not.toContain(field);
     }
+    expect(findEvent("enrollment.stopped", 2)?.topic).toBe("send");
   });
 
   it("AC-F032-3 a stop records one of the engine's reasons, and no address or text", () => {
     const stopped = getEvent("enrollment.stopped", 1).schema;
-    for (const reason of STOP_REASONS)
-      expect(stopped.safeParse({ ...ids, reason, stepsSent: 1, messageId: null }).success).toBe(
-        true,
-      );
+    const stoppedV2 = getEvent("enrollment.stopped", 2).schema;
+    const v2Only = ["address_not_enrollable", "do_not_contact"];
+    for (const reason of STOP_REASONS) {
+      const payload = { ...ids, reason, stepsSent: 1, messageId: null };
+      expect(stopped.safeParse(payload).success, reason).toBe(!v2Only.includes(reason));
+      expect(stoppedV2.safeParse(payload).success, reason).toBe(true);
+    }
     expect(
       stopped.safeParse({ ...ids, reason: "bored", stepsSent: 1, messageId: null }).success,
     ).toBe(false);

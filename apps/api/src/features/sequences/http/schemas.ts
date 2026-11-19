@@ -108,8 +108,9 @@ export const enrolInputSchema = z
     email: z.email().max(320),
     name: name.nullable().default(null).openapi({ description: "The name the To header carries." }),
     mailboxId: z.string().regex(MAILBOX_ID),
-    timeZone: z.string().refine(isTimeZone, "not an IANA time zone").default("UTC").openapi({
-      description: "The prospect's IANA time zone, for the send window.",
+    timeZone: z.string().refine(isTimeZone, "not an IANA time zone").optional().openapi({
+      description:
+        "The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC.",
       example: "Europe/Berlin",
     }),
     values: z
@@ -171,6 +172,10 @@ export const enrollmentSchema = z
     lastSentAt: z.number().int().nullable(),
     createdAt: z.number().int(),
     endedAt: z.number().int().nullable(),
+    needsALook: z.boolean().openapi({
+      description:
+        "Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed.",
+    }),
   })
   .openapi("Enrolment");
 

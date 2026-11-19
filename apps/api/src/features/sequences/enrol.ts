@@ -7,7 +7,11 @@
  *
  * Refused: a workspace that is not active or a mailbox that cannot send
  * (`usableMailbox`), another member's private mailbox, an unknown sequence,
- * a suppressed address, or an address already running in this workspace.
+ * a suppressed address, an address already running in this workspace, or a
+ * guard's refusal (`enrollmentGuards`: campaigns refuse do-not-contact
+ * domains and companies another campaign holds, T-053); a guard's rows
+ * commit in the enrolment's batch. A colleague of people held for a reply
+ * that waits for triage is held by it too (CR-061).
  */
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
@@ -21,8 +25,14 @@ import { addressHashOf, isSuppressed } from "../suppression/index.ts";
 import { companyDomainOf, normalizedAddress } from "./company.ts";
 import { SEQUENCE_ERRORS } from "./errors.ts";
 import { enrollmentStarted, type Cause } from "./events.ts";
+import { enrollmentGuards } from "./guards.ts";
 import type { SequenceRuns } from "./runs.ts";
-import { findSequence, liveEnrollmentOf, type EnrollmentRow } from "./store.ts";
+import {
+  companyRepliesSeenAt,
+  findSequence,
+  liveEnrollmentOf,
+  type EnrollmentRow,
+} from "./store.ts";
 import { stopEnrollment } from "./transitions.ts";
 
 export interface EnrolRequest {
@@ -77,6 +87,19 @@ export async function enrol(
   const id = runtime.newId("enr");
   const addressHash = await addressHashOf(address);
   const now = runtime.now();
+  const companyDomain = companyDomainOf(address);
+  const guarded = await enrollmentGuards.check(runtime, {
+    workspaceId,
+    enrollmentId: id,
+    sequenceId: sequence.id,
+    mailboxId: request.mailboxId,
+    address,
+    companyDomain,
+    contactId: request.contactId ?? null,
+    companyId: request.companyId ?? null,
+    userId: context.userId,
+    correlationId: context.correlationId,
+  });
   const fields = {
     id,
     sequenceId: sequence.id,
@@ -85,7 +108,7 @@ export async function enrol(
     address,
     addressHash,
     name: request.name,
-    companyDomain: companyDomainOf(address),
+    companyDomain,
     contactId: request.contactId ?? null,
     companyId: request.companyId ?? null,
     timeZone: request.timeZone,
@@ -100,7 +123,7 @@ export async function enrol(
     threadSubject: null,
     rfcMessageIds: [],
     providerThreadId: null,
-    repliesSeenAt: now,
+    repliesSeenAt: await companyRepliesSeenAt(runtime.db, workspaceId, companyDomain, now),
     sendAttempts: 0,
     enrolledBy: context.userId,
     endedAt: null,
@@ -117,12 +140,18 @@ export async function enrol(
         enrollmentId: id,
       }),
     );
+  for (const query of guarded.queries) uow.add(query);
   const cause: Cause = {
     correlationId: context.correlationId,
     causationId: null,
     actor: context.userId,
   };
-  await commitAndDispatch(runtime, uow, [enrollmentStarted(runtime, row, cause)], logger);
+  await commitAndDispatch(
+    runtime,
+    uow,
+    [enrollmentStarted(runtime, row, cause), ...guarded.events],
+    logger,
+  );
   logger.info("contact enrolled", { enrollmentId: id, sequenceId: sequence.id });
 
   try {

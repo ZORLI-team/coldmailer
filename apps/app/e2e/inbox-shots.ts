@@ -68,23 +68,23 @@ export async function shootInbox(stack: Stack, shoot: Shoot): Promise<void> {
   seedDemoDatabase(stack);
   await shoot("list", async (page) => {
     await page.goto(`${stack.appOrigin}/inbox`);
-    await row(page, "priya@").waitFor();
+    await row(page, "Priya Raman").waitFor();
   });
   await shoot("", async (page) => {
-    await openThread(stack, page, "priya@");
+    await openThread(stack, page, "Priya Raman");
     await page.getByText(/This is timely/).waitFor();
   });
   await shoot("needs-input", async (page) => {
-    await openThread(stack, page, "daniel@");
+    await openThread(stack, page, "Daniel Okafor");
     await page.getByText("Needs your input.").waitFor();
   });
   await shoot("search", async (page) => {
     await page.goto(`${stack.appOrigin}/inbox?q=QuickBooks&filter=all`);
-    await row(page, "priya@").waitFor();
+    await row(page, "Priya Raman").waitFor();
   });
   await shoot("approved", async (page) => {
     const routed = approveInBrowser(page);
-    await openThread(stack, page, "priya@");
+    await openThread(stack, page, "Priya Raman");
     await routed;
     await page.getByRole("button", { name: "Approve and send" }).click();
     await page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" }).waitFor();

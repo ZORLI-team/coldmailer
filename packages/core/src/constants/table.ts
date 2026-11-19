@@ -36,6 +36,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SEQUENCE_WAIT_MAX_DAYS: policy(30, "days", "fixed"),
   SEQUENCE_CHECKS_MAX: policy(500, "checks", "fixed"),
   SEQUENCES_PAGE_SIZE: policy(50, "rows", "fixed"),
+  SEND_STUCK_MINUTES: policy(15, "minutes", "fixed"),
   // Prospecting
   REVERIFY_EMAIL_AFTER_DAYS: policy(90, "days", "workspace"),
   RESEARCH_MAX_PAGES: policy(8, "pages", "workspace"),
@@ -101,6 +102,10 @@ export const POLICY_CONSTANTS = Object.freeze({
   REVIEW_PAGE_SIZE: policy(50, "companies", "fixed"),
   REVIEW_FEEDBACK_MAX: policy(200, "rows", "fixed"),
   PERSONA_PROPOSAL_MIN_SIGNALS: policy(2, "marks", "fixed"),
+  CAMPAIGNS_PAGE_SIZE: policy(50, "rows", "fixed"),
+  CAMPAIGN_MAILBOXES_MAX: policy(20, "mailboxes", "fixed"),
+  CAMPAIGN_SUBJECTS_MAX: policy(2, "subjects", "fixed"),
+  CAMPAIGN_TEXT_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

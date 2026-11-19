@@ -9,6 +9,7 @@ import { Notice, Skeleton } from "@ce/ui";
 import { t } from "../../../messages/index.ts";
 import { useMailboxes, useThreadDraft, type InboxMessage } from "../queries.ts";
 import { SaveAnswer } from "./composer-actions.tsx";
+import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
 import { DraftDiff } from "./draft-diff.tsx";
 import { DraftEditor } from "./draft-editor.tsx";
 import { DraftHeld } from "./draft-held.tsx";
@@ -49,8 +50,14 @@ export function Composer({ threadId, messages }: ComposerProps) {
         />
       );
     case "approved":
-    case "sending":
       return <DraftHeld key={draft.approval?.id ?? draft.id} draft={draft} from={address} />;
+    case "sending":
+      return (
+        <>
+          <StuckSends keys={[`${draft.id}:${String(draft.version)}`]} />
+          <DraftHeld key={draft.approval?.id ?? draft.id} draft={draft} from={address} />
+        </>
+      );
     case "sent": {
       const { approval } = draft;
       return (

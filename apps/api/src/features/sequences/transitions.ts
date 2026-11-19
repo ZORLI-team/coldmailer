@@ -22,6 +22,7 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import {
   enrollmentCompleted,
+  enrollmentMoved,
   enrollmentPaused,
   enrollmentResumed,
   enrollmentStopped,
@@ -225,4 +226,32 @@ export async function changeEach(
     if (last === undefined || page.length < SEQUENCES_PAGE_SIZE) return changed;
     after = last.id;
   }
+}
+
+/**
+ * Moves a running or waiting enrolment to another mailbox of its campaign's
+ * pool (AC-F018-4): its next step sends from `mailboxId` (a new provider
+ * thread there, with the same In-Reply-To and References); a pause for the
+ * removed mailbox ends. Emits `enrollment.moved`.
+ */
+export async function moveEnrollment(
+  context: ChangeContext,
+  row: EnrollmentRow,
+  move: { readonly campaignId: string; readonly mailboxId: Id<"mbx"> },
+): Promise<EnrollmentRow | null> {
+  if (!isLive(row) || row.mailboxId === move.mailboxId) return null;
+  const unpaused = row.status === "paused" && row.pauseReason === "mailbox_removed";
+  const changes = {
+    mailboxId: move.mailboxId,
+    providerThreadId: null,
+    ...(unpaused ? { status: "active" as const, pauseReason: null, resumeAt: null } : {}),
+  };
+  const moved = await commit(context, row, changes, (next) =>
+    enrollmentMoved(context.runtime, next, context.cause, {
+      campaignId: move.campaignId,
+      fromMailboxId: row.mailboxId,
+    }),
+  );
+  context.logger.info("enrollment moved", { enrollmentId: row.id, mailboxId: move.mailboxId });
+  return moved;
 }

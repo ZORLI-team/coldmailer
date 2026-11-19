@@ -1,16 +1,19 @@
 /**
  * The thread list (AC-F028-1): the mailboxes you may read as one list,
  * newest activity first, a page at a time ("Show older"), each row naming
- * who wrote, the subject, when, and its label. Threads waiting for a reply
+ * who wrote (the contact's name and company once known, CR-057, else their
+ * address), the subject, when, and its label. Threads waiting for a reply
  * read as unread. Loading, empty and problem states included.
  */
 import { Button, EmptyState, List, ListRow, Skeleton, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
 import {
+  useProspects,
   useThreadPages,
   type InboxSearch,
   type InboxThread,
+  type ProspectDirectory,
   type ViewFilters,
 } from "../queries.ts";
 import { rowTime } from "./format.ts";
@@ -45,6 +48,19 @@ function emptyText(filters: ViewFilters): { title: string; text: string } {
   };
 }
 
+/** Who wrote: the contact's name and company when known, else the first address. */
+function whoOf(thread: InboxThread, directory: ProspectDirectory | undefined): string {
+  const contact = directory?.contacts.find((each) => each.id === thread.contactId);
+  const company = directory?.companies.find(
+    (each) => each.id === (thread.companyId ?? contact?.companyId),
+  );
+  const address = thread.participants[0] ?? t("inbox.row.nobody");
+  const name = contact?.name ?? null;
+  const firm = company?.name ?? null;
+  if (name !== null && firm !== null) return t("inbox.row.named", { name, company: firm });
+  return name ?? (firm === null ? address : t("inbox.row.atCompany", { address, company: firm }));
+}
+
 export interface ThreadListProps {
   filters: ViewFilters;
   search: InboxSearch;
@@ -52,6 +68,7 @@ export interface ThreadListProps {
 
 export function ThreadList({ filters, search }: ThreadListProps) {
   const pages = useThreadPages(filters);
+  const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
   if (pages.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("inbox.loading")} />;
   if (pages.isError) return <Problem error={pages.error} />;
@@ -67,7 +84,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
           <ListRow
             key={thread.id}
             asChild
-            title={thread.participants[0] ?? t("inbox.row.nobody")}
+            title={whoOf(thread, prospects.data)}
             meta={rowTime(thread.lastActivityAt)}
             sub={thread.subject === "" ? t("inbox.row.noSubject") : thread.subject}
             chips={<Chips thread={thread} />}

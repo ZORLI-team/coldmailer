@@ -981,11 +981,15 @@ export type Enrolment = {
     | "stopped_by_person"
     | "expired"
     | "not_started"
+    | "address_not_enrollable"
+    | "do_not_contact"
     | null;
   stepsSent: number;
   lastSentAt: number | null;
   createdAt: number;
   endedAt: number | null;
+  /** Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed. */
+  needsALook: boolean;
 };
 
 export type EnrolmentInput = {
@@ -993,7 +997,7 @@ export type EnrolmentInput = {
   /** The name the To header carries. */
   name?: string | null;
   mailboxId: string;
-  /** The prospect's IANA time zone, for the send window. */
+  /** The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC. */
   timeZone?: string;
   /** Slot values: `data` such as first_name and company, `ai` such as opener. */
   values?: {
@@ -1916,8 +1920,11 @@ export type ReviewDecision = {
 export type ApproveAngleInput = {
   /** The research run of the angle shown. */
   runId: string;
-  sequenceId: string;
-  mailboxId: string;
+  /** The campaign to enrol in (its sequence, from its mailbox pool); left out with no sequence named, the campaign that targets the angle's persona. */
+  campaignId?: string;
+  /** A sequence to enrol in outside any campaign, with `mailboxId`. */
+  sequenceId?: string;
+  mailboxId?: string;
   /** The contact's time zone, when it is not stored. */
   timeZone?: string;
   /** Edited AI slot texts, by slot name; an edit is recorded. */
@@ -1980,6 +1987,186 @@ export type PersonaProposalApplied = {
 
 export type PersonaProposalKey = {
   key: string;
+};
+
+export type CampaignPage = {
+  items: CampaignSummary[];
+  next: string | null;
+};
+
+export type CampaignSummary = {
+  id: string;
+  name: string;
+  status: "draft" | "active" | "paused";
+  offer: {
+    id: string;
+    name: string | null;
+  } | null;
+  persona: {
+    id: string;
+    name: string | null;
+    version: number;
+  };
+  sequence: {
+    id: string;
+    name: string | null;
+    version: number | null;
+  };
+  launchedAt: number | null;
+  pausedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type Campaign = {
+  id: string;
+  name: string;
+  status: "draft" | "active" | "paused";
+  offer: {
+    id: string;
+    name: string | null;
+  } | null;
+  persona: {
+    id: string;
+    name: string | null;
+    version: number;
+  };
+  sequence: {
+    id: string;
+    name: string | null;
+    version: number | null;
+  };
+  launchedAt: number | null;
+  pausedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+  mailboxIds: string[];
+  subjects: string[];
+  footer: CampaignFooter;
+  models: {
+    task: string | null;
+    provider: string;
+    model: string;
+  }[];
+  checks: CampaignLaunchCheck[];
+  /** True when every launch check passes. */
+  ready: boolean;
+};
+
+export type CampaignFooter = {
+  postalAddress: string;
+  optOutLine: string;
+} | null;
+
+export type CampaignLaunchCheck = {
+  key: "pool" | "mailbox" | "footer" | "sequence";
+  mailboxId: string | null;
+  ok: boolean;
+  problem:
+    | "pool_empty"
+    | "mailbox_unusable"
+    | "domain_not_added"
+    | "domain_failing"
+    | "main_domain"
+    | "too_many_mailboxes"
+    | "footer_missing"
+    | "sequence_slots"
+    | null;
+  slots: string[];
+};
+
+export type CampaignInput = {
+  name: string;
+  personaId: string;
+  /** The persona version; its current one when left out. */
+  personaVersion?: number;
+  /** The offer it sells; the persona version's when left out. */
+  offerId?: string | null;
+  /** A sequence no other campaign runs. */
+  sequenceId: string;
+  /** The mailbox pool: your own mailboxes or shared ones. */
+  mailboxIds?: string[];
+  /** First-email subject lines tested against each other (slots allowed); none uses the sequence's own. */
+  subjects?: string[];
+  footer?: CampaignFooter;
+};
+
+export type DoNotContactPage = {
+  items: {
+    domain: string;
+    source: "csv" | "crm" | "manual";
+    addedAt: number;
+  }[];
+  next: string | null;
+};
+
+export type DoNotContactImportResult = {
+  added: number;
+  alreadyListed: number;
+  invalid: number;
+};
+
+export type DoNotContactImport = {
+  /** CSV text with a domain, website or email column, or one domain a line. Web and email addresses are read as their domain. */
+  csv: string;
+  /** `crm` when a CRM adapter hands the list over. */
+  source?: "csv" | "crm";
+};
+
+export type ProspectDirectory = {
+  contacts: {
+    id: string;
+    companyId: string;
+    name: string | null;
+    title: string | null;
+  }[];
+  companies: {
+    id: string;
+    name: string | null;
+    domain: string;
+    employees: number | null;
+    location: string | null;
+    campaign: {
+      id: string;
+      name: string;
+      status: string;
+    } | null;
+  }[];
+};
+
+export type CampaignChanges = {
+  name?: string;
+  personaId?: string;
+  /** The persona version; its current one when left out. */
+  personaVersion?: number;
+  /** The offer it sells; the persona version's when left out. */
+  offerId?: string | null;
+  /** A sequence no other campaign runs. */
+  sequenceId?: string;
+  /** The mailbox pool: your own mailboxes or shared ones. */
+  mailboxIds?: string[];
+  /** First-email subject lines tested against each other (slots allowed); none uses the sequence's own. */
+  subjects?: string[];
+  footer?: CampaignFooter;
+};
+
+export type StuckSends = {
+  items: StuckSend[];
+};
+
+export type StuckSend = {
+  id: string;
+  mailboxId: string;
+  threadId: string | null;
+  purpose: "cold" | "reply" | null;
+  idempotencyKey: string | null;
+  status: "sending" | "sent" | "failed" | "received";
+  createdAt: number;
+};
+
+/** `sent` when it reached the prospect (check the mailbox's Sent folder), `failed` when it did not. */
+export type StuckSendSettle = {
+  outcome: "sent" | "failed";
 };
 
 /** An OpenAPI 3.1 document. */

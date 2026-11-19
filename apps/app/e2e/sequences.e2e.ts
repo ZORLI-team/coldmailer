@@ -45,7 +45,7 @@ function mailboxRow(page: Page, address: string) {
 
 async function openSequence(page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/sequences`);
-  await page.getByRole("link", { name: "Agency finance leads" }).click();
+  await page.getByRole("link", { name: "Agency finance leads", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Agency finance leads" }).waitFor();
   await page.getByRole("table", { name: "Contacts enrolled in this sequence" }).waitFor();
 }
@@ -72,13 +72,16 @@ describe("the Mailboxes screen", () => {
 });
 
 describe("the sequence screens", () => {
-  it("AC-F032-4 Campaigns opens the sequences; an edit is saved as version 3", async () => {
+  it("AC-F032-4 Campaigns leads to the sequences; an edit is saved as version 3", async () => {
     const page = await founder.newPage();
     await page.goto(`${stack.appOrigin}/inbox`);
     await page
       .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "Campaigns" })
       .click();
+    // Campaigns has its own screen (T-053); its sequences are one link away.
+    await page.getByRole("heading", { level: 1, name: "Campaigns" }).waitFor();
+    await page.getByRole("link", { name: "Sequences", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Sequences" }).waitFor();
     await openSequence(page);
     const enrolments = page.getByRole("table", { name: "Contacts enrolled in this sequence" });

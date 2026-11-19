@@ -36,6 +36,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `SEQUENCE_WAIT_MAX_DAYS`           | `30`                                  | days       | fixed     | Longest single wait of a sequence Workflow before it checks its enrolment again.                                                                           |
 | `SEQUENCE_CHECKS_MAX`              | `500`                                 | checks     | fixed     | Most checks one enrolment's Workflow makes before it stops as expired (Workflows limit an instance's steps).                                               |
 | `SEQUENCES_PAGE_SIZE`              | `50`                                  | rows       | fixed     | Most sequences or enrolments per page, and per batch when many enrolments stop at once.                                                                    |
+| `SEND_STUCK_MINUTES`               | `15`                                  | minutes    | fixed     | How long a message may stay `sending` (a crash between claiming and the provider's answer) before it shows as Needs a look; it is never sent again automatically. |
 
 ## Prospecting
 
@@ -105,6 +106,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `REVIEW_PAGE_SIZE`                       | `50`      | companies  | fixed     | Most companies per page of the review queue, best fit first; each brings its contacts' angles.                                                          |
 | `REVIEW_FEEDBACK_MAX`                    | `200`     | rows       | fixed     | Most calibration marks, and most review rejections, read for one persona when its proposed changes are worked out (newest first).                       |
 | `PERSONA_PROPOSAL_MIN_SIGNALS`           | `2`       | marks      | fixed     | Fewest not-fit marks or wrong-person rejections that must agree before a keyword or title change is proposed for a persona.                             |
+| `CAMPAIGNS_PAGE_SIZE`                    | `50`      | rows       | fixed     | Most campaigns, enrolments or do-not-contact domains per page of the campaigns API.                                                                     |
+| `CAMPAIGN_MAILBOXES_MAX`                 | `20`      | mailboxes  | fixed     | Most mailboxes in one campaign's pool.                                                                                                                  |
+| `CAMPAIGN_SUBJECTS_MAX`                  | `2`       | subjects   | fixed     | Most first-email subject lines one campaign tests against each other (A/B).                                                                             |
+| `CAMPAIGN_TEXT_MAX_CHARACTERS`           | `500`     | characters | fixed     | Longest campaign name, A/B subject line, postal address or opt-out line.                                                                                |
 
 ## Sync
 

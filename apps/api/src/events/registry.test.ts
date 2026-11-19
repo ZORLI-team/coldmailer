@@ -91,6 +91,8 @@ describe("the handler registry", () => {
       { type: "research.completed", handler: "notifications.research_finished" },
       { type: "calibration.marked", handler: "review.proposals_from_marks" },
       { type: "angle.rejected", handler: "review.proposals_from_rejections" },
+      { type: "campaign.launched", handler: "campaigns.enrollments_woken" },
+      { type: "campaign.resumed", handler: "campaigns.enrollments_woken" },
     ]);
   });
 });

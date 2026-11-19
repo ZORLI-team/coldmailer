@@ -17,7 +17,7 @@ export const useAddSendingDomain = createMutationHook("addSendingDomain");
 /** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
 export const useApplyPersonaProposal = createMutationHook("applyPersonaProposal");
 
-/** Approve a contact's angle, edited or not, and enrol them in a sequence: `POST /v1/review/{contactId}/approve`, needs `drafts.approve`. */
+/** Approve a contact's angle, edited or not, and enrol them in its persona's campaign: `POST /v1/review/{contactId}/approve`, needs `drafts.approve`. */
 export const useApproveAngle = createMutationHook("approveAngle");
 
 /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
@@ -37,6 +37,9 @@ export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 
 /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
 export const useCountThreads = createQueryHook("countThreads");
+
+/** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
+export const useCreateCampaign = createMutationHook("createCampaign");
 
 /** Create an offer (its version 1), shared with the workspace: `POST /v1/offers`, needs `offers.update`. */
 export const useCreateOffer = createMutationHook("createOffer");
@@ -75,6 +78,9 @@ export const useForgetModelProviderKey = createMutationHook("forgetModelProvider
 
 /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
 export const useGetCalibration = createQueryHook("getCalibration");
+
+/** A campaign with its pool, A/B subjects, footer, models and launch checks: `GET /v1/campaigns/{id}`, needs `resources.read`. */
+export const useGetCampaign = createQueryHook("getCampaign");
 
 /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
 export const useGetCompany = createQueryHook("getCompany");
@@ -121,6 +127,9 @@ export const useGetPersona = createQueryHook("getPersona");
 /** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
 export const useGetPersonaAgent = createQueryHook("getPersonaAgent");
 
+/** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
+export const useGetProspectDirectory = createQueryHook("getProspectDirectory");
+
 /** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
 export const useGetReviewItem = createQueryHook("getReviewItem");
 
@@ -142,8 +151,20 @@ export const useGetThread = createQueryHook("getThread");
 /** Read a thread's newest reply draft: `GET /v1/drafts`, needs `threads.read_shared`. */
 export const useGetThreadDraft = createQueryHook("getThreadDraft");
 
+/** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
+export const useImportDoNotContact = createMutationHook("importDoNotContact");
+
 /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
 export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
+
+/** Launch a draft campaign once its mailboxes, domains and footer pass the checks: `POST /v1/campaigns/{id}/launch`, needs `campaigns.launch`. */
+export const useLaunchCampaign = createMutationHook("launchCampaign");
+
+/** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
+export const useListCampaignEnrollments = createQueryHook("listCampaignEnrollments");
+
+/** The workspace's campaigns, newest first: `GET /v1/campaigns`, needs `resources.read`. */
+export const useListCampaigns = createQueryHook("listCampaigns");
 
 /** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
 export const useListCompanies = createQueryHook("listCompanies");
@@ -159,6 +180,9 @@ export const useListDeadLetters = createQueryHook("listDeadLetters");
 
 /** The discovery providers, and whether this workspace may run each: `GET /v1/discovery`, needs `settings.read`. */
 export const useListDiscoveryProviders = createQueryHook("listDiscoveryProviders");
+
+/** The workspace's do-not-contact domains, in domain order: `GET /v1/campaigns/do-not-contact`, needs `resources.read`. */
+export const useListDoNotContact = createQueryHook("listDoNotContact");
 
 /** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
 export const useListDraftVersions = createQueryHook("listDraftVersions");
@@ -214,6 +238,9 @@ export const useListSendingDomains = createQueryHook("listSendingDomains");
 /** The workspace's sequences, newest first: `GET /v1/sequences`, needs `resources.read`. */
 export const useListSequences = createQueryHook("listSequences");
 
+/** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
+export const useListStuckSends = createQueryHook("listStuckSends");
+
 /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
 export const useListThreads = createQueryHook("listThreads");
 
@@ -225,6 +252,9 @@ export const useMarkCalibrationCompany = createMutationHook("markCalibrationComp
 
 /** Move a rejected company back: accepted by a person, its reason kept: `POST /v1/fit/{companyId}/move-back`, needs `campaigns.launch`. */
 export const useMoveBackCompany = createMutationHook("moveBackCompany");
+
+/** Pause a campaign: every enrolment waits where it is: `POST /v1/campaigns/{id}/pause`, needs `campaigns.launch`. */
+export const usePauseCampaign = createMutationHook("pauseCampaign");
 
 /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
 export const usePickThreadIntent = createMutationHook("pickThreadIntent");
@@ -253,6 +283,9 @@ export const useRemoveContactProviderKey = createMutationHook("removeContactProv
 /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
 export const useRemoveDiscoveryKey = createMutationHook("removeDiscoveryKey");
 
+/** Take a domain off the do-not-contact list: `DELETE /v1/campaigns/do-not-contact/{domain}`, needs `campaigns.launch`. */
+export const useRemoveDoNotContact = createMutationHook("removeDoNotContact");
+
 /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
 export const useRemoveInstanceModelProfile = createMutationHook("removeInstanceModelProfile");
 
@@ -276,6 +309,9 @@ export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
 
 /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
 export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
+
+/** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
+export const useResumeCampaign = createMutationHook("resumeCampaign");
 
 /** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
 export const useResumeMailboxSends = createMutationHook("resumeMailboxSends");
@@ -340,6 +376,9 @@ export const useSearchThreads = createQueryHook("searchThreads");
 /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
 export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
 
+/** Mark a stuck message sent or failed; it is never sent again automatically: `POST /v1/sends/{id}/settle`, needs `campaigns.launch`. */
+export const useSettleStuckSend = createMutationHook("settleStuckSend");
+
 /** Sign out: `POST /v1/auth/signout`, public. */
 export const useSignOut = createMutationHook("signOut");
 
@@ -363,6 +402,9 @@ export const useTransferItems = createMutationHook("transferItems");
 
 /** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
 export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
+
+/** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
+export const useUpdateCampaign = createMutationHook("updateCampaign");
 
 /** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
 export const useUpdateInstanceProviderApp = createMutationHook("updateInstanceProviderApp");

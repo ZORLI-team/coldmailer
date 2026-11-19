@@ -13,7 +13,7 @@ type Shoot = (state: string, open: (page: Page) => Promise<void>) => Promise<voi
 
 async function openSequence(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/sequences`);
-  await page.getByRole("link", { name: "Agency finance leads" }).click();
+  await page.getByRole("link", { name: "Agency finance leads", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Agency finance leads" }).waitFor();
   await page.getByRole("table", { name: "Contacts enrolled in this sequence" }).waitFor();
   await page.getByText(/in each prospect's time zone$/).waitFor();
@@ -23,7 +23,7 @@ export async function shootSequences(stack: Stack, shoot: Shoot): Promise<void> 
   seedDemoDatabase(stack);
   await shoot("list", async (page) => {
     await page.goto(`${stack.appOrigin}/sequences`);
-    await page.getByRole("link", { name: "Agency finance leads" }).waitFor();
+    await page.getByRole("link", { name: "Agency finance leads", exact: true }).waitFor();
   });
   await shoot("", (page) => openSequence(stack, page));
   await shoot("version-1", async (page) => {

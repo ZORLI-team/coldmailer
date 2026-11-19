@@ -1,12 +1,14 @@
 /**
  * The context beside a thread (design/screens/Main.dc.html's company
- * panel): the company the prospect writes from, who is in the thread, the
- * mailbox it came to and how long it runs. Company research, fit and
- * evidence join it when research is built (P2); until then it says so.
+ * panel): the company the prospect writes from (its name, team size and
+ * place once imported, and the campaign holding it, CR-057), the contact
+ * and who is in the thread, the mailbox it came to and how long it runs.
+ * Before a company is known it says research appears once it is researched.
  */
 import { EmptyState } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
-import type { InboxThread, Mailbox } from "../queries.ts";
+import { useProspects, type InboxThread, type Mailbox } from "../queries.ts";
 import { domainOf, messageTime } from "./format.ts";
 
 export interface ContextPaneProps {
@@ -16,15 +18,60 @@ export interface ContextPaneProps {
 
 export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
   const [first] = thread.participants;
+  const prospects = useProspects([thread]);
+  const contact = prospects.data?.contacts.find((each) => each.id === thread.contactId);
+  const company = prospects.data?.companies.find(
+    (each) => each.id === (thread.companyId ?? contact?.companyId),
+  );
+  const domain = first === undefined ? t("inbox.context.unknown") : domainOf(first);
   return (
     <>
       <div>
-        <h2 className="ui-heading">
-          {first === undefined ? t("inbox.context.unknown") : domainOf(first)}
-        </h2>
-        <p className="ui-small ce-inbox__muted">{t("inbox.context.from")}</p>
+        <h2 className="ui-heading">{company?.name ?? company?.domain ?? domain}</h2>
+        <p className="ui-small ce-inbox__muted">
+          {company === undefined ? t("inbox.context.from") : company.domain}
+        </p>
       </div>
       <dl className="ce-inbox__facts">
+        {contact === undefined ? null : (
+          <div>
+            <dt>{t("inbox.context.contact")}</dt>
+            <dd>
+              {contact.title === null
+                ? (contact.name ?? t("inbox.context.unknown"))
+                : t("inbox.context.contactTitle", {
+                    name: contact.name ?? t("inbox.context.unknown"),
+                    title: contact.title,
+                  })}
+            </dd>
+          </div>
+        )}
+        {company?.employees == null ? null : (
+          <div>
+            <dt>{t("inbox.context.teamSize")}</dt>
+            <dd>{company.employees}</dd>
+          </div>
+        )}
+        {company?.location == null ? null : (
+          <div>
+            <dt>{t("inbox.context.location")}</dt>
+            <dd>{company.location}</dd>
+          </div>
+        )}
+        {company === undefined ? null : (
+          <div>
+            <dt>{t("inbox.context.campaign")}</dt>
+            <dd>
+              {company.campaign === null ? (
+                t("inbox.context.noCampaign")
+              ) : (
+                <Link to="/campaigns/$id" params={{ id: company.campaign.id }}>
+                  {company.campaign.name}
+                </Link>
+              )}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>{t("inbox.context.people")}</dt>
           <dd>
@@ -46,7 +93,16 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
           <dd>{messageTime(thread.lastActivityAt)}</dd>
         </div>
       </dl>
-      <EmptyState title={t("inbox.context.researchTitle")} text={t("inbox.context.researchText")} />
+      {company === undefined ? (
+        <EmptyState
+          title={t("inbox.context.researchTitle")}
+          text={t("inbox.context.researchText")}
+        />
+      ) : (
+        <Link to="/companies/$id" params={{ id: company.id }} className="ui-small">
+          {t("inbox.context.openCompany", { company: company.name ?? company.domain })}
+        </Link>
+      )}
     </>
   );
 }

@@ -13,6 +13,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page } from "playwright";
+import { shootCampaigns } from "./campaigns-shots.ts";
 import { shootCompanies } from "./companies-shots.ts";
 import { shootInbox } from "./inbox-shots.ts";
 import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
@@ -126,7 +127,6 @@ async function signedInShell(page: Page): Promise<void> {
 
 try {
   const fresh = () => browser.newContext();
-
   // Before setup: the checklist and the setup code, then BuildBase's details.
   await shoot(fresh, "setup", "code", async (page) => {
     await page.goto(`${stack.appOrigin}/setup`);
@@ -169,7 +169,6 @@ try {
   const owner = await admin.newPage();
   await enterCode(owner);
   await fillBuildBase(owner);
-
   // Someone signed in without the code is asked for it before becoming admin.
   await shoot(fresh, "setup", "claim", async (page) => {
     await page.goto(`${stack.appOrigin}/inbox`);
@@ -278,6 +277,7 @@ try {
   await shootPersonas(stack, (state, open) => shoot(asAdmin, "personas", state, open));
   await shootCompanies(stack, (state, open) => shoot(asAdmin, "companies", state, open));
   await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
+  await shootCampaigns(stack, (state, open) => shoot(asAdmin, "campaigns", state, open));
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
   await shoot(asAdmin, "navigation", "menu", async (page) => {

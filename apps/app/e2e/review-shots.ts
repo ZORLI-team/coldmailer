@@ -3,7 +3,7 @@
  * (the people the demo sequence has not enrolled, best fit first) beside
  * the first prospect's first email, footnoted to its evidence; a prospect
  * opened on its own (at 375 px it replaces the list); its draft being
- * edited; and the approve dialog with the demo's sequence and mailbox.
+ * edited; and the approve dialog with the demo's campaign (T-053).
  * Nothing is approved, so nothing is saved.
  */
 import type { Page } from "playwright";

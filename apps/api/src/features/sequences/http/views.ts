@@ -1,6 +1,9 @@
 /** How sequences and enrolments are answered (F-032). */
 import { SEQUENCES_PAGE_SIZE } from "@ce/core/constants";
+import type { Id } from "@ce/core/ids";
 import type { z } from "@hono/zod-openapi";
+import type { EventRuntime } from "../../../events/runtime.ts";
+import { stuckByKeys } from "../../send/stuck.ts";
 import type { SequenceDefinition } from "../definitions.ts";
 import { PAUSE_REASONS, STOP_REASONS, type PauseReason, type StopReason } from "../events.ts";
 import type { EnrollmentRow, SequenceRow } from "../store.ts";
@@ -35,7 +38,10 @@ const isStopReason = (value: string | null): value is StopReason =>
 const isPauseReason = (value: string | null): value is PauseReason =>
   (PAUSE_REASONS as readonly (string | null)[]).includes(value);
 
-export function enrollmentView(row: EnrollmentRow): z.infer<typeof enrollmentSchema> {
+export function enrollmentView(
+  row: EnrollmentRow,
+  needsALook = false,
+): z.infer<typeof enrollmentSchema> {
   return {
     id: row.id,
     sequenceId: row.sequenceId,
@@ -52,7 +58,25 @@ export function enrollmentView(row: EnrollmentRow): z.infer<typeof enrollmentSch
     lastSentAt: row.lastSentAt,
     createdAt: row.createdAt,
     endedAt: row.endedAt,
+    needsALook,
   };
+}
+
+/** The key of the step an enrolment sends next (or was sending when it stopped). */
+const nextStepKey = (row: EnrollmentRow) => `${row.id}:${String(row.stepsSent + 1)}`;
+
+/**
+ * The view of these enrolments, each marked Needs a look when the message
+ * of its next step has been stuck in `sending` longer than SEND_STUCK_MINUTES.
+ */
+export async function enrollmentsWithLook(
+  runtime: EventRuntime,
+  workspaceId: Id<"ws">,
+  rows: readonly EnrollmentRow[],
+): Promise<(row: EnrollmentRow) => z.infer<typeof enrollmentSchema>> {
+  const stuck = await stuckByKeys(runtime.db, workspaceId, rows.map(nextStepKey), runtime.now());
+  const keys = new Set(stuck.map((message) => message.idempotencyKey));
+  return (row) => enrollmentView(row, keys.has(nextStepKey(row)));
 }
 
 /** A page and the cursor of the next one (null on the last page). */

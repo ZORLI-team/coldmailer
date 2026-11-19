@@ -31,8 +31,17 @@ export const STOP_REASONS = Object.freeze([
   "stopped_by_person",
   "expired",
   "not_started",
+  // Only in `enrollment.stopped` version 2 (campaigns, T-053), so version 1's readers are unchanged.
+  "address_not_enrollable",
+  "do_not_contact",
 ] as const);
 export type StopReason = (typeof STOP_REASONS)[number];
+
+/** The reasons version 1 of `enrollment.stopped` cannot carry; they go as version 2. */
+const STOP_REASONS_V2_ONLY: readonly StopReason[] = Object.freeze([
+  "address_not_enrollable",
+  "do_not_contact",
+]);
 
 export const PAUSE_REASONS = Object.freeze(["reply", "out_of_office", "mailbox_removed"] as const);
 export type PauseReason = (typeof PAUSE_REASONS)[number];
@@ -43,9 +52,10 @@ function enrollmentEvent(
   row: EnrollmentRow,
   cause: Cause,
   payload: Record<string, unknown>,
+  version = 1,
 ): EventInput {
   return createEvent(
-    getEvent(type, 1),
+    getEvent(type, version),
     {
       workspaceId: workspaceOf(row),
       subject: `enrollment:${row.id}`,
@@ -78,11 +88,14 @@ export function enrollmentStopped(
   reason: StopReason,
   messageId: Id<"msg"> | null,
 ) {
-  return enrollmentEvent(runtime, "enrollment.stopped", row, cause, {
-    reason,
-    stepsSent: row.stepsSent,
-    messageId,
-  });
+  return enrollmentEvent(
+    runtime,
+    "enrollment.stopped",
+    row,
+    cause,
+    { reason, stepsSent: row.stepsSent, messageId },
+    STOP_REASONS_V2_ONLY.includes(reason) ? 2 : 1,
+  );
 }
 
 export function enrollmentCompleted(runtime: EventRuntime, row: EnrollmentRow, cause: Cause) {
@@ -103,4 +116,17 @@ export function enrollmentPaused(
 
 export function enrollmentResumed(runtime: EventRuntime, row: EnrollmentRow, cause: Cause) {
   return enrollmentEvent(runtime, "enrollment.resumed", row, cause, { stepsSent: row.stepsSent });
+}
+
+/** The enrolment now sends from another mailbox of its campaign's pool (version 1). */
+export function enrollmentMoved(
+  runtime: EventRuntime,
+  row: EnrollmentRow,
+  cause: Cause,
+  move: { campaignId: string; fromMailboxId: string },
+) {
+  return enrollmentEvent(runtime, "enrollment.moved", row, cause, {
+    campaignId: move.campaignId,
+    fromMailboxId: move.fromMailboxId,
+  });
 }

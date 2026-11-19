@@ -14,6 +14,11 @@
  *    suppression and takes a slot from the coordinator); follow-ups reply in
  *    the first email's thread (AC-F032-4). A refusal stops the enrolment
  *    with its reason; pacing and retryable failures wait and try again.
+ *
+ * A campaign's sequence (T-053) also waits while its campaign is a draft or
+ * paused (AC-F042-4), stops at a do-not-contact domain (AC-F042-3) or an
+ * address that may no longer be enrolled (CR-074), and its first email
+ * takes the campaign's A/B subject; every email ends with its footer.
  */
 import {
   RETRY_DELAYS_SECONDS,
@@ -28,6 +33,15 @@ import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import type { OutboundMessage, SendBlockReason, SendOutcome } from "../send/index.ts";
 import { findMessage } from "../send/index.ts";
+import { workerAddressGate, type AddressGate } from "./address-gate.ts";
+import {
+  campaignHolds,
+  campaignOfSequence,
+  campaignSubject,
+  onDoNotContact,
+  withFooter,
+  type CampaignRow,
+} from "./campaign.ts";
 import type { StopReason } from "./events.ts";
 import { newReplyFor } from "./replies.ts";
 import { stepPolicy } from "./settings.ts";
@@ -64,6 +78,8 @@ export interface EngineContext {
   readonly send: (message: OutboundMessage) => Promise<SendOutcome>;
   /** The Workflow's correlation id (AC-F006-1); the system acts. */
   readonly correlationId: string;
+  /** Re-checks a found contact's address before each step; the Worker's by default. */
+  readonly addressGate?: AddressGate;
 }
 
 export type CheckResult =
@@ -114,9 +130,11 @@ async function messageOf(
   context: EngineContext,
   row: EnrollmentRow,
   step: StepRow,
+  campaign: CampaignRow | null,
 ): Promise<OutboundMessage> {
   const first = row.stepsSent === 0;
   const lastRfcId = row.rfcMessageIds.at(-1) ?? null;
+  const footed = withFooter(step.body, campaign?.footer ?? null);
   return {
     workspaceId: workspaceOf(row),
     mailboxId: row.mailboxId,
@@ -126,11 +144,13 @@ async function messageOf(
     to: [{ address: row.address, name: row.name }],
     template: {
       kind: "inline",
-      subject: first ? (step.subject ?? "") : FOLLOW_UP_SUBJECT,
-      body: step.body,
+      subject: first
+        ? (campaignSubject(campaign, row.id) ?? step.subject ?? "")
+        : FOLLOW_UP_SUBJECT,
+      body: footed.body,
     },
     values: {
-      data: { ...row.values.data, [THREAD_SUBJECT_SLOT]: row.threadSubject },
+      data: { ...row.values.data, ...footed.data, [THREAD_SUBJECT_SLOT]: row.threadSubject },
       ai: row.values.ai,
     },
     thread: first
@@ -150,10 +170,7 @@ async function messageOf(
 async function retryLater(change: ChangeContext, row: EnrollmentRow, now: number) {
   const attempts = await countAttempt(change, row);
   const delay = RETRY_DELAYS_SECONDS[attempts - 1];
-  if (delay === undefined) {
-    await stopEnrollment(change, row, "send_failed");
-    return ended({ ...row, status: "stopped" });
-  }
+  if (delay === undefined) return await stopped(change, row, "send_failed");
   return waitUntil(now, now + delay * MS_PER_SECOND);
 }
 
@@ -163,9 +180,10 @@ async function sendStep(
   row: EnrollmentRow,
   steps: readonly StepRow[],
   step: StepRow,
+  campaign: CampaignRow | null,
 ): Promise<CheckResult> {
   const { runtime } = context;
-  const outcome = await context.send(await messageOf(context, row, step));
+  const outcome = await context.send(await messageOf(context, row, step, campaign));
   const now = runtime.now();
   switch (outcome.outcome) {
     case "sent":
@@ -187,8 +205,7 @@ async function sendStep(
     case "deferred":
       return waitUntil(now, outcome.retryAt);
     case "blocked":
-      await stopEnrollment(change, row, BLOCK_STOPS[outcome.reason]);
-      return ended({ ...row, status: "stopped" });
+      return await stopped(change, row, BLOCK_STOPS[outcome.reason]);
     case "failed":
       if (!outcome.retryable) {
         await stopEnrollment(change, row, "send_failed", outcome.messageId);
@@ -198,6 +215,11 @@ async function sendStep(
     case "in_progress":
       return await retryLater(change, row, now);
   }
+}
+
+async function stopped(change: ChangeContext, row: EnrollmentRow, reason: StopReason) {
+  await stopEnrollment(change, row, reason);
+  return ended({ ...row, status: "stopped" });
 }
 
 /** A paused enrolment: answers the row to go on with, or how to wait. */
@@ -228,12 +250,10 @@ export async function checkEnrollment(
   if (found === null || (found.status !== "active" && found.status !== "paused"))
     return ended(found);
   if (!(await isWorkspaceActive(runtime.db, params.workspaceId))) {
-    await stopEnrollment(change, found, "workspace_archived");
-    return ended({ ...found, status: "stopped" });
+    return await stopped(change, found, "workspace_archived");
   }
   if (check > SEQUENCE_CHECKS_MAX) {
-    await stopEnrollment(change, found, "expired");
-    return ended({ ...found, status: "stopped" });
+    return await stopped(change, found, "expired");
   }
   const now = runtime.now();
   const row = await afterPause(change, found, now);
@@ -256,9 +276,12 @@ export async function checkEnrollment(
     row.companyDomain !== null &&
     (await companyStopped(runtime.db, params.workspaceId, row.companyDomain))
   ) {
-    await stopEnrollment(change, row, "company_replied");
-    return ended({ ...row, status: "stopped" });
+    return await stopped(change, row, "company_replied");
   }
+  const campaign = await campaignOfSequence(runtime.db, params.workspaceId, row.sequenceId);
+  if (campaignHolds(campaign)) return waitLong;
+  if (await onDoNotContact(runtime.db, params.workspaceId, row.companyDomain))
+    return await stopped(change, row, "do_not_contact");
 
   const due = dueAt(row, step);
   if (due > now) return waitUntil(now, due);
@@ -267,5 +290,10 @@ export async function checkEnrollment(
     const opens = nextWindowOpening(now, row.timeZone, policy.window);
     if (opens !== null && opens > now) return waitUntil(now, opens);
   }
-  return await sendStep(context, change, row, steps, step);
+  if (row.contactId !== null) {
+    const gate = context.addressGate ?? (await workerAddressGate(runtime, logger));
+    if (!(await gate(params.workspaceId, row.address)).allowed)
+      return await stopped(change, row, "address_not_enrollable");
+  }
+  return await sendStep(context, change, row, steps, step, campaign);
 }

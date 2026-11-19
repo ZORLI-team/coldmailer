@@ -1,0 +1,103 @@
+/**
+ * `/campaigns/$id` (F-042, design/screens/Sequence.dc.html; T-053): one
+ * campaign: the offer and persona version it targets and its state, the one
+ * primary action (launch, pause or resume), its launch checks, its
+ * sequence's steps (written on the sequence's own screen), its sending
+ * rules (pool, A/B subjects, footer, model) and its enrolments.
+ */
+import { Button, Skeleton, StatusChip } from "@ce/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { t } from "../../../messages/index.ts";
+import { StepsView } from "../../sequences/components/steps-view.tsx";
+import "../../sequences/components/sequences.css";
+import { useSendingMailboxes, useSequence } from "../../sequences/queries.ts";
+import { CampaignEnrolments } from "../components/campaign-enrolments.tsx";
+import { CampaignRules } from "../components/campaign-rules.tsx";
+import { STATUS, targetLine } from "../components/labels.ts";
+import { LaunchChecks } from "../components/launch-checks.tsx";
+import { Problem } from "../components/problem.tsx";
+import { StateActions } from "../components/state-actions.tsx";
+import { useCampaign, useCampaignChanges, type Campaign } from "../queries.ts";
+
+export const Route = createFileRoute("/campaigns/$id/")({
+  component: CampaignScreen,
+});
+
+function Steps({ campaign }: { campaign: Campaign }) {
+  const sequence = useSequence(campaign.sequence.id, undefined);
+  if (sequence.isPending)
+    return <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.loading")} />;
+  if (sequence.isError) return <Problem error={sequence.error} />;
+  return (
+    <>
+      <StepsView steps={sequence.data.steps} />
+      <div>
+        <Button asChild>
+          <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
+            {t("campaigns.editSequence", { name: sequence.data.name })}
+          </Link>
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function CampaignScreen() {
+  const { id } = Route.useParams();
+  const campaign = useCampaign(id);
+  const changes = useCampaignChanges();
+  const mailboxes = useSendingMailboxes();
+  const known = (mailboxes.data?.items ?? []).map((each) => ({
+    id: each.id,
+    address: each.address,
+  }));
+  const addressOf = (mailboxId: string) =>
+    known.find((each) => each.id === mailboxId)?.address ?? t("sequences.enrolments.mailboxGone");
+
+  let body;
+  if (campaign.isPending)
+    body = <Skeleton className="ce-app-skeleton--title" aria-label={t("campaigns.loading")} />;
+  else if (campaign.isError) body = <Problem error={campaign.error} />;
+  else {
+    const shown = campaign.data;
+    const status = STATUS[shown.status];
+    body = (
+      <>
+        <div className="ce-sequence__head">
+          <div className="ce-sequence__title">
+            <h1 className="ui-display">{shown.name}</h1>
+            <p className="ui-body">{targetLine(shown)}</p>
+            <span>
+              <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
+            </span>
+          </div>
+          <StateActions campaign={shown} changes={changes} />
+        </div>
+        <Problem error={changes.launch.error ?? changes.pause.error ?? changes.resume.error} />
+        <LaunchChecks campaign={shown} addressOf={addressOf} />
+        <div className="ce-sequence__layout">
+          <div className="ce-sequence__main">
+            <Steps campaign={shown} />
+          </div>
+          <aside className="ce-sequence__aside">
+            <CampaignRules
+              key={shown.updatedAt}
+              campaign={shown}
+              mailboxes={known}
+              update={changes.update}
+            />
+          </aside>
+        </div>
+        <CampaignEnrolments campaign={shown} addressOf={addressOf} />
+      </>
+    );
+  }
+  return (
+    <div className="ce-app-page ce-sequence">
+      <Link to="/campaigns" className="ui-small">
+        {t("campaigns.back")}
+      </Link>
+      {body}
+    </div>
+  );
+}

@@ -3,8 +3,8 @@
  * Worker, the App Worker and the fake BuildBase, with the demo seeded (the
  * people its sequence enrolled already approved), the signed-in founder
  * follows Review to the queue, reads a prospect's footnoted first email,
- * rejects one with a reason, writes a sequence whose first email uses the
- * angle's parts and approves and enrols another with an edit; on the
+ * rejects one with a reason, and approves and enrols another with an edit
+ * into the demo campaign (T-053: its sequence uses the angle's parts); on the
  * persona screen they mark a calibration company and see the suggested
  * change. Nothing outside localhost is reached and no Workflow sends
  * anything. Every screen passes axe with no sideways scroll at 375 and
@@ -40,20 +40,6 @@ afterAll(async () => {
 
 const queue = (page: Page) => page.getByRole("region", { name: "Waiting for review" });
 const prospect = (page: Page) => page.getByRole("region", { name: "Prospect" });
-
-/** Writes a sequence whose first email is the angle's own parts. */
-async function writeResearchedSequence(page: Page): Promise<void> {
-  await page.goto(`${stack.appOrigin}/sequences/new`);
-  const form = page.getByRole("form", { name: "Sequence" });
-  await form.getByLabel("Name", { exact: true }).fill("Researched first email");
-  const first = page.getByRole("listitem", { name: "Step 1" });
-  await first.getByLabel("Subject", { exact: true }).fill("{{ai:subject}}");
-  await first
-    .getByLabel("Email", { exact: true })
-    .fill("Hi {{first_name}},\n\n{{ai:opener}}\n\n{{ai:bridge}}\n\n{{ai:ask}}");
-  await page.getByRole("button", { name: "Save sequence" }).click();
-  await page.getByText("Saved Researched first email.").waitFor();
-}
 
 describe("the review queue", () => {
   it("AC-F041-1 Review lists the prospects waiting, and shows a first email footnoted to its evidence", async () => {
@@ -119,9 +105,8 @@ describe("the review queue", () => {
     await page.close();
   });
 
-  it("AC-F041-1 AC-F041-3 an edited first email is approved and the prospect enrolled", async () => {
+  it("AC-F041-1 AC-F041-3 an edited first email is approved and the prospect enrolled in its campaign", async () => {
     const page = await founder.newPage();
-    await writeResearchedSequence(page);
     await openReview(stack, page);
     await openProspect(page, "Arjun Mehta");
     await prospect(page).getByRole("button", { name: "Edit draft" }).click();
@@ -130,7 +115,8 @@ describe("the review queue", () => {
       .fill("Worth a short call this week?");
     await prospect(page).getByRole("button", { name: "Approve and enrol" }).click();
     const dialog = page.getByRole("dialog", { name: "Approve and enrol Arjun Mehta" });
-    await dialog.locator("label.ce-check", { hasText: "Researched first email" }).click();
+    // The demo campaign targets the persona; its sequence's first email is the angle's (T-053).
+    await dialog.locator("label.ce-check", { hasText: "Agency finance leads" }).click();
     await dialog.getByRole("textbox", { name: "Prospect's time zone" }).fill("Asia/Kolkata");
     await dialog.getByRole("button", { name: "Approve and enrol" }).click();
     await page.getByText("Enrolled Arjun Mehta").waitFor();

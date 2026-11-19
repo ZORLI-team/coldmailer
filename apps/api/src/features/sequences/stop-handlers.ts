@@ -4,10 +4,12 @@
  *
  * - `contact.suppressed`: stops every enrolment of the address in every
  *   workspace (AC-F023-3), found through the instance-wide address rows;
- * - `credential.removed`: pauses the mailbox's enrolments (AC-F018-4: no
- *   mailbox pools exist before campaigns, so none is moved);
+ * - `credential.removed`: moves each of the mailbox's enrolments to another
+ *   mailbox of its campaign's pool that can send (AC-F018-4, CR-059), or
+ *   pauses it (`mailbox_removed`) when it has no campaign or none is left;
  * - `workspace.archived`: stops the workspace's enrolments (AC-F012-2).
  */
+import { isAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
@@ -16,9 +18,17 @@ import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
+import { usableMailbox } from "../mailboxes/index.ts";
+import { campaignOfSequence, poolMailbox } from "./campaign.ts";
 import { changeContext, SEQUENCE_HANDLERS, wakeAll, workspaceOf } from "./handlers.ts";
 import { findEnrollment, type EnrollmentRow } from "./store.ts";
-import { changeEach, pauseEnrollment, stopEnrollment } from "./transitions.ts";
+import {
+  changeEach,
+  moveEnrollment,
+  pauseEnrollment,
+  stopEnrollment,
+  type ChangeContext,
+} from "./transitions.ts";
 
 const SUPPRESSION_STOPS: Readonly<Record<string, StopReason>> = Object.freeze({
   unsubscribed: "unsubscribed",
@@ -60,6 +70,37 @@ export function suppressionStopper(deps: SequenceDeps = workerDeps): EventHandle
 
 const mailboxPayload = z.object({ mailboxId: idSchema("mbx") });
 
+/** Whether a mailbox can send now; a refusal of `usableMailbox` is a no. */
+async function canSend(change: ChangeContext, workspaceId: Id<"ws">, mailboxId: Id<"mbx">) {
+  try {
+    await usableMailbox(change.runtime.db, workspaceId, mailboxId);
+    return true;
+  } catch (error) {
+    if (isAppError(error)) return false;
+    throw error;
+  }
+}
+
+/** Moves the enrolment to its campaign's pool, or pauses it when nowhere is left. */
+async function rehome(
+  change: ChangeContext,
+  workspaceId: Id<"ws">,
+  row: EnrollmentRow,
+  removed: Id<"mbx">,
+) {
+  const campaign = await campaignOfSequence(change.runtime.db, workspaceId, row.sequenceId);
+  const target =
+    campaign === null
+      ? null
+      : await poolMailbox(change.runtime.db, workspaceId, campaign.id, {
+          except: removed,
+          usable: (id) => canSend(change, workspaceId, id),
+        });
+  if (campaign !== null && target !== null)
+    return await moveEnrollment(change, row, { campaignId: campaign.id, mailboxId: target });
+  return await pauseEnrollment(change, row, "mailbox_removed");
+}
+
 export function mailboxRemover(deps: SequenceDeps = workerDeps): EventHandler {
   return Object.freeze({
     name: SEQUENCE_HANDLERS.mailboxRemoved,
@@ -74,7 +115,7 @@ export function mailboxRemover(deps: SequenceDeps = workerDeps): EventHandler {
         runtime,
         workspaceId,
         eq(enrollments.mailboxId, mailboxId),
-        (row: EnrollmentRow) => pauseEnrollment(change, row, "mailbox_removed"),
+        (row: EnrollmentRow) => rehome(change, workspaceId, row, mailboxId),
       );
       await wakeAll(deps, context, paused);
     },

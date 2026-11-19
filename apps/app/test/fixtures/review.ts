@@ -1,7 +1,7 @@
 /** The review screens' answers in jsdom: the demo's queue, Northwind's angle, and a persona's calibration. */
 import { API, json, type Routes } from "./fake-api.ts";
 import { PERSONA_ID, personaRoutes } from "./personas.ts";
-import { sequenceRoutes } from "./sequences.ts";
+import { campaignRoutes } from "./campaigns.ts";
 
 export const QUEUE = `GET ${API}/v1/review`;
 export const NEXT = `GET ${API}/v1/review?offset=50`;
@@ -162,7 +162,7 @@ export function calibration(overrides: Record<string, unknown> = {}) {
 
 export function reviewRoutes(extra: Routes = {}): Routes {
   return {
-    ...sequenceRoutes(),
+    ...campaignRoutes(),
     ...personaRoutes(),
     [QUEUE]: () =>
       json(200, {

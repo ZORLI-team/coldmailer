@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { sqliteD1 } from "./fixtures/sqlite-d1.ts";
 import { DEMO_ADDRESS_HASHES } from "./sequences-data.ts";
 import { seedDemoDatabase } from "./seed.ts";
+import { demoSequenceId } from "./sequences-writer.ts";
 
 const NOW = Date.UTC(2026, 10, 15);
 const now = () => NOW;
@@ -30,10 +31,14 @@ describe("demo sequences and mailboxes", () => {
     await seedDemoDatabase(db, { now });
     const result = await seedDemoDatabase(db, { now });
     const workspace = db.forWorkspace(result.workspaceId);
+    // The campaign's own sequence (T-053) sits beside it.
     expect(await workspace.select(sequences)).toMatchObject([
       { name: "Agency finance leads", version: 2 },
+      { name: "Agency finance leads, researched", version: 1 },
     ]);
-    const steps = await workspace.select(sequenceSteps);
+    const steps = (await workspace.select(sequenceSteps)).filter(
+      (step) => step.sequenceId === demoSequenceId(),
+    );
     expect(steps.filter((step) => step.version === 1)).toHaveLength(2);
     expect(
       steps.filter((step) => step.version === 2).map((step) => [step.position, step.delayDays]),

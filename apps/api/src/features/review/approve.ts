@@ -1,8 +1,10 @@
 /**
  * Approving an angle (AC-F041-1, AC-F041-3): the person may change the
  * text of its AI slots first (an edit); then the contact is enrolled in
- * the sequence they pick (the campaign's, once campaigns exist, T-053)
- * through the sequence engine's `enrol`, with the slot texts as its `ai`
+ * the campaign that targets the angle's persona (or the one named: its
+ * sequence, from its mailbox pool, T-053), or in a sequence and mailbox
+ * named outside any campaign, through the sequence engine's `enrol`
+ * (company claims and do-not-contact domains guard it), with the slot texts as its `ai`
  * values and the contact's facts as its data values. Before that, the
  * contact's address must pass `enrollableAddress` (checked again when
  * stale, CR-074), every slot the sequence's emails need must be filled,
@@ -17,6 +19,7 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import { angleFor, dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { enrollableAddress, type GateContext } from "../contacts/index.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
+import { campaignForPersona, enrolInCampaign, type CampaignRow } from "../campaigns/index.ts";
 import { enrol, sequenceDefinition, type EnrolContext } from "../sequences/index.ts";
 import { aiSlotsOf, decisionOf } from "./detail.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
@@ -27,8 +30,10 @@ import { companiesById, contactsById, insertReviewQuery, reviewOf } from "./stor
 export interface ApproveInput {
   readonly contactId: string;
   readonly runId: string;
-  readonly sequenceId: string;
-  readonly mailboxId: string;
+  readonly campaignId?: string | undefined;
+  /** Outside a campaign: the sequence and mailbox, named together. */
+  readonly sequenceId?: string | undefined;
+  readonly mailboxId?: string | undefined;
   readonly timeZone?: string | undefined;
   /** Changed AI slot texts, by slot name; left out, the angle's own are used. */
   readonly slots?: Readonly<Record<string, string>> | undefined;
@@ -94,6 +99,27 @@ async function assertSequenceFilled(
   if (missing.length > 0) throw new AppError(REVIEW_ERRORS.slotsMissing, { details: { missing } });
 }
 
+/** The campaign to enrol in, or the sequence and mailbox named outside any campaign. */
+async function targetOf(
+  enrolling: EnrolContext,
+  workspaceId: Id<"ws">,
+  personaId: string,
+  input: ApproveInput,
+): Promise<
+  | { readonly kind: "campaign"; readonly campaign: CampaignRow }
+  | { readonly kind: "sequence"; readonly sequenceId: string; readonly mailboxId: Id<"mbx"> }
+> {
+  if (input.sequenceId !== undefined && input.mailboxId !== undefined)
+    return {
+      kind: "sequence",
+      sequenceId: input.sequenceId,
+      mailboxId: input.mailboxId as Id<"mbx">,
+    };
+  const { db } = enrolling.runtime;
+  const campaign = await campaignForPersona(db, workspaceId, personaId, input.campaignId);
+  return { kind: "campaign", campaign };
+}
+
 export async function approveAngle(
   context: ApproveContext,
   member: PersonaViewer,
@@ -124,18 +150,26 @@ export async function approveAngle(
     contact: { name: contact.name, firstName: contact.firstName },
     company: { name: company?.name ?? null, domain: company?.domain ?? verdict.email.domain },
   });
-  await assertSequenceFilled(enrolling, workspaceId, input.sequenceId, { data, ai: slots });
+  const target = await targetOf(enrolling, workspaceId, angle.personaId, input);
+  const sequenceId = target.kind === "campaign" ? target.campaign.sequenceId : target.sequenceId;
+  await assertSequenceFilled(enrolling, workspaceId, sequenceId, { data, ai: slots });
 
-  const enrollment: EnrollmentRow = await enrol(enrolling, workspaceId, {
-    sequenceId: input.sequenceId,
-    mailboxId: input.mailboxId as Id<"mbx">,
+  const request = {
     address: verdict.email.address,
     name: contact.name,
     timeZone,
     values: { data, ai: slots },
     contactId: angle.contactId as Id<"ct">,
     companyId: angle.companyId as Id<"co">,
-  });
+  };
+  const enrollment: EnrollmentRow =
+    target.kind === "campaign"
+      ? await enrolInCampaign(enrolling, workspaceId, target.campaign, request)
+      : await enrol(enrolling, workspaceId, {
+          ...request,
+          sequenceId: target.sequenceId,
+          mailboxId: target.mailboxId,
+        });
   const fields = {
     contactId: angle.contactId,
     runId: angle.runId,

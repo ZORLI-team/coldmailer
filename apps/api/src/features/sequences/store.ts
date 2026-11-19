@@ -124,6 +124,31 @@ export async function enrollmentOfFirstMessage(
   return row ?? null;
 }
 
+/**
+ * Where a new enrolment at a company starts accounting for replies (CR-061):
+ * when colleagues there are held for a reply waiting for triage, the oldest
+ * point any of them is held from, so the same replies hold the new one too
+ * and triage of them lets it go as it lets them go; otherwise `now`.
+ */
+export async function companyRepliesSeenAt(
+  db: Database,
+  workspaceId: Id<"ws">,
+  companyDomain: string | null,
+  now: number,
+): Promise<number> {
+  if (companyDomain === null) return now;
+  const [held] = await db.forWorkspace(workspaceId).select(enrollments, {
+    where: and(
+      eq(enrollments.companyDomain, companyDomain),
+      eq(enrollments.status, "paused"),
+      eq(enrollments.pauseReason, "reply"),
+    ),
+    orderBy: [asc(enrollments.repliesSeenAt)],
+    limit: 1,
+  });
+  return held === undefined ? now : Math.min(now, held.repliesSeenAt);
+}
+
 /** Whether the company was stopped (`company_replied`) by any of its enrolments. */
 export async function companyStopped(
   db: Database,

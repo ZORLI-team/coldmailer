@@ -18,6 +18,8 @@ const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, Message
   stopped_by_person: "sequences.stop.stopped_by_person",
   expired: "sequences.stop.expired",
   not_started: "sequences.stop.not_started",
+  address_not_enrollable: "sequences.stop.address_not_enrollable",
+  do_not_contact: "sequences.stop.do_not_contact",
 };
 
 const PAUSE_REASON: Readonly<Record<NonNullable<Enrolment["pauseReason"]>, MessageKey>> = {

@@ -151,6 +151,7 @@ export function createStagingDouble(world) {
           lastSentAt: null,
           createdAt: clock.now(),
           endedAt: null,
+          needsALook: false,
         };
         state.enrolments.set(enrolment.id, enrolment);
         return { status: 201, body: enrolment };

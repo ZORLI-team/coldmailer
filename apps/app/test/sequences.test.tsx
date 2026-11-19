@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
+import { campaignRoutes } from "./fixtures/campaigns.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 import {
@@ -80,13 +81,13 @@ describe("the sequences list", () => {
 });
 
 describe("the navigation", () => {
-  it("AC-F015-5 Campaigns opens the sequences directly and is marked current there (CR-057)", async () => {
-    installNetwork(sequenceRoutes());
+  it("AC-F015-5 Campaigns opens the campaigns directly and is marked current there (CR-057, T-053)", async () => {
+    installNetwork(campaignRoutes());
     renderAppAt("/inbox");
     const nav = within(await screen.findByRole("navigation", { name: "Main" }));
     await userEvent.click(nav.getByRole("link", { name: "Campaigns" }));
-    await screen.findByRole("heading", { level: 1, name: "Sequences" });
-    expect(currentPath()).toBe("/sequences");
+    await screen.findByRole("heading", { level: 1, name: "Campaigns" });
+    expect(currentPath()).toBe("/campaigns");
     expect(nav.getByRole("link", { name: "Campaigns" }).getAttribute("aria-current")).toBe("page");
     expect(nav.getByRole("link", { name: "Mailboxes" }).getAttribute("href")).toBe("/mailboxes");
   });

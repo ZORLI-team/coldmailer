@@ -8,6 +8,14 @@ import { smtpImapTester } from "@ce/adapters/mail/smtp-imap";
 import { connect } from "cloudflare:sockets";
 import type { RuntimeConfigSource } from "../../config/index.ts";
 import { draftRoutes } from "../../features/approval/http/index.ts";
+import {
+  campaignGuard,
+  campaignOfferSource,
+  campaignRoutes,
+  campaignUsage,
+  claimedCompanyDirectory,
+  dncList,
+} from "../../features/campaigns/index.ts";
 import { mailboxHealthRoutes } from "../../features/mailbox-health/index.ts";
 import {
   dnsResolverSection,
@@ -49,12 +57,16 @@ import { templateLibraryRoutes } from "../../features/templates-library/index.ts
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
 import { sendingSection } from "../../features/send/index.ts";
+import { sendRoutes } from "../../features/send/http/index.ts";
 import {
   enrollmentRoutes,
   sendWindowSection,
   sequenceRoutes,
   testModeSection,
 } from "../../features/sequences/index.ts";
+import { enrollmentGuards } from "../../features/sequences/guards.ts";
+import { doNotContactLists } from "../../features/import/index.ts";
+import { resourceUsage } from "../../platform/ownership/index.ts";
 import { UNSUBSCRIBE_PATH } from "../../features/suppression/index.ts";
 import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts";
 import { tokenRefreshers } from "../../objects/mailbox-coordinator/refresher.ts";
@@ -104,6 +116,8 @@ settingsSections.define(sendingSection);
 settingsSections.define(modelsSection).define(modelGatewaySection);
 // Sequence engine (T-039): the workspace's send window, and the instance's test mode (staging only).
 settingsSections.define(sendWindowSection).define(testModeSection);
+// Campaigns (T-053): a reply in a campaign's thread is drafted from the offer that campaign sells.
+draftingSources.define("offer", "campaigns", campaignOfferSource);
 // Offers (T-043): reply drafts read the workspace's offer and its approved answers (CR-054).
 draftingSources.define("offer", "offers", offerSource);
 // Prospect import (T-047): imported people are known to the outreach filter and fill the contact
@@ -113,6 +127,12 @@ draftingSources.define("contact", "contacts", contactSource);
 settingsSections.define(discoverySection);
 // Contact finding (T-050): which addresses may be enrolled, and the finders and verifiers a workspace turned on.
 settingsSections.define(contactFindingSection);
+// Campaigns (T-053): do-not-contact domains and company claims guard every enrolment, imports skip
+// those domains, mail from a claimed company is known, and a resource a campaign uses stays shared.
+enrollmentGuards.define("campaigns", campaignGuard);
+doNotContactLists.define(dncList);
+outreachDirectory.define(claimedCompanyDirectory);
+resourceUsage.define(campaignUsage);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -168,4 +188,8 @@ export function registerRoutes(api: Api): void {
   // Review queue and calibration (T-052): approve or reject angles, a persona's sample and proposals.
   register(api, "/v1/review", reviewRoutes);
   register(api, "/v1/personas", calibrationRoutes);
+  // Campaigns and company ownership (T-053): campaigns, launch and pause, do-not-contact domains,
+  // and stuck sends (Needs a look), which a person marks sent or failed.
+  register(api, "/v1/campaigns", campaignRoutes);
+  register(api, "/v1/sends", sendRoutes);
 }

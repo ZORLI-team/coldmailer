@@ -1,0 +1,129 @@
+/**
+ * A campaign's enrolments (its sequence's): each approved contact with its
+ * state and why, the steps sent, the pool mailbox it sends from and when it
+ * last sent; while the campaign is a draft or paused they wait where they
+ * are (AC-F042-4). An enrolment whose next step is stuck in sending needs a
+ * look, and is settled here.
+ */
+import {
+  EmptyState,
+  Skeleton,
+  StatusChip,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableStack,
+} from "@ce/ui";
+import { t } from "../../../messages/index.ts";
+import { dateOf, stateOf } from "../../sequences/components/labels.ts";
+import { useCampaignEnrolments, type Campaign } from "../queries.ts";
+import { Problem } from "./problem.tsx";
+import "./campaigns.css";
+import { StuckSends } from "./stuck-send.tsx";
+
+export function CampaignEnrolments({
+  campaign,
+  addressOf,
+}: {
+  campaign: Campaign;
+  addressOf: (mailboxId: string) => string;
+}) {
+  const enrolments = useCampaignEnrolments(campaign.id);
+  let body;
+  if (enrolments.isPending)
+    body = (
+      <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.enrolments.loading")} />
+    );
+  else if (enrolments.isError) body = <Problem error={enrolments.error} />;
+  else if (enrolments.data.items.length === 0)
+    body = (
+      <EmptyState
+        title={t("campaigns.enrolments.emptyTitle")}
+        text={t("campaigns.enrolments.emptyText")}
+      />
+    );
+  else {
+    const stuck = enrolments.data.items
+      .filter((each) => each.needsALook)
+      .map((each) => `${each.id}:${String(each.stepsSent + 1)}`);
+    const held = campaign.status !== "active";
+    body = (
+      <>
+        <StuckSends keys={stuck} />
+        <Table className="ce-campaign__table">
+          <TableCaption>{t("campaigns.enrolments.caption")}</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("sequences.enrolments.column.contact")}</TableHead>
+              <TableHead>{t("sequences.enrolments.column.status")}</TableHead>
+              <TableHead>{t("sequences.enrolments.column.steps")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {enrolments.data.items.map((enrolment) => {
+              const state = stateOf(enrolment);
+              const live = enrolment.status === "active" || enrolment.status === "paused";
+              return (
+                <TableRow key={enrolment.id}>
+                  <TableCell>
+                    <TableStack
+                      primary={enrolment.name ?? enrolment.email}
+                      secondary={enrolment.name === null ? undefined : enrolment.email}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <TableStack
+                      primary={
+                        enrolment.needsALook ? (
+                          <StatusChip tone="caution">{t("campaigns.stuck.chip")}</StatusChip>
+                        ) : (
+                          <StatusChip tone={state.tone}>{t(state.label)}</StatusChip>
+                        )
+                      }
+                      secondary={
+                        held && live
+                          ? t(
+                              campaign.status === "draft"
+                                ? "campaigns.enrolments.waitsLaunch"
+                                : "campaigns.enrolments.waitsResume",
+                            )
+                          : state.reason === null
+                            ? undefined
+                            : t(state.reason)
+                      }
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <TableStack
+                      primary={t("sequences.enrolments.sent", { sent: enrolment.stepsSent })}
+                      secondary={
+                        enrolment.lastSentAt === null
+                          ? t("campaigns.enrolments.fromNone", {
+                              mailbox: addressOf(enrolment.mailboxId),
+                            })
+                          : t("campaigns.enrolments.from", {
+                              mailbox: addressOf(enrolment.mailboxId),
+                              last: dateOf(enrolment.lastSentAt),
+                            })
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </>
+    );
+  }
+  return (
+    <section className="ce-sequence__steps" aria-label={t("campaigns.enrolments.heading")}>
+      <h2 className="ui-title">{t("campaigns.enrolments.heading")}</h2>
+      {body}
+    </section>
+  );
+}

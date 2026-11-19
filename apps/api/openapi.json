@@ -2046,13 +2046,19 @@
               "stopped_by_person",
               "expired",
               "not_started",
+              "address_not_enrollable",
+              "do_not_contact",
               null
             ]
           },
           "stepsSent": { "type": "integer", "minimum": 0 },
           "lastSentAt": { "type": ["integer", "null"] },
           "createdAt": { "type": "integer" },
-          "endedAt": { "type": ["integer", "null"] }
+          "endedAt": { "type": ["integer", "null"] },
+          "needsALook": {
+            "type": "boolean",
+            "description": "Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed."
+          }
         },
         "required": [
           "id",
@@ -2069,7 +2075,8 @@
           "stepsSent",
           "lastSentAt",
           "createdAt",
-          "endedAt"
+          "endedAt",
+          "needsALook"
         ]
       },
       "EnrolmentInput": {
@@ -2086,8 +2093,7 @@
           "mailboxId": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
           "timeZone": {
             "type": "string",
-            "default": "UTC",
-            "description": "The prospect's IANA time zone, for the send window.",
+            "description": "The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC.",
             "example": "Europe/Berlin"
           },
           "values": {
@@ -4123,7 +4129,16 @@
             "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$",
             "description": "The research run of the angle shown."
           },
-          "sequenceId": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "campaignId": {
+            "type": "string",
+            "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The campaign to enrol in (its sequence, from its mailbox pool); left out with no sequence named, the campaign that targets the angle's persona."
+          },
+          "sequenceId": {
+            "type": "string",
+            "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "A sequence to enrol in outside any campaign, with `mailboxId`."
+          },
           "mailboxId": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
           "timeZone": {
             "type": "string",
@@ -4135,7 +4150,7 @@
             "description": "Edited AI slot texts, by slot name; an edit is recorded."
           }
         },
-        "required": ["runId", "sequenceId", "mailboxId"],
+        "required": ["runId"],
         "additionalProperties": false
       },
       "RejectAngleInput": {
@@ -4237,6 +4252,376 @@
         "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 300 } },
         "required": ["key"],
         "additionalProperties": false
+      },
+      "CampaignPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/CampaignSummary" } },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "CampaignSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "status": { "type": "string", "enum": ["draft", "active", "paused"] },
+          "offer": {
+            "type": ["object", "null"],
+            "properties": { "id": { "type": "string" }, "name": { "type": ["string", "null"] } },
+            "required": ["id", "name"]
+          },
+          "persona": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": ["string", "null"] },
+              "version": { "type": "integer", "exclusiveMinimum": 0 }
+            },
+            "required": ["id", "name", "version"]
+          },
+          "sequence": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": ["string", "null"] },
+              "version": { "type": ["integer", "null"], "exclusiveMinimum": 0 }
+            },
+            "required": ["id", "name", "version"]
+          },
+          "launchedAt": { "type": ["integer", "null"] },
+          "pausedAt": { "type": ["integer", "null"] },
+          "createdAt": { "type": "integer" },
+          "updatedAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "offer",
+          "persona",
+          "sequence",
+          "launchedAt",
+          "pausedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "Campaign": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "status": { "type": "string", "enum": ["draft", "active", "paused"] },
+          "offer": {
+            "type": ["object", "null"],
+            "properties": { "id": { "type": "string" }, "name": { "type": ["string", "null"] } },
+            "required": ["id", "name"]
+          },
+          "persona": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": ["string", "null"] },
+              "version": { "type": "integer", "exclusiveMinimum": 0 }
+            },
+            "required": ["id", "name", "version"]
+          },
+          "sequence": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": ["string", "null"] },
+              "version": { "type": ["integer", "null"], "exclusiveMinimum": 0 }
+            },
+            "required": ["id", "name", "version"]
+          },
+          "launchedAt": { "type": ["integer", "null"] },
+          "pausedAt": { "type": ["integer", "null"] },
+          "createdAt": { "type": "integer" },
+          "updatedAt": { "type": "integer" },
+          "mailboxIds": { "type": "array", "items": { "type": "string" } },
+          "subjects": { "type": "array", "items": { "type": "string" } },
+          "footer": { "$ref": "#/components/schemas/CampaignFooter" },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "task": { "type": ["string", "null"] },
+                "provider": { "type": "string" },
+                "model": { "type": "string" }
+              },
+              "required": ["task", "provider", "model"]
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CampaignLaunchCheck" }
+          },
+          "ready": { "type": "boolean", "description": "True when every launch check passes." }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "offer",
+          "persona",
+          "sequence",
+          "launchedAt",
+          "pausedAt",
+          "createdAt",
+          "updatedAt",
+          "mailboxIds",
+          "subjects",
+          "footer",
+          "models",
+          "checks",
+          "ready"
+        ]
+      },
+      "CampaignFooter": {
+        "type": ["object", "null"],
+        "properties": {
+          "postalAddress": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "example": "Brightside Ltd, 1 Example Street, London"
+          },
+          "optOutLine": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "example": "If this isn't relevant, reply 'stop' and I won't write again."
+          }
+        },
+        "required": ["postalAddress", "optOutLine"],
+        "additionalProperties": false
+      },
+      "CampaignLaunchCheck": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "enum": ["pool", "mailbox", "footer", "sequence"] },
+          "mailboxId": { "type": ["string", "null"] },
+          "ok": { "type": "boolean" },
+          "problem": {
+            "type": ["string", "null"],
+            "enum": [
+              "pool_empty",
+              "mailbox_unusable",
+              "domain_not_added",
+              "domain_failing",
+              "main_domain",
+              "too_many_mailboxes",
+              "footer_missing",
+              "sequence_slots",
+              null
+            ]
+          },
+          "slots": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["key", "mailboxId", "ok", "problem", "slots"]
+      },
+      "CampaignInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "personaId": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "personaVersion": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The persona version; its current one when left out."
+          },
+          "offerId": {
+            "type": ["string", "null"],
+            "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The offer it sells; the persona version's when left out."
+          },
+          "sequenceId": {
+            "type": "string",
+            "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "A sequence no other campaign runs."
+          },
+          "mailboxIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "maxItems": 20,
+            "default": [],
+            "description": "The mailbox pool: your own mailboxes or shared ones."
+          },
+          "subjects": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "maxItems": 2,
+            "default": [],
+            "description": "First-email subject lines tested against each other (slots allowed); none uses the sequence's own."
+          },
+          "footer": { "$ref": "#/components/schemas/CampaignFooter" }
+        },
+        "required": ["name", "personaId", "sequenceId"],
+        "additionalProperties": false
+      },
+      "DoNotContactPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": { "type": "string" },
+                "source": { "type": "string", "enum": ["csv", "crm", "manual"] },
+                "addedAt": { "type": "integer" }
+              },
+              "required": ["domain", "source", "addedAt"]
+            }
+          },
+          "next": { "type": ["string", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "DoNotContactImportResult": {
+        "type": "object",
+        "properties": {
+          "added": { "type": "integer", "minimum": 0 },
+          "alreadyListed": { "type": "integer", "minimum": 0 },
+          "invalid": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["added", "alreadyListed", "invalid"]
+      },
+      "DoNotContactImport": {
+        "type": "object",
+        "properties": {
+          "csv": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000000,
+            "description": "CSV text with a domain, website or email column, or one domain a line. Web and email addresses are read as their domain."
+          },
+          "source": {
+            "type": "string",
+            "enum": ["csv", "crm"],
+            "default": "csv",
+            "description": "`crm` when a CRM adapter hands the list over."
+          }
+        },
+        "required": ["csv"],
+        "additionalProperties": false
+      },
+      "ProspectDirectory": {
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "companyId": { "type": "string" },
+                "name": { "type": ["string", "null"] },
+                "title": { "type": ["string", "null"] }
+              },
+              "required": ["id", "companyId", "name", "title"]
+            }
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": ["string", "null"] },
+                "domain": { "type": "string" },
+                "employees": { "type": ["integer", "null"] },
+                "location": { "type": ["string", "null"] },
+                "campaign": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "status": { "type": "string" }
+                  },
+                  "required": ["id", "name", "status"]
+                }
+              },
+              "required": ["id", "name", "domain", "employees", "location", "campaign"]
+            }
+          }
+        },
+        "required": ["contacts", "companies"]
+      },
+      "CampaignChanges": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "personaId": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "personaVersion": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The persona version; its current one when left out."
+          },
+          "offerId": {
+            "type": ["string", "null"],
+            "pattern": "^ofr_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The offer it sells; the persona version's when left out."
+          },
+          "sequenceId": {
+            "type": "string",
+            "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "A sequence no other campaign runs."
+          },
+          "mailboxIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "maxItems": 20,
+            "description": "The mailbox pool: your own mailboxes or shared ones."
+          },
+          "subjects": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "maxItems": 2,
+            "description": "First-email subject lines tested against each other (slots allowed); none uses the sequence's own."
+          },
+          "footer": { "$ref": "#/components/schemas/CampaignFooter" }
+        },
+        "additionalProperties": false
+      },
+      "StuckSends": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/StuckSend" } }
+        },
+        "required": ["items"]
+      },
+      "StuckSend": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "mailboxId": { "type": "string" },
+          "threadId": { "type": ["string", "null"] },
+          "purpose": { "type": ["string", "null"], "enum": ["cold", "reply", null] },
+          "idempotencyKey": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["sending", "sent", "failed", "received"] },
+          "createdAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "mailboxId",
+          "threadId",
+          "purpose",
+          "idempotencyKey",
+          "status",
+          "createdAt"
+        ]
+      },
+      "StuckSendSettle": {
+        "type": "object",
+        "properties": { "outcome": { "type": "string", "enum": ["sent", "failed"] } },
+        "required": ["outcome"],
+        "additionalProperties": false,
+        "description": "`sent` when it reached the prospect (check the mailbox's Sent folder), `failed` when it did not."
       },
       "OpenApiDocument": {
         "type": "object",
@@ -10342,7 +10727,7 @@
       "post": {
         "operationId": "approveAngle",
         "tags": ["review"],
-        "summary": "Approve a contact's angle, edited or not, and enrol them in a sequence",
+        "summary": "Approve a contact's angle, edited or not, and enrol them in its persona's campaign",
         "x-permission": "drafts.approve",
         "parameters": [
           {
@@ -10384,19 +10769,19 @@
             }
           },
           "404": {
-            "description": "No such angle, sequence or mailbox in this workspace.",
+            "description": "No such angle, campaign, sequence or mailbox in this workspace.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "409": {
-            "description": "Already decided, the address cannot be enrolled (`review.not_enrollable`), or the contact is already in a running sequence.",
+            "description": "Already decided, the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "422": {
-            "description": "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, or the sequence needs slots the angle cannot fill.",
+            "description": "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, the sequence needs slots the angle cannot fill, or no campaign targets the persona (`campaign.none_for_persona`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -10741,6 +11126,699 @@
           },
           "404": {
             "description": "No such persona, or no open proposal with this key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns": {
+      "get": {
+        "operationId": "listCampaigns",
+        "tags": ["campaigns"],
+        "summary": "The workspace's campaigns, newest first",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of campaigns.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CampaignPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCampaign",
+        "tags": ["campaigns"],
+        "summary": "Create a draft campaign: offer, persona version, sequence, mailbox pool",
+        "x-permission": "campaigns.launch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CampaignInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft campaign and its launch checks.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The persona (or its version), offer, sequence or a mailbox does not exist here.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Another campaign already runs the sequence (`campaign.sequence_in_use`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/do-not-contact": {
+      "get": {
+        "operationId": "listDoNotContact",
+        "tags": ["do-not-contact"],
+        "summary": "The workspace's do-not-contact domains, in domain order",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 500,
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "after",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of domains.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DoNotContactPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/do-not-contact/import": {
+      "post": {
+        "operationId": "importDoNotContact",
+        "tags": ["do-not-contact"],
+        "summary": "Add do-not-contact domains from a CSV (or a CRM's list)",
+        "x-permission": "campaigns.launch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DoNotContactImport" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many were added, already listed or not a domain.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DoNotContactImportResult" }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The CSV cannot be read, or has more than IMPORT_ROWS_MAX lines.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/do-not-contact/{domain}": {
+      "delete": {
+        "operationId": "removeDoNotContact",
+        "tags": ["do-not-contact"],
+        "summary": "Take a domain off the do-not-contact list",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "required": true,
+            "name": "domain",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether it was listed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "removed": { "type": "boolean" } },
+                  "required": ["removed"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/directory": {
+      "get": {
+        "operationId": "getProspectDirectory",
+        "tags": ["campaigns"],
+        "summary": "Names of contacts and companies by id, and the campaign holding each company",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "description": "Contact ids, comma-separated." },
+            "required": false,
+            "description": "Contact ids, comma-separated.",
+            "name": "contactIds",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "description": "Company ids, comma-separated." },
+            "required": false,
+            "description": "Company ids, comma-separated.",
+            "name": "companyIds",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The contacts and companies found.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProspectDirectory" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{id}": {
+      "get": {
+        "operationId": "getCampaign",
+        "tags": ["campaigns"],
+        "summary": "A campaign with its pool, A/B subjects, footer, models and launch checks",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The campaign.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign in this workspace (`campaign.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateCampaign",
+        "tags": ["campaigns"],
+        "summary": "Change a campaign: name, offer, persona version, pool, A/B subjects or footer",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CampaignChanges" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The campaign and its launch checks.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign, or something it names does not exist here.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The sequence can change only while it is a draft, or another campaign runs it.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{id}/launch": {
+      "post": {
+        "operationId": "launchCampaign",
+        "tags": ["campaigns"],
+        "summary": "Launch a draft campaign once its mailboxes, domains and footer pass the checks",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The campaign in its new state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign in this workspace (`campaign.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The campaign is not in a state that allows this (`campaign.wrong_state`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "A launch check fails (`campaign.launch_checks_failed`; `details.problems` names them).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{id}/pause": {
+      "post": {
+        "operationId": "pauseCampaign",
+        "tags": ["campaigns"],
+        "summary": "Pause a campaign: every enrolment waits where it is",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The campaign in its new state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign in this workspace (`campaign.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The campaign is not in a state that allows this (`campaign.wrong_state`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "A launch check fails (`campaign.launch_checks_failed`; `details.problems` names them).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{id}/resume": {
+      "post": {
+        "operationId": "resumeCampaign",
+        "tags": ["campaigns"],
+        "summary": "Resume a paused campaign: every enrolment goes on from where it waited",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The campaign in its new state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign in this workspace (`campaign.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The campaign is not in a state that allows this (`campaign.wrong_state`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "A launch check fails (`campaign.launch_checks_failed`; `details.problems` names them).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{id}/enrollments": {
+      "get": {
+        "operationId": "listCampaignEnrollments",
+        "tags": ["campaigns"],
+        "summary": "The campaign's enrolments (its sequence's), newest first",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^enr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "before",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of enrolments.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/EnrolmentPage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign in this workspace (`campaign.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sends/stuck": {
+      "get": {
+        "operationId": "listStuckSends",
+        "tags": ["sends"],
+        "summary": "Messages stuck in sending (Needs a look) in a thread or under some idempotency keys",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": false,
+            "name": "threadId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Idempotency keys, comma-separated (`<enrolment>:<step>`, `<draft>:<version>`)."
+            },
+            "required": false,
+            "description": "Idempotency keys, comma-separated (`<enrolment>:<step>`, `<draft>:<version>`).",
+            "name": "keys",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stuck messages.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/StuckSends" } }
+            }
+          },
+          "400": {
+            "description": "Name a thread or keys.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.read_shared`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sends/{id}/settle": {
+      "post": {
+        "operationId": "settleStuckSend",
+        "tags": ["sends"],
+        "summary": "Mark a stuck message sent or failed; it is never sent again automatically",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/StuckSendSettle" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The message, settled.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/StuckSend" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such message, or not one of your mailboxes or a shared one.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The message is not stuck (`send.not_stuck`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -26,6 +26,7 @@ import {
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
 import { anglesWriter } from "./angles-writer.ts";
+import { campaignsWriter } from "./campaigns-writer.ts";
 import { companiesWriter } from "./companies-writer.ts";
 import { contactEmailsWriter } from "./contact-emails-writer.ts";
 import { draftsWriter } from "./drafts-writer.ts";
@@ -46,7 +47,6 @@ export const DEMO_ACTOR = "demo-seed";
 /** Section keys of the workspace records, as provisioning (T-015) writes them. */
 export const DIRECTORY_SECTION_PREFIX = "workspace_directory:";
 export const WORKSPACE_SECTION = "workspace";
-
 export interface DemoWriteContext {
   db: Database;
   uow: UnitOfWork;
@@ -159,7 +159,6 @@ export const ownershipWriter: DemoWriter = {
     return resources.length;
   },
 };
-
 /** The demo's sending mailbox id: the same on every run. */
 export function demoMailboxId(): Id<"mbx"> {
   return createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(1) })("mbx");
@@ -295,6 +294,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   teamMailboxesWriter,
   sequencesWriter,
   reviewWriter,
+  campaignsWriter,
 ];
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
 export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [];

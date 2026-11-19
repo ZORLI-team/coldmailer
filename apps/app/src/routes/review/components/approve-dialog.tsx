@@ -1,8 +1,9 @@
 /**
- * "Approve and enrol" (AC-F041-1): the sequence the contact is enrolled in
- * and the mailbox it sends from (until campaigns name both, T-053), and the
- * contact's time zone for the send window when it is not known. The first
- * step waits for the window; nothing is sent from here.
+ * "Approve and enrol" (AC-F041-1): the campaign the contact is enrolled in
+ * (one targeting the angle's persona; it sends from its pool, T-053), with
+ * a warning when another campaign already holds the company (AC-F042-2),
+ * and the contact's time zone for the send window when it is not known. The
+ * first step waits for the window; nothing is sent from here.
  */
 import {
   Button,
@@ -15,6 +16,7 @@ import {
   DialogTitle,
   Field,
   Input,
+  Notice,
   RadioGroup,
   RadioGroupItem,
   toast,
@@ -65,19 +67,15 @@ function Choice({
 }
 
 export function ApproveDialog({ open, onOpenChange, item, slots, approve }: ApproveDialogProps) {
-  const choices = useEnrolChoices(open);
-  const sequences = (choices.sequences.data?.items ?? []).map((each) => ({
-    id: each.id,
-    name: each.name,
-  }));
-  const mailboxes = (choices.mailboxes.data?.items ?? [])
-    .filter((each) => each.status === "connected")
-    .map((each) => ({ id: each.id, name: each.address }));
-  const [sequenceId, setSequenceId] = useState("");
-  const [mailboxId, setMailboxId] = useState("");
+  const choices = useEnrolChoices(open, item.companyId);
+  const campaigns = (choices.campaigns.data?.items ?? [])
+    .filter((each) => each.persona.id === item.personaId)
+    .sort((a, b) => Number(b.status === "active") - Number(a.status === "active"))
+    .map((each) => ({ id: each.id, name: each.name }));
+  const holder = choices.directory.data?.companies[0]?.campaign ?? null;
+  const [campaignId, setCampaignId] = useState("");
   const [timeZone, setTimeZone] = useState(item.contact.timeZone ?? "");
-  const sequence = sequenceId !== "" ? sequenceId : (sequences[0]?.id ?? "");
-  const mailbox = mailboxId !== "" ? mailboxId : (mailboxes[0]?.id ?? "");
+  const campaign = campaignId !== "" ? campaignId : (holder?.id ?? campaigns[0]?.id ?? "");
   const name = item.contact.name ?? item.company.name;
 
   const submit = (event: SyntheticEvent) => {
@@ -87,8 +85,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
         path: { contactId: item.contactId },
         body: {
           runId: item.runId,
-          sequenceId: sequence,
-          mailboxId: mailbox,
+          campaignId: campaign,
           ...(timeZone.trim() === "" ? {} : { timeZone: timeZone.trim() }),
           ...(slots === null ? {} : { slots }),
         },
@@ -110,19 +107,20 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
             <DialogTitle>{t("review.approve.title", { name })}</DialogTitle>
             <DialogDescription>{t("review.approve.text")}</DialogDescription>
             <Choice
-              label={t("review.approve.sequence")}
-              value={sequence}
-              onChange={setSequenceId}
-              options={sequences}
-              empty={t("review.approve.noSequence")}
+              label={t("review.approve.campaign")}
+              value={campaign}
+              onChange={setCampaignId}
+              options={campaigns}
+              empty={t("review.approve.noCampaign")}
             />
-            <Choice
-              label={t("review.approve.mailbox")}
-              value={mailbox}
-              onChange={setMailboxId}
-              options={mailboxes}
-              empty={t("review.approve.noMailbox")}
-            />
+            {holder !== null && holder.id !== campaign ? (
+              <Notice tone="caution" title={t("review.approve.heldTitle")}>
+                {t("review.approve.heldText", {
+                  company: item.company.name,
+                  campaign: holder.name,
+                })}
+              </Notice>
+            ) : null}
             <Field label={t("review.approve.timeZone")} hint={t("review.approve.timeZoneHint")}>
               <Input
                 value={timeZone}
@@ -140,11 +138,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
                 {t("app.cancel")}
               </Button>
             </DialogClose>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={approve.isPending || sequence === "" || mailbox === ""}
-            >
+            <Button type="submit" variant="primary" disabled={approve.isPending || campaign === ""}>
               {t("review.approve.action")}
             </Button>
           </DialogFooter>

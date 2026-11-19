@@ -5,9 +5,11 @@
  * 1. Its headers are read (`parse.ts`); unreadable mail is skipped.
  * 2. A message the mailbox already holds under the same Message-ID (the
  *    same mail delivered or read twice, or the Sent copy of a message the
- *    workspace sent) is a duplicate and changes nothing (AC-F025-4). The
- *    row's key `sync:<mailbox>:<hash of the Message-ID>` is unique in the
- *    workspace, so two readers at once still store it once.
+ *    workspace sent) is a duplicate and changes nothing (AC-F025-4), except
+ *    that the Sent copy of a message left `sending` by a crash settles it
+ *    `sent` (CR-050, T-053). The row's key
+ *    `sync:<mailbox>:<hash of the Message-ID>` is unique in the workspace,
+ *    so two readers at once still store it once.
  * 3. The thread matcher places it (AC-F025-2). Unplaced inbox mail is kept
  *    only when its sender is a known contact or from a known company's
  *    domain, and then opens a thread; everything else, and unplaced mail the
@@ -25,6 +27,7 @@ import type { FetchedMail } from "@ce/adapters";
 import { messages } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { rawKeyOf } from "../send/index.ts";
+import { settleStuck } from "../send/stuck.ts";
 import { addressHashOf } from "../suppression/index.ts";
 import { knownParty, type OutreachDirectory } from "./directory.ts";
 import { INBOUND_ERRORS } from "./errors.ts";
@@ -58,8 +61,18 @@ function workspaceOf(context: IngestContext) {
   return context.runtime.db.forWorkspace(context.workspaceId);
 }
 
-async function isDuplicate(context: IngestContext, rfcMessageId: string): Promise<boolean> {
+async function isDuplicate(
+  context: IngestContext,
+  rfcMessageId: string,
+  fetched: FetchedMail,
+): Promise<boolean> {
   const rows = await messagesByRfcIds(workspaceOf(context), context.mailboxId, [rfcMessageId]);
+  const stuck = rows.find((row) => row.direction === "outbound" && row.status === "sending");
+  if (stuck !== undefined && fetched.folder === "sent")
+    await settleStuck({ ...context, actor: "system" }, stuck, "sent", {
+      providerMessageId: fetched.providerMessageId,
+      providerThreadId: fetched.providerThreadId,
+    });
   return rows.length > 0;
 }
 
@@ -182,7 +195,7 @@ export async function ingest(context: IngestContext, fetched: FetchedMail): Prom
   const mail = await parseMail(fetched.raw, context.logger);
   if (mail === null) return "skipped";
   for (let attempt = 1; ; attempt += 1) {
-    if (await isDuplicate(context, mail.rfcMessageId)) return "duplicate";
+    if (await isDuplicate(context, mail.rfcMessageId, fetched)) return "duplicate";
     try {
       return await store(context, fetched, mail);
     } catch (error) {

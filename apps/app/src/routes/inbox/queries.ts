@@ -12,6 +12,7 @@ import {
   useCountThreads,
   useDiscardDraft,
   useEditDraft,
+  useGetProspectDirectory,
   useGetThread,
   useGetThreadDraft,
   useListMailboxes,
@@ -22,7 +23,7 @@ import {
   useSaveSavedView,
   type Schemas,
 } from "@ce/client";
-import { DRAFT_REFRESH_SECONDS } from "@ce/core/constants";
+import { CAMPAIGNS_PAGE_SIZE, DRAFT_REFRESH_SECONDS } from "@ce/core/constants";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { ViewFilters } from "./components/search-params.ts";
@@ -34,6 +35,7 @@ export type InboxMessage = Schemas.InboxMessage;
 export type Triage = NonNullable<Schemas.InboxTriage>;
 export type Draft = NonNullable<Schemas.Draft>;
 export type Mailbox = Schemas.Mailbox;
+export type ProspectDirectory = Schemas.ProspectDirectory;
 export type {
   InboxFilter,
   InboxSearch,
@@ -163,3 +165,25 @@ export function useDraftChanges() {
 }
 
 export type DraftChanges = ReturnType<typeof useDraftChanges>;
+
+/**
+ * The names of the threads' contacts and companies, and the campaign holding
+ * each company (CR-057): the rows carry only ids. At most CAMPAIGNS_PAGE_SIZE
+ * of each are asked at once; rows past them show their address.
+ */
+export function useProspects(
+  threads: readonly Pick<InboxThread, "contactId" | "companyId">[],
+  enabled = true,
+) {
+  const ids = (pick: (thread: Pick<InboxThread, "contactId" | "companyId">) => string | null) =>
+    [...new Set(threads.map(pick).filter((id): id is string => id !== null))]
+      .sort()
+      .slice(0, CAMPAIGNS_PAGE_SIZE)
+      .join(",");
+  const contactIds = ids((thread) => thread.contactId);
+  const companyIds = ids((thread) => thread.companyId);
+  return useGetProspectDirectory(
+    { query: { contactIds, companyIds } },
+    { enabled: useWorkspaceChosen() && enabled && (contactIds !== "" || companyIds !== "") },
+  );
+}

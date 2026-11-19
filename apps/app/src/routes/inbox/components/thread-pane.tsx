@@ -10,6 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
 import { useMailboxes, useThread, type InboxSearch } from "../queries.ts";
+import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
 import { Composer } from "./composer.tsx";
 import { ContextDetails, ContextPane } from "./context-pane.tsx";
 import { IntentPicker } from "./intent-picker.tsx";
@@ -71,6 +72,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
         </div>
         <TriageSummary triage={triage} />
         <MessageList messages={messages} />
+        <StuckSends threadId={thread.id} />
         <Composer threadId={thread.id} messages={messages} />
       </section>
       <ContextPane thread={thread} mailbox={mailbox} />
