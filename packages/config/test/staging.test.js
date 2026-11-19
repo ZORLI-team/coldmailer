@@ -120,6 +120,30 @@ describe("the staging deploy", () => {
     expect(api["env"]?.["dev"]?.["ai"]).toBeUndefined();
   });
 
+  it("T-045 the deployed API Worker adds Browser Run's BROWSER, which nothing local reaches", () => {
+    expect(deployedApi["browser"]).toEqual({ binding: "BROWSER" });
+    expect(api["browser"]).toBeUndefined();
+    expect(api["env"]?.["dev"]?.["browser"]).toBeUndefined();
+  });
+
+  it("T-045 every Durable Object class is created by one append-only migration tag", () => {
+    const migrations = /** @type {{ tag: string, new_sqlite_classes?: string[] }[]} */ (
+      api["migrations"]
+    );
+    const tags = migrations.map((migration) => migration.tag);
+    expect(new Set(tags).size).toBe(tags.length);
+    const created = migrations.flatMap((migration) => migration.new_sqlite_classes ?? []);
+    expect(new Set(created).size).toBe(created.length);
+    for (const config of [api, deployedApi, api["env"]?.["dev"] ?? {}]) {
+      const objects = /** @type {{ class_name: string }[]} */ (
+        config["durable_objects"]?.["bindings"] ?? []
+      );
+      for (const { class_name } of objects) expect(created, class_name).toContain(class_name);
+      // Migrations are inherited from the top level, never repeated in an environment.
+      if (config !== api) expect(config["migrations"]).toBeUndefined();
+    }
+  });
+
   it("T-072 both deploys name the deployed Worker, never the local dev environment", () => {
     expect(deployScript("apps/app")).toBe(`wrangler deploy ${TOP_LEVEL}`);
     for (const config of [api, app]) {

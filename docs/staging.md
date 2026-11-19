@@ -1,6 +1,6 @@
 # Staging
 
-Staging runs on workers.dev under the account subdomain `zorli` (decision D-019): the app and the API are two Workers on the same subdomain, so they are one site for cookies. It is bound to the resources in docs/infrastructure.md. The API Worker is deployed from the `staging` environment of `apps/api/wrangler.jsonc`, which adds the Workers AI binding `AI` to the top level's bindings (docs/deploy.md), so the built-in default models run with no key. No real prospect is ever emailed from staging.
+Staging runs on workers.dev under the account subdomain `zorli` (decision D-019): the app and the API are two Workers on the same subdomain, so they are one site for cookies. It is bound to the resources in docs/infrastructure.md. The API Worker is deployed from the `staging` environment of `apps/api/wrangler.jsonc`, which adds the Workers AI binding `AI` and the Browser Run binding `BROWSER` to the top level's bindings (docs/deploy.md), so the built-in default models run with no key and the persona agent and research read pages with a headless browser. Browser Run needs no variable, secret or dashboard step on the Workers Paid plan; the redeploy of 2026-11-19 (CR-081) attached it with no extra action. No real prospect is ever emailed from staging.
 
 | Worker           | Address                                    | Folder     |
 | ---------------- | ------------------------------------------ | ---------- |
@@ -96,8 +96,8 @@ pnpm --filter @ce/api run deploy
 pnpm --filter @ce/app build && pnpm --filter @ce/app run deploy
 ```
 
-Deploy the API first: its deploy applies pending D1 migrations to `coldmailer-staging` before the new version goes live, then deploys the `staging` environment (`--env staging`, the Worker `coldmailer-api` with the Workers AI binding).
+Deploy the API first: its deploy applies pending D1 migrations to `coldmailer-staging` before the new version goes live, then deploys the `staging` environment (`--env staging`, the Worker `coldmailer-api` with the Workers AI and Browser Run bindings).
 
 ## Status
 
-See the evidence of T-072 in docs/plan/TASKS.md for the first deploy and what the HTTPS checks answered; screenshots of the deployed setup page are in `docs/screenshots/staging/`.
+See the evidence of T-072 in docs/plan/TASKS.md for the first deploy and what the HTTPS checks answered, and CR-063 and CR-081 in docs/plan/CHANGE-REQUESTS.md for the redeploys before gates G1 and G2; screenshots of the deployed setup page are in `docs/screenshots/staging/`.

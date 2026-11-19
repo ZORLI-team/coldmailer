@@ -39,15 +39,18 @@ The seven topic queues are the topics of F-005. Each topic queue's consumer will
 
 ## Created by Cloudflare on deploy
 
-Nobody creates these by hand: Cloudflare makes them when the API Worker is deployed from the `staging` environment of `apps/api/wrangler.jsonc` (`pnpm run deploy`, docs/deploy.md). The redeploy of 2026-11-16 (CR-063) created the first three.
+Nobody creates these by hand: Cloudflare makes them when the API Worker is deployed from the `staging` environment of `apps/api/wrangler.jsonc` (`pnpm run deploy`, docs/deploy.md). The redeploy of 2026-11-16 (CR-063) created the first three; the phase 2 redeploy of 2026-11-19 (CR-081) created `PersonaBuilder` and `coldmailer-staging-research-workflow` and attached Browser Run.
 
 | Name | Kind | Belongs to | Created |
 | --- | --- | --- | --- |
 | `MailboxCoordinator` | Durable Object namespace (SQLite, migration `v1`) | `coldmailer-api`, binding `MAILBOX_COORDINATOR` | 2026-11-16 |
 | `WorkspaceLive` | Durable Object namespace (SQLite, migration `v2`) | `coldmailer-api`, binding `WORKSPACE_LIVE` | 2026-11-16 |
 | `coldmailer-staging-sequence` | Workflow (class `SequenceWorkflow`) | `coldmailer-api`, binding `SEQUENCE_WORKFLOW` | 2026-11-16 |
+| `PersonaBuilder` | Durable Object namespace (SQLite, migration `v3`) | `coldmailer-api`, binding `PERSONA_BUILDER` | 2026-11-19 |
+| `coldmailer-staging-research-workflow` | Workflow (class `ResearchWorkflow`) | `coldmailer-api`, binding `RESEARCH_WORKFLOW` | 2026-11-19 |
+| `BROWSER` | Browser Run binding (no resource of its own; billed to the account, Workers Paid) | `coldmailer-api` | 2026-11-19 |
 | `AI` | Workers AI binding (no resource of its own; billed to the account) | `coldmailer-api` | 2026-11-16 |
-| Consumers of the eight `coldmailer-staging-*` queues | Queue consumers (worker `coldmailer-api`) | the queues above | first deploy (T-072), kept |
+| Consumers of the eight `coldmailer-staging-*` queues | Queue consumers (worker `coldmailer-api`) | the queues above | first deploy (T-072), kept (re-attached unchanged 2026-11-19) |
 | `* * * * *` | Cron Trigger | `coldmailer-api` | first deploy (T-072), kept |
 
 ## Recreate for a self-hoster
