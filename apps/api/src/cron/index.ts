@@ -15,6 +15,7 @@ import {
 } from "../events/runtime.ts";
 import { remindApprovers } from "../features/approval/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
+import { keepGraphSubscriptionsJob } from "../http/routes/webhooks/graph/index.ts";
 import { checkAlerts } from "../observability/alerts.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
 
@@ -37,6 +38,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "domain_recheck", everySeconds: SECONDS_PER_MINUTE, job: recheckSendingDomains },
   // Approval reminders and escalations (AC-F030-4) take the due drafts each minute.
   { name: "approval_reminders", everySeconds: SECONDS_PER_MINUTE, job: remindApprovers },
+  // Microsoft 365 subscriptions (AC-F044-2): made, renewed and recovered when due, each minute.
+  { name: "graph_subscriptions", everySeconds: SECONDS_PER_MINUTE, job: keepGraphSubscriptionsJob },
 ];
 
 /** Schedule to jobs; jobs that share a schedule run together, in order. */

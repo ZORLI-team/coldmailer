@@ -172,6 +172,7 @@ describe("the alert check", () => {
       "alert_check",
       "domain_recheck",
       "approval_reminders",
+      "graph_subscriptions",
     ]);
     const test = runtimeOnDay(4);
     await deadLetter(test);

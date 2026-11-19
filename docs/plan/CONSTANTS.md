@@ -124,6 +124,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `IMAP_POLL_SECONDS`                 | `90`         | seconds  | instance | IMAP polling interval.                                                                                                      |
 | `GMAIL_WATCH_RENEW_HOURS`           | `24`         | hours    | fixed    | Renew Gmail watches this often when push is on.                                                                             |
 | `GRAPH_SUBSCRIPTION_RENEW_HOURS`    | `48`         | hours    | fixed    | Renew Graph mail subscriptions this often (maximum life is under 7 days).                                                   |
+| `GRAPH_SUBSCRIPTION_LIFETIME_HOURS` | `70`         | hours    | fixed    | Life a Graph mail subscription is asked for when made or renewed (Outlook allows at most 4230 minutes).                     |
 | `TOKEN_REFRESH_SKEW_SECONDS`        | `300`        | seconds  | fixed    | Refresh access tokens this long before expiry.                                                                              |
 | `PROVIDER_APP_FAILURE_WINDOW_HOURS` | `24`         | hours    | fixed    | Window of the token refresh failures a provider app's health counts.                                                        |
 | `PROVIDER_APP_FAILURES_COUNTED_MAX` | `1000`       | failures | fixed    | Most refresh failures a provider app's health counts in its window; more show as this number.                               |

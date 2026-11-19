@@ -538,6 +538,13 @@ export type GmailPushReceipt = {
   outcome: "woken" | "ignored" | "replayed";
 };
 
+export type GraphNotificationReceipt = {
+  received: true;
+  woken: number;
+  recovering: number;
+  ignored: number;
+};
+
 export type ModelsOverview = {
   providers: ModelProvider[];
   transport: {

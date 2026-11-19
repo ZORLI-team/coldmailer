@@ -116,6 +116,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   IMAP_POLL_SECONDS: policy(90, "seconds", "instance"),
   GMAIL_WATCH_RENEW_HOURS: policy(24, "hours", "fixed"),
   GRAPH_SUBSCRIPTION_RENEW_HOURS: policy(48, "hours", "fixed"),
+  GRAPH_SUBSCRIPTION_LIFETIME_HOURS: policy(70, "hours", "fixed"),
   TOKEN_REFRESH_SKEW_SECONDS: policy(300, "seconds", "fixed"),
   PROVIDER_APP_FAILURE_WINDOW_HOURS: policy(24, "hours", "fixed"),
   PROVIDER_APP_FAILURES_COUNTED_MAX: policy(1000, "failures", "fixed"),

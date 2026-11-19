@@ -1052,6 +1052,20 @@ export interface Operations {
     output: Schemas.GmailPushReceipt;
     errorStatus: 400 | 401 | 404 | 503;
   };
+  /** Receive a Microsoft Graph notification: `POST /v1/webhooks/graph/{channel}`, public. */
+  receiveGraphNotification: {
+    input: {
+      path: {
+        channel: "notifications" | "lifecycle";
+      };
+      query?: {
+        validationToken?: string;
+      };
+    };
+    inputRequired: true;
+    output: undefined;
+    errorStatus: 400 | 401;
+  };
   /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
   rejectAngle: {
     input: {
@@ -2607,6 +2621,16 @@ export const operations = {
     path: "/v1/webhooks/gmail/{account}/{providerAppId}",
     pathParams: ["account", "providerAppId"],
     queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  receiveGraphNotification: {
+    method: "POST",
+    path: "/v1/webhooks/graph/{channel}",
+    pathParams: ["channel"],
+    queryParams: ["validationToken"],
     body: false,
     successStatus: 200,
     permission: "public",

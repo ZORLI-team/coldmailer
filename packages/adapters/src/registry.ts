@@ -14,6 +14,7 @@ import { z } from "zod";
 import type { MailboxAdapter, MailboxAdapterContext } from "./mail/contract/types.ts";
 import { MAIL_PROVIDERS } from "./mail/contract/types.ts";
 import { createGmailAdapter, gmailManifest } from "./mail/gmail/index.ts";
+import { createGraphAdapter, graphManifest } from "./mail/graph/index.ts";
 import { createSmtpImapAdapter, smtpImapManifest } from "./mail/smtp-imap/index.ts";
 import { createSlackAdapter } from "./integrations/slack/adapter.ts";
 import { slackManifest } from "./integrations/slack/manifest.ts";
@@ -216,6 +217,7 @@ export const registerAdapter: AdapterRegistry["register"] = (manifest, factory) 
 // T-050 Hunter and ZeroBounce).
 registerAdapter(gmailManifest, createGmailAdapter);
 registerAdapter(smtpImapManifest, createSmtpImapAdapter);
+registerAdapter(graphManifest, createGraphAdapter);
 registerAdapter(slackManifest, createSlackAdapter);
 registerAdapter(exaManifest, createExaAdapter);
 registerAdapter(hunterManifest, createHunterAdapter);

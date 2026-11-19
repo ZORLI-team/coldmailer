@@ -4,6 +4,7 @@
  * Every route names a permission or `public`; `register` refuses any other.
  */
 import { googleOAuth } from "@ce/adapters/mail/gmail";
+import { microsoftOAuth } from "@ce/adapters/mail/graph";
 import { smtpImapTester } from "@ce/adapters/mail/smtp-imap";
 import { connect } from "cloudflare:sockets";
 import type { RuntimeConfigSource } from "../../config/index.ts";
@@ -88,6 +89,11 @@ import { setupGate, setupRoutes } from "./setup/index.ts";
 import { unsubscribeRoutes } from "./unsubscribe/index.ts";
 import { buildBaseWebhookRoutes } from "./webhooks/buildbase/index.ts";
 import { GMAIL_PUSH_PREFIX, gmailWebhookRoutes } from "./webhooks/gmail/index.ts";
+import {
+  GRAPH_WEBHOOK_PREFIX,
+  graphWebhookRoutes,
+  rememberApiBaseMiddleware,
+} from "./webhooks/graph/index.ts";
 
 /** Where `/config.json` and CORS read the runtime config: variables, and BuildBase's ids from setup (T-013). */
 export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
@@ -107,6 +113,14 @@ providerAppMailboxes.define(mailboxCounter);
 const google = googleOAuth((input, init) => fetch(input, init));
 oauthConnectors.define("google", google.connector);
 tokenRefreshers.define("google", google.refresher);
+// Microsoft 365 (T-056): Microsoft's OAuth connects Microsoft mailboxes, and the coordinators refresh their tokens.
+const microsoft = microsoftOAuth((input, init) => fetch(input, init));
+oauthConnectors.define("microsoft", {
+  authorizationUrl: (request) => microsoft.connector.authorizationUrl(request),
+  exchangeCode: (request) => microsoft.connector.exchangeCode(request),
+  revoke: () => microsoft.connector.revoke(),
+});
+tokenRefreshers.define("microsoft", microsoft.refresher);
 // SMTP and IMAP (T-026): both servers are signed in to over Workers' TCP sockets before a mailbox is saved.
 mailServerTesters.define(smtpImapTester((address, options) => connect(address, options)));
 // Sending domains (T-028): the workspace's main domain, and the resolver the DNS checks ask.
@@ -138,6 +152,9 @@ resourceUsage.define(campaignUsage);
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
   api.use(setupGate(api));
+  // Microsoft 365 (T-056): the OAuth callback remembers the API's address, which the Graph
+  // subscription keeper gives Graph (before the mailbox routes, so it runs first).
+  api.use("/v1/mailboxes/oauth/callback", rememberApiBaseMiddleware);
   register(api, "/", platformRoutes);
   register(api, "/v1/events", eventRoutes);
   register(api, "/v1/dead-letters", deadLetterRoutes);
@@ -152,6 +169,8 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/mailboxes", mailboxRoutes);
   register(api, "/v1/domains", domainRoutes);
   register(api, GMAIL_PUSH_PREFIX, gmailWebhookRoutes);
+  // Microsoft 365 (T-056): Graph's notifications and lifecycle events.
+  register(api, GRAPH_WEBHOOK_PREFIX, graphWebhookRoutes);
   // Suppression and unsubscribe (T-029): the one-click link of every cold email.
   register(api, UNSUBSCRIBE_PATH, unsubscribeRoutes);
   // AI model layer (T-032): Settings: models.

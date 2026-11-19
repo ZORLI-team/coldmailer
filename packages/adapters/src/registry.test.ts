@@ -86,10 +86,11 @@ describe("the adapter registry", () => {
     expect(registry.list()).toEqual([]);
   });
 
-  it("the API's registry holds the installed adapters: Gmail (T-025), SMTP and IMAP (T-026), Slack (T-038), Exa (T-047), Hunter and ZeroBounce (T-050)", () => {
+  it("the API's registry holds the installed adapters: Gmail (T-025), SMTP and IMAP (T-026), Microsoft 365 (T-056), Slack (T-038), Exa (T-047), Hunter and ZeroBounce (T-050)", () => {
     expect(adapterRegistry.list().map((entry) => entry.id)).toEqual([
       "gmail",
       "smtp-imap",
+      "graph",
       "slack-webhook",
       "exa",
       "hunter",
@@ -98,6 +99,7 @@ describe("the adapter registry", () => {
     expect(adapterRegistry.list("mailbox").map((entry) => entry.id)).toEqual([
       "gmail",
       "smtp-imap",
+      "graph",
     ]);
   });
 });

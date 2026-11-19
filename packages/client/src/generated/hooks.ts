@@ -280,6 +280,9 @@ export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWe
 /** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
 export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
 
+/** Receive a Microsoft Graph notification: `POST /v1/webhooks/graph/{channel}`, public. */
+export const useReceiveGraphNotification = createMutationHook("receiveGraphNotification");
+
 /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
 export const useRejectAngle = createMutationHook("rejectAngle");
 

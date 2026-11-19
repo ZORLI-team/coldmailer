@@ -1202,6 +1202,17 @@
         "required": ["received", "outcome"],
         "additionalProperties": false
       },
+      "GraphNotificationReceipt": {
+        "type": "object",
+        "properties": {
+          "received": { "type": "boolean", "enum": [true] },
+          "woken": { "type": "integer", "minimum": 0 },
+          "recovering": { "type": "integer", "minimum": 0 },
+          "ignored": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["received", "woken", "recovering", "ignored"],
+        "additionalProperties": false
+      },
       "ModelsOverview": {
         "type": "object",
         "properties": {
@@ -7002,6 +7013,59 @@
           },
           "503": {
             "description": "Google's signing keys could not be read; Pub/Sub tries again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/webhooks/graph/{channel}": {
+      "post": {
+        "operationId": "receiveGraphNotification",
+        "tags": ["webhooks"],
+        "summary": "Receive a Microsoft Graph notification",
+        "description": "Graph's change notifications (`notifications`) and lifecycle notifications (`lifecycle`: reauthorizationRequired, subscriptionRemoved, missed) for Microsoft 365 mailboxes, `{ value: [{ subscriptionId, clientState, ... }] }`. Each must name a subscription this server keeps and carry its clientState. With `validationToken` in the query, Graph is validating the URL: the token is answered as plain text.",
+        "x-permission": "public",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["notifications", "lifecycle"],
+              "example": "notifications"
+            },
+            "required": true,
+            "name": "channel",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "example": "Validation: abc" },
+            "required": false,
+            "name": "validationToken",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A validation request: the validation token, as plain text.",
+            "content": { "text/plain": { "schema": { "type": "string" } } }
+          },
+          "202": {
+            "description": "The notifications were verified and acted on.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GraphNotificationReceipt" }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not Graph's notification shape, or the validation token is empty.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "No notification named a subscription of ours with its clientState.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
