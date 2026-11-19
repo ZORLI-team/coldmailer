@@ -3176,7 +3176,7 @@ Evidence:
 
 ### T-074 Legal page drafts
 
-**Status:** in progress
+**Status:** done
 
 Kind: docs. Size: S. Features: F-054. Depends on: T-055.
 
@@ -3196,10 +3196,19 @@ Checklists: CL-DOCS.
 
 Done when:
 
-- [ ] documented
-- [ ] checklist passed
+- [x] documented
+- [x] checklist passed
 
 Evidence:
+
+- Built: `docs/legal/README.md` (what each draft is, placeholders, hosted versus self-hosted), `docs/legal/privacy-policy.md`, `docs/legal/terms-of-service.md`, `docs/legal/acceptable-use-policy.md` and `docs/legal/data-processing-addendum.md` (outline with Annex I description, Annex II security measures and Annex III sub-processors). Every file opens with "DRAFT: not legal advice; requires review before publication" and says a qualified lawyer must review it; each ends with questions for the reviewing lawyer; unsettled facts are `[placeholders]`.
+- Step 1: based on what the product stores and does: personal mail skipped before storage (AC-F025-1); vault encryption (ARCHITECTURE); research pages (RESEARCH_MAX_PAGES, robots.txt, PAGE_CACHE_DAYS); tracking off by default, never opens for France, IP prefixes IP_TRUNCATE_V4_BITS and IP_TRUNCATE_V6_BITS, TRACKING_RETENTION_DAYS (D-011, F-046, F-047, `tracking_events` columns); EVENT_RETENTION_DAYS; export and delete-person keeping only the suppression hash (F-052, T-065), HubSpot copies out of reach (CR-094); AI on Workers AI by default with opt-in providers (D-010, D-016); sub-processors Cloudflare and BuildBase, Google and Microsoft for connected mailboxes, Exa, Hunter, ZeroBounce, HubSpot, other model providers and Slack off until a workspace adds its key (D-013, F-048); no analytics or outside scripts.
+- Step 2: the acceptable use policy's cold email rules: business contacts only, a lawful basis per person, no purchased, rented, harvested or terms-banned lists, a working opt-out (List-Unsubscribe headers and the body line, F-023), a postal address and opt-out line before launch (campaign checks), truthful sender and subject, immediate suppression everywhere, delete on request, human-volume limits, own domains with SPF, DKIM and DMARC, tracking responsibility.
+- Step 3: the DRAFT line is in all five files (`grep -L "DRAFT: not legal advice; requires review before publication" docs/legal/*.md` prints nothing).
+- No screen changed (docs task), so no screenshots; app and API bundles unchanged.
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-19, including `packages/config/test/plan-tracking.test.js`.
+- CL-DOCS: 01 pass (the drafts read without the code open; product names and constants are explained in place). 02 n/a (no commands in the drafts beyond the check above, which runs as written). 03 n/a (drafts are not published or shown in the app, so no user-visible change and no CHANGELOG.md entry).
+- Change requests: CR-095 raised (non-blocking): judgment calls, and follow-ups for T-068 (keep `docs/legal/` off the site until reviewed) and T-069 (export file lifetime). A person must have a qualified lawyer review `docs/legal/` before publication.
 
 ### T-066 Self-host deployment
 
