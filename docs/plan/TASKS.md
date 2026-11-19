@@ -2610,6 +2610,98 @@ Evidence:
 
 ## P3 Launch (weeks 12-15), gate T-070
 
+### T-079 Settings and template screens
+
+**Status:** todo
+
+Kind: frontend. Size: M. Features: F-035, F-036, F-039. Depends on: T-055.
+
+The screens G2 found missing: the APIs exist, but a person cannot reach them in the app (CR-070, CR-071, CR-074, approved by the owner on 2026-11-19).
+
+Steps:
+
+1. Discovery settings (CR-071): a Settings > Discovery screen that turns Exa on or off for the workspace (the `discovery` settings section) and saves or forgets its key (`PUT` and `DELETE` of the provider key, `settings.update`, recent sign-in); the key is never shown back.
+2. "Find companies" (CR-071): a panel on the import screen (`/companies/import`) that searches a discovery provider the workspace has turned on (`POST /v1/discovery/{provider}/search`), marks suggestions the workspace already has, and imports the picked domains with source `discovery`; with no provider on, it says how to turn one on.
+3. Contact finding settings (CR-074): a Settings > Contact finding screen that turns Hunter (finder) and ZeroBounce (verifier) on or off (the `contact_finding` section), saves or forgets their keys (`/v1/contacts/providers/{provider}/key`, `settings.update`, recent sign-in), and sets whether risky addresses and free-mail addresses may be enrolled; both providers stay off until the workspace adds its own key.
+4. "Start from a template" (CR-070): buttons on the persona and sequence screens (new persona, new sequence) that list the library's templates (`GET /v1/template-library/personas` and `/sequences`, filtered by industry) and start one (`POST /v1/template-library/{kind}/{id}/start`), then open the copy; an empty or unreachable library says so.
+5. Demo templates in the fake BuildBase's Collections (`persona-templates` and `sequence-templates`) for `pnpm dev` and the screenshots, and the settings entries for the two new screens in the settings navigation.
+6. Screenshots (D-024): save each new or changed screen (discovery settings, contact finding settings, the import screen with "Find companies", the template pickers on the persona and sequence screens), light and dark at 375 and 1280 px, to `docs/screenshots/<screen>/` through `pnpm screenshots`, and list them in the evidence.
+
+Creates: `apps/app/src/routes/settings/discovery/**`, `apps/app/src/routes/settings/contact-finding/**`, `apps/app/src/routes/personas/components/template-picker/**`, `apps/app/src/routes/sequences/components/template-picker/**`, `apps/app/e2e/settings-providers.e2e.ts`, `apps/app/e2e/settings-providers-shots.ts`, `apps/app/e2e/templates.e2e.ts`, `apps/app/e2e/templates-shots.ts`
+
+May edit: `apps/app/src/routes/settings/**`, `apps/app/src/routes/personas/**`, `apps/app/src/routes/sequences/**`, `apps/app/src/routes/companies/import/**`, `apps/app/src/route-tree.gen.ts`, `apps/app/src/config/nav.ts`, `apps/app/test/**`, `apps/app/e2e/screenshots.ts`, `packages/testing/src/buildbase/**`, `packages/testing/src/seed/demo/**`, `docs/configuration.md` (the `discovery` and `contact_finding` sections and their keys; no variable is added, D-024)
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-080 Campaign archive, claim release and cooldown
+
+**Status:** todo
+
+Kind: fullstack. Size: S. Features: F-042. Depends on: T-055.
+
+Archive a campaign, release its company claims, and apply COOLDOWN_AFTER_SEQUENCE_DAYS (CR-078, approved by the owner on 2026-11-19).
+
+Steps:
+
+1. Archive (CR-078): a campaign can be archived (`campaigns.launch`), which stops its running and held enrolments, keeps its results, and emits a new `campaign.archived` v1 event; an archived campaign cannot be launched, resumed or enrolled into. Add "Archive campaign" to the campaign screen.
+2. Release claims (CR-078): archiving releases every company claim the campaign holds, in the same batch as the archive and its event, so another campaign may then enrol at those companies.
+3. Cooldown (CR-078): through `enrollmentGuards`, a contact whose enrolment finished (completed or stopped) less than COOLDOWN_AFTER_SEQUENCE_DAYS ago cannot join another campaign; the refusal names the date it may; the screens say so where they show the refusal.
+4. Screenshots (D-024): save the changed campaign screen (an archived campaign, the archive confirmation), light and dark at 375 and 1280 px, to `docs/screenshots/campaigns/`, and list them in the evidence.
+
+Creates: `apps/api/src/features/campaigns/archive/**`, `apps/api/src/features/campaigns/cooldown/**`
+
+May edit: `apps/api/src/features/campaigns/**`, `apps/app/src/routes/campaigns/**`, `packages/core/src/events/campaign-catalog.ts`, `packages/db/src/schema/campaigns.ts` (columns added only, with a new migration), `apps/api/src/http/openapi/openapi.test.ts`, `apps/api/src/events/registry.test.ts`, `docs/permissions.md`, `apps/app/test/**`, `apps/app/e2e/campaigns.e2e.ts`, `apps/app/e2e/campaigns-shots.ts`, `packages/core/src/constants/table.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-081 Angles in the real evaluation
+
+**Status:** todo
+
+Kind: ai. Size: S. Features: F-040. Depends on: T-055.
+
+Score angles with the real model in `pnpm eval:real` (CR-075, approved by the owner on 2026-11-19).
+
+Steps:
+
+1. Read the owner's angle cases from `data/eval/angles/*.jsonl`, in the format of `data/eval/synthetic/angles/checks.jsonl` (`--only=angles`, `--limit` and `--synthetic` as for the other parts).
+2. Report the angle checker's accuracy on the labelled cases (code, no model), and, for each case's context, how many first emails the real model writes that pass every check first time, after the one regeneration, or end flagged.
+3. Tests with a fake Workers AI binding, as the other parts have; no real service is called in tests.
+4. Document the angle set format and `--only=angles` in docs/EVALUATION-DATA.md.
+
+Creates: `apps/api/src/features/fit/eval/real/angles.ts`, `apps/api/src/features/fit/eval/real/angles.test.ts`
+
+May edit: `apps/api/src/features/fit/eval/real/**`, `docs/EVALUATION-DATA.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+
+Evidence:
+
 ### T-056 Microsoft 365 adapter
 
 **Status:** todo
@@ -2858,10 +2950,11 @@ Steps:
 3. Feature flag checks for autopilot, MCP writes and tracking.
 4. Suppression scope (CR-048, decided at G1): self-host keeps the instance-wide list; decide with the owner whether hosted mode keeps it instance-wide or per customer, and build that.
 5. Charge hosted Workers AI calls to credits (CR-051).
+6. Charge Browser Run time (research page reads and the persona agent's reads) and research model calls to hosted credits (CR-069, CR-072, approved by the owner on 2026-11-19); self-host charges nothing.
 
 Creates: `apps/api/src/platform/billing/**`
 
-May edit: `apps/api/src/workflows/research/steps.ts`, `apps/api/src/features/drafting/index.ts`, `apps/api/src/platform/settings/registry.ts`
+May edit: `apps/api/src/workflows/research/steps.ts`, `apps/api/src/features/drafting/index.ts`, `apps/api/src/platform/settings/registry.ts`, `apps/api/src/workflows/research/fetch/**`, `apps/api/src/agents/persona-builder/**` (CR-069, approved by the owner on 2026-11-19)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
@@ -2887,10 +2980,11 @@ Steps:
 1. Export job and route.
 2. Delete job across every table with tests proving nothing remains.
 3. Deleting a person suppresses the address with reason `deleted` (`suppressAddress`, CR-048) and reindexes the threads whose messages are deleted (their `inbox_search_documents` rows, CR-053).
+4. Delete the persona agent conversations that hold a person's words outside D1 (the `PersonaBuilder` Durable Object storage), with the person and with the workspace, and the research page cache in R2 when asked (CR-069, CR-072, approved by the owner on 2026-11-19).
 
 Creates: `apps/api/src/features/data-rights/**`
 
-May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`
+May edit: `apps/api/src/http/routes/index.ts`, `apps/api/src/events/handlers/index.ts`, `apps/api/src/agents/persona-builder/**`, `apps/api/src/workflows/research/fetch/**` (CR-069, approved by the owner on 2026-11-19)
 
 Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
 
@@ -3044,7 +3138,7 @@ Evidence:
 
 **Status:** todo
 
-Kind: review. Size: M. Features: F-001. Depends on: T-056, T-059, T-060, T-062, T-063, T-064, T-065, T-067, T-068, T-074, T-075.
+Kind: review. Size: M. Features: F-001. Depends on: T-056, T-059, T-060, T-062, T-063, T-064, T-065, T-067, T-068, T-074, T-075, T-079, T-080, T-081.
 
 Walk CL-SEC and CL-PERF across the codebase, fix findings within each task's files or file change requests.
 
@@ -3081,6 +3175,7 @@ Steps:
 
 1. Run CL-GATE.
 2. Write docs/gates/G3.md: a new person deploys from the README in under 60 minutes, restore drill timed, security review linked.
+3. Real data owed since G1 and G2 (D-022, waived at G2 by the owner on 2026-11-19, CR-073, CR-075): run the 50-company sample from `data/eval/companies/target-companies.csv` end to end on staging and report its approval rate and unedited share, and run `pnpm eval:real` (with angles, T-081) on the owner's triage, drafting, fit and angle sets in `data/eval/`, pasting the report into G3.md; until T-081 is done, report the owner's hand scores of 20 to 30 real first emails instead. A synthetic set cannot pass this step; if the owner's data is missing, stop and ask for it.
 
 Creates: `docs/gates/G3.md`
 

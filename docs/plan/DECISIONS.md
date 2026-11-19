@@ -106,6 +106,8 @@ CSV and domain-list import by default; outside discovery, finder and verifier ad
 
 Why: Cloudflare-only default; owner may pick a default provider.
 
+Approved by the owner on 2026-11-19 at gate G2 (CR-071, CR-074): Exa is the first discovery adapter, Hunter's Email Finder the first finder and ZeroBounce's validate API the first verifier (it takes its key in the query string, so no error or log carries the request's address). Each stays off until a workspace turns it on and adds its own key; their settings screens are T-079's. An import holds at most IMPORT_ROWS_MAX (1,000) rows for launch; a queue-backed import for larger files is planned later.
+
 ## D-014 Product name and package scope
 
 **Status:** default, pending review
@@ -210,6 +212,8 @@ Why: No outside font requests.
 Real anonymised samples live in data/eval/ and are provided by the owner. Synthetic sets live in data/eval/synthetic/ and can never satisfy a gate on their own.
 
 Why: A model graded only on data it invented proves little.
+
+Approved by the owner on 2026-11-19 at gate G2 (CR-073, CR-075): `pnpm eval:real` lives in `apps/api/src/features/fit/eval/real/` and takes `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from the person's shell (docs/EVALUATION-DATA.md); T-081 adds angles to it. G2 was approved with the real-data steps waived (the 50-company sample and `pnpm eval:real` on the owner's sets); both are owed before G3 (T-070 step 3).
 
 ## D-023 UI implementation and icons
 
