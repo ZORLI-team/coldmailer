@@ -5,6 +5,7 @@
 // times. `pnpm verify` runs a short version; `pnpm --filter @ce/api
 // test:simulation` runs the full 500 for the G1 gate. No real mail host is
 // reached and nothing is sent.
+import { createLogger } from "@ce/core/logger";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -53,9 +54,26 @@ describe("stop on reply", () => {
       });
       const result = await simulate(world, random, MODEL);
       const parties = world.enrollments.map((each) => ({ id: each.id, company: each.company }));
+      const violations = stopOnReplyViolations(parties, result.replies, result.sends);
+
+      // The run's counts, printed so gate evidence and a failing run can be read and repeated.
+      const outOfOffice = result.replies.filter((reply) => reply.outOfOffice).length;
+      createLogger({ correlationId: "cor_simulation" }).info("stop-on-reply simulation", {
+        seed: SEED,
+        enrollments: ENROLLMENTS,
+        start: new Date(world.start).toISOString(),
+        sends: result.sends.length,
+        replies: result.replies.length - outOfOffice,
+        outOfOffice,
+        awayOverUntriaged: result.awayOverUntriaged,
+        checks: result.checks,
+        wakes: result.wakes,
+        events: result.events,
+        ended: result.ended,
+        violations: violations.length,
+      });
 
       // The rule, in the order things happened (the seed repeats a failing run).
-      const violations = stopOnReplyViolations(parties, result.replies, result.sends);
       expect({ seed: SEED, violations: violations.slice(0, 10) }).toEqual({
         seed: SEED,
         violations: [],

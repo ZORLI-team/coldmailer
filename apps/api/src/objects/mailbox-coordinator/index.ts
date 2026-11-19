@@ -64,7 +64,7 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
   readonly #pacer = new Pacer({
     storage: this.ctx.storage,
     now: () => this.#now(),
-    random: cryptoRandom,
+    random: () => (coordinatorOverrides().random ?? cryptoRandom)(),
     context: (cause, identity) => this.#context(cause, identity.mailboxId),
     tokens: (request) => this.accessToken(request),
   });

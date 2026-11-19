@@ -36,6 +36,7 @@ import type { SimReply, SimSend } from "./invariants.ts";
 import { timeline } from "./queue.ts";
 import { storeTriage, triage, type TriagedReply } from "./triage-rows.ts";
 import type { Random } from "./random.ts";
+import { withSeededSpacing } from "./spacing.ts";
 import type { SimEnrollment, World } from "./world.ts";
 
 const MS_PER_MINUTE = 60_000;
@@ -277,14 +278,17 @@ export async function simulate(
     }
   };
 
-  for (const enrollment of world.enrollments) scheduleCheck(enrollment, world.start);
-  const end = world.start + model.horizonDays * MS_PER_DAY;
   let events = 0;
-  for (let next = queue.pop(); next !== null && next.at <= end; next = queue.pop()) {
-    if (next.at > clock.now()) clock.set(next.at);
-    order += 1;
-    events += 1;
-    await run(next.event);
-  }
+  // The send spacing comes from the seed too, so one seed gives one run.
+  await withSeededSpacing(random, async () => {
+    for (const enrollment of world.enrollments) scheduleCheck(enrollment, world.start);
+    const end = world.start + model.horizonDays * MS_PER_DAY;
+    for (let next = queue.pop(); next !== null && next.at <= end; next = queue.pop()) {
+      if (next.at > clock.now()) clock.set(next.at);
+      order += 1;
+      events += 1;
+      await run(next.event);
+    }
+  });
   return { sends, replies, ended, checks, wakes, events, awayOverUntriaged };
 }

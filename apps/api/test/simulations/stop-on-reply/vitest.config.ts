@@ -23,5 +23,8 @@ export default defineConfig({
   ],
   test: {
     include: ["test/simulations/stop-on-reply/stop-on-reply.test.ts"],
+    // The run logs its counts (seed, sends, replies, out-of-office, violations) for the gate's
+    // evidence; the verbose reporter prints a passing test's logs, which an agent's would hide.
+    reporters: ["verbose"],
   },
 });
