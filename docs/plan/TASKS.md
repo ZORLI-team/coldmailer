@@ -3247,7 +3247,7 @@ Evidence:
 
 ### T-067 Backups and restore
 
-**Status:** todo
+**Status:** in progress
 
 Kind: docs. Size: S. Features: F-053. Depends on: T-066. Completes: F-053.
 
