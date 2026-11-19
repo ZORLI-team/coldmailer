@@ -7,7 +7,7 @@
  * public and shared by every workspace of the instance; they hold the
  * page's HTML as it was read, never anything of ours.
  */
-import { PAGE_CACHE_DAYS } from "@ce/core/constants";
+import { PAGE_CACHE_DAYS, R2_DELETE_KEYS_MAX } from "@ce/core/constants";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HEX = 16;
@@ -36,6 +36,28 @@ export async function sha256Hex(text: string): Promise<string> {
 export async function pageKey(url: string): Promise<string> {
   const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
   return `pages/${host}/${await sha256Hex(url)}.html`;
+}
+
+/**
+ * Deletes every stored page of `domain` (`pages/<domain>/`), as data rights
+ * ask when a person is deleted (CR-072); answers how many were deleted.
+ */
+export async function forgetPages(bucket: R2Bucket, domain: string): Promise<number> {
+  const prefix = `pages/${domain.toLowerCase().replace(/^www\./, "")}/`;
+  let deleted = 0;
+  let cursor: string | undefined;
+  do {
+    const listed = await bucket.list({
+      prefix,
+      limit: R2_DELETE_KEYS_MAX,
+      ...(cursor === undefined ? {} : { cursor }),
+    });
+    const keys = listed.objects.map((object) => object.key);
+    if (keys.length > 0) await bucket.delete(keys);
+    deleted += keys.length;
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor !== undefined);
+  return deleted;
 }
 
 export interface PageCache {

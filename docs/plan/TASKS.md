@@ -3134,7 +3134,7 @@ Evidence:
 
 ### T-065 Data rights
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: M. Features: F-052. Depends on: T-055. Completes: F-052.
 
@@ -3155,12 +3155,24 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- Built: `apps/api/src/features/data-rights/` (`export.ts`: every scoped table read EXPORT_READ_ROWS at a time into `tables/<table>.jsonl` plus `manifest.json`, secrets left out; `zip.ts`: a small zip writer with `deflate-raw`, no dependency; `export-job.ts`: `requestExport` (row, audit and `export.requested` in one batch) and the export job `data_rights.write_export`; `person.ts`: everything a workspace holds about a person; `erase.ts`: the deletion batch; `people.ts`: suppress, erase, R2 cleanup, pages, member conversations; `conversations.ts`: persona agent conversations recorded and emptied, and `data_rights.forget_conversations` on `workspace.archived`; `http/`: `POST /v1/exports`, `GET /v1/exports/{id}`, `GET /v1/exports/{id}/file`, `POST /v1/people/delete`, all `data.export`). Schema `data_exports` and `persona_agent_conversations` (migration `0030_data_rights.sql`); events `export.requested`, `export.completed`, `person.deleted` v1.
+- Step 1: export job and routes (202, then ready or failed; the zip at `exports/<workspace>/<id>.zip`). Step 2: delete across every table with a test that scans every table of the workspace and the instance for the person's ids, addresses and name. Step 3: each address suppressed with reason `deleted` first (`suppressAddress`, CR-048); the threads leave the inbox counters through `reindexThread` and their `inbox_search_documents` rows (FTS5 entries through the trigger, CR-053). Step 4: a member's persona agent conversations emptied with `userId`, every recorded conversation of an archived workspace on `workspace.archived` (CR-069); the stored pages of their companies' sites deleted with `researchPages: true` (`forgetPages` in `workflows/research/fetch/cache.ts`, CR-072). Follow-ups honoured: tracking events with their labels and tracked links deleted (CR-087, CR-088); webhook deliveries (and retries) whose body names the person deleted; HubSpot copies are out of reach and noted (CR-094).
+- Tests (Workers pool, fakes only): `src/features/data-rights/delete-person.test.ts` (6), `export.test.ts` (3), `conversations.test.ts` (2), `zip.test.ts` (2); `packages/db/test/data-rights.test.ts` (2). AC-F052-1: `AC-F052-1 AC-F052-3 produces a zip in R2 with every table for the workspace and a manifest, audited`, `AC-F052-1 a redelivered request writes nothing twice; a busy R2 retries and an export too large fails`, `AC-F052-1 writes files a reader gets back byte for byte`. AC-F052-2: `AC-F052-2 removes the contact, messages, evidence, tracking and drafts everywhere and keeps only the suppression hash`, `AC-F052-2 the inbox counts only what is left: the deleted thread leaves its counters`, `AC-F052-2 an address the workspace never wrote to is still suppressed, and deleting again changes nothing`, `AC-F052-2 deletes the stored pages of their company's site only when asked`, `AC-F052-2 AC-F052-3 deleting a member empties their conversations, audited, and leaves others'`, `AC-F052-2 archiving the workspace empties every conversation it recorded`. AC-F052-3: `CL-SEC-01 AC-F052-3 needs data.export and a recent sign-in`, `CL-SEC-01 AC-F052-3 needs data.export, and a recent sign-in to ask for or download one`, `AC-F052-3 the deletion is audited and announced with hashes and counts only`.
+- No screen changed (backend task), so no screenshots; app initial JS unchanged.
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-19 (Workers: api 237 files; budgets API 1125 of 3072 KB, up 12 KB; app initial JS 245 of 250 KB); `pnpm --filter @ce/client test:e2e` green (3).
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass: EXPORT_READ_ROWS and R2_DELETE_KEYS_MAX in CONSTANTS.md and `@ce/core/constants`; the zip format's own numbers are named constants. 04 pass: bodies and params zod-parsed; event payloads parsed. 05 pass: AppErrors `data_rights.export_not_found` 404, `data_rights.export_not_ready` 409, `data_rights.export_too_large` 422, `data_rights.person_not_found` 404; a failed export records its code. 06 pass: logs carry counts only, never an address or name. 07 pass (largest new file under 300 lines). 08 pass.
+- CL-ARCH: 01 pass. 02 pass with CR-094. 03 pass: routes and handlers through the registries; the persona agent route records conversations (listed in May edit). 04 pass. 05 pass: D1 only through scoped repositories (instance rows through `forInstance`); `containsAny` and `rowOrder` live in `@ce/db`. 06 pass: export state change with `export.requested` and `export.completed`; deletion with `person.deleted` in the same batch. 07 n/a. 08 pass: API only grows (four new paths).
+- CL-TEST: 01 pass (AC-F052-1..3 named). 02 pass: fakes and local R2, D1, Durable Objects; fake model server. 03 n/a. 04 pass (coverage thresholds). 05 pass (none skipped or weakened; two exact lists extended).
+- CL-SEC: 01 pass: every route `data.export`; exporting, downloading and deleting need a recent sign-in (tested). 02 pass: vault ciphertexts, wrapped keys and API key hashes are not exported (tested). 03 n/a. 04 n/a. 05 pass: only the suppression hash is kept; the event log holds ids and hashes, never an address or name (tested). 06 pass: no outside call.
+- CL-DATA: 01 pass (new migration only, locked). 02 pass: both tables have workspace_id, created_at, updated_at and an index starting with workspace_id. 03 pass: exports read by primary key; deletion runs on indexed columns (thread, message, contact, address) except the `containsAny` scans of webhook bodies, evidence and message addresses, a rare admin action. 04 pass: the export id is its event's `evt_` id. 05 pass: zips in R2 at `exports/<workspace>/<id>.zip`.
+- Change requests: CR-094 raised (non-blocking). A person should grant `data.export` to the Owner and Admin roles in the BuildBase console (docs/permissions.md).
 
 ### T-074 Legal page drafts
 

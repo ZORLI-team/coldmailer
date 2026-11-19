@@ -32,3 +32,4 @@ export * from "./results.ts";
 export * from "./tracking-domains.ts";
 export * from "./tracking.ts";
 export * from "./webhooks.ts";
+export * from "./data-rights.ts";

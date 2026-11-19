@@ -28,3 +28,16 @@ export function matchesFullText(column: SQLiteColumn, ftsTable: string, query: s
   const fts = sql.identifier(ftsTable);
   return sql`${column} in (select rowid from ${fts} where ${fts} match ${query})`;
 }
+
+/**
+ * Whether `column`'s text contains any of `values`, ignoring case, with the
+ * values bound as one JSON parameter: `exists (select 1 from json_each(?)
+ * where instr(lower(column), lower(value)) > 0)`. For finding rows that
+ * mention a person (data rights, T-065); never for hot paths.
+ */
+export function containsAny(column: SQLiteColumn, values: readonly string[]): SQL {
+  return sql`exists (select 1 from json_each(${JSON.stringify(values)}) where instr(lower(${column}), lower(value)) > 0)`;
+}
+
+/** The order rows were written in (SQLite's rowid), for paging through a whole table. */
+export const rowOrder: SQL = sql`rowid`;

@@ -163,6 +163,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `BILLING_PERSONA_TURN_CREDITS`       | `5`    | credits    | fixed | Hosted mode: credits held before each persona agent turn, settled at what it used.                             |
 | `BILLING_TOKENS_PER_CREDIT`          | `1000` | tokens     | fixed | Hosted mode: Workers AI tokens (input and output) one credit pays for, rounded up per unit of work.            |
 | `BILLING_BROWSER_SECONDS_PER_CREDIT` | `10`   | seconds    | fixed | Hosted mode: Browser Run seconds one credit pays for, rounded up per unit of work.                             |
+| `EXPORT_READ_ROWS`                   | `500`  | rows       | fixed | Most rows a workspace export reads from one table per query (F-052).                                           |
+| `R2_DELETE_KEYS_MAX`                 | `1000` | objects    | fixed | Most R2 objects one delete call removes, and one listing answers (R2's own limit).                             |
 
 ## Inbox
 

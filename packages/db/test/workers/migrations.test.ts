@@ -17,6 +17,7 @@ const TABLES = [
   "company_claims",
   "contact_emails",
   "contacts",
+  "data_exports",
   "data_keys",
   "dead_letters",
   "dnc_domains",
@@ -41,6 +42,7 @@ const TABLES = [
   "offer_versions",
   "offers",
   "outbox_events",
+  "persona_agent_conversations",
   "persona_proposals",
   "persona_versions",
   "personas",
@@ -142,6 +144,7 @@ describe("migrations on local D1", () => {
       "0027_tracking.sql",
       "0028_tracking_labels.sql",
       "0029_webhooks.sql",
+      "0030_data_rights.sql",
     ]);
   });
 

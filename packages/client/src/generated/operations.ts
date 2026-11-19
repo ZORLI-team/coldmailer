@@ -237,6 +237,15 @@ export interface Operations {
     output: Schemas.Sequence;
     errorStatus: 400 | 401 | 403;
   };
+  /** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
+  deletePerson: {
+    input: {
+      body: Schemas.DeletePerson;
+    };
+    inputRequired: true;
+    output: Schemas.DeletedPerson;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
   discardDraft: {
     input: {
@@ -260,6 +269,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Calibration;
     errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Download a ready export's zip (manifest.json and one JSON Lines file per table): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
+  downloadExport: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: undefined;
+    errorStatus: 401 | 403 | 404 | 409;
   };
   /** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
   draftOffer: {
@@ -402,6 +422,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.EventDetail;
     errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Where an export stands: `GET /v1/exports/{id}`, needs `data.export`. */
+  getExport: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DataExport;
+    errorStatus: 401 | 403 | 404;
   };
   /** Liveness check, with setup and vault status: `GET /health`, public. */
   getHealth: {
@@ -1382,6 +1413,13 @@ export interface Operations {
     output: Schemas.WebhookDeliveryAnswer;
     errorStatus: 401 | 403 | 404 | 409;
   };
+  /** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
+  requestExport: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.DataExport;
+    errorStatus: 401 | 403;
+  };
   /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
   resetPersonaAgent: {
     input: {
@@ -2181,6 +2219,16 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
+  deletePerson: {
+    method: "POST",
+    path: "/v1/people/delete",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "data.export",
+    recentSignIn: true,
+  },
   discardDraft: {
     method: "POST",
     path: "/v1/drafts/{id}/discard",
@@ -2200,6 +2248,16 @@ export const operations = {
     successStatus: 200,
     permission: "offers.update",
     recentSignIn: false,
+  },
+  downloadExport: {
+    method: "GET",
+    path: "/v1/exports/{id}/file",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "data.export",
+    recentSignIn: true,
   },
   draftOffer: {
     method: "POST",
@@ -2339,6 +2397,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "events.read",
+    recentSignIn: false,
+  },
+  getExport: {
+    method: "GET",
+    path: "/v1/exports/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "data.export",
     recentSignIn: false,
   },
   getHealth: {
@@ -3200,6 +3268,16 @@ export const operations = {
     successStatus: 200,
     permission: "settings.update",
     recentSignIn: false,
+  },
+  requestExport: {
+    method: "POST",
+    path: "/v1/exports",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 202,
+    permission: "data.export",
+    recentSignIn: true,
   },
   resetPersonaAgent: {
     method: "DELETE",

@@ -2539,6 +2539,45 @@ export type CrmDoNotContactImportResult = {
   invalid: number;
 };
 
+export type DataExport = {
+  /** The export's id (its `export.requested` event). */
+  id: string;
+  status: "pending" | "ready" | "failed";
+  requestedBy: string;
+  requestedAt: number;
+  completedAt: number | null;
+  tables: number | null;
+  rows: number | null;
+  /** The zip's size, once ready. */
+  bytes: number | null;
+  failureCode: string | null;
+};
+
+export type DeletedPerson = {
+  contacts: number;
+  addresses: number;
+  /** Addresses newly suppressed with reason `deleted`. */
+  suppressed: number;
+  threads: number;
+  messages: number;
+  drafts: number;
+  enrollments: number;
+  trackingEvents: number;
+  webhookDeliveries: number;
+  personaConversations: number;
+  pages: number;
+};
+
+export type DeletePerson = {
+  /** One of the person's addresses; every address of their contact goes too. */
+  email?: string;
+  contactId?: string;
+  /** A member (BuildBase user id) whose persona agent conversations are deleted. */
+  userId?: string;
+  /** Also delete the stored pages of the person's companies' sites. */
+  researchPages?: boolean;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

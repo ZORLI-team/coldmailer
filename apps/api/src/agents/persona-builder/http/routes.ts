@@ -11,6 +11,7 @@ import type { Id } from "@ce/core/ids";
 import type { Database } from "@ce/db";
 import { OFFER_ERRORS, offerDefinition } from "../../../features/offers/index.ts";
 import { PERSONA_ERRORS } from "../../../features/personas/index.ts";
+import { recordConversation } from "../../../features/data-rights/conversations.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import type { OfferBrief } from "../model.ts";
@@ -104,8 +105,11 @@ export const sendAgentMessageRoute = defineRoute({
     },
   }),
   handler: async (c) => {
-    const { member, db, agent, correlationId } = await agentOf(c, c.req.valid("param").id);
+    const key = c.req.valid("param").id;
+    const { member, db, agent, correlationId } = await agentOf(c, key);
     const { text, draft } = c.req.valid("json");
+    // Recorded so data rights can find and empty the conversation (CR-069, T-065).
+    await recordConversation(db, member, key);
     const offer = await briefOf(db, member.workspaceId, draft.offerId);
     const result = await agent.send({ ...member, correlationId, text, draft, offer });
     return c.json(conversationView(conversationOf(result)), 200);

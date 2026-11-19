@@ -84,6 +84,7 @@ import {
   WELL_KNOWN_PATH,
 } from "../../mcp/index.ts";
 import { crmRoutes, crmSection } from "../../features/crm/index.ts";
+import { exportRoutes, peopleRoutes } from "../../features/data-rights/index.ts";
 import { billingSection } from "../../platform/billing/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
@@ -276,4 +277,7 @@ export function registerRoutes(api: Api): void {
   register(api, MCP_PATH, mcpRoutes(api));
   register(api, WELL_KNOWN_PATH, agentDiscoveryRoutes(api));
   register(api, MCP_TOKEN_PREFIX, agentTokenRoutes);
+  // Data rights (T-065): workspace exports, and deleting a person everywhere.
+  register(api, "/v1/exports", exportRoutes);
+  register(api, "/v1/people", peopleRoutes);
 }

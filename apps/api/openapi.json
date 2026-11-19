@@ -5339,6 +5339,95 @@
         },
         "required": ["added", "alreadyListed", "invalid"]
       },
+      "DataExport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The export's id (its `export.requested` event)."
+          },
+          "status": { "type": "string", "enum": ["pending", "ready", "failed"] },
+          "requestedBy": { "type": "string" },
+          "requestedAt": { "type": "integer" },
+          "completedAt": { "type": ["integer", "null"] },
+          "tables": { "type": ["integer", "null"], "minimum": 0 },
+          "rows": { "type": ["integer", "null"], "minimum": 0 },
+          "bytes": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "The zip's size, once ready."
+          },
+          "failureCode": { "type": ["string", "null"] }
+        },
+        "required": [
+          "id",
+          "status",
+          "requestedBy",
+          "requestedAt",
+          "completedAt",
+          "tables",
+          "rows",
+          "bytes",
+          "failureCode"
+        ]
+      },
+      "DeletedPerson": {
+        "type": "object",
+        "properties": {
+          "contacts": { "type": "integer", "minimum": 0 },
+          "addresses": { "type": "integer", "minimum": 0 },
+          "suppressed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Addresses newly suppressed with reason `deleted`."
+          },
+          "threads": { "type": "integer", "minimum": 0 },
+          "messages": { "type": "integer", "minimum": 0 },
+          "drafts": { "type": "integer", "minimum": 0 },
+          "enrollments": { "type": "integer", "minimum": 0 },
+          "trackingEvents": { "type": "integer", "minimum": 0 },
+          "webhookDeliveries": { "type": "integer", "minimum": 0 },
+          "personaConversations": { "type": "integer", "minimum": 0 },
+          "pages": { "type": "integer", "minimum": 0 }
+        },
+        "required": [
+          "contacts",
+          "addresses",
+          "suppressed",
+          "threads",
+          "messages",
+          "drafts",
+          "enrollments",
+          "trackingEvents",
+          "webhookDeliveries",
+          "personaConversations",
+          "pages"
+        ]
+      },
+      "DeletePerson": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "description": "One of the person's addresses; every address of their contact goes too."
+          },
+          "contactId": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A member (BuildBase user id) whose persona agent conversations are deleted."
+          },
+          "researchPages": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also delete the stored pages of the person's companies' sites."
+          }
+        },
+        "additionalProperties": false
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -14253,6 +14342,177 @@
           },
           "503": {
             "description": "The CRM is unreachable or busy (`crm.unavailable`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exports": {
+      "post": {
+        "operationId": "requestExport",
+        "tags": ["data-rights"],
+        "summary": "Export every table of the workspace to a zip in R2",
+        "description": "The export job writes the zip; read the export until its status is `ready`.",
+        "x-permission": "data.export",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "responses": {
+          "202": {
+            "description": "The export, pending.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DataExport" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `data.export`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exports/{id}": {
+      "get": {
+        "operationId": "getExport",
+        "tags": ["data-rights"],
+        "summary": "Where an export stands",
+        "x-permission": "data.export",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^evt_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The export.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DataExport" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `data.export`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No export with this id in the workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exports/{id}/file": {
+      "get": {
+        "operationId": "downloadExport",
+        "tags": ["data-rights"],
+        "summary": "Download a ready export's zip (manifest.json and one JSON Lines file per table)",
+        "x-permission": "data.export",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^evt_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The zip.",
+            "content": { "application/zip": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `data.export`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No export with this id in the workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The export is not ready (`data_rights.export_not_ready`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people/delete": {
+      "post": {
+        "operationId": "deletePerson",
+        "tags": ["data-rights"],
+        "summary": "Delete a person everywhere in the workspace, keeping only their suppression hash",
+        "description": "Deletes the contact, their threads and messages, drafts, tracking, enrolments, angles and evidence that quotes them; suppresses each address with reason `deleted`. With `userId`, also empties that member's persona agent conversations.",
+        "x-permission": "data.export",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DeletePerson" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was deleted.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DeletedPerson" } }
+            }
+          },
+          "400": {
+            "description": "The body names no person.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `data.export`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such contact (`data_rights.person_not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -147,6 +147,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   BILLING_PERSONA_TURN_CREDITS: policy(5, "credits", "fixed"),
   BILLING_TOKENS_PER_CREDIT: policy(1000, "tokens", "fixed"),
   BILLING_BROWSER_SECONDS_PER_CREDIT: policy(10, "seconds", "fixed"),
+  EXPORT_READ_ROWS: policy(500, "rows", "fixed"),
+  R2_DELETE_KEYS_MAX: policy(1000, "objects", "fixed"),
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),

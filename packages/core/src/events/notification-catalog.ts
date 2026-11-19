@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { defineEvent } from "./define.ts";
+import { DATA_RIGHTS_EVENTS } from "./data-rights-catalog.ts";
 import { WEBHOOK_EVENTS } from "./webhook-catalog.ts";
 
 /** The notifications the product sends; each is a BuildBase notification event of the same name. */
@@ -54,4 +55,6 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   ),
   // F-048 (T-061): outgoing webhook deliveries that ended.
   ...WEBHOOK_EVENTS,
+  // F-052 (T-065): workspace exports and deleted people.
+  ...DATA_RIGHTS_EVENTS,
 });

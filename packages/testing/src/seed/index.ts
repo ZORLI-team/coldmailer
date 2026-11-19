@@ -83,6 +83,7 @@ const REVIEWER_KEYS = [
 export const DEMO_ROLE_PERMISSIONS: Record<string, string[]> = {
   admin: [
     "campaigns.launch",
+    "data.export",
     "dead_letters.replay",
     "drafts.approve",
     "drafts.approve_shared",

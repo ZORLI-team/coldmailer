@@ -65,11 +65,17 @@ export const useCreatePersona = createMutationHook("createPersona");
 /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
 export const useCreateSequence = createMutationHook("createSequence");
 
+/** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
+export const useDeletePerson = createMutationHook("deletePerson");
+
 /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
 export const useDiscardDraft = createMutationHook("discardDraft");
 
 /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
 export const useDismissPersonaProposal = createMutationHook("dismissPersonaProposal");
+
+/** Download a ready export's zip (manifest.json and one JSON Lines file per table): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
+export const useDownloadExport = createQueryHook("downloadExport");
 
 /** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
 export const useDraftOffer = createMutationHook("draftOffer");
@@ -114,6 +120,9 @@ export const useGetDraft = createQueryHook("getDraft");
 
 /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
 export const useGetEvent = createQueryHook("getEvent");
+
+/** Where an export stands: `GET /v1/exports/{id}`, needs `data.export`. */
+export const useGetExport = createQueryHook("getExport");
 
 /** Liveness check, with setup and vault status: `GET /health`, public. */
 export const useGetHealth = createQueryHook("getHealth");
@@ -372,6 +381,9 @@ export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
 
 /** Send a delivery again now, with the same event id and body: `POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay`, needs `settings.update`. */
 export const useReplayWebhookDelivery = createMutationHook("replayWebhookDelivery");
+
+/** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
+export const useRequestExport = createMutationHook("requestExport");
 
 /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
 export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
