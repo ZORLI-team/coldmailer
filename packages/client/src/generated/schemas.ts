@@ -2514,6 +2514,31 @@ export type ApiKeyAnswer = {
   key: ApiKey;
 };
 
+export type CrmProviders = {
+  items: CrmProvider[];
+};
+
+export type CrmProvider = {
+  provider: "hubspot";
+  name: string;
+  /** Turned on in the `crm` settings. */
+  enabled: boolean;
+  /** The workspace's key, masked; null when none. */
+  key: string | null;
+  /** Enabled and a key is saved: interested replies are synced to it. */
+  ready: boolean;
+};
+
+export type CrmKey = {
+  key: string;
+};
+
+export type CrmDoNotContactImportResult = {
+  added: number;
+  alreadyListed: number;
+  invalid: number;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

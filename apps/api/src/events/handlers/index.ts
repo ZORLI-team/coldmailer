@@ -47,6 +47,7 @@ import {
 } from "../../features/sequences/stop-handlers.ts";
 import { replyUpgrader, trackingClassifier } from "../../features/tracking/classify/index.ts";
 import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
+import { crmSyncer } from "../../features/crm/index.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
@@ -123,7 +124,9 @@ export const handlers = createHandlerRegistry()
   // Machine versus person (T-059): label each open and click; a reply upgrades earlier opens.
   .on("tracking.open_recorded", trackingClassifier())
   .on("tracking.click_recorded", trackingClassifier())
-  .on("triage.completed", replyUpgrader());
+  .on("triage.completed", replyUpgrader())
+  // Optional CRM sync (T-062): an interested reply's company, contact and deal go to the CRMs turned on.
+  .on("triage.completed", crmSyncer());
 
 // Outgoing webhooks (T-061): each offered event type goes to the endpoints that take it.
 for (const type of WEBHOOK_EVENT_TYPES) handlers.on(type, webhookDeliverer());

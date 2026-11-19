@@ -3010,7 +3010,7 @@ Evidence:
 
 ### T-062 Optional HubSpot adapter
 
-**Status:** in progress
+**Status:** done
 
 Kind: adapter. Size: S. Features: F-048. Depends on: T-061. Completes: F-048.
 
@@ -3029,12 +3029,23 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- Built: `packages/adapters/src/integrations/hubspot/` (manifest `hubspot`, kind `crm`, vault entry `crm.hubspot_token`, `allowedFor: ["crm"]`; HTTP client, adapter, errors `crm.key_refused`/`crm.unavailable`/`crm.bad_answer`, types, a fake HubSpot in `fixtures/`), registered in `registry.ts` with the new `crm` kind and use; `apps/api/src/features/crm/` (the `crm` settings section, off by default; key routes and the do-not-contact import at `/v1/crm`; the `crm.sync_interested` handler on `triage.completed` in `src/events/handlers/index.ts`). Files outside the lists and judgment calls: CR-091.
+- Tests, unit (`packages/adapters/src/integrations/hubspot/adapter.test.ts` 8): `AC-F048-4 is an optional crm adapter, read from the workspace's own token, that never carries mail`, `AC-F048-4 syncs the company, the contact and one deal of an interested reply, linked together`, `AC-F048-4 a repeated sync adds nothing, and records HubSpot holds are found, never changed`, `AC-F048-4 without a known contact, the company gets the deal; a lost race for a contact finds it`, `AC-F048-4 names the do-not-contact domains of opportunities and customers, page by page, at most the max`, `AC-F048-4 a refused token or scope, a busy, silent or failing HubSpot and an unreadable answer become crm codes, without the token`, and two `T-062` tests (contact properties, unknown settings).
+- Tests, Workers integration with a fake HubSpot (`apps/api/src/features/crm/crm.test.ts` 8): `CL-SEC-01 CRMs need settings.read, keys settings.update and a recent sign-in, imports campaigns.launch`, `AC-F048-4 HubSpot is off by default: an interested reply asks nothing of it and imports are refused`, `AC-F048-4 a token alone, or being turned on alone, is not enough`, `AC-F048-4 turned on with the workspace's token, an interested reply syncs its company, contact and one deal`, `AC-F048-4 only interested replies and meeting requests from a known company are synced`, `AC-F048-4 a busy HubSpot retries the event; a refused token dead-letters it for a person to see`, `AC-F048-4 HubSpot's opportunity and customer domains are imported as do-not-contact, once`, `AC-F048-4 removing the token stops the sync`. With T-061's tests, every criterion of F-048 (AC-F048-1 to AC-F048-4) is tested; FEATURES.md ticks are left to a person.
+- No screen changed (T-062 lists none), so no screenshots or browser checks; app initial JS unchanged.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 226, core 99, app 195, client 26, config 236, db 37, testing 109, ui 55; Workers: api 1128, db 11, testing 3; budgets API 1014 of 3072 KB, app initial JS 245 of 250 KB).
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: two new constants `CRM_TIMEOUT_SECONDS` 15 and `CRM_PAGE_SIZE` 100 from @ce/core/constants; HubSpot's association type ids are named protocol values. 04 pass: every HubSpot answer parsed with zod; route params and bodies by their schemas; the event payload by `parseWith`. 05 pass: stable codes `crm.*`; 401/403, 429/5xx/network and other answers mapped by kind. 06 pass: core logger only; logs carry the provider and booleans, never the token, an address or a name. 07 pass (files under FILE_MAX_LINES; kebab-case). 08 pass. 09 pass: no dependency added.
+- CL-ARCH: 01 pass (lint boundaries). 02 pass with CR-091. 03 pass: one line per registry (adapter, handler, settings section, routes). 04 pass: HubSpot is called only in `packages/adapters`, through the injectable `crmFetch`. 05 pass: D1 only through the handler's scoped repository and `forWorkspace`; do-not-contact rows through the campaigns feature's `importDoNotContact`. 06 pass: the handler writes nothing to D1; the import writes in one unit of work. 07 pass: no timers; a busy HubSpot retries through the event bus. 08 pass: only new paths, schemas and the `crm` tag in openapi.json.
+- CL-TEST: 01 pass (AC-F048-4 named by tests). 02 pass: fake HubSpot, fake clock, nothing reaches a real host. 03 pass: the adapter runs against its fake for success, idempotence, races, paging and every failure kind (no shared CRM contract exists yet; CR-091). 04 pass (coverage thresholds). 05 pass (none skipped or weakened; exact lists extended as strict as before).
+- CL-SEC: 01 pass: reading needs `settings.read`, keys `settings.update` and a recent sign-in, the import `campaigns.launch`. 02 pass: the token only in the vault, answered masked; tests check it never appears in answers or errors. 03 n/a (no inbound webhook). 04 pass: only `https://api.hubapi.com`, no redirects followed, a timeout on every call. 05 pass: only the company's domain and name, the contact's email, names and title and a deal name leave; no mail content (tested). 06 pass: HubSpot is an allowed optional adapter, off until a workspace adds its own key (AGENTS.md).
+- Change requests: CR-091 raised (non-blocking).
 
 ### T-063 MCP endpoint
 

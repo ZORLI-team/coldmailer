@@ -221,6 +221,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `WEBHOOK_DELIVERIES_PAGE_SIZE`  | `50`  | deliveries | fixed | Most deliveries per page of an endpoint's delivery log.                                                |
 | `WEBHOOK_RETRIES_PER_SWEEP`     | `25`  | deliveries | fixed | Most webhook deliveries one run of the retry job tries again; the rest wait for the next minute's run. |
 | `API_KEYS_MAX`                  | `20`  | keys       | fixed | Most API keys (not revoked) one workspace may hold.                                                    |
+| `CRM_TIMEOUT_SECONDS`           | `15`  | seconds    | fixed | How long one call to a CRM (HubSpot) waits for an answer before it counts as unavailable.              |
+| `CRM_PAGE_SIZE`                 | `100` | records    | fixed | Most records one CRM search page asks for (HubSpot's own maximum).                                     |
 
 ## Tracking
 

@@ -189,6 +189,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   WEBHOOK_DELIVERIES_PAGE_SIZE: policy(50, "deliveries", "fixed"),
   WEBHOOK_RETRIES_PER_SWEEP: policy(25, "deliveries", "fixed"),
   API_KEYS_MAX: policy(20, "keys", "fixed"),
+  CRM_TIMEOUT_SECONDS: policy(15, "seconds", "fixed"),
+  CRM_PAGE_SIZE: policy(100, "records", "fixed"),
   // Tracking
   TRACKING_BLOCKED_COUNTRIES: policy(["FR"], "ISO country codes", "instance"),
   TRACKING_SUGGESTED_OFF_REGIONS: policy(["EU", "UK"], "regions", "instance"),

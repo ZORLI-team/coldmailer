@@ -628,6 +628,17 @@ export interface Operations {
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 401 | 403;
   };
+  /** Add the CRM's opportunity and customer domains to the do-not-contact list: `POST /v1/crm/{provider}/do-not-contact/import`, needs `campaigns.launch`. */
+  importCrmDoNotContact: {
+    input: {
+      path: {
+        provider: "hubspot";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CrmDoNotContactImportResult;
+    errorStatus: 401 | 403 | 409 | 422 | 502 | 503;
+  };
   /** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
   importDoNotContact: {
     input: {
@@ -718,6 +729,13 @@ export interface Operations {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.ContactProviders;
+    errorStatus: 401 | 403;
+  };
+  /** The CRMs, and whether this workspace syncs interested replies to each: `GET /v1/crm`, needs `settings.read`. */
+  listCrms: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.CrmProviders;
     errorStatus: 401 | 403;
   };
   /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
@@ -1211,6 +1229,17 @@ export interface Operations {
     output: Schemas.ContactProviders;
     errorStatus: 401 | 403;
   };
+  /** Forget the workspace's key for a CRM; nothing more is synced to it: `DELETE /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  removeCrmKey: {
+    input: {
+      path: {
+        provider: "hubspot";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CrmProviders;
+    errorStatus: 401 | 403;
+  };
   /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
   removeDiscoveryKey: {
     input: {
@@ -1447,6 +1476,18 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.ContactProviders;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Save the workspace's own key for a CRM (for HubSpot, a private app token): `PUT /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  saveCrmKey: {
+    input: {
+      path: {
+        provider: "hubspot";
+      };
+      body: Schemas.CrmKey;
+    };
+    inputRequired: true;
+    output: Schemas.CrmProviders;
     errorStatus: 400 | 401 | 403 | 503;
   };
   /** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
@@ -2510,6 +2551,16 @@ export const operations = {
     permission: "instance_settings.read",
     recentSignIn: false,
   },
+  importCrmDoNotContact: {
+    method: "POST",
+    path: "/v1/crm/{provider}/do-not-contact/import",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
   importDoNotContact: {
     method: "POST",
     path: "/v1/campaigns/do-not-contact/import",
@@ -2593,6 +2644,16 @@ export const operations = {
   listContactProviders: {
     method: "GET",
     path: "/v1/contacts/providers",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  listCrms: {
+    method: "GET",
+    path: "/v1/crm",
     pathParams: [],
     queryParams: [],
     body: false,
@@ -3010,6 +3071,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  removeCrmKey: {
+    method: "DELETE",
+    path: "/v1/crm/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
   removeDiscoveryKey: {
     method: "DELETE",
     path: "/v1/discovery/{provider}/key",
@@ -3213,6 +3284,16 @@ export const operations = {
   saveContactProviderKey: {
     method: "PUT",
     path: "/v1/contacts/providers/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveCrmKey: {
+    method: "PUT",
+    path: "/v1/crm/{provider}/key",
     pathParams: ["provider"],
     queryParams: [],
     body: true,

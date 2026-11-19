@@ -5300,6 +5300,45 @@
         "properties": { "key": { "$ref": "#/components/schemas/ApiKey" } },
         "required": ["key"]
       },
+      "CrmProviders": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/CrmProvider" } }
+        },
+        "required": ["items"]
+      },
+      "CrmProvider": {
+        "type": "object",
+        "properties": {
+          "provider": { "type": "string", "enum": ["hubspot"] },
+          "name": { "type": "string" },
+          "enabled": { "type": "boolean", "description": "Turned on in the `crm` settings." },
+          "key": {
+            "type": ["string", "null"],
+            "description": "The workspace's key, masked; null when none."
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Enabled and a key is saved: interested replies are synced to it."
+          }
+        },
+        "required": ["provider", "name", "enabled", "key", "ready"]
+      },
+      "CrmKey": {
+        "type": "object",
+        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 500 } },
+        "required": ["key"],
+        "additionalProperties": false
+      },
+      "CrmDoNotContactImportResult": {
+        "type": "object",
+        "properties": {
+          "added": { "type": "integer", "minimum": 0 },
+          "alreadyListed": { "type": "integer", "minimum": 0 },
+          "invalid": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["added", "alreadyListed", "invalid"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -14026,6 +14065,188 @@
           },
           "404": {
             "description": "The workspace has no such API key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/crm": {
+      "get": {
+        "operationId": "listCrms",
+        "tags": ["crm"],
+        "summary": "The CRMs, and whether this workspace syncs interested replies to each",
+        "x-permission": "settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "Each CRM: turned on or not, and its key masked.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CrmProviders" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/crm/{provider}/key": {
+      "put": {
+        "operationId": "saveCrmKey",
+        "tags": ["crm"],
+        "summary": "Save the workspace's own key for a CRM (for HubSpot, a private app token)",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["hubspot"] },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CrmKey" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The CRMs; the key is answered only masked.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CrmProviders" } }
+            }
+          },
+          "400": {
+            "description": "No key in the body.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY cannot open the vault.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeCrmKey",
+        "tags": ["crm"],
+        "summary": "Forget the workspace's key for a CRM; nothing more is synced to it",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["hubspot"] },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CRMs.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CrmProviders" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/crm/{provider}/do-not-contact/import": {
+      "post": {
+        "operationId": "importCrmDoNotContact",
+        "tags": ["crm"],
+        "summary": "Add the CRM's opportunity and customer domains to the do-not-contact list",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["hubspot"] },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many were added, already listed or not a domain.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CrmDoNotContactImportResult" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The CRM is off, or has no key (`crm.not_enabled`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The CRM refused the key (`crm.key_refused`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "502": {
+            "description": "The CRM answered something unreadable (`crm.bad_answer`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "The CRM is unreachable or busy (`crm.unavailable`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

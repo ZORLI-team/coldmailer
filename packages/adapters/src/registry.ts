@@ -25,6 +25,8 @@ import { createHunterAdapter, hunterManifest } from "./finders/hunter/index.ts";
 import type { FinderAdapter, FinderAdapterContext } from "./finders/types.ts";
 import { createZeroBounceAdapter, zeroBounceManifest } from "./verifiers/zerobounce/index.ts";
 import type { VerifierAdapter, VerifierAdapterContext } from "./verifiers/types.ts";
+import { createHubSpotAdapter, hubspotManifest } from "./integrations/hubspot/index.ts";
+import type { CrmAdapter, CrmAdapterContext } from "./integrations/hubspot/types.ts";
 
 /** What each kind of adapter builds, and what its factory is given. Later kinds add an entry. */
 export interface AdapterKinds {
@@ -37,6 +39,8 @@ export interface AdapterKinds {
   finder: { adapter: FinderAdapter; context: FinderAdapterContext };
   /** Says whether an address's mailbox exists, with the workspace's own key (T-050: ZeroBounce). */
   verifier: { adapter: VerifierAdapter; context: VerifierAdapterContext };
+  /** Syncs interested replies to a CRM and reads its do-not-contact domains, with the workspace's own key (T-062: HubSpot). */
+  crm: { adapter: CrmAdapter; context: CrmAdapterContext };
 }
 export type AdapterKind = keyof AdapterKinds;
 export const ADAPTER_KINDS = Object.freeze([
@@ -45,12 +49,14 @@ export const ADAPTER_KINDS = Object.freeze([
   "discovery",
   "finder",
   "verifier",
+  "crm",
 ] as const satisfies readonly AdapterKind[]);
 
 /**
  * cold: first emails and sequence steps; replies: answers in a thread; notices: product notices to
  * members; discovery: suggesting companies to import; finding: naming a person's address; verifying:
- * checking that an address's mailbox exists.
+ * checking that an address's mailbox exists; crm: recording interested replies in a CRM and reading
+ * its do-not-contact domains.
  */
 export const ADAPTER_USES = Object.freeze([
   "cold",
@@ -59,6 +65,7 @@ export const ADAPTER_USES = Object.freeze([
   "discovery",
   "finding",
   "verifying",
+  "crm",
 ] as const);
 export type AdapterUse = (typeof ADAPTER_USES)[number];
 
@@ -68,6 +75,7 @@ const PROVIDER_IDS: Readonly<Record<AdapterKind, readonly string[]>> = {
   discovery: ["exa"],
   finder: ["hunter"],
   verifier: ["zerobounce"],
+  crm: ["hubspot"],
 };
 /** D-008: the kinds that may carry cold mail. */
 const COLD_KINDS: readonly string[] = ["mailbox"];
@@ -214,7 +222,7 @@ export const registerAdapter: AdapterRegistry["register"] = (manifest, factory) 
   adapterRegistry.register(manifest, factory);
 
 // Installed adapters, one line each (T-025 Gmail, T-026 SMTP and IMAP, T-056 Microsoft 365, T-038 Slack, T-047 Exa,
-// T-050 Hunter and ZeroBounce).
+// T-050 Hunter and ZeroBounce, T-062 HubSpot).
 registerAdapter(gmailManifest, createGmailAdapter);
 registerAdapter(smtpImapManifest, createSmtpImapAdapter);
 registerAdapter(graphManifest, createGraphAdapter);
@@ -222,3 +230,4 @@ registerAdapter(slackManifest, createSlackAdapter);
 registerAdapter(exaManifest, createExaAdapter);
 registerAdapter(hunterManifest, createHunterAdapter);
 registerAdapter(zeroBounceManifest, createZeroBounceAdapter);
+registerAdapter(hubspotManifest, createHubSpotAdapter);

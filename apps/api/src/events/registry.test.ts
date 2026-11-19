@@ -77,6 +77,7 @@ describe("the handler registry", () => {
       { type: "triage.completed", handler: "sequences.triage_applied" },
       { type: "triage.completed", handler: "results.reply_counted" },
       { type: "triage.completed", handler: "tracking.reply_upgrader" },
+      { type: "triage.completed", handler: "crm.sync_interested" },
       { type: "triage.completed", handler: "webhooks.deliver" },
       { type: "triage.needs_review", handler: "inbox.label_indexed" },
       { type: "triage.needs_review", handler: "inbox.live_notified" },

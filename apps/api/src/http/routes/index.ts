@@ -75,6 +75,7 @@ import {
   withApiKeysRecentSignIn,
 } from "../../features/api-keys/index.ts";
 import { webhookEndpointRoutes } from "../../features/webhooks-out/index.ts";
+import { crmRoutes, crmSection } from "../../features/crm/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
@@ -182,6 +183,8 @@ trackingHostRoutes.define(CLICK_PATH, serveClick);
 trackingHostRoutes.define(OPEN_PATH, serveOpen);
 // Unsubscribe on tracking domains (T-060): the same `/u/` pages on the workspace's tracking host.
 trackingHostRoutes.define(UNSUBSCRIBE_HOST_PATH, unsubscribeHostHandler(unsubscribePages));
+// Optional CRM sync (T-062): HubSpot is off until a workspace saves its own key and turns it on.
+settingsSections.define(crmSection);
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).
@@ -255,4 +258,6 @@ export function registerRoutes(api: Api): void {
   // Outgoing webhooks and public API keys (T-061): endpoints, delivery logs and replay; workspace keys.
   register(api, "/v1/webhook-endpoints", webhookEndpointRoutes);
   register(api, "/v1/api-keys", apiKeyRoutes);
+  // Optional CRM sync (T-062): the workspace's CRM keys and do-not-contact import.
+  register(api, "/v1/crm", crmRoutes);
 }
