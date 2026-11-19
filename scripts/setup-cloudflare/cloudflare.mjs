@@ -16,7 +16,7 @@ const LAST_PAGE = 50;
 
 /**
  * @typedef {(input: string, init?: RequestInit) => Promise<Response>} Fetch
- * @typedef {{ get: (path: string) => Promise<any>, post: (path: string, body: unknown) => Promise<any> }} Api
+ * @typedef {{ get: (path: string) => Promise<any>, post: (path: string, body: unknown) => Promise<any>, put: (path: string, body: unknown) => Promise<any> }} Api
  * @typedef {import("./config.mjs").Resource} Resource
  */
 
@@ -55,6 +55,8 @@ export function cloudflareApi({ token, fetch, base = CLOUDFLARE_API }) {
   return {
     get: async (path) => (await call("GET", path)).result,
     post: async (path, body) => (await call("POST", path, body)).result,
+    // T-075 (CR-098): scripts/switch-domains.mjs attaches custom domains with PUT.
+    put: async (path, body) => (await call("PUT", path, body)).result,
     raw: (path) => call("GET", path),
   };
 }

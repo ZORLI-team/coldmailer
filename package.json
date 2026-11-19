@@ -14,7 +14,7 @@
     "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js --config packages/config/eslint.config.js --max-warnings 0 .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test --concurrency=2 --",
-    "test:workers": "turbo run test:workers && pnpm test:e2e-real",
+    "test:workers": "turbo run test:workers && pnpm test:e2e-real && pnpm test:scripts",
     "test:e2e": "turbo run test:e2e --concurrency=1",
     "budget": "ce-budget",
     "format": "prettier --write . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\" \"!apps/app/src/route-tree.gen.ts\"",
@@ -24,7 +24,9 @@
     "seed:demo": "node scripts/seed-demo.mjs",
     "e2e:real": "node scripts/e2e-real/roundtrip.mjs",
     "eval:real": "node scripts/eval-real/run.mjs",
-    "test:e2e-real": "node --test \"scripts/e2e-real/test/*.test.mjs\""
+    "test:e2e-real": "node --test \"scripts/e2e-real/test/*.test.mjs\"",
+    "switch-domains": "node scripts/switch-domains.mjs",
+    "test:scripts": "node --test \"scripts/switch-domains/test/*.test.mjs\""
   },
   "prettier": "@ce/config/prettier",
   "devDependencies": {

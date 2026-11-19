@@ -3282,7 +3282,7 @@ Evidence:
 
 ### T-075 Official domains cutover
 
-**Status:** in progress
+**Status:** done
 
 Kind: setup. Size: S. Features: F-051. Depends on: T-066. Completes: F-051.
 
@@ -3301,12 +3301,21 @@ Checklists: CL-CODE, CL-ARCH.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] documented
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] documented
 
 Evidence:
+
+- Built: `node scripts/switch-domains.mjs --app-host <host> --api-host <host> [--prefix] [--account-id] [--dry-run | --check]` (`pnpm switch-domains`), with its parts in `scripts/switch-domains/` (`account.mjs`: host and naming rules, the zone that holds a host, a Worker's plain-text variables and the overrides that still pin workers.dev; `checks.mjs`: the live checks and the console steps). Through Cloudflare's REST API with the person's `CLOUDFLARE_API_TOKEN` (the helper of `scripts/setup-cloudflare/cloudflare.mjs`, which gains `put`), it finds the zone holding both hosts, reads both Workers, refuses a host attached to another Worker or with a DNS record, attaches each missing custom domain (`PUT /accounts/{id}/workers/domains`; one already attached is left alone), then checks the new hosts: API `/health`, both `/config.json` answers name the new API, and a CORS preflight from the new app origin is allowed. It prints any `API_BASE_URL` or `APP_ORIGINS` variable still naming the old hosts and the BuildBase, Google and Microsoft changes with the hosts filled in, and exits 1 until all checks pass and nothing is left to change. `--dry-run` only reads; `--check` only checks and needs no token. Every Cloudflare and config answer is parsed with zod; the token is never printed.
+- Step 1: attaches the custom domains to both Workers; "update app config and API settings" is met with no write and no rebuild under D-024 when the hosts are named alike in one zone (the app swaps `app` for `api`, the API derives its base URL and allowed origins from its host), which the script requires and then verifies through the live APIs; writing saved app origins needs an instance admin session and writing Worker variables would replace whole binding lists, so both are listed for the person instead (CR-098 (2)). Step 2: docs/DOMAINS.md rewritten to follow: before you start (zone, naming, no DNS record, tracking-domain zone, token permissions), the dry run, the run, `--check`, the BuildBase (sign-in return address `<app>/sign-in`, webhook, MCP token URL), Google (redirect URI, push subscription) and Microsoft (redirect URI) changes, the manual sign-in and mailbox round trip, and retiring workers.dev. `CHANGELOG.md` entry added.
+- Tests (`scripts/switch-domains/test/switch-domains.test.mjs`, 9, `node --test` via `pnpm test:scripts`, run by `pnpm test:workers` in `pnpm verify`; against a fake Cloudflare account and fake new hosts, nothing reaches Cloudflare or the network): `AC-F051-3 attaches both custom domains, checks the new hosts and lists the console steps`, `AC-F051-3 --dry-run only reads and attaches nothing`, `AC-F051-3 a second run finds both domains attached and changes nothing`, `AC-F051-3 names Worker variables that still pin the old hosts and fails until they change`, `AC-F051-3 reports when the API refuses the new app origin`, `AC-F051-3 --check only checks, needs no token and asks to wait for a certificate`, `AC-F051-3 refuses hosts that are not named alike, a workers.dev host and a missing token`, `AC-F051-3 stops on a host with a DNS record or another Worker's domain, attaching nothing`, `AC-F051-3 docs/DOMAINS.md runs the script and lists the BuildBase, Google and Microsoft changes`. F-051's other criteria stay tested by T-066 (AC-F051-1, AC-F051-2); AC-F051-4 is the gate's test (F-051 Testing). Run here also: `--help` (exit 0), no token (exit 2), hosts not named alike (exit 2). Not run against Cloudflare (the official domains are not owned or attached yet; CR-098 (3)).
+- No screen changed (script and docs), so no screenshots; app initial JS and API bundle unchanged.
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-19 (config 15 files, 257 tests; Workers: api 237 files; `test:e2e-real` 33 and `test:scripts` 9 passing; budgets API 1125 of 3072 KB, app initial JS 245 of 250 KB, both unchanged), including `packages/config/test/plan-tracking.test.js`.
+- CL-CODE: 01 pass (`pnpm typecheck`; the new `.mjs` files also pass `tsc` with `checkJs` under the config package's Node settings). 02 pass (`pnpm lint`, no disables). 03 pass (no policy numbers; the script has none). 04 pass (Cloudflare answers and both `/config.json` answers parsed with zod). 05 pass for a script: errors are `Error`s with Cloudflare's code and message, never the token, caught once at the entry point with exit 1; none swallowed (a fetch failure becomes a failed check with its message). 06 pass (no console; output through the passed `say`, no token or secret printed; tested). 07 pass (files under FILE_MAX_LINES, kebab-case; the listed `scripts/__tests__/` breaks the rule, so the test is in `scripts/switch-domains/test/`, CR-098 (1)). 08 pass. 09 pass (no new dependency; `zod` is already a root dev dependency).
+- CL-ARCH: 01 pass (the test does not import `packages/config/test/fake-cloudflare.js` across the boundary; it builds a fake of the same shape). 02 pass with CR-098 (files outside the lists named there). 03 n/a (a script, no registry). 04 n/a for a deploy script outside the Workers, like T-066's and T-067's (Cloudflare's REST API, with the person's token). 05, 06, 07 n/a (no D1, events or mailbox work). 08 pass (no endpoint, field or event changed).
+- Change requests: CR-098 raised (non-blocking). A person must, once the official domain is on Cloudflare, run `node scripts/switch-domains.mjs --app-host app.<domain> --api-host api.<domain> --dry-run`, then without `--dry-run`, make the BuildBase, Google and Microsoft changes it prints, and run `--check` until it passes.
 
 ### T-068 Project site and docs
 
