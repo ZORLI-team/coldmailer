@@ -223,6 +223,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `API_KEYS_MAX`                  | `20`  | keys       | fixed | Most API keys (not revoked) one workspace may hold.                                                    |
 | `CRM_TIMEOUT_SECONDS`           | `15`  | seconds    | fixed | How long one call to a CRM (HubSpot) waits for an answer before it counts as unavailable.              |
 | `CRM_PAGE_SIZE`                 | `100` | records    | fixed | Most records one CRM search page asks for (HubSpot's own maximum).                                     |
+| `MCP_RATE_LIMIT_REQUESTS`       | `120` | requests   | fixed | Most MCP requests one person's agents may make in one MCP_RATE_LIMIT_PERIOD_SECONDS; the rest get 429. |
+| `MCP_RATE_LIMIT_PERIOD_SECONDS` | `60`  | seconds    | fixed | The window of the MCP rate limit (Cloudflare's rate limiting binding takes 10 or 60).                  |
 
 ## Tracking
 

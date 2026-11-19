@@ -3049,7 +3049,7 @@ Evidence:
 
 ### T-063 MCP endpoint
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: M. Features: F-049. Depends on: T-055. Completes: F-049.
 
@@ -3069,12 +3069,25 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- Built: `apps/api/src/mcp/` (`routes.ts`: `POST|GET|DELETE /mcp` and `GET /mcp/server-card`, `GET /.well-known/*`, `POST /v1/mcp/token`, public in the registry and hidden from openapi.json; `stack.ts`: the agent stack per request; `secret.ts`; `rate-limit.ts`; `workspace-api.ts`; `tools/` with the registry `tools/index.ts` and `defineOutreachTool`), the facade `apps/api/src/platform/buildbase/agents.ts`, three `register` lines in `src/http/routes/index.ts`, and the `MCP_RATE_LIMITER` binding in all three environments of `wrangler.jsonc`. Files outside the lists and judgment calls: CR-092.
+- Step 1 (port of the pinned starter `c2ac8e8` `src/lib/agent.ts` and the T-004 spike, per `docs/spikes/sdk-on-workers.md`): `createAgentStack` with path `/mcp`, BuildBase's server URL and org id from setup, the API's origin as the site, `builtinTools: "readonly"`, the SDK's discovery cache in KV (`mcp-discovery:`), and the agent token secret derived from MASTER_KEY with HKDF (no new secret, D-024). BuildBase's `applicationTokenUrl` is `POST /v1/mcp/token`: `handleAppTokenRequest` checks BuildBase's JWT with the auth client's secret from the vault and `mintAgentToken` signs the API's own token (audience the requested resource, the grant's session encrypted in `sid`), for a first grant and every refresh.
+- Step 2: seven outreach tools in `tools/index.ts`: `list_threads`, `search_threads`, `get_thread`, `get_thread_draft`, `list_waiting_drafts` (read-only), `rewrite_draft`, `queue_reply_for_approval` (write, not destructive). Each calls the API's own route in-process with the granting person's session as the session cookie and the workspace in `X-Workspace-Id`, so the routes' guards, visibility and approval rules decide; refusals become the SDK's structured tool errors (`forbidden`, `not_found`, `conflict`, ...); every answer ends with the SDK's untrusted-data note. No tool approves, undoes, discards or sends: replies wait for a person (Assisted, the only autonomy level built).
+- Step 3: `MCP_RATE_LIMITER` (Cloudflare's rate limiting binding, MCP_RATE_LIMIT_REQUESTS 120 per MCP_RATE_LIMIT_PERIOD_SECONDS 60, two new constants) keyed by the BuildBase user after the token check; 429 with `Retry-After`; closed without the binding.
+- Tests, Workers integration with an MCP client harness on the fake BuildBase and the real guards (`src/mcp/mcp.test.ts` 9, `src/mcp/tools.test.ts` 4): `AC-F049-1 BuildBase's token request mints a token the MCP endpoint accepts, acting as the granting person`, `AC-F049-1 a refresh mints a new token the same way, with the grant's new session`, `AC-F049-1 refuses a token request BuildBase did not sign`, `AC-F049-1 answers 401 with the RFC 9728 challenge, and the metadata names BuildBase as the authorization server`, `AC-F049-1 refuses an altered token, and a token minted for another resource`, `AC-F049-2 lists the outreach tools and only BuildBase's read-only built-ins`, `AC-F049-2 the server card and discovery documents are served next to the endpoint`, `AC-F049-2 finds and reads threads the person may read, and nothing else`, `AC-F049-2 a tool needs a permission the person holds, in a workspace they belong to`, `AC-F049-3 queue_reply_for_approval sets the reply and leaves it waiting for a person; nothing is sent`, `AC-F049-3 no tool approves, undoes, discards or sends; a stale version is a conflict to read again`, `AC-F049-4 limits each person's requests with the rate limiting binding, answering 429 with Retry-After`, `AC-F049-4 checks the token before counting, and refuses everything without the binding`. Unit-level (`src/mcp/wrangler.test.ts` 5): `AC-F049-4 binds the MCP rate limiter at MCP_RATE_LIMIT_REQUESTS per MCP_RATE_LIMIT_PERIOD_SECONDS` (top level, staging, dev), `AC-F049-4 counts the person, else the session, and never an unknown caller`, `AC-F049-1 is derived from MASTER_KEY: stable, its own, and refused without a key`. F-049 is complete: AC-F049-1..4 all have tests (T-004's spike tests remain for AC-F049-1).
+- No screen changed (T-063 lists none), so no screenshots; app initial JS unchanged.
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-19 (unit: adapters 226, core 99, app 195, client 26, config 236, db 37, testing 109, ui 55; Workers: api 1146, db 11, testing 3; budgets API 1107 of 3072 KB, up 93 KB for the SDK's `/mcp` entry and `handleAppTokenRequest`, app initial JS 245 of 250 KB); `pnpm --filter @ce/client test:e2e` green (3).
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: the two new constants from @ce/core/constants (the binding's numbers checked against them by `wrangler.test.ts`); KV's shortest lifetime is a named platform limit. 04 pass: tool arguments parsed by the SDK from zod schemas, then again by the routes' own schemas; BuildBase's token request is a verified JWT; the MCP body is parsed by the SDK. 05 pass: refusals reach the agent as the SDK's `McpToolError` envelope carrying the route's AppError code; route and stack failures are AppErrors; nothing swallowed. 06 pass: core logger only; failures log method, tool, code and kind, never a token, session or content. 07 pass (largest new source file 121 lines, largest test 160; kebab-case). 08 pass. 09 pass: no dependency added (`@buildbase/sdk` was already in `apps/api`).
+- CL-ARCH: 01 pass (lint boundaries: only the facade imports `@buildbase/sdk/mcp` and the root entry). 02 pass with CR-092. 03 pass: tools plug in through `src/mcp/tools/index.ts`, routes through `src/http/routes/index.ts`. 04 pass (no provider calls; BuildBase only through the facade). 05 pass: the MCP code reads no D1; tools go through the routes and their scoped repositories. 06 n/a: no new state change (a queued reply is the existing draft edit with its own audit). 07 n/a. 08 pass: only new, hidden paths; openapi.json unchanged.
+- CL-TEST: 01 pass (AC-F049-1..4 named by tests). 02 pass: fake BuildBase, fake rate limiters, real local bindings; nothing reaches a real host. 03 n/a (no adapter). 04 pass (coverage thresholds). 05 pass (none skipped or weakened).
+- CL-SEC: 01 pass: the new routes are public by design (the stack verifies the agent's token, BuildBase signs token requests), and every tool runs the target route's own permission and recent sign-in guards as the person. 02 pass: the token secret is derived, never stored or logged; BuildBase's client secret stays in the vault; tests use fake values and check the session never appears in the token. 03 pass: BuildBase's token request is verified (HS256 with the client secret, expiry) before anything else (`refuses a token request BuildBase did not sign`). 04 pass: thread and draft text is returned as data with the untrusted-data note; nothing an agent sends is executed; replies wait for approval. 05 pass: private mailbox content follows visibility (`finds and reads threads the person may read, and nothing else`). 06 pass: only BuildBase (allowed) for discovery.
+- Change requests: CR-092 raised (non-blocking). A person must set BuildBase's application token URL and turn on agent sign-in (CR-092 item 3).
 
 ### T-064 Hosted mode
 

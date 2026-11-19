@@ -5,7 +5,8 @@
  * the service credential (the org API token) for background work, and the organisation's
  * workspaces read with it (T-078's provisioning backfill), and BuildBase
  * notification events (T-038's `notify`), and the organisation's Collections
- * read with the SDK's server client and cached (T-046). The HTTP side
+ * read with the SDK's server client and cached (T-046), and the agent
+ * stack of the MCP endpoint with its token minting (T-063). The HTTP side
  * (cookie, guards, `/v1/auth`) is in `src/http/routes/auth/`.
  */
 export { BUILDBASE_ERRORS } from "./errors.ts";
@@ -58,3 +59,21 @@ export {
   WORKSPACE_HEADER,
   type WorkspaceDirectory,
 } from "./workspaces.ts";
+export {
+  AGENT_UNTRUSTED_DATA_NOTE,
+  agentStackOf,
+  agentText,
+  AgentToolError,
+  defineAgentTool,
+  mintAgentAccess,
+  type AgentAuth,
+  type AgentDiscoveryCache,
+  type AgentStack,
+  type AgentStackOptions,
+  type AgentTokenAnswer,
+  type AgentTool,
+  type AgentToolAnnotations,
+  type AgentToolContext,
+  type AgentToolErrorCode,
+  type AgentToolResult,
+} from "./agents.ts";

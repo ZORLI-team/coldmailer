@@ -46,6 +46,12 @@
   "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "coldmailer-staging" }],
   "kv_namespaces": [{ "binding": "CACHE", "id": "d4f5f3a170db4e7595e0c293d4137eee" }],
   "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "coldmailer_staging_metrics" }],
+  // Rate limiting (T-063, AC-F049-4): MCP requests per person, MCP_RATE_LIMIT_REQUESTS per
+  // MCP_RATE_LIMIT_PERIOD_SECONDS (checked by src/mcp/wrangler.test.ts). The namespace id is
+  // ours to choose; Cloudflare keeps one counter per id and key, created on deploy.
+  "ratelimits": [
+    { "name": "MCP_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
+  ],
   "queues": {
     // Producers for the F-005 topics (src/events/queues.ts).
     "producers": [
@@ -159,6 +165,13 @@
       "analytics_engine_datasets": [
         { "binding": "METRICS", "dataset": "coldmailer_staging_metrics" }
       ],
+      "ratelimits": [
+        {
+          "name": "MCP_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 120, "period": 60 }
+        }
+      ],
       "queues": {
         "producers": [
           { "binding": "QUEUE_MAIL", "queue": "coldmailer-staging-mail" },
@@ -250,6 +263,13 @@
       "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "coldmailer-dev" }],
       "kv_namespaces": [{ "binding": "CACHE", "id": "00000000000040008000000000000000" }],
       "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "coldmailer_dev_metrics" }],
+      "ratelimits": [
+        {
+          "name": "MCP_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 120, "period": 60 }
+        }
+      ],
       "queues": {
         "producers": [
           { "binding": "QUEUE_MAIL", "queue": "coldmailer-dev-mail" },

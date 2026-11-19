@@ -75,6 +75,14 @@ import {
   withApiKeysRecentSignIn,
 } from "../../features/api-keys/index.ts";
 import { webhookEndpointRoutes } from "../../features/webhooks-out/index.ts";
+import {
+  agentDiscoveryRoutes,
+  agentTokenRoutes,
+  MCP_PATH,
+  MCP_TOKEN_PREFIX,
+  mcpRoutes,
+  WELL_KNOWN_PATH,
+} from "../../mcp/index.ts";
 import { crmRoutes, crmSection } from "../../features/crm/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
@@ -260,4 +268,9 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/api-keys", apiKeyRoutes);
   // Optional CRM sync (T-062): the workspace's CRM keys and do-not-contact import.
   register(api, "/v1/crm", crmRoutes);
+  // MCP endpoint (T-063): BuildBase's agent stack at /mcp, its discovery documents, and the
+  // agent token BuildBase asks for; the tools call this same app as the agent's person.
+  register(api, MCP_PATH, mcpRoutes(api));
+  register(api, WELL_KNOWN_PATH, agentDiscoveryRoutes(api));
+  register(api, MCP_TOKEN_PREFIX, agentTokenRoutes);
 }
