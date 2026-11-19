@@ -2882,7 +2882,7 @@ Evidence:
 
 ### T-059 Machine versus person classification
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-047. Depends on: T-058. Completes: F-047.
 
