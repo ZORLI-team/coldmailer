@@ -32,7 +32,7 @@ export const CAMPAIGN_ERRORS = Object.freeze({
     kind: "permanent",
     status: 409,
     description:
-      "The campaign is not in a state that allows this (launch a draft, pause a running one, resume a paused one).",
+      "The campaign is not in a state that allows this (launch a draft, pause a running one, resume a paused one; an archived one does not change).",
   }),
   noMailbox: defineErrorCode("campaign.no_mailbox", {
     kind: "permanent",
@@ -49,6 +49,17 @@ export const CAMPAIGN_ERRORS = Object.freeze({
     kind: "permanent",
     status: 409,
     description: "The company's domain is on the do-not-contact list.",
+  }),
+  archived: defineErrorCode("campaign.archived", {
+    kind: "permanent",
+    status: 409,
+    description: "The campaign is archived, so no one can be enrolled into it.",
+  }),
+  coolingDown: defineErrorCode("campaign.contact_cooling_down", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The contact finished a sequence too recently to join another campaign; `details.mayJoinAt` says from when they may.",
   }),
   noCampaign: defineErrorCode("campaign.none_for_persona", {
     kind: "permanent",

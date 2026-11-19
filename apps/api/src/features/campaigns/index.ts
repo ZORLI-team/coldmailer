@@ -14,8 +14,12 @@
  * - the review queue approves into the campaign of the angle's persona
  *   with `campaignForPersona` and `enrolInCampaign`;
  * - results (T-054) read `campaign.*` and `company.claimed`, and an
- *   enrolment's A/B subject line with `subjectVariantOf`.
+ *   enrolment's A/B subject line with `subjectVariantOf`;
+ * - archiving (T-080) stops a campaign's enrolments and releases its
+ *   company claims; a contact cools down for COOLDOWN_AFTER_SEQUENCE_DAYS
+ *   after a sequence before joining another campaign.
  */
+export { archiveCampaign } from "./archive/index.ts";
 export { angleSlots, launchChecks, LAUNCH_PROBLEMS, type LaunchCheck } from "./checks.ts";
 export { createCampaign, updateCampaign, type CampaignContext } from "./definitions.ts";
 export { claimedCompanyDirectory, prospectDirectory } from "./directory.ts";
@@ -23,7 +27,8 @@ export { dncList, domainOf, importDoNotContact } from "./dnc.ts";
 export { campaignForPersona, enrolInCampaign } from "./enrol.ts";
 export { CAMPAIGN_ERRORS } from "./errors.ts";
 export { campaignGuard } from "./guard.ts";
-export { CAMPAIGN_HANDLERS, enrollmentWaker } from "./handlers.ts";
+export { assertNotCoolingDown, cooldownOf } from "./cooldown/index.ts";
+export { CAMPAIGN_HANDLERS, enrollmentsStopper, enrollmentWaker } from "./handlers.ts";
 export { campaignRoutes } from "./http/index.ts";
 export { changeCampaignState } from "./lifecycle.ts";
 export { campaignOfferSource } from "./offer-source.ts";

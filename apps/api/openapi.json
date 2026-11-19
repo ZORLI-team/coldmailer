@@ -4266,7 +4266,7 @@
         "properties": {
           "id": { "type": "string" },
           "name": { "type": "string" },
-          "status": { "type": "string", "enum": ["draft", "active", "paused"] },
+          "status": { "type": "string", "enum": ["draft", "active", "paused", "archived"] },
           "offer": {
             "type": ["object", "null"],
             "properties": { "id": { "type": "string" }, "name": { "type": ["string", "null"] } },
@@ -4292,6 +4292,7 @@
           },
           "launchedAt": { "type": ["integer", "null"] },
           "pausedAt": { "type": ["integer", "null"] },
+          "archivedAt": { "type": ["integer", "null"] },
           "createdAt": { "type": "integer" },
           "updatedAt": { "type": "integer" }
         },
@@ -4304,6 +4305,7 @@
           "sequence",
           "launchedAt",
           "pausedAt",
+          "archivedAt",
           "createdAt",
           "updatedAt"
         ]
@@ -4313,7 +4315,7 @@
         "properties": {
           "id": { "type": "string" },
           "name": { "type": "string" },
-          "status": { "type": "string", "enum": ["draft", "active", "paused"] },
+          "status": { "type": "string", "enum": ["draft", "active", "paused", "archived"] },
           "offer": {
             "type": ["object", "null"],
             "properties": { "id": { "type": "string" }, "name": { "type": ["string", "null"] } },
@@ -4339,6 +4341,7 @@
           },
           "launchedAt": { "type": ["integer", "null"] },
           "pausedAt": { "type": ["integer", "null"] },
+          "archivedAt": { "type": ["integer", "null"] },
           "createdAt": { "type": "integer" },
           "updatedAt": { "type": "integer" },
           "mailboxIds": { "type": "array", "items": { "type": "string" } },
@@ -4371,6 +4374,7 @@
           "sequence",
           "launchedAt",
           "pausedAt",
+          "archivedAt",
           "createdAt",
           "updatedAt",
           "mailboxIds",
@@ -11603,7 +11607,7 @@
             }
           },
           "409": {
-            "description": "The sequence can change only while it is a draft, or another campaign runs it.",
+            "description": "The sequence can change only while it is a draft, or another campaign runs it; an archived campaign does not change.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -11766,6 +11770,54 @@
           },
           "422": {
             "description": "A launch check fails (`campaign.launch_checks_failed`; `details.problems` names them).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{id}/archive": {
+      "post": {
+        "operationId": "archiveCampaign",
+        "tags": ["campaigns"],
+        "summary": "Archive a campaign: its enrolments stop, its companies are released, its results stay",
+        "x-permission": "campaigns.launch",
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The campaign, archived.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Campaign" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such campaign in this workspace (`campaign.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The campaign is already archived (`campaign.wrong_state`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

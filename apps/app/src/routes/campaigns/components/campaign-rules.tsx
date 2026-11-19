@@ -4,7 +4,8 @@
  * the least busy one that can send), the first email's subject lines tested
  * against each other (A/B), the footer every email ends with (postal
  * address and opt-out line; needed to launch, AC-F042-1), and the model it
- * writes with. Saved together.
+ * writes with. Saved together; an archived campaign's rules are read only
+ * (T-080).
  */
 import { CAMPAIGN_SUBJECTS_MAX } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, toast } from "@ce/ui";
@@ -22,6 +23,7 @@ export interface CampaignRulesProps {
 const SUBJECT_KEYS = ["a", "b"] as const;
 
 export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProps) {
+  const archived = campaign.status === "archived";
   const [pool, setPool] = useState<string[]>(campaign.mailboxIds);
   const [subjects, setSubjects] = useState<string[]>(
     Array.from({ length: CAMPAIGN_SUBJECTS_MAX }, (_, index) => campaign.subjects[index] ?? ""),
@@ -66,6 +68,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
             <CheckboxField
               key={mailbox.id}
               label={mailbox.address}
+              disabled={archived}
               checked={pool.includes(mailbox.id)}
               onCheckedChange={(checked) => {
                 setPool((current) =>
@@ -85,6 +88,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           hint={index === 0 ? t("campaigns.rules.subjectHint") : undefined}
         >
           <Input
+            disabled={archived}
             value={subjects[index] ?? ""}
             onChange={(event) => {
               const value = event.target.value;
@@ -95,6 +99,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
       ))}
       <Field label={t("campaigns.rules.postalAddress")} hint={t("campaigns.rules.postalHint")}>
         <Input
+          disabled={archived}
           value={postalAddress}
           onChange={(event) => {
             setPostalAddress(event.target.value);
@@ -103,6 +108,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
       </Field>
       <Field label={t("campaigns.rules.optOut")}>
         <Input
+          disabled={archived}
           value={optOutLine}
           onChange={(event) => {
             setOptOutLine(event.target.value);
@@ -118,11 +124,15 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
         </span>
       </div>
       <Problem error={update.error} />
-      <div>
-        <Button type="submit" disabled={update.isPending}>
-          {t("campaigns.rules.save")}
-        </Button>
-      </div>
+      {archived ? (
+        <span className="ui-small">{t("campaigns.rules.archived")}</span>
+      ) : (
+        <div>
+          <Button type="submit" disabled={update.isPending}>
+            {t("campaigns.rules.save")}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

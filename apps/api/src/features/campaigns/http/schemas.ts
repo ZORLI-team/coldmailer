@@ -110,12 +110,13 @@ const named = z.object({ id: z.string(), name: z.string().nullable() });
 const summaryFields = {
   id: z.string(),
   name: z.string(),
-  status: z.enum(["draft", "active", "paused"]),
+  status: z.enum(["draft", "active", "paused", "archived"]),
   offer: named.nullable(),
   persona: named.extend({ version: z.number().int().positive() }),
   sequence: named.extend({ version: z.number().int().positive().nullable() }),
   launchedAt: z.number().int().nullable(),
   pausedAt: z.number().int().nullable(),
+  archivedAt: z.number().int().nullable(),
   createdAt: z.number().int(),
   updatedAt: z.number().int(),
 };

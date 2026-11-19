@@ -69,7 +69,8 @@ function Choice({
 export function ApproveDialog({ open, onOpenChange, item, slots, approve }: ApproveDialogProps) {
   const choices = useEnrolChoices(open, item.companyId);
   const campaigns = (choices.campaigns.data?.items ?? [])
-    .filter((each) => each.persona.id === item.personaId)
+    // An archived campaign enrols no one (T-080), so it is not offered.
+    .filter((each) => each.persona.id === item.personaId && each.status !== "archived")
     .sort((a, b) => Number(b.status === "active") - Number(a.status === "active"))
     .map((each) => ({ id: each.id, name: each.name }));
   const holder = choices.directory.data?.companies[0]?.campaign ?? null;

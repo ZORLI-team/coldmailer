@@ -137,7 +137,7 @@ export const updateCampaignRoute = defineRoute({
       ...refusals(CAMPAIGNS_LAUNCH),
       404: errorResponse("No such campaign, or something it names does not exist here."),
       409: errorResponse(
-        "The sequence can change only while it is a draft, or another campaign runs it.",
+        "The sequence can change only while it is a draft, or another campaign runs it; an archived campaign does not change.",
       ),
     },
   }),

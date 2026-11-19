@@ -50,7 +50,7 @@ export function CampaignEnrolments({
     const stuck = enrolments.data.items
       .filter((each) => each.needsALook)
       .map((each) => `${each.id}:${String(each.stepsSent + 1)}`);
-    const held = campaign.status !== "active";
+    const held = campaign.status === "draft" || campaign.status === "paused";
     body = (
       <>
         <StuckSends keys={stuck} />

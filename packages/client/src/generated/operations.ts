@@ -93,6 +93,17 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
+  archiveCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
   /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
   backfillProvisioning: {
     input: Record<string, never>;
@@ -1749,6 +1760,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  archiveCampaign: {
+    method: "POST",
+    path: "/v1/campaigns/{id}/archive",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   backfillProvisioning: {

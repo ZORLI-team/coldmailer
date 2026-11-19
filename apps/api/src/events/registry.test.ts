@@ -95,6 +95,7 @@ describe("the handler registry", () => {
       { type: "angle.rejected", handler: "review.proposals_from_rejections" },
       { type: "campaign.launched", handler: "campaigns.enrollments_woken" },
       { type: "campaign.resumed", handler: "campaigns.enrollments_woken" },
+      { type: "campaign.archived", handler: "campaigns.enrollments_stopped" },
       { type: "enrollment.started", handler: "results.enrollment_recorded" },
       { type: "angle.approved", handler: "results.angle_counted" },
       { type: "unsubscribe.received", handler: "results.unsubscribe_counted" },

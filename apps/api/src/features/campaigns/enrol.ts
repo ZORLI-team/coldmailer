@@ -32,7 +32,10 @@ export async function campaignForPersona(
     if (named.personaId !== personaId) throw new AppError(CAMPAIGN_ERRORS.noCampaign);
     return named;
   }
-  const targeting = await campaignsOfPersona(db, workspaceId, personaId);
+  // An archived campaign enrols no one, so it is never picked (T-080).
+  const targeting = (await campaignsOfPersona(db, workspaceId, personaId)).filter(
+    (each) => each.status !== "archived",
+  );
   const chosen = targeting.find((each) => each.status === "active") ?? targeting[0];
   if (chosen === undefined) throw new AppError(CAMPAIGN_ERRORS.noCampaign);
   return chosen;

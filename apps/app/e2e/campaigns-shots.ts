@@ -3,7 +3,9 @@
  * campaigns list; "Agency finance leads" with its target, launch checks
  * (the demo's sending domain lacks DMARC, so a check names it), its
  * researched sequence, sending rules and enrolments; a new campaign's form;
- * and the do-not-contact list. Nothing is saved.
+ * the do-not-contact list; then (T-080) the archive confirmation and the
+ * campaign once archived, after which the demo is seeded again so the
+ * screens that follow see it running.
  */
 import type { Page } from "playwright";
 import { seedDemoDatabase } from "./demo-seed.ts";
@@ -42,4 +44,19 @@ export async function shootCampaigns(stack: Stack, shoot: Shoot): Promise<void> 
     await page.goto(`${stack.appOrigin}/campaigns/do-not-contact`);
     await page.getByRole("table", { name: "Do-not-contact domains" }).waitFor();
   });
+  await shoot("archive", async (page) => {
+    await openDemoCampaign(stack, page);
+    await page.getByRole("button", { name: "Archive campaign" }).click();
+    await page.getByRole("dialog", { name: "Archive Agency finance leads?" }).waitFor();
+  });
+  await shoot("archived", async (page) => {
+    await openDemoCampaign(stack, page);
+    const archive = page.getByRole("button", { name: "Archive campaign" });
+    if ((await archive.count()) > 0) {
+      await archive.click();
+      await page.getByRole("dialog").getByRole("button", { name: "Archive campaign" }).click();
+    }
+    await page.getByText(/^Archived on /).waitFor();
+  });
+  seedDemoDatabase(stack);
 }

@@ -7,7 +7,9 @@
  * them enrolled in the campaign; another campaign for the persona is
  * warned off the company the first one holds (AC-F042-2); a paused
  * campaign does not resume while a launch check fails (AC-F042-1,
- * AC-F042-4); domains are added to the do-not-contact list (AC-F042-3).
+ * AC-F042-4); archiving it, once confirmed, stops it and frees the
+ * company it held for the other campaign (T-080); domains are added to the
+ * do-not-contact list (AC-F042-3).
  * Nothing outside localhost is reached. Every campaign screen passes axe
  * with no sideways scroll at 375 and 1280 px in both themes.
  */
@@ -114,6 +116,37 @@ describe("campaigns", () => {
     await page
       .getByText("Its launch checks do not pass yet. Fix what they name, then try again.")
       .waitFor();
+    await page.close();
+  });
+
+  it("T-080 AC-F042-2 archiving asks first, stops the campaign and frees its company for another one", async () => {
+    const page = await founder.newPage();
+    await openDemoCampaign(stack, page);
+    await page.getByRole("button", { name: "Archive campaign" }).click();
+    const dialog = page.getByRole("dialog", { name: "Archive Agency finance leads?" });
+    await dialog.getByText(/Everyone still enrolled stops/).waitFor();
+    expect(await axeViolations(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Archive campaign" }).click();
+    await page
+      .getByText("Agency finance leads archived. Everyone still enrolled stops; its results stay.")
+      .waitFor();
+    await page.getByText(/^Archived on /).waitFor();
+    expect(await page.getByRole("button", { name: /campaign$/ }).count()).toBe(0);
+    // Its results stay: James Holt's enrolment is still listed (the demo's domain had stopped it).
+    const table = enrolled(page).getByRole("table", { name: "Enrolled contacts, newest first" });
+    await table.getByText("James Holt").waitFor();
+
+    // The other campaign is no longer warned off Copperleaf, and the archived one is not offered.
+    await page.goto(`${stack.appOrigin}/campaigns`);
+    await page
+      .getByRole("row", { name: /Agency finance leads/ })
+      .getByText("Archived")
+      .waitFor();
+    const approval = await approve(page, "Ana Silva", "Agency founders");
+    await approval.getByRole("textbox", { name: "Prospect's time zone" }).waitFor();
+    expect(await approval.getByText("Agency finance leads", { exact: true }).count()).toBe(0);
+    expect(await approval.getByText("Another campaign holds this company").count()).toBe(0);
+    await approval.getByRole("button", { name: "Cancel" }).click();
     await page.close();
   });
 

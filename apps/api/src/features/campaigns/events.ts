@@ -35,7 +35,8 @@ function campaignEvent(
   );
 }
 
-export type LifecycleEvent = "campaign.launched" | "campaign.paused" | "campaign.resumed";
+export type LifecycleEvent =
+  "campaign.launched" | "campaign.paused" | "campaign.resumed" | "campaign.archived";
 
 export function campaignCreated(
   runtime: Pick<EventRuntime, "newId" | "now">,

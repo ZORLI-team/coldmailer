@@ -1,21 +1,25 @@
 /**
  * The one primary action of a campaign: launch a draft (once its checks
  * pass), pause a running one (every enrolment waits where it is,
- * AC-F042-4) or resume a paused one.
+ * AC-F042-4) or resume a paused one; beside it, archiving it (T-080). An
+ * archived campaign has no action left.
  */
 import { Button, toast } from "@ce/ui";
 import { t } from "../../../messages/index.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
+import { ArchiveCampaign } from "./archive-campaign.tsx";
+import "./campaigns.css";
 
-export function StateActions({
+function PrimaryAction({
   campaign,
   changes,
+  busy,
 }: {
   campaign: Campaign;
   changes: CampaignChanges;
+  busy: boolean;
 }) {
   const path = { path: { id: campaign.id } };
-  const busy = changes.launch.isPending || changes.pause.isPending || changes.resume.isPending;
   if (campaign.status === "draft")
     return (
       <Button
@@ -56,5 +60,26 @@ export function StateActions({
     >
       {t("campaigns.resume")}
     </Button>
+  );
+}
+
+export function StateActions({
+  campaign,
+  changes,
+}: {
+  campaign: Campaign;
+  changes: CampaignChanges;
+}) {
+  if (campaign.status === "archived") return null;
+  const busy =
+    changes.launch.isPending ||
+    changes.pause.isPending ||
+    changes.resume.isPending ||
+    changes.archive.isPending;
+  return (
+    <div className="ce-campaign__actions">
+      <ArchiveCampaign campaign={campaign} archive={changes.archive} disabled={busy} />
+      <PrimaryAction campaign={campaign} changes={changes} busy={busy} />
+    </div>
   );
 }

@@ -2661,7 +2661,7 @@ Evidence:
 
 ### T-080 Campaign archive, claim release and cooldown
 
-**Status:** in progress
+**Status:** done
 
 Kind: fullstack. Size: S. Features: F-042. Depends on: T-055.
 
@@ -2682,13 +2682,31 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA, CL-EVENT.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-19: built and tested against local D1, the recording Workflows, the fake BuildBase and, in Chromium, the real API and App Workers; no model, mail host, DNS or outside service is reached; no runtime dependency, Cloudflare resource or environment variable added (D-024). Files outside the lists and judgment calls: CR-083.
+- Step 1 (archive): `campaigns.status` gains `archived`; migration `0025_campaign_archive.sql` adds `archived_at` and `archived_by` (columns only). `apps/api/src/features/campaigns/archive/` (`archiveCampaign`, `POST /v1/campaigns/{id}/archive`, `campaigns.launch`) archives a draft, running or paused campaign; `campaign.archived` v1 (topic `send`, ids only) in `packages/core/src/events/campaign-catalog.ts`; handler `campaigns.enrollments_stopped` (`enrollmentsStopper`, registered for `campaign.archived`) stops every running or held enrolment of its sequence (`enrollment.stopped` v1, `stopped_by_person`, the archiving member as actor) and wakes their Workflows; results are kept. An archived campaign answers 409 `campaign.wrong_state` to launch, pause, resume, archive and `PUT`, 409 `campaign.archived` to any enrolment (the campaigns' guard), and is never the review queue's automatic pick. API view gains `archivedAt`; openapi.json and the client regenerated. App: "Archive campaign" beside the primary action opens a confirmation dialog (`components/archive-campaign.tsx`); an archived campaign shows "Archived on <date>" instead of its launch checks, offers no action and keeps its sending rules read only; the list shows "Archived"; the approve dialog no longer offers archived campaigns.
+- Step 2 (claims): the archive's batch holds the campaign update, the delete of its `company_claims` and `campaign.archived`; the handler also releases a claim an enrolment made while the archive committed.
+- Step 3 (cooldown): `apps/api/src/features/campaigns/cooldown/` (`cooldownOf`, `assertNotCoolingDown`) is called from the campaigns' `enrollmentGuards` entry, after the do-not-contact and archived checks and before the company claim: an address whose enrolment in another sequence completed or stopped (not `not_started`) less than COOLDOWN_AFTER_SEQUENCE_DAYS ago gets 409 `campaign.contact_cooling_down`, its message naming the day (`... may join another campaign from 2027-02-15.`) and `details.mayJoinAt`; the review and sequence screens show that message where they show the refusal.
+- Tests (Workers): `archive/archive.test.ts`: `T-080 AC-F042-2 archives in one batch with its event and releases every company claim it holds`, `T-080 the archive handler stops the running and held enrolments, wakes them, and keeps their results`, `T-080 an archived campaign cannot be launched, resumed, changed, archived again or enrolled into`, `CL-SEC-01 archiving needs campaigns.launch, and an unknown campaign is not found`; `cooldown/cooldown.test.ts`: `T-080 a contact who finished a sequence cannot join another campaign until the cooldown ends, and the refusal names the day`, `T-080 only finished enrolments in another sequence count; one that never started does not`; `catalog.test.ts` (CL-EVENT-01/02/03 now include `campaign.archived` and its handler, redelivery skipped), `events/registry.test.ts`, `openapi.test.ts`, `packages/db/test/workers/migrations.test.ts`.
+- Tests (jsdom, `apps/app/test/campaign-archive.test.tsx`): `T-080 Archive campaign says what happens, asks first and archives`, `CL-UI-03 a refused archive says what happened inside the dialog`, `T-080 an archived campaign says so, offers no action and keeps its rules read only`, `T-080 approving offers no archived campaign`, `T-080 a contact still cooling down is refused with the day they may join another campaign`.
+- Tests (Chromium, `e2e/campaigns.e2e.ts`): `T-080 AC-F042-2 archiving asks first, stops the campaign and frees its company for another one` (the dialog passes axe; after the archive the other campaign is no longer warned off Copperleaf); the CL-UI-05/06 runs at 375 and 1280 px in both themes now include the archived campaign screen.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 188, core 95, app 189, client 26, config 236, db 37, testing 104, ui 55; Workers: api 1010, db 11, testing 3; budgets API 953 of 3072 KB, app initial JS 242 of 250 KB). `pnpm test:e2e` green (ui 18, client 3, app 96 in 17 files). `pnpm screenshots` saved 328 screenshots.
+- Screenshots (D-024), light and dark at 375 and 1280 px, docs/screenshots/campaigns/ (`archive` the confirmation dialog, `archived` the archived campaign; the demo is seeded again afterwards): `campaigns/archive-375-light.png`, `campaigns/archive-375-dark.png`, `campaigns/archive-1280-light.png`, `campaigns/archive-1280-dark.png`, `campaigns/archived-375-light.png`, `campaigns/archived-375-dark.png`, `campaigns/archived-1280-light.png`, `campaigns/archived-1280-dark.png`. The other screens were saved again by the same run.
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass: COOLDOWN_AFTER_SEQUENCE_DAYS from `@ce/core/constants`; no new policy number. 04 pass: route params and the handler's payload parsed with zod. 05 pass: AppError codes `campaign.archived`, `campaign.contact_cooling_down`. 06 pass: logger only, ids only. 07 pass (all files under FILE_MAX_LINES, kebab-case). 08 pass. 09 pass: no dependency.
+- CL-ARCH: 01 pass (lint). 02 pass with CR-083. 03 pass: a route in the campaigns' route list, one handler line in the registry, the cooldown inside the campaigns' existing guard. 04 n/a. 05 pass: scoped repository only. 06 pass: the archive, claim release and event in one batch; enrolments stop from the handler, which emits `enrollment.stopped`. 07 pass: no timers; Workflows woken. 08 pass: only additions (a path, an enum value and a nullable field on the campaign answer, an event).
+- CL-DATA: 01 pass (new migration, locked; journal appended). 02 pass: `campaigns` keeps its workspace columns and indexes. 03 pass: the cooldown reads `enrollments_workspace_address`, the release `company_claims_workspace_campaign`, the handler `enrollments_workspace_sequence`. 04 pass. 05 n/a.
+- CL-EVENT: 01 pass (`campaign.archived` v1 in the catalog, test). 02 pass (ids only). 03 pass (redelivery skipped in `archive.test.ts`; `permanent` failures by default). 04 pass: the handler passes the event's correlation id and causes its stops. 05 pass: no payload changed; `enrollment.stopped` v1 reused with an existing reason.
+- CL-SEC: 01 pass (`campaigns.launch`; tested; docs/permissions.md names the route). 02 n/a. 03 n/a. 04 pass: names rendered as text by React. 05 n/a. 06 pass.
+- CL-TEST: 01 pass (T-080 and AC-F042-2 tests above). 02 pass: fakes and fake clock. 03 n/a. 04 pass (coverage thresholds in verify). 05 pass: nothing skipped or weakened; the exact lists gained the new route, event, handler and migration.
+- CL-UI: 01 pass (lint; @ce/ui and tokens only; one flex class). 02 pass. 03 pass: sentence case, "Archive campaign" / "Keep campaign", the dialog says exactly what happens, refusals say what happened. 04 pass (existing loading, empty and error states; refused archive in the dialog). 05 pass: axe in jsdom and Chromium. 06 pass: e2e and screenshots at 375 and 1280 px, both themes. 07 pass (en.json). 08 pass (`useArchiveCampaign`).
+- Change requests: CR-083 raised (non-blocking).
 
 ### T-081 Angles in the real evaluation
 

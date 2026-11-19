@@ -2,9 +2,11 @@
  * The campaign screens' data (F-042): the workspace's campaigns, one
  * campaign with its launch checks, its enrolments, what a campaign is made
  * of (personas, offers, sequences, mailboxes), the do-not-contact list,
- * stuck sends, and the changes, which refresh what they touch once they land.
+ * stuck sends, and the changes (archiving too, T-080), which refresh what
+ * they touch once they land.
  */
 import {
+  useArchiveCampaign,
   useCreateCampaign,
   useGetCampaign,
   useImportDoNotContact,
@@ -73,6 +75,7 @@ export function useCampaignChanges() {
     launch: useLaunchCampaign({ onSuccess: refresh }),
     pause: usePauseCampaign({ onSuccess: refresh }),
     resume: useResumeCampaign({ onSuccess: refresh }),
+    archive: useArchiveCampaign({ onSuccess: refresh }),
   };
 }
 

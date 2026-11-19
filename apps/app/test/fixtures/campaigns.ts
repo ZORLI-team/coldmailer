@@ -11,6 +11,7 @@ export const UPDATE_CAMPAIGN = `PUT ${API}/v1/campaigns/${CAMPAIGN_ID}`;
 export const LAUNCH = `POST ${API}/v1/campaigns/${CAMPAIGN_ID}/launch`;
 export const PAUSE = `POST ${API}/v1/campaigns/${CAMPAIGN_ID}/pause`;
 export const RESUME = `POST ${API}/v1/campaigns/${CAMPAIGN_ID}/resume`;
+export const ARCHIVE = `POST ${API}/v1/campaigns/${CAMPAIGN_ID}/archive`;
 export const CAMPAIGN_ENROLMENTS = `GET ${API}/v1/campaigns/${CAMPAIGN_ID}/enrollments`;
 export const DNC = `GET ${API}/v1/campaigns/do-not-contact`;
 export const DNC_IMPORT = `POST ${API}/v1/campaigns/do-not-contact/import`;
@@ -18,7 +19,7 @@ export const PERSONAS = `GET ${API}/v1/personas`;
 export const OFFERS = `GET ${API}/v1/offers`;
 
 const DAY = 24 * 60 * 60 * 1000;
-const NOW = Date.UTC(2026, 10, 17);
+export const NOW = Date.UTC(2026, 10, 17);
 
 export const FOOTER = {
   postalAddress: "[Your postal address]",
@@ -35,6 +36,7 @@ export function campaignSummary(overrides: Record<string, unknown> = {}) {
     sequence: { id: SEQUENCE_ID, name: "Agency finance leads", version: 2 },
     launchedAt: NOW - 2 * DAY,
     pausedAt: null,
+    archivedAt: null,
     createdAt: NOW - 3 * DAY,
     updatedAt: NOW - 2 * DAY,
     ...overrides,

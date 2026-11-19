@@ -1,5 +1,6 @@
 /** The campaigns API (F-042), registered as `/v1/campaigns`. */
 import type { ApiRoute } from "../../../http/registry.ts";
+import { archiveCampaignRoute } from "../archive/route.ts";
 import {
   createCampaignRoute,
   getCampaignRoute,
@@ -26,5 +27,6 @@ export const campaignRoutes: readonly ApiRoute[] = [
   launchCampaignRoute,
   pauseCampaignRoute,
   resumeCampaignRoute,
+  archiveCampaignRoute,
   listCampaignEnrollmentsRoute,
 ];

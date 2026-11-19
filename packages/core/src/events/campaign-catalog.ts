@@ -7,6 +7,10 @@
  *   `campaign.resumed`: a campaign's life (AC-F042-1, AC-F042-4); launching
  *   and resuming let its enrolments go on, pausing holds every one where it
  *   is. Subject `campaign:<id>`.
+ * - `campaign.archived` (T-080): a person ended the campaign; its running
+ *   and held enrolments stop, and its company claims were released in the
+ *   same batch, so another campaign may enrol at those companies. Subject
+ *   `campaign:<id>`.
  * - `company.claimed`: the first campaign to enrol someone at a company now
  *   holds it (AC-F042-2). Subject `campaign:<id>`.
  * - `enrollment.moved`: a removed mailbox's enrolment goes on from another
@@ -59,6 +63,10 @@ export const CAMPAIGN_EVENTS = Object.freeze({
   }),
   /** It was resumed: every enrolment goes on from where it waited. */
   campaignResumed: defineEvent("campaign.resumed", 1, z.strictObject(campaign), {
+    topic: "send",
+  }),
+  /** It was archived: its enrolments stop and its company claims were released. */
+  campaignArchived: defineEvent("campaign.archived", 1, z.strictObject(campaign), {
     topic: "send",
   }),
   /** The campaign now holds the company of the enrolment. */

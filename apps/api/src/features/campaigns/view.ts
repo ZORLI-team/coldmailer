@@ -74,6 +74,7 @@ export function campaignSummary(row: CampaignRow, names: CampaignNames) {
     },
     launchedAt: row.launchedAt,
     pausedAt: row.pausedAt,
+    archivedAt: row.archivedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

@@ -23,6 +23,9 @@ export const useApproveAngle = createMutationHook("approveAngle");
 /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
 export const useApproveDraft = createMutationHook("approveDraft");
 
+/** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
+export const useArchiveCampaign = createMutationHook("archiveCampaign");
+
 /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
 export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
 

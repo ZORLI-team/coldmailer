@@ -1,13 +1,16 @@
 /**
  * `/campaigns/$id` (F-042, design/screens/Sequence.dc.html; T-053): one
  * campaign: the offer and persona version it targets and its state, the one
- * primary action (launch, pause or resume), its launch checks, its
- * sequence's steps (written on the sequence's own screen), its sending
- * rules (pool, A/B subjects, footer, model) and its enrolments.
+ * primary action (launch, pause or resume) beside archiving it (T-080),
+ * its launch checks, its sequence's steps (written on the sequence's own
+ * screen), its sending rules (pool, A/B subjects, footer, model) and its
+ * enrolments. An archived campaign says so instead of its checks, and its
+ * rules are read only.
  */
-import { Button, Skeleton, StatusChip } from "@ce/ui";
+import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
+import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
 import "../../sequences/components/sequences.css";
 import { useSendingMailboxes, useSequence } from "../../sequences/queries.ts";
@@ -74,7 +77,17 @@ function CampaignScreen() {
           <StateActions campaign={shown} changes={changes} />
         </div>
         <Problem error={changes.launch.error ?? changes.pause.error ?? changes.resume.error} />
-        <LaunchChecks campaign={shown} addressOf={addressOf} />
+        {shown.status === "archived" ? (
+          <Notice
+            title={t("campaigns.archivedNotice.title", {
+              date: shown.archivedAt === null ? "" : dateOf(shown.archivedAt),
+            })}
+          >
+            {t("campaigns.archivedNotice.text")}
+          </Notice>
+        ) : (
+          <LaunchChecks campaign={shown} addressOf={addressOf} />
+        )}
         <div className="ce-sequence__layout">
           <div className="ce-sequence__main">
             <Steps campaign={shown} />

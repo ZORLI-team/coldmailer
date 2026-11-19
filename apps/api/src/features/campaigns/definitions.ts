@@ -133,6 +133,8 @@ export async function createCampaign(
     launchedAt: null,
     launchedBy: null,
     pausedAt: null,
+    archivedAt: null,
+    archivedBy: null,
   } satisfies NewRow<typeof campaigns>;
   const row: CampaignRow = {
     ...fields,
@@ -162,6 +164,9 @@ export async function updateCampaign(
   const { runtime, logger, member } = context;
   const current = await findCampaign(runtime.db, member.workspaceId, campaignId);
   if (current === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
+  // An archived campaign is finished: it keeps what it was (T-080).
+  if (current.status === "archived")
+    throw new AppError(CAMPAIGN_ERRORS.wrongState, { details: { status: current.status } });
   const target = await targetOf(context, {
     personaId: changes.personaId ?? current.personaId,
     personaVersion:

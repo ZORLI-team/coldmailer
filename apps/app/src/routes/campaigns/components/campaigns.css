@@ -5,3 +5,11 @@
 .ce-campaign__table td {
   overflow-wrap: anywhere;
 }
+
+/* The campaign's actions: archive beside the primary one, wrapping at 375 px. */
+.ce-campaign__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}

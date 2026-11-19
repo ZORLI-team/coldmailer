@@ -14,7 +14,7 @@ import {
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { draftingSources } from "../../features/drafting/index.ts";
 import { proposalsFromMarks, proposalsFromRejections } from "../../features/review/index.ts";
-import { enrollmentWaker } from "../../features/campaigns/handlers.ts";
+import { enrollmentsStopper, enrollmentWaker } from "../../features/campaigns/handlers.ts";
 import {
   angleCounter,
   enrollmentRecorder,
@@ -108,9 +108,10 @@ export const handlers = createHandlerRegistry()
   // Review and calibration (T-052): marks and rejections become proposed persona changes.
   .on("calibration.marked", proposalsFromMarks())
   .on("angle.rejected", proposalsFromRejections())
-  // Campaigns (T-053): launching or resuming a campaign wakes its enrolments.
+  // Campaigns (T-053, T-080): launching or resuming wakes the enrolments; archiving stops them.
   .on("campaign.launched", enrollmentWaker())
   .on("campaign.resumed", enrollmentWaker())
+  .on("campaign.archived", enrollmentsStopper())
   // Results (T-054): sends, replies, unsubscribes and approvals counted per group and day.
   .on("enrollment.started", enrollmentRecorder())
   .on("angle.approved", angleCounter())

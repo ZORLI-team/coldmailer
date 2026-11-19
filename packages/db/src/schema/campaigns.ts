@@ -6,7 +6,9 @@
  *   enrolments are its sequence's), A/B subject lines for the first email,
  *   the compliance footer (postal address and opt-out line) and its state:
  *   `draft` until it launches, then `active`, or `paused` (its enrolments
- *   wait where they are, AC-F042-4).
+ *   wait where they are, AC-F042-4); `archived` once a person ends it
+ *   (T-080): its enrolments stop, its company claims are released, its
+ *   results stay, and it never launches, resumes or enrols again.
  * - `campaign_mailboxes`: the campaign's mailbox pool; each new enrolment
  *   sends from the pool's least busy mailbox, and a removed mailbox's
  *   enrolments move to another one (AC-F018-4).
@@ -21,7 +23,7 @@ import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqli
 import { scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
-const STATUSES = ["draft", "active", "paused"] as const;
+const STATUSES = ["draft", "active", "paused", "archived"] as const;
 const DNC_SOURCES = ["csv", "crm", "manual"] as const;
 export type CampaignStatus = (typeof STATUSES)[number];
 export type DoNotContactSource = (typeof DNC_SOURCES)[number];
@@ -53,6 +55,9 @@ export const campaigns = sqliteTable(
     launchedAt: integer("launched_at"),
     launchedBy: text("launched_by"),
     pausedAt: integer("paused_at"),
+    /** When and by whom it was archived (T-080). */
+    archivedAt: integer("archived_at"),
+    archivedBy: text("archived_by"),
   },
   (table) => [
     index("campaigns_workspace_id").on(table.workspaceId, table.id),

@@ -1997,7 +1997,7 @@ export type CampaignPage = {
 export type CampaignSummary = {
   id: string;
   name: string;
-  status: "draft" | "active" | "paused";
+  status: "draft" | "active" | "paused" | "archived";
   offer: {
     id: string;
     name: string | null;
@@ -2014,6 +2014,7 @@ export type CampaignSummary = {
   };
   launchedAt: number | null;
   pausedAt: number | null;
+  archivedAt: number | null;
   createdAt: number;
   updatedAt: number;
 };
@@ -2021,7 +2022,7 @@ export type CampaignSummary = {
 export type Campaign = {
   id: string;
   name: string;
-  status: "draft" | "active" | "paused";
+  status: "draft" | "active" | "paused" | "archived";
   offer: {
     id: string;
     name: string | null;
@@ -2038,6 +2039,7 @@ export type Campaign = {
   };
   launchedAt: number | null;
   pausedAt: number | null;
+  archivedAt: number | null;
   createdAt: number;
   updatedAt: number;
   mailboxIds: string[];

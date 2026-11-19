@@ -127,6 +127,7 @@ describe("migrations on local D1", () => {
       "0022_review.sql",
       "0023_campaigns.sql",
       "0024_results.sql",
+      "0025_campaign_archive.sql",
     ]);
   });
 

@@ -10,6 +10,7 @@ export const STATUS: Readonly<
   draft: { label: "campaigns.status.draft", tone: "neutral" },
   active: { label: "campaigns.status.active", tone: "positive" },
   paused: { label: "campaigns.status.paused", tone: "waiting" },
+  archived: { label: "campaigns.status.archived", tone: "neutral" },
 };
 
 export const PROBLEM: Readonly<Record<NonNullable<LaunchCheck["problem"]>, MessageKey>> = {

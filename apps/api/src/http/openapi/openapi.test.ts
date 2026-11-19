@@ -29,6 +29,7 @@ describe("the OpenAPI document", () => {
       "/v1/campaigns/do-not-contact/import",
       "/v1/campaigns/do-not-contact/{domain}",
       "/v1/campaigns/{id}",
+      "/v1/campaigns/{id}/archive",
       "/v1/campaigns/{id}/enrollments",
       "/v1/campaigns/{id}/launch",
       "/v1/campaigns/{id}/pause",
