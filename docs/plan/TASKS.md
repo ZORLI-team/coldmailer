@@ -3212,7 +3212,7 @@ Evidence:
 
 ### T-066 Self-host deployment
 
-**Status:** in progress
+**Status:** done
 
 Kind: docs. Size: M. Features: F-051. Depends on: T-055.
 
@@ -3232,10 +3232,18 @@ Checklists: CL-DOCS.
 
 Done when:
 
-- [ ] documented
-- [ ] checklist passed
+- [x] documented
+- [x] checklist passed
 
 Evidence:
+
+- Built: `scripts/setup-cloudflare.mjs` with its parts in `scripts/setup-cloudflare/` (`config.mjs`: reads both `wrangler.jsonc` files, plans the resources under a prefix (default `coldmailer`) and writes `wrangler.self-host.jsonc` for the API (the staging environment's bindings, Workers AI and Browser Run included, every name and id the account's, plus `VECTORIZE`) and the app (`<prefix>-app`, so it finds `<prefix>-api`, D-024), stopping on any binding kind it does not know; `cloudflare.mjs`: Cloudflare's REST API with the person's `CLOUDFLARE_API_TOKEN`, find-or-create per kind, and what a deploy created; `run.mjs`: flags `--prefix`, `--account-id`, `--location`, `--dry-run`, `--deploy`, `--help`, one printed line per resource (`created`, `exists`, `would create`) and the next steps). `apps/api` `deploy:self-host` (`wrangler d1 migrations apply DB --remote --config wrangler.self-host.jsonc && wrangler deploy --config wrangler.self-host.jsonc`) and `apps/app` `deploy:self-host`. Guides `docs/self-hosting/`: `README.md` (token permissions, the script, deploy, `MASTER_KEY` as the only secret, the setup code in the Worker logs, AI Gateway in Settings, AI models, Workers Builds for a copy, why no Deploy button, troubleshooting), `buildbase.md`, `google.md`, `microsoft.md`, `domains.md` (own hosts for app and API, sending domains), `tracking-domains.md`, `upgrades.md`. `README.md` gains a Self-hosting section, `docs/deploy.md` a "Self-hosted instances" section; `CHANGELOG.md` created with the entry.
+- Step 1: the script finds or creates D1, R2, KV, the eight queues, a Vectorize index and an AI Gateway, and with `--deploy` deploys the API (migrations first) and the app, which makes Cloudflare create the Durable Object namespaces, Workflows, queue consumers and Cron Trigger; it then lists the namespaces and Workflows and says whether `MASTER_KEY` is set. Running it again creates nothing. Step 2: `deploy:self-host` applies pending migrations before the new version deploys, for `--deploy` and for Workers Builds (settings in the guide). Step 3: the six guides above (D-024: only `MASTER_KEY`; everything else on the setup page).
+- Tests (`packages/config/test/setup-cloudflare.test.js`, 11, against a fake Cloudflare account in `fake-cloudflare.js`; nothing reaches Cloudflare): AC-F051-1: `AC-F051-1 creates D1, R2, KV, every queue, Vectorize and AI Gateway on an empty account and prints what it did`, `AC-F051-1 writes a configuration with every staging binding, the account's ids and no staging name or id`, `AC-F051-1 a second run finds everything and creates nothing`, `AC-F051-1 --dry-run only reads and writes nothing`, `AC-F051-1 AC-F051-2 --deploy migrates and deploys the API before the app, then lists what the deploy created`. AC-F051-2: `AC-F051-2 a failed deploy step stops the rest`, `AC-F051-2 the self-host deploy applies pending D1 migrations before it deploys`. AC-F051-3: `AC-F051-3 covers BuildBase, Google and Microsoft apps, domains, tracking domains and upgrades`. AC-F051-4 (a new person in under 60 minutes) is the gate's test (F-051 Testing), not covered here. The generated configurations (prefix `acme`, fake ids) pass `wrangler deploy --dry-run --config wrangler.self-host.jsonc` for both Workers (every binding listed) and Prettier, then were deleted.
+- No screen changed (docs and script), so no screenshots; app initial JS and API bundle unchanged.
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-19 (config 14 files, 247 tests; Workers: api 237 files; budgets API 1125 of 3072 KB, app initial JS 245 of 250 KB, both unchanged), including `packages/config/test/plan-tracking.test.js`; `pnpm --filter @ce/client test:e2e` green (3).
+- CL-DOCS: 01 pass (docs/self-hosting reads without the code open; names, paths and settings are explained where used). 02 partial: run as written here: `node scripts/setup-cloudflare.mjs --help`, without a token (exit 2 with the message), with a bad prefix (exit 2), the dry run and full run against the fake account (tests), and `wrangler deploy --dry-run` on the generated files; the commands that need a real Cloudflare account (the script without fakes, `wrangler secret put`, `wrangler tail`, the deploys) were not run, since this task may not touch Cloudflare: the gate's scratch-account run checks them (CR-096). 03 pass: `CHANGELOG.md` entry added.
+- Change requests: CR-096 raised (non-blocking): files outside the lists, judgment calls (no Deploy button: Cloudflare's button does not support this monorepo; REST API with a token; generated `wrangler.self-host.jsonc`; Vectorize index bound but unused yet; Workers Builds needs the default prefix) and follow-ups. A person must run docs/self-hosting/README.md on a scratch Cloudflare account at gate G3 (AC-F051-4).
 
 ### T-067 Backups and restore
 

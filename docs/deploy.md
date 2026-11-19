@@ -44,6 +44,10 @@ Workers Builds is connected in the dashboard; agents do not do this (decision D-
 
 Runtime variables and secrets (only `MASTER_KEY` is required) are separate from build variables: see docs/staging.md.
 
+## Self-hosted instances
+
+The settings above deploy the project's own staging Workers. A self-hosted instance deploys the same code to its own account: `node scripts/setup-cloudflare.mjs` creates the resources and writes `wrangler.self-host.jsonc` beside each `wrangler.jsonc`, and each app's `pnpm run deploy:self-host` deploys from that file. For the API it is `wrangler d1 migrations apply DB --remote --config wrangler.self-host.jsonc && wrangler deploy --config wrangler.self-host.jsonc`: pending migrations first, then the new version, exactly as staging's `deploy`. docs/self-hosting/README.md has the whole setup, including the Workers Builds settings for a self-hosted copy.
+
 ## Why these settings
 
 - **Root directory** is the folder holding the Worker's `wrangler.jsonc`, as Cloudflare recommends for monorepos. pnpm installs the whole workspace from there, and the deploy command runs that folder's Wrangler.

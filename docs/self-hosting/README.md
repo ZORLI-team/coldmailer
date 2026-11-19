@@ -1,0 +1,179 @@
+# Self-hosting coldmailer
+
+This guide takes you from a fresh Cloudflare account to a working instance of your own. Plan on about an hour, most of it in the BuildBase, Google and Microsoft consoles. You run one script; everything else is a few clicks or happens in the app's own setup page.
+
+The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API, with its database, storage, queues and background jobs) and `<prefix>-app` (the web app). The prefix is `coldmailer` unless you choose another. The only secret you set by hand is `MASTER_KEY`; everything else is worked out by the Workers or entered on the setup page (decision D-024, docs/configuration.md).
+
+| Guide | When you need it |
+| --- | --- |
+| This page | Always: resources, deploy, `MASTER_KEY`, first-run setup |
+| [buildbase.md](buildbase.md) | Always: sign-in, workspaces and roles come from BuildBase |
+| [google.md](google.md) | To connect Gmail or Google Workspace mailboxes |
+| [microsoft.md](microsoft.md) | To connect Microsoft 365 or Outlook mailboxes |
+| [domains.md](domains.md) | To move the app and API from workers.dev to your own domain, and to set up sending domains |
+| [tracking-domains.md](tracking-domains.md) | Optional: tracking and unsubscribe links on your customers' own subdomains |
+| [upgrades.md](upgrades.md) | Every time you take a new version |
+
+Mailboxes on any other host (Zoho, Fastmail, your own server) connect with SMTP and IMAP from the app and need no setup here.
+
+## What you need
+
+- A Cloudflare account on the **Workers Paid** plan (Queues, Workflows and Browser Run need it), with **R2** turned on once: in the dashboard open **R2 Object Storage** and accept the terms.
+- A BuildBase organisation ([buildbase.md](buildbase.md)).
+- Node.js 22 and Git on your machine. pnpm comes through Corepack.
+- A GitHub account, if you want Cloudflare to deploy every change for you (optional, below).
+
+## 1. Get the code
+
+Fork the repository on GitHub (or copy it into a repository of your own), then clone your copy and install:
+
+```bash
+git clone https://github.com/<you>/<your-copy>.git coldmailer && cd coldmailer
+```
+
+```bash
+corepack enable
+```
+
+```bash
+pnpm install
+```
+
+## 2. Make a Cloudflare API token
+
+In the dashboard: **My Profile** > **API Tokens** > **Create Token** > **Create Custom Token**. Give it these **Account** permissions, for your account only:
+
+| Permission | Why |
+| --- | --- |
+| Account Settings: Read | Find your account |
+| D1: Edit | Create the database and apply migrations |
+| Workers R2 Storage: Edit | Create the storage bucket |
+| Workers KV Storage: Edit | Create the cache namespace |
+| Queues: Edit | Create the eight queues and attach the API as their consumer |
+| Vectorize: Edit | Create the memory index |
+| AI Gateway: Edit | Create the AI Gateway |
+| Workers Scripts: Edit | Deploy the Workers, set `MASTER_KEY`, read the Durable Objects and Workflows they created |
+| Workers Tail: Read | Read the API's logs for the setup code |
+
+Copy the token once Cloudflare shows it. Put it in your shell without it landing in your shell history (paste it, press Enter):
+
+```bash
+read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
+```
+
+Keep the token to yourself. The script sends it to Cloudflare's API and to Wrangler only; it never prints or saves it.
+
+## 3. Create the resources
+
+See what the script would do first. It only reads:
+
+```bash
+node scripts/setup-cloudflare.mjs --dry-run
+```
+
+Then run it. Add `--prefix <name>` to every run if you want names other than `coldmailer-…`, `--account-id <id>` if your token sees more than one account, and `--location weur` (or `enam`, `apac` and so on) to keep the database and bucket in one region:
+
+```bash
+node scripts/setup-cloudflare.mjs
+```
+
+It prints one line per resource: `created`, or `exists` for one it found (running it again is safe and creates nothing twice).
+
+| Resource | Name | Bound as |
+| --- | --- | --- |
+| D1 database | `<prefix>` | `DB` |
+| R2 bucket | `<prefix>` | `BLOBS` |
+| KV namespace | `<prefix>-cache` | `CACHE` |
+| Queues | `<prefix>-mail`, `-ai`, `-send`, `-research`, `-tracking`, `-delivery`, `-system`, `-dead-letters` | `QUEUE_*` |
+| Vectorize index | `<prefix>-memory` (768 dimensions, cosine: Workers AI's default embedding model) | `VECTORIZE` |
+| AI Gateway | `<prefix>` | entered in the app (Settings, AI models) |
+
+Cloudflare itself creates the rest when the API Worker is first deployed: the Durable Object namespaces `MailboxCoordinator`, `WorkspaceLive` and `PersonaBuilder`, the Workflows `<prefix>-sequence` and `<prefix>-research-workflow`, the queue consumers, the every-minute Cron Trigger, and the Analytics Engine dataset `<prefix>_metrics` (on its first write). Workers AI and Browser Run are bindings with nothing to create.
+
+The script then writes `apps/api/wrangler.self-host.jsonc` and `apps/app/wrangler.self-host.jsonc`: the repository's Wrangler settings with your names and ids. Commit both to your copy:
+
+```bash
+git add apps/api/wrangler.self-host.jsonc apps/app/wrangler.self-host.jsonc && git commit -m "Self-host configuration"
+```
+
+```bash
+git push
+```
+
+## 4. Deploy
+
+```bash
+node scripts/setup-cloudflare.mjs --deploy
+```
+
+This runs the same setup again (nothing new is created), then, stopping at the first failure:
+
+1. `pnpm --filter @ce/api run deploy:self-host`: applies every pending D1 migration to your database, and only if that succeeds deploys the API Worker. A new version never runs against an older schema.
+2. `pnpm --filter @ce/app build`, then `pnpm --filter @ce/app run deploy:self-host`: builds the web app and deploys it.
+
+It then lists the Durable Object namespaces and Workflows the deploy created and tells you whether `MASTER_KEY` is set.
+
+## 5. Set MASTER_KEY
+
+`MASTER_KEY` encrypts every secret the instance stores (BuildBase's secret, mailbox sign-ins, provider keys). Make one on your own machine and keep a copy somewhere safe, such as your password manager: without the same key, stored secrets cannot be read, so never replace it once secrets are stored.
+
+```bash
+openssl rand -base64 32
+```
+
+Then set it on the API Worker (Wrangler asks for the value; paste it):
+
+```bash
+pnpm --filter @ce/api exec wrangler secret put MASTER_KEY --config wrangler.self-host.jsonc
+```
+
+Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Variables and Secrets** > **Add**, type **Secret**, name `MASTER_KEY`.
+
+## 6. Finish setup in the browser
+
+1. Open `https://<prefix>-app.<your subdomain>.workers.dev` (the script printed the address). Every page leads to the setup page until setup is complete.
+2. The setup page asks for a one-time setup code. The API wrote it once to its logs when the page first opened. Find it in the dashboard (**Workers & Pages** > `<prefix>-api` > **Observability**, search for "first-run setup code"), or watch the logs while you reload the setup page:
+
+   ```bash
+   pnpm --filter @ce/api exec wrangler tail coldmailer-api
+   ```
+
+   (Use `<prefix>-api` if you chose another prefix.) Only someone with this code can become the instance admin; if it is ever lost before the first admin signs in, see `SETUP_TOKEN` in docs/configuration.md.
+3. Enter BuildBase's details, sign in from the same browser to become the instance admin, and save BuildBase's webhook signing secret ([buildbase.md](buildbase.md)).
+4. As the instance admin, open **Settings** > **AI models** > **AI Gateway** and enter your account id and the gateway id `<prefix>` (the script printed both). Without it the built-in Workers AI models still run; the gateway adds logs, and carries calls to any outside model provider a workspace adds.
+5. Add the provider apps your team signs in with: [google.md](google.md), [microsoft.md](microsoft.md).
+
+Check the API at any time: `https://<prefix>-api.<your subdomain>.workers.dev/health` answers `setup.status`, `setup.adminClaimed` and `vault.status`.
+
+## Deploy every change automatically (optional)
+
+Instead of running `--deploy` yourself, Cloudflare's Workers Builds can deploy both Workers whenever you push to your copy's `main` branch. Keep the prefix `coldmailer` for this: Workers Builds needs the Worker's name to match the `name` in the root directory's `wrangler.jsonc`, which is `coldmailer-api` and `coldmailer-app`.
+
+Deploy once with `--deploy` first so both Workers exist, then for each of them: **Workers & Pages** > the Worker > **Settings** > **Builds** > **Connect**, pick your repository, and enter:
+
+| Setting | `coldmailer-api` | `coldmailer-app` |
+| --- | --- | --- |
+| Production branch | `main` | `main` |
+| Root directory | `apps/api` | `apps/app` |
+| Build command | `pnpm verify` | `pnpm verify && pnpm build` |
+| Deploy command | `pnpm run deploy:self-host` | `pnpm run deploy:self-host` |
+| Build variables | `NODE_VERSION` = `22`, `TURBO_TELEMETRY_DISABLED` = `1`, `WRANGLER_SEND_METRICS` = `false` | the same |
+
+Turn **non-production branch builds** off: the API's deploy command migrates your production database. Let Cloudflare create the build token, then edit it under **My Profile** > **API Tokens** and add **D1: Edit**, **Queues: Edit** and **Vectorize: Edit**, which the API's deploy needs. `pnpm verify` runs every check before a deploy (about ten minutes); drop it from the build commands if you would rather deploy faster. docs/deploy.md explains the same settings for the project's own staging Workers.
+
+## Why no "Deploy to Cloudflare" button
+
+Cloudflare's one-click button deploys one Worker from one folder that holds everything it needs. coldmailer is two Workers built from shared packages in one repository, which the button does not support yet, so `node scripts/setup-cloudflare.mjs --deploy` is the one command that does the same job.
+
+## When something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| `Set CLOUDFLARE_API_TOKEN in your shell first` | Step 2. A new terminal does not keep it. |
+| `the API token sees 2 accounts; pass --account-id …` | Add `--account-id <id>` with the one you want, on every run. |
+| `Cloudflare answered 403 …` or `Authentication error` | The token lacks a permission from step 2, or is limited to another account. |
+| An error from `r2/buckets` mentioning R2 | Turn on R2 once in the dashboard (R2 Object Storage), then run the script again. |
+| An error from `queues` or a deploy error about Workflows | The account needs the Workers Paid plan. |
+| `… does not know how to set up yet` | A newer version added a kind of resource this script does not create; see [upgrades.md](upgrades.md). |
+| The setup page says the vault key is missing | Step 5, then reload. |
+| The app says it could not find its API | Keep the Workers named `<prefix>-app` and `<prefix>-api` on the same subdomain, or set the app's `API_BASE_URL` (docs/configuration.md). |

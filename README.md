@@ -2,6 +2,16 @@
 
 Open-source, AI-native cold email that runs on Cloudflare: it researches prospects, writes outreach where every claim cites a quote from the prospect's own site, sends from your own mailboxes, and drafts every reply for you to approve. This repository holds the plan, the design and the code built from them, one task per Claude Code session.
 
+## Self-hosting
+
+Run your own instance on your own Cloudflare account: `docs/self-hosting/README.md` walks through it (about an hour). One script creates every Cloudflare resource and deploys both Workers, applying database migrations first:
+
+```bash
+node scripts/setup-cloudflare.mjs --deploy
+```
+
+The only secret you set is `MASTER_KEY`; everything else is entered on the app's setup page. The guides also cover BuildBase, the Google and Microsoft apps for mailboxes, your own domains, tracking domains and upgrades.
+
 ## Working on the code
 
 You need Node.js 22 (`.nvmrc`) and pnpm 10 (Corepack picks the version in `package.json`).
@@ -36,6 +46,7 @@ pnpm verify
 | `packages/config` | TypeScript, ESLint and Prettier settings, the lint rules and the checks behind `pnpm verify` |
 | `docs/deploy.md` | Workers Builds settings for each Worker |
 | `docs/configuration.md` | The one required secret (`MASTER_KEY`), what setup asks for and the optional overrides |
+| `docs/self-hosting/` | Self-hosting guides; `scripts/setup-cloudflare.mjs` creates the resources and deploys |
 
 ## The plan
 
