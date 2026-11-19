@@ -2840,7 +2840,7 @@ Evidence:
 
 ### T-058 Link and open tracking
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-046. Depends on: T-057. Completes: F-046.
 
