@@ -3091,7 +3091,7 @@ Evidence:
 
 ### T-064 Hosted mode
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-050. Depends on: T-055. Completes: F-050.
 
