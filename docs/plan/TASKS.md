@@ -2924,7 +2924,7 @@ Evidence:
 
 ### T-060 Unsubscribe on tracking domains
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: S. Features: F-045. Depends on: T-057. Completes: F-045.
 
@@ -2943,12 +2943,25 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- 2026-11-19: built and tested against link and open tracking's harness (local D1 and R2, the fake SMTP and IMAP servers from @ce/testing, a fake clock, a random MASTER_KEY, active tracking domains stored as T-057 stores them, requests through the Worker's own `fetch` and host router with fake tracking hostnames) and in Chromium against the browser checks' stack (the real API Worker under `wrangler dev`, the fake BuildBase and the local fake Cloudflare for SaaS); no real host is reached, no mail leaves this machine, no Cloudflare resource was created or changed and CLF_ADMIN_TOKEN was not used. No environment variable or secret (the existing MASTER_KEY-derived token key), no runtime dependency, no constant, no event, no migration. Files outside the lists, judgment calls and follow-ups: CR-089.
+- Step 1 (header builder picks the tracking domain): `apps/api/src/features/suppression/headers.ts`: `unsubscribeOrigin` answers `https://<host>` for the workspace's active tracking domain (`trackingHostFor`, imported from `tracking-domains/usable.ts` to avoid an import cycle through the event runtime), else the platform's `baseUrl`; a pending or paused domain is never used, and a failed lookup falls back to the platform host (logged) so the send goes on. `unsubscribeHeaders` uses it when given the database; the send interface passes `runtime.db` and its logger through `outgoingMail` (CR-089). The tracking domain is used whether or not link and open tracking is on (REFERENCE.md, Unsubscribe: "tracking or platform host").
+- Step 2 (host router serves /u on tracking hosts): `apps/api/src/features/suppression/hosts/serve.ts` (`unsubscribeHostHandler`, registered with `trackingHostRoutes.define(UNSUBSCRIBE_HOST_PATH, unsubscribeHostHandler(unsubscribePages))` in `src/http/routes/index.ts`, beside `/c/` and `/o/`; `router.ts` unchanged): GET and HEAD show the platform's own confirm page and never suppress; a POST (RFC 8058 one-click, or the page's button, told apart by the `confirm` field) suppresses through `unsubscribe()`; only tokens signed for the host's workspace are accepted, so another workspace's, an altered or a made-up token answers the "link does not work" page (404) and suppresses nothing; other methods are 405 (`Allow: GET, HEAD, POST`). The pages and headers (`no-store`, CSP `default-src 'none'` with `form-action 'self'`, `noindex`) come from `http/routes/unsubscribe/` (`unsubscribePages`), so the button posts back to the tracking host. A link already sent keeps working while its domain is paused; the platform host keeps serving every `/u/` link.
+- Tests, Workers (`apps/api/src/features/suppression/hosts/hosts.test.ts`, 7, sent through `send()` to the fake SMTP server, then the delivered List-Unsubscribe link requested through the Worker's `fetch`): `AC-F023-1 a cold email's List-Unsubscribe is on the workspace's active tracking domain, signed for its recipient`, `T-060 without an active tracking domain (none, pending or paused) the link stays on the platform host`, `AC-F023-2 GET, HEAD and link scanners only show the confirm page, which posts back to the same host`, `AC-F023-2 a one-click POST on the tracking host suppresses the address at once, everywhere`, `AC-F023-2 the confirm page's button on the tracking host suppresses and records it as the page`, `AC-F045-2 a tracking host serves only its own workspace's links: foreign, altered and made-up tokens do nothing`, `T-060 a link already sent keeps working while its domain is paused; other methods are 405`. T-029's, T-030's, T-057's and T-058's tests pass unchanged (`AC-F023-1 every cold email carries List-Unsubscribe ...` still finds the platform host without a tracking domain). Every criterion of F-045 is tested (AC-F045-1 to AC-F045-3 by T-057's tests, AC-F045-2 also here; F-045 completed); FEATURES.md ticks are left to a person.
+- Browser (Chromium, `apps/app/e2e/tracking-domains.e2e.ts`, against the real API Worker under `wrangler dev`; `e2e/tracking-host.ts` answers the page's requests to `http://track.brightside.example/` from the API Worker with that Host, as Cloudflare for SaaS sends it): `AC-F023-2 T-060 a cold email's unsubscribe link works on the tracking domain; another workspace's does not` (confirm page passes axe, Unsubscribe pressed, the answer stays on the tracking host, the stack's D1 holds one `unsubscribed` row; a foreign workspace's link says it does not work); with `unsubscribe.e2e.ts`: 7 passed.
+- Screenshots (`pnpm screenshots`, D-024), the unsubscribe confirm page as served on a tracking domain, 375 and 1280 px, light and dark: docs/screenshots/unsubscribe/ (`tracking-host-375-light.png`, `tracking-host-375-dark.png`, `tracking-host-1280-light.png`, `tracking-host-1280-dark.png`). The page's content is the platform's own, unchanged; the other re-renders differed only in rendering and were not kept.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 218, core 99, app 195, client 26, config 236, db 37, testing 109, ui 55; Workers: api 1104, db 11, testing 3; budgets API 994 of 3072 KB, app initial JS 244 of 250 KB, unchanged: no app code).
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: no policy number (HTTP statuses named). 04 pass: tokens parsed strictly by `readUnsubscribeToken` (length, form, signature); the form body read only as a form. 05 pass: a refused token is logged by reason; a failed tracking-domain lookup is logged by code and falls back to the platform host; nothing swallowed silently. 06 pass: core logger only; no address, token or IP logged. 07 pass (new files under FILE_MAX_LINES; kebab-case). 08 pass. 09 pass: no dependency added.
+- CL-ARCH: 01 pass (lint boundaries). 02 pass with CR-089. 03 pass: one `trackingHostRoutes.define` line and one import in `src/http/routes/index.ts`; the header builder extended additively (optional `db`, `logger`). 04 pass: no outside call. 05 pass: D1 only through `forWorkspace`/`forInstance` (`trackingHostFor`, `suppress`). 06 pass: `unsubscribe.received` and `contact.suppressed` unchanged, emitted by `suppress` in its batch. 07 n/a. 08 pass: no endpoint, event or schema changed; only new exports.
+- CL-TEST: 01 pass (AC-F023-1, AC-F023-2, AC-F045-2 named by tests). 02 pass: fake mail servers, fake clock, fake hosts, random MASTER_KEY. 03 n/a (no adapter). 04 pass (verify's coverage thresholds). 05 pass (none skipped or weakened; no exact list changed).
+- CL-SEC: 01 pass: the tracking host's `/u/` is public by design, as the platform's (`PUBLIC`), and acts only on signed tokens. 02 pass: no secret stored; tokens are HMACs under the key derived from MASTER_KEY, verified by `crypto.subtle.verify`. 03 n/a (no inbound webhook). 04 pass: a tracking host accepts only its own workspace's tokens (tested with foreign, altered and made-up tokens); GET never suppresses; nothing from the request is written into the page; CSP, `no-store`, `no-referrer`, `noindex` on every page. 05 pass: only the address hash is kept. 06 pass: no outside service.
+- Change requests: CR-089 raised (non-blocking).
 
 ### T-061 Outgoing webhooks and public API keys
 

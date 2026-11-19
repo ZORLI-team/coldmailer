@@ -62,7 +62,7 @@ export interface SendContext {
   readonly coordinators: DurableObjectNamespace<MailboxCoordinator>;
   /** MASTER_KEY, which signs the unsubscribe link of a cold email. */
   readonly masterKey: string | undefined;
-  /** The origin unsubscribe links point at: the API's own (T-060 adds tracking domains). */
+  /** The platform's origin for unsubscribe links without an active tracking domain (T-060). */
   readonly baseUrl: string;
   readonly network?: MailNetwork;
 }
@@ -181,6 +181,8 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
     composed,
     masterKey: context.masterKey,
     baseUrl: context.baseUrl,
+    db: runtime.db,
+    logger,
   });
   // The rewrite step (F-046): links and the open image, as the email's tracking controls say.
   const mail = await trackOutgoing(

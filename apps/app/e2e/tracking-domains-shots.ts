@@ -3,6 +3,8 @@
  * Cloudflare for SaaS API set as the instance's (no real Cloudflare API is
  * called): before Cloudflare for SaaS is set up (`setup`); with one domain
  * Pending, its CNAME to add shown (``); and once it is Active (`active`).
+ * Then the unsubscribe page a cold email links to on that tracking domain
+ * (T-060), in docs/screenshots/unsubscribe/ as `tracking-host`.
  */
 import type { Page } from "playwright";
 import {
@@ -12,6 +14,7 @@ import {
   useFakeCloudflare,
 } from "./fake-cloudflare.ts";
 import type { Stack } from "./stack.ts";
+import { serveTrackingHost, trackingHostUnsubscribeLink } from "./tracking-host.ts";
 
 type ByScreen = (
   screen: string,
@@ -73,6 +76,15 @@ export async function shootTrackingDomains(
         shot.getByRole("row").filter({ hasText: HOSTNAME }).getByText("Active").waitFor(),
       ),
     );
+    const workspaceLink = (address: string) =>
+      trackingHostUnsubscribeLink(stack, HOSTNAME, address);
+    await byScreen("unsubscribe", "tracking-host", async (shot) => {
+      await serveTrackingHost(shot, stack, HOSTNAME);
+      await shot.goto(await workspaceLink("reader.tracking@northwind.example"));
+      const theme = await shot.evaluate(() => window.localStorage.getItem("ce-theme"));
+      await shot.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
+      await shot.getByRole("heading", { level: 1, name: "Stop these emails?" }).waitFor();
+    });
   } finally {
     await cloudflare.close();
   }

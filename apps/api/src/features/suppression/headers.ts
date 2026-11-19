@@ -6,11 +6,19 @@
  *   List-Unsubscribe-Post: List-Unsubscribe=One-Click
  *
  * The send interface (T-030) adds them to every cold email before the
- * provider signs it, so DKIM covers them. The host is the platform's own
- * (the API's base URL) until T-060 picks the workspace's tracking domain
- * here. A reply to the mailto address is recognised by triage (T-033).
+ * provider signs it, so DKIM covers them. The host is the workspace's active
+ * tracking domain when it has one (F-045, T-060: `trackingHostFor`, which
+ * also serves `/u/` through `hosts/`), else the platform's own (the API's
+ * base URL). A pending or paused domain is never used for new emails, and a
+ * link already sent keeps working on the host it names. A reply to the
+ * mailto address is recognised by triage (T-033).
  */
+import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import type { Database } from "@ce/db";
+// Not the feature index: it reaches the event runtime, whose handlers (triage) import this file.
+import { trackingHostFor } from "../tracking-domains/usable.ts";
 import { addressHashOf } from "./address.ts";
 import { createUnsubscribeToken } from "./token.ts";
 
@@ -24,8 +32,12 @@ export const ONE_CLICK_POST = "List-Unsubscribe=One-Click";
 export interface UnsubscribeHeaderRequest {
   /** MASTER_KEY, which signs the link's token. */
   masterKey: string | undefined;
-  /** The origin the link points at, such as https://api.example.com. */
+  /** The platform's origin, such as https://api.example.com: the link's host without a tracking domain. */
   baseUrl: string;
+  /** With the database, the workspace's active tracking domain is the link's host (T-060). */
+  db?: Database;
+  /** Where a tracking domain that cannot be read is logged (the platform host is used). */
+  logger?: Logger;
   workspaceId: Id<"ws">;
   /** The recipient's address; only its hash goes into the link. */
   recipient: string;
@@ -56,17 +68,38 @@ export function isMailtoUnsubscribe(subject: string): boolean {
   return bare.toLowerCase() === UNSUBSCRIBE_MAILTO_SUBJECT;
 }
 
+/**
+ * The origin of the workspace's unsubscribe links: `https://<tracking host>`
+ * while it has an active tracking domain, else the platform's `baseUrl`.
+ * The platform host always serves `/u/`, so a lookup that fails falls back
+ * to it (logged) rather than holding up the send.
+ */
+export async function unsubscribeOrigin(
+  request: Pick<UnsubscribeHeaderRequest, "baseUrl" | "db" | "logger" | "workspaceId">,
+): Promise<string> {
+  if (request.db === undefined) return request.baseUrl;
+  try {
+    const host = await trackingHostFor(request.db, request.workspaceId);
+    return host === null ? request.baseUrl : `https://${host}`;
+  } catch (error) {
+    const { code, kind } = toAppError(error);
+    request.logger?.warn("unsubscribe link on the platform host", { code, kind });
+    return request.baseUrl;
+  }
+}
+
 /** The List-Unsubscribe and List-Unsubscribe-Post headers for one cold email. */
 export async function unsubscribeHeaders(
   request: UnsubscribeHeaderRequest,
 ): Promise<UnsubscribeHeaders> {
+  const origin = await unsubscribeOrigin(request);
   const token = await createUnsubscribeToken(request.masterKey, {
     workspaceId: request.workspaceId,
     addressHash: await addressHashOf(request.recipient),
     messageId: request.messageId,
   });
   return {
-    "List-Unsubscribe": `<${unsubscribeUrl(request.baseUrl, token)}>, <${unsubscribeMailto(request.mailbox)}>`,
+    "List-Unsubscribe": `<${unsubscribeUrl(origin, token)}>, <${unsubscribeMailto(request.mailbox)}>`,
     "List-Unsubscribe-Post": ONE_CLICK_POST,
   };
 }

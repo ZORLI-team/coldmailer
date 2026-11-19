@@ -5,8 +5,9 @@
  * admin) connects Cloudflare for SaaS, adds a tracking domain, sees the
  * CNAME to add and Pending, then Active after Check now. The API Worker then
  * serves the hostname: robots.txt disallows crawling, the root redirects to
- * the company website, an unknown host is refused. The page passes axe at
- * 375 and 1280 px in both themes without scrolling sideways. Fake values
+ * the company website, an unknown host is refused, and a cold email's
+ * unsubscribe link on it works in the browser (T-060). The page passes axe
+ * at 375 and 1280 px in both themes without scrolling sideways. Fake values
  * only; no real Cloudflare API is called.
  */
 import { request as httpRequest } from "node:http";
@@ -22,6 +23,8 @@ import {
 } from "./fake-cloudflare.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
+import { serveTrackingHost, trackingHostUnsubscribeLink } from "./tracking-host.ts";
+import { suppressionReasons } from "./unsubscribe-link.ts";
 
 const HOSTNAME = "track.brightside.example";
 
@@ -120,6 +123,35 @@ describe("tracking domains in the browser", () => {
     expect(unknown.status).toBe(421);
     const api = await getAs(`api.${FAKE_ZONE.name}`, "/health");
     expect(api.status).toBe(200);
+  });
+
+  it("AC-F023-2 T-060 a cold email's unsubscribe link works on the tracking domain; another workspace's does not", async () => {
+    // The page forbids every script; axe is injected past that policy for the check only.
+    const reader = await browser.newContext({ bypassCSP: true });
+    const page = await reader.newPage();
+    await serveTrackingHost(page, stack, HOSTNAME);
+    const link = await trackingHostUnsubscribeLink(stack, HOSTNAME, "reader@northwind.example");
+    await page.goto(link);
+    await page.getByRole("heading", { level: 1, name: "Stop these emails?" }).waitFor();
+    expect(await axeViolations(page)).toEqual([]);
+    expect(suppressionReasons(stack)).toEqual([]);
+    await page.getByRole("button", { name: "Unsubscribe" }).click();
+    await page.getByRole("heading", { level: 1, name: "You are unsubscribed" }).waitFor();
+    expect(new URL(page.url()).hostname).toBe(HOSTNAME);
+    expect(suppressionReasons(stack)).toEqual(["unsubscribed"]);
+
+    const foreign = await trackingHostUnsubscribeLink(
+      stack,
+      HOSTNAME,
+      "other@northwind.example",
+      "ws_01JE2E0VNSVBSCR1BE00000000",
+    );
+    await page.goto(foreign);
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe(
+      "This unsubscribe link does not work",
+    );
+    await reader.close();
   });
 
   it("CL-UI-05 CL-UI-06 the screen passes axe in both themes at 375 and 1280 px, without sideways scroll", async () => {

@@ -83,6 +83,10 @@ import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { doNotContactLists } from "../../features/import/index.ts";
 import { resourceUsage } from "../../platform/ownership/index.ts";
 import { UNSUBSCRIBE_PATH } from "../../features/suppression/index.ts";
+import {
+  UNSUBSCRIBE_HOST_PATH,
+  unsubscribeHostHandler,
+} from "../../features/suppression/hosts/index.ts";
 import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts";
 import { tokenRefreshers } from "../../objects/mailbox-coordinator/refresher.ts";
 import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
@@ -99,7 +103,7 @@ import { platformRoutes } from "./platform/index.ts";
 import { provisioningRoutes } from "./provisioning/index.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { setupGate, setupRoutes } from "./setup/index.ts";
-import { unsubscribeRoutes } from "./unsubscribe/index.ts";
+import { unsubscribePages, unsubscribeRoutes } from "./unsubscribe/index.ts";
 import { buildBaseWebhookRoutes } from "./webhooks/buildbase/index.ts";
 import { GMAIL_PUSH_PREFIX, gmailWebhookRoutes } from "./webhooks/gmail/index.ts";
 import {
@@ -167,6 +171,8 @@ settingsSections.define(trackingDomainsSection);
 settingsSections.define(trackingSection);
 trackingHostRoutes.define(CLICK_PATH, serveClick);
 trackingHostRoutes.define(OPEN_PATH, serveOpen);
+// Unsubscribe on tracking domains (T-060): the same `/u/` pages on the workspace's tracking host.
+trackingHostRoutes.define(UNSUBSCRIBE_HOST_PATH, unsubscribeHostHandler(unsubscribePages));
 
 export function registerRoutes(api: Api): void {
   // Before setup, every route except setup and health answers 503 (T-013).

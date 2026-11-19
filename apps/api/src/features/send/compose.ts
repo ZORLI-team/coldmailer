@@ -9,6 +9,7 @@
 import type { OutgoingMail } from "@ce/adapters";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
 import {
   assertFirstEmailLint,
   renderTemplate,
@@ -61,9 +62,12 @@ export interface MailParts {
   readonly rfcMessageId: string;
   readonly from: { address: string; name: string | null };
   readonly composed: Composed;
-  /** For the unsubscribe link: MASTER_KEY and the origin it points at. */
+  /** For the unsubscribe link: MASTER_KEY and the platform's origin it points at. */
   readonly masterKey: string | undefined;
   readonly baseUrl: string;
+  /** With the database, the link is on the workspace's tracking domain when it has one (T-060). */
+  readonly db?: Database;
+  readonly logger?: Logger;
 }
 
 /** The message as the adapter sends it. */
@@ -78,6 +82,8 @@ export async function outgoingMail(
           ...(await unsubscribeHeaders({
             masterKey: parts.masterKey,
             baseUrl: parts.baseUrl,
+            db: parts.db,
+            logger: parts.logger,
             workspaceId: message.workspaceId,
             recipient,
             mailbox: parts.from.address,
