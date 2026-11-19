@@ -3049,7 +3049,7 @@ Evidence:
 
 ### T-063 MCP endpoint
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-049. Depends on: T-055. Completes: F-049.
 
