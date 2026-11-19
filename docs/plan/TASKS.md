@@ -2568,7 +2568,9 @@ Evidence:
 
 ### T-055 Gate G2: AI research
 
-**Status:** in review
+**Status:** done
+
+Approved by Dharmik Jagodana on 2026-11-19.
 
 Kind: gate. Size: S. Features: F-033, F-034, F-035, F-036, F-037, F-038, F-039, F-040, F-041, F-042, F-043. Depends on: T-054, T-046.
 
@@ -2589,9 +2591,9 @@ Checklists: CL-GATE.
 
 Done when:
 
-- [ ] checklist passed
+- [x] checklist passed
 - [x] documented
-- [ ] human approved
+- [x] human approved
 
 Evidence:
 
@@ -2604,6 +2606,7 @@ Evidence:
 - Staging over HTTPS (2026-11-19, P2 deployed at `c132b34`): API `/health` 200 (vault ok, setup required, admin not claimed); `/config.json` 503 `config.not_configured` (expected before setup); `/v1/setup/status` 200 (`required`, `setup_code`, vault ready); `/openapi.json` 200 and identical to `apps/api/openapi.json` (115 paths); CORS preflight 204 with credentials. App `/config.json` 200 naming the API, `/` and `/setup` 200. Headless Chromium (Playwright 1.63.0): `/`, `/setup`, `/review`, `/campaigns`, `/results`, `/personas`, `/companies`, `/offers` at 375 or 1280 px all land on `/setup` (setup code to do, vault key done, BuildBase to do), no page errors, no sideways scroll, requests only to the two Workers. First-run setup on staging is not complete (BuildBase step).
 - Local flow (`pnpm dev` + `pnpm seed:demo`, headless Chromium): signed in through the fake BuildBase; persona "Agency finance lead" (agent, calibration, suggestions) → campaign "Agency finance leads" (Running, nobody enrolled) → Review (James Holt, Ana Silva, Arjun Mehta) → approved James Holt into the campaign ("Enrolled James Holt") → the campaign lists him, stopped "Its sending domain is not ready" with 0 sent (the demo domain lacks DMARC, CR-078) → Results (270 sent, 8.1% replied, by persona, angle and step). No page errors, no 5xx, only localhost and the fake BuildBase reached. Dev servers stopped and `apps/api/.wrangler` restored from a copy, so local state is unchanged.
 - Nothing deployed, no Cloudflare resource changed, no email sent, `CLF_ADMIN_TOKEN` not used, no setup code or secret read or written, nothing in `data/eval/` changed.
+- 2026-11-19, approval: the owner (Dharmik Jagodana) approved G2 with the known gaps. Waived for G2: CL-GATE-02 (Workers Builds from the latest commit; `main` not yet updated), CL-GATE-03 (demo on staging, which stops at the BuildBase setup step), and under D-022 the real-data steps: `pnpm eval:real` on the owner's triage, drafting and fit sets and the 50-company `target-companies.csv` sample were not run because no real data exists yet in data/eval/. These stay owed before launch (G3). The owner also accepted the recommendations in docs/gates/G2.md for the open change requests.
 
 ## P3 Launch (weeks 12-15), gate T-070
 
