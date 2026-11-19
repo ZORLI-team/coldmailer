@@ -3247,7 +3247,7 @@ Evidence:
 
 ### T-067 Backups and restore
 
-**Status:** in progress
+**Status:** done
 
 Kind: docs. Size: S. Features: F-053. Depends on: T-066. Completes: F-053.
 
@@ -3266,10 +3266,19 @@ Checklists: CL-DOCS.
 
 Done when:
 
-- [ ] documented
-- [ ] checklist passed
+- [x] documented
+- [x] checklist passed
 
 Evidence:
+
+- Built: `docs/operations/restore.md` (what is backed up where: D1 by Time Travel, R2 without versioning and why its objects are safe, Durable Objects, Vectorize, KV, `MASTER_KEY`; restoring D1 to a minute in eight steps with Wrangler's `d1 time-travel info` and `restore`, the undo bookmark, after a bad migration; the inbox search index and when to rebuild it; the drill on a separate database; exports for longer than 30 days) and `node scripts/restore-drill.mjs` with its parts in `scripts/restore-drill/` (`database.mjs`: D1 through Cloudflare's REST API with the person's token, row counts of every application table, the FTS5 index's health (present, FTS5 `integrity-check`, one entry per search document) and its rebuild from migration 0011's own statements; `drill.mjs`: the timed drill; `keep.mjs`: `keep` and `reapply`). Commands: `check`, `drill --overwrite <name>`, `keep --since <time> --out <file>`, `reapply --file <file>`, `rebuild-search [--force]`.
+- Step 1: R2 has no object versioning to enable (PutBucketVersioning is not implemented; no API or Wrangler command), so the setup script now says so for the bucket and points to the guide; CR-097 (2) asks to reword AC-F053-2 accordingly. Step 2: the guide and the drill script above.
+- CR-094 follow-up: the guide says a restore brings back people deleted since the restore point and forgets suppressions made since (unsubscribes, bounces, deletions), and step 3 saves them first (`keep`: suppressions by hash, `person.deleted` events by contact id, never an address), step 5 puts the suppressions back (`reapply`, INSERT OR IGNORE, so a first reason stays) and lists the deleted contacts that came back with their BuildBase workspace ids, to delete again with `POST /v1/people/delete` as a signed-in Owner or Admin.
+- Tests (`packages/config/test/restore-drill.test.js`, 10, against T-066's fake Cloudflare account; its D1 is `fake-d1.js`, a real SQLite database through `node:sqlite` with every migration applied and Time Travel kept as file copies; nothing reaches Cloudflare): AC-F053-1: `AC-F053-1 the drill restores D1 to its bookmark with Time Travel and finds the search index whole`, `AC-F053-1 check finds a damaged search index, rebuild-search makes it whole and searchable again` (the triggers index and remove messages again afterwards), `AC-F053-1 rebuild-search makes a missing index again from migration 0011`, `AC-F053-1 rebuild-search leaves a whole index alone unless forced`, `AC-F053-1 the guide restores D1 with Time Travel and rebuilds the search index`; AC-F053-2: `AC-F053-2 the setup script says R2 has no object versioning and points to the restore guide`; AC-F053-3: `AC-F053-3 the drill prints how long each step and the whole drill took`, `AC-F053-3 the drill runs only on a database named twice, and changes nothing otherwise`; CR-094: `CR-094 keep and reapply bring back suppressions and person deletions made after the restore point`; and the refusals without a token, a known command or a database. AC-F053-3's timed run on staging belongs to gate G3.
+- No screen changed (docs and scripts), so no screenshots; app initial JS and API bundle unchanged.
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-19 (config 15 files, 257 tests; Workers: api 237 files; budgets API 1125 of 3072 KB, app initial JS 245 of 250 KB, both unchanged), including `packages/config/test/plan-tracking.test.js`; `pnpm --filter @ce/client test:e2e` green (3).
+- CL-DOCS: 01 pass (docs/operations/restore.md reads without the code open; each command says what it changes, links docs/self-hosting/ rather than repeating it). 02 partial: run as written here: `node scripts/restore-drill.mjs --help`, `check` without a token (exit 2 with the message), `drill` without `--overwrite` (exit 2, nothing called), every command against the fake account (tests), and `wrangler d1 execute`, `d1 time-travel restore` and `d1 export --help` to confirm the flags the guide uses (`--yes`, `--bookmark`, `--timestamp`, `--compatibility sqlite3_cli_only`); the commands that need a real Cloudflare account (the script without fakes, `d1 create`, `d1 time-travel`, `d1 export`, the drill itself) were not run, since this task may not touch Cloudflare: the gate's drill on staging covers them. 03 pass (CHANGELOG.md entry under Added).
+- Change requests: CR-097 raised (non-blocking): files outside the lists, AC-F053-2 cannot be met as written (R2 has no versioning; rewording proposed), judgment calls (rebuild indexes subject, sender and recipients only; `keep` and `reapply` for CR-094) and follow-ups (a body re-index job, no single send switch, the timed drill at G3). A person must approve CR-097's rewording of AC-F053-2 and run the drill on staging at gate G3 (AC-F053-3).
 
 ### T-075 Official domains cutover
 

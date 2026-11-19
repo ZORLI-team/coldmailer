@@ -154,6 +154,12 @@ export async function setupCloudflare(io) {
       )
       .join(", ")}.`,
   );
+  // AC-F053-2 (T-067, CR-097): R2 has no object versioning to turn on
+  // (PutBucketVersioning is not implemented); say so instead of failing.
+  for (const bucket of plan.create.filter((resource) => resource.kind === "r2"))
+    io.say(
+      `R2 bucket ${bucket.name}: Cloudflare R2 has no object versioning to turn on; docs/operations/restore.md says how its objects are kept and restored.`,
+    );
   if (dryRun) {
     io.say(`Dry run: would write apps/api/${SELF_HOST_CONFIG} and apps/app/${SELF_HOST_CONFIG}.`);
     return 0;
