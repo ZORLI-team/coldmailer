@@ -2750,7 +2750,7 @@ Evidence:
 
 ### T-056 Microsoft 365 adapter
 
-**Status:** todo
+**Status:** in progress
 
 Kind: adapter. Size: M. Features: F-044. Depends on: T-055. Completes: F-044.
 
