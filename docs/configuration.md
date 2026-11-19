@@ -47,6 +47,15 @@ Set these only when the defaults do not fit. Each is a plain variable (or, for `
 
 A set but invalid override is named (never its value) in the 503 answer of `/config.json` and on the app's start-up screen. The T-004 spike variables (`BUILDBASE_SERVER_URL`, `BUILDBASE_CLIENT_SECRET`, `BUILDBASE_API_TOKEN`, `AGENT_TOKEN_SECRET`) belong to test code only; the deployed Worker never reads them.
 
+## Outside providers each workspace adds itself
+
+No variable configures these (D-013, D-024). A workspace admin turns each provider on in the app and adds the workspace's own key; the key goes to the workspace's vault and is shown back only by its last four characters. Saving or forgetting a key needs `settings.update` and a recent sign-in. A provider runs only while it is turned on and its key is saved.
+
+| Settings screen           | Settings section  | What the section holds                                                                                                                                                                                                                | Keys (vault)                                                                 |
+| ------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Settings, Discovery       | `discovery`       | `enabled`: the discovery providers turned on (`exa`); none by default. The import screen's "Find companies" searches only these.                                                                                                      | Exa's API key (`PUT` or `DELETE /v1/discovery/exa/key`)                      |
+| Settings, Contact finding | `contact_finding` | `acceptRisky` (risky addresses may be enrolled; off: valid ones only), `allowFreeMail` (addresses at free mail services may be enrolled; off by default), `finders` (`hunter`) and `verifiers` (`zerobounce`), both empty by default. | Hunter's and ZeroBounce's API keys (`/v1/contacts/providers/{provider}/key`) |
+
 ## Local development
 
 ```bash

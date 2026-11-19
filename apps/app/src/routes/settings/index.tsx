@@ -8,6 +8,7 @@ import { t } from "../../messages/index.ts";
 import { AppearanceSettings } from "./components/appearance-settings.tsx";
 import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
 import { InstanceSettings } from "./components/instance-settings.tsx";
+import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx";
 import { ModelsSettings } from "./models/components/models-row.tsx";
 import { SlackSettings } from "./notifications/components/slack-row.tsx";
 import { ProviderAppsSettings } from "./provider-apps/components/provider-apps-row.tsx";
@@ -24,6 +25,7 @@ function SettingsScreen() {
       <BuildBaseSettings />
       <ProviderAppsSettings />
       <ModelsSettings />
+      <ProspectingSettings />
       <SlackSettings />
       <AppearanceSettings />
       <InstanceSettings />

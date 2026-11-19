@@ -1,4 +1,5 @@
 import type { FakeBuildBase, FakeUser, FakeWorkspace } from "../buildbase/index.ts";
+import { stockDemoLibrary } from "./demo/library-templates.ts";
 
 export interface SeedMember {
   email: string;
@@ -104,10 +105,12 @@ export const DEMO_ROLE_PERMISSIONS: Record<string, string[]> = {
 
 /**
  * The demo data `pnpm dev` starts with: one founder workspace and one team
- * workspace, each granting the documented roles (DEMO_ROLE_PERMISSIONS).
+ * workspace, each granting the documented roles (DEMO_ROLE_PERMISSIONS),
+ * and the shared template library's demo templates (T-079), stocked after
+ * the workspaces so their ids stay the same.
  */
 export function seedDemo(fake: FakeBuildBase): SeededWorkspace[] {
-  return [
+  const seeded = [
     seedWorkspace(fake, {
       name: "Founder workspace",
       owner: { email: "founder@example.com", name: "Fran Founder" },
@@ -123,4 +126,6 @@ export function seedDemo(fake: FakeBuildBase): SeededWorkspace[] {
       ],
     }),
   ];
+  stockDemoLibrary(fake);
+  return seeded;
 }

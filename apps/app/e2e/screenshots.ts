@@ -1,13 +1,8 @@
 /**
- * Saves a screenshot of every app screen, light and dark at 375 and 1280 px,
- * to docs/screenshots/<screen>/ (decision D-024), so the owner can review the
- * product without running it. Run it with `pnpm screenshots` from the
- * repository root (scripts/screenshots.mjs starts this file).
- *
- * It starts the same local stack as the browser checks (`stack.ts`: the fake
- * BuildBase, the API and the App Worker under `wrangler dev`, every value
- * fake and made per run), walks setup with the code from the API's logs,
- * signs in and opens each screen in Chromium (PNG at device scale 1, small).
+ * `pnpm screenshots` (scripts/screenshots.mjs starts this file): every app screen, light and
+ * dark at 375 and 1280 px, to docs/screenshots/<screen>/ (D-024), from the browser checks'
+ * local stack (`stack.ts`, every value fake and made per run), after setup with the code
+ * from the API's logs and sign-in (Chromium, PNG at device scale 1).
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +20,9 @@ import { shootResults } from "./results-shots.ts";
 import { shootReview } from "./review-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
+import { shootSettingsProviders } from "./settings-providers-shots.ts";
 import { startStack } from "./stack.ts";
+import { shootTemplates } from "./templates-shots.ts";
 import { shootUnsubscribe } from "./unsubscribe-shots.ts";
 
 const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
@@ -41,10 +38,7 @@ const stack = await startStack();
 const browser = await chromium.launch();
 const saved: string[] = [];
 
-/**
- * Opens a page in `context` at each width and theme, lets `open` bring it to
- * the screen, and saves `<screen>/<state->width-theme.png`.
- */
+/** Opens a page at each width and theme, lets `open` bring it to the screen, saves it. */
 async function shoot(
   contextFor: () => Promise<BrowserContext>,
   screen: string,
@@ -278,6 +272,11 @@ try {
   await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
   await shootCampaigns(stack, (state, open) => shoot(asAdmin, "campaigns", state, open));
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
+  // Discovery and contact finding settings, Find companies, and the template pickers (T-079).
+  const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
+    shoot(asAdmin, screen, state, open);
+  await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
+  await shootTemplates(stack, byScreen);
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
   await shoot(asAdmin, "navigation", "menu", async (page) => {

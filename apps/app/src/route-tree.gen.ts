@@ -43,6 +43,8 @@ import { Route as PersonasNewIndexRouteImport } from "./routes/personas/new/inde
 import { Route as ResultsThreadsIndexRouteImport } from "./routes/results/threads/index";
 import { Route as SequencesIdIndexRouteImport } from "./routes/sequences/$id/index";
 import { Route as SequencesNewIndexRouteImport } from "./routes/sequences/new/index";
+import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settings/contact-finding/index";
+import { Route as SettingsDiscoveryIndexRouteImport } from "./routes/settings/discovery/index";
 import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 
@@ -217,6 +219,17 @@ const SequencesNewIndexRoute = SequencesNewIndexRouteImport.update({
   path: "/sequences/new/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const SettingsContactFindingIndexRoute =
+  SettingsContactFindingIndexRouteImport.update({
+    id: "/settings/contact-finding/",
+    path: "/settings/contact-finding/",
+    getParentRoute: () => rootRouteImport,
+  } as any);
+const SettingsDiscoveryIndexRoute = SettingsDiscoveryIndexRouteImport.update({
+  id: "/settings/discovery/",
+  path: "/settings/discovery/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsModelsIndexRoute = SettingsModelsIndexRouteImport.update({
   id: "/settings/models/",
   path: "/settings/models/",
@@ -264,6 +277,8 @@ export interface FileRoutesByFullPath {
   "/results/threads/": typeof ResultsThreadsIndexRoute;
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
+  "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
+  "/settings/discovery/": typeof SettingsDiscoveryIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
@@ -302,6 +317,8 @@ export interface FileRoutesByTo {
   "/results/threads": typeof ResultsThreadsIndexRoute;
   "/sequences/$id": typeof SequencesIdIndexRoute;
   "/sequences/new": typeof SequencesNewIndexRoute;
+  "/settings/contact-finding": typeof SettingsContactFindingIndexRoute;
+  "/settings/discovery": typeof SettingsDiscoveryIndexRoute;
   "/settings/models": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
 }
@@ -341,6 +358,8 @@ export interface FileRoutesById {
   "/results/threads/": typeof ResultsThreadsIndexRoute;
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
+  "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
+  "/settings/discovery/": typeof SettingsDiscoveryIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
 }
@@ -381,6 +400,8 @@ export interface FileRouteTypes {
     | "/results/threads/"
     | "/sequences/$id/"
     | "/sequences/new/"
+    | "/settings/contact-finding/"
+    | "/settings/discovery/"
     | "/settings/models/"
     | "/settings/provider-apps/";
   fileRoutesByTo: FileRoutesByTo;
@@ -419,6 +440,8 @@ export interface FileRouteTypes {
     | "/results/threads"
     | "/sequences/$id"
     | "/sequences/new"
+    | "/settings/contact-finding"
+    | "/settings/discovery"
     | "/settings/models"
     | "/settings/provider-apps";
   id:
@@ -457,6 +480,8 @@ export interface FileRouteTypes {
     | "/results/threads/"
     | "/sequences/$id/"
     | "/sequences/new/"
+    | "/settings/contact-finding/"
+    | "/settings/discovery/"
     | "/settings/models/"
     | "/settings/provider-apps/";
   fileRoutesById: FileRoutesById;
@@ -496,6 +521,8 @@ export interface RootRouteChildren {
   ResultsThreadsIndexRoute: typeof ResultsThreadsIndexRoute;
   SequencesIdIndexRoute: typeof SequencesIdIndexRoute;
   SequencesNewIndexRoute: typeof SequencesNewIndexRoute;
+  SettingsContactFindingIndexRoute: typeof SettingsContactFindingIndexRoute;
+  SettingsDiscoveryIndexRoute: typeof SettingsDiscoveryIndexRoute;
   SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
 }
@@ -740,6 +767,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SequencesNewIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/contact-finding/": {
+      id: "/settings/contact-finding/";
+      path: "/settings/contact-finding";
+      fullPath: "/settings/contact-finding/";
+      preLoaderRoute: typeof SettingsContactFindingIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/settings/discovery/": {
+      id: "/settings/discovery/";
+      path: "/settings/discovery";
+      fullPath: "/settings/discovery/";
+      preLoaderRoute: typeof SettingsDiscoveryIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/models/": {
       id: "/settings/models/";
       path: "/settings/models";
@@ -792,6 +833,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResultsThreadsIndexRoute: ResultsThreadsIndexRoute,
   SequencesIdIndexRoute: SequencesIdIndexRoute,
   SequencesNewIndexRoute: SequencesNewIndexRoute,
+  SettingsContactFindingIndexRoute: SettingsContactFindingIndexRoute,
+  SettingsDiscoveryIndexRoute: SettingsDiscoveryIndexRoute,
   SettingsModelsIndexRoute: SettingsModelsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
 };

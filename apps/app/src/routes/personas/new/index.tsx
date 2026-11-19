@@ -2,6 +2,8 @@
  * `/personas/new` (F-034; T-044): building a persona part by part, each with
  * its why note (AC-F034-1). Saved as version 1, personal unless the person
  * shares it with the workspace (AC-F034-4); then its own screen opens.
+ * "Start from a template" copies one from the shared library instead
+ * (AC-F035-2; CR-070).
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -11,6 +13,7 @@ import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
 import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
+import { PersonaTemplatePicker } from "../components/template-picker/template-picker.tsx";
 import "../components/personas.css";
 import { usePersonaChanges } from "../queries.ts";
 
@@ -27,9 +30,12 @@ function NewPersonaScreen() {
       <Link to="/personas" className="ui-small">
         {t("personas.back")}
       </Link>
-      <div className="ce-persona__title">
-        <h1 className="ui-display">{t("personas.newTitle")}</h1>
-        <p className="ui-body">{t("personas.newText")}</p>
+      <div className="ce-persona__head">
+        <div className="ce-persona__title">
+          <h1 className="ui-display">{t("personas.newTitle")}</h1>
+          <p className="ui-body">{t("personas.newText")}</p>
+        </div>
+        <PersonaTemplatePicker />
       </div>
       <AgentLayout
         chat={<AgentChat personaKey="new" draftNow={agent.draftNow} onDraft={agent.setProposal} />}

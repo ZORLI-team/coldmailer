@@ -1,7 +1,8 @@
 /**
  * `/sequences/new` (F-032; T-040): writing a new sequence, its first email
  * and follow-ups, beside the workspace's sending rules. Saved as version 1,
- * then its own screen opens.
+ * then its own screen opens. "Start from a template" copies one from the
+ * shared library instead (AC-F035-2; CR-070).
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -10,6 +11,7 @@ import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { SendingRules } from "../components/sending-rules.tsx";
 import { SequenceEditor } from "../components/sequence-editor.tsx";
 import "../components/sequences.css";
+import { SequenceTemplatePicker } from "../components/template-picker/template-picker.tsx";
 import { useSequenceChanges } from "../queries.ts";
 
 export const Route = createFileRoute("/sequences/new/")({
@@ -24,9 +26,12 @@ function NewSequenceScreen() {
       <Link to="/sequences" className="ui-small">
         {t("sequences.back")}
       </Link>
-      <div className="ce-sequence__title">
-        <h1 className="ui-display">{t("sequences.newTitle")}</h1>
-        <p className="ui-body">{t("sequences.newText")}</p>
+      <div className="ce-sequence__head">
+        <div className="ce-sequence__title">
+          <h1 className="ui-display">{t("sequences.newTitle")}</h1>
+          <p className="ui-body">{t("sequences.newText")}</p>
+        </div>
+        <SequenceTemplatePicker />
       </div>
       <SequenceEditor
         initial={EMPTY_DRAFT}

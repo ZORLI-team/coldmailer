@@ -8,6 +8,13 @@ export const NEXT_CURSOR = "co_01JD0000000000000000000002";
 export const NEXT = `GET ${API}/v1/companies?before=${NEXT_CURSOR}`;
 export const COMPANY_ID = "co_01JD0000000000000000000001";
 export const ONE = `GET ${API}/v1/companies/${COMPANY_ID}`;
+/** The discovery providers "Find companies" reads (T-079): Exa, off, by default. */
+export const DISCOVERY = `GET ${API}/v1/discovery`;
+export const SEARCH = `POST ${API}/v1/discovery/exa/search`;
+
+export function exa(overrides: Record<string, unknown> = {}) {
+  return { provider: "exa", name: "Exa", enabled: false, key: null, ready: false, ...overrides };
+}
 
 const NOW = Date.UTC(2026, 10, 16);
 
@@ -56,6 +63,7 @@ export function companyRoutes(extra: Routes = {}): Routes {
   return {
     ...readyRoutes(),
     [LIST]: () => json(200, { items: [company()], next: null }),
+    [DISCOVERY]: () => json(200, { items: [exa()] }),
     [ONE]: () =>
       json(200, {
         ...company(),
