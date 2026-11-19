@@ -3010,7 +3010,7 @@ Evidence:
 
 ### T-062 Optional HubSpot adapter
 
-**Status:** todo
+**Status:** in progress
 
 Kind: adapter. Size: S. Features: F-048. Depends on: T-061. Completes: F-048.
 
