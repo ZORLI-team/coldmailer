@@ -2710,7 +2710,7 @@ Evidence:
 
 ### T-081 Angles in the real evaluation
 
-**Status:** in progress
+**Status:** done
 
 Kind: ai. Size: S. Features: F-040. Depends on: T-055.
 
@@ -2731,11 +2731,22 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-AI.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
 
 Evidence:
+
+- 2026-11-19: built and tested with a fake Workers AI binding; no model, Cloudflare API, real host or token is reached in tests, and nothing was run against staging (the owner runs `pnpm eval:real` from their own shell, D-024). No runtime dependency, Cloudflare resource, environment variable or screen added. No file outside the lists changed; judgment calls and a follow-up: CR-084.
+- Step 1: `apps/api/src/features/fit/eval/real/angles.ts` (`evaluateAngles`); `run.ts` gains the part `angles` (`REAL_PARTS`, `RealSets.angles`, parsed with `parseAngleCases`, `--limit` applied); `main.ts` reads `data/eval/angles/*.jsonl` (or `data/eval/synthetic/angles/` with `--synthetic`); `--only=angles` works as for the other parts. Checked that `pnpm eval:real -- --only=angles --synthetic` loads its modules on Node and, without the two settings, stops asking for them.
+- Step 2: the checker part scores each labelled answer against its context with `checkAngle` and `scoreAngleChecks` (as `pnpm verify` does; code, no model); the model part writes one first email per case's context with `writeAngle` (prompt `angles.first_email.v1`, the checks and one regeneration) and counts passed first time, after the regeneration, and flagged, with the checks failed on the last try and writings that got no answer by reason. `report.ts` prints `Angle checker: ...` and `First emails with the model: ...`.
+- Step 3, tests (Workers, `apps/api/src/features/fit/eval/real/angles.test.ts`): `T-081 AC-F040-2 scores the angle checker on the labelled cases with code, asking no model for it`, `T-081 AC-F040-2 counts first emails that pass first time, after the one regeneration, or end flagged`, `T-081 says when there is no angle set or angles are skipped, asking nothing`; `fit/real-eval.test.ts` unchanged and green.
+- Step 4: docs/EVALUATION-DATA.md gains "First-email angles, for gate G3" (the set format, checks, context changes and size) and `--only=angles` with what the report gives; the note that angles were not scored yet is gone.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 188, core 95, app 189, client 26, config 236, db 37, testing 104, ui 55; Workers: api 1013, db 11, testing 3; budgets API 953 of 3072 KB, app initial JS 242 of 250 KB). No e2e test or screenshot applies: no screen changed.
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass: no policy number; ANGLE_MAX_REGENERATIONS and MODEL_INVALID_OUTPUT_RETRIES are read by the writer and runner. 04 pass: cases parsed with the angle case zod schema. 05 n/a. 06 pass: no logging; the report holds ids, counts and check names only. 07 pass (files under FILE_MAX_LINES). 08 pass. 09 pass: no dependency.
+- CL-ARCH: 01 pass (lint). 02 pass (only listed files; CR-084). 03 pass: one more part beside triage, drafting and fit in the real evaluation. 04 n/a. 05 n/a: no D1. 06 n/a. 07 n/a. 08 pass: only additions (`RealSets.angles` optional, a part, a report section).
+- CL-TEST: 01 pass (AC-F040-2 named; T-081 tests). 02 pass: fake binding, scripted answers, no real provider. 03 n/a. 04 pass (verify). 05 pass: no test skipped or weakened.
+- CL-AI: 01 pass: the model is reached only through the Workers AI ModelProvider and the evaluation runner. 02 pass: the angle writer's versioned prompt `angles.first_email.v1`, unchanged. 03 pass: answers validated by the writer's zod schema; invalid output is asked again once, then counted as `invalid_output` (tested). 04 pass: the writer's prompt quotes the company, evidence and contact as untrusted data, unchanged. 05 pass: the synthetic angle set's floor still runs in `pnpm verify` (`angles/eval.test.ts`). 06 n/a: no workspace in the evaluation; the report prints calls and tokens.
 
 ### T-056 Microsoft 365 adapter
 

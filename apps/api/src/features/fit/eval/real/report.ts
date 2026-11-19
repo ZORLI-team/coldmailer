@@ -1,6 +1,7 @@
 /** The plain-text report of `pnpm eval:real`, for the gate notes (T-055). */
 import type { FitEvalScore } from "../set.ts";
 import type { RunnerTally } from "../runner.ts";
+import type { AnglesResult } from "./angles.ts";
 import type { DraftingResult } from "./drafting.ts";
 import type { TriageResult } from "./triage.ts";
 
@@ -12,6 +13,7 @@ export interface RealResults {
   readonly drafting: DraftingResult | "no set" | "skipped";
   readonly fit:
     { readonly problems: readonly string[]; readonly score: FitEvalScore } | "no set" | "skipped";
+  readonly angles: AnglesResult | "no set" | "skipped";
   readonly tally: RunnerTally;
 }
 
@@ -65,6 +67,26 @@ function fitLines(result: RealResults["fit"]): string[] {
   ];
 }
 
+function anglesLines(result: RealResults["angles"]): string[] {
+  if (typeof result === "string") return [`Angles: ${result}`];
+  const { checker, writing } = result;
+  return [
+    `Angle checker: ${String(checker.correct)} of ${String(checker.total)} cases judged exactly (${pct(checker.correct, checker.total)}); clean answers passed ${String(checker.clean.correct)}/${String(checker.clean.total)}`,
+    `First emails with the model: ${String(writing.passedFirst)} of ${String(writing.total)} passed every check first time, ${String(writing.passedAfterRegeneration)} after one regeneration, ${String(writing.flagged)} ended flagged`,
+    ...Object.entries(writing.failedChecks).map(
+      ([check, times]) => `  ${check}: failed ${String(times)} times`,
+    ),
+    ...Object.entries(writing.failures).map(
+      ([reason, times]) => `  ${reason}: no answer ${String(times)} times`,
+    ),
+    ...checker.misses.map(
+      (miss) =>
+        `  checker miss ${miss.id}: expected [${miss.expected.join(", ")}], got [${miss.got.join(", ")}]`,
+    ),
+    ...problemsOf(result.problems),
+  ];
+}
+
 export function reportText(results: RealResults): string {
   return [
     `Real-model evaluation, ${results.ranAt}, Workers AI model ${results.model}${results.synthetic ? " (synthetic sets: a smoke test, never a gate result)" : ""}`,
@@ -74,6 +96,8 @@ export function reportText(results: RealResults): string {
     ...draftingLines(results.drafting),
     "",
     ...fitLines(results.fit),
+    "",
+    ...anglesLines(results.angles),
     "",
     `Model calls: ${String(results.tally.calls)} (${String(results.tally.invalid)} answers out of shape), tokens in ${String(results.tally.tokens.input)}, out ${String(results.tally.tokens.output)}`,
   ].join("\n");

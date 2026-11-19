@@ -1,20 +1,22 @@
 /**
- * `pnpm eval:real` without its input and output (CR-052, CR-054): the
- * owner's sets as read from disk, scored for triage, drafting and fit with
- * one Workers AI model through the Workers AI adapter and the evaluation
- * runner. `main.ts` reads the files and the shell's settings and prints the
- * report; tests drive this with a fake binding.
+ * `pnpm eval:real` without its input and output (CR-052, CR-054, CR-075):
+ * the owner's sets as read from disk, scored for triage, drafting, fit and
+ * angles with one Workers AI model through the Workers AI adapter and the
+ * evaluation runner. `main.ts` reads the files and the shell's settings and
+ * prints the report; tests drive this with a fake binding.
  */
 import { modelProviders, type WorkersAiBinding } from "@ce/adapters/models";
+import { parseAngleCases } from "../../../angles/eval.ts";
 import { parseEvalCases } from "../../../drafting/eval.ts";
 import { evaluateFitSet } from "../fit.ts";
 import { providerRunner } from "../runner.ts";
 import { fitSetProblems, parseFitCases, parsePersonas, scoreFitSet } from "../set.ts";
+import { evaluateAngles } from "./angles.ts";
 import { evaluateDrafting } from "./drafting.ts";
 import type { RealResults } from "./report.ts";
 import { evaluateTriage, parseReplies } from "./triage.ts";
 
-export const REAL_PARTS = Object.freeze(["triage", "drafting", "fit"] as const);
+export const REAL_PARTS = Object.freeze(["triage", "drafting", "fit", "angles"] as const);
 export type RealPart = (typeof REAL_PARTS)[number];
 
 export interface SetFile {
@@ -26,6 +28,8 @@ export interface RealSets {
   readonly triage: readonly SetFile[];
   readonly drafting: readonly SetFile[];
   readonly fit: { readonly personas: SetFile | null; readonly companies: readonly SetFile[] };
+  /** The angle cases; left out, as no set. */
+  readonly angles?: readonly SetFile[];
 }
 
 export interface RealOptions {
@@ -100,6 +104,17 @@ export async function runRealEvaluation(
       score: scoreFitSet(cases, personas, outcomes),
     };
   }
+  const angleSets = sets.angles ?? [];
+  const anglesFiles = wanted("angles", angleSets);
+  const angles =
+    anglesFiles ??
+    (await evaluateAngles(
+      runner,
+      first(
+        angleSets.flatMap((each) => parseAngleCases(each.text, each.file)),
+        options.limit,
+      ),
+    ));
   return {
     model: options.model,
     ranAt: options.ranAt,
@@ -107,6 +122,7 @@ export async function runRealEvaluation(
     triage,
     drafting,
     fit,
+    angles,
     tally: runner.tally,
   };
 }
