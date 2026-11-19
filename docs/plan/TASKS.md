@@ -3134,7 +3134,7 @@ Evidence:
 
 ### T-065 Data rights
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-052. Depends on: T-055. Completes: F-052.
 
