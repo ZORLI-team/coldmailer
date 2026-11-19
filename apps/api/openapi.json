@@ -4980,6 +4980,54 @@
         "required": ["opens", "clicks"],
         "additionalProperties": false
       },
+      "TrackingActivity": {
+        "type": "object",
+        "properties": {
+          "messageId": { "type": "string" },
+          "include": { "type": "string", "enum": ["people", "all"] },
+          "opens": { "type": "integer", "minimum": 0 },
+          "clicks": { "type": "integer", "minimum": 0 },
+          "events": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TrackingActivityEvent" }
+          },
+          "more": { "type": "boolean" }
+        },
+        "required": ["messageId", "include", "opens", "clicks", "events", "more"]
+      },
+      "TrackingActivityEvent": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["open", "click"] },
+          "linkPosition": { "type": ["integer", "null"] },
+          "label": {
+            "type": ["string", "null"],
+            "enum": ["machine", "likely_person", "person", null]
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "enum": [
+              "head_request",
+              "no_user_agent",
+              "scanner_user_agent",
+              "vendor_network",
+              "relay_at_delivery",
+              "relay",
+              "image_proxy",
+              "click_before_open",
+              "click_burst",
+              "at_delivery",
+              "unknown_client",
+              "browser",
+              "reply",
+              null
+            ]
+          },
+          "occurredAt": { "type": "integer" }
+        },
+        "required": ["id", "kind", "linkPosition", "label", "reason", "occurredAt"]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -13003,6 +13051,71 @@
           },
           "404": {
             "description": "The workspace has no such sequence.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tracking/messages/{messageId}/activity": {
+      "get": {
+        "operationId": "getMessageTrackingActivity",
+        "tags": ["tracking"],
+        "summary": "A sent message's opens and clicks, labelled machine or person",
+        "description": "Only opens and clicks labelled A person or Likely a person unless `include=all`. Opens are never used for decisions.",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "msg_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "messageId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["people", "all"],
+              "default": "people",
+              "description": "`people` (the default) lists only opens and clicks labelled A person or Likely a person; `all` adds Machine and those not classified yet."
+            },
+            "required": false,
+            "description": "`people` (the default) lists only opens and clicks labelled A person or Likely a person; `all` adds Machine and those not classified yet.",
+            "name": "include",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The message's opens and clicks, newest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TrackingActivity" } }
+            }
+          },
+          "400": {
+            "description": "The query is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No message the member may see has this id.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

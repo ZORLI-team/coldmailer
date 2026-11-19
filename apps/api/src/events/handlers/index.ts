@@ -45,6 +45,7 @@ import {
   suppressionStopper,
   workspaceArchiver,
 } from "../../features/sequences/stop-handlers.ts";
+import { replyUpgrader, trackingClassifier } from "../../features/tracking/classify/index.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
@@ -117,4 +118,8 @@ export const handlers = createHandlerRegistry()
   .on("angle.approved", angleCounter())
   .on("message.sent", sendCounter())
   .on("triage.completed", replyCounter())
-  .on("unsubscribe.received", unsubscribeCounter());
+  .on("unsubscribe.received", unsubscribeCounter())
+  // Machine versus person (T-059): label each open and click; a reply upgrades earlier opens.
+  .on("tracking.open_recorded", trackingClassifier())
+  .on("tracking.click_recorded", trackingClassifier())
+  .on("triage.completed", replyUpgrader());

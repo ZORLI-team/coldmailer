@@ -2882,7 +2882,7 @@ Evidence:
 
 ### T-059 Machine versus person classification
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: M. Features: F-047. Depends on: T-058. Completes: F-047.
 
@@ -2902,12 +2902,25 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- 2026-11-19: built and tested against link and open tracking's harness (local D1 and R2, the fake SMTP and IMAP servers from @ce/testing, a fake clock, a random MASTER_KEY, fake tracking hostnames, requests through the Worker's own `fetch`) and the mailboxes API harness for the route; no real host is reached, no mail leaves this machine, no Cloudflare resource was created or changed and CLF_ADMIN_TOKEN was not used. No environment variable, secret or runtime dependency. Constants added: `TRACKING_DELIVERY_BURST_SECONDS` (60), `TRACKING_CLICK_BURST_SECONDS` (2), `TRACKING_ACTIVITY_EVENTS_MAX` (100). Event added: `tracking.classified` (topic `tracking`). Files outside the lists, judgment calls and follow-ups: CR-088.
+- Step 1 (versioned signals file): `packages/core/src/tracking-signals/signals.json` (version 1: relay networks, image proxies, vendor networks, scanner and browser user agents), parsed with zod and compiled by `signals.ts` (`TRACKING_SIGNALS`, `trackingSignalsFrom`); labels and reasons in `labels.ts` (`triggersAutomations` is true for `person` only); `tracking.classified` in `events.ts`, spread into the catalog.
+- Step 2 (classifier with request fixtures): `apps/api/src/features/tracking/classify/rules.ts` (`classifyHit`, pure: HEAD, no user agent, scanners, image proxy, relay at or after delivery, vendor networks, a click before any open within the delivery burst, click bursts across links, browser in or out of the burst); `fixtures/requests.ts` (22 labelled requests); `handlers.ts`: `trackingClassifier` on `tracking.open_recorded` and `tracking.click_recorded` stores `label`, `label_reason` and `signals_version` on the `tracking_events` row (migration `0028_tracking_labels.sql`) and emits `tracking.classified` (a burst relabels the earlier click with `previous`); `replyUpgrader` on `triage.completed` (not automatic mail) upgrades the answered message's earlier opens to A person. Registered in `src/events/handlers/index.ts`.
+- Step 3 (results exclude machine events by default): `GET /v1/tracking/messages/{messageId}/activity` (`resources.read`, own and shared mailboxes only; `activity.ts`, `http/`): people by default, Machine and unclassified with `include=all`; labels and times only. `apps/api/openapi.json` and `packages/client/src/generated/` regenerated.
+- Tests: core `packages/core/src/tracking-signals/signals.test.ts` (4): `AC-F047-1 signals come from a versioned data file of relay networks, vendor networks and scanner user agents`, `AC-F047-1 matches relay networks, image proxies, vendor networks, scanners and browsers`, `AC-F047-1 refuses a file without a version or with a bad pattern list`, `AC-F047-2 only A person triggers automations`. Workers `classify/rules.test.ts` (24): one `AC-F047-1 <fixture>: <label> (<reason>)` per labelled request, `AC-F047-1 the labels follow the signals file: a network added in a new version is a vendor`, `AC-F047-1 a click burst needs another link and another click`. `classify/classify.test.ts` (5, sent through `send()` and requested on the tracking host): `AC-F047-1 opens and clicks are labelled from the signals file, timing and request, with the version used`, `AC-F047-1 several links clicked within a second or two are all a machine, the first one relabelled`, `AC-F047-2 only events labelled A person can trigger automations`, `AC-F047-3 a reply upgrades that message's earlier opens to A person`, `AC-F047-3 a reply without In-Reply-To upgrades the opens of the thread's last sent message`. `classify/activity.test.ts` (3, through the API): `AC-F047-2 reports show people by default; machines and unclassified events only when asked`, `AC-F047-2 lists at most TRACKING_ACTIVITY_EVENTS_MAX events and says there are more`, `AC-F047-2 a message the member may not see, or of another workspace, is 404`. Every criterion of F-047 is tested (F-047 completed); FEATURES.md ticks are left to a person.
+- Integration: recorded events delivered to the handlers as the queue consumer does (processed marks, follow-up events in the same batch), against local D1 with real sends and tracking-host requests. No screen changed (backend task), so no screenshots (D-024) and no browser test applies.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 218, core 99, app 195, client 26, config 236, db 37, testing 109, ui 55; Workers: api 1097, db 11, testing 3; budgets API 993 of 3072 KB, app initial JS 244 of 250 KB, unchanged: no UI).
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: the delivery burst, click burst and activity size from `@ce/core/constants`. 04 pass: the signals file, event payloads and route params and query parsed by zod. 05 pass: AppError `tracking.message_not_found`; nothing swallowed. 06 pass: core logger only; no user agent, address or IP in events or answers. 07 pass (files under FILE_MAX_LINES; `catalog.ts` kept at 299 by merging one comment). 08 pass. 09 pass: no dependency added.
+- CL-ARCH: 01 pass (lint boundaries). 02 pass with CR-088. 03 pass: three `.on` lines, one catalog spread, one route entry in `trackingRoutes`. 04 pass: no outside call. 05 pass: D1 only through the handler's and route's `forWorkspace` repositories. 06 pass: each label is stored with its `tracking.classified` in the handler's batch; handlers never call each other. 07 n/a. 08 pass: only a new endpoint, new nullable columns, a new event and new exports.
+- CL-TEST: 01 pass (AC-F047-1, AC-F047-2, AC-F047-3 named by tests). 02 pass: fakes, fake clock, fake hosts and networks. 03 n/a (no adapter). 04 pass (verify's coverage thresholds). 05 pass (none skipped or weakened; the OpenAPI, handler registry and migration exact lists gained the path, handlers and migration, CR-088).
+- CL-SEC: 01 pass: the route declares `resources.read`. 02 pass: no secret. 03 n/a (no inbound webhook). 04 pass: user agents are matched by fixed patterns from the shipped file, never executed or echoed; the activity answer leaves out network, address and user agent. 05 pass: activity only for the member's own and shared mailboxes (members' private ones are 404, as results' threads). 06 pass: no outside service.
+- Change requests: CR-088 raised (non-blocking).
 
 ### T-060 Unsubscribe on tracking domains
 

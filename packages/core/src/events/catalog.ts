@@ -19,6 +19,7 @@ import { REVIEW_EVENTS } from "./review-catalog.ts";
 import { CAMPAIGN_EVENTS } from "./campaign-catalog.ts";
 import { TRIAGE_EVENTS } from "./triage-catalog.ts";
 import { TRACKING_EVENTS } from "./tracking-catalog.ts";
+import { TRACKING_SIGNAL_EVENTS } from "../tracking-signals/events.ts";
 const eventType = z.string().regex(EVENT_TYPE_PATTERN);
 const name = z.string().min(1);
 const count = z.number().int().nonnegative();
@@ -239,11 +240,8 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     }),
     { topic: "mail" },
   ),
-  /**
-   * The mailbox's credentials were saved: tokens (`oauth`) or a password, at
-   * the first connect or when its owner reconnects it (`reconnect`), which
-   * replaces them.
-   */
+  // The mailbox's credentials were saved: tokens (`oauth`) or a password, at the first connect or
+  // when its owner reconnects it (`reconnect`), which replaces them.
   credentialConnected: defineEvent(
     "credential.connected",
     1,
@@ -297,4 +295,5 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
   ...REVIEW_EVENTS,
   ...CAMPAIGN_EVENTS,
   ...TRACKING_EVENTS,
+  ...TRACKING_SIGNAL_EVENTS,
 });

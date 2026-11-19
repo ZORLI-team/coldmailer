@@ -429,6 +429,21 @@ export interface Operations {
     output: Schemas.MailboxHealthList;
     errorStatus: 401 | 403;
   };
+  /** A sent message's opens and clicks, labelled machine or person: `GET /v1/tracking/messages/{messageId}/activity`, needs `resources.read`. */
+  getMessageTrackingActivity: {
+    input: {
+      path: {
+        messageId: string;
+      };
+      query?: {
+        /** `people` (the default) lists only opens and clicks labelled A person or Likely a person; `all` adds Machine and those not classified yet. */
+        include?: "people" | "all";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.TrackingActivity;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
   getModels: {
     input: Record<string, never>;
@@ -2206,6 +2221,16 @@ export const operations = {
     path: "/v1/mailboxes/health",
     pathParams: [],
     queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getMessageTrackingActivity: {
+    method: "GET",
+    path: "/v1/tracking/messages/{messageId}/activity",
+    pathParams: ["messageId"],
+    queryParams: ["include"],
     body: false,
     successStatus: 200,
     permission: "resources.read",

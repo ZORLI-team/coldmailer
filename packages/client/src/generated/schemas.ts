@@ -2348,6 +2348,38 @@ export type TrackingControlChange = {
   untrackedLinks?: string[];
 };
 
+export type TrackingActivity = {
+  messageId: string;
+  include: "people" | "all";
+  opens: number;
+  clicks: number;
+  events: TrackingActivityEvent[];
+  more: boolean;
+};
+
+export type TrackingActivityEvent = {
+  id: string;
+  kind: "open" | "click";
+  linkPosition: number | null;
+  label: "machine" | "likely_person" | "person" | null;
+  reason:
+    | "head_request"
+    | "no_user_agent"
+    | "scanner_user_agent"
+    | "vendor_network"
+    | "relay_at_delivery"
+    | "relay"
+    | "image_proxy"
+    | "click_before_open"
+    | "click_burst"
+    | "at_delivery"
+    | "unknown_client"
+    | "browser"
+    | "reply"
+    | null;
+  occurredAt: number;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

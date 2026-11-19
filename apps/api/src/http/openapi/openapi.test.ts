@@ -137,6 +137,7 @@ describe("the OpenAPI document", () => {
       "/v1/tracking/controls",
       "/v1/tracking/controls/campaigns/{campaignId}",
       "/v1/tracking/controls/sequences/{sequenceId}/steps/{position}",
+      "/v1/tracking/messages/{messageId}/activity",
       "/v1/webhooks/buildbase",
       "/v1/webhooks/buildbase/secret",
       "/v1/webhooks/gmail/{account}/{providerAppId}",

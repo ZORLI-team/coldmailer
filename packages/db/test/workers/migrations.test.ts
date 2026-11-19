@@ -136,6 +136,7 @@ describe("migrations on local D1", () => {
       "0025_campaign_archive.sql",
       "0026_tracking_domains.sql",
       "0027_tracking.sql",
+      "0028_tracking_labels.sql",
     ]);
   });
 

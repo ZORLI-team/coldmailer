@@ -74,6 +74,7 @@ describe("the handler registry", () => {
       { type: "triage.completed", handler: "notifications.reply_interested" },
       { type: "triage.completed", handler: "sequences.triage_applied" },
       { type: "triage.completed", handler: "results.reply_counted" },
+      { type: "triage.completed", handler: "tracking.reply_upgrader" },
       { type: "triage.needs_review", handler: "inbox.label_indexed" },
       { type: "triage.needs_review", handler: "inbox.live_notified" },
       { type: "draft.created", handler: "approval.reminders_started" },
@@ -99,6 +100,8 @@ describe("the handler registry", () => {
       { type: "enrollment.started", handler: "results.enrollment_recorded" },
       { type: "angle.approved", handler: "results.angle_counted" },
       { type: "unsubscribe.received", handler: "results.unsubscribe_counted" },
+      { type: "tracking.open_recorded", handler: "tracking.classifier" },
+      { type: "tracking.click_recorded", handler: "tracking.classifier" },
     ]);
   });
 });

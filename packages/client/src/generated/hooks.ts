@@ -124,6 +124,9 @@ export const useGetMailboxConnectOptions = createQueryHook("getMailboxConnectOpt
 /** Every mailbox's health and sending today: `GET /v1/mailboxes/health`, needs `resources.read`. */
 export const useGetMailboxHealth = createQueryHook("getMailboxHealth");
 
+/** A sent message's opens and clicks, labelled machine or person: `GET /v1/tracking/messages/{messageId}/activity`, needs `resources.read`. */
+export const useGetMessageTrackingActivity = createQueryHook("getMessageTrackingActivity");
+
 /** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
 export const useGetModels = createQueryHook("getModels");
 

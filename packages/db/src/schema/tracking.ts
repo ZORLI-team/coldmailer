@@ -11,8 +11,8 @@
  *   open redirect (AC-F046-1).
  * - `tracking_events`: each open or click, with the IP address truncated
  *   before it is stored (AC-F046-3), the user agent, method and network for
- *   classification (F-047), and when it expires. The row's id is the id of
- *   its `tracking.*_recorded` event.
+ *   classification (F-047), its label once classified (T-059), and when it
+ *   expires. The row's id is the id of its `tracking.*_recorded` event.
  * - `tracking_expiry` (instance-scoped, workspace_id null): one row per
  *   workspace holding tracking events, with when its oldest one expires, so
  *   the retention job finds the workspaces with events to delete.
@@ -23,8 +23,10 @@ import { scopeColumns } from "./columns.ts";
 // Kept unexported: every value this registry exports is a table.
 const CONTROL_TARGETS = ["campaign", "step"] as const;
 const TRACKING_KINDS = ["open", "click"] as const;
+const TRACKING_LABELS = ["machine", "likely_person", "person"] as const;
 export type TrackingControlTarget = (typeof CONTROL_TARGETS)[number];
 export type TrackingKind = (typeof TRACKING_KINDS)[number];
+export type TrackingEventLabel = (typeof TRACKING_LABELS)[number];
 
 export const trackingControls = sqliteTable(
   "tracking_controls",
@@ -93,6 +95,12 @@ export const trackingEvents = sqliteTable(
     country: text("country"),
     asn: integer("asn"),
     occurredAt: integer("occurred_at").notNull(),
+    /** Machine, likely a person or a person (F-047); null until classified. */
+    label: text("label", { enum: TRACKING_LABELS }),
+    /** Why it got its label (`TRACKING_LABEL_REASONS` of `@ce/core/tracking-signals`). */
+    labelReason: text("label_reason"),
+    /** The version of the signals file the label was decided with. */
+    signalsVersion: integer("signals_version"),
     /** When the retention job deletes it: TRACKING_RETENTION_DAYS (the workspace's) after it. */
     expiresAt: integer("expires_at").notNull(),
   },
