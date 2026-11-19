@@ -2568,7 +2568,7 @@ Evidence:
 
 ### T-055 Gate G2: AI research
 
-**Status:** todo
+**Status:** in progress
 
 Kind: gate. Size: S. Features: F-033, F-034, F-035, F-036, F-037, F-038, F-039, F-040, F-041, F-042, F-043. Depends on: T-054, T-046.
 
