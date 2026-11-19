@@ -162,6 +162,13 @@
       "when": 1794873089592,
       "tag": "0023_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1795072379954,
+      "tag": "0024_results",
+      "breakpoints": true
     }
   ]
 }

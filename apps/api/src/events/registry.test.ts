@@ -61,6 +61,7 @@ describe("the handler registry", () => {
       { type: "mail.notification_received", handler: "inbound.push_read" },
       { type: "mailbox.connected", handler: "inbound.sync_started" },
       { type: "message.sent", handler: "inbound.sent_threaded" },
+      { type: "message.sent", handler: "results.send_counted" },
       { type: "bounce.detected", handler: "inbound.bounce_recorded" },
       { type: "bounce.detected", handler: "sequences.bounce_stopped" },
       { type: "message.stored", handler: "triage.message_triaged" },
@@ -72,6 +73,7 @@ describe("the handler registry", () => {
       { type: "triage.completed", handler: "drafting.reply_drafted" },
       { type: "triage.completed", handler: "notifications.reply_interested" },
       { type: "triage.completed", handler: "sequences.triage_applied" },
+      { type: "triage.completed", handler: "results.reply_counted" },
       { type: "triage.needs_review", handler: "inbox.label_indexed" },
       { type: "triage.needs_review", handler: "inbox.live_notified" },
       { type: "draft.created", handler: "approval.reminders_started" },
@@ -93,6 +95,9 @@ describe("the handler registry", () => {
       { type: "angle.rejected", handler: "review.proposals_from_rejections" },
       { type: "campaign.launched", handler: "campaigns.enrollments_woken" },
       { type: "campaign.resumed", handler: "campaigns.enrollments_woken" },
+      { type: "enrollment.started", handler: "results.enrollment_recorded" },
+      { type: "angle.approved", handler: "results.angle_counted" },
+      { type: "unsubscribe.received", handler: "results.unsubscribe_counted" },
     ]);
   });
 });

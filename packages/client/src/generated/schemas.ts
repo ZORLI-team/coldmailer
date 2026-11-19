@@ -2169,6 +2169,67 @@ export type StuckSendSettle = {
   outcome: "sent" | "failed";
 };
 
+export type Results = {
+  campaignId: string | null;
+  days: number;
+  /** The first UTC day counted, `YYYY-MM-DD`. */
+  from: string;
+  to: string;
+  /** True when more than RESULTS_COUNT_ROWS_MAX counter rows matched. */
+  partial: boolean;
+  totals: {
+    sent: number;
+    replied: number;
+    positive: number;
+    unsubscribed: number;
+  };
+  byPersona: ResultGroup[];
+  byAngle: ResultGroup[];
+  byStep: ResultGroup[];
+  byMailbox: ResultGroup[];
+  byModel: ResultModelGroup[];
+  /** Sending domains at or over DOMAIN_WARN_DAILY_VOLUME today. */
+  busyDomains: {
+    domain: string;
+    sent: number;
+    limit: number;
+  }[];
+};
+
+export type ResultGroup = {
+  key: string;
+  label: string;
+  sent: number;
+  replied: number;
+  positive: number;
+  unsubscribed: number;
+};
+
+export type ResultModelGroup = {
+  key: string;
+  kind: "reply" | "first_email";
+  /** `<provider>/<model>`. */
+  model: string;
+  drafts: number;
+  unedited: number;
+};
+
+export type ResultThreadPage = {
+  items: ResultThread[];
+  next: number | null;
+};
+
+export type ResultThread = {
+  enrollmentId: string | null;
+  threadId: string | null;
+  contactId: string | null;
+  companyId: string | null;
+  mailboxId: string | null;
+  intent: string | null;
+  at: number;
+  readable: boolean;
+};
+
 /** An OpenAPI 3.1 document. */
 export type OpenApiDocument = {
   [key: string]: unknown;

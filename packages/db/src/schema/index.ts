@@ -28,3 +28,4 @@ export * from "./suppression.ts";
 export * from "./threads.ts";
 export * from "./triage.ts";
 export * from "./vault-entries.ts";
+export * from "./results.ts";

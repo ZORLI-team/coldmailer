@@ -130,6 +130,9 @@ export const useGetPersonaAgent = createQueryHook("getPersonaAgent");
 /** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
 export const useGetProspectDirectory = createQueryHook("getProspectDirectory");
 
+/** Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
+export const useGetResults = createQueryHook("getResults");
+
 /** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
 export const useGetReviewItem = createQueryHook("getReviewItem");
 
@@ -225,6 +228,9 @@ export const useListRejectedCompanies = createQueryHook("listRejectedCompanies")
 
 /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
 export const useListResources = createQueryHook("listResources");
+
+/** The threads behind one result, newest first: `GET /v1/results/threads`, needs `threads.read_shared`. */
+export const useListResultThreads = createQueryHook("listResultThreads");
 
 /** Researched contacts waiting for review, the best-fitting companies first: `GET /v1/review`, needs `resources.read`. */
 export const useListReviewQueue = createQueryHook("listReviewQueue");

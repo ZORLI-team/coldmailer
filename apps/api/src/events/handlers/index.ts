@@ -15,6 +15,13 @@ import { reminderStarter, replyHolder, replySender } from "../../features/approv
 import { draftingSources } from "../../features/drafting/index.ts";
 import { proposalsFromMarks, proposalsFromRejections } from "../../features/review/index.ts";
 import { enrollmentWaker } from "../../features/campaigns/handlers.ts";
+import {
+  angleCounter,
+  enrollmentRecorder,
+  replyCounter,
+  sendCounter,
+  unsubscribeCounter,
+} from "../../features/results/index.ts";
 import { drafter, outdater } from "../../features/drafting/handlers.ts";
 import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
 import {
@@ -103,4 +110,10 @@ export const handlers = createHandlerRegistry()
   .on("angle.rejected", proposalsFromRejections())
   // Campaigns (T-053): launching or resuming a campaign wakes its enrolments.
   .on("campaign.launched", enrollmentWaker())
-  .on("campaign.resumed", enrollmentWaker());
+  .on("campaign.resumed", enrollmentWaker())
+  // Results (T-054): sends, replies, unsubscribes and approvals counted per group and day.
+  .on("enrollment.started", enrollmentRecorder())
+  .on("angle.approved", angleCounter())
+  .on("message.sent", sendCounter())
+  .on("triage.completed", replyCounter())
+  .on("unsubscribe.received", unsubscribeCounter());

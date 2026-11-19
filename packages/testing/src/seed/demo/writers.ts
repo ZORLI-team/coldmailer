@@ -36,6 +36,7 @@ import { modelsWriter } from "./models-writer.ts";
 import { offersWriter } from "./offers-writer.ts";
 import { personasWriter } from "./personas-writer.ts";
 import { researchWriter } from "./research-writer.ts";
+import { resultsWriter } from "./results-writer.ts";
 import { reviewWriter } from "./review-writer.ts";
 import { sequencesWriter } from "./sequences-writer.ts";
 import { teamMailboxesWriter } from "./team-mailboxes-writer.ts";
@@ -123,7 +124,6 @@ export const workspaceWriter: DemoWriter = {
     return 4;
   },
 };
-
 /**
  * Ownership (T-016) of the offer and the persona: shared with the workspace,
  * owned by the workspace's owner. Rewritten on every seed, so it ends the
@@ -272,7 +272,6 @@ export const sendingDomainWriter: DemoWriter = {
     return 2;
   },
 };
-
 /** The writers, in the order they run. */
 export const DEMO_WRITERS: readonly DemoWriter[] = [
   workspaceWriter,
@@ -295,6 +294,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   sequencesWriter,
   reviewWriter,
   campaignsWriter,
+  resultsWriter,
 ];
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
 export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [];

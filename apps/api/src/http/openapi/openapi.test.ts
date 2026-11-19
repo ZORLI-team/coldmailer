@@ -101,6 +101,8 @@ describe("the OpenAPI document", () => {
       "/v1/provisioning/backfill",
       "/v1/resources",
       "/v1/resources/{type}/{id}/scope",
+      "/v1/results",
+      "/v1/results/threads",
       "/v1/review",
       "/v1/review/{contactId}",
       "/v1/review/{contactId}/approve",

@@ -110,6 +110,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `CAMPAIGN_MAILBOXES_MAX`                 | `20`      | mailboxes  | fixed     | Most mailboxes in one campaign's pool.                                                                                                                  |
 | `CAMPAIGN_SUBJECTS_MAX`                  | `2`       | subjects   | fixed     | Most first-email subject lines one campaign tests against each other (A/B).                                                                             |
 | `CAMPAIGN_TEXT_MAX_CHARACTERS`           | `500`     | characters | fixed     | Longest campaign name, A/B subject line, postal address or opt-out line.                                                                                |
+| `RESULTS_PERIOD_DAYS_DEFAULT`            | `30`      | days       | fixed     | Days the results cover until a person picks another period (UTC days, today included).                                                                  |
+| `RESULTS_PERIOD_DAYS_MAX`                | `90`      | days       | fixed     | Longest period the results API answers for.                                                                                                             |
+| `RESULTS_COUNT_ROWS_MAX`                 | `10000`   | rows       | fixed     | Most counter rows (one group on one day) one results answer reads; beyond it the answer says it is partial.                                             |
+| `RESULTS_THREADS_PAGE_SIZE`              | `50`      | threads    | fixed     | Most threads per page of a result's drill-down.                                                                                                         |
 
 ## Sync
 

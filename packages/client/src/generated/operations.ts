@@ -461,6 +461,20 @@ export interface Operations {
     output: Schemas.ProspectDirectory;
     errorStatus: 401 | 403;
   };
+  /** Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
+  getResults: {
+    input: {
+      query?: {
+        /** One campaign; every campaign when left out. */
+        campaignId?: string;
+        /** UTC days counted back from today, today included. */
+        days?: number;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.Results;
+    errorStatus: 400 | 401 | 403;
+  };
   /** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
   getReviewItem: {
     input: {
@@ -827,6 +841,26 @@ export interface Operations {
       items: Schemas.VisibleResource[];
       next: string | null;
     };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** The threads behind one result, newest first: `GET /v1/results/threads`, needs `threads.read_shared`. */
+  listResultThreads: {
+    input: {
+      query: {
+        /** One campaign; every campaign when left out. */
+        campaignId?: string;
+        /** UTC days counted back from today, today included. */
+        days?: number;
+        dimension: "total" | "persona" | "angle" | "step" | "mailbox" | "model";
+        /** The group's `key`. */
+        key: string;
+        measure: "sent" | "replied" | "positive" | "unsubscribed" | "drafts" | "unedited";
+        /** The `next` of the previous page. */
+        offset?: number | null;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ResultThreadPage;
     errorStatus: 400 | 401 | 403;
   };
   /** Researched contacts waiting for review, the best-fitting companies first: `GET /v1/review`, needs `resources.read`. */
@@ -2067,6 +2101,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  getResults: {
+    method: "GET",
+    path: "/v1/results",
+    pathParams: [],
+    queryParams: ["campaignId", "days"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getReviewItem: {
     method: "GET",
     path: "/v1/review/{contactId}",
@@ -2385,6 +2429,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "resources.read",
+    recentSignIn: false,
+  },
+  listResultThreads: {
+    method: "GET",
+    path: "/v1/results/threads",
+    pathParams: [],
+    queryParams: ["campaignId", "days", "dimension", "key", "measure", "offset"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
     recentSignIn: false,
   },
   listReviewQueue: {

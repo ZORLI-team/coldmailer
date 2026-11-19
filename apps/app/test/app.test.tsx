@@ -186,8 +186,9 @@ describe("the shell", () => {
     renderAppAt("/inbox");
     await screen.findByRole("heading", { level: 1, name: "Inbox" });
     await userEvent.click(screen.getByRole("link", { name: "Results" }));
+    // Every entry now opens its built screen (Results since T-054), never the placeholder.
     await screen.findByRole("heading", { level: 1, name: "Results" });
-    expect(screen.getByText("Results is not built yet")).toBeTruthy();
+    expect(screen.queryByText("Results is not built yet")).toBeNull();
     window.history.pushState(null, "", "/nowhere");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await screen.findByRole("heading", { name: "This page does not exist" });

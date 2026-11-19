@@ -132,6 +132,7 @@ describe("seedDemoDatabase", () => {
       { writer: "sequences", rows: 21 },
       { writer: "review", rows: 14 },
       { writer: "campaigns", rows: 9 },
+      { writer: "results", rows: 370 },
     ]);
   });
   it("T-023 seeds the owner's sending mailbox, connected with SMTP and IMAP and shared", async () => {
@@ -181,7 +182,6 @@ describe("seedDemoDatabase", () => {
       { domainId: demoDomainId(), domainWorkspaceId: result.workspaceId, dueAt: NOW + DAY },
     ]);
   });
-
   it("T-031 seeds the five demo threads in the demo mailbox: opened by the cold email, the reply in each", async () => {
     const { db } = setup();
     const result = await seedDemoDatabase(db, { now });

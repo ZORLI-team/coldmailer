@@ -23,6 +23,7 @@ import { Route as InboxIndexRouteImport } from "./routes/inbox/index";
 import { Route as MailboxesIndexRouteImport } from "./routes/mailboxes/index";
 import { Route as OffersIndexRouteImport } from "./routes/offers/index";
 import { Route as PersonasIndexRouteImport } from "./routes/personas/index";
+import { Route as ResultsIndexRouteImport } from "./routes/results/index";
 import { Route as ReviewIndexRouteImport } from "./routes/review/index";
 import { Route as SequencesIndexRouteImport } from "./routes/sequences/index";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
@@ -39,6 +40,7 @@ import { Route as OffersIdIndexRouteImport } from "./routes/offers/$id/index";
 import { Route as OffersNewIndexRouteImport } from "./routes/offers/new/index";
 import { Route as PersonasIdIndexRouteImport } from "./routes/personas/$id/index";
 import { Route as PersonasNewIndexRouteImport } from "./routes/personas/new/index";
+import { Route as ResultsThreadsIndexRouteImport } from "./routes/results/threads/index";
 import { Route as SequencesIdIndexRouteImport } from "./routes/sequences/$id/index";
 import { Route as SequencesNewIndexRouteImport } from "./routes/sequences/new/index";
 import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
@@ -112,6 +114,11 @@ const OffersIndexRoute = OffersIndexRouteImport.update({
 const PersonasIndexRoute = PersonasIndexRouteImport.update({
   id: "/personas/",
   path: "/personas/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ResultsIndexRoute = ResultsIndexRouteImport.update({
+  id: "/results/",
+  path: "/results/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const ReviewIndexRoute = ReviewIndexRouteImport.update({
@@ -195,6 +202,11 @@ const PersonasNewIndexRoute = PersonasNewIndexRouteImport.update({
   path: "/personas/new/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const ResultsThreadsIndexRoute = ResultsThreadsIndexRouteImport.update({
+  id: "/results/threads/",
+  path: "/results/threads/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SequencesIdIndexRoute = SequencesIdIndexRouteImport.update({
   id: "/sequences/$id/",
   path: "/sequences/$id/",
@@ -232,6 +244,7 @@ export interface FileRoutesByFullPath {
   "/mailboxes/": typeof MailboxesIndexRoute;
   "/offers/": typeof OffersIndexRoute;
   "/personas/": typeof PersonasIndexRoute;
+  "/results/": typeof ResultsIndexRoute;
   "/review/": typeof ReviewIndexRoute;
   "/sequences/": typeof SequencesIndexRoute;
   "/settings/": typeof SettingsIndexRoute;
@@ -248,6 +261,7 @@ export interface FileRoutesByFullPath {
   "/offers/new/": typeof OffersNewIndexRoute;
   "/personas/$id/": typeof PersonasIdIndexRoute;
   "/personas/new/": typeof PersonasNewIndexRoute;
+  "/results/threads/": typeof ResultsThreadsIndexRoute;
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
@@ -268,6 +282,7 @@ export interface FileRoutesByTo {
   "/mailboxes": typeof MailboxesIndexRoute;
   "/offers": typeof OffersIndexRoute;
   "/personas": typeof PersonasIndexRoute;
+  "/results": typeof ResultsIndexRoute;
   "/review": typeof ReviewIndexRoute;
   "/sequences": typeof SequencesIndexRoute;
   "/settings": typeof SettingsIndexRoute;
@@ -284,6 +299,7 @@ export interface FileRoutesByTo {
   "/offers/new": typeof OffersNewIndexRoute;
   "/personas/$id": typeof PersonasIdIndexRoute;
   "/personas/new": typeof PersonasNewIndexRoute;
+  "/results/threads": typeof ResultsThreadsIndexRoute;
   "/sequences/$id": typeof SequencesIdIndexRoute;
   "/sequences/new": typeof SequencesNewIndexRoute;
   "/settings/models": typeof SettingsModelsIndexRoute;
@@ -305,6 +321,7 @@ export interface FileRoutesById {
   "/mailboxes/": typeof MailboxesIndexRoute;
   "/offers/": typeof OffersIndexRoute;
   "/personas/": typeof PersonasIndexRoute;
+  "/results/": typeof ResultsIndexRoute;
   "/review/": typeof ReviewIndexRoute;
   "/sequences/": typeof SequencesIndexRoute;
   "/settings/": typeof SettingsIndexRoute;
@@ -321,6 +338,7 @@ export interface FileRoutesById {
   "/offers/new/": typeof OffersNewIndexRoute;
   "/personas/$id/": typeof PersonasIdIndexRoute;
   "/personas/new/": typeof PersonasNewIndexRoute;
+  "/results/threads/": typeof ResultsThreadsIndexRoute;
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
@@ -343,6 +361,7 @@ export interface FileRouteTypes {
     | "/mailboxes/"
     | "/offers/"
     | "/personas/"
+    | "/results/"
     | "/review/"
     | "/sequences/"
     | "/settings/"
@@ -359,6 +378,7 @@ export interface FileRouteTypes {
     | "/offers/new/"
     | "/personas/$id/"
     | "/personas/new/"
+    | "/results/threads/"
     | "/sequences/$id/"
     | "/sequences/new/"
     | "/settings/models/"
@@ -379,6 +399,7 @@ export interface FileRouteTypes {
     | "/mailboxes"
     | "/offers"
     | "/personas"
+    | "/results"
     | "/review"
     | "/sequences"
     | "/settings"
@@ -395,6 +416,7 @@ export interface FileRouteTypes {
     | "/offers/new"
     | "/personas/$id"
     | "/personas/new"
+    | "/results/threads"
     | "/sequences/$id"
     | "/sequences/new"
     | "/settings/models"
@@ -415,6 +437,7 @@ export interface FileRouteTypes {
     | "/mailboxes/"
     | "/offers/"
     | "/personas/"
+    | "/results/"
     | "/review/"
     | "/sequences/"
     | "/settings/"
@@ -431,6 +454,7 @@ export interface FileRouteTypes {
     | "/offers/new/"
     | "/personas/$id/"
     | "/personas/new/"
+    | "/results/threads/"
     | "/sequences/$id/"
     | "/sequences/new/"
     | "/settings/models/"
@@ -452,6 +476,7 @@ export interface RootRouteChildren {
   MailboxesIndexRoute: typeof MailboxesIndexRoute;
   OffersIndexRoute: typeof OffersIndexRoute;
   PersonasIndexRoute: typeof PersonasIndexRoute;
+  ResultsIndexRoute: typeof ResultsIndexRoute;
   ReviewIndexRoute: typeof ReviewIndexRoute;
   SequencesIndexRoute: typeof SequencesIndexRoute;
   SettingsIndexRoute: typeof SettingsIndexRoute;
@@ -468,6 +493,7 @@ export interface RootRouteChildren {
   OffersNewIndexRoute: typeof OffersNewIndexRoute;
   PersonasIdIndexRoute: typeof PersonasIdIndexRoute;
   PersonasNewIndexRoute: typeof PersonasNewIndexRoute;
+  ResultsThreadsIndexRoute: typeof ResultsThreadsIndexRoute;
   SequencesIdIndexRoute: typeof SequencesIdIndexRoute;
   SequencesNewIndexRoute: typeof SequencesNewIndexRoute;
   SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
@@ -572,6 +598,13 @@ declare module "@tanstack/react-router" {
       path: "/personas";
       fullPath: "/personas/";
       preLoaderRoute: typeof PersonasIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/results/": {
+      id: "/results/";
+      path: "/results";
+      fullPath: "/results/";
+      preLoaderRoute: typeof ResultsIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/review/": {
@@ -686,6 +719,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof PersonasNewIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/results/threads/": {
+      id: "/results/threads/";
+      path: "/results/threads";
+      fullPath: "/results/threads/";
+      preLoaderRoute: typeof ResultsThreadsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/sequences/$id/": {
       id: "/sequences/$id/";
       path: "/sequences/$id";
@@ -732,6 +772,7 @@ const rootRouteChildren: RootRouteChildren = {
   MailboxesIndexRoute: MailboxesIndexRoute,
   OffersIndexRoute: OffersIndexRoute,
   PersonasIndexRoute: PersonasIndexRoute,
+  ResultsIndexRoute: ResultsIndexRoute,
   ReviewIndexRoute: ReviewIndexRoute,
   SequencesIndexRoute: SequencesIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
@@ -748,6 +789,7 @@ const rootRouteChildren: RootRouteChildren = {
   OffersNewIndexRoute: OffersNewIndexRoute,
   PersonasIdIndexRoute: PersonasIdIndexRoute,
   PersonasNewIndexRoute: PersonasNewIndexRoute,
+  ResultsThreadsIndexRoute: ResultsThreadsIndexRoute,
   SequencesIdIndexRoute: SequencesIdIndexRoute,
   SequencesNewIndexRoute: SequencesNewIndexRoute,
   SettingsModelsIndexRoute: SettingsModelsIndexRoute,

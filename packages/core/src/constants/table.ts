@@ -106,6 +106,10 @@ export const POLICY_CONSTANTS = Object.freeze({
   CAMPAIGN_MAILBOXES_MAX: policy(20, "mailboxes", "fixed"),
   CAMPAIGN_SUBJECTS_MAX: policy(2, "subjects", "fixed"),
   CAMPAIGN_TEXT_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  RESULTS_PERIOD_DAYS_DEFAULT: policy(30, "days", "fixed"),
+  RESULTS_PERIOD_DAYS_MAX: policy(90, "days", "fixed"),
+  RESULTS_COUNT_ROWS_MAX: policy(10000, "rows", "fixed"),
+  RESULTS_THREADS_PAGE_SIZE: policy(50, "threads", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),
   GMAIL_POLL_SECONDS: policy(90, "seconds", "instance"),

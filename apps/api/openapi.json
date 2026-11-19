@@ -4623,6 +4623,118 @@
         "additionalProperties": false,
         "description": "`sent` when it reached the prospect (check the mailbox's Sent folder), `failed` when it did not."
       },
+      "Results": {
+        "type": "object",
+        "properties": {
+          "campaignId": { "type": ["string", "null"] },
+          "days": { "type": "integer" },
+          "from": { "type": "string", "description": "The first UTC day counted, `YYYY-MM-DD`." },
+          "to": { "type": "string" },
+          "partial": {
+            "type": "boolean",
+            "description": "True when more than RESULTS_COUNT_ROWS_MAX counter rows matched."
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "sent": { "type": "integer" },
+              "replied": { "type": "integer" },
+              "positive": { "type": "integer" },
+              "unsubscribed": { "type": "integer" }
+            },
+            "required": ["sent", "replied", "positive", "unsubscribed"]
+          },
+          "byPersona": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
+          "byAngle": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
+          "byStep": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
+          "byMailbox": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
+          "byModel": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ResultModelGroup" }
+          },
+          "busyDomains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": { "type": "string" },
+                "sent": { "type": "integer" },
+                "limit": { "type": "integer" }
+              },
+              "required": ["domain", "sent", "limit"]
+            },
+            "description": "Sending domains at or over DOMAIN_WARN_DAILY_VOLUME today."
+          }
+        },
+        "required": [
+          "campaignId",
+          "days",
+          "from",
+          "to",
+          "partial",
+          "totals",
+          "byPersona",
+          "byAngle",
+          "byStep",
+          "byMailbox",
+          "byModel",
+          "busyDomains"
+        ]
+      },
+      "ResultGroup": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "sent": { "type": "integer" },
+          "replied": { "type": "integer" },
+          "positive": { "type": "integer" },
+          "unsubscribed": { "type": "integer" }
+        },
+        "required": ["key", "label", "sent", "replied", "positive", "unsubscribed"]
+      },
+      "ResultModelGroup": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "kind": { "type": "string", "enum": ["reply", "first_email"] },
+          "model": { "type": "string", "description": "`<provider>/<model>`." },
+          "drafts": { "type": "integer" },
+          "unedited": { "type": "integer" }
+        },
+        "required": ["key", "kind", "model", "drafts", "unedited"]
+      },
+      "ResultThreadPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ResultThread" } },
+          "next": { "type": ["integer", "null"] }
+        },
+        "required": ["items", "next"]
+      },
+      "ResultThread": {
+        "type": "object",
+        "properties": {
+          "enrollmentId": { "type": ["string", "null"] },
+          "threadId": { "type": ["string", "null"] },
+          "contactId": { "type": ["string", "null"] },
+          "companyId": { "type": ["string", "null"] },
+          "mailboxId": { "type": ["string", "null"] },
+          "intent": { "type": ["string", "null"] },
+          "at": { "type": "integer" },
+          "readable": { "type": "boolean" }
+        },
+        "required": [
+          "enrollmentId",
+          "threadId",
+          "contactId",
+          "companyId",
+          "mailboxId",
+          "intent",
+          "at",
+          "readable"
+        ]
+      },
       "OpenApiDocument": {
         "type": "object",
         "additionalProperties": {},
@@ -11819,6 +11931,169 @@
           },
           "409": {
             "description": "The message is not stuck (`send.not_stuck`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/results": {
+      "get": {
+        "operationId": "getResults",
+        "tags": ["results"],
+        "summary": "Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited",
+        "description": "Counted from the send, reply and approval events; opens and clicks are never counted.",
+        "x-permission": "resources.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "One campaign; every campaign when left out."
+            },
+            "required": false,
+            "description": "One campaign; every campaign when left out.",
+            "name": "campaignId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 30,
+              "description": "UTC days counted back from today, today included."
+            },
+            "required": false,
+            "description": "UTC days counted back from today, today included.",
+            "name": "days",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The results.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Results" } }
+            }
+          },
+          "400": {
+            "description": "The query is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/results/threads": {
+      "get": {
+        "operationId": "listResultThreads",
+        "tags": ["results"],
+        "summary": "The threads behind one result, newest first",
+        "x-permission": "threads.read_shared",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "One campaign; every campaign when left out."
+            },
+            "required": false,
+            "description": "One campaign; every campaign when left out.",
+            "name": "campaignId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 30,
+              "description": "UTC days counted back from today, today included."
+            },
+            "required": false,
+            "description": "UTC days counted back from today, today included.",
+            "name": "days",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["total", "persona", "angle", "step", "mailbox", "model"]
+            },
+            "required": true,
+            "name": "dimension",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "description": "The group's `key`."
+            },
+            "required": true,
+            "description": "The group's `key`.",
+            "name": "key",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["sent", "replied", "positive", "unsubscribed", "drafts", "unedited"]
+            },
+            "required": true,
+            "name": "measure",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "default": 0,
+              "description": "The `next` of the previous page."
+            },
+            "required": false,
+            "description": "The `next` of the previous page.",
+            "name": "offset",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the threads counted.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ResultThreadPage" } }
+            }
+          },
+          "400": {
+            "description": "The query is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.read_shared`.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

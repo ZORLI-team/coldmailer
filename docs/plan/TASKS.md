@@ -2521,7 +2521,7 @@ Evidence:
 
 ### T-054 Results
 
-**Status:** in progress
+**Status:** done
 
 Kind: fullstack. Size: M. Features: F-043. Depends on: T-053. Completes: F-043.
 
@@ -2542,13 +2542,29 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-PERF.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-19: built and tested against local D1 and the Workers runtime (Miniflare), the fake BuildBase, recording stand-ins for the Workflows and the fake clock; no model, mail host, DNS or outside service is reached. No Cloudflare resource, runtime dependency or environment variable was added (D-024; no chart library: the persona chart is CSS bars on the `viz-*` tokens, as design/system's data visualisation rules ask). Files outside the lists, judgment calls and follow-ups: CR-080.
+- Step 1 (aggregation handlers into results tables): `packages/db/src/schema/results.ts` (`result_enrollments`, `result_sends`, `result_drafts`, `result_counts`; migration `0024_results.sql` with snapshot, journal entry and lock; every table led by `workspace_id`). Handlers in `apps/api/src/features/results/` registered for `enrollment.started` (`results.enrollment_recorded`), `angle.approved` (`results.angle_counted`, CR-075, CR-076: persona version, angle, `edited`), `message.sent` (`results.send_counted`), `triage.completed` (`results.reply_counted`) and `unsubscribe.received` (`results.unsubscribe_counted`); each keeps per-day counters for the campaign (and every campaign) by persona, angle, step, mailbox and model in its own batch. `GET /v1/results` (`resources.read`): totals, by persona, angle, step, mailbox, model (reply drafts and first emails, drafts and sent unedited), and busy domains, over 1 to RESULTS_PERIOD_DAYS_MAX UTC days.
+- Step 2 (screen with drill-down): `/results` (design/screens/Results.dc.html: campaign and period filters, the four totals, reply rate by persona as labelled bars, by angle, which step got the reply, by mailbox, drafts sent without edits by model) and `/results/threads` (the threads behind any number, each opening in the inbox; `GET /v1/results/threads`, `threads.read_shared`, own and shared mailboxes only). Results in the navigation opens the screen; the route is code-split (app initial JS 240 of 250 KB).
+- Step 3 (CR-046, CR-049): every `message.sent` counts toward its sending domain's UTC day; the send that reaches DOMAIN_WARN_DAILY_VOLUME logs a warning, and the results screen shows a notice for each domain at or over it today.
+- Step 4 (CR-059): step rates come from the steps' idempotency keys `<enrolment>:<position>`; `enrollment.started` records what an enrolment is grouped by (campaign, persona, approved angle and its model), worked out again from the engine's, campaigns' and review's rows when a send is handled first.
+- Tests (Workers): `results/routes.test.ts`: `AC-F043-1 rates are counted from the send and reply events, per persona, angle, step and mailbox`, `AC-F043-1 a cold email counts once its message.sent is handled, and once only`, `AC-F043-1 the results carry no opens or clicks`, `AC-F043-2 machine-labelled tracking events are excluded: results read no tracking event`, `AC-F043-1 automatic mail is not a reply; a later reply is not counted twice; a relabel moves the count`, `AC-F043-1 an unsubscribe from the link or a reply counts once`, `AC-F043-1 the period counts UTC days back from today`, `AC-F043-3 each group lists the threads it counts`, `AC-F043-3 threads of a mailbox the member may not see are left out`, `CL-SEC-01 results need resources.read and their threads threads.read_shared`; `results/counting.test.ts`: `AC-F043-1 the share of drafts sent unedited is counted per model, for replies and first emails`, `T-054 a sending domain reaching DOMAIN_WARN_DAILY_VOLUME today is warned about`, `CL-EVENT-03 a send handled before the enrolment's events still counts toward its angle`. App (jsdom): `test/results.test.tsx` (AC-F043-1, AC-F043-2, AC-F043-3, CL-UI-04 with axe). Browser: `apps/app/e2e/results.e2e.ts` (`AC-F043-1 Results in the navigation opens the rates of the demo campaign, measured by replies`, `AC-F043-3 a persona's replies open their threads, and a thread opens in the inbox`, axe and no sideways scroll at 375 and 1280 px in both themes). Demo: `results-writer.test.ts` (`T-054 seeds consistent counters ...`). F-043 is completed: AC-F043-1 to -3 each have named tests.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 188, core 95, app 167, client 26, config 234, db 37, testing 101, ui 55; Workers: api 1004, db 11, testing 3; real round-trip dry run; budgets API 952 of 3072 KB, app initial JS 240 of 250 KB). `pnpm test:e2e` green (app 87 in 15 files, ui 18, client 3). `pnpm screenshots` saved 284 screenshots; one earlier run timed out on the sending-domains screen's "Add and check" (not touched by this task) and passed when run again.
+- Screenshots (D-024): docs/screenshots/results/ (`` the results of the demo campaign, `threads` the persona's replies; each 375 and 1280, light and dark): `375-light.png`, `375-dark.png`, `1280-light.png`, `1280-dark.png`, `threads-375-light.png`, `threads-375-dark.png`, `threads-1280-light.png`, `threads-1280-dark.png`. Demo (`results-writer.ts` in DEMO_WRITERS): three weeks of the demo campaign (weekdays, about 8% replied, a third of them positive, a few unsubscribes) over three angles, three steps, the pool's two mailboxes and the Workers AI model's reply drafts and first emails, with the example's five threads as its replied enrolments. `openapi.json` and `packages/client/src/generated/` regenerated.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass: the four new RESULTS_* constants, DOMAIN_WARN_DAILY_VOLUME and ANGLE_TEXT_MAX_CHARACTERS. 04 pass: queries parsed by the routes' zod schemas; event payloads parsed in handlers. 05 pass: no thrown strings; nothing swallowed. 06 pass: core logger only; the domain warning logs the domain and counts, no address or body. 07 pass (every file under FILE_MAX_LINES; kebab-case). 08 pass. 09 pass: no dependency added.
+- CL-ARCH: 01 pass (lint boundaries). 02 pass with CR-080. 03 pass: one route line, five handler lines, one schema export, the nav entry, one demo writer; no other feature edited. 04 pass. 05 pass: every query through `forWorkspace`. 06 pass: counters change in the handler's own batch, recorded once per event (`processed_events`); handlers never call each other. 07 n/a. 08 pass: the API only grew (two paths); no event changed.
+- CL-TEST: 01 pass. 02 pass: fakes only, fake clock. 03 n/a. 04 pass (coverage thresholds in verify). 05 pass: nothing skipped or weakened; exact lists only gained entries; the navigation test now finds the built Results screen instead of the placeholder.
+- CL-SEC: 01 pass (every route names its key; `CL-SEC-01` test; docs/permissions.md updated, no new key). 02 pass: no secret. 03 n/a. 04 pass: names, use cases and model names are rendered as text by React. 05 pass: the drill-down lists only own and shared mailboxes' threads; private mailboxes are counted, never listed. 06 pass: no outside call.
+- CL-UI: 01 pass (lint; tokens only, `viz-strong`/`viz-medium` bars, `line` borders). 02 pass: no Letter or marker. 03 pass: sentence case; problems say what to do (busy domain, partial). 04 pass: skeleton, empty state, problem notice (`CL-UI-04` test). 05 pass: axe in jsdom and Chromium; labelled selects; every number is a link whose name includes its value. 06 pass: e2e at 375 and 1280 px in both themes, screenshots. 07 pass (all strings in en.json). 08 pass (data through `@ce/client` hooks).
+- CL-PERF: 01 pass (API 952 of 3072 KB; app initial JS 240 of 250 KB, the results screen is a lazy chunk). 02 n/a (inbox untouched). 03 pass: the results read at most RESULTS_COUNT_ROWS_MAX counter rows (`result_counts_workspace_campaign_day_key`), the drill-down pages by RESULTS_THREADS_PAGE_SIZE on `result_sends_workspace_sent`, `result_enrollments_workspace_replied`/`_unsubscribed` and `result_drafts_workspace_at`.
+- Change requests: CR-080 raised (non-blocking).
 
 ### T-055 Gate G2: AI research
 

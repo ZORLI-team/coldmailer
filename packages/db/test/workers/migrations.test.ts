@@ -48,6 +48,10 @@ const TABLES = [
   "provider_apps",
   "research_briefs",
   "resource_scopes",
+  "result_counts",
+  "result_drafts",
+  "result_enrollments",
+  "result_sends",
   "saved_views",
   "sequence_addresses",
   "sequence_steps",
@@ -122,6 +126,7 @@ describe("migrations on local D1", () => {
       "0021_angles.sql",
       "0022_review.sql",
       "0023_campaigns.sql",
+      "0024_results.sql",
     ]);
   });
 

@@ -21,6 +21,7 @@ import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootModels } from "./models-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
 import { shootPersonas } from "./personas-shots.ts";
+import { shootResults } from "./results-shots.ts";
 import { shootReview } from "./review-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
@@ -31,7 +32,7 @@ const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url))
 const THEMES = ["light", "dark"] as const;
 const WIDTHS = [375, 1280];
 const HEIGHT = 900;
-const SECTIONS = ["inbox", "companies", "campaigns", "personas", "mailboxes", "results"];
+const SECTIONS = ["inbox", "companies", "campaigns", "personas", "mailboxes"];
 const ERRORS = ["401", "403", "404", "500", "503"];
 const WEBHOOK_SECRET = "whsec-screenshots-fake";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -103,7 +104,6 @@ interface ProviderAppInput {
 function exactly(text: string): RegExp {
   return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 }
-
 async function addProviderApp(page: Page, app: ProviderAppInput): Promise<void> {
   await page.getByRole("button", { name: "Add a provider app" }).click();
   const sheet = page.getByRole("dialog", { name: "Add a provider app" });
@@ -124,7 +124,6 @@ async function addProviderApp(page: Page, app: ProviderAppInput): Promise<void> 
 async function signedInShell(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Continue to sign in" }).click();
 }
-
 try {
   const fresh = () => browser.newContext();
   // Before setup: the checklist and the setup code, then BuildBase's details.
@@ -278,6 +277,7 @@ try {
   await shootCompanies(stack, (state, open) => shoot(asAdmin, "companies", state, open));
   await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
   await shootCampaigns(stack, (state, open) => shoot(asAdmin, "campaigns", state, open));
+  await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
   await shoot(asAdmin, "navigation", "menu", async (page) => {

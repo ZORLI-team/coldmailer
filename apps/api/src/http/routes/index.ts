@@ -53,6 +53,7 @@ import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
 import { calibrationRoutes, reviewRoutes } from "../../features/review/index.ts";
+import { resultRoutes } from "../../features/results/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
 import { personaAgentRoutes } from "../../agents/persona-builder/http/index.ts";
 import { providerAppMailboxes, providerAppRoutes } from "../../features/provider-apps/index.ts";
@@ -192,4 +193,6 @@ export function registerRoutes(api: Api): void {
   // and stuck sends (Needs a look), which a person marks sent or failed.
   register(api, "/v1/campaigns", campaignRoutes);
   register(api, "/v1/sends", sendRoutes);
+  // Results (T-054): rates by persona, angle, step, mailbox and model, and the threads behind them.
+  register(api, "/v1/results", resultRoutes);
 }
