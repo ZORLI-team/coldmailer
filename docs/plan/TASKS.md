@@ -2612,7 +2612,7 @@ Evidence:
 
 ### T-079 Settings and template screens
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: M. Features: F-035, F-036, F-039. Depends on: T-055.
 
