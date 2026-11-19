@@ -3282,7 +3282,7 @@ Evidence:
 
 ### T-075 Official domains cutover
 
-**Status:** todo
+**Status:** in progress
 
 Kind: setup. Size: S. Features: F-051. Depends on: T-066. Completes: F-051.
 
