@@ -2568,7 +2568,7 @@ Evidence:
 
 ### T-055 Gate G2: AI research
 
-**Status:** in progress
+**Status:** in review
 
 Kind: gate. Size: S. Features: F-033, F-034, F-035, F-036, F-037, F-038, F-039, F-040, F-041, F-042, F-043. Depends on: T-054, T-046.
 
@@ -2590,10 +2590,20 @@ Checklists: CL-GATE.
 Done when:
 
 - [ ] checklist passed
-- [ ] documented
+- [x] documented
 - [ ] human approved
 
 Evidence:
+
+- 2026-11-19: gate walked; `docs/gates/G2.md` written (what P2 built per task, screenshot folders per screen, tests, simulation, synthetic and real evaluation status, staging checks, the local end-to-end flow, a demo on staging, CL-GATE results, open change requests split into owner decisions before P3 and non-blocking, Cloudflare dashboard and BuildBase console actions, evaluation data needed, risks). Set to `in review`. "checklist passed" is left unticked: CL-GATE-02 and CL-GATE-03 are not fully met, and steps 2 to 4 could not be done (below). "human approved" is for a person.
+- Dependencies: T-054 and T-046 are `done`, as is every P2 task (T-043 to T-054).
+- Step 2, 50-company sample: NOT run. `data/eval/companies/target-companies.csv` does not exist (`data/eval/` holds only `synthetic/`); no synthetic sample was made, since one cannot pass this gate; research on staging also needs first-run setup, which stops at the BuildBase step. Step 3: no sample, so no approval rate or unedited share (the local demo's Results show only seeded counters: 270 sent, 22 replies, 7 positive).
+- Step 4, real-model evaluation: NOT run. No owner set exists in `data/eval/triage/`, `drafting/` or `fit/`, so `pnpm eval:real` had nothing to score; no outside service was called. Synthetic floors in `pnpm verify`, all with deterministic stand-ins on synthetic data written by the same agent (D-022: never a gate result): triage 163 of 165 (98.8%, floor 0.85), draft checker 58 of 60 (96.7%, floor 0.95), fit 49 of 50 (98%, floor 0.9; rules 20 of 20 with no model call), angle checker 49 of 51 (96.1%, floor 0.95). Scores read through a temporary assertion, removed afterwards.
+- Simulation: `pnpm --filter @ce/api test:simulation` passed in 112 s: seed 41, 500 enrolments, 969 sends, 310 replies, 147 out-of-office (27 over an untriaged reply), 3,627 checks, 939 wakes, 5,805 events, 287 stopped, 158 completed, 0 violations.
+- CL-GATE: 01 pass with notes (all 12 P2 tasks `done`; every open change request non-blocking; owner decisions before P3 listed in G2.md). 02 partly met: `TURBO_FORCE=true pnpm verify` green in 600 s (unit: adapters 188, core 95, app 167, client 26, config 236, db 37, testing 101, ui 55; Workers: api 1004, db 11, testing 3, e2e-real dry run 33; budgets API 952 of 3072 KB, app initial JS 240 of 250 KB) and `pnpm test:e2e` green in 684 s (ui 18, client 3, app 87 in 15 files); not met: `origin/main` is 138 commits behind (an ancestor) and Workers Builds is not connected. 03 not run on staging (setup incomplete); the local flow had no page errors and no 5xx. 04 written for review (G2.md, "Demo on staging" and "Local end-to-end flow"). 05 pass: every P2 task naming CL-SEC (T-043 to T-048, T-050, T-052 to T-054) or CL-UI (T-043 to T-045, T-047, T-052 to T-054) has results in its evidence, none failed.
+- Staging over HTTPS (2026-11-19, P2 deployed at `c132b34`): API `/health` 200 (vault ok, setup required, admin not claimed); `/config.json` 503 `config.not_configured` (expected before setup); `/v1/setup/status` 200 (`required`, `setup_code`, vault ready); `/openapi.json` 200 and identical to `apps/api/openapi.json` (115 paths); CORS preflight 204 with credentials. App `/config.json` 200 naming the API, `/` and `/setup` 200. Headless Chromium (Playwright 1.63.0): `/`, `/setup`, `/review`, `/campaigns`, `/results`, `/personas`, `/companies`, `/offers` at 375 or 1280 px all land on `/setup` (setup code to do, vault key done, BuildBase to do), no page errors, no sideways scroll, requests only to the two Workers. First-run setup on staging is not complete (BuildBase step).
+- Local flow (`pnpm dev` + `pnpm seed:demo`, headless Chromium): signed in through the fake BuildBase; persona "Agency finance lead" (agent, calibration, suggestions) → campaign "Agency finance leads" (Running, nobody enrolled) → Review (James Holt, Ana Silva, Arjun Mehta) → approved James Holt into the campaign ("Enrolled James Holt") → the campaign lists him, stopped "Its sending domain is not ready" with 0 sent (the demo domain lacks DMARC, CR-078) → Results (270 sent, 8.1% replied, by persona, angle and step). No page errors, no 5xx, only localhost and the fake BuildBase reached. Dev servers stopped and `apps/api/.wrangler` restored from a copy, so local state is unchanged.
+- Nothing deployed, no Cloudflare resource changed, no email sent, `CLF_ADMIN_TOKEN` not used, no setup code or secret read or written, nothing in `data/eval/` changed.
 
 ## P3 Launch (weeks 12-15), gate T-070
 
