@@ -3212,7 +3212,7 @@ Evidence:
 
 ### T-066 Self-host deployment
 
-**Status:** todo
+**Status:** in progress
 
 Kind: docs. Size: M. Features: F-051. Depends on: T-055.
 
