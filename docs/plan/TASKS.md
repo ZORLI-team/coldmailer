@@ -2661,7 +2661,7 @@ Evidence:
 
 ### T-080 Campaign archive, claim release and cooldown
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: S. Features: F-042. Depends on: T-055.
 
