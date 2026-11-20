@@ -2881,7 +2881,7 @@ Evidence:
 
 ### T-085 Tracking domain removal safety
 
-**Status:** in progress
+**Status:** done
 
 Kind: fullstack. Size: S. Features: F-045. Depends on: T-060, T-069.
 
@@ -2902,13 +2902,28 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-20: built and tested against the fake Cloudflare for SaaS API, a fake clock and fake MASTER_KEYs (Workers tests), the fake API (jsdom) and the browser checks' stack. No Cloudflare resource created or changed, CLF_ADMIN_TOKEN not used, no email sent; no variable, secret, event or dependency added. Judgment calls, files outside the lists and a follow-up: CR-105.
+- Step 1: `packages/db/src/schema/tracking-domains.ts` gains two nullable columns on `tracking_hostnames` (`removed_at`, `custom_hostname_id`; migration `0032_tracking_removed_hostnames.sql`, columns only). `apps/api/src/features/tracking-domains/removed/` (`kept.ts`, `index.ts`): removing a domain that was ever active (`changes.ts`) keeps its hostname entry and its Cloudflare custom hostname, `removed_at` set and `due_at` at the end of the new constant `TRACKING_DOMAIN_REMOVED_KEEP_DAYS` (90 days: three times the 30 days CAN-SPAM requires an opt-out to work, counted from removal; CONSTANTS.md and the constants module). The host router (`router.ts`) marks such a host `removed` and serves only `/u/` on it; the unsubscribe handler accepts only its workspace's tokens; `/`, `/robots.txt`, `/o/`, `/c/` are 404. The existing `tracking_domains` cron job (`recheck.ts`) lets a due kept hostname go: deletes the custom hostname, then the entry (Cloudflare down: tried again after TRACKING_DOMAIN_RECHECK_HOURS); the cron job lists are unchanged. A domain never active is forgotten at once, as before. Step 2: `addTrackingDomain` refuses a kept hostname to other workspaces (`tracking_domain.already_added`) and lets the same workspace pick it back up, reusing the kept custom hostname. Step 3: the removal confirmation (`trackingDomains.removeText`, with `{days}` from the constant) says tracked links stop working and unsubscribe links keep working for 90 days as long as its CNAME record still points to Cloudflare; the remove route's description and `apps/api/openapi.json` say the same. docs/DOMAINS.md tells operators to leave kept custom hostnames alone.
+- Tests, Workers (`apps/api/src/features/tracking-domains/removed/removed.test.ts`, 5, through the Worker's own `fetch` and host router): `T-085 removing an active domain keeps its hostname and custom hostname for TRACKING_DOMAIN_REMOVED_KEEP_DAYS`, `T-085 a removed domain's hostname answers its workspace's unsubscribe links only; opens, clicks and the root stay off`, `T-085 another workspace cannot add a kept hostname; the same workspace adding it again picks it back up`, `T-085 the tracking_domains job lets a kept hostname go once TRACKING_DOMAIN_REMOVED_KEEP_DAYS have passed`, `T-085 removing a domain that never became active forgets it at once`; T-057 and T-060 tracking domain and tracking host tests unchanged and passing; `packages/db/test/workers/migrations.test.ts` gains the migration.
+- Tests, unit (`apps/app/test/tracking-domains.test.tsx`): `T-085 the removal confirmation says unsubscribe links keep working, and that the CNAME must stay`.
+- Browser (Chromium, `apps/app/e2e/tracking-domains.e2e.ts` and `unsubscribe.e2e.ts`, 8 passed): new `T-085 removing the domain warns first; its unsubscribe links keep working, while opens, clicks and the root stop` (removes through the screen, then unsubscribes through the removed hostname in the browser).
+- Screenshots (`pnpm screenshots`, D-024; `apps/app/e2e/tracking-domains-shots.ts`): the removal confirmation, light and dark at 375 and 1280 px: docs/screenshots/tracking-domains/remove-375-light.png, remove-375-dark.png, remove-1280-light.png, remove-1280-dark.png. The other re-renders were not kept.
+- `TURBO_FORCE=true pnpm verify` green (budgets: API 1129 of 3072 KB, app initial JS 246 of 250 KB gzip), including `packages/config/test/plan-tracking.test.js`.
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass (the keep period is `TRACKING_DOMAIN_REMOVED_KEEP_DAYS`, in CONSTANTS.md and the module together). 04 pass (Cloudflare answers parsed by the existing client). 05 pass (errors by code). 06 pass (a kept hostname that cannot be let go is logged by code, no secrets). 07 pass. 08 pass. 09 pass (no dependency).
+- CL-ARCH: 01 pass (lint boundaries; `removed/` imports the suppression feature's `headers.ts` for the `/u` prefix, not its index). 02 pass with CR-105 (`apps/api/openapi.json`, generated migration meta). 03 pass (the router's existing `trackingHostRoutes`; the existing cron job). 04 pass (Cloudflare only through the existing SaaS client). 05 pass (instance-scoped `forInstance()` reads and writes of `tracking_hostnames`, workspace-scoped domain rows). 06 pass (no state others react to; audit entry in the same batch). 07 n/a. 08 pass (no endpoint or field removed; one description changed).
+- CL-TEST: 01 pass (each step named by T-085 tests). 02 pass (fake Cloudflare, fake clock, fake keys). 03 n/a. 04 pass. 05 pass (no test weakened or skipped).
+- CL-SEC: 01 pass (routes unchanged, `settings.update` to remove). 02 pass (no secret written; tokens are test-made). 03 n/a. 04 pass (unsubscribe pages unchanged, fixed text). 05 n/a. 06 pass (Cloudflare only).
+- CL-UI: 01-02 pass (existing ConfirmDialog). 03 pass (the confirmation says what stops, what keeps working, for how long and what to keep). 04 n/a (no new state). 05 pass (axe clean on the open dialog in jsdom; the screen's axe check in both themes at 375 and 1280 px). 06 pass (screenshots). 07 pass (one string changed in en.json, no new key). 08 pass.
+- CL-DATA: 01 pass (new migration only, guard green). 02 pass (no new table; `tracking_hostnames` keeps its workspace_id index). 03 pass (the router reads by primary key; the job by the existing `(workspace_id, due_at)` index). 04 pass (no new ids). 05 n/a.
+- Change requests: CR-105 raised (non-blocking).
 
 ### T-086 Mail server answer size cap
 

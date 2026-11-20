@@ -218,6 +218,13 @@
       "when": 1795168873077,
       "tag": "0031_webhook_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1795174479056,
+      "tag": "0032_tracking_removed_hostnames",
+      "breakpoints": true
     }
   ]
 }

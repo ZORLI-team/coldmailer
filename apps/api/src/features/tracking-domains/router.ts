@@ -11,6 +11,10 @@
  * the domain's company website, and the paths features add (open and click
  * tracking, T-058; unsubscribe, T-060) are served through
  * `trackingHostRoutes.define(prefix, handler)`. Anything else is 404.
+ *
+ * A removed domain's hostname, kept for TRACKING_DOMAIN_REMOVED_KEEP_DAYS
+ * (T-085), serves only unsubscribe links, for its workspace's tokens (the
+ * handler checks them); everything else on it is 404.
  */
 import { toAppError } from "@ce/core/errors";
 import { newId, parseId, type Id } from "@ce/core/ids";
@@ -19,6 +23,7 @@ import type { WorkerEnv } from "../../config/env.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { kvSettingsCache } from "../../platform/settings/index.ts";
 import { withinZone } from "./model.ts";
+import { servedAfterRemoval } from "./removed/index.ts";
 import { trackingSettings, zoneOf } from "./settings.ts";
 import { findHostname } from "./store.ts";
 
@@ -27,6 +32,8 @@ export interface TrackingHost {
   domainId: string;
   workspaceId: Id<"ws">;
   websiteUrl: string;
+  /** Set when the domain was removed and its hostname is kept for unsubscribe links (T-085). */
+  removed?: true;
 }
 
 export type TrackingHostHandler = (
@@ -99,6 +106,7 @@ export async function resolveHost(
       domainId: found.domainId,
       workspaceId: parseId(found.domainWorkspaceId, "ws"),
       websiteUrl: found.websiteUrl,
+      ...(found.removedAt === null ? {} : { removed: true as const }),
     };
   } catch (error) {
     // Before setup or without the bindings, the API answers (and explains) as it always has.
@@ -115,6 +123,8 @@ export async function serveTrackingHost(
   env: WorkerEnv,
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
+  if (host.removed === true && !servedAfterRemoval(pathname))
+    return text("Not found\n", HTTP_NOT_FOUND);
   const handler = trackingHostRoutes.find(pathname);
   if (handler !== null) return handler(request, host, env);
   if (pathname !== "/" && pathname !== "/robots.txt") return text("Not found\n", HTTP_NOT_FOUND);

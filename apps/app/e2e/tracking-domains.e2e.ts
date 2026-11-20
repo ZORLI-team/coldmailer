@@ -7,10 +7,13 @@
  * serves the hostname: robots.txt disallows crawling, the root redirects to
  * the company website, an unknown host is refused, and a cold email's
  * unsubscribe link on it works in the browser (T-060). The page passes axe
- * at 375 and 1280 px in both themes without scrolling sideways. Fake values
- * only; no real Cloudflare API is called.
+ * at 375 and 1280 px in both themes without scrolling sideways. Removing the
+ * domain warns first, and its unsubscribe links keep working while opens,
+ * clicks and the root redirect stop (T-085). Fake values only; no real
+ * Cloudflare API is called.
  */
 import { request as httpRequest } from "node:http";
+import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
@@ -168,5 +171,33 @@ describe("tracking domains in the browser", () => {
         expect(await scrollsSideways(page), `${theme} ${String(width)}`).toBe(false);
         await page.close();
       }
+  });
+
+  it("T-085 removing the domain warns first; its unsubscribe links keep working, while opens, clicks and the root stop", async () => {
+    const page = await openScreen();
+    await page.getByRole("button", { name: `Actions for ${HOSTNAME}` }).click();
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+    const dialog = page.getByRole("dialog", { name: `Remove ${HOSTNAME}?` });
+    const warning = await dialog.getByText("unsubscribe links keep working").textContent();
+    expect(warning).toContain(`${String(TRACKING_DOMAIN_REMOVED_KEEP_DAYS)} days`);
+    expect(warning).toContain("CNAME record still points to Cloudflare");
+    await dialog.getByRole("button", { name: "Remove" }).click();
+    await page.getByText(`${HOSTNAME} removed.`).waitFor();
+    await page.getByText("No tracking domains yet").waitFor();
+    await page.close();
+    expect(cloudflare.hostnames.map((each) => each.hostname)).toEqual([HOSTNAME]);
+
+    for (const path of ["/", "/robots.txt", "/o/anything", "/c/anything"])
+      expect((await getAs(HOSTNAME, path)).status, path).toBe(404);
+    const reader = await browser.newContext();
+    const link = await trackingHostUnsubscribeLink(stack, HOSTNAME, "later@northwind.example");
+    const shown = await reader.newPage();
+    await serveTrackingHost(shown, stack, HOSTNAME);
+    await shown.goto(link);
+    await shown.getByRole("heading", { level: 1, name: "Stop these emails?" }).waitFor();
+    await shown.getByRole("button", { name: "Unsubscribe" }).click();
+    await shown.getByRole("heading", { level: 1, name: "You are unsubscribed" }).waitFor();
+    expect(suppressionReasons(stack)).toEqual(["unsubscribed", "unsubscribed"]);
+    await reader.close();
   });
 });

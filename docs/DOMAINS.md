@@ -58,6 +58,7 @@ The script cannot change these; it prints them with your hosts. Add the new addr
 
 - Remove the old workers.dev redirect URIs and webhook URL from Google, Microsoft and BuildBase.
 - Set up tracking domains on the new zone ([tracking-domains.md](self-hosting/tracking-domains.md)).
+- A removed tracking domain that was ever active keeps its custom hostname on the Cloudflare for SaaS zone for `TRACKING_DOMAIN_REMOVED_KEEP_DAYS` (90 days), so unsubscribe links already sent through it keep working; the tracking domains job deletes it after that (T-085). Do not delete these custom hostnames in the dashboard, and ask their owners to leave the CNAME in place until then. If you connect the tracking setup to a new zone, the job can no longer delete the ones left on the old zone: delete them there yourself once those days have passed.
 - Turn off the workers.dev address of each Worker (**Settings** > **Domains & Routes**) once nothing points at it.
 
 Mailboxes that are already connected keep working: their sign-ins do not depend on the redirect URI after they are made.

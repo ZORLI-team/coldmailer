@@ -4,7 +4,10 @@
  * zone, with the last result of its check. `tracking_hostnames`
  * (instance-scoped, workspace_id null) maps every hostname to its domain,
  * so the host router finds a request's hostname across workspaces, and
- * says when each one is due for its next check.
+ * says when each one is due for its next check. A removed domain's
+ * hostname stays (T-085) with `removed_at` set, its custom hostname id, and
+ * `due_at` at the end of TRACKING_DOMAIN_REMOVED_KEEP_DAYS, so unsubscribe
+ * links already sent through it keep working until then.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
@@ -59,8 +62,12 @@ export const trackingHostnames = sqliteTable(
     domainWorkspaceId: text("domain_workspace_id").notNull(),
     /** Where the hostname's root path redirects. */
     websiteUrl: text("website_url").notNull(),
-    /** When the domain is next checked. */
+    /** When the domain is next checked; for a removed one, when its hostname is let go. */
     dueAt: integer("due_at").notNull(),
+    /** When the domain was removed (T-085); null while it exists. */
+    removedAt: integer("removed_at"),
+    /** A removed domain's Cloudflare custom hostname id, kept until it is let go; else null. */
+    customHostnameId: text("custom_hostname_id"),
   },
   (table) => [
     index("tracking_hostnames_workspace_due").on(table.workspaceId, table.dueAt),

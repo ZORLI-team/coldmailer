@@ -4,9 +4,12 @@
  * Cloudflare for SaaS custom hostname and shows the CNAME to add; each is
  * Pending until Cloudflare sees it and issues the certificate, then Active;
  * a daily check pauses one whose CNAME or certificate breaks (AC-F045-1,
- * AC-F045-3). Instance admins also set up Cloudflare for SaaS here.
+ * AC-F045-3). Instance admins also set up Cloudflare for SaaS here. The
+ * removal confirmation says unsubscribe links already sent keep working for
+ * TRACKING_DOMAIN_REMOVED_KEEP_DAYS while the CNAME stays (T-085).
  */
 import { useReadSession } from "@ce/client";
+import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
 import { EmptyState, Notice, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -90,7 +93,7 @@ function TrackingDomainsScreen() {
           if (!open) setRemoving(null);
         }}
         title={t("trackingDomains.removeTitle", { hostname: removing?.hostname ?? "" })}
-        text={t("trackingDomains.removeText")}
+        text={t("trackingDomains.removeText", { days: TRACKING_DOMAIN_REMOVED_KEEP_DAYS })}
         confirmLabel={t("trackingDomains.remove")}
         caution
         busy={changes.remove.isPending}

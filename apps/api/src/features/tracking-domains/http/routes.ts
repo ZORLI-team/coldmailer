@@ -165,7 +165,8 @@ export const removeTrackingDomainRoute = defineRoute({
     operationId: "removeTrackingDomain",
     tags: ["tracking-domains"],
     summary: "Remove a tracking domain and its custom hostname",
-    description: "Links already sent through it stop working.",
+    description:
+      "Opens and clicks already sent through it stop working. Unsubscribe links sent through a domain that was active keep working for TRACKING_DOMAIN_REMOVED_KEEP_DAYS.",
     request: { params: trackingDomainIdParamsSchema },
     responses: {
       200: json("The domain is removed.", removedTrackingDomainSchema),

@@ -1641,7 +1641,7 @@
   "trackingDomains.checked": "{hostname} checked.",
   "trackingDomains.remove": "Remove",
   "trackingDomains.removeTitle": "Remove {hostname}?",
-  "trackingDomains.removeText": "Links and unsubscribe pages in emails already sent through it stop working. New emails use this app's own address.",
+  "trackingDomains.removeText": "Tracked links in emails already sent through it stop working. Their unsubscribe links keep working for {days} days, as long as its CNAME record still points to Cloudflare. New emails use this app's own address.",
   "trackingDomains.removed": "{hostname} removed.",
   "trackingDomains.fix.heading": "Records to add",
   "trackingDomains.fix.paused": "New emails are not tracked through a paused domain. Fix its record, then choose Check now.",

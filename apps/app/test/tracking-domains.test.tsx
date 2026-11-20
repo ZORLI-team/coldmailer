@@ -1,11 +1,13 @@
 // T-057: Settings: tracking domains in jsdom (AC-F045-1, AC-F045-3). Adding
 // a domain shows the CNAME to add and Pending; Check now shows Active; a
 // paused domain says new emails are not tracked through it; instance
-// admins connect Cloudflare for SaaS, the token never shown back. Fake
-// hostnames and tokens only; nothing outside is called.
+// admins connect Cloudflare for SaaS, the token never shown back. Removing
+// warns that unsubscribe links keep working while the CNAME stays (T-085).
+// Fake hostnames and tokens only; nothing outside is called.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
+import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API,
@@ -120,6 +122,34 @@ describe("Settings: tracking domains", () => {
     expect(within(records).getByText(/not tracked through a paused domain/)).toBeTruthy();
     expect(within(records).getByText(/now points somewhere else/)).toBeTruthy();
     expect(screen.getByText("Paused")).toBeTruthy();
+  });
+
+  it("T-085 the removal confirmation says unsubscribe links keep working, and that the CNAME must stay", async () => {
+    const active = domain({ status: "active", problem: null, tracking: true, activeSince: 1 });
+    const REMOVE = `DELETE ${API}/v1/tracking-domains/${ID}`;
+    const network = installNetwork(
+      routes({
+        [LIST]: () => json(200, list([active])),
+        [REMOVE]: () => json(200, { removed: { id: ID } }),
+      }),
+    );
+    renderAppAt("/settings/tracking-domains");
+    const row = await screen.findByRole("row", { name: /track\.brightside\.example/ });
+    await userEvent.click(within(row).getByRole("button", { name: /Actions for/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    const dialog = await screen.findByRole("dialog", { name: "Remove track.brightside.example?" });
+    const text = dialog.textContent;
+    expect(text).toContain(
+      `unsubscribe links keep working for ${String(TRACKING_DOMAIN_REMOVED_KEEP_DAYS)} days`,
+    );
+    expect(text).toContain("CNAME record still points to Cloudflare");
+    expect(await violations()).toEqual([]);
+    network.routes[LIST] = () => json(200, list([]));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => {
+      expect(network.sent(REMOVE)).toHaveLength(1);
+    });
+    expect(await screen.findByText("track.brightside.example removed.")).toBeTruthy();
   });
 
   it("AC-F045-1 before the instance is set up, members are told to ask an instance admin", async () => {

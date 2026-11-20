@@ -9,7 +9,9 @@
  * workspace is archived, or which is gone, leaves the schedule. A check
  * that cannot run (Cloudflare did not answer or refused, or the instance is
  * not set up) is logged by code and tried again at the domain's next due
- * time; the domain keeps its status.
+ * time; the domain keeps its status. A removed domain's kept hostname
+ * (T-085) is due once TRACKING_DOMAIN_REMOVED_KEEP_DAYS have passed, and is
+ * then let go (`./removed/`).
  */
 import { TRACKING_DOMAIN_CHECKS_PER_SWEEP } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
@@ -25,6 +27,7 @@ import { runCheck } from "./check.ts";
 import { saasClient } from "./cloudflare/setup.ts";
 import type { TrackingContext } from "./context.ts";
 import { trackingFetch } from "./network.ts";
+import { isKept, letGo } from "./removed/index.ts";
 import {
   dueChecks,
   findTrackingDomain,
@@ -38,6 +41,10 @@ export const SYSTEM_ACTOR = "system";
 async function checkOne(context: TrackingContext, due: HostnameRow): Promise<boolean> {
   const { runtime } = context;
   const { db } = runtime;
+  if (isKept(due)) {
+    await letGo(context, due);
+    return false;
+  }
   const workspaceId = parseId(due.domainWorkspaceId, "ws");
   const row = (await isWorkspaceActive(db, workspaceId))
     ? await findTrackingDomain(db, workspaceId, due.domainId)

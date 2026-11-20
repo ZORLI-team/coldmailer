@@ -2,7 +2,8 @@
  * The Settings: tracking domains screenshots (F-045, D-024), with a fake
  * Cloudflare for SaaS API set as the instance's (no real Cloudflare API is
  * called): before Cloudflare for SaaS is set up (`setup`); with one domain
- * Pending, its CNAME to add shown (``); and once it is Active (`active`).
+ * Pending, its CNAME to add shown (``); once it is Active (`active`); and
+ * its removal confirmation (`remove`, T-085), which is left unconfirmed.
  * Then the unsubscribe page a cold email links to on that tracking domain
  * (T-060), in docs/screenshots/unsubscribe/ as `tracking-host`.
  */
@@ -75,6 +76,14 @@ export async function shootTrackingDomains(
       opened((shot) =>
         shot.getByRole("row").filter({ hasText: HOSTNAME }).getByText("Active").waitFor(),
       ),
+    );
+    await shoot(
+      "remove",
+      opened(async (shot) => {
+        await shot.getByRole("button", { name: `Actions for ${HOSTNAME}` }).click();
+        await shot.getByRole("menuitem", { name: "Remove" }).click();
+        await shot.getByRole("dialog", { name: `Remove ${HOSTNAME}?` }).waitFor();
+      }),
     );
     const workspaceLink = (address: string) =>
       trackingHostUnsubscribeLink(stack, HOSTNAME, address);

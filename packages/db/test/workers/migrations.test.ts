@@ -147,6 +147,7 @@ describe("migrations on local D1", () => {
       "0029_webhooks.sql",
       "0030_data_rights.sql",
       "0031_webhook_retention.sql",
+      "0032_tracking_removed_hostnames.sql",
     ]);
   });
 

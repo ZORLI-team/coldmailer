@@ -5,7 +5,10 @@
  * an audit entry in one batch, keeping Cloudflare's first answer (usually
  * Pending: the CNAME is not there yet). If the rows cannot be written, the
  * custom hostname is deleted again. Removing deletes the custom hostname
- * and the rows.
+ * and the rows, except that a domain which was ever active keeps its
+ * hostname and custom hostname for TRACKING_DOMAIN_REMOVED_KEEP_DAYS, so
+ * unsubscribe links already sent through it keep working (T-085,
+ * `./removed/`); the same workspace adding it again picks it back up.
  */
 import { TRACKING_DOMAINS_MAX } from "@ce/core/constants";
 import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
@@ -16,6 +19,7 @@ import { applyState } from "./check.ts";
 import { saasClient } from "./cloudflare/setup.ts";
 import type { Change, TrackingContext } from "./context.ts";
 import { TRACKING_DOMAIN_ERRORS } from "./errors.ts";
+import { isKept, keepRemovedHostname, type KeptHostname } from "./removed/index.ts";
 import { defaultWebsite, normalizeHostname, normalizeWebsite, subjectOf } from "./model.ts";
 import {
   findHostname,
@@ -71,7 +75,13 @@ export async function addTrackingDomain(
     throw new AppError(TRACKING_DOMAIN_ERRORS.limitReached, {
       details: { max: TRACKING_DOMAINS_MAX },
     });
-  if ((await findHostname(db, hostname)) !== null)
+  const found = await findHostname(db, hostname);
+  // A hostname this workspace removed is picked back up; any other taken one is refused.
+  const kept: KeptHostname | null =
+    found !== null && isKept(found) && found.domainWorkspaceId === change.workspaceId
+      ? found
+      : null;
+  if (found !== null && kept === null)
     throw new AppError(TRACKING_DOMAIN_ERRORS.alreadyAdded, { details: { hostname } });
   const id: Id<"dom"> = context.runtime.newId("dom");
   // Hosted mode: held against the plan's `tracking_domains` limit first (AC-F050-2).
@@ -85,10 +95,14 @@ export async function addTrackingDomain(
           code: toAppError(cleanup).code,
         });
       });
-  const created = await client.createHostname(hostname).catch(async (error: unknown) => {
+  const created = await (async () => {
+    const again = kept === null ? null : await client.hostname(kept.customHostnameId);
+    return again ?? (await client.createHostname(hostname));
+  })().catch(async (error: unknown) => {
     await giveBack();
     throw error;
   });
+  const picksUp = kept !== null && created.id === kept.customHostnameId;
   const now = context.runtime.now();
   const repository = db.forWorkspace(change.workspaceId);
   const row = {
@@ -108,6 +122,7 @@ export async function addTrackingDomain(
   try {
     await db.batch([
       repository.insert(trackingDomains, row),
+      ...(kept === null ? [] : [removeHostname(db, { id: kept.domainId, hostname })]),
       db.forInstance().insert(trackingHostnames, {
         hostname,
         domainId: id,
@@ -118,10 +133,12 @@ export async function addTrackingDomain(
       audit(repository, change, "tracking_domain.added", id, null, { hostname, websiteUrl }),
     ]);
   } catch (error) {
-    await client.deleteHostname(created.id).catch((cleanup: unknown) => {
-      const { code } = toAppError(cleanup);
-      context.logger.warn("custom hostname left on Cloudflare", { domainId: id, code });
-    });
+    // A picked-up custom hostname stays: its entry, and the links it serves, are unchanged.
+    if (!picksUp)
+      await client.deleteHostname(created.id).catch((cleanup: unknown) => {
+        const { code } = toAppError(cleanup);
+        context.logger.warn("custom hostname left on Cloudflare", { domainId: id, code });
+      });
     await giveBack();
     if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
       throw new AppError(TRACKING_DOMAIN_ERRORS.alreadyAdded, {
@@ -164,6 +181,11 @@ export async function setWebsite(
   return requireTrackingDomain(db, change.workspaceId, id);
 }
 
+/**
+ * Removes the domain. One that was ever active sent emails through its
+ * hostname, so the hostname and its custom hostname are kept for their
+ * unsubscribe links (T-085); one that never was is forgotten at once.
+ */
 export async function removeTrackingDomain(
   context: TrackingContext,
   id: string,
@@ -171,13 +193,23 @@ export async function removeTrackingDomain(
 ): Promise<void> {
   const { db } = context.runtime;
   const row = await requireTrackingDomain(db, change.workspaceId, id);
-  const { client } = await saasClient(context);
-  await client.deleteHostname(row.customHostnameId);
+  const keep = row.activeSince !== null;
+  if (!keep) {
+    const { client } = await saasClient(context);
+    await client.deleteHostname(row.customHostnameId);
+  }
   const repository = db.forWorkspace(change.workspaceId);
   await db.batch([
     repository.delete(trackingDomains, eq(trackingDomains.id, row.id)),
-    removeHostname(db, row),
-    audit(repository, change, "tracking_domain.removed", row.id, { hostname: row.hostname }, null),
+    keep ? keepRemovedHostname(db, row, context.runtime.now()) : removeHostname(db, row),
+    audit(
+      repository,
+      change,
+      "tracking_domain.removed",
+      row.id,
+      { hostname: row.hostname },
+      keep ? { keptForUnsubscribe: true } : null,
+    ),
   ]);
   await workerBilling()
     .release(change.workspaceId, PLAN_LIMITS.trackingDomains, row.id)
