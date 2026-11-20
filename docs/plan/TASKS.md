@@ -2750,7 +2750,7 @@ Evidence:
 
 ### T-082 Webhook delivery log retention
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: S. Features: F-048. Depends on: T-061, T-069.
 
