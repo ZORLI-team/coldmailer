@@ -7,12 +7,16 @@
  * and gives up on a server
  * that does not connect or answer within MAIL_SERVER_TIMEOUT_SECONDS. Every
  * failure to reach or hear the server is `mail.unavailable`; nothing written
- * to the wire ever appears in an error.
+ * to the wire ever appears in an error. Each read is held to its answer's
+ * budget (T-086): a line or literal past it closes the connection as
+ * `mail.answer_too_large`, a literal before any of it is read, and a large
+ * literal is read straight into its own array, not through the buffer.
  */
 import { MAIL_SERVER_TIMEOUT_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { MAIL_ERRORS } from "../contract/errors.ts";
 import type { MailServerAddress, TcpConnect, TcpSocket } from "../contract/types.ts";
+import { answerTooLarge, type AnswerBudget } from "./limits.ts";
 
 const MS_PER_SECOND = 1000;
 const CR = 13;
@@ -42,10 +46,12 @@ export class MailConnection {
   #start = 0;
   #end = 0;
   readonly #timeoutMs: number;
+  readonly #host: string;
   #closed = false;
 
-  private constructor(socket: TcpSocket, timeoutMs: number) {
+  private constructor(socket: TcpSocket, timeoutMs: number, host: string) {
     this.#socket = socket;
+    this.#host = host;
     this.#reader = socket.readable.getReader();
     this.#writer = socket.writable.getWriter();
     this.#timeoutMs = timeoutMs;
@@ -67,7 +73,7 @@ export class MailConnection {
     } catch (error) {
       throw unavailable("connect_failed", error);
     }
-    const connection = new MailConnection(socket, timeoutMs);
+    const connection = new MailConnection(socket, timeoutMs, server.host);
     try {
       await connection.#timed(socket.opened);
     } catch (error) {
@@ -95,7 +101,8 @@ export class MailConnection {
     }
   }
 
-  async #fill(): Promise<void> {
+  /** The server's next chunk. */
+  async #next(): Promise<Uint8Array> {
     let chunk: ReadableStreamReadResult<Uint8Array>;
     try {
       chunk = await this.#timed(this.#reader.read());
@@ -103,7 +110,17 @@ export class MailConnection {
       throw error instanceof AppError ? error : unavailable("read_failed", error);
     }
     if (chunk.done) throw unavailable("connection_closed");
-    this.#append(chunk.value);
+    return chunk.value;
+  }
+
+  async #fill(): Promise<void> {
+    this.#append(await this.#next());
+  }
+
+  /** Stops reading an answer past its cap: the connection is closed and nothing more is read. */
+  async #tooLarge(limitBytes: number): Promise<never> {
+    await this.close();
+    throw answerTooLarge(this.#host, limitBytes);
   }
 
   /** Adds `bytes` after the unread ones: moved to the front first, and the buffer doubled when full. */
@@ -125,27 +142,58 @@ export class MailConnection {
     this.#end += bytes.length;
   }
 
-  /** The next line, without its CRLF. Bytes already searched are not searched again. */
-  async readLine(): Promise<string> {
+  /**
+   * The next line, without its CRLF, spent from `budget`. Bytes already
+   * searched are not searched again; once more bytes than the budget allows
+   * have come without a CRLF, the read stops.
+   */
+  async readLine(budget: AnswerBudget): Promise<string> {
+    const { maxBytes, limitBytes } = budget.line();
     let from = this.#start;
     for (;;) {
       for (let i = from; i + 1 < this.#end; i += 1)
         if (this.#buffer[i] === CR && this.#buffer[i + 1] === LF) {
+          if (i - this.#start > maxBytes) return this.#tooLarge(limitBytes);
           const line = decoder.decode(this.#buffer.subarray(this.#start, i));
+          budget.spend(i + 2 - this.#start);
           this.#start = i + 2;
           return line;
         }
+      // The earliest CRLF still to come would leave a line longer than allowed.
+      if (this.#end - this.#start > maxBytes + 1) return this.#tooLarge(limitBytes);
       const searched = Math.max(this.#end - 1, this.#start) - this.#start;
       await this.#fill();
       from = this.#start + searched;
     }
   }
 
-  /** The next `count` bytes exactly. */
-  async readBytes(count: number): Promise<Uint8Array> {
-    while (this.#end - this.#start < count) await this.#fill();
-    const bytes = this.#buffer.slice(this.#start, this.#start + count);
-    this.#start += count;
+  /**
+   * The next `count` bytes exactly, spent from `budget`; a count past it is
+   * refused before anything is read. Bytes the buffer does not hold yet are
+   * read straight into the answer, so a large literal is held once.
+   */
+  async readBytes(count: number, budget: AnswerBudget): Promise<Uint8Array> {
+    const { maxBytes, limitBytes } = budget.literal();
+    if (count > maxBytes) return this.#tooLarge(limitBytes);
+    budget.spend(count);
+    const buffered = this.#end - this.#start;
+    if (buffered >= count) {
+      const bytes = this.#buffer.slice(this.#start, this.#start + count);
+      this.#start += count;
+      return bytes;
+    }
+    const bytes = new Uint8Array(count);
+    bytes.set(this.#buffer.subarray(this.#start, this.#end));
+    this.#start = 0;
+    this.#end = 0;
+    let filled = buffered;
+    while (filled < count) {
+      const chunk = await this.#next();
+      const used = Math.min(chunk.length, count - filled);
+      bytes.set(chunk.subarray(0, used), filled);
+      filled += used;
+      if (used < chunk.length) this.#append(chunk.subarray(used));
+    }
     return bytes;
   }
 

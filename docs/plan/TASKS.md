@@ -2927,7 +2927,7 @@ Evidence:
 
 ### T-086 Mail server answer size cap
 
-**Status:** in progress
+**Status:** done
 
 Kind: adapter. Size: S. Features: F-020. Depends on: T-026, T-069.
 
@@ -2947,11 +2947,22 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
 
 Evidence:
+
+- 2026-11-20: built and tested against fake sockets only; no mail server reached, no email sent, CLF_ADMIN_TOKEN not used, no Cloudflare resource touched; no variable, secret, event or dependency added. Judgment calls and a follow-up: CR-106.
+- Step 1: `SMTP_REPLY_MAX_BYTES` (64 KiB), `IMAP_LINE_MAX_BYTES` (8 MiB), `IMAP_LITERAL_MAX_BYTES` (50 MiB) and `IMAP_ANSWER_MAX_BYTES` (64 MiB) in CONSTANTS.md (Sync, each with its reason), `packages/core/src/constants/table.ts` and `index.ts` together.
+- Step 2: `packages/adapters/src/mail/smtp-imap/limits.ts`: the new code `mail.answer_too_large` (retryable, 502; message names the server's host and the cap, details `server` and `limitBytes`, never the answer) and `AnswerBudget`, one per answer. `connection.ts`: `readLine` stops once a line cannot end within its budget, `readBytes` refuses a literal over its budget from its announced size before reading any of it, and either closes the socket first; a literal larger than the buffer is read straight into its own array. `smtp/session.ts` gives each reply one budget; `imap/session.ts` each greeting, continuation wait and command answer.
+- Tests (`packages/adapters/src/mail/smtp-imap/limits.test.ts`, 8, fake sockets): `reads a reply of exactly SMTP_REPLY_MAX_BYTES, its lines and CRLFs together`, `closes the connection on a reply one byte over, with mail.answer_too_large`, `stops reading a line that never ends soon after it passes the cap`, `reads a line of exactly IMAP_LINE_MAX_BYTES`, `closes the connection on a line one byte longer, with mail.answer_too_large`, `reads a literal of exactly IMAP_LITERAL_MAX_BYTES sent in small chunks`, `refuses a literal one byte larger before reading any of it`, `closes the connection when one answer's literals together pass IMAP_ANSWER_MAX_BYTES`. The existing `connection.test.ts` (T-069) still reads a 4 MB literal in 1 KB chunks in linear time (about 0.1 s); the contract suite and adapter tests unchanged and green.
+- `TURBO_FORCE=true pnpm verify` green (budgets: API 1131 of 3072 KB, app initial JS 246 of 250 KB gzip), including `packages/config/test/plan-tracking.test.js`. The first run timed out once in `apps/app/test/inbox-composer.test.tsx` (AC-F030-2's toast, 10.6 s under load; the app is untouched); it passed alone and in the full rerun.
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass (the four caps from `@ce/core/constants`; `CRLF_BYTES` is a protocol fact). 04 pass (answers still checked by the sessions' parsers). 05 pass (AppError with a stable code; the connection is closed, not swallowed). 06 pass (nothing logged; the error holds no answer bytes). 07 pass. 08 pass. 09 pass (no dependency).
+- CL-ARCH: 01 pass (lint boundaries). 02 pass (only `smtp-imap/**` and the constants changed; CR-106). 03 pass (no registry change needed). 04 pass (mail servers reached only from `packages/adapters`). 05-08 n/a (no D1, events, coordinator or API change).
+- CL-TEST: 01 n/a (no acceptance criterion; tests named by step). 02 pass (fake sockets, no real server). 03 pass (contract suite green). 04 pass. 05 pass (no test weakened or skipped; `connection.test.ts` only passes the budget).
+- CL-SEC: 01 n/a. 02 pass (no secret written; fake hosts). 03 n/a. 04 pass (a hostile server's answer is bounded and never echoed into errors). 05 n/a. 06 pass (no new outside call).
+- Change requests: CR-106 raised (non-blocking).
 
 ### T-056 Microsoft 365 adapter
 

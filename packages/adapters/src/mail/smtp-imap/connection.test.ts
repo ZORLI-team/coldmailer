@@ -5,9 +5,11 @@
 import { describe, expect, it } from "vitest";
 import type { TcpConnect, TcpSocket } from "../contract/types.ts";
 import { MailConnection } from "./connection.ts";
+import { AnswerBudget, IMAP_ANSWER_LIMITS } from "./limits.ts";
 
 const encoder = new TextEncoder();
 const SERVER = { host: "imap.chunked.test", port: 993, security: "tls" } as const;
+const budget = () => new AnswerBudget(IMAP_ANSWER_LIMITS);
 
 /** A socket whose server sends `chunks` in order, then `afterTls` once upgraded. */
 function chunkedSocket(chunks: readonly Uint8Array[], afterTls: readonly Uint8Array[] = []) {
@@ -47,10 +49,10 @@ describe("mail connection buffering", () => {
     for (const size of [1, 2, 3, 5, 64]) {
       const connection = await MailConnection.open(chunkedSocket(pieces(text, size)), SERVER);
       expect([
-        await connection.readLine(),
-        await connection.readLine(),
-        await connection.readLine(),
-        await connection.readLine(),
+        await connection.readLine(budget()),
+        await connection.readLine(budget()),
+        await connection.readLine(budget()),
+        await connection.readLine(budget()),
       ]).toEqual(["* OK ready", "A1 OK done", "", "last"]);
     }
   });
@@ -66,14 +68,14 @@ describe("mail connection buffering", () => {
     all.set(tail, head.length + literal.length);
     const connection = await MailConnection.open(chunkedSocket(pieces(all, 1024)), SERVER);
     const started = performance.now();
-    expect(await connection.readLine()).toBe("* 1 FETCH (BODY[] {4000000}");
-    const body = await connection.readBytes(literal.length);
+    expect(await connection.readLine(budget())).toBe("* 1 FETCH (BODY[] {4000000}");
+    const body = await connection.readBytes(literal.length, budget());
     const elapsed = performance.now() - started;
     expect(body.length === literal.length && body.every((byte, i) => byte === literal[i])).toBe(
       true,
     );
-    expect(await connection.readLine()).toBe(")");
-    expect(await connection.readLine()).toBe("A2 OK FETCH completed");
+    expect(await connection.readLine(budget())).toBe(")");
+    expect(await connection.readLine(budget())).toBe("A2 OK FETCH completed");
     // Copying the whole buffer for each chunk took about 1.1 s at 2 MB and grows with the square.
     expect(elapsed).toBeLessThan(1000);
   });
@@ -84,8 +86,8 @@ describe("mail connection buffering", () => {
       [encoder.encode("250 after TLS\r\n")],
     );
     const connection = await MailConnection.open(connect, { ...SERVER, security: "starttls" });
-    expect(await connection.readLine()).toBe("220 Ready");
+    expect(await connection.readLine(budget())).toBe("220 Ready");
     await connection.startTls();
-    expect(await connection.readLine()).toBe("250 after TLS");
+    expect(await connection.readLine(budget())).toBe("250 after TLS");
   });
 });

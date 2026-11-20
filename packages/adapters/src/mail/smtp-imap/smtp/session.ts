@@ -6,12 +6,14 @@
  * AUTH PLAIN, or LOGIN when that is all the server offers. Replies map onto
  * the mail errors: 421 and other 4xx `mail.unavailable`, 450 and 4.7.x
  * `mail.rate_limited`, a refused sign-in `mail.unauthorized`, a refused
- * sender, recipient or message `mail.rejected`.
+ * sender, recipient or message `mail.rejected`. A reply longer than
+ * SMTP_REPLY_MAX_BYTES closes the connection as `mail.answer_too_large`.
  */
 import { AppError } from "@ce/core/errors";
 import { MAIL_ERRORS } from "../../contract/errors.ts";
 import type { MailServerAddress, TcpConnect } from "../../contract/types.ts";
 import { MailConnection, type ConnectionOptions } from "../connection.ts";
+import { AnswerBudget, SMTP_REPLY_LIMITS } from "../limits.ts";
 
 /** Reply codes by protocol fact (RFC 5321, 4954). */
 const READY = 220;
@@ -99,8 +101,9 @@ export class SmtpSession {
 
   async #read(): Promise<SmtpReply> {
     const lines: string[] = [];
+    const budget = new AnswerBudget(SMTP_REPLY_LIMITS);
     for (;;) {
-      const line = await this.#connection.readLine();
+      const line = await this.#connection.readLine(budget);
       const match = /^(\d{3})([ -]?)(.*)$/.exec(line);
       if (!match) throw badResponse("unreadable_reply");
       lines.push(match[3] ?? "");

@@ -6,11 +6,14 @@
  * refused sign-in is `mail.unauthorized`, `[LIMIT]` or `[THROTTLED]`
  * `mail.rate_limited`, a BYE or `[UNAVAILABLE]` `mail.unavailable`, BAD and
  * unreadable answers `mail.bad_response`, any other NO `mail.rejected`.
+ * An answer past IMAP_ANSWER_LIMITS closes the connection as
+ * `mail.answer_too_large`.
  */
 import { AppError } from "@ce/core/errors";
 import { MAIL_ERRORS } from "../../contract/errors.ts";
 import type { MailServerAddress, TcpConnect } from "../../contract/types.ts";
 import { MailConnection, type ConnectionOptions } from "../connection.ts";
+import { AnswerBudget, IMAP_ANSWER_LIMITS } from "../limits.ts";
 import { isQuotable, LITERAL_MARK, quote, tokenize, type ImapToken } from "./syntax.ts";
 
 /** One part of a command: text as written, or a value sent quoted or as a literal. */
@@ -64,7 +67,7 @@ export class ImapSession {
     const connection = await MailConnection.open(connect, server, options);
     const session = new ImapSession(connection);
     try {
-      const greeting = await connection.readLine();
+      const greeting = await connection.readLine(new AnswerBudget(IMAP_ANSWER_LIMITS));
       if (/^\* BYE/i.test(greeting))
         throw new AppError(MAIL_ERRORS.unavailable, { details: { reason: "greeting_bye" } });
       if (!/^\* (OK|PREAUTH)/i.test(greeting)) throw badResponse("greeting");
@@ -118,8 +121,9 @@ export class ImapSession {
   }
 
   async #continuation(tag: string): Promise<void> {
+    const budget = new AnswerBudget(IMAP_ANSWER_LIMITS);
     for (;;) {
-      const { line } = await this.#response();
+      const { line } = await this.#response(budget);
       if (line.startsWith("+")) return;
       if (line.startsWith(`${tag} `)) throw badResponse("literal_refused");
       if (/^\* BYE/i.test(line))
@@ -127,13 +131,13 @@ export class ImapSession {
     }
   }
 
-  /** One response: a line, with any literals it announces read in full. */
-  async #response(): Promise<{ line: string; literals: Uint8Array[] }> {
+  /** One response: a line, with any literals it announces read in full, spent from `budget`. */
+  async #response(budget: AnswerBudget): Promise<{ line: string; literals: Uint8Array[] }> {
     const literals: Uint8Array[] = [];
-    let line = await this.#connection.readLine();
+    let line = await this.#connection.readLine(budget);
     for (let match = LITERAL_AT_END.exec(line); match; match = LITERAL_AT_END.exec(line)) {
-      literals.push(await this.#connection.readBytes(Number(match[1])));
-      const rest = await this.#connection.readLine();
+      literals.push(await this.#connection.readBytes(Number(match[1]), budget));
+      const rest = await this.#connection.readLine(budget);
       line = `${line.slice(0, match.index)}${LITERAL_MARK}${String(literals.length - 1)} ${rest}`;
     }
     return { line, literals };
@@ -141,8 +145,9 @@ export class ImapSession {
 
   async #answer(tag: string): Promise<TaggedAnswer> {
     const untagged: ImapToken[][] = [];
+    const budget = new AnswerBudget(IMAP_ANSWER_LIMITS);
     for (;;) {
-      const { line, literals } = await this.#response();
+      const { line, literals } = await this.#response(budget);
       if (line.startsWith("* ")) {
         if (/^\* BYE/i.test(line))
           throw new AppError(MAIL_ERRORS.unavailable, { details: { reason: "bye" } });
