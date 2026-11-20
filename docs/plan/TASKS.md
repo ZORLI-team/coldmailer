@@ -2966,7 +2966,7 @@ Evidence:
 
 ### T-087 Deployment settings screen
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-009, F-012. Depends on: T-057, T-064, T-078, T-079.
 
