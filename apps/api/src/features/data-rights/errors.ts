@@ -10,7 +10,8 @@ export const DATA_RIGHTS_ERRORS = Object.freeze({
   exportNotReady: defineErrorCode("data_rights.export_not_ready", {
     kind: "permanent",
     status: 409,
-    description: "The export is still being written, or it failed: read its status first.",
+    description:
+      "The export is still being written, it failed, or its file has expired: read its status first.",
   }),
   exportTooLarge: defineErrorCode("data_rights.export_too_large", {
     kind: "permanent",

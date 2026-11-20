@@ -14,6 +14,7 @@ import {
   type EventRuntimeOverrides,
 } from "../events/runtime.ts";
 import { remindApprovers } from "../features/approval/index.ts";
+import { exportExpirer } from "../features/data-rights/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
 import { purgeExpiredTracking } from "../features/tracking/index.ts";
@@ -49,6 +50,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "tracking_retention", everySeconds: SECONDS_PER_MINUTE, job: purgeExpiredTracking },
   // Outgoing webhooks (AC-F048-1): failed deliveries due for another attempt, each minute.
   { name: "webhook_retries", everySeconds: SECONDS_PER_MINUTE, job: retryWebhooksJob },
+  // Workspace export zips past EXPORT_RETENTION_DAYS (T-069): deleted at the top of each hour.
+  { name: "export_retention", everySeconds: SECONDS_PER_MINUTE, job: exportExpirer() },
 ];
 
 /** Schedule to jobs; jobs that share a schedule run together, in order. */

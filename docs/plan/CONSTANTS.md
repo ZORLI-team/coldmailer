@@ -164,6 +164,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `BILLING_TOKENS_PER_CREDIT`          | `1000` | tokens     | fixed | Hosted mode: Workers AI tokens (input and output) one credit pays for, rounded up per unit of work.            |
 | `BILLING_BROWSER_SECONDS_PER_CREDIT` | `10`   | seconds    | fixed | Hosted mode: Browser Run seconds one credit pays for, rounded up per unit of work.                             |
 | `EXPORT_READ_ROWS`                   | `500`  | rows       | fixed | Most rows a workspace export reads from one table per query (F-052).                                           |
+| `EXPORT_RETENTION_DAYS`              | `7`    | days       | fixed | How long a workspace export's zip stays in R2 before the hourly cleanup deletes it (F-052, T-069).             |
 | `R2_DELETE_KEYS_MAX`                 | `1000` | objects    | fixed | Most R2 objects one delete call removes, and one listing answers (R2's own limit).                             |
 
 ## Inbox

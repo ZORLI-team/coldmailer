@@ -29,7 +29,7 @@ The customer's instructions are the terms, this DPA, and what the customer does 
 | Categories of personal data | Names, work email addresses, job titles, company details; where each address came from and when it was checked; email messages and replies; quoted snippets from public company web pages; AI-written angles, fit notes and drafts; for tracking, if on: time, shortened IP address (24 bits IPv4, 48 bits IPv6), country, network number, user agent and a machine-or-person label; one-way hashes of suppressed addresses |
 | Special categories | None intended. The customer must not import them (acceptable use policy, section 2). |
 | Frequency | Continuous |
-| Retention | As set by the customer, with these defaults: research page cache `[30]` days (PAGE_CACHE_DAYS); tracking events `[365]` days (TRACKING_RETENTION_DAYS, set per workspace); internal event log `[365]` days (EVENT_RETENTION_DAYS, ids and hashes only); suppression hashes for the life of the service |
+| Retention | As set by the customer, with these defaults: research page cache `[30]` days (PAGE_CACHE_DAYS); tracking events `[365]` days (TRACKING_RETENTION_DAYS, set per workspace); internal event log `[365]` days (EVENT_RETENTION_DAYS, ids and hashes only); workspace export files `[7]` days (EXPORT_RETENTION_DAYS); suppression hashes for the life of the service |
 
 ## 5. Confidentiality
 

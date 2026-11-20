@@ -59,6 +59,8 @@ describe("developers in the browser", () => {
     await page.getByRole("menuitem", { name: "Send a test event" }).click();
     const log = page.getByRole("region", { name: `Deliveries to ${receiver.url}` });
     await log.getByText("Delivered").waitFor();
+    // One attempt reads "1 attempt" (T-069).
+    await log.getByText("1 attempt, answered 200").waitFor();
     expect(receiver.received).toHaveLength(1);
     const [first] = receiver.received;
     if (first === undefined) throw new Error("nothing was delivered");

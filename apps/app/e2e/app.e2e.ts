@@ -56,7 +56,9 @@ describe("the static build", () => {
   it("AC-F015-1 pnpm --filter app build produces only static files", () => {
     const built = files(DIST).map((path) => path.slice(DIST.length + 1));
     expect(built).toContain("index.html");
-    for (const path of built) expect(path, path).toMatch(/\.(html|js|css|svg|woff2|map)$/);
+    // `_headers` is Workers static assets' header rules (T-069), not code.
+    for (const path of built)
+      expect(path, path).toMatch(/\.(html|js|css|svg|woff2|map)$|^_headers$/);
     expect(built.some((path) => /_worker|functions\//.test(path))).toBe(false);
   });
 
@@ -185,6 +187,10 @@ describe("signed in", () => {
     const raw = await fetch(`${stack.appOrigin}/companies/co_01/people`);
     expect(raw.status).toBe(200);
     expect(await raw.text()).toContain('<div id="root"></div>');
+    // T-069: no other site may frame the app, and content types are not guessed.
+    expect(raw.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(raw.headers.get("x-frame-options")).toBe("DENY");
+    expect(raw.headers.get("x-content-type-options")).toBe("nosniff");
     await page.close();
   });
 

@@ -2,7 +2,9 @@
  * One TCP connection to a mail server, over Workers' `connect()` (D-025):
  * opened with TLS from the first byte (465, 993) or upgraded with STARTTLS
  * (587); the socket type cannot ask for plaintext (AC-F020-1). It hands out
- * CRLF lines and counted bytes (IMAP literals), and gives up on a server
+ * CRLF lines and counted bytes (IMAP literals) from one growing buffer, so
+ * a large FETCH answer read in many small chunks costs linear time (T-069),
+ * and gives up on a server
  * that does not connect or answer within MAIL_SERVER_TIMEOUT_SECONDS. Every
  * failure to reach or hear the server is `mail.unavailable`; nothing written
  * to the wire ever appears in an error.
@@ -15,6 +17,9 @@ import type { MailServerAddress, TcpConnect, TcpSocket } from "../contract/types
 const MS_PER_SECOND = 1000;
 const CR = 13;
 const LF = 10;
+/** The buffer's first size; it doubles as answers need. */
+const INITIAL_BUFFER_BYTES = 4096;
+const GROWTH_FACTOR = 2;
 
 export interface ConnectionOptions {
   /** How long to wait for the server; MAIL_SERVER_TIMEOUT_SECONDS unless a test says otherwise. */
@@ -32,7 +37,10 @@ export class MailConnection {
   #socket: TcpSocket;
   #reader: ReadableStreamDefaultReader<Uint8Array>;
   #writer: WritableStreamDefaultWriter<Uint8Array>;
-  #buffer = new Uint8Array(0);
+  /** Bytes read but not yet handed out are `#buffer[#start, #end)`. */
+  #buffer = new Uint8Array(INITIAL_BUFFER_BYTES);
+  #start = 0;
+  #end = 0;
   readonly #timeoutMs: number;
   #closed = false;
 
@@ -95,30 +103,49 @@ export class MailConnection {
       throw error instanceof AppError ? error : unavailable("read_failed", error);
     }
     if (chunk.done) throw unavailable("connection_closed");
-    const next = new Uint8Array(this.#buffer.length + chunk.value.length);
-    next.set(this.#buffer);
-    next.set(chunk.value, this.#buffer.length);
-    this.#buffer = next;
+    this.#append(chunk.value);
   }
 
-  /** The next line, without its CRLF. */
+  /** Adds `bytes` after the unread ones: moved to the front first, and the buffer doubled when full. */
+  #append(bytes: Uint8Array): void {
+    const unread = this.#end - this.#start;
+    if (this.#end + bytes.length > this.#buffer.length) {
+      let size = this.#buffer.length;
+      while (size < unread + bytes.length) size *= GROWTH_FACTOR;
+      if (size === this.#buffer.length) this.#buffer.copyWithin(0, this.#start, this.#end);
+      else {
+        const next = new Uint8Array(size);
+        next.set(this.#buffer.subarray(this.#start, this.#end));
+        this.#buffer = next;
+      }
+      this.#start = 0;
+      this.#end = unread;
+    }
+    this.#buffer.set(bytes, this.#end);
+    this.#end += bytes.length;
+  }
+
+  /** The next line, without its CRLF. Bytes already searched are not searched again. */
   async readLine(): Promise<string> {
+    let from = this.#start;
     for (;;) {
-      for (let i = 0; i + 1 < this.#buffer.length; i += 1)
+      for (let i = from; i + 1 < this.#end; i += 1)
         if (this.#buffer[i] === CR && this.#buffer[i + 1] === LF) {
-          const line = decoder.decode(this.#buffer.subarray(0, i));
-          this.#buffer = this.#buffer.slice(i + 2);
+          const line = decoder.decode(this.#buffer.subarray(this.#start, i));
+          this.#start = i + 2;
           return line;
         }
+      const searched = Math.max(this.#end - 1, this.#start) - this.#start;
       await this.#fill();
+      from = this.#start + searched;
     }
   }
 
   /** The next `count` bytes exactly. */
   async readBytes(count: number): Promise<Uint8Array> {
-    while (this.#buffer.length < count) await this.#fill();
-    const bytes = this.#buffer.slice(0, count);
-    this.#buffer = this.#buffer.slice(count);
+    while (this.#end - this.#start < count) await this.#fill();
+    const bytes = this.#buffer.slice(this.#start, this.#start + count);
+    this.#start += count;
     return bytes;
   }
 
@@ -142,7 +169,9 @@ export class MailConnection {
     }
     this.#reader = this.#socket.readable.getReader();
     this.#writer = this.#socket.writable.getWriter();
-    this.#buffer = new Uint8Array(0);
+    // Nothing the server sent before TLS is read after it.
+    this.#start = 0;
+    this.#end = 0;
     await this.#timed(this.#socket.opened);
   }
 

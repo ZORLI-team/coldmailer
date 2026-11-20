@@ -1717,6 +1717,7 @@
   "developers.deliveries.when": "{at} · {id}",
   "developers.deliveries.answer": "answered {status}",
   "developers.deliveries.attempts": "{attempts} attempts, {answer}",
+  "developers.deliveries.attemptOne": "1 attempt, {answer}",
   "developers.deliveries.replay": "Send again",
   "developers.deliveries.replayOne": "Send {event} again",
   "developers.deliveries.replayed": "Sent again",

@@ -3362,7 +3362,7 @@ Evidence:
 
 ### T-069 Security and performance pass
 
-**Status:** in progress
+**Status:** done
 
 Kind: review. Size: M. Features: F-001. Depends on: T-056, T-059, T-060, T-062, T-063, T-064, T-065, T-067, T-068, T-074, T-075, T-079, T-080, T-081.
 
@@ -3384,10 +3384,19 @@ Checklists: CL-SEC, CL-PERF.
 
 Done when:
 
-- [ ] documented
-- [ ] checklist passed
+- [x] documented
+- [x] checklist passed
 
 Evidence:
+
+- Built: `docs/reviews/launch-review.md` (summary, the five steps, the CL-SEC and CL-PERF walk, follow-ups). Fixes in the files of the tasks that own them (CR-100): `MailConnection` (`packages/adapters/src/mail/smtp-imap/connection.ts`) reads into one doubling buffer and resumes its line search, so a large IMAP answer read in small chunks costs linear time instead of a copy of everything per chunk (2 MB in 1 KB chunks: about 1.1 s before, 26 ms now); workspace export zips are deleted EXPORT_RETENTION_DAYS (7, new constant) after they are written by the `export_retention` step of the every-minute Cron Trigger at the top of each hour, which clears the row's object key (`apps/api/src/features/data-rights/retention.ts`, CR-095); `apps/app/public/_headers` sends `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff` and a referrer policy on the app's static files and SPA fallback; the Developers screen says "1 attempt"; the privacy policy draft and DPA outline state the export lifetime.
+- Step 1: `pnpm audit --prod` no known vulnerabilities; `pnpm audit` two moderate advisories in development-only tools (`esbuild` under drizzle-kit, `minimatch` under typescript-eslint). `pnpm licenses list --prod`: permissive licences only in anything shipped; LGPL `libvips` is a build-time dependency of the project site. Step 2: API bundle 1126 of 3072 KB gzip, app initial JS 245 of 250 KB gzip; inbox list p95 12 ms (median 10 ms) on 2,400 seeded threads against INBOX_LIST_P95_MS 300 (local simulator). Step 3: the review. Step 4: TLS on 465 and 993, STARTTLS required on 587 before AUTH with pre-TLS bytes dropped, `z.email()` addresses and literal-or-quoted IMAP strings (no command injection), strict reply parsing, MAIL_SERVER_TIMEOUT_SECONDS on every wait, error mapping: pass; buffering fixed; no cap on an answer's size recorded (low). Step 5 (CR-048): MASTER_KEY never rotates once set, stated with the reasons in docs/deploy.md ("MASTER_KEY never changes").
+- Tests: `packages/adapters/src/mail/smtp-imap/connection.test.ts` (`reads lines split anywhere, a CRLF split across chunks included`, `reads a large literal sent in many small chunks, then the line after it`, `keeps nothing the server sent before STARTTLS`); `apps/api/src/features/data-rights/retention.test.ts` (`CL-SEC-05 deletes an export's zip after EXPORT_RETENTION_DAYS and marks its row`, `CL-SEC-05 runs as export_retention of the every-minute Cron Trigger`); the cron job lists in `cron/outbox-sweep.test.ts` and `observability/alerts.test.ts`; `apps/app/e2e/app.e2e.ts` (`AC-F015-1 a deep link reloads through the SPA fallback, inside the shell` now checks the headers; the static-build test accepts `_headers`); `apps/app/e2e/developers.e2e.ts` (checks "1 attempt, answered 200").
+- Screenshots (D-024): `docs/screenshots/developers/{375,1280}-{light,dark}.png` re-rendered; other re-rendered screens reverted.
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-20 (budgets API 1126 of 3072 KB, app initial JS 245 of 250 KB), including `packages/config/test/plan-tracking.test.js`; `pnpm --filter @ce/app test:e2e` for `app.e2e.ts` and `developers.e2e.ts` green (17).
+- CL-SEC: 01 pass (route registry and guard tests; recent sign-in in each sensitive feature's tests). 02 pass by review (vault, masking logger; a search of every tracked file found only fake secrets, no `.dev.vars` or key file tracked); no automated secret scan exists yet (follow-up). 03 pass (BuildBase, Gmail, Graph and setup code verified before parsing, replays rejected, integration tests). 04 pass (no raw HTML or eval; manual redirects; model output schema-parsed; app framing headers fixed). 05 pass (personal mail filtered, visibility tests; export zips now expire). 06 pass by review (every outside host is on AGENTS.md's list or named by the person); no codebase-wide egress test yet (follow-up).
+- CL-PERF: 01 pass (`pnpm budget`). 02 pass (`apps/api/src/features/inbox/perf.test.ts`, p95 12 ms).
+- Change requests: CR-100 raised (non-blocking): files outside the lists, judgment calls (MASTER_KEY never rotates; hourly R2 listing for export retention; `_headers` without a script CSP) and follow-ups (CR-094 export memory, CR-090 webhook delivery retention, CR-089 removed tracking domains, CR-092 MCP CORS, secret scan and egress tests, SMTP and IMAP answer cap, key versions after launch). A person must verify the ASNs in `signals.json` (CR-088) and decide CR-089.
 
 ### T-070 Gate G3: launch
 

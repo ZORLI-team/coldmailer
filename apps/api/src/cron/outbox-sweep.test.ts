@@ -92,6 +92,7 @@ describe("the outbox sweeper", () => {
       "tracking_domains",
       "tracking_retention",
       "webhook_retries",
+      "export_retention",
     ]);
     const test = testRuntime();
     await commitOnly(test, [orderPlaced()]);

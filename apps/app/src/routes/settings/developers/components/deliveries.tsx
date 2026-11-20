@@ -74,10 +74,12 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
                 <TableCell>
                   <TableStack
                     primary={<StatusChip tone={status.tone}>{t(status.label)}</StatusChip>}
-                    secondary={t("developers.deliveries.attempts", {
-                      attempts: delivery.attempts,
-                      answer,
-                    })}
+                    secondary={t(
+                      delivery.attempts === 1
+                        ? "developers.deliveries.attemptOne"
+                        : "developers.deliveries.attempts",
+                      { attempts: delivery.attempts, answer },
+                    )}
                   />
                 </TableCell>
                 <TableCell>

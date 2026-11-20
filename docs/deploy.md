@@ -44,6 +44,17 @@ Workers Builds is connected in the dashboard; agents do not do this (decision D-
 
 Runtime variables and secrets (only `MASTER_KEY` is required) are separate from build variables: see docs/staging.md.
 
+## MASTER_KEY never changes
+
+Set `MASTER_KEY` once, before the instance first runs, and never change it afterwards (CR-048, decided in T-069). Keep a copy somewhere safe outside Cloudflare: a lost key cannot be recovered. Everything below depends on the same value:
+
+- **Stored secrets.** The vault's per-account data keys are wrapped with `MASTER_KEY`. A different value cannot unwrap them, so every mailbox password, OAuth refresh token, provider app secret, model key and webhook secret would have to be entered again.
+- **Unsubscribe links.** The `/u/{token}` link and the `List-Unsubscribe` header in every email already sent are signed with a key derived from `MASTER_KEY`, and the tokens carry no key version. With a new value every link already sent stops working, while the law requires them to keep working. Recipients could still reply "stop" or use the mailto form, but that is not enough.
+- **Open and click links.** `/o/{token}` and `/c/{token}` are signed the same way: links in sent emails stop redirecting.
+- **Agent tokens** (MCP) are signed the same way: agents only have to sign in again.
+
+If the key leaks, treat it as an incident: a person decides whether to accept broken links, and a code change (a key version in each token, keeping the old key for verifying only) must come first. Rotating the key is not supported today.
+
 ## Self-hosted instances
 
 The settings above deploy the project's own staging Workers. A self-hosted instance deploys the same code to its own account: `node scripts/setup-cloudflare.mjs` creates the resources and writes `wrangler.self-host.jsonc` beside each `wrangler.jsonc`, and each app's `pnpm run deploy:self-host` deploys from that file. For the API it is `wrangler d1 migrations apply DB --remote --config wrangler.self-host.jsonc && wrangler deploy --config wrangler.self-host.jsonc`: pending migrations first, then the new version, exactly as staging's `deploy`. docs/self-hosting/README.md has the whole setup, including the Workers Builds settings for a self-hosted copy.

@@ -96,7 +96,7 @@ We answer within `[one month]` `[confirm per law]`.
 | Tracking events | `[365]` days by default (TRACKING_RETENTION_DAYS) |
 | Internal event log (ids and hashes, not message text) | `[365]` days by default (EVENT_RETENTION_DAYS) |
 | Do-not-contact hashes | Kept for as long as the service runs, so an unsubscribed or deleted person is never emailed again |
-| Workspace export files | `[period]` `[confirm with the export job; set a deletion period]` |
+| Workspace export files | `[7]` days after the export is written, then deleted (EXPORT_RETENTION_DAYS) |
 | Billing and tax records | As the law requires, `[period]` |
 
 ## 11. Security
@@ -120,5 +120,5 @@ We will post changes here and tell users by email `[number]` days before a mater
 1. Which privacy laws apply (for example GDPR, UK GDPR, CCPA/CPRA, other US state laws, PIPEDA), and does the policy need region-specific sections?
 2. Are the optional, customer-keyed services (Exa, Hunter, ZeroBounce, HubSpot, model providers, Slack, Google, Microsoft) our sub-processors or the customer's own processors?
 3. Do we owe prospects a notice of our own (for example under GDPR Article 14), or does the customer's notice cover it?
-4. Retention periods marked `[period]` and the export file lifetime.
+4. Retention periods marked `[period]`, and whether the export file lifetime (7 days) suits.
 5. Whether tracking opens and clicks needs consent in any market beyond France, and whether the defaults should change.
