@@ -2964,6 +2964,39 @@ Evidence:
 - CL-SEC: 01 n/a. 02 pass (no secret written; fake hosts). 03 n/a. 04 pass (a hostile server's answer is bounded and never echoed into errors). 05 n/a. 06 pass (no new outside call).
 - Change requests: CR-106 raised (non-blocking).
 
+### T-087 Deployment settings screen
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-009, F-012. Depends on: T-057, T-064, T-078, T-079.
+
+One screen where an instance admin sees and changes every first-run setup section after setup, and tests each one on its own (added at the owner's instruction on 2026-11-20, CR-107).
+
+Steps:
+
+1. A lazy-loaded `/settings/deployment` route (it must not grow the app's initial JS, which is near its budget; its strings may load with the route, CR-107), for instance admins only, linked from Settings' instance group and from the setup page once setup is complete. It shows each setup section as its own card with what is saved now: BuildBase connection (server URL, organisation id, client id, client secret and org API token, the two secrets only masked), the app addresses, BuildBase's webhook signing secret (masked), the vault (MASTER_KEY), and the other instance-level sections that exist: the AI Gateway, Cloudflare for SaaS for tracking domains and the billing mode. Sections that already have a screen (AI Gateway on Settings: models, Cloudflare for SaaS on Settings: tracking domains) link to it instead of repeating its form.
+2. Editing after setup, reusing the setup page's components where they fit: BuildBase's details, where a blank secret keeps the saved one (replace-only, never shown back) and the credential test of first-run setup runs before anything is saved; the app addresses (the existing setup route); the webhook secret (the existing route); the billing mode (the existing instance settings route, with its loaded version).
+3. A "Test" button on each card that runs a live check and says pass or fail with a clear reason, and a "Test all" button: the vault opens with MASTER_KEY; BuildBase accepts the saved details (first-run setup's credential test, with the saved secrets); the org API token reads the organisation's workspaces (the read the provisioning backfill uses); the app address calling the API is one it allows; the webhook secret is saved and a payload signed with it passes the webhook's own signature check; the tracking domains' Cloudflare token still reads its zone; the AI Gateway and billing mode are read and valid. A check never changes anything.
+4. A "Run provisioning backfill" button (`POST /v1/provisioning/backfill`) that says how many workspaces were provisioned and skipped, or why it could not run.
+5. API routes under `/v1/deployment`: read the sections (`instance_settings.read`, secrets only masked), run one check (`instance_settings.read`), and save BuildBase's details with kept secrets (`instance_settings.update`, recent sign-in, audited through the settings and vault changes); `apps/api/openapi.json` and the generated client regenerated; docs/permissions.md updated.
+6. Screenshots (D-024): the screen as loaded and with every test's result shown, light and dark at 375 and 1280 px, to `docs/screenshots/deployment/` through `pnpm screenshots`, listed in the evidence.
+
+Creates: `apps/api/src/platform/deployment/**`, `apps/api/src/http/routes/deployment/**`, `apps/app/src/routes/settings/deployment/**`, `apps/app/e2e/deployment.e2e.ts`, `apps/app/e2e/deployment-shots.ts`
+
+May edit: `apps/api/src/http/routes/index.ts` (the route registration), `apps/api/src/platform/setup/**`, `apps/api/src/features/tracking-domains/index.ts` and `apps/api/src/features/tracking-domains/cloudflare/**` (an exported zone check), `apps/api/openapi.json`, `packages/client/src/generated/**`, `apps/app/src/routes/settings/**`, `apps/app/src/routes/setup/**`, `apps/app/src/route-tree.gen.ts`, `apps/app/test/**`, `apps/app/e2e/screenshots.ts`, `packages/testing/src/buildbase/**`, `docs/permissions.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
 ### T-056 Microsoft 365 adapter
 
 **Status:** done
