@@ -78,6 +78,7 @@ const TABLES = [
   "vault_entries",
   "webhook_deliveries",
   "webhook_endpoints",
+  "webhook_log_expiry",
   "webhook_retries",
 ];
 
@@ -145,6 +146,7 @@ describe("migrations on local D1", () => {
       "0028_tracking_labels.sql",
       "0029_webhooks.sql",
       "0030_data_rights.sql",
+      "0031_webhook_retention.sql",
     ]);
   });
 

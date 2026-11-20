@@ -10,6 +10,10 @@
  * - `webhook_retries` (instance-scoped, workspace_id null): the deliveries
  *   waiting for another attempt, by when, so the retry job finds them across
  *   workspaces.
+ * - `webhook_log_expiry` (instance-scoped, workspace_id null, T-082): for
+ *   each workspace with deliveries, when its oldest delivery passes
+ *   WEBHOOK_DELIVERY_RETENTION_DAYS, so the retention job finds the due
+ *   workspaces without reading every workspace's log.
  * - `api_keys`: a workspace's API keys, each with one role and the
  *   permission keys that role held when the key was made. Only the key's
  *   SHA-256 hash and its first characters are kept; the key is shown once.
@@ -83,6 +87,8 @@ export const webhookDeliveries = sqliteTable(
     uniqueIndex("webhook_deliveries_workspace_event_endpoint")
       .on(table.workspaceId, table.eventId, table.endpointId)
       .where(sql`replay_of is null`),
+    // The retention job (T-082) finds a workspace's oldest deliveries by when they were made.
+    index("webhook_deliveries_workspace_created").on(table.workspaceId, table.createdAt),
   ],
 );
 
@@ -96,6 +102,18 @@ export const webhookRetries = sqliteTable(
     dueAt: integer("due_at").notNull(),
   },
   (table) => [index("webhook_retries_workspace_due").on(table.workspaceId, table.dueAt)],
+);
+
+export const webhookLogExpiry = sqliteTable(
+  "webhook_log_expiry",
+  {
+    ...scopeColumns(),
+    /** The workspace holding deliveries. */
+    logWorkspaceId: text("log_workspace_id").primaryKey(),
+    /** When its oldest delivery passes the retention (or later, when it has none). */
+    dueAt: integer("due_at").notNull(),
+  },
+  (table) => [index("webhook_log_expiry_workspace_due").on(table.workspaceId, table.dueAt)],
 );
 
 export const apiKeys = sqliteTable(

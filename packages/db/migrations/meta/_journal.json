@@ -211,6 +211,13 @@
       "when": 1795122108221,
       "tag": "0030_data_rights",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1795168873077,
+      "tag": "0031_webhook_retention",
+      "breakpoints": true
     }
   ]
 }

@@ -176,6 +176,7 @@ describe("the alert check", () => {
       "tracking_domains",
       "tracking_retention",
       "webhook_retries",
+      "webhook_retention",
       "export_retention",
     ]);
     const test = runtimeOnDay(4);

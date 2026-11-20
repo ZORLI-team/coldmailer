@@ -24,6 +24,7 @@ import {
 import { requireEndpoint, type EndpointRow } from "./endpoints.ts";
 import { WEBHOOK_ERRORS } from "./errors.ts";
 import { subjectOf } from "./model.ts";
+import { logExpiryEntry } from "./retention.ts";
 
 export interface Emitter {
   readonly actor: string;
@@ -77,8 +78,9 @@ export async function requireDelivery(
 }
 
 /**
- * Makes the delivery, tries it once and writes it with its outcome (and
- * `extra`, such as an audit entry) in one batch; answers its status.
+ * Makes the delivery, tries it once and writes it with its outcome, its
+ * workspace's retention schedule (T-082) and `extra`, such as an audit
+ * entry, in one batch; answers its status.
  */
 export async function deliverOnce(
   context: WebhookContext,
@@ -95,6 +97,7 @@ export async function deliverOnce(
   const uow = repository.unitOfWork();
   const events: EventInput[] = [];
   uow.add(repository.insert(webhookDeliveries, delivery));
+  uow.add(logExpiryEntry(db, workspaceId, context.runtime.now()));
   const sink = unitSink(context, workspaceId, uow, events, emitter);
   const status = settle(db, workspaceId, delivery, outcome, context.runtime.now(), sink);
   for (const query of extra(delivery.id)) uow.add(query);

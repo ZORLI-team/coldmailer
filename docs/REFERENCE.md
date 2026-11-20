@@ -127,6 +127,10 @@ Headers on every cold email: `List-Unsubscribe: <https://<tracking or platform h
 
 Only A person triggers automations. Opens are never used for decisions.
 
+## Webhook delivery log
+
+Each outgoing webhook delivery (first attempt, replay or test) stays in its endpoint's delivery log for WEBHOOK_DELIVERY_RETENTION_DAYS after it was made; failed deliveries are retried for WEBHOOK_OUT_MAX_HOURS. The `webhook_retention` job of the every-minute Cron Trigger then deletes it with any retry left for it, up to WEBHOOK_PURGE_WORKSPACES_PER_SWEEP workspaces a run. A deleted delivery is no longer listed, and replaying it answers 404 `webhook.not_found`; a replay is a new delivery and is kept for its own time. Removing an endpoint deletes its whole log at once.
+
 ## Approvals and autonomy for AI agents (MCP)
 
 Agents act as the granting user with the same visibility and permissions. Send tools respect the workspace autonomy level; nothing an agent does bypasses approval.

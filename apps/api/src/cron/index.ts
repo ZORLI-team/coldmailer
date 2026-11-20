@@ -18,7 +18,7 @@ import { exportExpirer } from "../features/data-rights/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
 import { purgeExpiredTracking } from "../features/tracking/index.ts";
-import { retryWebhooksJob } from "../features/webhooks-out/index.ts";
+import { purgeExpiredDeliveries, retryWebhooksJob } from "../features/webhooks-out/index.ts";
 import { keepGraphSubscriptionsJob } from "../http/routes/webhooks/graph/index.ts";
 import { checkAlerts } from "../observability/alerts.ts";
 import { sweepOutbox } from "./outbox-sweep.ts";
@@ -50,6 +50,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "tracking_retention", everySeconds: SECONDS_PER_MINUTE, job: purgeExpiredTracking },
   // Outgoing webhooks (AC-F048-1): failed deliveries due for another attempt, each minute.
   { name: "webhook_retries", everySeconds: SECONDS_PER_MINUTE, job: retryWebhooksJob },
+  // The delivery log past WEBHOOK_DELIVERY_RETENTION_DAYS (T-082): the due workspaces' old ones, each minute.
+  { name: "webhook_retention", everySeconds: SECONDS_PER_MINUTE, job: purgeExpiredDeliveries },
   // Workspace export zips past EXPORT_RETENTION_DAYS (T-069): deleted at the top of each hour.
   { name: "export_retention", everySeconds: SECONDS_PER_MINUTE, job: exportExpirer() },
 ];

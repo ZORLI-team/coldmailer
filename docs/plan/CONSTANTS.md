@@ -222,19 +222,21 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Integrations
 
-| Name                            | Value | Unit       | Scope | Meaning                                                                                                |
-| ------------------------------- | ----- | ---------- | ----- | ------------------------------------------------------------------------------------------------------ |
-| `WEBHOOK_REPLAY_WINDOW_SECONDS` | `300` | seconds    | fixed | Reject signed webhooks older than this.                                                                |
-| `WEBHOOK_OUT_MAX_HOURS`         | `24`  | hours      | fixed | How long outgoing webhook deliveries are retried.                                                      |
-| `WEBHOOK_OUT_TIMEOUT_SECONDS`   | `10`  | seconds    | fixed | How long one outgoing webhook delivery waits for an answer before it counts as failed.                 |
-| `WEBHOOK_ENDPOINTS_MAX`         | `10`  | endpoints  | fixed | Most webhook endpoints one workspace may add.                                                          |
-| `WEBHOOK_DELIVERIES_PAGE_SIZE`  | `50`  | deliveries | fixed | Most deliveries per page of an endpoint's delivery log.                                                |
-| `WEBHOOK_RETRIES_PER_SWEEP`     | `25`  | deliveries | fixed | Most webhook deliveries one run of the retry job tries again; the rest wait for the next minute's run. |
-| `API_KEYS_MAX`                  | `20`  | keys       | fixed | Most API keys (not revoked) one workspace may hold.                                                    |
-| `CRM_TIMEOUT_SECONDS`           | `15`  | seconds    | fixed | How long one call to a CRM (HubSpot) waits for an answer before it counts as unavailable.              |
-| `CRM_PAGE_SIZE`                 | `100` | records    | fixed | Most records one CRM search page asks for (HubSpot's own maximum).                                     |
-| `MCP_RATE_LIMIT_REQUESTS`       | `120` | requests   | fixed | Most MCP requests one person's agents may make in one MCP_RATE_LIMIT_PERIOD_SECONDS; the rest get 429. |
-| `MCP_RATE_LIMIT_PERIOD_SECONDS` | `60`  | seconds    | fixed | The window of the MCP rate limit (Cloudflare's rate limiting binding takes 10 or 60).                  |
+| Name                                 | Value | Unit       | Scope | Meaning                                                                                                                                                            |
+| ------------------------------------ | ----- | ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `WEBHOOK_REPLAY_WINDOW_SECONDS`      | `300` | seconds    | fixed | Reject signed webhooks older than this.                                                                                                                            |
+| `WEBHOOK_OUT_MAX_HOURS`              | `24`  | hours      | fixed | How long outgoing webhook deliveries are retried.                                                                                                                  |
+| `WEBHOOK_OUT_TIMEOUT_SECONDS`        | `10`  | seconds    | fixed | How long one outgoing webhook delivery waits for an answer before it counts as failed.                                                                             |
+| `WEBHOOK_ENDPOINTS_MAX`              | `10`  | endpoints  | fixed | Most webhook endpoints one workspace may add.                                                                                                                      |
+| `WEBHOOK_DELIVERIES_PAGE_SIZE`       | `50`  | deliveries | fixed | Most deliveries per page of an endpoint's delivery log.                                                                                                            |
+| `WEBHOOK_RETRIES_PER_SWEEP`          | `25`  | deliveries | fixed | Most webhook deliveries one run of the retry job tries again; the rest wait for the next minute's run.                                                             |
+| `WEBHOOK_DELIVERY_RETENTION_DAYS`    | `30`  | days       | fixed | How long an outgoing webhook delivery (first attempt or replay) stays in the delivery log before the retention job deletes it, with any retry left for it (T-082). |
+| `WEBHOOK_PURGE_WORKSPACES_PER_SWEEP` | `10`  | workspaces | fixed | Most workspaces one run of the webhook delivery retention job deletes old deliveries for; the rest wait for the next run.                                          |
+| `API_KEYS_MAX`                       | `20`  | keys       | fixed | Most API keys (not revoked) one workspace may hold.                                                                                                                |
+| `CRM_TIMEOUT_SECONDS`                | `15`  | seconds    | fixed | How long one call to a CRM (HubSpot) waits for an answer before it counts as unavailable.                                                                          |
+| `CRM_PAGE_SIZE`                      | `100` | records    | fixed | Most records one CRM search page asks for (HubSpot's own maximum).                                                                                                 |
+| `MCP_RATE_LIMIT_REQUESTS`            | `120` | requests   | fixed | Most MCP requests one person's agents may make in one MCP_RATE_LIMIT_PERIOD_SECONDS; the rest get 429.                                                             |
+| `MCP_RATE_LIMIT_PERIOD_SECONDS`      | `60`  | seconds    | fixed | The window of the MCP rate limit (Cloudflare's rate limiting binding takes 10 or 60).                                                                              |
 
 ## Tracking
 

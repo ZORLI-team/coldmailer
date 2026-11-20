@@ -92,6 +92,7 @@ describe("the outbox sweeper", () => {
       "tracking_domains",
       "tracking_retention",
       "webhook_retries",
+      "webhook_retention",
       "export_retention",
     ]);
     const test = testRuntime();

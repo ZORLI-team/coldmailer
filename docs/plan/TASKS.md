@@ -2750,7 +2750,7 @@ Evidence:
 
 ### T-082 Webhook delivery log retention
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: S. Features: F-048. Depends on: T-061, T-069.
 
@@ -2771,12 +2771,25 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- 2026-11-20: built and tested against local D1 with the fake clock, the fake receiver and fake secrets; no outside service, Cloudflare resource, runtime dependency or environment variable added; nothing deployed. Files outside the lists and judgment calls: CR-102.
+- Step 1: `WEBHOOK_DELIVERY_RETENTION_DAYS` (30 days, fixed) and `WEBHOOK_PURGE_WORKSPACES_PER_SWEEP` (10 workspaces, fixed) in CONSTANTS.md, `packages/core/src/constants/table.ts` and `index.ts`.
+- Step 2: `apps/api/src/features/webhooks-out/retention.ts` (`purgeExpiredDeliveries`, `logExpiryEntry`): the new job `webhook_retention` in the every-minute Cron Trigger's job list (`apps/api/src/cron/index.ts`, after `webhook_retries`; no new schedule) takes the due workspaces from the new instance table `webhook_log_expiry` (`packages/db/src/schema/webhooks.ts`), deletes each one's deliveries made more than WEBHOOK_DELIVERY_RETENTION_DAYS ago (first attempts, replays and tests) through its scoped repository, then any `webhook_retries` row left for them, and schedules the workspace again at its oldest remaining delivery plus the retention (one retention period on when none is left). `deliverOnce` (`send.ts`) adds the workspace's schedule row (insert, ignoring conflicts) in the delivery's own batch. Migration `0031_webhook_retention.sql` (generated, locked; journal and snapshot formatted) adds the table, its index and `webhook_deliveries_workspace_created`, and backfills one row per workspace that already has deliveries.
+- Step 3: a deleted delivery is no longer listed and replaying it answers 404 `webhook.not_found`, as for an unknown id (tested); docs/REFERENCE.md gains "Webhook delivery log". No route or API change (openapi.json unchanged).
+- Tests (Workers, `apps/api/src/features/webhooks-out/retention.test.ts`): `T-082 AC-F048-1 deletes deliveries older than WEBHOOK_DELIVERY_RETENTION_DAYS (30) with their retries, and keeps newer ones`, `T-082 other workspaces' deliveries are kept until their own time`, `T-082 AC-F048-2 a replay is kept for its own time, and a deleted delivery can no longer be replayed`, `T-082 one workspace that cannot be purged does not stop the others`; the exact job lists in `cron/outbox-sweep.test.ts` and `observability/alerts.test.ts`, the table and migration lists in `packages/db/test/workers/migrations.test.ts` and the table count in `packages/db/test/repository.test.ts` gained the new entries. The backfill was also run on a migrated SQLite database with sample deliveries (two workspaces scheduled at their oldest delivery).
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 229, app 195, client 26, config 262, core 99, db 39, site 19, testing 109, ui 55; Workers: api 1201, db 11, testing 3; scripts 9; budgets API 1127 of 3072 KB, app initial JS 245 of 250 KB).
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass: the retention and per-run limit from `@ce/core/constants`; the backfill SQL holds no policy number. 04 n/a (no new boundary). 05 pass: a workspace that fails is logged with its code and kind and tried again at the next run (tested); no thrown strings. 06 pass: logger only, ids and counts only. 07 pass (files under FILE_MAX_LINES, kebab-case). 08 pass. 09 pass: no dependency.
+- CL-ARCH: 01 pass (lint). 02 pass with CR-102. 03 pass: one job line in the cron registry, one table in the webhooks schema file; the feature's own files otherwise. 04 n/a. 05 pass: scoped repository only (workspace repository for deliveries, instance repository for the schedule and retries). 06 pass: deleting old log rows is not a state change others react to; no event. 07 pass: no timers; the Cron Trigger runs it. 08 pass: no route, field or event changed.
+- CL-DATA: 01 pass (new migration only, locked; journal appended, snapshot added). 02 pass: `webhook_log_expiry` has workspace_id (null, instance-wide), created_at, updated_at and an index starting with workspace_id. 03 pass (EXPLAIN QUERY PLAN): the due select uses `webhook_log_expiry_workspace_due`, the delete and the oldest-delivery select use `webhook_deliveries_workspace_created`, the retry delete uses `webhook_retries_workspace_due` over the small instance table. 04 pass: no new id. 05 n/a.
+- CL-SEC: 01 n/a (no route). 02 pass: no secret; delivery bodies hold ids only. 03 n/a. 04 n/a. 05 pass: the log now keeps less. 06 pass: no outside call.
+- CL-TEST: 01 pass (AC-F048-1, AC-F048-2 and T-082 tests above). 02 pass: fake clock, receiver and secrets, local D1. 03 n/a. 04 pass (coverage thresholds in verify). 05 pass: nothing skipped or weakened; exact lists kept exact.
+- Change requests: CR-102 raised (non-blocking).
 
 ### T-083 Streaming workspace export
 
