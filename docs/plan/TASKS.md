@@ -3400,7 +3400,7 @@ Evidence:
 
 ### T-070 Gate G3: launch
 
-**Status:** in progress
+**Status:** in review
 
 Kind: gate. Size: S. Features: F-044, F-045, F-046, F-047, F-048, F-049, F-050, F-051, F-052, F-053, F-054. Depends on: T-069.
 
@@ -3421,7 +3421,16 @@ Checklists: CL-GATE.
 Done when:
 
 - [ ] checklist passed
-- [ ] documented
+- [x] documented
 - [ ] human approved
 
 Evidence:
+
+- 2026-11-20: gate walked; `docs/gates/G3.md` written (what P3 built per task, the security review linked, tests, simulation, synthetic and real evaluation status, staging checks, CL-GATE results, the steps that need a person with exactly what to do, a demo on staging, the BuildBase console and Cloudflare actions, open change requests split into owner decisions before launch and non-blocking, waivers the owner might consider, risks). Set to `in review`. "checklist passed" is left unticked: CL-GATE-02 and CL-GATE-03 are not fully met, step 2's newcomer deploy and timed restore drill need a person, and step 3 could not be done (below). "human approved" is for a person.
+- Dependencies: T-069 is `done`, as is every P3 task (T-079, T-080, T-081, T-056 to T-069, T-074, T-075).
+- Step 2: security review linked (`docs/reviews/launch-review.md`, T-069). Not done, needs a person: a person new to the project self-hosting from docs/self-hosting/README.md in under 60 minutes (AC-F051-4, CR-096) and the restore drill timed on staging (AC-F053-3, CR-097); G3.md says exactly how. The drill and setup scripts pass their tests against a fake account in `pnpm verify`.
+- Step 3, real data: MISSING, the owner is asked for it. `data/eval/` holds only `synthetic/` (no `companies/target-companies.csv`, no owner triage, drafting, fit or angle set), so the 50-company sample, its approval rate and unedited share, and `pnpm eval:real` were not run, and no hand scores exist. No synthetic sample was made (it cannot pass) and no real model or outside service was called. Synthetic floors pass in `pnpm verify` on sets and scorers unchanged since G2 (D-022: never a gate result).
+- Simulation: `pnpm --filter @ce/api test:simulation` passed in 115 s: seed 41, 500 enrolments, 969 sends, 310 replies, 147 out-of-office (27 over an untriaged reply), 3,627 checks, 939 wakes, 5,805 events, 287 stopped, 158 completed, 0 violations.
+- CL-GATE: 01 pass with notes (every P3 task `done`; every open change request non-blocking; owner decisions before launch listed in G3.md). 02 partly met: `TURBO_FORCE=true pnpm verify` green (unit: adapters 229, core 99, app 195, client 26, config 262, db 39, testing 109, ui 55, site 19; Workers: api 1197 in 238 files, db 11, testing 3, e2e-real dry run 33, switch-domains scripts 9; budgets API 1126 of 3072 KB, app initial JS 245 of 250 KB) and `pnpm test:e2e` green in 920 s (ui 18, client 3, app 103 in 19 files), plus `pnpm --filter @ce/site test:browser` 7 passed; not met: `origin/main` is at `455fc96`, 182 commits behind (an ancestor) and Workers Builds is not connected. 03 not run (staging setup incomplete). 04 written for review (G3.md, "Needs a person" and "Demo on staging"). 05 pass: every P3 task naming CL-SEC (T-079, T-080, T-056 to T-065, T-069) or CL-UI (T-079, T-080, T-057, T-061, T-068) has results in its evidence, none failed; T-069 also CL-PERF.
+- Staging over HTTPS (2026-11-20, deployed at `310d85e`, API version `b9705f67`, app version `ef2978ba`): API `/health` 200 (vault ok, setup required, admin not claimed); `/config.json` 503 `config.not_configured` (expected before setup); `/v1/setup/status` 200 (`required`, `setup_code`, vault ready); `/openapi.json` 200 and identical to `apps/api/openapi.json` (139 paths); CORS preflight 204 with credentials for the app's origin, no allow-origin for another; `/mcp`, `/mcp/server-card`, `/.well-known/oauth-protected-resource/mcp` and `/u/…` 503 `setup.required`. App `/config.json` 200 naming the API; `/`, `/setup`, `/inbox` 200 with `X-Frame-Options: DENY`, `frame-ancestors 'none'`, nosniff and the referrer policy. Headless Chromium (Playwright 1.63.0): `/`, `/setup`, `/inbox`, `/settings/developers`, `/settings/tracking-domains`, `/campaigns`, `/review` at 375 or 1280 px all land on `/setup` (setup code to do, vault key done, BuildBase to do), no page errors, no sideways scroll, requests only to the two Workers.
+- Nothing deployed, no Cloudflare resource created or changed, no email sent, `CLF_ADMIN_TOKEN` not used, no setup code or secret read or written, nothing in `data/eval/` changed, no waiver applied.
