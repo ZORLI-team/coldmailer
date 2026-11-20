@@ -2837,7 +2837,7 @@ Evidence:
 
 ### T-084 HubSpot settings screen
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: S. Features: F-048. Depends on: T-062, T-079.
 
