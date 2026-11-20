@@ -146,9 +146,11 @@ describe("the service credential on the Worker", () => {
       harness.outbound.length = 0;
       const session = await buildBaseOf(harness.workerEnv, logger).serviceSession();
       expect(session.apiToken).toBe(harness.fake.config.apiToken);
+      expect(session.sessionId).toBeDefined();
       expect(await buildBaseOf(harness.workerEnv, logger).serviceSession()).toBe(session);
-      // Reading the credential calls nothing outside; it is used as it is.
-      expect(harness.outbound).toEqual([]);
+      // The token is swapped once for a service session, at BuildBase and nowhere else.
+      expect(harness.outbound).toHaveLength(1);
+      expect(new Set(harness.outbound).size).toBe(1);
     } finally {
       setBuildBaseClock(previous);
     }

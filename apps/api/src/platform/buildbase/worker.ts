@@ -20,6 +20,7 @@ import {
 } from "../setup/index.ts";
 import { createVault } from "../vault/index.ts";
 import { createBuildBaseHttp } from "./http.ts";
+import { exchangeServiceToken } from "./service-exchange.ts";
 import { createServiceSessions, type ServiceSession } from "./service-session.ts";
 import { kvSessionCache } from "./session-cache.ts";
 import { createSessions, type Sessions } from "./sessions.ts";
@@ -80,6 +81,7 @@ export function buildBaseOf(
         apiToken: () => secret(BUILDBASE_API_TOKEN),
         now,
         account: `${serverUrl}|${orgId}`,
+        exchange: (token) => exchangeServiceToken(serverUrl, token, send),
       });
       return sessions.current();
     },

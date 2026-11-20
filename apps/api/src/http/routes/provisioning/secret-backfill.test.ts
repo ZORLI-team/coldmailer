@@ -32,12 +32,15 @@ describe("saving the webhook signing secret", () => {
     const { admin } = await api.sessions();
     await api.backfill(admin); // caches the service credential
     const ws = api.workspace();
-    api.fake.config.orgTokenOnPublicRoutes = false;
+    const token = api.fake.config.apiToken;
+    for (const session of api.fake.state.sessions.values())
+      if (session.kind === "service") session.revoked = true;
+    api.fake.config.apiToken = `${token}-revoked`;
     let response: Response;
     try {
       response = await save(admin);
     } finally {
-      api.fake.config.orgTokenOnPublicRoutes = true;
+      api.fake.config.apiToken = token;
     }
     expect(response.status).toBe(200);
     expect(await storedWorkspace(db(), ws._id)).toBeNull();

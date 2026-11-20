@@ -4,6 +4,13 @@ import type { FakeCore, FakeEnv } from "./core.ts";
 import { ok, readBody, refuse } from "./core.ts";
 import type { FakeUser } from "./state.ts";
 
+const MS_PER_SECOND = 1000;
+const THIRTY_DAYS_SECONDS = 2_592_000;
+const exchangeBody = z.object({
+  token: z.string(),
+  expiresIn: z.number().int().positive().optional(),
+});
+
 const authRequestBody = z.object({
   orgId: z.string(),
   clientId: z.string(),
@@ -83,6 +90,27 @@ export function authRoutes(core: FakeCore): Hono<FakeEnv> {
   // answers 401 even for a valid org API token (checked 2026-11-16, CR-009).
   // Background work sends the org API token itself as the Bearer instead.
   app.post("/api/v1/auth/service-session", (c) => refuse(c, 401, "Unauthorized"));
+
+  // The documented server-side path (SDK README, "Server-Side (REST API)"): the org
+  // API token swapped for a service session id, sent afterwards as `x-session-id`.
+  app.post("/api/v1/public/token/exchange", async (c) => {
+    const body = await readBody(c, exchangeBody);
+    if (!body || body.token !== core.config.apiToken)
+      return c.json(
+        { success: false, code: "invalid_token", message: "Invalid or inactive API token." },
+        401,
+      );
+    const sessionId = core.newToken("session");
+    const now = core.clock.now();
+    core.state.sessions.set(sessionId, {
+      sessionId,
+      kind: "service",
+      createdAt: now,
+      expiresAt: now + (body.expiresIn ?? THIRTY_DAYS_SECONDS) * MS_PER_SECOND,
+      revoked: false,
+    });
+    return c.json({ sessionId });
+  });
 
   return app;
 }

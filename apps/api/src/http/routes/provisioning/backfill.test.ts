@@ -160,8 +160,10 @@ describe("POST /v1/provisioning/backfill", () => {
       .slice(listedBefore)
       .filter((request) => request.path === "/api/v1/public/workspaces");
     expect(lists).toHaveLength(1);
-    expect(lists[0]).toMatchObject({ orgToken: true });
-    expect(lists[0]?.sessionId).toBeUndefined();
+    // The org API token swapped for a service session (token exchange), never a person's.
+    const sessionId = lists[0]?.sessionId;
+    expect(sessionId).toBeDefined();
+    expect(api.fake.state.sessions.get(sessionId ?? "")?.kind).toBe("service");
   });
 
   it("T-078 answers 503 and provisions nothing when BuildBase refuses the org API token; the next run works", async () => {
@@ -169,8 +171,11 @@ describe("POST /v1/provisioning/backfill", () => {
     const ws = api.workspace();
     expect((await api.backfill(admin)).status).toBe(200); // caches the service credential
     const later = api.workspace();
-    // As the real server answers an org token on the workspace list (CR-009).
-    api.fake.config.orgTokenOnPublicRoutes = false;
+    // BuildBase ends the service session and refuses the token (as when it is revoked).
+    const token = api.fake.config.apiToken;
+    for (const session of api.fake.state.sessions.values())
+      if (session.kind === "service") session.revoked = true;
+    api.fake.config.apiToken = `${token}-revoked`;
     try {
       const response = await api.backfill(admin);
       expect(response.status).toBe(503);
@@ -180,7 +185,7 @@ describe("POST /v1/provisioning/backfill", () => {
       });
       expect(await storedWorkspace(db(), later._id)).toBeNull();
     } finally {
-      api.fake.config.orgTokenOnPublicRoutes = true;
+      api.fake.config.apiToken = token;
     }
 
     expect(await (await api.backfill(admin)).json()).toEqual({ provisioned: 1, skipped: 1 });
