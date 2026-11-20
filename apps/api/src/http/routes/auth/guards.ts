@@ -60,6 +60,9 @@ export const requirePermission: PermissionGuard = async (c, permission) => {
   const workspace = requestedWorkspace(c);
   if (workspace === null) throw new AppError(BUILDBASE_ERRORS.workspaceRequired);
   const { access } = await isMember(c, session, workspace);
+  // The workspace's creator holds every workspace key, even before the organisation has
+  // defined its permission keys in the BuildBase console, so a new owner can start at once.
+  if (access.isOwner) return;
   if (!access.permissions.includes(permission))
     throw new AppError(CORE_ERRORS.forbidden, { details: { permission } });
 };
