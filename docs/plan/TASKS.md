@@ -2748,6 +2748,156 @@ Evidence:
 - CL-TEST: 01 pass (AC-F040-2 named; T-081 tests). 02 pass: fake binding, scripted answers, no real provider. 03 n/a. 04 pass (verify). 05 pass: no test skipped or weakened.
 - CL-AI: 01 pass: the model is reached only through the Workers AI ModelProvider and the evaluation runner. 02 pass: the angle writer's versioned prompt `angles.first_email.v1`, unchanged. 03 pass: answers validated by the writer's zod schema; invalid output is asked again once, then counted as `invalid_output` (tested). 04 pass: the writer's prompt quotes the company, evidence and contact as untrusted data, unchanged. 05 pass: the synthetic angle set's floor still runs in `pnpm verify` (`angles/eval.test.ts`). 06 n/a: no workspace in the evaluation; the report prints calls and tokens.
 
+### T-082 Webhook delivery log retention
+
+**Status:** todo
+
+Kind: backend. Size: S. Features: F-048. Depends on: T-061, T-069.
+
+Delete outgoing webhook deliveries, and any retry left with them, once they are older than a new retention constant (CR-090, CR-100; added at the owner's instruction on 2026-11-20, CR-101).
+
+Steps:
+
+1. Add `WEBHOOK_DELIVERY_RETENTION_DAYS` (and, if a run needs a bound, a per-run limit) to CONSTANTS.md and the constants module together.
+2. Retention job: run from the existing every-minute Cron Trigger (a job in `apps/api/src/cron/index.ts`, no new schedule). It deletes each workspace's `webhook_deliveries` rows made more than WEBHOOK_DELIVERY_RETENTION_DAYS ago, first attempts and replays alike, with any `webhook_retries` row left for them, through the scoped repository. Finding the due workspaces needs an instance-wide schedule (as `tracking_expiry` does for opens and clicks): add it to `packages/db/src/schema/webhooks.ts` with a new migration, columns, tables and indexes added only.
+3. The delivery log answers only what is kept; replaying a delivery that was deleted answers not found, as for an unknown id. Say how long the log is kept in docs/REFERENCE.md or the webhooks docs the API publishes.
+4. Tests with the fake clock: a delivery older than the limit is deleted with its retry, a newer one and other workspaces' are kept, a run with nothing due does nothing, and one workspace failing does not stop the others.
+
+Creates: `apps/api/src/features/webhooks-out/retention.ts`, `apps/api/src/features/webhooks-out/retention.test.ts`
+
+May edit: `apps/api/src/features/webhooks-out/**`, `packages/db/src/schema/webhooks.ts` (added tables and indexes only, with a new migration), `packages/core/src/constants/table.ts`, `apps/api/src/cron/index.ts`, `apps/api/src/cron/outbox-sweep.test.ts` and `apps/api/src/observability/alerts.test.ts` (the exact job lists), `packages/db/test/workers/migrations.test.ts` (the exact table and migration lists), `docs/REFERENCE.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-083 Streaming workspace export
+
+**Status:** todo
+
+Kind: backend. Size: M. Features: F-052. Depends on: T-065, T-069.
+
+Build the workspace export zip without holding it all in memory, and check its size (CR-094, CR-100; added at the owner's instruction on 2026-11-20, CR-101).
+
+Steps:
+
+1. Write the export zip to R2 as a multipart upload: read each table page by page and the raw messages one at a time, add them to the zip as they are read, and upload each part when it reaches R2's part size, so the Worker never holds the whole archive. The zip stays the same format (files, paths and contents) as today's, so the existing export tests and the download keep passing.
+2. Size check: add the export's size limit (and R2's part size, if it is a policy number) to CONSTANTS.md and the constants module together. An export that would pass the limit stops, aborts its multipart upload so no partial object is left, and is recorded as failed with a clear reason the export's status and `export.completed`'s failure answer (a new reason value, the meaning of the others unchanged).
+3. A failure part way (a table read, a part upload) aborts the upload and leaves the export retryable, as it is now.
+4. Tests with Miniflare's R2: a multi-part export round-trips to the same zip as a one-part one; the size limit fails cleanly with no object left; an upload cut short is aborted. Memory use is shown by a test that builds an export larger than one part from many rows without building it in one buffer.
+
+Creates: `apps/api/src/features/data-rights/stream/**`
+
+May edit: `apps/api/src/features/data-rights/**`, `packages/core/src/events/data-rights-catalog.ts` (a new failure reason only), `packages/core/src/constants/table.ts`, `apps/api/src/http/openapi/openapi.test.ts`, `docs/REFERENCE.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-EVENT.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
+### T-084 HubSpot settings screen
+
+**Status:** todo
+
+Kind: frontend. Size: S. Features: F-048. Depends on: T-062, T-079.
+
+A Settings > CRM screen for the optional HubSpot adapter, which today an admin can reach only through the API (CR-091; added at the owner's instruction on 2026-11-20, CR-101).
+
+Steps:
+
+1. A lazy-loaded `/settings/crm` route (it must not grow the app's initial JS, which is near its budget): HubSpot with a Running / Needs a key / Off chip and what it does; save, replace or remove the workspace's HubSpot token in a side sheet (`PUT` and `DELETE /v1/crm/hubspot/key`, `settings.update`, recent sign-in), shown only masked, never shown back.
+2. A "Use HubSpot" switch that saves the `crm` settings section with its loaded version; a conflicting save says so and reloads.
+3. "Import do-not-contact list": runs the existing do-not-contact import route and says how many companies and addresses were added, or why it could not run (no token, HubSpot refused the token, HubSpot unreachable).
+4. A row in the settings page's groups leading to the screen, and the strings in en.json.
+5. Screenshots (D-024): the screen off, with the token sheet open, and running, light and dark at 375 and 1280 px, to `docs/screenshots/crm/` through `pnpm screenshots`, listed in the evidence.
+
+Creates: `apps/app/src/routes/settings/crm/**`, `apps/app/e2e/settings-crm.e2e.ts`, `apps/app/e2e/settings-crm-shots.ts`
+
+May edit: `apps/app/src/routes/settings/**`, `apps/app/src/route-tree.gen.ts`, `apps/app/test/**`, `apps/app/e2e/screenshots.ts`, `packages/testing/src/buildbase/**`, `docs/configuration.md` (the `crm` section and its key; no variable is added, D-024)
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-085 Tracking domain removal safety
+
+**Status:** todo
+
+Kind: fullstack. Size: S. Features: F-045. Depends on: T-060, T-069.
+
+Keep unsubscribe links sent through a tracking domain working after the domain is removed, and warn before removal (CR-089, CR-100; added at the owner's instruction on 2026-11-20, CR-101).
+
+Steps:
+
+1. Removing a tracking domain keeps a record of its hostname for its workspace (with when it was removed) instead of forgetting it, so the host router still answers `/u/` on that hostname, for that workspace's tokens only, until the emails sent through it age out (a new constant in CONSTANTS.md and the constants module together, with the reason for its value). Opens and clicks (`/o/`, `/c/`) on a removed hostname stay off, as now. The record is deleted by an existing cron job once it has aged out; columns or tables added only, with a new migration.
+2. A hostname kept this way cannot be added by another workspace until it ages out; the same workspace adding it again picks it back up.
+3. The tracking domains screen's removal confirmation says that unsubscribe links already sent keep working for that time, and that the hostname's DNS record must stay pointed at Cloudflare for them to keep working.
+4. Screenshots (D-024): the removal confirmation, light and dark at 375 and 1280 px, to `docs/screenshots/tracking-domains/`, listed in the evidence.
+
+Creates: `apps/api/src/features/tracking-domains/removed/**`
+
+May edit: `apps/api/src/features/tracking-domains/**`, `apps/api/src/features/suppression/hosts/**`, `packages/db/src/schema/tracking-domains.ts` (added columns and tables only, with a new migration), `packages/core/src/constants/table.ts`, `apps/api/src/cron/index.ts`, `apps/api/src/cron/outbox-sweep.test.ts` and `apps/api/src/observability/alerts.test.ts` (the exact job lists), `packages/db/test/workers/migrations.test.ts`, `apps/app/src/routes/settings/tracking-domains/**`, `apps/app/test/**`, `apps/app/e2e/tracking-domains.e2e.ts`, `apps/app/e2e/tracking-domains-shots.ts`, `docs/DOMAINS.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI, CL-DATA.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-086 Mail server answer size cap
+
+**Status:** todo
+
+Kind: adapter. Size: S. Features: F-020. Depends on: T-026, T-069.
+
+Cap how much a mail server's answer may grow, so a broken or hostile SMTP or IMAP server cannot fill the Worker's memory (CR-100; added at the owner's instruction on 2026-11-20, CR-101).
+
+Steps:
+
+1. Add the largest SMTP reply and the largest IMAP answer (a line, and a literal) the adapter reads to CONSTANTS.md and the constants module together, sized above the largest message the product sends or reads, with the reason for the values.
+2. In `packages/adapters/src/mail/smtp-imap`, stop reading and close the connection when an answer passes its cap, with a clear `AppError` (a new stable code, its message naming the server and that its answer was too large, never the answer itself), which the mailbox's sync and send already report as a failure.
+3. Tests with the fake socket: an answer just under each cap is read; one over it fails with the new code and closes the socket; a large literal in small chunks stays linear (the existing test).
+
+Creates: `packages/adapters/src/mail/smtp-imap/limits.ts`, `packages/adapters/src/mail/smtp-imap/limits.test.ts`
+
+May edit: `packages/adapters/src/mail/smtp-imap/**`, `packages/core/src/constants/table.ts`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+
+Evidence:
+
 ### T-056 Microsoft 365 adapter
 
 **Status:** done
