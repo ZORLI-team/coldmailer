@@ -41,7 +41,14 @@ export const handleError: ErrorHandler<AppEnv> = (thrown, c) => {
     const logger =
       (c.get("logger") as AppEnv["Variables"]["logger"] | undefined) ??
       createLogger({ correlationId: newId("cor") });
-    logger.error("request failed", { code: error.code, kind: error.kind, status: error.status });
+    // The details are already masked (AppError) and are what the caller sees, so the
+    // log can say which dependency check failed (for example BuildBase's code exchange).
+    logger.error("request failed", {
+      code: error.code,
+      kind: error.kind,
+      status: error.status,
+      details: error.details,
+    });
   }
   return errorResponse(c, error);
 };
