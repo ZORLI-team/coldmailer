@@ -3319,7 +3319,7 @@ Evidence:
 
 ### T-068 Project site and docs
 
-**Status:** in progress
+**Status:** done
 
 Kind: frontend. Size: M. Features: F-054. Depends on: T-066. Completes: F-054.
 
@@ -3339,12 +3339,26 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] e2e tested
 
 Evidence:
+
+- Built: `apps/site` (`@ce/site`), a static Astro 7.4.13 and Starlight 0.43.1 site (both on D-018's list): the landing page (`src/pages/index.astro`, after `design/screens/Home.dc.html`: hero with the AnnotatedLetter example, the six steps, Review and Inbox screenshots from `docs/screenshots/` in the visitor's theme, the guardrails table worded from `docs/plan/CONSTANTS.md`, the open-source band with the setup commands, FAQ), the docs and the changelog (Starlight, with the wordmark as site title and docs set as `ce-prose`), Starlight's 404 page and search (Pagefind, served from the site), `robots.txt` and the app icon as favicon. Theme: `data-theme` on `<html>` from the docs' saved choice or the system's, light and dark.
+- Step 1: `src/styles/theme.css` imports @ce/ui's generated `tokens.css`, `fonts.css` and `components.css` (no copies; through the `ce-ui-src` alias, CR-099); `src/styles/starlight.css` maps every Starlight colour, font and shadow onto the tokens; `site.css` uses tokens only. The woff2 fonts in the build are byte-identical to `packages/ui/fonts/`.
+- Step 2: the `docs` collection uses `src/lib/docs-loader.ts`, which reads the files listed in `src/lib/published-docs.ts` from the repository at build time (title from the first heading, description from the first paragraph, relative `.md` links rewritten to site paths, links to unpublished files made plain text, code blocks and tables focusable) and writes the docs home that lists them: `docs/self-hosting/**`, `docs/configuration.md`, `docs/DOMAINS.md`, `docs/operations/restore.md`, `docs/permissions.md`, `CHANGELOG.md`. `docs/legal/` is never published (CR-095), nor `docs/plan/`, `docs/gates/`, `docs/spikes/`.
+- Step 3: `apps/site/scripts/check-links.mjs` checks every link, image, script, stylesheet and `#fragment` in `dist/` (other hosts are not fetched); the site's `test` script builds first, so `pnpm verify` builds the site and runs it (`pnpm --filter @ce/site check-links` alone).
+- Tests (`apps/site/test/`, 19): AC-F054-1: `AC-F054-1 builds to static files only: pages, styles, scripts, fonts and images`, `AC-F054-1 uses @ce/ui's tokens in both themes and its self-hosted fonts`. AC-F054-2: `AC-F054-2 publishes a page for every listed docs file, titled from its Markdown`, `AC-F054-2 builds each page from the docs file as it is now, so docs changes ship with the code`, `AC-F054-2 leaves the legal drafts, the plan and the gate notes off the site (CR-095)`, `AC-F054-2 turns links to unpublished files into plain text, legal drafts included (CR-095)`, `AC-F054-2 points links between published docs at their pages, keeping anchors`, `AC-F054-2 leaves outside links, anchors, images and code alone`, `AC-F054-2 takes the title from the first heading and the description from the first paragraph`, `AC-F054-2 keeps underscores in names such as MASTER_KEY`. AC-F054-3: `AC-F054-3 loads no script, stylesheet, font, image or frame from another host`, `AC-F054-3 has no analytics, outside fonts or tracking anywhere in the build`. Link checker: `every link, image, script and #fragment on the site resolves (link checker)` plus two checker tests on fixture sites; guardrails read from CONSTANTS.md (2); `CL-UI-01 the site's own styles and pages use tokens, not raw colours`; `CL-UI-05 makes code blocks and tables focusable so they scroll from the keyboard`.
+- Browser checks (`apps/site/e2e/site.e2e.ts`, `pnpm --filter @ce/site test:browser`, 7, green): `AC-F054-3 CL-UI-05 CL-UI-06 every page passes axe, fits <width>px and loads nothing from outside (<theme>)` for 375 and 1280 px, light and dark, on the home, docs home, self-hosting guide, changelog and 404 pages (404 status checked); `AC-F054-1 sets the landing page in @ce/ui's fonts and tokens`; `CL-UI-05 the phone menu opens from the keyboard and lists the docs`; the docs theme choice carries to the landing page. Named `test:browser`, not `test:e2e`, because `packages/config/test/verify.test.js` fixes the root e2e suites (CR-099).
+- Screenshots (D-024, `pnpm --filter @ce/site screenshots`): `docs/screenshots/site/{home,docs,guide,changelog,not-found}-{375,1280}-{light,dark}.png` (20; full pages, except the guide's first screen).
+- `TURBO_FORCE=true pnpm verify` green on 2026-11-20 (run as format:check, lint, typecheck and test in one run, then test:workers and budget after the first run hit the session's command time limit): site 5 files, 19 tests; config 15 files, 262 tests; Workers tests and scripts green; budgets API 1125 of 3072 KB, app initial JS 245 of 250 KB, both unchanged (the site is a separate package; nothing in apps/app changed), including `packages/config/test/plan-tracking.test.js`.
+- CL-CODE: 01 pass (`pnpm typecheck`, strict, no `any`). 02 pass (`pnpm lint`, no disables; the build removes Astro's generated `.astro/` types, which the repository ESLint config would otherwise lint, CR-099). 03 pass (policy numbers come from CONSTANTS.md; only unit conversions in `guardrails.ts`). 04 n/a (no runtime boundary: build-time reads of repository files). 05 partial: build-time failures throw plain `Error` (the site may not import `@ce/core`'s AppError); a missing constant fails the build with its name. 06 pass (no console). 07 pass (kebab-case, under FILE_MAX_LINES). 08 pass. 09 pass (astro and @astrojs/starlight, D-018).
+- CL-ARCH: 01 pass (`apps/site` imports only @ce/ui among internal packages, lint boundaries). 02 pass with CR-099 (new files only under `apps/site/**`; edits only to always-editable files). 03 pass (published pages come from one list; no other feature touched). 04, 05, 06, 07, 08 n/a (no provider calls, D1, events, mailboxes or API).
+- CL-TEST: 01 pass (each of AC-F054-1 to 3 has tests named with its id; F-054 complete together with T-074). 02 pass (no network: the build and checks read local files; the browser checks serve `dist/` locally and fail on any outside request). 03 n/a. 04 pass by review (every function in `src/lib/` and the link checker is exercised by the tests above; the site package has no coverage tool). 05 pass.
+- CL-UI: 01 pass (tokens and `ce-` classes only; test above, since lint does not read `.css` and `.astro`). 02 pass (Letter type only in the example email; the marker only on its quoted evidence). 03 pass (sentence case; buttons name their destination; the 404 page says what happened and offers search). 04 n/a for data views (static pages); the 404 page is checked. 05 pass (axe clean in both themes at both widths, visible focus rings, 44px targets, keyboard menu). 06 pass (375 px with no sideways scroll, light and dark, screenshots). 07 n/a (the messages file is the app's; site copy lives in its pages, CR-099). 08 n/a (no data fetching).
+- `CHANGELOG.md` entry added. Change requests: CR-099 raised (non-blocking): the published docs list, @ce/ui plain-CSS exports, constants read from CONSTANTS.md, landing page scope, no site URL yet (sitemap, canonical, social images, JSON-LD, `llms.txt`), `test:browser` outside the root e2e, `.astro/` removal, lockfile peer resolution, and follow-ups: Node 22.23.4 or later for astro, and deploying the site (Worker, `wrangler.jsonc`, official domain), which this task did not do.
 
 ### T-069 Security and performance pass
 
