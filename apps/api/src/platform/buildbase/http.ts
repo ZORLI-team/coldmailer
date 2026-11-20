@@ -39,9 +39,31 @@ function enveloped<T>(schema: z.ZodType<T>): z.ZodType<T> {
 }
 
 const sessionAnswer = z.object({ data: z.object({ sessionId: z.string().min(1) }) });
-const profileAnswer = enveloped(
-  z.object({ _id: z.string().min(1), email: z.string(), name: z.string().optional() }),
-);
+/**
+ * The profile as BuildBase answers it: the bare user, `{ data }` or `{ data: { user } }`.
+ * Fields beyond the id are read leniently (a hosted sign-in can leave the name null),
+ * so a person is never locked out because an optional field is missing.
+ */
+const profileUser = z
+  .object({
+    _id: z.string().min(1).optional(),
+    id: z.string().min(1).optional(),
+    email: z.string().nullish(),
+    name: z.string().nullish(),
+  })
+  .refine((user) => user._id !== undefined || user.id !== undefined, { path: ["_id"] })
+  .transform((user) => ({
+    _id: (user._id ?? user.id) as string,
+    email: user.email ?? "",
+    ...(user.name === null || user.name === undefined || user.name === ""
+      ? {}
+      : { name: user.name }),
+  }));
+const profileAnswer = z.union([
+  z.object({ data: z.object({ user: profileUser }) }).transform((answer) => answer.data.user),
+  z.object({ user: profileUser }).transform((answer) => answer.user),
+  enveloped(profileUser),
+]);
 const idOf = z
   .union([z.string(), z.object({ _id: z.string() })])
   .transform((value) => (typeof value === "string" ? value : value._id));
@@ -90,9 +112,20 @@ export interface BuildBaseHttp {
   orgSettings(): Promise<BuildBaseOrgSettings>;
 }
 
-function unavailable(check: string, status?: number, cause?: unknown): AppError {
+/** The field paths an answer got wrong (names only, never values), to tell a changed answer apart. */
+function fieldsOf(error: z.ZodError): string {
+  const paths = error.issues.map((issue) => issue.path.join(".") || "(root)");
+  return [...new Set(paths)].slice(0, 5).join(",");
+}
+
+function unavailable(check: string, status?: number, cause?: unknown, fields?: string): AppError {
   return new AppError(CORE_ERRORS.unavailable, {
-    details: { service: "buildbase", check, ...(status === undefined ? {} : { status }) },
+    details: {
+      service: "buildbase",
+      check,
+      ...(status === undefined ? {} : { status }),
+      ...(fields === undefined ? {} : { fields }),
+    },
     ...(cause === undefined ? {} : { cause }),
   });
 }
@@ -111,7 +144,8 @@ export function createBuildBaseHttp(server: BuildBaseServer, fetchImpl: Fetch): 
   async function read<T>(check: string, response: Response, schema: z.ZodType<T>): Promise<T> {
     if (!response.ok) throw unavailable(check, response.status);
     const parsed = schema.safeParse(await response.json().catch(() => null));
-    if (!parsed.success) throw unavailable(check, response.status);
+    if (!parsed.success)
+      throw unavailable(check, response.status, undefined, fieldsOf(parsed.error));
     return parsed.data;
   }
 

@@ -32,6 +32,21 @@ describe("BuildBase's HTTP routes", () => {
     const profile = { _id: "u1", email: "a@example.com" };
     for (const body of [profile, { success: true, data: profile }])
       expect(await createBuildBaseHttp(SERVER, answering(200, body)).profile("s")).toEqual(profile);
+    // Live BuildBase answers seen on staging: a null name, an `id` instead of `_id`, a nested user.
+    const lenient = [
+      { _id: "u1", email: "a@example.com", name: null, role: "user" },
+      { id: "u1", email: "a@example.com" },
+      { success: true, data: { user: { _id: "u1", email: "a@example.com" } } },
+      { user: { _id: "u1", email: "a@example.com", name: "" } },
+    ];
+    for (const body of lenient)
+      expect(await createBuildBaseHttp(SERVER, answering(200, body)).profile("s")).toEqual(profile);
+    expect(
+      await createBuildBaseHttp(
+        SERVER,
+        answering(200, { _id: "u1", email: "a@example.com", name: "Ann" }),
+      ).profile("s"),
+    ).toEqual({ ...profile, name: "Ann" });
   });
 
   it("AC-F011-2 a 401 on a session route signs the person out", async () => {
