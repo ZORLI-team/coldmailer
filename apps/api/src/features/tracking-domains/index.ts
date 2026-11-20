@@ -10,6 +10,9 @@
  *   with `trackingHostRoutes.define(prefix, handler)`.
  */
 export { checkTrackingDomains, checkDueTrackingDomains } from "./recheck.ts";
+export { checkSaasConnection } from "./cloudflare/check.ts";
+export { saasConnection, type SaasConnection } from "./cloudflare/setup.ts";
+export { trackingOf } from "./http/context.ts";
 export { TRACKING_DOMAIN_ERRORS } from "./errors.ts";
 export { setTrackingClock, trackingDomainRoutes } from "./http/index.ts";
 export { setTrackingFetch } from "./network.ts";

@@ -5,7 +5,6 @@ import { ok, readBody, refuse } from "./core.ts";
 import type { FakeUser } from "./state.ts";
 
 const MS_PER_SECOND = 1000;
-const THIRTY_DAYS_SECONDS = 2_592_000;
 const exchangeBody = z.object({
   token: z.string(),
   expiresIn: z.number().int().positive().optional(),
@@ -106,7 +105,7 @@ export function authRoutes(core: FakeCore): Hono<FakeEnv> {
       sessionId,
       kind: "service",
       createdAt: now,
-      expiresAt: now + (body.expiresIn ?? THIRTY_DAYS_SECONDS) * MS_PER_SECOND,
+      expiresAt: now + (body.expiresIn ?? core.config.serviceSessionSeconds) * MS_PER_SECOND,
       revoked: false,
     });
     return c.json({ sessionId });

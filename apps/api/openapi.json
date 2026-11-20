@@ -602,6 +602,192 @@
         "required": ["provisioned", "skipped"],
         "additionalProperties": false
       },
+      "Deployment": {
+        "type": "object",
+        "properties": {
+          "vault": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": { "type": "string", "enum": ["ok"] },
+                  "dataKeys": { "type": "string", "enum": ["verified", "none"] }
+                },
+                "required": ["status", "dataKeys"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": { "type": "string", "enum": ["error"] },
+                  "code": { "type": "string" },
+                  "message": { "type": "string" }
+                },
+                "required": ["status", "code", "message"]
+              }
+            ],
+            "description": "Whether MASTER_KEY can open the vault."
+          },
+          "buildbase": {
+            "type": ["object", "null"],
+            "properties": {
+              "serverUrl": { "type": "string" },
+              "orgId": { "type": "string" },
+              "clientId": { "type": "string" },
+              "clientSecret": {
+                "type": ["string", "null"],
+                "description": "The secret's masked form (its last 4 characters); null when none is saved."
+              },
+              "apiToken": {
+                "type": ["string", "null"],
+                "description": "The secret's masked form (its last 4 characters); null when none is saved."
+              }
+            },
+            "required": ["serverUrl", "orgId", "clientId", "clientSecret", "apiToken"],
+            "additionalProperties": false,
+            "description": "BuildBase's saved details, the two secrets only masked."
+          },
+          "appOrigins": {
+            "type": ["object", "null"],
+            "properties": {
+              "source": { "type": "string", "enum": ["variable", "settings", "derived"] },
+              "origins": { "type": "array", "items": { "type": "string" } },
+              "site": { "type": ["string", "null"] }
+            },
+            "required": ["source", "origins", "site"],
+            "additionalProperties": false,
+            "description": "Which app origins may call the API; null when none can."
+          },
+          "webhookSecret": {
+            "type": ["object", "null"],
+            "properties": { "masked": { "type": "string" }, "updatedAt": { "type": "integer" } },
+            "required": ["masked", "updatedAt"],
+            "additionalProperties": false,
+            "description": "BuildBase's webhook signing secret, masked; null when none is saved."
+          },
+          "billing": {
+            "type": "object",
+            "properties": {
+              "mode": { "type": "string", "enum": ["self_host", "hosted"] },
+              "version": { "type": "integer" }
+            },
+            "required": ["mode", "version"],
+            "additionalProperties": false,
+            "description": "The instance settings section `billing`, with its version."
+          },
+          "modelGateway": {
+            "type": "object",
+            "properties": {
+              "accountId": { "type": ["string", "null"] },
+              "gatewayId": { "type": ["string", "null"] }
+            },
+            "required": ["accountId", "gatewayId"],
+            "additionalProperties": false,
+            "description": "The AI Gateway named on Settings: models; null ids when none."
+          },
+          "tracking": {
+            "type": "object",
+            "properties": {
+              "configured": { "type": "boolean" },
+              "zoneName": { "type": ["string", "null"] },
+              "cnameTarget": { "type": ["string", "null"] },
+              "masked": {
+                "type": ["string", "null"],
+                "description": "The secret's masked form (its last 4 characters); null when none is saved."
+              }
+            },
+            "required": ["configured", "zoneName", "cnameTarget", "masked"],
+            "additionalProperties": false,
+            "description": "Cloudflare for SaaS for tracking domains, the token only masked."
+          }
+        },
+        "required": [
+          "vault",
+          "buildbase",
+          "appOrigins",
+          "webhookSecret",
+          "billing",
+          "modelGateway",
+          "tracking"
+        ],
+        "additionalProperties": false
+      },
+      "DeploymentCheckResult": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "string",
+            "enum": [
+              "vault",
+              "buildbase",
+              "api_token",
+              "app_origins",
+              "webhook_secret",
+              "model_gateway",
+              "tracking",
+              "billing"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pass", "fail", "off"],
+            "description": "`pass`; `off`: the section is not set up yet; `fail`: see `problem`."
+          },
+          "checkedAt": { "type": "integer" },
+          "details": {
+            "type": "object",
+            "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }] },
+            "description": "What a passing check found, such as the number of workspaces."
+          },
+          "problem": {
+            "type": ["object", "null"],
+            "properties": {
+              "code": { "type": "string" },
+              "kind": { "type": "string", "enum": ["retryable", "permanent", "poison"] },
+              "message": { "type": "string" },
+              "details": {
+                "type": "object",
+                "additionalProperties": {
+                  "anyOf": [
+                    { "type": "string" },
+                    { "type": "number" },
+                    { "type": "boolean" },
+                    { "type": "null" },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          { "type": "string" },
+                          { "type": "number" },
+                          { "type": "boolean" },
+                          { "type": "null" }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "required": ["code", "kind", "message", "details"],
+            "additionalProperties": false,
+            "description": "Why it failed or is off, as an error body says it."
+          }
+        },
+        "required": ["check", "status", "checkedAt", "details", "problem"],
+        "additionalProperties": false
+      },
+      "DeploymentBuildBase": {
+        "type": "object",
+        "properties": {
+          "serverUrl": { "type": "string" },
+          "orgId": { "type": "string", "pattern": "^[0-9a-f]{24}$" },
+          "clientId": { "type": "string", "minLength": 1 },
+          "clientSecret": { "type": "string", "minLength": 1 },
+          "apiToken": { "type": "string", "minLength": 1 }
+        },
+        "required": ["serverUrl", "orgId", "clientId"],
+        "additionalProperties": false,
+        "description": "BuildBase's details. Leave out the client secret or org API token to keep the saved one; neither is ever answered."
+      },
       "VisibleResource": {
         "allOf": [
           { "$ref": "#/components/schemas/OwnedResource" },
@@ -6397,6 +6583,150 @@
           },
           "503": {
             "description": "BuildBase did not answer or refused the org API token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deployment": {
+      "get": {
+        "operationId": "getDeployment",
+        "tags": ["deployment"],
+        "summary": "Read every setup section of this instance",
+        "description": "For instance admins after setup: BuildBase's details (secrets only masked), the app addresses, the webhook signing secret (masked), the vault, the billing mode, the AI Gateway and Cloudflare for SaaS for tracking domains.",
+        "x-permission": "instance_settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "Every section as saved now.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Deployment" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Not an instance admin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deployment/checks/{check}": {
+      "post": {
+        "operationId": "runDeploymentCheck",
+        "tags": ["deployment"],
+        "summary": "Test one setup section",
+        "description": "Runs a live check of one section and answers whether it passed, is not set up yet, or failed and why. `vault`: MASTER_KEY opens the vault. `buildbase`: BuildBase accepts the saved details (first-run setup's credential test). `api_token`: the org API token reads the organisation's workspaces (the provisioning backfill's read). `app_origins`: the calling app address is allowed. `webhook_secret`: the signing secret is saved and a delivery signed with it passes the webhook's signature check. `model_gateway`: an AI Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the billing mode reads. Nothing is changed.",
+        "x-permission": "instance_settings.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vault",
+                "buildbase",
+                "api_token",
+                "app_origins",
+                "webhook_secret",
+                "model_gateway",
+                "tracking",
+                "billing"
+              ],
+              "description": "Which section to test."
+            },
+            "required": true,
+            "description": "Which section to test.",
+            "name": "check",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The check ran; `status` says how it went.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DeploymentCheckResult" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Not an instance admin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deployment/buildbase": {
+      "put": {
+        "operationId": "saveDeploymentBuildBase",
+        "tags": ["deployment"],
+        "summary": "Test and change BuildBase's details after setup",
+        "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DeploymentBuildBase" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "BuildBase accepted the details and they are saved; every section after it.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Deployment" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Not an instance admin, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Setup changed at the same time; load it again and retry.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "BuildBase refused the details, or a secret left out has no saved value; `details.fields` names which.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY is not usable, or BuildBase did not answer.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

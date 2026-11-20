@@ -6,9 +6,11 @@
  * middleware are in `src/http/routes/setup/`.
  */
 export {
+  buildBaseChangesSchema,
   buildBaseCredentialsSchema,
   publicPart,
   testBuildBaseCredentials,
+  type BuildBaseChanges,
   type BuildBaseCredentials,
   type BuildBaseCredentialTest,
   type CredentialTestOptions,

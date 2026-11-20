@@ -49,6 +49,12 @@ export const SETUP_ERRORS = Object.freeze({
     description:
       "BuildBase refused the sign-in return address. In the BuildBase console, register the address in `details.returnUrl` as a redirect URL on the auth client, then try again.",
   }),
+  secretMissing: defineErrorCode("setup.secret_missing", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "No saved value to keep for these BuildBase secrets. Enter them, then try again. `details.fields` names which.",
+  }),
   credentialsRefused: defineErrorCode("setup.credentials_refused", {
     kind: "permanent",
     status: 422,

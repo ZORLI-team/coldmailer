@@ -16,26 +16,24 @@ import type { Logger } from "@ce/core/logger";
 import type { AppOriginPolicy } from "../../config/index.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { Fetch } from "../../observability/index.ts";
-import {
-  createSettings,
-  INSTANCE_ACCOUNT,
-  type SettingChange,
-  type SettingsCache,
-} from "../settings/index.ts";
+import { createSettings, INSTANCE_ACCOUNT, type SettingsCache } from "../settings/index.ts";
 import { APP_ORIGINS_SECTION_KEY, appOriginsSection } from "./app-origins.ts";
 import {
   assertVaultReady,
   checkVaultHealth,
   createVault,
-  type Vault,
+  type SecretMetadata,
   type VaultHealth,
 } from "../vault/index.ts";
 import {
   publicPart,
   testBuildBaseCredentials,
+  type BuildBaseChanges,
   type BuildBaseCredentials,
   type BuildBaseCredentialTest,
 } from "./credentials.ts";
+import { createAfterSetup } from "./after-setup.ts";
+import { BUILDBASE_API_TOKEN, BUILDBASE_CLIENT_SECRET, storeSecret } from "./secrets.ts";
 import { createSetupCodeStore, SETUP_CODE_SECTION_KEY } from "./setup-code.ts";
 import { setupSections, isSetUp, type SetupState } from "./state.ts";
 import { createSetupStore, type SetupStore, type StoredSetup } from "./store.ts";
@@ -47,8 +45,7 @@ import {
   type SetupSecrets,
 } from "./token.ts";
 
-export const BUILDBASE_CLIENT_SECRET = "buildbase.client_secret";
-export const BUILDBASE_API_TOKEN = "buildbase.api_token";
+export { BUILDBASE_API_TOKEN, BUILDBASE_CLIENT_SECRET } from "./secrets.ts";
 
 /** The audit actor of a change made with the setup code or SETUP_TOKEN, before anyone can sign in. */
 export const SETUP_TOKEN_ACTOR = "setup_token";
@@ -116,6 +113,20 @@ export interface Setup {
     returnUrl: string,
   ): Promise<StoredSetup>;
   /**
+   * Changes BuildBase's details after setup (T-087): a secret left out keeps
+   * the saved one; the credential test runs on the result before anything is
+   * saved, and only the secrets given are replaced.
+   */
+  updateBuildBase(
+    changes: BuildBaseChanges,
+    actor: SetupActor,
+    returnUrl: string,
+  ): Promise<StoredSetup>;
+  /** Runs the credential test on the saved details and secrets; changes nothing (T-087). */
+  testSavedBuildBase(returnUrl: string): Promise<void>;
+  /** Masked metadata of the instance's secrets, by name (never a value). */
+  savedSecrets(): Promise<ReadonlyMap<string, SecretMetadata>>;
+  /**
    * Called by sign-in (T-014) for each person who signs in; answers whether
    * they are instance admin. Nobody becomes the first admin without `proof`,
    * the setup code (or SETUP_TOKEN) the same browser entered (D-024).
@@ -125,14 +136,6 @@ export interface Setup {
 
 function actorName(actor: SetupActor): string {
   return actor.via === "token" ? SETUP_TOKEN_ACTOR : actor.userId;
-}
-
-async function storeSecret(vault: Vault, name: string, value: string, change: SettingChange) {
-  const account = vault.forInstance();
-  const existing = await account.list();
-  const who = { actor: change.actor, correlationId: change.correlationId };
-  if (existing.some((secret) => secret.name === name)) await account.replace(name, value, who);
-  else await account.put(name, value, who);
 }
 
 function accessKind(state: SetupState, secrets: SetupSecrets): SetupAccessKind {
@@ -159,6 +162,14 @@ export function createSetup(options: SetupOptions): Setup {
   );
   const credentialTest = options.credentialTest ?? testBuildBaseCredentials;
   const vaultHealth = () => checkVaultHealth({ db: runtime.db, env: vaultEnv });
+  const afterSetup = createAfterSetup({
+    vault,
+    vaultReady: () => assertVaultReady({ db: runtime.db, env: vaultEnv }),
+    store,
+    credentialTest,
+    fetch: options.fetch,
+    logger,
+  });
 
   async function issueSetupCode(): Promise<void> {
     if (hasSetupToken(secrets) || tokenRetired((await store.read()).state)) return;
@@ -244,6 +255,11 @@ export function createSetup(options: SetupOptions): Setup {
       logger.info("setup saved BuildBase details", { via: actor.via, version: stored.version });
       return stored;
     },
+    async updateBuildBase(changes, actor, returnUrl) {
+      return afterSetup.updateBuildBase(changes, actor.via, actorName(actor), returnUrl);
+    },
+    testSavedBuildBase: (returnUrl) => afterSetup.testSavedBuildBase(returnUrl),
+    savedSecrets: () => afterSetup.savedSecrets(),
     async claimFirstAdmin(userId, correlation, proof) {
       if (await isInstanceAdmin(userId)) return true;
       // D-024: signing in first is not enough; the browser must hold the setup code.

@@ -45,6 +45,7 @@ import { Route as SequencesIdIndexRouteImport } from "./routes/sequences/$id/ind
 import { Route as SequencesNewIndexRouteImport } from "./routes/sequences/new/index";
 import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settings/contact-finding/index";
 import { Route as SettingsCrmIndexRouteImport } from "./routes/settings/crm/index";
+import { Route as SettingsDeploymentIndexRouteImport } from "./routes/settings/deployment/index";
 import { Route as SettingsDevelopersIndexRouteImport } from "./routes/settings/developers/index";
 import { Route as SettingsDiscoveryIndexRouteImport } from "./routes/settings/discovery/index";
 import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
@@ -233,6 +234,11 @@ const SettingsCrmIndexRoute = SettingsCrmIndexRouteImport.update({
   path: "/settings/crm/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const SettingsDeploymentIndexRoute = SettingsDeploymentIndexRouteImport.update({
+  id: "/settings/deployment/",
+  path: "/settings/deployment/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsDevelopersIndexRoute = SettingsDevelopersIndexRouteImport.update({
   id: "/settings/developers/",
   path: "/settings/developers/",
@@ -298,6 +304,7 @@ export interface FileRoutesByFullPath {
   "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
   "/settings/crm/": typeof SettingsCrmIndexRoute;
+  "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
   "/settings/developers/": typeof SettingsDevelopersIndexRoute;
   "/settings/discovery/": typeof SettingsDiscoveryIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
@@ -341,6 +348,7 @@ export interface FileRoutesByTo {
   "/sequences/new": typeof SequencesNewIndexRoute;
   "/settings/contact-finding": typeof SettingsContactFindingIndexRoute;
   "/settings/crm": typeof SettingsCrmIndexRoute;
+  "/settings/deployment": typeof SettingsDeploymentIndexRoute;
   "/settings/developers": typeof SettingsDevelopersIndexRoute;
   "/settings/discovery": typeof SettingsDiscoveryIndexRoute;
   "/settings/models": typeof SettingsModelsIndexRoute;
@@ -385,6 +393,7 @@ export interface FileRoutesById {
   "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
   "/settings/crm/": typeof SettingsCrmIndexRoute;
+  "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
   "/settings/developers/": typeof SettingsDevelopersIndexRoute;
   "/settings/discovery/": typeof SettingsDiscoveryIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
@@ -430,6 +439,7 @@ export interface FileRouteTypes {
     | "/sequences/new/"
     | "/settings/contact-finding/"
     | "/settings/crm/"
+    | "/settings/deployment/"
     | "/settings/developers/"
     | "/settings/discovery/"
     | "/settings/models/"
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | "/sequences/new"
     | "/settings/contact-finding"
     | "/settings/crm"
+    | "/settings/deployment"
     | "/settings/developers"
     | "/settings/discovery"
     | "/settings/models"
@@ -516,6 +527,7 @@ export interface FileRouteTypes {
     | "/sequences/new/"
     | "/settings/contact-finding/"
     | "/settings/crm/"
+    | "/settings/deployment/"
     | "/settings/developers/"
     | "/settings/discovery/"
     | "/settings/models/"
@@ -560,6 +572,7 @@ export interface RootRouteChildren {
   SequencesNewIndexRoute: typeof SequencesNewIndexRoute;
   SettingsContactFindingIndexRoute: typeof SettingsContactFindingIndexRoute;
   SettingsCrmIndexRoute: typeof SettingsCrmIndexRoute;
+  SettingsDeploymentIndexRoute: typeof SettingsDeploymentIndexRoute;
   SettingsDevelopersIndexRoute: typeof SettingsDevelopersIndexRoute;
   SettingsDiscoveryIndexRoute: typeof SettingsDiscoveryIndexRoute;
   SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
@@ -821,6 +834,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SettingsCrmIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/deployment/": {
+      id: "/settings/deployment/";
+      path: "/settings/deployment";
+      fullPath: "/settings/deployment/";
+      preLoaderRoute: typeof SettingsDeploymentIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/developers/": {
       id: "/settings/developers/";
       path: "/settings/developers";
@@ -896,6 +916,7 @@ const rootRouteChildren: RootRouteChildren = {
   SequencesNewIndexRoute: SequencesNewIndexRoute,
   SettingsContactFindingIndexRoute: SettingsContactFindingIndexRoute,
   SettingsCrmIndexRoute: SettingsCrmIndexRoute,
+  SettingsDeploymentIndexRoute: SettingsDeploymentIndexRoute,
   SettingsDevelopersIndexRoute: SettingsDevelopersIndexRoute,
   SettingsDiscoveryIndexRoute: SettingsDiscoveryIndexRoute,
   SettingsModelsIndexRoute: SettingsModelsIndexRoute,

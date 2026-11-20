@@ -401,6 +401,13 @@ export interface Operations {
     output: Schemas.PublicConfig;
     errorStatus: 503;
   };
+  /** Read every setup section of this instance: `GET /v1/deployment`, needs `instance_settings.read`. */
+  getDeployment: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.Deployment;
+    errorStatus: 401 | 403;
+  };
   /** Read a reply draft: `GET /v1/drafts/{id}`, needs `threads.read_shared`. */
   getDraft: {
     input: {
@@ -1477,6 +1484,26 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Test one setup section: `POST /v1/deployment/checks/{check}`, needs `instance_settings.read`. */
+  runDeploymentCheck: {
+    input: {
+      path: {
+        /** Which section to test. */
+        check:
+          | "vault"
+          | "buildbase"
+          | "api_token"
+          | "app_origins"
+          | "webhook_secret"
+          | "model_gateway"
+          | "tracking"
+          | "billing";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DeploymentCheckResult;
+    errorStatus: 401 | 403;
+  };
   /** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
   runImport: {
     input: {
@@ -1527,6 +1554,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.CrmProviders;
     errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
+  saveDeploymentBuildBase: {
+    input: {
+      body: Schemas.DeploymentBuildBase;
+    };
+    inputRequired: true;
+    output: Schemas.Deployment;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
   };
   /** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
   saveDiscoveryKey: {
@@ -2377,6 +2413,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  getDeployment: {
+    method: "GET",
+    path: "/v1/deployment",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
     recentSignIn: false,
   },
   getDraft: {
@@ -3329,6 +3375,16 @@ export const operations = {
     permission: "drafts.approve",
     recentSignIn: false,
   },
+  runDeploymentCheck: {
+    method: "POST",
+    path: "/v1/deployment/checks/{check}",
+    pathParams: ["check"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
+    recentSignIn: false,
+  },
   runImport: {
     method: "POST",
     path: "/v1/imports",
@@ -3377,6 +3433,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveDeploymentBuildBase: {
+    method: "PUT",
+    path: "/v1/deployment/buildbase",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
     recentSignIn: true,
   },
   saveDiscoveryKey: {

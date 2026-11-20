@@ -55,6 +55,16 @@ export const buildBaseCredentialsSchema = z.strictObject({
 });
 export type BuildBaseCredentials = z.infer<typeof buildBaseCredentialsSchema>;
 
+/**
+ * A change of BuildBase's details after setup (T-087): a secret left out
+ * keeps the one saved in the vault, so it never has to be shown back.
+ */
+export const buildBaseChangesSchema = buildBaseCredentialsSchema.extend({
+  clientSecret: buildBaseCredentialsSchema.shape.clientSecret.optional(),
+  apiToken: buildBaseCredentialsSchema.shape.apiToken.optional(),
+});
+export type BuildBaseChanges = z.infer<typeof buildBaseChangesSchema>;
+
 export function publicPart(credentials: BuildBaseCredentials): BuildBasePublic {
   const { serverUrl, orgId, clientId } = credentials;
   return { serverUrl, orgId, clientId };

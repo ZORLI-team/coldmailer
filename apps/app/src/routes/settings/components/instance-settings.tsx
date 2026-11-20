@@ -1,6 +1,7 @@
 /**
- * For instance admins only: a way back to first-run setup, to change
- * BuildBase's details or its webhook secret (AC-F009-4). Others see nothing.
+ * For instance admins only: the deployment screen, to change and test every
+ * setup section after setup (T-087), and a way back to first-run setup
+ * (AC-F009-4). Others see nothing.
  */
 import { useReadSession } from "@ce/client";
 import { Button, Skeleton } from "@ce/ui";
@@ -17,6 +18,15 @@ export function InstanceSettings() {
     <section className="ce-app-settings" aria-label={t("settings.instance.heading")}>
       <h2 className="ui-title">{t("settings.instance.heading")}</h2>
       <ul className="ce-app-settings__list">
+        <SettingsRow
+          title={t("settings.deployment.title")}
+          text={t("settings.deployment.text")}
+          action={
+            <Button asChild>
+              <Link to="/settings/deployment">{t("settings.deployment.action")}</Link>
+            </Button>
+          }
+        />
         <SettingsRow
           title={t("settings.setup.title")}
           text={t("settings.setup.text")}

@@ -116,6 +116,7 @@ import { setupConfigSource } from "../../platform/setup/index.ts";
 import { register, setPermissionGuard, setRecentSignInGuard } from "../registry.ts";
 import type { Api } from "../types.ts";
 import { authRoutes, requirePermission, requireRecentSignIn, sessionCaller } from "./auth/index.ts";
+import { deploymentRoutes } from "./deployment/index.ts";
 import { deadLetterRoutes, eventRoutes, setCallerResolver } from "./events/index.ts";
 import { platformRoutes } from "./platform/index.ts";
 import { provisioningRoutes } from "./provisioning/index.ts";
@@ -212,6 +213,8 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/auth", authRoutes);
   register(api, "/v1/webhooks/buildbase", buildBaseWebhookRoutes);
   register(api, "/v1/provisioning", provisioningRoutes);
+  // Deployment settings (T-087): every setup section after setup, and a test for each.
+  register(api, "/v1/deployment", deploymentRoutes);
   register(api, "/v1/resources", resourceRoutes);
   register(api, "/v1/ownership", ownershipRoutes);
   register(api, "/v1/provider-apps", providerAppRoutes);

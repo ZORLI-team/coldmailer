@@ -12,7 +12,7 @@ export interface FakeBuildBaseConfig {
   /** The org API token, `<orgId>:<secret>`. */
   apiToken: string;
   webhookSecret: string;
-  /** Unused since the service-session exchange was found not to exist (CR-009); kept for callers. */
+  /** How long a session from the token exchange lasts when the caller names no `expiresIn`. */
   serviceSessionSeconds: number;
   /**
    * Whether `/api/v1/public` routes take the org API token as the Bearer, as a

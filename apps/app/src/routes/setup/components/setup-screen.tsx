@@ -100,11 +100,16 @@ export function SetupScreen({ deployment }: { deployment: Deployment }) {
           tone="neutral"
           title={t("setup.done.title")}
           actions={
-            <Button asChild>
-              <Link to="/$section" params={{ section: HOME_SECTION }}>
-                {t("setup.done.action")}
-              </Link>
-            </Button>
+            <>
+              <Button asChild>
+                <Link to="/$section" params={{ section: HOME_SECTION }}>
+                  {t("setup.done.action")}
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link to="/settings/deployment">{t("setup.done.deployment")}</Link>
+              </Button>
+            </>
           }
         >
           {t("setup.done.text")}

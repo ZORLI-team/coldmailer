@@ -1,0 +1,31 @@
+/* Settings: deployment (T-087): each setup section as a card, what it holds now, and its test. */
+.ce-deployment__section {
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-deployment__section h2,
+.ce-deployment__section p {
+  margin: 0;
+}
+.ce-deployment__section .ce-app-form h2 {
+  display: none;
+}
+.ce-deployment__now {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ce-deployment__check {
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
+}
+.ce-deployment__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ce-deployment__check .ce-chip {
+  align-self: flex-start;
+}

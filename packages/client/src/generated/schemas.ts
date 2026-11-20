@@ -267,6 +267,96 @@ export type ProvisioningBackfill = {
   skipped: number;
 };
 
+export type Deployment = {
+  /** Whether MASTER_KEY can open the vault. */
+  vault:
+    | {
+        status: "ok";
+        dataKeys: "verified" | "none";
+      }
+    | {
+        status: "error";
+        code: string;
+        message: string;
+      };
+  /** BuildBase's saved details, the two secrets only masked. */
+  buildbase: {
+    serverUrl: string;
+    orgId: string;
+    clientId: string;
+    /** The secret's masked form (its last 4 characters); null when none is saved. */
+    clientSecret: string | null;
+    /** The secret's masked form (its last 4 characters); null when none is saved. */
+    apiToken: string | null;
+  } | null;
+  /** Which app origins may call the API; null when none can. */
+  appOrigins: {
+    source: "variable" | "settings" | "derived";
+    origins: string[];
+    site: string | null;
+  } | null;
+  /** BuildBase's webhook signing secret, masked; null when none is saved. */
+  webhookSecret: {
+    masked: string;
+    updatedAt: number;
+  } | null;
+  /** The instance settings section `billing`, with its version. */
+  billing: {
+    mode: "self_host" | "hosted";
+    version: number;
+  };
+  /** The AI Gateway named on Settings: models; null ids when none. */
+  modelGateway: {
+    accountId: string | null;
+    gatewayId: string | null;
+  };
+  /** Cloudflare for SaaS for tracking domains, the token only masked. */
+  tracking: {
+    configured: boolean;
+    zoneName: string | null;
+    cnameTarget: string | null;
+    /** The secret's masked form (its last 4 characters); null when none is saved. */
+    masked: string | null;
+  };
+};
+
+export type DeploymentCheckResult = {
+  check:
+    | "vault"
+    | "buildbase"
+    | "api_token"
+    | "app_origins"
+    | "webhook_secret"
+    | "model_gateway"
+    | "tracking"
+    | "billing";
+  /** `pass`; `off`: the section is not set up yet; `fail`: see `problem`. */
+  status: "pass" | "fail" | "off";
+  checkedAt: number;
+  /** What a passing check found, such as the number of workspaces. */
+  details: {
+    [key: string]: string | number;
+  };
+  /** Why it failed or is off, as an error body says it. */
+  problem: {
+    code: string;
+    kind: "retryable" | "permanent" | "poison";
+    message: string;
+    details: {
+      [key: string]: string | number | boolean | null | (string | number | boolean | null)[];
+    };
+  } | null;
+};
+
+/** BuildBase's details. Leave out the client secret or org API token to keep the saved one; neither is ever answered. */
+export type DeploymentBuildBase = {
+  serverUrl: string;
+  orgId: string;
+  clientId: string;
+  clientSecret?: string;
+  apiToken?: string;
+};
+
 export type VisibleResource = OwnedResource & {
   /** full: everything. metadata: existence, health and counts only. audited: content readable by an admin, each read audited. */
   access: "full" | "metadata" | "audited";

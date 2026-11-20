@@ -115,6 +115,9 @@ export const useGetCompanyFit = createQueryHook("getCompanyFit");
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
 
+/** Read every setup section of this instance: `GET /v1/deployment`, needs `instance_settings.read`. */
+export const useGetDeployment = createQueryHook("getDeployment");
+
 /** Read a reply draft: `GET /v1/drafts/{id}`, needs `threads.read_shared`. */
 export const useGetDraft = createQueryHook("getDraft");
 
@@ -400,6 +403,9 @@ export const useRevokeApiKey = createMutationHook("revokeApiKey");
 /** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
 export const useRewriteDraft = createMutationHook("rewriteDraft");
 
+/** Test one setup section: `POST /v1/deployment/checks/{check}`, needs `instance_settings.read`. */
+export const useRunDeploymentCheck = createMutationHook("runDeploymentCheck");
+
 /** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
 export const useRunImport = createMutationHook("runImport");
 
@@ -414,6 +420,9 @@ export const useSaveContactProviderKey = createMutationHook("saveContactProvider
 
 /** Save the workspace's own key for a CRM (for HubSpot, a private app token): `PUT /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
 export const useSaveCrmKey = createMutationHook("saveCrmKey");
+
+/** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveDeploymentBuildBase = createMutationHook("saveDeploymentBuildBase");
 
 /** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
 export const useSaveDiscoveryKey = createMutationHook("saveDiscoveryKey");
