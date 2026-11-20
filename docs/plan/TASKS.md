@@ -2881,7 +2881,7 @@ Evidence:
 
 ### T-085 Tracking domain removal safety
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: S. Features: F-045. Depends on: T-060, T-069.
 
