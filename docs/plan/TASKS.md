@@ -2793,7 +2793,7 @@ Evidence:
 
 ### T-083 Streaming workspace export
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: M. Features: F-052. Depends on: T-065, T-069.
 
