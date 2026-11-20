@@ -9,6 +9,7 @@ import { AppearanceSettings } from "./components/appearance-settings.tsx";
 import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
 import { DevelopersSettings } from "./developers/components/developers-row.tsx";
 import { InstanceSettings } from "./components/instance-settings.tsx";
+import { CrmSettings } from "./crm/components/crm-row.tsx";
 import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx";
 import { ModelsSettings } from "./models/components/models-row.tsx";
 import { SlackSettings } from "./notifications/components/slack-row.tsx";
@@ -31,6 +32,7 @@ function SettingsScreen() {
       <TrackingSettings />
       <SlackSettings />
       <DevelopersSettings />
+      <CrmSettings />
       <AppearanceSettings />
       <InstanceSettings />
     </div>

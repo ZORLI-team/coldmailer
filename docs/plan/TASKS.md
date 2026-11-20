@@ -2837,7 +2837,7 @@ Evidence:
 
 ### T-084 HubSpot settings screen
 
-**Status:** in progress
+**Status:** done
 
 Kind: frontend. Size: S. Features: F-048. Depends on: T-062, T-079.
 
@@ -2859,12 +2859,25 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-20: built and tested in jsdom against the fake API and in Chromium against the browser checks' stack (the real API Worker under `wrangler dev` and the fake BuildBase); HubSpot was never called (the import is answered in the browser as the API would after asking a fake HubSpot; the not-running answer comes from the real API, which asks HubSpot nothing). Fake tokens only. No Cloudflare resource created or changed, CLF_ADMIN_TOKEN not used; no variable, secret, constant, event, migration or dependency added. Judgment calls and the bundle follow-up: CR-104.
+- Step 1: `apps/app/src/routes/settings/crm/` (`index.tsx`, `queries.ts`), a lazy route (its own chunk through autoCodeSplitting): HubSpot's row with the Running / Needs a key / Off chip, what it does and its masked key, and the token side sheet (save, replace, forget through `PUT` and `DELETE /v1/crm/hubspot/key`), reusing Settings: discovery's outside-provider row, sheet and problem notice; the token is never shown back. Step 2: "Use HubSpot" saves the `crm` section with its loaded version, keeping HubSpot's pipeline and stage (`withCrm`); a conflict says so and reloads. Step 3: `components/import-dnc.tsx`, "Import do-not-contact list" with the counts, or why it could not run (`crm.not_enabled`, `crm.key_refused`, `crm.unavailable`, `crm.bad_answer`, `auth.forbidden`). Step 4: a "CRM" group on the settings page (`components/crm-row.tsx`, one line in `settings/index.tsx`), 20 strings in en.json, the `crm` section and its key in `docs/configuration.md`; `route-tree.gen.ts` regenerated.
+- Tests, unit (`apps/app/test/settings-crm.test.tsx`, 12): `AC-F048-4 the settings page leads to the CRM screen`, `AC-F048-4 HubSpot is off with no token until the workspace turns it on with its loaded version`, `AC-F048-4 turned on without a token, HubSpot needs a key; turned off, the rest of the section is kept`, `AC-F048-4 saves the workspace's HubSpot token in a side sheet, shown only masked, and removes it`, `CL-UI-03 a token that needs a recent sign-in says so`, `CL-UI-03 a change someone else saved first is refused, said, and loaded again`, `AC-F048-4 importing the do-not-contact list says how many domains were added`, `AC-F048-4 an import that cannot run says why` (not enabled, key refused, unavailable, forbidden), `CL-UI-04 shows a problem when the CRMs cannot load`.
+- Browser (Chromium, `apps/app/e2e/settings-crm.e2e.ts`, 5 passed): `AC-F048-4 HubSpot is off at first, and an import says it is not running`, `AC-F048-4 the admin turns HubSpot on with the workspace's own token, shown only masked, and it is kept`, `AC-F048-4 an import says how many domains it added, or that HubSpot refused the token`, `AC-F048-4 removing the token stops HubSpot until a new one is saved`, `CL-UI-05 CL-UI-06 the screen passes axe in both themes at 375 and 1280 px, without sideways scroll`.
+- Screenshots (`pnpm screenshots`, D-024; `apps/app/e2e/settings-crm-shots.ts`), light and dark at 375 and 1280 px: docs/screenshots/crm/ (`off-*`, `key-*` with the token sheet open, `running-*` with an import's counts); docs/screenshots/settings/ re-rendered with the new CRM row (page and profile); the other re-renders differed only in rendering and were not kept.
+- `TURBO_FORCE=true pnpm verify` green (budgets: API 1129 of 3072 KB, app initial JS 246 of 250 KB gzip; the screen's code is a lazy chunk, its strings in en.json add about 0.5 KB, CR-104), including `packages/config/test/plan-tracking.test.js`.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass (no policy numbers). 04 pass (answers parsed by `@ce/client`). 05 pass (problems shown by code with the reference). 06 n/a (no logging). 07 pass (files under FILE_MAX_LINES; kebab-case). 08 pass. 09 pass (no dependency).
+- CL-ARCH: 01 pass (lint boundaries). 02 pass with CR-104 (files in the task's lists and always-editable only). 03 pass: one settings row and the route folder (route tree generated). 04 n/a (no provider SDK). 05-07 n/a (no D1, events or mailbox work). 08 pass (no API change).
+- CL-TEST: 01 pass (AC-F048-4's screen named by tests). 02 pass (fake API, fake BuildBase, import answered in the browser; no real HubSpot). 03 n/a (no adapter change). 04 pass (verify's coverage thresholds). 05 pass (nothing skipped or weakened).
+- CL-SEC: 01 pass: the routes keep their guards (`settings.update` and recent sign-in for the token, `campaigns.launch` for the import); the screen says when either is missing. 02 pass: the token goes only to the API, is never shown back (only masked, checked in unit and browser tests), and the input is a password field without autocomplete. 03-05 n/a. 06 pass: HubSpot only through the existing adapter, off until the workspace adds its own token.
+- CL-UI: 01 pass (only @ce/ui components and existing classes). 02 pass. 03 pass: sentence case, buttons name their action, each failure says what happened and what to do. 04 pass: loading skeleton, error notice, the off state; the import's result and failures. 05 pass (axe clean in unit tests and in both themes at 375 and 1280 px; every control labelled). 06 pass (screenshots, no sideways scroll). 07 pass (strings in en.json). 08 pass (`@ce/client` hooks only).
+- Change requests: CR-104 raised (non-blocking).
 
 ### T-085 Tracking domain removal safety
 

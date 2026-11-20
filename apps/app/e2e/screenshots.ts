@@ -21,6 +21,7 @@ import { shootResults } from "./results-shots.ts";
 import { shootReview } from "./review-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
+import { shootCrm } from "./settings-crm-shots.ts";
 import { shootSettingsProviders } from "./settings-providers-shots.ts";
 import { startStack } from "./stack.ts";
 import { shootTemplates } from "./templates-shots.ts";
@@ -95,7 +96,6 @@ interface ProviderAppInput {
   choices: string[];
   expiresOn?: string;
 }
-
 /** Matches exactly `text`, so "Google" does not also match "External: any Google account". */
 function exactly(text: string): RegExp {
   return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
@@ -271,12 +271,12 @@ try {
   await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
   await shootCampaigns(stack, (state, open) => shoot(asAdmin, "campaigns", state, open));
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
-  // Discovery, contact finding, Find companies, template pickers (T-079); tracking domains (T-057); developers (T-061).
+  // Discovery, contact finding, Find companies, template pickers (T-079); tracking domains (T-057); developers (T-061); CRM (T-084).
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);
   await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
-  for (const settings of [shootTrackingDomains, shootDevelopers])
+  for (const settings of [shootTrackingDomains, shootDevelopers, shootCrm])
     await settings(stack, () => admin.newPage(), byScreen);
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
