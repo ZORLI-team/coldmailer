@@ -3400,7 +3400,7 @@ Evidence:
 
 ### T-070 Gate G3: launch
 
-**Status:** todo
+**Status:** in progress
 
 Kind: gate. Size: S. Features: F-044, F-045, F-046, F-047, F-048, F-049, F-050, F-051, F-052, F-053, F-054. Depends on: T-069.
 
