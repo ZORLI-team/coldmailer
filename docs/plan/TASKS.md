@@ -3362,7 +3362,7 @@ Evidence:
 
 ### T-069 Security and performance pass
 
-**Status:** todo
+**Status:** in progress
 
 Kind: review. Size: M. Features: F-001. Depends on: T-056, T-059, T-060, T-062, T-063, T-064, T-065, T-067, T-068, T-074, T-075, T-079, T-080, T-081.
 
