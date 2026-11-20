@@ -2927,7 +2927,7 @@ Evidence:
 
 ### T-086 Mail server answer size cap
 
-**Status:** todo
+**Status:** in progress
 
 Kind: adapter. Size: S. Features: F-020. Depends on: T-026, T-069.
 
