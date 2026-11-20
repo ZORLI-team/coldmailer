@@ -119,14 +119,16 @@ describe("the workspace export", () => {
     const [, again] = await eventsOf(workspaceId, "export.requested");
     if (again === undefined) throw new Error("no second export.requested");
     // R2 failing now is tried again; the export waits.
-    const busy = { put: () => Promise.reject(new TypeError("R2 is busy")) } as unknown as R2Bucket;
+    const busy = {
+      createMultipartUpload: () => Promise.reject(new TypeError("R2 is busy")),
+    } as unknown as R2Bucket;
     expect(await exported(again, busy)).toMatchObject({ kind: "retry" });
     expect(await (await send("GET", `/v1/exports/${second.id}`, as)).json()).toMatchObject({
       status: "pending",
     });
     // An export no zip can hold fails for good, and says why.
     const full = {
-      put: () => Promise.reject(new AppError(DATA_RIGHTS_ERRORS.exportTooLarge)),
+      createMultipartUpload: () => Promise.reject(new AppError(DATA_RIGHTS_ERRORS.exportTooLarge)),
     } as unknown as R2Bucket;
     expect(await exported(again, full, 2)).toMatchObject({ kind: "processed" });
     expect(await (await send("GET", `/v1/exports/${second.id}`, as)).json()).toMatchObject({

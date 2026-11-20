@@ -18,6 +18,12 @@ export const DATA_RIGHTS_ERRORS = Object.freeze({
     status: 422,
     description: "The workspace holds more than one zip can (4 GiB or 65,535 files, no ZIP64).",
   }),
+  exportOverLimit: defineErrorCode("data_rights.export_over_limit", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "The export would be larger than EXPORT_MAX_BYTES, so it stopped and nothing was kept.",
+  }),
   personNotFound: defineErrorCode("data_rights.person_not_found", {
     kind: "permanent",
     status: 404,

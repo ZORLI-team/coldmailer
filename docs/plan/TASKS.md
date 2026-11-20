@@ -2793,7 +2793,7 @@ Evidence:
 
 ### T-083 Streaming workspace export
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: M. Features: F-052. Depends on: T-065, T-069.
 
@@ -2814,12 +2814,26 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-DATA, CL-EVENT.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
+
+- 2026-11-20: built and tested against Miniflare's R2 and local D1 with fake rows; no outside service, Cloudflare resource, runtime dependency or environment variable added; nothing deployed. Judgment calls: CR-103.
+- Step 1: `apps/api/src/features/data-rights/stream/zip-stream.ts` (`StreamingZip`: each file read chunk by chunk, CRC-32 and `deflate-raw` as it goes, entries with data descriptors, `manifest.json` written last and listed first so the listing order is as before; no ZIP64, `data_rights.export_too_large` past it as before) and `stream/multipart.ts` (`MultipartSink`: bytes gathered into one EXPORT_PART_BYTES part and uploaded when full, every part but the last the same size, as R2 asks). `writeExport` (`export.ts`) reads each table EXPORT_READ_ROWS rows at a time, compresses each page as it is read and completes the upload at the end; the export job (`export-job.ts`) is unchanged but for passing the limits. Same files, paths and contents (the existing export tests and download pass unchanged; the two R2 stand-ins now fail `createMultipartUpload` instead of `put`). The zip opens in Python's `zipfile` and Info-ZIP `unzip -t`.
+- Step 2: `EXPORT_MAX_BYTES` (1 GiB) and `EXPORT_PART_BYTES` (8 MiB), both fixed, in CONSTANTS.md, `packages/core/src/constants/table.ts` and `index.ts`. Past the limit the write is refused with the new `data_rights.export_over_limit` (permanent, 422), the upload aborted and the export recorded failed with that code in its status and in `export.completed`'s `failureCode` (named in the catalog's comment; the other values unchanged).
+- Step 3: any failure after the upload starts (a table read, a part upload, the limit) aborts the upload and rethrows; a retryable one leaves the export pending to be tried again, as before.
+- Tests (Workers, `apps/api/src/features/data-rights/stream/stream.test.ts`): `AC-F052-1 uploads an export larger than one part in parts, never as one buffer, and it reads back whole` (16,000 rows of incompressible text, 5 MiB parts: several parts, all but the last exactly one part, no `put`), `AC-F052-1 a multi-part export is the same zip as a one-part one`, `AC-F052-1 an export past its size limit stops, aborts its upload and leaves no object`, `AC-F052-1 an upload or a table read cut short is aborted and the export can be tried again`, `AC-F052-1 the export job records an export past its limit as failed, with its reason, and keeps nothing`; `export.test.ts` and `zip.test.ts` pass as before.
+- `TURBO_FORCE=true pnpm verify` green (unit: adapters 229, app 195, client 26, config 262, core 99, db 39, site 19, testing 109, ui 55; Workers: api 1206, db 11, testing 3; scripts green; budgets API 1128 of 3072 KB, app initial JS 245 of 250 KB).
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass: both sizes from `@ce/core/constants`; the zip format's own numbers are named constants. 04 pass: the event payload parsed as before. 05 pass: AppError `data_rights.export_over_limit`; no thrown strings. 06 pass: logs carry counts and codes only. 07 pass (files under FILE_MAX_LINES, kebab-case). 08 pass. 09 pass: no dependency.
+- CL-ARCH: 01 pass (lint). 02 pass with CR-103 (new code in `data-rights/stream/`; the edited files are in the task's lists). 03 pass: no registry or other feature touched; one comment in the data rights catalog. 04 pass: R2 through its Workers binding, as before. 05 pass: scoped repository only. 06 pass: the row and `export.completed` are written in the handler's batch, as before. 07 pass: no timers; the queue runs the job. 08 pass: no route, field or event removed or renamed (openapi.json unchanged).
+- CL-DATA: 01 n/a (no migration). 02 n/a (no table). 03 pass: the reads are T-065's paged selects. 04 n/a (no new id). 05 pass: the zip goes to R2 at `exports/<workspace>/<id>.zip` as documented; an aborted upload leaves no object.
+- CL-EVENT: 01 n/a (no new event type). 02 pass: ids, counts and codes only. 03 pass: the job stays idempotent (a ready export is skipped on redelivery, tested in `export.test.ts`); a retryable failure retries, a permanent one fails the export. 04 pass: `followUp` carries correlation and causation as before. 05 pass: `export.completed` keeps version 1 and its schema; `failureCode` gains a value.
+- CL-SEC: 01 pass: routes unchanged (data.export, recent sign-in). 02 pass: secret columns still left out; no secret in code or tests. 03 n/a. 04 n/a. 05 n/a. 06 pass: R2 only.
+- CL-TEST: 01 pass (AC-F052-1 tests above). 02 pass: Miniflare R2 and fake rows. 03 n/a. 04 pass (coverage thresholds in verify). 05 pass: nothing skipped or weakened.
+- Change requests: CR-103 raised (non-blocking).
 
 ### T-084 HubSpot settings screen
 

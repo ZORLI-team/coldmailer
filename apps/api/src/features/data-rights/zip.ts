@@ -43,12 +43,20 @@ const CRC_TABLE = (() => {
   return table;
 })();
 
-/** The CRC-32 of `data`, as zip records it. */
-export function crc32(data: Uint8Array): number {
-  let crc = 0xffffffff;
+/**
+ * The CRC-32 of the bytes so far and then `data`, given the CRC-32 of the
+ * bytes so far (0 to start): a file read in chunks gets the same CRC as read whole.
+ */
+export function crc32Update(previous: number, data: Uint8Array): number {
+  let crc = (previous ^ 0xffffffff) >>> 0;
   for (const byte of data)
     crc = (CRC_TABLE[(crc ^ byte) & BYTE_MASK] ?? 0) ^ (crc >>> BITS_PER_BYTE);
   return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** The CRC-32 of `data`, as zip records it. */
+export function crc32(data: Uint8Array): number {
+  return crc32Update(0, data);
 }
 
 async function deflate(data: Uint8Array): Promise<Uint8Array> {

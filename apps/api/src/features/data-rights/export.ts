@@ -4,7 +4,10 @@
  * time, written as JSON Lines (`tables/<table>.jsonl`, one row per line,
  * columns by their API names) with `manifest.json` naming each table, its
  * file, its row count and the columns left out, zipped and stored in R2 at
- * `exports/<workspace>/<id>.zip`. Secret material (vault ciphertexts, the
+ * `exports/<workspace>/<id>.zip`. The zip is streamed (T-083): each page of
+ * rows is compressed as it is read and the archive goes to R2 as a multipart
+ * upload EXPORT_PART_BYTES at a time, so the Worker never holds it whole; an
+ * export past EXPORT_MAX_BYTES, or any failure part way, aborts the upload. Secret material (vault ciphertexts, the
  * wrapped data keys, API key hashes) is left out and named in the manifest;
  * raw messages stay in R2 and message text in the search index, so neither
  * is in the zip.
@@ -12,7 +15,8 @@
 import { EXPORT_READ_ROWS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import { rowOrder, workspaceTables, type ScopedRepository, type ScopedTable } from "@ce/db";
-import { zip, type ZipFile } from "./zip.ts";
+import { EXPORT_LIMITS, MultipartSink, type MultipartLimits } from "./stream/multipart.ts";
+import { StreamingZip } from "./stream/zip-stream.ts";
 
 /** Export manifest format; a change to the layout is a new number. */
 export const EXPORT_FORMAT = 1;
@@ -64,60 +68,89 @@ function withoutColumns(row: object, omitted: readonly string[]): Record<string,
   return Object.fromEntries(Object.entries(row).filter(([key]) => !omitted.includes(key)));
 }
 
-async function tableLines(
+/** The table's rows as JSON Lines, one page of EXPORT_READ_ROWS per chunk; counts each row. */
+async function* tableLines(
   repository: ScopedRepository,
   table: ScopedTable,
   omitted: readonly string[],
-): Promise<{ lines: string[]; rows: number }> {
-  const lines: string[] = [];
+  counted: (rows: number) => void,
+): AsyncGenerator<Uint8Array> {
+  const encoder = new TextEncoder();
   for (let offset = 0; ; offset += EXPORT_READ_ROWS) {
     const page = await repository.select(table, {
       orderBy: [rowOrder],
       limit: EXPORT_READ_ROWS,
       offset,
     });
-    for (const row of page) lines.push(JSON.stringify(withoutColumns(row, omitted)));
-    if (page.length < EXPORT_READ_ROWS) return { lines, rows: lines.length };
+    counted(page.length);
+    if (page.length > 0)
+      yield encoder.encode(
+        page.map((row) => `${JSON.stringify(withoutColumns(row, omitted))}\n`).join(""),
+      );
+    if (page.length < EXPORT_READ_ROWS) return;
   }
 }
 
-/** Reads every table of the workspace, zips it with its manifest and stores it in `bucket`. */
+/**
+ * Reads every table of the workspace and streams it, zipped with its
+ * manifest, to `bucket`; on any failure the upload is aborted and the error
+ * thrown (a retryable one leaves the export to be tried again).
+ */
 export async function writeExport(
   repository: ScopedRepository,
   bucket: R2Bucket,
   request: { workspaceId: Id<"ws">; exportId: Id<"evt">; now: number },
+  limits: MultipartLimits = EXPORT_LIMITS,
 ): Promise<WrittenExport> {
-  const encoder = new TextEncoder();
-  const files: ZipFile[] = [];
-  const tables: ExportTable[] = [];
-  for (const { name, table } of workspaceTables()) {
-    const omittedColumns = OMITTED_COLUMNS[name] ?? [];
-    const { lines, rows } = await tableLines(repository, table, omittedColumns);
-    const file = `tables/${name}.jsonl`;
-    files.push({ name: file, data: encoder.encode(lines.map((line) => `${line}\n`).join("")) });
-    tables.push({ name, file, rows, omittedColumns });
-  }
-  const manifest: ExportManifest = {
-    format: EXPORT_FORMAT,
-    workspaceId: request.workspaceId,
-    exportId: request.exportId,
-    createdAt: request.now,
-    tables,
-    notes: EXPORT_NOTES,
-  };
-  const archive = await zip([
-    { name: "manifest.json", data: encoder.encode(JSON.stringify(manifest, null, 2)) },
-    ...files,
-  ]);
   const key = exportKey(request.workspaceId, request.exportId);
-  await bucket.put(key, archive, {
-    httpMetadata: { contentType: "application/zip" },
-    customMetadata: { workspaceId: request.workspaceId, exportId: request.exportId },
-  });
-  return {
+  const sink = await MultipartSink.open(
+    bucket,
     key,
-    tables: tables.length,
-    rows: tables.reduce((total, table) => total + table.rows, 0),
-    bytes: archive.length,
-  };
+    {
+      httpMetadata: { contentType: "application/zip" },
+      customMetadata: { workspaceId: request.workspaceId, exportId: request.exportId },
+    },
+    limits,
+  );
+  try {
+    const archive = new StreamingZip(sink);
+    const tables: ExportTable[] = [];
+    for (const { name, table } of workspaceTables()) {
+      const omittedColumns = OMITTED_COLUMNS[name] ?? [];
+      const file = `tables/${name}.jsonl`;
+      let rows = 0;
+      await archive.add(
+        file,
+        tableLines(repository, table, omittedColumns, (count) => {
+          rows += count;
+        }),
+      );
+      tables.push({ name, file, rows, omittedColumns });
+    }
+    const manifest: ExportManifest = {
+      format: EXPORT_FORMAT,
+      workspaceId: request.workspaceId,
+      exportId: request.exportId,
+      createdAt: request.now,
+      tables,
+      notes: EXPORT_NOTES,
+    };
+    // Written last, once the counts are known, and listed first as before.
+    await archive.add(
+      "manifest.json",
+      [new TextEncoder().encode(JSON.stringify(manifest, null, 2))],
+      { listFirst: true },
+    );
+    const bytes = await archive.finish();
+    await sink.complete();
+    return {
+      key,
+      tables: tables.length,
+      rows: tables.reduce((total, table) => total + table.rows, 0),
+      bytes,
+    };
+  } catch (error) {
+    await sink.abort();
+    throw error;
+  }
 }

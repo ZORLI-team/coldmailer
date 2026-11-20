@@ -149,6 +149,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   BILLING_BROWSER_SECONDS_PER_CREDIT: policy(10, "seconds", "fixed"),
   EXPORT_READ_ROWS: policy(500, "rows", "fixed"),
   EXPORT_RETENTION_DAYS: policy(7, "days", "fixed"),
+  EXPORT_MAX_BYTES: policy(1073741824, "bytes", "fixed"),
+  EXPORT_PART_BYTES: policy(8388608, "bytes", "fixed"),
   R2_DELETE_KEYS_MAX: policy(1000, "objects", "fixed"),
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),

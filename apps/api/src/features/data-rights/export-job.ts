@@ -2,7 +2,7 @@
  * Asking for a workspace export and writing it (AC-F052-1, AC-F052-3). The
  * request commits the `data_exports` row (pending), its audit row and
  * `export.requested` in one batch; the export job, registered in
- * `src/events/handlers/index.ts`, writes the zip to R2 and marks the row
+ * `src/events/handlers/index.ts`, streams the zip to R2 and marks the row
  * ready (or failed) with `export.completed` in the handler's batch. A
  * retried event finds the row already ready and does nothing.
  */
@@ -18,6 +18,7 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { writeExport, type WrittenExport } from "./export.ts";
+import type { MultipartLimits } from "./stream/multipart.ts";
 
 export const EXPORT_HANDLER = "data_rights.write_export";
 
@@ -92,6 +93,8 @@ const requested = z.object({ exportId: idSchema("evt") });
 
 export interface ExportJobDeps {
   readonly blobs: () => Promise<R2Bucket>;
+  /** The part size and size limit; EXPORT_PART_BYTES and EXPORT_MAX_BYTES unless a test says. */
+  readonly limits?: MultipartLimits;
 }
 
 const workerBlobs: ExportJobDeps = {
@@ -148,11 +151,12 @@ export function exportWriter(deps: ExportJobDeps = workerBlobs): EventHandler {
       });
       if (row === undefined || row.status !== "pending") return;
       try {
-        const written = await writeExport(context.repository, await deps.blobs(), {
-          workspaceId: event.workspaceId,
-          exportId,
-          now: context.now(),
-        });
+        const written = await writeExport(
+          context.repository,
+          await deps.blobs(),
+          { workspaceId: event.workspaceId, exportId, now: context.now() },
+          deps.limits,
+        );
         finish(context, exportId, { status: "ready", written });
         context.logger.info("workspace export written", {
           tables: written.tables,

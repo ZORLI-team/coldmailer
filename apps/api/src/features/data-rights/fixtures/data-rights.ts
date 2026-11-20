@@ -16,6 +16,7 @@ import { createEventRuntime } from "../../../events/runtime.ts";
 import { clock, db } from "../../mailboxes/fixtures/mailboxes-api.ts";
 import { conversationForgetter } from "../conversations.ts";
 import { exportWriter } from "../export-job.ts";
+import type { MultipartLimits } from "../stream/multipart.ts";
 
 export {
   BLANK,
@@ -95,12 +96,20 @@ function runtime() {
   return createEventRuntime(env, { now: () => clock.now() });
 }
 
-/** Runs the export job on `event`, as the queue would; `blobs` stands in for R2. */
-export async function exported(event: EventEnvelope, blobs: R2Bucket = env.BLOBS, attempts = 1) {
+/**
+ * Runs the export job on `event`, as the queue would; `blobs` stands in for
+ * R2 and `limits` for the export's part size and size limit.
+ */
+export async function exported(
+  event: EventEnvelope,
+  blobs: R2Bucket = env.BLOBS,
+  attempts = 1,
+  limits?: MultipartLimits,
+) {
   return await runHandler(
     runtime(),
     event,
-    exportWriter({ blobs: () => Promise.resolve(blobs) }),
+    exportWriter({ blobs: () => Promise.resolve(blobs), limits }),
     attempts,
     quiet,
   );
@@ -117,7 +126,7 @@ export async function archived(event: EventEnvelope) {
   );
 }
 
-/** The files of a zip, by name (stored or deflated entries, as `zip.ts` writes). */
+/** The files of a zip, by name (stored or deflated entries, as `zip.ts` and `stream/zip-stream.ts` write). */
 export async function unzip(bytes: Uint8Array): Promise<Map<string, string>> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const end = bytes.length - 22;

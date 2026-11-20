@@ -165,6 +165,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `BILLING_BROWSER_SECONDS_PER_CREDIT` | `10`   | seconds    | fixed | Hosted mode: Browser Run seconds one credit pays for, rounded up per unit of work.                             |
 | `EXPORT_READ_ROWS`                   | `500`  | rows       | fixed | Most rows a workspace export reads from one table per query (F-052).                                           |
 | `EXPORT_RETENTION_DAYS`              | `7`    | days       | fixed | How long a workspace export's zip stays in R2 before the hourly cleanup deletes it (F-052, T-069).             |
+| `EXPORT_MAX_BYTES`                   | `1073741824` | bytes | fixed | Largest workspace export zip (1 GiB); a bigger one stops, aborts its upload and fails as `data_rights.export_over_limit` (F-052, T-083). |
+| `EXPORT_PART_BYTES`                  | `8388608` | bytes | fixed | Size of each R2 multipart part a workspace export is uploaded in (8 MiB; R2 asks at least 5 MiB), and so about the most of the zip the Worker holds at once (F-052, T-083). |
 | `R2_DELETE_KEYS_MAX`                 | `1000` | objects    | fixed | Most R2 objects one delete call removes, and one listing answers (R2's own limit).                             |
 
 ## Inbox
