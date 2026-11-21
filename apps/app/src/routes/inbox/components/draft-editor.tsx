@@ -4,16 +4,31 @@
  * send (an edit is saved as a new version first); Save edit; Make it
  * shorter or a rewrite on your instruction; Discard. A draft that failed
  * its checks says which and waits for your version. Only those who may
- * approve it (AC-F030-1) can act on it.
+ * approve it (AC-F030-1) can act on it. Below 1200 px (T-094, CR-114;
+ * boards TabletInbox and MobileThread) the buttons are Approve and send,
+ * Save edit and one "More actions" menu, in a bar that sticks to the bottom
+ * of a phone above its tab bar. Approving stays a person's click.
  */
 import { DRAFT_BODY_MAX_CHARACTERS, DRAFT_INSTRUCTION_MAX_CHARACTERS } from "@ce/core/constants";
-import { Button, LetterTextarea, Notice, toast } from "@ce/ui";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Icon,
+  LetterTextarea,
+  Notice,
+  toast,
+} from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { useViewport } from "../../../components/layout/viewport.ts";
 import { t } from "../../../messages/index.ts";
 import type { Draft, InboxMessage } from "../queries.ts";
 import { DraftSources } from "./draft-sources.tsx";
 import { checkKey } from "./labels.ts";
+import { iw } from "./messages.ts";
 import { Problem } from "./problem.tsx";
 import { TextDialog } from "./text-dialog.tsx";
 import { useDraftActions } from "./use-draft-actions.ts";
@@ -53,6 +68,10 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
   const [rewriting, setRewriting] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const textId = useId();
+  const formId = useId();
+  const viewport = useViewport();
+  const compact = viewport !== "desktop";
+  const bar = viewport === "phone";
   const changed = text.trim() !== (draft.body ?? "").trim();
   const waiting = draft.status === "needs_approval";
   const allowed = draft.canApprove;
@@ -90,98 +109,161 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
     approve(changed ? text.trim() : null).catch(() => undefined);
   };
 
-  return (
-    <form className="ce-inbox__composer" aria-label={t("inbox.composer.label")} onSubmit={submit}>
-      <div className="ce-inbox__composer-head">
-        {from === null ? null : <span>{t("inbox.composer.from", { address: from })}</span>}
-        <span className="ui-small ce-inbox__muted">
-          {t("inbox.composer.version", { version: draft.version })}
-        </span>
-      </div>
-      <StateNotice draft={draft} />
-      {allowed ? null : <Notice>{t("inbox.composer.notAllowed")}</Notice>}
-      <label htmlFor={textId} className="sr-only">
-        {t("inbox.composer.text")}
-      </label>
-      <LetterTextarea
-        id={textId}
-        rows={10}
-        value={text}
-        readOnly={!allowed}
-        maxLength={DRAFT_BODY_MAX_CHARACTERS}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-      />
-      <div className="ce-inbox__actions">
-        <Button type="submit" variant="primary" disabled={!allowed || busy || text.trim() === ""}>
-          {t(waiting ? "inbox.composer.approve" : "inbox.composer.useMine")}
+  // On a phone the actions sit after the form (tied to it by its id), so they
+  // stick to the bottom for the whole thread, not only once the form shows.
+  const actions = (
+    <div
+      className={bar ? "ce-inbox__actions ce-inbox__actions--bar" : "ce-inbox__actions"}
+      role={compact ? "group" : undefined}
+      aria-label={compact ? iw("actions.bar") : undefined}
+    >
+      <Button
+        type="submit"
+        form={formId}
+        variant="primary"
+        disabled={!allowed || busy || text.trim() === ""}
+      >
+        {t(waiting ? "inbox.composer.approve" : "inbox.composer.useMine")}
+      </Button>
+      {waiting ? (
+        <Button disabled={!allowed || busy || !changed} onClick={saveEdit}>
+          {t("inbox.composer.save")}
         </Button>
-        {waiting ? (
-          <Button disabled={!allowed || busy || !changed} onClick={saveEdit}>
-            {t("inbox.composer.save")}
+      ) : null}
+      {compact ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              className="ce-inbox__icon-btn"
+              aria-label={iw("actions.more")}
+              disabled={!allowed || busy}
+            >
+              <Icon name="moreActions" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onSelect={() => {
+                rewrite(t("inbox.composer.shorterInstruction"));
+              }}
+            >
+              {t("inbox.composer.shorter")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                setRewriting(true);
+              }}
+            >
+              {t("inbox.composer.rewrite")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              danger
+              onSelect={() => {
+                setDiscarding(true);
+              }}
+            >
+              {t("inbox.composer.discard")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <>
+          <Button
+            disabled={!allowed || busy}
+            onClick={() => {
+              rewrite(t("inbox.composer.shorterInstruction"));
+            }}
+          >
+            {t("inbox.composer.shorter")}
           </Button>
-        ) : null}
-        <Button
-          disabled={!allowed || busy}
-          onClick={() => {
-            rewrite(t("inbox.composer.shorterInstruction"));
+          <Button
+            disabled={!allowed || busy}
+            onClick={() => {
+              setRewriting(true);
+            }}
+          >
+            {t("inbox.composer.rewrite")}
+          </Button>
+          <Button
+            variant="quiet"
+            disabled={!allowed || busy}
+            onClick={() => {
+              setDiscarding(true);
+            }}
+          >
+            {t("inbox.composer.discard")}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      <form
+        id={formId}
+        className="ce-inbox__composer"
+        aria-label={t("inbox.composer.label")}
+        onSubmit={submit}
+      >
+        <div className="ce-inbox__composer-head">
+          {from === null ? null : <span>{t("inbox.composer.from", { address: from })}</span>}
+          <span className="ui-small ce-inbox__muted">
+            {t("inbox.composer.version", { version: draft.version })}
+          </span>
+        </div>
+        <StateNotice draft={draft} />
+        {allowed ? null : <Notice>{t("inbox.composer.notAllowed")}</Notice>}
+        <label htmlFor={textId} className="sr-only">
+          {t("inbox.composer.text")}
+        </label>
+        <LetterTextarea
+          id={textId}
+          rows={10}
+          value={text}
+          readOnly={!allowed}
+          maxLength={DRAFT_BODY_MAX_CHARACTERS}
+          onChange={(event) => {
+            setText(event.target.value);
           }}
-        >
-          {t("inbox.composer.shorter")}
-        </Button>
-        <Button
-          disabled={!allowed || busy}
-          onClick={() => {
-            setRewriting(true);
-          }}
-        >
-          {t("inbox.composer.rewrite")}
-        </Button>
-        <Button
-          variant="quiet"
-          disabled={!allowed || busy}
-          onClick={() => {
-            setDiscarding(true);
-          }}
-        >
-          {t("inbox.composer.discard")}
-        </Button>
-      </div>
-      <Problem error={error} />
-      <DraftSources draft={draft} messages={messages} />
-      <TextDialog
-        open={rewriting}
-        onOpenChange={setRewriting}
-        title={t("inbox.rewrite.title")}
-        text={t("inbox.rewrite.text")}
-        label={t("inbox.rewrite.label")}
-        submitLabel={t("inbox.rewrite.action")}
-        multiline
-        maxLength={DRAFT_INSTRUCTION_MAX_CHARACTERS}
-        busy={changes.rewrite.isPending}
-        onSubmit={rewrite}
-      />
-      <ConfirmDialog
-        open={discarding}
-        onOpenChange={setDiscarding}
-        title={t("inbox.discard.title")}
-        text={t("inbox.discard.text")}
-        confirmLabel={t("inbox.discard.action")}
-        caution
-        busy={changes.discard.isPending}
-        onConfirm={() => {
-          changes.discard.mutate(
-            { path: { id: draft.id }, body: { version: draft.version } },
-            {
-              onSettled: () => {
-                setDiscarding(false);
+        />
+        {bar ? null : actions}
+        <Problem error={error} />
+        <DraftSources draft={draft} messages={messages} />
+        <TextDialog
+          open={rewriting}
+          onOpenChange={setRewriting}
+          title={t("inbox.rewrite.title")}
+          text={t("inbox.rewrite.text")}
+          label={t("inbox.rewrite.label")}
+          submitLabel={t("inbox.rewrite.action")}
+          multiline
+          maxLength={DRAFT_INSTRUCTION_MAX_CHARACTERS}
+          busy={changes.rewrite.isPending}
+          onSubmit={rewrite}
+        />
+        <ConfirmDialog
+          open={discarding}
+          onOpenChange={setDiscarding}
+          title={t("inbox.discard.title")}
+          text={t("inbox.discard.text")}
+          confirmLabel={t("inbox.discard.action")}
+          caution
+          busy={changes.discard.isPending}
+          onConfirm={() => {
+            changes.discard.mutate(
+              { path: { id: draft.id }, body: { version: draft.version } },
+              {
+                onSettled: () => {
+                  setDiscarding(false);
+                },
+                onSuccess: () => toast(t("inbox.composer.discarded")),
               },
-              onSuccess: () => toast(t("inbox.composer.discarded")),
-            },
-          );
-        }}
-      />
-    </form>
+            );
+          }}
+        />
+      </form>
+      {bar ? actions : null}
+    </>
   );
 }

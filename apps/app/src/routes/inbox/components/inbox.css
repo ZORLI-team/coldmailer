@@ -1,9 +1,11 @@
 /* The inbox's three panes (design/screens/Main.dc.html; design system:
    Layout): list, then thread, then context, as flex children that wrap.
-   Below bp-desktop (1024px) the context pane opens as a drawer; below
-   bp-tablet (768px) the panes stack and an open thread replaces the list.
-   Tokens only; breakpoints are written out because media queries cannot
-   read custom properties. */
+   The redesign's shapes (T-094, CR-114; src/styles/shell.css): below
+   1200px (a tablet) the context pane opens as a sheet, the list's head is
+   one title row and the pills scroll sideways in one row, 44px tall; below
+   834px (a phone) an open thread replaces the list, with a way back and its
+   reply actions in a bar above the tab bar. Tokens only; breakpoints are
+   written out because media queries cannot read custom properties. */
 
 .ce-inbox {
   display: flex;
@@ -228,29 +230,124 @@
   display: none;
 }
 
-@media (max-width: 1024px) {
+/* The compact list head (compact-filters.tsx): title, Search and Filters in one row. */
+.ce-inbox__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.ce-inbox__title-actions {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.ce-inbox__icon-btn {
+  flex: none;
+  width: var(--control-lg);
+  min-height: var(--control-lg);
+  padding: 0;
+}
+/* The Filters sheet is for touch screens: every choice in it is 44px tall. */
+.ce-inbox__filter-sheet .ce-segmented {
+  align-self: stretch;
+}
+.ce-inbox__filter-sheet .ce-segmented span,
+.ce-inbox__filter-sheet .ce-ui-select-trigger,
+.ce-inbox__filter-sheet .ce-btn--sm {
+  min-height: var(--control-lg);
+}
+
+/* Touch screens: the pills are 44px and stay in one row that scrolls sideways. */
+@media (pointer: coarse) {
+  .ce-inbox__pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .ce-inbox__pills > .ce-pill {
+    flex: none;
+    min-height: var(--control-lg);
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .ce-inbox__list {
+    flex-basis: 280px;
+  }
+  .ce-inbox__list-head {
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+  .ce-inbox__pills {
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--space-4));
+    padding: 0 var(--space-4) var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .ce-inbox__pills > .ce-pill {
+    flex: none;
+    min-height: var(--control-lg);
+  }
+  .ce-inbox__thread {
+    padding: var(--space-5) var(--space-6) var(--space-6);
+  }
   .ce-inbox__context {
     display: none;
   }
   .ce-inbox__details {
     display: inline-flex;
   }
+  /* Touch-sized below 1200px: the label picker, "Why" and folded details. */
+  .ce-inbox__more,
+  .ce-inbox .ce-ui-select-trigger,
+  .ce-inbox summary {
+    min-height: var(--control-lg);
+  }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 833.98px) {
   .ce-inbox__list {
     flex-basis: 100%;
     border-right: 0;
   }
   .ce-inbox__thread {
     flex-basis: 100%;
-    padding: var(--space-5) var(--space-4) var(--space-6);
+    padding: var(--space-3) var(--space-4) var(--space-6);
   }
   .ce-inbox[data-thread-open="true"] .ce-inbox__list,
   .ce-inbox[data-thread-open="false"] .ce-inbox__thread {
     display: none;
   }
   .ce-inbox__back {
-    display: inline;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: var(--control-lg);
+  }
+  .ce-inbox__thread-actions {
+    width: 100%;
+  }
+  .ce-inbox__thread-actions > * {
+    flex: 1 1 auto;
+  }
+  /* MobileThread's sticky approve bar: the reply's actions stay in reach
+     for the whole thread (draft-editor.tsx puts them after the form). */
+  .ce-inbox__actions--bar {
+    position: sticky;
+    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+    z-index: var(--z-sticky);
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--space-4));
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--line);
+    background: var(--surface-panel);
+  }
+  .ce-inbox__actions--bar > .ce-btn:not(.ce-inbox__icon-btn) {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }

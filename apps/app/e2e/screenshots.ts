@@ -1,6 +1,6 @@
 /**
  * `pnpm screenshots` (scripts/screenshots.mjs starts this file): every app screen, light and
- * dark at 375 and 1280 px (the setup wizard also at 834 px), to docs/screenshots/<screen>/
+ * dark at 375 and 1280 px (the redesigned screens also at 834 px), to docs/screenshots/<screen>/
  * (D-024), from the browser checks'
  * local stack (`stack.ts`, every value fake and made per run), after setup with the code
  * from the API's logs and sign-in (Chromium, PNG at device scale 1).
@@ -18,6 +18,7 @@ import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootModels } from "./models-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
 import { shootPersonas } from "./personas-shots.ts";
+import { RESPONSIVE_WIDTHS } from "./responsive-shots.ts";
 import { shootResults } from "./results-shots.ts";
 import { shootReview } from "./review-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
@@ -222,14 +223,23 @@ try {
   // Settings: models (F-026): the demo's tasks, spend and keys, then adding a key.
   await shootModels(stack, (state, open) => shoot(asAdmin, "models", state, open));
   // The inbox (F-028, F-030): the demo's replies, a draft to approve, one that needs input.
-  await shootInbox(stack, (state, open) => shoot(asAdmin, "inbox", state, open));
+  // T-094: the inbox, review and campaigns at 375, 834 and 1280 px.
+  await shootInbox(stack, (state, open, widths = RESPONSIVE_WIDTHS) =>
+    shoot(asAdmin, "inbox", state, open, widths),
+  );
   await shootMailboxes(stack, (state, open) => shoot(asAdmin, "mailboxes", state, open));
   await shootSequences(stack, (state, open) => shoot(asAdmin, "sequences", state, open));
-  await shootOffers(stack, (screen, state, open) => shoot(asAdmin, screen, state, open));
+  await shootOffers(stack, (screen, state, open) =>
+    shoot(asAdmin, screen, state, open, screen === "inbox" ? RESPONSIVE_WIDTHS : WIDTHS),
+  );
   await shootPersonas(stack, (state, open) => shoot(asAdmin, "personas", state, open));
   await shootCompanies(stack, (state, open) => shoot(asAdmin, "companies", state, open));
-  await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
-  await shootCampaigns(stack, (state, open) => shoot(asAdmin, "campaigns", state, open));
+  await shootReview(stack, (state, open) =>
+    shoot(asAdmin, "review", state, open, RESPONSIVE_WIDTHS),
+  );
+  await shootCampaigns(stack, (state, open) =>
+    shoot(asAdmin, "campaigns", state, open, RESPONSIVE_WIDTHS),
+  );
   // The new campaign wizard (T-093): every step at 375, 834 and 1280 px.
   await shootCampaignWizard(stack, wizardPage, (state, widths, open) =>
     shoot(asAdmin, "campaign-wizard", state, open, widths),

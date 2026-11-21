@@ -2,7 +2,9 @@
  * The inbox's filters (AC-F028-2): My inbox, Team or All; one mailbox when
  * there are several; and the pills with their counts, read from the inbox's
  * event-maintained counters. Needs reply and Needs a look always show; an
- * intent shows once a thread has it, and the open filter always shows.
+ * intent shows once a thread has it, and the open filter always shows. On a
+ * phone or tablet (T-094) the pills stay under the title and the rest moves
+ * to a Filters sheet (`compact-filters.tsx`).
  */
 import {
   FilterPill,
@@ -30,13 +32,12 @@ function pillsFor(counts: Readonly<Record<string, number>>, open: InboxFilter): 
   return [...LEADING_FILTERS, ...intents, "all"];
 }
 
-export function ListFilters({ filters, onChange }: ListFiltersProps) {
-  const counts = useThreadCounts(filters);
+/** Whose mail and which mailbox: My inbox, Team or All, and one mailbox when there are several. */
+export function ScopeFilters({ filters, onChange }: ListFiltersProps) {
   const mailboxes = useMailboxes();
   const listed = mailboxes.data?.items ?? [];
-  const known = counts.data?.counts ?? {};
   return (
-    <div className="ce-inbox__filters">
+    <>
       <SegmentedControl
         label={t("inbox.view.label")}
         options={VIEWS.map((view) => ({ value: view, label: t(viewKey(view)) }))}
@@ -65,20 +66,37 @@ export function ListFilters({ filters, onChange }: ListFiltersProps) {
           </SelectContent>
         </Select>
       )}
-      <FilterPillRow aria-label={t("inbox.filter.label")}>
-        {pillsFor(known, filters.filter).map((filter) => (
-          <FilterPill
-            key={filter}
-            pressed={filters.filter === filter}
-            count={known[filter]}
-            onClick={() => {
-              onChange({ filter });
-            }}
-          >
-            {t(filterKey(filter))}
-          </FilterPill>
-        ))}
-      </FilterPillRow>
+    </>
+  );
+}
+
+/** The label pills with their counts; below 1200 px one row that scrolls sideways (inbox.css). */
+export function LabelPills({ filters, onChange }: ListFiltersProps) {
+  const counts = useThreadCounts(filters);
+  const known = counts.data?.counts ?? {};
+  return (
+    <FilterPillRow aria-label={t("inbox.filter.label")} className="ce-inbox__pills">
+      {pillsFor(known, filters.filter).map((filter) => (
+        <FilterPill
+          key={filter}
+          pressed={filters.filter === filter}
+          count={known[filter]}
+          onClick={() => {
+            onChange({ filter });
+          }}
+        >
+          {t(filterKey(filter))}
+        </FilterPill>
+      ))}
+    </FilterPillRow>
+  );
+}
+
+export function ListFilters(props: ListFiltersProps) {
+  return (
+    <div className="ce-inbox__filters">
+      <ScopeFilters {...props} />
+      <LabelPills {...props} />
     </div>
   );
 }

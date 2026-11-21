@@ -4,14 +4,23 @@
  * interested reply open with its draft waiting for approval; Daniel's
  * question, whose draft needs input; a search; and the composer right after
  * approval with Undo in the toast. The approval is answered by the browser
- * (page.route) from the real draft, so nothing is approved or sent.
+ * (page.route) from the real draft, so nothing is approved or sent. T-094
+ * (CR-114): every state at 375, 834 and 1280 px; below 1200 px also the
+ * Filters sheet, and the reply's More actions menu.
  */
 import { UNDO_WINDOW_SECONDS } from "@ce/core/constants";
 import type { Page } from "playwright";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import type { Stack } from "./stack.ts";
 
-type Shoot = (state: string, open: (page: Page) => Promise<void>) => Promise<void>;
+type Shoot = (
+  state: string,
+  open: (page: Page) => Promise<void>,
+  widths?: readonly number[],
+) => Promise<void>;
+
+/** The widths below 1200 px, where the list's filters and the reply's actions fold away. */
+const COMPACT_WIDTHS = [375, 834] as const;
 
 const MS_PER_SECOND = 1000;
 
@@ -74,6 +83,28 @@ export async function shootInbox(stack: Stack, shoot: Shoot): Promise<void> {
     await openThread(stack, page, "Priya Raman");
     await page.getByText(/This is timely/).waitFor();
   });
+  await shoot(
+    "filters",
+    async (page) => {
+      await page.goto(`${stack.appOrigin}/inbox`);
+      await row(page, "Priya Raman").waitFor();
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      await page
+        .getByRole("dialog", { name: "Filters" })
+        .getByRole("radio", { name: "All" })
+        .waitFor();
+    },
+    COMPACT_WIDTHS,
+  );
+  await shoot(
+    "more-actions",
+    async (page) => {
+      await openThread(stack, page, "Priya Raman");
+      await page.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Make it shorter" }).waitFor();
+    },
+    COMPACT_WIDTHS,
+  );
   await shoot("needs-input", async (page) => {
     await openThread(stack, page, "Daniel Okafor");
     await page.getByText("Needs your input.").waitFor();

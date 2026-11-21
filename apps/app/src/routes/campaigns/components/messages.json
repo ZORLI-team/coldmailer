@@ -1,0 +1,10 @@
+{
+  "list.action": "Action",
+  "list.open": "Open",
+  "list.cards": "Campaigns",
+  "list.launched": "Launched {date}",
+  "list.notLaunched": "Not launched yet",
+  "list.sending.one": "1 campaign is sending",
+  "list.sending.many": "{count} campaigns are sending",
+  "empty.text": "A campaign needs an offer, a persona and a sequence. The wizard walks you through each, and nothing sends until you launch."
+}

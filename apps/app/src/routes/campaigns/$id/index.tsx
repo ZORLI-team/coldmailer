@@ -6,10 +6,12 @@
  * screen), its sending rules (pool, A/B subjects, footer, model) and its
  * enrolments. An archived campaign says so instead of its checks, and its
  * rules are read only. A draft opens the new campaign wizard at its first
- * unfinished step (T-093).
+ * unfinished step (T-093). The page header (T-094, CR-114) puts the
+ * actions full width under the title on a phone.
  */
 import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
@@ -67,16 +69,19 @@ function CampaignScreen() {
     const status = STATUS[shown.status];
     body = (
       <>
-        <div className="ce-sequence__head">
-          <div className="ce-sequence__title">
-            <h1 className="ui-display">{shown.name}</h1>
-            <p className="ui-body">{targetLine(shown)}</p>
-            <span>
-              <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
-            </span>
-          </div>
-          <StateActions campaign={shown} changes={changes} />
-        </div>
+        <PageHeader
+          title={shown.name}
+          text={
+            <>
+              {targetLine(shown)} <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
+            </>
+          }
+          actions={
+            shown.status === "archived" ? undefined : (
+              <StateActions campaign={shown} changes={changes} />
+            )
+          }
+        />
         {shown.status === "draft" ? (
           <span>
             <Button asChild>
@@ -117,7 +122,7 @@ function CampaignScreen() {
   }
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/campaigns" className="ui-small">
+      <Link to="/campaigns" className="ui-small ce-campaign__back">
         {t("campaigns.back")}
       </Link>
       {body}

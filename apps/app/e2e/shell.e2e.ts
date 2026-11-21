@@ -162,7 +162,8 @@ describe("the shell's three shapes", () => {
 describe("Pause all sending", () => {
   it("T-090 pauses the demo's running campaign after a confirmation", async () => {
     const page = await open(375, "/campaigns", "Campaigns");
-    const table = page.getByRole("table", { name: "Campaigns, newest first" });
+    // On a phone the campaigns are stacked rows (T-094), not a table.
+    const table = page.getByRole("list", { name: "Campaigns", exact: true });
     await table.getByText("Running").first().waitFor();
     await page.getByRole("button", { name: "Menu" }).click();
     await page
