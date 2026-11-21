@@ -13,6 +13,7 @@ import type { BuildBasePublic } from "../../lib/deployment.ts";
 import type { SessionStore } from "../../lib/session.ts";
 import { SIGN_IN_PATH } from "../../config/public-paths.ts";
 import { LoadingScreen } from "./loading-screen.tsx";
+import { ReauthOnRequest } from "./reauth.tsx";
 import { WorkspaceSync } from "./workspace-sync.tsx";
 
 export interface BuildBaseProviderProps {
@@ -55,6 +56,7 @@ export function BuildBaseProvider({ buildbase, api, session, children }: BuildBa
       loadingComponent={<LoadingScreen />}
     >
       <WorkspaceSync />
+      <ReauthOnRequest />
       {children}
     </SaaSOSProvider>
   );
