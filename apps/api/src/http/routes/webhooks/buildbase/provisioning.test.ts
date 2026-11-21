@@ -98,17 +98,23 @@ describe("workspace.created", () => {
     expect((await workspaceRows(stored.workspaceId)).events).toHaveLength(1);
   });
 
-  it("AC-F012-1 members can act in the workspace once it is provisioned, not before", async () => {
+  it("AC-F012-1 CR-109 a member's first request provisions a workspace no webhook provisioned, exactly once", async () => {
     const { buildBaseId, workspace, owner, editor } = team();
     await api.signIn(owner);
     const { sessionId } = await api.signIn(editor);
     const events = () => api.call("/v1/events", sessionId, { workspace: buildBaseId });
-    const before = await events();
-    expect(before.status).toBe(403);
-    expect((await errorOf(before)).code).toBe("auth.workspace_not_provisioned");
-
-    await api.send("workspace.created", { workspace });
+    // BuildBase confirmed the membership with the person's own session, so it is provisioned now.
     expect((await events()).status).toBe(200);
+    const stored = await provisioned(buildBaseId);
+    expect((await workspaceRows(stored.workspaceId)).events.map((row) => row.type)).toEqual([
+      "workspace.provisioned",
+    ]);
+    expect((await events()).status).toBe(200);
+    // The webhook arriving later changes nothing.
+    expect(await (await api.send("workspace.created", { workspace })).json()).toMatchObject({
+      outcome: "unchanged",
+    });
+    expect((await workspaceRows(stored.workspaceId)).events).toHaveLength(1);
   });
 
   it("CL-EVENT-04 the events carry the delivery's correlation id", async () => {

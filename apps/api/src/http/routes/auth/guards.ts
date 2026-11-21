@@ -23,6 +23,8 @@ import {
   WORKSPACE_HEADER,
   type Session,
 } from "../../../platform/buildbase/index.ts";
+import { createEventRuntime } from "../../../events/runtime.ts";
+import { provisionMissingWorkspaces } from "../../../platform/provisioning/index.ts";
 import type { Permission, PermissionGuard, RecentSignInGuard } from "../../registry.ts";
 import type { AppEnv } from "../../types.ts";
 import type { Caller, CallerResolver } from "../events/caller.ts";
@@ -96,8 +98,31 @@ async function workspaceOf(c: Context<AppEnv>, session: Session): Promise<Worksp
   if (workspace === null) return { error: new AppError(BUILDBASE_ERRORS.workspaceRequired) };
   if (!(await isMember(c, session, workspace)).member)
     return { error: new AppError(CORE_ERRORS.forbidden) };
-  const id = await localWorkspaceId(c.env, workspace);
+  const id =
+    (await localWorkspaceId(c.env, workspace)) ?? (await provisionOnFirstUse(c, workspace));
   return id === null ? { error: new AppError(BUILDBASE_ERRORS.workspaceNotProvisioned) } : { id };
+}
+
+/**
+ * A workspace BuildBase has just confirmed, with the person's own session, that
+ * they belong to, but that no webhook or backfill has provisioned here (CR-109):
+ * live BuildBase's org-token session lists only its own user's workspaces, and a
+ * workspace made before the webhook secret was saved never sends
+ * `workspace.created`. It is provisioned now exactly as the backfill would: one
+ * directory entry, workspace record, audit entry and `workspace.provisioned`.
+ * An archived workspace stays archived: an id already in the directory is skipped.
+ */
+async function provisionOnFirstUse(
+  c: Context<AppEnv>,
+  workspace: string,
+): Promise<Id<"ws"> | null> {
+  await provisionMissingWorkspaces({
+    runtime: createEventRuntime(c.env),
+    logger: c.get("logger"),
+    correlationId: c.get("correlationId") as Id<"cor">,
+    workspaces: () => Promise.resolve([workspace]),
+  });
+  return localWorkspaceId(c.env, workspace);
 }
 
 export const sessionCaller: CallerResolver = async (c) => {

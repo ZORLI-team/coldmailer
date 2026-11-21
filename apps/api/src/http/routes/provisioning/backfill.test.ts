@@ -74,9 +74,10 @@ describe("POST /v1/provisioning/backfill", () => {
     if (editor === undefined) throw new Error("seed failed");
     const { sessionId } = await api.signIn(editor);
     const events = () => api.call("/v1/events", sessionId, { workspace: seeded.workspace._id });
-    expect((await errorOf(await events())).code).toBe("auth.workspace_not_provisioned");
+    expect(await storedWorkspace(db(), seeded.workspace._id)).toBeNull();
 
     expect((await api.backfill(admin)).status).toBe(200);
+    expect(await storedWorkspace(db(), seeded.workspace._id)).not.toBeNull();
     expect((await events()).status).toBe(200);
   });
 
