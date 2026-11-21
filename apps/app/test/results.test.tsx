@@ -113,6 +113,10 @@ describe("results", () => {
     renderAppAt("/results");
     expect(await screen.findByText("No results yet")).toBeTruthy();
     expect(screen.getByText("trybrightside.co reached its daily volume")).toBeTruthy();
+    // CR-118: the empty state's way on.
+    expect(screen.getByRole("link", { name: "See your campaigns" }).getAttribute("href")).toBe(
+      "/campaigns",
+    );
     installNetwork(resultRoutes({ [RESULTS]: () => apiError(500, "internal.error") }));
     renderAppAt("/results");
     expect(await screen.findByText("That did not work")).toBeTruthy();

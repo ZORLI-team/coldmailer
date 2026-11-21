@@ -42,6 +42,11 @@
 .ce-review__more {
   margin: var(--space-4) var(--space-5);
 }
+.ce-review__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
 .ce-review__note {
   padding: var(--space-4) var(--space-5);
   color: var(--ink-secondary);
