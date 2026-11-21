@@ -145,6 +145,12 @@
 .ce-app-setup p {
   margin: 0;
 }
+/* Text links read as links (design system: accent marks links; CR-118):
+   bare links and the small "back" and "more" links in the main area.
+   Buttons, rows and cards style their own anchors. */
+.ce-app__main a:is(:not([class]), .ui-small, .ui-body, .ui-label) {
+  color: var(--accent-ink);
+}
 .ce-app-setup {
   max-width: var(--measure);
   margin: 0 auto;
