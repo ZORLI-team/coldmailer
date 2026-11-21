@@ -3851,7 +3851,7 @@ Evidence:
 
 ### T-091 First-run admin setup wizard
 
-**Status:** in progress
+**Status:** done
 
 Kind: fullstack. Size: L. Features: F-009, F-011, F-049. Depends on: T-090, T-087.
 
@@ -3878,13 +3878,31 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-21: built and tested in jsdom (scripted network, BuildBase's SDK stood in), in the API's Workers tests on local D1, and in Chromium against the real API Worker, the App Worker and the fake BuildBase. Fake values only; no real service called, no email sent, CLF_ADMIN_TOKEN not used, no Cloudflare resource created or changed.
+- Steps 1 to 8: `/setup` now renders the wizard (`src/routes/setup/wizard/components/`, loaded with the setup page's own chunk): `welcome.tsx` (what setup does, the six steps, about 15 minutes, what to have open), `code-step.tsx` (the exact place in the Cloudflare dashboard, the log line, the terminal, the SETUP_TOKEN fallback; `POST /v1/setup/verify`), `vault-step.tsx` (the vault check the setup status carries; when it fails, how to set MASTER_KEY as a Secret, never a plain-text variable, and Check again), `buildbase-step.tsx` (the console steps, this app's own redirect URL with Copy, Test and save through `POST /v1/setup/buildbase`, refused fields marked by name, the app addresses as an optional disclosure), `admin-step.tsx` (sign-in from the browser that holds the code, or the code for someone signed in without it), `webhook-step.tsx` (the endpoint URL from the app's configuration with Copy, the five events, the signing secret through `PUT /v1/webhooks/buildbase/secret` with only its masked form shown, the existing workspaces through `POST /v1/provisioning/backfill`, and live status from the `webhook_secret` check), `agents-step.tsx` (the MCP address and the agent client, saved by Settings: deployment's own form), `done-page.tsx` (the vault, BuildBase, webhook, workspaces and MCP checks run as it opens and on Test all again, next steps, and the MASTER_KEY plain-text warning). `frame.tsx` draws the header, the steps, "Stuck?" help in `<details>`, and the footer with Back and one primary action. The old checklist's components were removed.
+- Step 9: `steps.ts` works out what is done from the server (setup status, the admin's verify, `GET /v1/deployment`) and resumes at the first step not done; done steps show a check and open again; only a skipped optional AI agents step is remembered in the browser. Desktop (1200 px and up) has the side step list; tablet and phone a progress bar with the list under All steps and a sticky footer (`wizard.css`, tokens only).
+- API change (CR-114, T-091 judgment call 1): the `webhook_secret` deployment check's details carry `lastDeliveryAt` once a verified BuildBase delivery has been handled (`apps/api/src/platform/deployment/checks.ts`); no route or schema change, openapi.json and the client unchanged.
+- Words: `src/routes/setup/wizard/components/messages.json` (`wt()`), loaded with the setup page's chunk; en.json unchanged. Initial JS 246.03 KB gzip (was 245.99; the budget check rounds up to 247 of 250 KB).
+- Tests, unit (`apps/app/test/setup-wizard.test.tsx`, 6; `setup-wizard-done.test.tsx`, 3): `T-091 welcome says what setup does, its six steps and what to have open, then starts at the setup code`, `T-091 resumes at the first step not done, from the server, and shows done steps as done and passable`, `T-091 the optional AI agents step can be skipped, remembered in this browser, and leads to the finished page`, `T-091 the BuildBase step gives this app's own redirect URL to copy`, `T-091 the webhook step saves the secret, sets up BuildBase's workspaces and says when BuildBase last reached us`, `T-091 below 1200 px the steps are a progress bar, with every step under All steps`, `T-091 the AI agents step saves the agent client as the deployment screen does, its secret never shown back`, `T-091 the finished page checks everything now and again on Test all again, lists next steps and the MASTER_KEY warning`, `CL-UI-05 T-091 the welcome, a step and the finished page have no axe violations`. `setup-screen.test.tsx` (AC-F009-2, AC-F009-3, AC-F009-4 x2) and `setup-checklist.test.tsx` (AC-F009-3 x3, AC-F008-4, AC-F007-4) walk the wizard now, assertions kept (the vault test also checks Check again); `app.test.tsx` and `screens.test.tsx` follow the new headings.
+- Tests, Workers (`apps/api/src/platform/deployment/webhook-delivery.test.ts`, 1): `T-091 answers no last delivery until BuildBase's first verified delivery, then when the newest handled one was`.
+- Tests, browser (Chromium, `apps/app/e2e/setup-wizard.e2e.ts`, 13): `CL-UI-05 CL-UI-06 T-091 the welcome and the setup code step pass axe with no sideways scroll at {375,834,1280}px ({light,dark})`, `T-091 a fresh instance is set up step by step, resumes where it was left, and ends on a passing health check` (the fake BuildBase's own delivery shows as the last event), `CL-UI-05 CL-UI-06 T-091 every step and the finished page pass axe with no sideways scroll and 44 px targets at {375,834,1280}px ({light,dark})`. `e2e/setup-flow.ts` walks the wizard; the e2e files that set up their own instance call it, and `app.e2e.ts` follows the wizard (selectors only; no assertion weakened).
+- `TURBO_FORCE=true pnpm verify` green (unit: core 99, config 262, ui 55, client 26, db 39, site 19, adapters 237, testing 109, app 249; Workers: api 1266, db 11, testing 3; budgets API 1152 of 3072 KB, app initial JS 247 of 250 KB gzip). `pnpm --filter @ce/app test:e2e` green (23 files, 140 tests).
+- Step 10, screenshots (D-024; `apps/app/e2e/setup-wizard-shots.ts`, part of `pnpm screenshots` and runnable alone with `node e2e/setup-wizard-shots.ts`), light and dark at 375, 834 and 1280 px, to docs/screenshots/setup/ (60): `welcome-`, `code-`, `vault-`, `buildbase-`, `admin-`, `claim-`, `webhook-`, `webhook-saved-`, `agents-` and `done-` (`welcome-375-light.png` ... `done-1280-dark.png`). The old checklist's images were removed.
+- docs/self-hosting/README.md (step 6) and buildbase.md describe the wizard.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass (no policy numbers). 04 pass (answers parsed by @ce/client; the new detail is a read of our own table). 05 pass (every failed request is shown with its reference; a check that cannot run says so; nothing swallowed). 06 pass (no console; nothing new logged). 07 pass (every file under 300 lines; the wizard split into one module per step). 08 pass. 09 pass (no new dependency).
+- CL-ARCH: 01 pass (lint boundaries). 02 pass (the task's Creates and May edit files, docs/plan and docs/screenshots; seven other e2e files changed only to call `e2e/setup-flow.ts`, within `apps/app/e2e/**`). 03 pass (no registry change; route tree unchanged). 04 pass (no provider call). 05 pass (the last delivery is read through `forInstance()`). 06 n/a (nothing changes state). 07 n/a. 08 pass (no endpoint, field or event removed; one detail key added).
+- CL-TEST: 01 pass (every step named by T-091 tests; the AC-F007-4, AC-F008-4 and AC-F009-* tests kept). 02 pass (scripted network, fake BuildBase, local D1). 03 n/a (no adapter). 04 pass (verify's coverage thresholds). 05 pass (nothing skipped or weakened; selectors updated where the UI changed).
+- CL-SEC: 01 pass (no route added; the check keeps `instance_settings.read`, saving the secret and the backfill keep their recent sign-in). 02 pass (secrets are password fields, cleared after saving, only masked forms shown; the e2e checks no secret is on the page; the setup code stays in page memory). 03 pass (the receiver is unchanged; refused deliveries leave no mark and do not count as seen, Workers test). 04 pass (API messages rendered as text). 05 n/a. 06 pass (only links to Cloudflare, BuildBase and the project's guide; no outside call).
+- CL-UI: 01 pass (@ce/ui components and tokens; `wizard.css`). 02 pass (no Letter or marker). 03 pass (sentence case; each failure says what happened and what to do). 04 pass (loading, waiting, saved, failed and done states, unit tested). 05 pass (axe clean in jsdom and in Chromium at 375, 834 and 1280 px in both themes; every visible control 44 px or taller, checked in Chromium). 06 pass (no sideways scroll; screenshots above). 07 pass with CR-114 (the wizard's words in its own lazily loaded messages.json). 08 pass (data through @ce/client).
+- Change requests: CR-114 (T-091's judgment calls).
 
 ### T-092 Home getting started, guide panel and agent prompt
 

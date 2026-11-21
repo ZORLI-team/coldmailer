@@ -132,17 +132,22 @@ Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Var
 
 ## 6. Finish setup in the browser
 
-1. Open `https://<prefix>-app.<your subdomain>.workers.dev` (the script printed the address). Every page leads to the setup page until setup is complete.
-2. The setup page asks for a one-time setup code. The API wrote it once to its logs when the page first opened. Find it in the dashboard (**Workers & Pages** > `<prefix>-api` > **Observability**, search for "first-run setup code"), or watch the logs while you reload the setup page:
+1. Open `https://<prefix>-app.<your subdomain>.workers.dev` (the script printed the address). Every page leads to the setup wizard until setup is complete. It shows its six steps; press **Start setup**. You can stop at any step and come back: the wizard works out from the instance what is done and opens at the first step that is not.
+2. **Setup code.** The wizard asks for a one-time setup code. The API wrote it once to its logs when the page first opened. Find it in the dashboard (**Workers & Pages** > `<prefix>-api` > **Observability**, search for "first-run setup code"), or watch the logs while you reload the setup page:
 
    ```bash
    pnpm --filter @ce/api exec wrangler tail coldmailer-api
    ```
 
    (Use `<prefix>-api` if you chose another prefix.) Only someone with this code can become the instance admin; if it is ever lost before the first admin signs in, see `SETUP_TOKEN` in docs/configuration.md.
-3. Enter BuildBase's details, sign in from the same browser to become the instance admin, and save BuildBase's webhook signing secret ([buildbase.md](buildbase.md)).
-4. As the instance admin, open **Settings** > **AI models** > **AI Gateway** and enter your account id and the gateway id `<prefix>` (the script printed both). Without it the built-in Workers AI models still run; the gateway adds logs, and carries calls to any outside model provider a workspace adds.
-5. Add the provider apps your team signs in with: [google.md](google.md), [microsoft.md](microsoft.md).
+3. **Vault key.** The wizard checks that `MASTER_KEY` opens the vault (step 5 above). If it does not, it says how to set it, as a **Secret**, never a plain-text variable.
+4. **Connect BuildBase.** Enter BuildBase's details ([buildbase.md](buildbase.md)); the wizard shows the redirect URL to add to the auth client, with a Copy button, and tests the details with BuildBase before it saves them.
+5. **First admin.** Sign in from the same browser to become the instance admin.
+6. **Webhook.** Add the webhook the wizard shows in the BuildBase console and save its signing secret. The wizard sets up the workspaces BuildBase already has and shows when BuildBase's last event reached the instance.
+7. **AI agents (optional).** Save the BuildBase agent client ([buildbase.md](buildbase.md), section 4), or skip it for now.
+8. The finished page tests everything again (**Test all again**) and lists what to do next. It also reminds you to check, in Cloudflare, that `MASTER_KEY` is a secret: the instance cannot see that itself.
+9. As the instance admin, open **Settings** > **AI models** > **AI Gateway** and enter your account id and the gateway id `<prefix>` (the script printed both). Without it the built-in Workers AI models still run; the gateway adds logs, and carries calls to any outside model provider a workspace adds.
+10. Add the provider apps your team signs in with: [google.md](google.md), [microsoft.md](microsoft.md).
 
 Check the API at any time: `https://<prefix>-api.<your subdomain>.workers.dev/health` answers `setup.status`, `setup.adminClaimed` and `vault.status`.
 
@@ -176,5 +181,5 @@ Cloudflare's one-click button deploys one Worker from one folder that holds ever
 | An error from `r2/buckets` mentioning R2 | Turn on R2 once in the dashboard (R2 Object Storage), then run the script again. |
 | An error from `queues` or a deploy error about Workflows | The account needs the Workers Paid plan. |
 | `… does not know how to set up yet` | A newer version added a kind of resource this script does not create; see [upgrades.md](upgrades.md). |
-| The setup page says the vault key is missing | Step 5, then reload. |
+| The setup wizard says the vault key is missing or wrong | Step 5, then **Check again** on the wizard's vault key step. |
 | The app says it could not find its API | Keep the Workers named `<prefix>-app` and `<prefix>-api` on the same subdomain, or set the app's `API_BASE_URL` (docs/configuration.md). |

@@ -1,0 +1,589 @@
+/* The first-run setup wizard (T-091, CR-114; boards AdminWelcome,
+   AdminSetupCode, AdminBuildBase, AdminWebhook, AdminDone and AdminPhone).
+   Tokens only. A phone is under 834px, a tablet 834 to 1199px, a desktop
+   1200px and up, as src/styles/shell.css: the step list is a side column on
+   a desktop and a progress bar with an "All steps" list below. The wizard
+   draws its own header, so the public layout's is hidden while it shows. */
+
+.ce-app-public:has(.ce-wizard) > .ce-app-public__head {
+  display: none;
+}
+.ce-app-public__main:has(> .ce-wizard) {
+  align-items: stretch;
+  padding: 0;
+}
+.ce-app-public__main > .ce-wizard {
+  max-width: none;
+}
+
+.ce-wizard {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-wizard h1,
+.ce-wizard h2,
+.ce-wizard h3,
+.ce-wizard p {
+  margin: 0;
+}
+.ce-wizard .ce-input {
+  min-height: var(--control-lg);
+}
+.ce-wizard code {
+  overflow-wrap: anywhere;
+  font-family: var(--font-code);
+}
+.ce-wizard a:not(.ce-btn, .ce-wizard__card) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-lg);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+/* The header: the wordmark, where setup stands, and the guide. */
+.ce-wizard__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-10);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-wizard__where {
+  color: var(--ink-secondary);
+}
+.ce-wizard__head-end {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+/* The body: the step list beside the step on a desktop. */
+.ce-wizard__body {
+  display: flex;
+  flex: 1 1 auto;
+}
+.ce-wizard__nav {
+  flex: 0 0 240px;
+  box-sizing: border-box;
+  padding: var(--space-8) var(--space-6);
+  border-right: 1px solid var(--line);
+}
+.ce-wizard__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-wizard__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-lg);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 400 14px/20px var(--font-sans);
+  text-align: left;
+}
+button.ce-wizard__step {
+  cursor: pointer;
+}
+button.ce-wizard__step:hover {
+  background: var(--surface-muted);
+}
+button.ce-wizard__step:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ce-wizard__step[data-state="done"] {
+  color: var(--positive);
+  font-weight: 600;
+}
+.ce-wizard__step[aria-current="step"] {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.ce-wizard__mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--ink-tertiary);
+  border-radius: var(--radius-pill);
+  font: 600 12px/16px var(--font-sans);
+}
+.ce-wizard__step[data-optional="true"] .ce-wizard__mark {
+  border-style: dashed;
+}
+.ce-wizard__step[data-state="done"] .ce-wizard__mark {
+  border-color: transparent;
+  background: var(--positive-tint);
+}
+.ce-wizard__step[aria-current="step"] .ce-wizard__mark {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ce-wizard__mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Below a desktop: a progress bar and the steps in a disclosure. */
+.ce-wizard__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6) 0;
+}
+.ce-wizard__bar {
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+}
+.ce-wizard__bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+/* The step itself, with its help beside it (below it under 1200px). */
+.ce-wizard__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: var(--content-max);
+  padding: var(--space-8) var(--space-10) var(--space-12);
+}
+.ce-wizard__content {
+  display: flex;
+  flex: 999 1 480px;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.ce-wizard__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--measure);
+}
+.ce-wizard__why {
+  color: var(--ink-secondary);
+}
+.ce-wizard__aside {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Numbered instructions. */
+.ce-wizard__howto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ce-wizard-howto;
+}
+.ce-wizard__howto > li {
+  display: flex;
+  gap: var(--space-4);
+  counter-increment: ce-wizard-howto;
+}
+.ce-wizard__howto > li::before {
+  content: counter(ce-wizard-howto);
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font: 700 13px/1 var(--font-sans);
+}
+.ce-wizard__howto-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-wizard__muted {
+  color: var(--ink-secondary);
+}
+
+/* A panel: console steps, a form, the health check. */
+.ce-wizard__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-wizard__panel ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-6);
+}
+.ce-wizard__log {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font: 400 13px/20px var(--font-code);
+  overflow-wrap: anywhere;
+}
+.ce-wizard__command {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  font: 400 13px/20px var(--font-code);
+}
+
+/* A value to copy into another console. */
+.ce-wizard__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.ce-wizard__copy code {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* Where a step stands: what passed, what it waits for. */
+.ce-wizard__status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-wizard__status li,
+.ce-wizard__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.ce-wizard__status svg,
+.ce-wizard__line svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.ce-wizard__ok {
+  color: var(--positive);
+  font-weight: 600;
+}
+
+/* Stuck? Questions that open in place. */
+.ce-wizard__help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-wizard__help details {
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+.ce-wizard__help summary,
+.ce-wizard__more summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-lg);
+  font: 600 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+.ce-wizard__help details > :not(summary) {
+  margin: 0 0 var(--space-3);
+}
+.ce-wizard__secure {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+
+/* The footer: Back, and the step's one primary action. */
+.ce-wizard__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-10);
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-wizard__foot-end {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+.ce-wizard__hint {
+  color: var(--ink-secondary);
+}
+
+/* Welcome and done: one column of at most 880px. */
+.ce-wizard__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-10);
+}
+.ce-wizard__kicker {
+  color: var(--positive);
+  font-weight: 600;
+}
+.ce-wizard__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-wizard__list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.ce-wizard__list > li:first-child {
+  border-top: 0;
+}
+.ce-wizard__list-text {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-wizard__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+.ce-wizard__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-wizard__grid > li,
+.ce-wizard__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-wizard__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ce-wizard__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ce-wizard__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ce-wizard__done-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--positive-tint);
+  color: var(--positive);
+}
+.ce-wizard__health {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ce-wizard__health > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.ce-wizard__health > li:nth-child(-n + 2) {
+  border-top: 0;
+}
+.ce-wizard__health > li:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+.ce-wizard__next {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.ce-wizard__next .ce-wizard__card {
+  display: flex;
+  align-items: flex-start;
+  min-height: var(--control-lg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ce-wizard__next .ce-wizard__card:hover {
+  border-color: var(--accent);
+}
+.ce-wizard__next .ce-wizard__card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ce-wizard__next .ce-wizard__card[data-primary="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ce-wizard__next .ce-wizard__card[data-primary="true"] .ce-wizard__muted {
+  color: var(--on-accent);
+}
+.ce-wizard__more {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 1199.98px) {
+  .ce-wizard__head,
+  .ce-wizard__foot {
+    padding-right: var(--space-6);
+    padding-left: var(--space-6);
+  }
+  .ce-wizard__main {
+    padding: var(--space-6) var(--space-6) var(--space-10);
+  }
+  .ce-wizard__body {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 833.98px) {
+  .ce-wizard .ui-display {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .ce-wizard__head,
+  .ce-wizard__foot {
+    padding-right: var(--space-4);
+    padding-left: var(--space-4);
+  }
+  .ce-wizard__progress {
+    padding: var(--space-4) var(--space-4) 0;
+  }
+  .ce-wizard__main {
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+  .ce-wizard__page {
+    gap: var(--space-6);
+    padding: var(--space-6) var(--space-4) var(--space-10);
+  }
+  .ce-wizard__panel {
+    padding: var(--space-4);
+  }
+  .ce-wizard__list > li {
+    padding: var(--space-4);
+  }
+  .ce-wizard__grid,
+  .ce-wizard__health,
+  .ce-wizard__next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-wizard__health > li:nth-child(2) {
+    border-top: 1px solid var(--line);
+  }
+  .ce-wizard__health > li:nth-child(odd) {
+    border-right: 0;
+  }
+  .ce-wizard__foot-end > .ce-btn {
+    flex: 1 1 auto;
+  }
+  .ce-wizard__foot .ce-wizard__hint {
+    display: none;
+  }
+}

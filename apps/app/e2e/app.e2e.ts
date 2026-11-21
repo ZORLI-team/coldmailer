@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
+import { enterSetupCode, saveWebhookSecret, toBuildBase } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 
 const DIST = join(import.meta.dirname, "..", "dist");
@@ -77,7 +78,7 @@ describe("first-run setup in the browser", () => {
     const requested: string[] = [];
     page.on("request", (request) => requested.push(request.url()));
     await page.goto(`${stack.appOrigin}/companies`);
-    await page.getByRole("heading", { level: 1, name: "Set up Footnote" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Let's set up Footnote" }).waitFor();
     expect(new URL(page.url()).pathname).toBe("/setup");
     expect(requested).toContain(`${stack.appOrigin}/config.json`);
     expect(requested).toContain(`${stack.apiOrigin}/config.json`);
@@ -87,13 +88,14 @@ describe("first-run setup in the browser", () => {
   it("AC-F009-3 D-024 a stranger who signs in first does not get the instance; only the setup code opens it", async () => {
     const page = await browser.newPage();
     await page.goto(`${stack.appOrigin}/setup`);
+    await page.getByRole("button", { name: "Start setup" }).click();
     await page.getByLabel("Setup code", { exact: true }).waitFor();
     const code = await stack.setupCode();
     const body = await (await fetch(`${stack.apiOrigin}/v1/setup/status`)).text();
     expect(body).not.toContain(code);
     expect(JSON.parse(body)).toMatchObject({ access: "setup_code", vaultReady: true });
     await page.getByLabel("Setup code", { exact: true }).fill("AAAAA-BBBBB-CCCCC-DDDDD");
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Check code" }).click();
     await page
       .getByRole("alert")
       .getByText(/setup code is wrong/)
@@ -103,11 +105,8 @@ describe("first-run setup in the browser", () => {
 
   it("AC-F009-2 AC-F009-3 setup code from the logs, BuildBase details tested before saving, then the first person to sign in becomes instance admin", async () => {
     const page = await admin.newPage();
-    await page.goto(`${stack.appOrigin}/setup`);
-    await page
-      .getByLabel("Setup code", { exact: true })
-      .fill((await stack.setupCode()).toLowerCase());
-    await page.getByRole("button", { name: "Continue" }).click();
+    await enterSetupCode(stack, page, (await stack.setupCode()).toLowerCase());
+    await toBuildBase(page);
 
     await fillBuildBase(page, `${stack.buildbase.config.orgId}:not-the-org-token`);
     const form = page.getByRole("form", { name: "Connect BuildBase" });
@@ -133,15 +132,12 @@ describe("first-run setup in the browser", () => {
 
     await page.getByRole("button", { name: "Continue to sign in" }).click();
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await page.getByText("Setup is complete.").waitFor();
+    await page.getByRole("heading", { level: 1, name: "Keep workspaces in sync" }).waitFor();
     expect(new URL(page.url()).pathname).toBe("/setup");
 
-    const webhook = page.getByRole("form", { name: "Add BuildBase's webhook secret" });
-    await webhook.getByLabel("Webhook signing secret", { exact: true }).fill(WEBHOOK_SECRET);
-    await webhook.getByRole("button", { name: "Save secret" }).click();
-    await page.getByText("Webhook secret saved.").waitFor();
-    const checklist = page.getByRole("list", { name: "Setup checklist" });
-    expect(await checklist.getByText("Done").count()).toBe(5);
+    await saveWebhookSecret(page, WEBHOOK_SECRET);
+    const checklist = page.getByRole("navigation", { name: "Setup steps" });
+    expect(await checklist.locator('[data-state="done"]').count()).toBe(5);
 
     const retired = await fetch(`${stack.apiOrigin}/v1/setup/verify`, {
       method: "POST",
@@ -253,7 +249,7 @@ describe("accessibility and layout", () => {
         for (const [path, heading] of [
           ["/inbox", "Inbox"],
           ["/settings", "Settings"],
-          ["/setup", "Set up Footnote"],
+          ["/setup", "Optional: let AI agents connect"],
         ] as const) {
           await page.goto(`${stack.appOrigin}${path}`);
           await page.getByRole("heading", { level: 1, name: heading }).waitFor();

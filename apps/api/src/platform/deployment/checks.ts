@@ -10,14 +10,19 @@
  *   token is forgotten first, so the saved one is what is tested.
  * - `webhook_secret`: the signing secret is saved and a delivery signed with
  *   it passes the webhook's own signature check. It cannot prove BuildBase
- *   holds the same secret; only a real delivery does.
+ *   holds the same secret; only a real delivery does, so the check also
+ *   answers when the last verified delivery was handled (`lastDeliveryAt`,
+ *   milliseconds; absent until one is), for the setup wizard's live status
+ *   (T-091, CR-114).
  */
 import { WEBHOOK_REPLAY_WINDOW_SECONDS } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
+import { desc, eq, processedEvents } from "@ce/db";
 import type { WorkerBindings } from "../../config/index.ts";
-import { createEventRuntime } from "../../events/runtime.ts";
+import { createEventRuntime, type EventRuntime } from "../../events/runtime.ts";
 import { forgetServiceSessions, listOrgWorkspaces } from "../buildbase/index.ts";
+import { WEBHOOK_HANDLER } from "../provisioning/index.ts";
 import { checkWebhookSignature } from "../buildbase/webhook-signature.ts";
 import type { Fetch } from "../../observability/index.ts";
 import { setupSecretsOf, type Setup } from "../setup/index.ts";
@@ -100,5 +105,17 @@ export async function checkWebhookSecret(
     maxAgeSeconds: WEBHOOK_REPLAY_WINDOW_SECONDS,
   });
   if (result !== "valid") throw new AppError(DEPLOYMENT_ERRORS.webhookSignatureFailed);
-  return { masked: (await vault.describe(WEBHOOK_SECRET)).masked };
+  const masked = (await vault.describe(WEBHOOK_SECRET)).masked;
+  const lastDeliveryAt = await lastDelivery(runtime.db);
+  return lastDeliveryAt === null ? { masked } : { masked, lastDeliveryAt };
+}
+
+/** When the newest verified BuildBase delivery was handled (its mark); null before any. */
+async function lastDelivery(db: EventRuntime["db"]): Promise<number | null> {
+  const [row] = await db.forInstance().select(processedEvents, {
+    where: eq(processedEvents.handler, WEBHOOK_HANDLER),
+    orderBy: [desc(processedEvents.createdAt)],
+    limit: 1,
+  });
+  return row?.createdAt ?? null;
 }

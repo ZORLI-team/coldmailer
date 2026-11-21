@@ -1,6 +1,7 @@
 /**
  * `pnpm screenshots` (scripts/screenshots.mjs starts this file): every app screen, light and
- * dark at 375 and 1280 px, to docs/screenshots/<screen>/ (D-024), from the browser checks'
+ * dark at 375 and 1280 px (the setup wizard also at 834 px), to docs/screenshots/<screen>/
+ * (D-024), from the browser checks'
  * local stack (`stack.ts`, every value fake and made per run), after setup with the code
  * from the API's logs and sign-in (Chromium, PNG at device scale 1).
  */
@@ -24,6 +25,7 @@ import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
 import { shootCrm } from "./settings-crm-shots.ts";
 import { shootSettingsProviders } from "./settings-providers-shots.ts";
+import { SETUP_WIDTHS, shootSetupWizard } from "./setup-wizard-shots.ts";
 import { openNavigationMenu, shootShell } from "./shell-shots.ts";
 import { startStack } from "./stack.ts";
 import { shootTemplates } from "./templates-shots.ts";
@@ -36,7 +38,6 @@ const WIDTHS = [375, 1280];
 const HEIGHT = 900;
 const SECTIONS = ["inbox", "companies", "campaigns", "personas", "mailboxes"];
 const ERRORS = ["401", "403", "404", "500", "503"];
-const WEBHOOK_SECRET = "whsec-screenshots-fake";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const EXPIRY_NOTICE_DAYS = 23;
 const stack = await startStack();
@@ -71,26 +72,6 @@ async function shoot(
     }
 }
 
-async function enterCode(page: Page): Promise<void> {
-  await page.goto(`${stack.appOrigin}/setup`);
-  await page.getByLabel("Setup code", { exact: true }).fill(await stack.setupCode());
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("form", { name: "Connect BuildBase" }).waitFor();
-}
-
-async function fillBuildBase(page: Page): Promise<void> {
-  const { buildbase } = stack;
-  const form = page.getByRole("form", { name: "Connect BuildBase" });
-  const field = (name: string) => form.getByRole("textbox", { name });
-  await field("BuildBase API address").fill(buildbase.baseUrl);
-  await field("Organisation id").fill(buildbase.config.orgId);
-  await field("Auth client id").fill(buildbase.config.clientId);
-  await form.getByLabel("Auth client secret", { exact: true }).fill(buildbase.config.clientSecret);
-  await form.getByLabel("Organisation API token", { exact: true }).fill(buildbase.config.apiToken);
-  await form.getByRole("button", { name: "Test and save" }).click();
-  await page.getByText("BuildBase is connected.").waitFor();
-}
-
 interface ProviderAppInput {
   name: string;
   provider: "Google" | "Microsoft";
@@ -120,18 +101,12 @@ async function addProviderApp(page: Page, app: ProviderAppInput): Promise<void> 
   await page.getByRole("row").filter({ hasText: app.name }).waitFor();
 }
 
-async function signedInShell(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Continue to sign in" }).click();
-}
 try {
   const fresh = () => browser.newContext();
-  // Before setup: the checklist and the setup code, then BuildBase's details.
-  await shoot(fresh, "setup", "code", async (page) => {
-    await page.goto(`${stack.appOrigin}/setup`);
-    await page.getByLabel("Setup code", { exact: true }).waitFor();
-    await page.getByText("Done").first().waitFor();
-  });
-  await shoot(fresh, "setup", "buildbase", enterCode);
+  // First-run setup (T-091): every step of the wizard at 375, 834 and 1280 px, in order.
+  const admin = await shootSetupWizard(stack, browser, (state, contextFor, open) =>
+    shoot(contextFor, "setup", state, open, SETUP_WIDTHS),
+  );
   for (const code of ERRORS)
     await shoot(fresh, "errors", code, async (page) => {
       await page.goto(`${stack.appOrigin}/${code}`);
@@ -162,32 +137,7 @@ try {
     await page.getByRole("heading", { level: 1 }).waitFor();
   });
 
-  // The owner's browser: the code, BuildBase, then sign-in as the first admin.
-  const admin = await browser.newContext();
-  const owner = await admin.newPage();
-  await enterCode(owner);
-  await fillBuildBase(owner);
-  // Someone signed in without the code is asked for it before becoming admin.
-  await shoot(fresh, "setup", "claim", async (page) => {
-    await page.goto(`${stack.appOrigin}/inbox`);
-    await signedInShell(page);
-    await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
-    await page.goto(`${stack.appOrigin}/setup`);
-    await page.getByRole("heading", { name: "Enter the setup code to become the admin" }).waitFor();
-  });
-  await owner.getByRole("button", { name: "Continue to sign in" }).click();
-  await owner.getByRole("button", { name: "Sign in", exact: true }).click();
-  await owner.getByText("Setup is complete.").waitFor();
-  const webhook = owner.getByRole("form", { name: "Add BuildBase's webhook secret" });
-  await webhook.getByLabel("Webhook signing secret", { exact: true }).fill(WEBHOOK_SECRET);
-  await webhook.getByRole("button", { name: "Save secret" }).click();
-  await owner.getByText("Webhook secret saved.").waitFor();
-  await owner.close();
   const asAdmin = () => Promise.resolve(admin);
-  await shoot(asAdmin, "setup", "complete", async (page) => {
-    await page.goto(`${stack.appOrigin}/setup`);
-    await page.getByText("Setup is complete.").waitFor();
-  });
   await shoot(fresh, "sign-in", "", async (page) => {
     await page.goto(`${stack.appOrigin}/settings`);
     await page.getByRole("heading", { name: "Sign in to Footnote" }).waitFor();
