@@ -352,6 +352,9 @@ export const useRemoveContactProviderKey = createMutationHook("removeContactProv
 /** Forget the workspace's key for a CRM; nothing more is synced to it: `DELETE /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
 export const useRemoveCrmKey = createMutationHook("removeCrmKey");
 
+/** Remove the agent client; agents cannot sign in until one is saved again: `DELETE /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
+export const useRemoveDeploymentAgentClient = createMutationHook("removeDeploymentAgentClient");
+
 /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
 export const useRemoveDiscoveryKey = createMutationHook("removeDiscoveryKey");
 
@@ -423,6 +426,9 @@ export const useSaveContactProviderKey = createMutationHook("saveContactProvider
 
 /** Save the workspace's own key for a CRM (for HubSpot, a private app token): `PUT /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
 export const useSaveCrmKey = createMutationHook("saveCrmKey");
+
+/** Save the BuildBase auth client AI agents sign in with: `PUT /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveDeploymentAgentClient = createMutationHook("saveDeploymentAgentClient");
 
 /** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveDeploymentBuildBase = createMutationHook("saveDeploymentBuildBase");

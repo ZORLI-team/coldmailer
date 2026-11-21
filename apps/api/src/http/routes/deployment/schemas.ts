@@ -46,6 +46,10 @@ export const deploymentSchema = z
     modelGateway: z
       .strictObject({ accountId: z.string().nullable(), gatewayId: z.string().nullable() })
       .openapi({ description: "The AI Gateway named on Settings: models; null ids when none." }),
+    agentClient: z.strictObject({ clientId: z.string().nullable(), clientSecret: masked }).openapi({
+      description:
+        "The BuildBase auth client AI agents sign in with (CR-111), its secret only masked; null id when none is saved.",
+    }),
     tracking: z
       .strictObject({
         configured: z.boolean(),
@@ -93,4 +97,14 @@ export const buildBaseChangesBodySchema = z
   .openapi("DeploymentBuildBase", {
     description:
       "BuildBase's details. Leave out the client secret or org API token to keep the saved one; neither is ever answered.",
+  });
+
+export const agentClientBodySchema = z
+  .strictObject({
+    clientId: z.string().trim().min(1),
+    clientSecret: z.string().trim().min(1).optional(),
+  })
+  .openapi("DeploymentAgentClient", {
+    description:
+      "The agent client's id and secret. Leave out the secret to keep the saved one; it is never answered.",
   });

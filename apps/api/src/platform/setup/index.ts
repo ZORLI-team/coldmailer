@@ -56,6 +56,7 @@ export {
   type SetupCodeState,
   type SetupCodeStore,
 } from "./setup-code.ts";
+export { savedSecret, storeSecret } from "./secrets.ts";
 export { createSetupStore, type SetupStore, type StoredSetup } from "./store.ts";
 export {
   checkSetupToken,

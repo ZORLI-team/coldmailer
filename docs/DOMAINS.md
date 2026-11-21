@@ -49,7 +49,7 @@ node scripts/switch-domains.mjs --app-host app.example.com --api-host api.exampl
 
 The script cannot change these; it prints them with your hosts. Add the new addresses before you switch people over and keep the old ones until the checks and one sign-in pass.
 
-1. **BuildBase console:** add the sign-in return address `https://app.example.com/sign-in` to the auth client (the setup page shows it once you open the app on its new host), and change the webhook URL to `https://api.example.com/v1/webhooks/buildbase`. If agents connect over MCP, change the application token URL to `https://api.example.com/v1/mcp/token` ([buildbase.md](self-hosting/buildbase.md)).
+1. **BuildBase console:** add the sign-in return address `https://app.example.com/sign-in` to the auth client (the setup page shows it once you open the app on its new host), and change the webhook URL to `https://api.example.com/v1/webhooks/buildbase`. If agents connect over MCP, change the agent client's application token URL to `https://api.example.com/v1/mcp/token` (and its profile and revoke URLs, if set, to `/v1/mcp/me` and `/v1/mcp/revoke` on the same host; [buildbase.md](self-hosting/buildbase.md)).
 2. **Google Cloud:** add the redirect URI `https://api.example.com/v1/mailboxes/oauth/callback` to each OAuth client, and change any Gmail push subscription's URL to the push endpoint the provider app shows on the new host ([google.md](self-hosting/google.md)).
 3. **Microsoft Entra:** add the same redirect URI to each app ([microsoft.md](self-hosting/microsoft.md)).
 4. Open `https://app.example.com`, sign in, and connect (or reconnect) one mailbox to check the OAuth round trip. The script cannot sign in for you.

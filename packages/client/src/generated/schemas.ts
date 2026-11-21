@@ -310,6 +310,12 @@ export type Deployment = {
     accountId: string | null;
     gatewayId: string | null;
   };
+  /** The BuildBase auth client AI agents sign in with (CR-111), its secret only masked; null id when none is saved. */
+  agentClient: {
+    clientId: string | null;
+    /** The secret's masked form (its last 4 characters); null when none is saved. */
+    clientSecret: string | null;
+  };
   /** Cloudflare for SaaS for tracking domains, the token only masked. */
   tracking: {
     configured: boolean;
@@ -356,6 +362,12 @@ export type DeploymentBuildBase = {
   clientId: string;
   clientSecret?: string;
   apiToken?: string;
+};
+
+/** The agent client's id and secret. Leave out the secret to keep the saved one; it is never answered. */
+export type DeploymentAgentClient = {
+  clientId: string;
+  clientSecret?: string;
 };
 
 export type VisibleResource = OwnedResource & {

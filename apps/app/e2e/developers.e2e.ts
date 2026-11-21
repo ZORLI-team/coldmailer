@@ -10,6 +10,7 @@
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
+import { openDeployment, saveAgentClient } from "./deployment-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 import { signedWith, startWebhookReceiver, type WebhookReceiver } from "./webhook-receiver.ts";
@@ -101,12 +102,18 @@ describe("developers in the browser", () => {
     await page.close();
   });
 
-  it("T-088 Connect an agent shows the MCP URL, that agent sign-in is ready, and that agents never send", async () => {
+  it("T-088 CR-111 Connect an agent shows the MCP URL, that agent sign-in is ready once an agent client is saved, and that agents never send", async () => {
     const page = await openScreen();
     const card = page.getByRole("region", { name: "Connect an agent" });
     const url = card.getByLabel("MCP URL", { exact: true });
     await url.waitFor();
     expect(await url.inputValue()).toBe(`${stack.apiOrigin}/mcp`);
+    // CR-111: until an instance admin saves the BuildBase agent client, the card says how.
+    await card.getByText("Agent sign-in is not ready").waitFor();
+    await card.getByText(`${stack.apiOrigin}/v1/mcp/token`, { exact: false }).waitFor();
+    await openDeployment(stack, page);
+    await saveAgentClient(page, "e2e-dev-agent-client", "fake-agent-secret-dev-e2e-2b6f");
+    await openScreen(page);
     await card.getByText("Agent sign-in is ready").waitFor();
     await card.getByText(/Approve, send, undo or discard a reply/).waitFor();
     // The URL is the endpoint itself: it answers its server card.

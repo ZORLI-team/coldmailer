@@ -1285,6 +1285,13 @@ export interface Operations {
     output: Schemas.CrmProviders;
     errorStatus: 401 | 403;
   };
+  /** Remove the agent client; agents cannot sign in until one is saved again: `DELETE /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
+  removeDeploymentAgentClient: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.Deployment;
+    errorStatus: 401 | 403 | 409 | 503;
+  };
   /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
   removeDiscoveryKey: {
     input: {
@@ -1562,6 +1569,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.CrmProviders;
     errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Save the BuildBase auth client AI agents sign in with: `PUT /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
+  saveDeploymentAgentClient: {
+    input: {
+      body: Schemas.DeploymentAgentClient;
+    };
+    inputRequired: true;
+    output: Schemas.Deployment;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
   };
   /** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
   saveDeploymentBuildBase: {
@@ -3225,6 +3241,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
+  removeDeploymentAgentClient: {
+    method: "DELETE",
+    path: "/v1/deployment/agent-client",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
   removeDiscoveryKey: {
     method: "DELETE",
     path: "/v1/discovery/{provider}/key",
@@ -3463,6 +3489,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveDeploymentAgentClient: {
+    method: "PUT",
+    path: "/v1/deployment/agent-client",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
     recentSignIn: true,
   },
   saveDeploymentBuildBase: {

@@ -1,7 +1,8 @@
 /**
  * Settings: developers, "Connect an agent" (T-088, CR-110): the MCP URL to
  * add to an AI agent, ready to copy; whether agent sign-in is ready
- * (`GET /v1/mcp/connection`); and what an agent can and cannot do: it reads
+ * (`GET /v1/mcp/connection`), with the BuildBase agent client's console
+ * values when it is not (CR-111); and what an agent can and cannot do: it reads
  * and drafts as the person, and never approves or sends: a person approves
  * every reply in the app. Loaded lazily, with its own words.
  */
@@ -58,6 +59,12 @@ function Connection() {
       </Notice>
     );
   const { endpoint, ready, problem } = connection.data;
+  const api = endpoint.replace(/\/mcp$/, "");
+  const urls = {
+    token: `${api}/v1/mcp/token`,
+    profile: `${api}/v1/mcp/me`,
+    revoke: `${api}/v1/mcp/revoke`,
+  };
   return (
     <>
       <div className="ce-agent__url">
@@ -85,7 +92,9 @@ function Connection() {
           {at(ready ? "ready" : "notReady")}
         </StatusChip>
         <span className="ui-small">
-          {ready ? at("ready.text") : `${problem?.message ?? ""} ${at("notReady.text")}`.trim()}
+          {ready
+            ? at("ready.text")
+            : `${problem?.message ?? ""} ${at("notReady.text", urls)}`.trim()}
         </span>
       </div>
     </>

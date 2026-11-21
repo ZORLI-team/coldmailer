@@ -4,7 +4,8 @@
  * RFC 9728 protected-resource metadata
  * (`/.well-known/oauth-protected-resource/mcp`), and the endpoint is ready
  * when both answer, the metadata names the endpoint, and it names an
- * authorization server (BuildBase). In-process, because a Worker cannot
+ * authorization server (BuildBase); agent sign-in is ready once a BuildBase
+ * agent client is saved too (CR-111). In-process, because a Worker cannot
  * fetch its own workers.dev address. Used by the deployment screen's `mcp`
  * check and by `GET /v1/mcp/connection`, which Settings → Developers reads
  * to tell a person the MCP URL and whether agent sign-in is ready. Neither
@@ -17,6 +18,7 @@ import { defineRoute, type ApiRoute } from "../http/registry.ts";
 import { errorResponse } from "../http/routes/platform/error-schema.ts";
 import type { Api, AppEnv } from "../http/types.ts";
 import { SETUP_ERRORS } from "../platform/setup/index.ts";
+import { placeOf, savedAgentClient } from "./agent-client.ts";
 import { WELL_KNOWN_PATH } from "./routes.ts";
 import { apiOrigin, MCP_PATH } from "./stack.ts";
 
@@ -135,6 +137,8 @@ export function mcpConnectionRoutes(api: Api): ApiRoute[] {
         c.header("Cache-Control", "no-store");
         try {
           await checkAgentEndpoint(c);
+          // Agents sign in only through the BuildBase agent client (CR-111).
+          await savedAgentClient(placeOf(c));
           return c.json({ endpoint, ready: true, problem: null }, 200);
         } catch (error) {
           const { code, message } = toAppError(error);

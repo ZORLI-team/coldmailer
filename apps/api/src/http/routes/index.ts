@@ -80,6 +80,8 @@ import {
   agentTokenRoutes,
   MCP_PATH,
   MCP_TOKEN_PREFIX,
+  agentClientSection,
+  agentProfileRoutes,
   mcpConnectionRoutes,
   mcpRoutes,
   WELL_KNOWN_PATH,
@@ -168,6 +170,8 @@ settingsSections.define(sendingDomainsSection).define(dnsResolverSection);
 settingsSections.define(sendingSection);
 // AI model layer (T-032): the workspace's rules for members and spend cap, and the instance's AI Gateway.
 settingsSections.define(modelsSection).define(modelGatewaySection);
+// AI agents (CR-111): the BuildBase auth client agents sign in with; its secret is in the vault.
+settingsSections.define(agentClientSection);
 // Sequence engine (T-039): the workspace's send window, and the instance's test mode (staging only).
 settingsSections.define(sendWindowSection).define(testModeSection);
 // Campaigns (T-053): a reply in a campaign's thread is drafted from the offer that campaign sells.
@@ -285,6 +289,8 @@ export function registerRoutes(api: Api): void {
   register(api, MCP_TOKEN_PREFIX, agentTokenRoutes);
   // Agent drafting (T-088): where agents connect, and whether they can sign in now.
   register(api, MCP_TOKEN_PREFIX, mcpConnectionRoutes(api));
+  // Agent client and profile URL (CR-111): BuildBase's applicationProfileUrl, `GET /v1/mcp/me`.
+  register(api, MCP_TOKEN_PREFIX, agentProfileRoutes);
   // Data rights (T-065): workspace exports, and deleting a person everywhere.
   register(api, "/v1/exports", exportRoutes);
   register(api, "/v1/people", peopleRoutes);

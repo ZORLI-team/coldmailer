@@ -5,7 +5,8 @@
  * the top): the vault key, BuildBase's details (secrets replace-only, never
  * shown back), the app addresses, BuildBase's webhook secret, workspace
  * provisioning with the backfill, the AI Gateway and tracking domains (changed
- * on their own screens) and the billing mode. Loaded only when opened, with
+ * on their own screens), the billing mode and the AI agents' BuildBase agent
+ * client (CR-111). Loaded only when opened, with
  * its own words (`messages.json`).
  */
 import { useReadSession } from "@ce/client";
@@ -14,6 +15,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
 import { OriginsStep } from "../../setup/components/origins-step.tsx";
 import { WebhookStep } from "../../setup/components/webhook-step.tsx";
+import { AgentClientForm } from "./components/agent-client-form.tsx";
 import { BillingForm, modeLabel } from "./components/billing-form.tsx";
 import { BuildBaseForm } from "./components/buildbase-form.tsx";
 import { CheckLine } from "./components/check-line.tsx";
@@ -109,6 +111,7 @@ function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
     void changes.refresh();
   };
   const { vault, buildbase, appOrigins, webhookSecret, modelGateway, tracking, billing } = data;
+  const { agentClient } = data;
   const { accountId, gatewayId } = modelGateway;
 
   return (
@@ -224,8 +227,17 @@ function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
         <p className="ui-small ce-deployment__now">
           {dt("mcp.current", { url: `${apiBaseUrl}/mcp` })}
         </p>
+        <AgentClientForm
+          key={`${agentClient.clientId ?? ""}:${agentClient.clientSecret ?? ""}`}
+          saved={agentClient}
+          apiBaseUrl={apiBaseUrl}
+          onChanged={refresh}
+        />
         {test("mcp", dt("mcp.title"), (details) =>
-          dt("mcp.pass", { server: text(details["authorizationServer"]) }),
+          dt("mcp.pass.agent", {
+            server: text(details["authorizationServer"]),
+            clientId: text(details["agentClientId"]),
+          }),
         )}
       </Section>
     </>

@@ -47,6 +47,7 @@ describe("the OpenAPI document", () => {
       "/v1/dead-letters",
       "/v1/dead-letters/{id}/replay",
       "/v1/deployment",
+      "/v1/deployment/agent-client",
       "/v1/deployment/buildbase",
       "/v1/deployment/checks/{check}",
       "/v1/discovery",

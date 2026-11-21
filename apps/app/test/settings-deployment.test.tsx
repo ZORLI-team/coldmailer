@@ -38,17 +38,17 @@ describe("Settings: deployment", () => {
     await openScreen();
     for (const name of [
       "Vault key",
-      "BuildBase connection",
+      "Web app sign-in (BuildBase)",
       "App addresses",
       "Webhook signing secret",
       "Workspace provisioning",
       "AI Gateway",
       "Tracking domains",
       "Billing",
-      "AI agents (MCP)",
+      "AI agents (MCP): BuildBase agent client",
     ])
       expect(section(name)).toBeTruthy();
-    const buildbase = section("BuildBase connection");
+    const buildbase = section("Web app sign-in (BuildBase)");
     expect(within(buildbase).getByRole("textbox", { name: "Organisation id" })).toHaveProperty(
       "value",
       BUILDBASE.orgId,
@@ -70,8 +70,8 @@ describe("Settings: deployment", () => {
     await within(section("Vault key")).findByText("MASTER_KEY opens the vault.", {
       selector: "[role=status] *",
     });
-    await userEvent.click(screen.getByRole("button", { name: "Test BuildBase connection" }));
-    await within(section("BuildBase connection")).findByText(
+    await userEvent.click(screen.getByRole("button", { name: "Test Web app sign-in (BuildBase)" }));
+    await within(section("Web app sign-in (BuildBase)")).findByText(
       `BuildBase accepts the saved details at ${BUILDBASE.serverUrl}.`,
     );
     await userEvent.click(screen.getByRole("button", { name: "Test Organisation API token" }));
@@ -109,9 +109,9 @@ describe("Settings: deployment", () => {
       "The API answers this app address (http://localhost:3000).",
     );
     // T-088: the MCP endpoint's check, with where agents connect.
-    const agents = section("AI agents (MCP)");
+    const agents = section("AI agents (MCP): BuildBase agent client");
     await within(agents).findByText(
-      "The endpoint answers, and agents sign in through https://buildbase.example.com/org.",
+      "The endpoint answers, agents sign in through https://buildbase.example.com/org, and agent client agent_1 is saved.",
     );
     expect(within(agents).getByText(`Agents connect at ${API}/mcp.`)).toBeTruthy();
   });

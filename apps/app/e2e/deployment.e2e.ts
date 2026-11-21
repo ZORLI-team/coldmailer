@@ -5,14 +5,21 @@
  * section on its own and all at once; changes BuildBase's details keeping
  * the saved secrets (a wrong org API token is refused by name and nothing is
  * saved), the app addresses, the webhook secret and the billing mode; and
- * runs the provisioning backfill. No secret is ever shown back. The screen
+ * runs the provisioning backfill; saves and removes the BuildBase agent
+ * client AI agents sign in with (CR-111). No secret is ever shown back. The screen
  * passes axe at 375 and 1280 px in both themes without scrolling sideways.
  * Fake values only; no real BuildBase or Cloudflare is called.
  */
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
-import { openDeployment, sectionOf, testAll, testSection } from "./deployment-shots.ts";
+import {
+  openDeployment,
+  saveAgentClient,
+  sectionOf,
+  testAll,
+  testSection,
+} from "./deployment-shots.ts";
 import {
   FAKE_SAAS_TOKEN,
   FAKE_ZONE,
@@ -24,6 +31,8 @@ import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
 
 const NEW_WEBHOOK_SECRET = "whsec-e2e-replaced-5d2c";
+const AGENT_CLIENT_ID = "e2e-agent-client";
+const AGENT_CLIENT_SECRET = "fake-agent-secret-e2e-91ab";
 
 let stack: Stack;
 let cloudflare: FakeCloudflare;
@@ -84,14 +93,14 @@ describe("Settings: deployment in the browser", () => {
     expect(await testSection(page, "tracking")).toContain("Not set up");
     expect(await testSection(page, "billing")).toContain("Billing mode reads as Self-host");
     // T-088: the MCP endpoint answers its server card and metadata, naming BuildBase.
-    expect(await testSection(page, "mcp")).toContain("The endpoint answers, and agents sign in");
+    expect(await testSection(page, "mcp")).toContain("No BuildBase agent client is saved");
     await page.close();
   });
 
   it("T-087 Test all runs every check; tracking passes once Cloudflare for SaaS is connected", async () => {
     await connectTracking();
     const page = await opened();
-    expect(await testAll(page)).toBe("Passed: 8. Failed: 0. Not set up: 1.");
+    expect(await testAll(page)).toBe("Passed: 7. Failed: 0. Not set up: 2.");
     await sectionOf(page, "tracking")
       .getByText(`The saved Cloudflare token reads zone ${FAKE_ZONE.name}.`)
       .waitFor();
@@ -153,6 +162,26 @@ describe("Settings: deployment in the browser", () => {
     await billing.getByRole("button", { name: "Save billing mode" }).click();
     expect((await saved).status()).toBe(200);
     expect(await testSection(page, "billing")).toContain("Self-host");
+    await page.close();
+  });
+
+  it("CR-111 the BuildBase agent client is saved with its secret only masked, tested and removed", async () => {
+    const page = await opened();
+    const section = sectionOf(page, "mcp");
+    for (const url of ["/v1/mcp/token", "/v1/mcp/me", "/v1/mcp/revoke"])
+      await section.getByText(`${stack.apiOrigin}${url}`, { exact: true }).waitFor();
+    await saveAgentClient(page, AGENT_CLIENT_ID, AGENT_CLIENT_SECRET);
+    await page.getByText("Agent client saved.").waitFor();
+    const masked = `••••${AGENT_CLIENT_SECRET.slice(-4)}`;
+    await section.getByText(`Agent client ${AGENT_CLIENT_ID}, secret ${masked}.`).waitFor();
+    expect(await section.getByLabel("Agent client secret", { exact: true }).inputValue()).toBe("");
+    expect(await testSection(page, "mcp")).toContain(`agent client ${AGENT_CLIENT_ID} is saved`);
+    expect((await page.textContent("body")) ?? "").not.toContain(AGENT_CLIENT_SECRET);
+
+    await section.getByRole("button", { name: "Remove agent client" }).click();
+    await page.getByText("Agent client removed.").waitFor();
+    await section.getByText("No agent client is saved.", { exact: false }).waitFor();
+    expect(await testSection(page, "mcp")).toContain("Not set up");
     await page.close();
   });
 

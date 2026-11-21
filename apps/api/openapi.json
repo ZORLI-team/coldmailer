@@ -684,6 +684,19 @@
             "additionalProperties": false,
             "description": "The AI Gateway named on Settings: models; null ids when none."
           },
+          "agentClient": {
+            "type": "object",
+            "properties": {
+              "clientId": { "type": ["string", "null"] },
+              "clientSecret": {
+                "type": ["string", "null"],
+                "description": "The secret's masked form (its last 4 characters); null when none is saved."
+              }
+            },
+            "required": ["clientId", "clientSecret"],
+            "additionalProperties": false,
+            "description": "The BuildBase auth client AI agents sign in with (CR-111), its secret only masked; null id when none is saved."
+          },
           "tracking": {
             "type": "object",
             "properties": {
@@ -707,6 +720,7 @@
           "webhookSecret",
           "billing",
           "modelGateway",
+          "agentClient",
           "tracking"
         ],
         "additionalProperties": false
@@ -788,6 +802,16 @@
         "required": ["serverUrl", "orgId", "clientId"],
         "additionalProperties": false,
         "description": "BuildBase's details. Leave out the client secret or org API token to keep the saved one; neither is ever answered."
+      },
+      "DeploymentAgentClient": {
+        "type": "object",
+        "properties": {
+          "clientId": { "type": "string", "minLength": 1 },
+          "clientSecret": { "type": "string", "minLength": 1 }
+        },
+        "required": ["clientId"],
+        "additionalProperties": false,
+        "description": "The agent client's id and secret. Leave out the secret to keep the saved one; it is never answered."
       },
       "VisibleResource": {
         "allOf": [
@@ -6663,7 +6687,7 @@
         "operationId": "runDeploymentCheck",
         "tags": ["deployment"],
         "summary": "Test one setup section",
-        "description": "Runs a live check of one section and answers whether it passed, is not set up yet, or failed and why. `vault`: MASTER_KEY opens the vault. `buildbase`: BuildBase accepts the saved details (first-run setup's credential test). `api_token`: the org API token reads the organisation's workspaces (the provisioning backfill's read). `app_origins`: the calling app address is allowed. `webhook_secret`: the signing secret is saved and a delivery signed with it passes the webhook's signature check. `model_gateway`: an AI Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the billing mode reads. `mcp`: the MCP endpoint answers its server card and its protected-resource metadata, which names it and BuildBase (T-088). Nothing is changed.",
+        "description": "Runs a live check of one section and answers whether it passed, is not set up yet, or failed and why. `vault`: MASTER_KEY opens the vault. `buildbase`: BuildBase accepts the saved details (first-run setup's credential test). `api_token`: the org API token reads the organisation's workspaces (the provisioning backfill's read). `app_origins`: the calling app address is allowed. `webhook_secret`: the signing secret is saved and a delivery signed with it passes the webhook's signature check. `model_gateway`: an AI Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the billing mode reads. `mcp`: the MCP endpoint answers its server card and its protected-resource metadata, which names it and BuildBase (T-088), and a BuildBase agent client is saved (`agentClientId`; not set up without one, CR-111). Nothing is changed.",
         "x-permission": "instance_settings.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -6766,6 +6790,109 @@
           },
           "503": {
             "description": "MASTER_KEY is not usable, or BuildBase did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deployment/agent-client": {
+      "put": {
+        "operationId": "saveDeploymentAgentClient",
+        "tags": ["deployment"],
+        "summary": "Save the BuildBase auth client AI agents sign in with",
+        "description": "The client id and secret of the BuildBase auth client of type OAuth 2.0 provider whose application token URL is `<api>/v1/mcp/token`. BuildBase signs its agent token requests with this secret. Leave the secret out to keep the saved one; it is never answered.",
+        "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DeploymentAgentClient" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved; every section after it.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Deployment" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Not an instance admin, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The agent client changed at the same time; load it again and retry.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The secret was left out and none is saved; `details.fields` names it.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY is not usable.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeDeploymentAgentClient",
+        "tags": ["deployment"],
+        "summary": "Remove the agent client; agents cannot sign in until one is saved again",
+        "x-permission": "instance_settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "x-recent-sign-in": true,
+        "responses": {
+          "200": {
+            "description": "Removed; every section after it.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Deployment" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Not an instance admin, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The agent client changed at the same time; load it again and retry.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "MASTER_KEY is not usable.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -11,6 +11,8 @@ import { renderAppAt } from "./render-app.tsx";
 export const DEPLOYMENT = `GET ${API}/v1/deployment`;
 export const SAVE_BUILDBASE = `PUT ${API}/v1/deployment/buildbase`;
 export const SAVE_BILLING = `PUT ${API}/v1/settings/billing/instance`;
+export const SAVE_AGENT_CLIENT = `PUT ${API}/v1/deployment/agent-client`;
+export const REMOVE_AGENT_CLIENT = `DELETE ${API}/v1/deployment/agent-client`;
 export const BACKFILL = `POST ${API}/v1/provisioning/backfill`;
 export const check = (name: string) => `POST ${API}/v1/deployment/checks/${name}`;
 export const FAKE_SECRET = "fake-client-secret-never-shown-7f3a";
@@ -23,6 +25,7 @@ export function overview(overrides: Record<string, unknown> = {}) {
     webhookSecret: { masked: "••••beef", updatedAt: 1 },
     billing: { mode: "self_host", version: 2 },
     modelGateway: { accountId: null, gatewayId: null },
+    agentClient: { clientId: null, clientSecret: null },
     tracking: { configured: false, zoneName: null, cnameTarget: null, masked: null },
     ...overrides,
   };
@@ -84,6 +87,7 @@ export const PASSING: Routes = {
     result("mcp", "pass", {
       endpoint: `${API}/mcp`,
       authorizationServer: "https://buildbase.example.com/org",
+      agentClientId: "agent_1",
     }),
 };
 

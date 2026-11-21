@@ -9,7 +9,7 @@
   "ready": "Agent sign-in is ready",
   "ready.text": "Add this URL to your agent as a custom connector (a remote MCP server). It opens BuildBase's sign-in: sign in, pick this workspace and allow access.",
   "notReady": "Agent sign-in is not ready",
-  "notReady.text": "An instance admin can test it on Settings: deployment (AI agents) and finish BuildBase's agent sign-in steps in docs/self-hosting/connect-an-agent.md.",
+  "notReady.text": "An instance admin finishes agent sign-in: in the BuildBase console, add an auth client of type OAuth 2.0 provider (client kind Agent) with the application token URL {token}, PKCE on, and optionally the profile URL {profile} and revoke URL {revoke}; then save its client ID and client secret on Settings: deployment (AI agents). See docs/self-hosting/connect-an-agent.md.",
   "can.heading": "What an agent can do",
   "can.read": "Read the inbox: list and search threads, read a thread and count what needs a reply or a review.",
   "can.see": "See the mailboxes you may see and the review queue of researched contacts.",

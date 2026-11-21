@@ -2,7 +2,7 @@
  * The MCP endpoint's Workers test harness: the drafts API's harness (first-run
  * setup against the fake BuildBase, the real guards, workspaces provisioned
  * by signed webhooks), an MCP client that speaks JSON-RPC over one POST, and
- * BuildBase's side of agent sign-in: its signed request to the token route
+ * BuildBase's side of agent sign-in (the agent client of CR-111 saved first): its signed request to the token route
  * after consent or on a refresh, with a fresh session for the grant, as the
  * platform sends it. Fake values only.
  */
@@ -13,6 +13,9 @@ import { API_ORIGIN } from "../../http/fixtures/http.ts";
 import type { WebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { database } from "../../features/inbox/fixtures/inbox.ts";
 import { storedWorkspace } from "../../platform/provisioning/index.ts";
+import { createLogger } from "@ce/core/logger";
+import { newId } from "@ce/core/ids";
+import { saveAgentClient, savedAgentClient } from "../agent-client.ts";
 import { MCP_PATH } from "../stack.ts";
 
 export const ENDPOINT = `${API_ORIGIN}${MCP_PATH}`;
@@ -20,6 +23,26 @@ export const TOKEN_URL = `${API_ORIGIN}/v1/mcp/token`;
 export const METADATA_URL = `${API_ORIGIN}/.well-known/oauth-protected-resource${MCP_PATH}`;
 
 const SECONDS = 1000;
+
+/** The BuildBase agent client (CR-111) BuildBase signs its token requests with. Fake values. */
+export const AGENT_CLIENT = Object.freeze({
+  clientId: "fake-agent-client-id",
+  clientSecret: "fake-agent-client-secret-for-mcp-tests-4d9e",
+});
+
+/** Saves AGENT_CLIENT, as an instance admin would on Settings: deployment, unless one is saved. */
+export async function ensureAgentClient(api: WebhooksApi): Promise<void> {
+  const place = {
+    env: api.workerEnv,
+    logger: createLogger({ correlationId: newId("cor"), sink: () => undefined }),
+  };
+  try {
+    await savedAgentClient(place);
+  } catch {
+    // None saved yet: save the fake one.
+    await saveAgentClient(place, AGENT_CLIENT, "test");
+  }
+}
 const GRANT_LIFETIME_SECONDS = 300;
 
 function base64Url(bytes: Uint8Array): string {
@@ -51,10 +74,17 @@ export interface GrantOptions {
   grantType?: "authorization_code" | "refresh_token";
   resource?: string;
   clientSecret?: string;
+  /** The client the signed claims name; null leaves the claim out (CR-111). */
+  clientId?: string | null;
+  /** Appended to the token URL, as BuildBase names the client (`?clientId=`). */
+  query?: string;
+  /** False leaves the agent client as it is (by default AGENT_CLIENT is saved first). */
+  ensureClient?: boolean;
 }
 
 /** BuildBase asking the API for `user`'s agent token; a new BuildBase session per grant. */
 export async function requestToken(api: WebhooksApi, user: FakeUser, options: GrantOptions = {}) {
+  if (options.ensureClient !== false) await ensureAgentClient(api);
   const now = Math.floor(Date.now() / SECONDS);
   const jwt = await platformJwt(
     {
@@ -63,14 +93,14 @@ export async function requestToken(api: WebhooksApi, user: FakeUser, options: Gr
       sessionId: api.fake.signIn(user._id),
       resource: options.resource ?? ENDPOINT,
       grantType: options.grantType ?? "authorization_code",
-      clientId: "agent-client",
+      ...(options.clientId === null ? {} : { clientId: options.clientId ?? AGENT_CLIENT.clientId }),
       iat: now,
       exp: now + GRANT_LIFETIME_SECONDS,
     },
-    options.clientSecret ?? api.fake.config.clientSecret,
+    options.clientSecret ?? AGENT_CLIENT.clientSecret,
   );
   return api.app.request(
-    TOKEN_URL,
+    `${TOKEN_URL}${options.query ?? ""}`,
     { method: "POST", headers: { Authorization: `Bearer ${jwt}` } },
     api.workerEnv,
   );

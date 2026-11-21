@@ -16,5 +16,17 @@ export {
 } from "./routes.ts";
 export { MCP_PATH } from "./stack.ts";
 export { checkAgentEndpoint, MCP_ERRORS, mcpConnectionRoutes } from "./connection.ts";
+export { agentProfileRoutes } from "./profile.ts";
+export {
+  AGENT_CLIENT_ERRORS,
+  AGENT_CLIENT_SECRET,
+  agentClientOf,
+  agentClientSection,
+  placeOf,
+  removeAgentClient,
+  saveAgentClient,
+  savedAgentClient,
+  type AgentClientView,
+} from "./agent-client.ts";
 export { RATE_LIMIT_BINDING } from "./rate-limit.ts";
 export { OUTREACH_TOOLS, WORKSPACE_AUTONOMY, defineOutreachTool } from "./tools/index.ts";

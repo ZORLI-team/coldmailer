@@ -9,15 +9,18 @@
  * - `/.well-known/*`: the protected-resource metadata and the other agent
  *   discovery documents.
  * - `POST /v1/mcp/token`: BuildBase's `applicationTokenUrl`, called after
- *   consent and on every refresh to mint the agent's access token.
+ *   consent and on every refresh to mint the agent's access token, verified
+ *   with the agent client's secret or the sign-in client's (CR-111).
+ * - `GET /v1/mcp/me`: BuildBase's `applicationProfileUrl` (CR-111): an agent
+ *   or BuildBase checks an access token and gets the person's profile.
  */
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { facadeFor } from "../http/routes/auth/current.ts";
 import { defineRoute, PUBLIC, type ApiRoute } from "../http/registry.ts";
 import type { Api, AppEnv } from "../http/types.ts";
 import { mintAgentAccess } from "../platform/buildbase/index.ts";
 import { setupSecretsOf } from "../platform/setup/index.ts";
+import { agentRequestSecret } from "./agent-client.ts";
 import { agentTokenSecret } from "./secret.ts";
 import { agentStackFor } from "./stack.ts";
 
@@ -25,6 +28,8 @@ import { agentStackFor } from "./stack.ts";
 export const WELL_KNOWN_PATH = "/.well-known";
 /** Where BuildBase asks for agent tokens: `${MCP_TOKEN_PREFIX}/token`. */
 export const MCP_TOKEN_PREFIX = "/v1/mcp";
+
+const OK = 200;
 
 const answered = { 200: { description: "Answered by the agent stack." } } as const;
 
@@ -93,7 +98,7 @@ export const agentTokenRoutes: ApiRoute[] = [
     }),
     handler: async (c: Context<AppEnv>) => {
       const [clientSecret, secret] = await Promise.all([
-        facadeFor(c).clientSecret(),
+        agentRequestSecret(c),
         agentTokenSecret(setupSecretsOf(c.env).MASTER_KEY),
       ]);
       const { status, body } = await mintAgentAccess({
@@ -101,6 +106,7 @@ export const agentTokenRoutes: ApiRoute[] = [
         clientSecret,
         secret,
       });
+      if (status !== OK) c.get("logger").warn("agent token request refused", { status });
       return new Response(JSON.stringify(body), {
         status,
         headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },

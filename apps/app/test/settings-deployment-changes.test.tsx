@@ -1,15 +1,18 @@
 // T-087: Settings: deployment's changes (CR-107) in jsdom: BuildBase's
 // details with the secrets replace-only (never shown back), the billing mode
 // with its loaded version, and the provisioning backfill. Fake values only.
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { apiError, BUILDBASE, installNetwork, json } from "./fixtures/fake-api.ts";
+import { API, apiError, BUILDBASE, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   BACKFILL,
+  DEPLOYMENT,
   FAKE_SECRET,
   openScreen,
   overview,
+  REMOVE_AGENT_CLIENT,
+  SAVE_AGENT_CLIENT,
   routes,
   SAVE_BILLING,
   SAVE_BUILDBASE,
@@ -32,7 +35,7 @@ describe("Settings: deployment changes", () => {
       }),
     );
     await openScreen();
-    const form = within(section("BuildBase connection"));
+    const form = within(section("Web app sign-in (BuildBase)"));
     const clientId = form.getByRole("textbox", { name: "Auth client id" });
     await userEvent.clear(clientId);
     await userEvent.type(clientId, "client_other");
@@ -98,5 +101,46 @@ describe("Settings: deployment changes", () => {
     network.routes[BACKFILL] = () => apiError(403, "auth.recent_sign_in_required");
     await userEvent.click(provisioning.getByRole("button", { name: "Run provisioning backfill" }));
     await provisioning.findByText("The backfill could not run.");
+  });
+
+  it("CR-111 the agent client is saved with its secret replace-only, shown only masked, and removed", async () => {
+    const network = installNetwork(
+      routes({
+        [SAVE_AGENT_CLIENT]: () =>
+          json(200, overview({ agentClient: { clientId: "agent_1", clientSecret: "••••7f3a" } })),
+      }),
+    );
+    await openScreen();
+    const form = within(section("AI agents (MCP): BuildBase agent client"));
+    for (const url of ["/v1/mcp/token", "/v1/mcp/me", "/v1/mcp/revoke"])
+      expect(form.getByText(`${API}${url}`)).toBeTruthy();
+    expect(form.getByText("OAuth 2.0 provider (client kind: Agent)")).toBeTruthy();
+    const save = form.getByRole("button", { name: "Save agent client" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.type(form.getByRole("textbox", { name: "Agent client ID" }), "agent_1");
+    await userEvent.type(form.getByLabelText("Agent client secret"), FAKE_SECRET);
+    network.routes[DEPLOYMENT] = () =>
+      json(200, overview({ agentClient: { clientId: "agent_1", clientSecret: "••••7f3a" } }));
+    await userEvent.click(save);
+    await screen.findByText("Agent client saved.");
+    expect(network.sent(SAVE_AGENT_CLIENT)[0]?.body).toEqual({
+      clientId: "agent_1",
+      clientSecret: FAKE_SECRET,
+    });
+    expect(document.body.textContent).not.toContain(FAKE_SECRET);
+
+    network.routes[REMOVE_AGENT_CLIENT] = () => json(200, overview());
+    const saved = within(section("AI agents (MCP): BuildBase agent client"));
+    await saved.findByText("Agent client agent_1, secret ••••7f3a.");
+    expect(saved.getByText("Leave it empty to keep the saved one (••••7f3a).")).toBeTruthy();
+    // The secret left empty keeps the saved one.
+    await userEvent.click(saved.getByRole("button", { name: "Save agent client" }));
+    await waitFor(() => {
+      expect(network.sent(SAVE_AGENT_CLIENT)[1]?.body).toEqual({ clientId: "agent_1" });
+    });
+    network.routes[DEPLOYMENT] = () => json(200, overview());
+    await userEvent.click(saved.getByRole("button", { name: "Remove agent client" }));
+    await screen.findByText("Agent client removed.");
+    expect(network.sent(REMOVE_AGENT_CLIENT)).toHaveLength(1);
   });
 });

@@ -27,7 +27,12 @@ import {
   type CheckDetails,
   type DeploymentCheck,
 } from "../../../platform/deployment/index.ts";
-import { checkAgentEndpoint } from "../../../mcp/index.ts";
+import {
+  AGENT_CLIENT_ERRORS,
+  checkAgentEndpoint,
+  placeOf,
+  savedAgentClient,
+} from "../../../mcp/index.ts";
 import { setupOf } from "../../../platform/setup/index.ts";
 import { defineRoute } from "../../registry.ts";
 import type { AppEnv } from "../../types.ts";
@@ -62,6 +67,13 @@ async function checkGateway(c: Context<AppEnv>): Promise<CheckDetails> {
   return { accountId, gatewayId };
 }
 
+/** The MCP endpoint answers and a BuildBase agent client is saved (CR-111); not set up without one. */
+async function checkAgent(c: Context<AppEnv>): Promise<CheckDetails> {
+  const endpoint = await checkAgentEndpoint(c);
+  const { clientId } = await savedAgentClient(placeOf(c));
+  return { ...endpoint, agentClientId: clientId };
+}
+
 const probes: Record<DeploymentCheck, (c: Context<AppEnv>) => Promise<CheckDetails>> = {
   vault: (c) => checkVault(c.env),
   buildbase: (c) =>
@@ -75,7 +87,7 @@ const probes: Record<DeploymentCheck, (c: Context<AppEnv>) => Promise<CheckDetai
   model_gateway: checkGateway,
   tracking: (c) => checkSaasConnection(trackingOf(c)),
   billing: async (c) => ({ mode: (await instanceSettingsOf(c).value(billingSection)).mode }),
-  mcp: checkAgentEndpoint,
+  mcp: checkAgent,
 };
 
 export const runDeploymentCheckRoute = defineRoute({
@@ -95,7 +107,8 @@ export const runDeploymentCheckRoute = defineRoute({
       "delivery signed with it passes the webhook's signature check. `model_gateway`: an AI " +
       "Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the " +
       "billing mode reads. `mcp`: the MCP endpoint answers its server card and its " +
-      "protected-resource metadata, which names it and BuildBase (T-088). Nothing is changed.",
+      "protected-resource metadata, which names it and BuildBase (T-088), and a BuildBase agent " +
+      "client is saved (`agentClientId`; not set up without one, CR-111). Nothing is changed.",
     request: { params: checkParamsSchema },
     responses: {
       200: {
@@ -112,7 +125,7 @@ export const runDeploymentCheckRoute = defineRoute({
     const result = await runCheck(check, () => probes[check](c), {
       logger: c.get("logger"),
       now: () => clock(),
-      offCodes: [TRACKING_DOMAIN_ERRORS.notConfigured.code],
+      offCodes: [TRACKING_DOMAIN_ERRORS.notConfigured.code, AGENT_CLIENT_ERRORS.notConfigured.code],
     });
     c.header("Cache-Control", "no-store");
     return c.json(result, 200);

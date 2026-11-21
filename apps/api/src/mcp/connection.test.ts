@@ -9,7 +9,7 @@ import {
   instanceState,
   useDeploymentApi,
 } from "../http/routes/deployment/fixtures/deployment-api.ts";
-import { ENDPOINT, mcpTeam } from "./fixtures/mcp.ts";
+import { ENDPOINT, ensureAgentClient, mcpTeam } from "./fixtures/mcp.ts";
 
 const api = useDeploymentApi();
 
@@ -20,8 +20,19 @@ interface ConnectionJson {
 }
 
 describe("GET /v1/mcp/connection", () => {
+  it("CR-111 agent sign-in is not ready until a BuildBase agent client is saved", async () => {
+    const t = await mcpTeam(api);
+    const session = (await api.signIn(t.member)).sessionId;
+    const response = await api.call("/v1/mcp/connection", session, { workspace: t.buildBaseId });
+    expect(await response.json<ConnectionJson>()).toMatchObject({
+      ready: false,
+      problem: { code: "mcp.agent_client_not_configured" },
+    });
+  });
+
   it("T-088 tells a person the MCP URL and that agent sign-in is ready", async () => {
     const t = await mcpTeam(api);
+    await ensureAgentClient(api);
     const session = (await api.signIn(t.member)).sessionId;
     const response = await api.call("/v1/mcp/connection", session, { workspace: t.buildBaseId });
     expect(response.status).toBe(200);
@@ -47,6 +58,7 @@ describe("GET /v1/mcp/connection", () => {
 describe("the deployment screen's mcp check", () => {
   it("T-088 passes when the endpoint answers and its metadata names it and BuildBase, changing nothing", async () => {
     const { admin, member } = await api.sessions();
+    await ensureAgentClient(api);
     const before = await instanceState();
     const result = await api.check(admin, "mcp");
     expect(result).toMatchObject({

@@ -47,6 +47,7 @@ describe("GET /v1/deployment", () => {
       },
       billing: { mode: "self_host", version: 0 },
       modelGateway: { accountId: null, gatewayId: null },
+      agentClient: { clientId: null, clientSecret: null },
       tracking: { configured: false, zoneName: null, cnameTarget: null, masked: null },
     });
     expect((await errorOf(await api.call("/v1/deployment", member))).code).toBe("auth.forbidden");
