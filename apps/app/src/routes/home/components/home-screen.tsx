@@ -23,7 +23,14 @@ import { Checklist } from "./checklist.tsx";
 import { GuidesList, HomeGuide } from "./guides.tsx";
 import { ht } from "./messages.ts";
 import { NextStep } from "./next-step.tsx";
-import { allAnswered, anySending, homeSteps, nextStep, STEP_COUNT } from "./steps.ts";
+import {
+  allAnswered,
+  anySending,
+  homeSteps,
+  nextStep,
+  STEP_COUNT,
+  type HomeStep,
+} from "./steps.ts";
 import "./home.css";
 
 function WithAgent() {
@@ -60,6 +67,24 @@ function Help() {
   );
 }
 
+/**
+ * The header follows the progress (CR-118): seven steps to start, how many
+ * are left once some are done, and "Finish setting up" once a campaign has
+ * launched with a step still open.
+ */
+function headline(steps: readonly HomeStep[], ready: boolean): { title: string; text: string } {
+  if (ready) return { title: ht("title.ready"), text: ht("text.ready") };
+  const left = steps.filter((step) => step.status !== "done").length;
+  const launched = steps.some((step) => step.id === "campaign" && step.status === "done");
+  const title = ht(launched ? "title.finish" : "title");
+  if (steps.length === 0 || left === steps.length)
+    return { title, text: ht("text", { count: STEP_COUNT }) };
+  return {
+    title,
+    text: ht(left === 1 ? "text.left.one" : "text.left.many", { left, count: steps.length }),
+  };
+}
+
 export function HomeScreen() {
   const reads = useHomeReads();
   const phoneOrTablet = useViewport() !== "desktop";
@@ -68,11 +93,12 @@ export function HomeScreen() {
   const next = answered ? nextStep(steps) : null;
   const ready = answered && next === null;
   const sending = anySending(reads.campaigns.data);
+  const { title, text } = headline(steps, ready);
   return (
     <div className="ce-app-page ce-home">
       <PageHeader
-        title={ht(ready ? "title.ready" : "title")}
-        text={ready ? ht("text.ready") : ht("text", { count: STEP_COUNT })}
+        title={title}
+        text={text}
         actions={
           sending || !ready ? (
             <>
