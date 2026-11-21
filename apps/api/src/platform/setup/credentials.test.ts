@@ -1,5 +1,7 @@
 // T-013: the BuildBase credential test (AC-F009-2) against the fake BuildBase
-// and answers worded as the real server words them (checked 2026-11-16, CR-065).
+// and answers worded as the real server words them (checked 2026-11-16 for
+// CR-065, and again on 2026-11-21 for the secret check and the token exchange
+// of CR-117).
 import { AppError } from "@ce/core/errors";
 import { describe, expect, it } from "vitest";
 import { buildBaseCredentialsSchema, testBuildBaseCredentials } from "./credentials.ts";
@@ -25,17 +27,44 @@ function credentialTest(overrides: Partial<ReturnType<typeof harness.credentials
 }
 
 describe("the BuildBase credential test", () => {
-  it("AC-F009-2 accepts details BuildBase accepts, checking the org API token on a server route", async () => {
-    const checks = harness.fake.requestsTo("/api/v1/server/subscribers/").length;
+  it("AC-F009-2 CR-117 accepts details BuildBase accepts, on the routes production uses", async () => {
+    const exchanges = harness.fake.requestsTo("/api/v1/public/token/exchange").length;
     const requests = harness.fake.requestsTo("/api/v1/auth/request").length;
+    const codeExchanges = harness.fake.requestsTo("/api/v1/auth/token").length;
     await expect(credentialTest()).resolves.toBeUndefined();
-    const subscriberReads = harness.fake.requestsTo("/api/v1/server/subscribers/");
-    expect(subscriberReads).toHaveLength(checks + 1);
-    expect(subscriberReads.at(-1)).toMatchObject({ method: "GET", orgToken: true });
+    // The org API token is swapped for a session, as background work does (CR-116).
+    expect(harness.fake.requestsTo("/api/v1/public/token/exchange")).toHaveLength(exchanges + 1);
+    expect(harness.fake.requestsTo("/api/v1/public/token/exchange").at(-1)).toMatchObject({
+      method: "POST",
+    });
+    // The client secret goes through the sign-in code exchange, with a code no sign-in issued.
+    expect(harness.fake.requestsTo("/api/v1/auth/token")).toHaveLength(codeExchanges + 1);
     expect(harness.fake.requestsTo("/api/v1/auth/request")).toHaveLength(requests + 1);
-    // CR-009: the real server has no service-session exchange for org tokens.
+    // The token is never sent as a Bearer on server routes, and there is no service-session route.
+    expect(harness.fake.requestsTo("/api/v1/server/")).toHaveLength(0);
     expect(harness.fake.requestsTo("/api/v1/auth/service-session")).toHaveLength(0);
     expect(new Set(harness.outbound)).toEqual(new Set(["https://buildbase.test"]));
+  });
+
+  it("AC-F009-2 CR-117 names a wrong client secret before anything is saved", async () => {
+    const refused = await codeOf(() => credentialTest({ clientSecret: "not-the-client-secret" }));
+    expect(refused).toEqual({
+      code: "setup.credentials_refused",
+      details: { fields: ["clientSecret"] },
+    });
+    expect(JSON.stringify(refused)).not.toContain("not-the-client-secret");
+    // Both secrets wrong: both named.
+    expect(
+      await codeOf(() =>
+        credentialTest({
+          clientSecret: "not-the-client-secret",
+          apiToken: `${harness.fake.config.orgId}:not-the-secret`,
+        }),
+      ),
+    ).toEqual({
+      code: "setup.credentials_refused",
+      details: { fields: ["apiToken", "clientSecret"] },
+    });
   });
 
   it("AC-F009-2 names the fields BuildBase refused, never their values", async () => {
@@ -60,36 +89,47 @@ describe("the BuildBase credential test", () => {
   });
 
   it("AC-F009-2 reads BuildBase's refusals as the real server words them, never as 503", async () => {
-    const realServer =
-      (answers: { request: Response; subscriber: Response }) => (input: string | URL | Request) => {
-        const url = input instanceof Request ? input.url : input.toString();
-        return Promise.resolve(
-          url.includes("/api/v1/auth/request")
-            ? answers.request.clone()
-            : answers.subscriber.clone(),
-        );
-      };
+    interface Answers {
+      request: Response;
+      code: Response;
+      exchange: Response;
+    }
+    const realServer = (answers: Answers) => (input: string | URL | Request) => {
+      const url = input instanceof Request ? input.url : input.toString();
+      if (url.includes("/api/v1/auth/request")) return Promise.resolve(answers.request.clone());
+      if (url.includes("/api/v1/auth/token")) return Promise.resolve(answers.code.clone());
+      return Promise.resolve(answers.exchange.clone());
+    };
     const accepted = Response.json({
       success: true,
       data: { redirectUrl: "https://org.auth.example/v1/login?state=x" },
     });
-    const unknownAddress = Response.json(
-      { success: false, code: "SUBSCRIBER_NOT_FOUND", message: "Subscriber not found" },
-      { status: 404 },
+    // The real server checks the client, then the secret, then the code (checked
+    // 2026-11-21): with the right secret, the probe code is what it refuses.
+    const codeRefused = Response.json(
+      { success: false, message: "Invalid authorization code" },
+      { status: 400 },
     );
-    const fieldsOf = async (answers: { request: Response; subscriber: Response }) =>
+    const exchanged = Response.json({
+      sessionId: "session-of-the-token",
+      expiresIn: 86_400,
+      userId: "000000000000000000000001",
+      orgId: harness.fake.config.orgId,
+    });
+    const right: Answers = { request: accepted, code: codeRefused, exchange: exchanged };
+    const fieldsOf = async (answers: Partial<Answers>) =>
       codeOf(() =>
         testBuildBaseCredentials(harness.credentials(), {
-          fetch: realServer(answers),
+          fetch: realServer({ ...right, ...answers }),
           returnUrl: RETURN_URL,
         }),
       );
 
-    expect(await fieldsOf({ request: accepted, subscriber: unknownAddress })).toBe("no error");
+    expect(await fieldsOf({})).toBe("no error");
     expect(
       await fieldsOf({
         request: Response.json({ success: false, message: "Invalid client id" }),
-        subscriber: unknownAddress,
+        code: Response.json({ success: false, message: "Invalid client id" }, { status: 400 }),
       }),
     ).toEqual({ code: "setup.credentials_refused", details: { fields: ["clientId"] } });
     expect(
@@ -98,25 +138,37 @@ describe("the BuildBase credential test", () => {
           { success: false, message: "Organization not found with id 0123456789abcdef01234567" },
           { status: 404 },
         ),
-        subscriber: unknownAddress,
+        code: Response.json(
+          { success: false, message: "Organization not found with id 0123456789abcdef01234567" },
+          { status: 404 },
+        ),
       }),
     ).toEqual({ code: "setup.credentials_refused", details: { fields: ["orgId"] } });
+    // As the real server answers a wrong secret (checked 2026-11-21).
+    expect(
+      await fieldsOf({
+        code: Response.json({ success: false, message: "Invalid client secret" }, { status: 400 }),
+      }),
+    ).toEqual({ code: "setup.credentials_refused", details: { fields: ["clientSecret"] } });
+    // As the real exchange answers a token it does not know (checked 2026-11-21).
     for (const status of [401, 403])
       expect(
         await fieldsOf({
-          request: accepted,
-          subscriber: Response.json({ success: false, message: "Unauthorized" }, { status }),
+          exchange: Response.json(
+            { success: false, code: "invalid_token", message: "Invalid or inactive API token." },
+            { status },
+          ),
         }),
       ).toEqual({ code: "setup.credentials_refused", details: { fields: ["apiToken"] } });
   });
 
   it("AC-F009-2 refuses a token of another organisation without sending it", async () => {
-    const before = harness.fake.requestsTo("/api/v1/server/subscribers/").length;
+    const before = harness.fake.requestsTo("/api/v1/public/token/exchange").length;
     const otherOrg = `fedcba9876543210fedcba98:${"x".repeat(8)}`;
     expect(await codeOf(() => credentialTest({ apiToken: otherOrg }))).toMatchObject({
       details: { fields: ["apiToken"] },
     });
-    expect(harness.fake.requestsTo("/api/v1/server/subscribers/")).toHaveLength(before);
+    expect(harness.fake.requestsTo("/api/v1/public/token/exchange")).toHaveLength(before);
   });
 
   it("AC-F009-2 answers 503 only when BuildBase cannot be reached, fails or answers what it cannot read", async () => {
@@ -146,19 +198,46 @@ describe("the BuildBase credential test", () => {
         testBuildBaseCredentials(harness.credentials(), {
           fetch: (input) => {
             const url = input instanceof Request ? input.url : input.toString();
-            // The sign-in request is accepted; the token check gets the odd answer.
-            return Promise.resolve(
-              url.includes("/api/v1/auth/request")
-                ? Response.json({ success: true, data: { redirectUrl: "https://x.example/" } })
-                : answer(),
-            );
+            // The sign-in request and the secret are accepted; the token exchange gets the odd answer.
+            if (url.includes("/api/v1/auth/request"))
+              return Promise.resolve(
+                Response.json({ success: true, data: { redirectUrl: "https://x.example/" } }),
+              );
+            if (url.includes("/api/v1/auth/token"))
+              return Promise.resolve(
+                Response.json({ success: false, message: "Invalid code" }, { status: 400 }),
+              );
+            return Promise.resolve(answer());
           },
           returnUrl: RETURN_URL,
         }),
       );
       expect(failed).toMatchObject({
         code: "dependency.unavailable",
-        details: { service: "buildbase", check: "api_token" },
+        details: { service: "buildbase", check: "token_exchange" },
+      });
+    }
+    // The same odd answers to the secret check: never read as a refused secret.
+    for (const answer of [
+      () => Response.json({ success: false, message: "Server error" }, { status: 502 }),
+      () => new Response("<html>gateway</html>", { status: 404 }),
+      () => Response.json({ success: false, message: "Not found" }, { status: 404 }),
+      () => new Response("Unauthorized", { status: 401 }),
+    ]) {
+      const failed = await codeOf(() =>
+        testBuildBaseCredentials(harness.credentials(), {
+          fetch: (input, init) => {
+            const url = input instanceof Request ? input.url : input.toString();
+            return url.includes("/api/v1/auth/token")
+              ? Promise.resolve(answer())
+              : fetch(input, init);
+          },
+          returnUrl: RETURN_URL,
+        }),
+      );
+      expect(failed).toMatchObject({
+        code: "dependency.unavailable",
+        details: { service: "buildbase", check: "client_secret" },
       });
     }
   });
@@ -185,10 +264,7 @@ describe("the sign-in return address (CR-066)", () => {
       return Promise.resolve(
         url.includes("/api/v1/auth/request")
           ? Response.json({ success: false, message: "Invalid redirect url" })
-          : Response.json(
-              { success: false, code: "SUBSCRIBER_NOT_FOUND", message: "Subscriber not found" },
-              { status: 404 },
-            ),
+          : Response.json({ success: false, message: "Invalid code" }, { status: 400 }),
       );
     };
     const result = await codeOf(() =>
@@ -201,5 +277,24 @@ describe("the sign-in return address (CR-066)", () => {
       code: "setup.return_url_refused",
       details: { returnUrl: "https://app.example.com/sign-in" },
     });
+  });
+
+  it("AC-F009-2 CR-117 says in plain words which redirect URL to add, and where", async () => {
+    const refusal = await testBuildBaseCredentials(harness.credentials(), {
+      fetch: (input) => {
+        const url = input instanceof Request ? input.url : input.toString();
+        return Promise.resolve(
+          url.includes("/api/v1/auth/request")
+            ? Response.json({ success: false, message: "Invalid redirect url" })
+            : Response.json({ success: false, message: "Invalid code" }, { status: 400 }),
+        );
+      },
+      returnUrl: "https://app.example.com/sign-in",
+    }).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(AppError);
+    expect((refusal as AppError).message).toBe(
+      "BuildBase does not accept the redirect URL https://app.example.com/sign-in yet. In the BuildBase console, add https://app.example.com/sign-in to the redirect URLs of this app's web auth client (the Connect BuildBase step shows it with a Copy button), then press Test and save again.",
+    );
+    expect((refusal as AppError).message).not.toContain("details");
   });
 });

@@ -16,6 +16,12 @@ export const verifyBodySchema = z.strictObject({ token: tokenField }).openapi("S
 export const buildBaseBodySchema = z
   .strictObject({
     token: tokenField,
+    recover: z
+      .literal(true)
+      .optional()
+      .describe(
+        "Break-glass (CR-117): with `token` set to the SETUP_TOKEN secret, replaces BuildBase's details even after the first admin, when nobody can sign in. Opens nothing else.",
+      ),
     buildbase: buildBaseCredentialsSchema.describe(
       "BuildBase details from its console. The client secret and org API token go to the vault and are never answered.",
     ),

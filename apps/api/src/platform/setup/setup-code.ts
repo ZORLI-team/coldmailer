@@ -102,14 +102,17 @@ function isConflict(error: unknown): boolean {
   return error instanceof AppError && error.code === CORE_ERRORS.conflict.code;
 }
 
+/**
+ * `freshSettings` reads D1 past the cache (`freshReadsCache`): the code's hash
+ * and version must be current, and a read never deletes from KV (CR-117).
+ */
 export function createSetupCodeStore(
   settings: AccountSettings,
-  clearCache: () => Promise<void>,
+  freshSettings: AccountSettings,
   now: () => number,
 ): SetupCodeStore {
   async function read(): Promise<StoredSetupCode> {
-    await clearCache();
-    const record = await settings.read(SETUP_CODE_SECTION_KEY);
+    const record = await freshSettings.read(SETUP_CODE_SECTION_KEY);
     const state = parseWith(setupCodeStateSchema, record.value, { source: "setup code" });
     return { state, version: record.version };
   }

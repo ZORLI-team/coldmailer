@@ -287,6 +287,15 @@ button.ce-wizard__step:focus-visible {
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
 }
+/* The value BuildBase refused: the one to add in its console (CR-117). */
+.ce-wizard__copy--attention {
+  border-color: var(--caution);
+  background: var(--caution-tint);
+}
+.ce-wizard__attention {
+  margin: var(--space-1) 0 0;
+  color: var(--caution);
+}
 .ce-wizard__copy code {
   flex: 1 1 200px;
   min-width: 0;

@@ -122,6 +122,36 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(parseJsonc(files.get(APP_OUT) ?? "").name).toBe("acme-mail-app");
   });
 
+  it("AC-F051-1 CR-117 gives each prefix its own rate limiter namespace, the same on every run", async () => {
+    const limiters = async (/** @type {string} */ prefix) => {
+      const { files } = await runScript(["--prefix", prefix], fakeCloudflare());
+      return parseJsonc(files.get(API_OUT) ?? "").ratelimits;
+    };
+    const staging = readWranglerConfig(join(repoRoot, "apps/api/wrangler.jsonc"));
+    const stagingIds = new Set([
+      ...staging["ratelimits"].map((/** @type {any} */ l) => l.namespace_id),
+      ...staging["env"]["staging"]["ratelimits"].map((/** @type {any} */ l) => l.namespace_id),
+    ]);
+    const acme = await limiters("acme-mail");
+    expect(acme.map((/** @type {any} */ l) => l.name)).toEqual(
+      staging["ratelimits"].map((/** @type {any} */ l) => l.name),
+    );
+    // Everything but the id is staging's (the limit and period stay checked by src/mcp/wrangler.test.ts).
+    expect(acme[0].simple).toEqual(staging["ratelimits"][0].simple);
+    expect(await limiters("acme-mail")).toEqual(acme);
+    const ids = new Set();
+    for (const prefix of ["acme-mail", "coldmailer", "coldmailer-flowtest", "beta", "acme-mail2"]) {
+      for (const limiter of await limiters(prefix)) {
+        const id = limiter.namespace_id;
+        expect(id, prefix).toMatch(/^[1-9][0-9]{5}$/);
+        expect(stagingIds.has(id), prefix).toBe(false);
+        ids.add(id);
+      }
+    }
+    expect(ids.size).toBe(5);
+    expect(config.rateLimitNamespaceId("acme-mail", "MCP_RATE_LIMITER")).toBe(acme[0].namespace_id);
+  });
+
   it("AC-F051-1 the printed deploy command repeats the run's prefix and account", async () => {
     const custom = await runScript(
       ["--prefix", "acme-mail", "--account-id", ACCOUNT],

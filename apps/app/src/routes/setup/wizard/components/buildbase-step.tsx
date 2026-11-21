@@ -4,9 +4,11 @@
  * with Copy), and Test and save: the API tests the details with BuildBase
  * before it saves the two secrets in the vault (AC-F009-2). A refused field
  * is marked by name, never echoing a value; secrets are never shown back.
+ * When BuildBase refuses the redirect URL, the copy field is marked and says
+ * what to do (CR-117).
  * Optionally, the app's addresses can be narrowed (AC-F007-4).
  */
-import { useSaveSetupBuildBase } from "@ce/client";
+import { isApiError, useSaveSetupBuildBase } from "@ce/client";
 import { Button, Field, Input } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { SIGN_IN_PATH } from "../../../../config/public-paths.ts";
@@ -36,6 +38,9 @@ const FIELDS: readonly { name: FieldName; secret: boolean }[] = [
 const label = (name: FieldName): WizardKey => `buildbase.${name}.label`;
 const hint = (name: FieldName): WizardKey => `buildbase.${name}.hint`;
 
+/** BuildBase's answer when the auth client does not list the redirect URL. */
+const RETURN_URL_REFUSED = "setup.return_url_refused";
+
 /** The address BuildBase sends people back to: this app's own sign-in page. */
 export function redirectUrl(): string {
   return `${window.location.origin}${SIGN_IN_PATH}`;
@@ -45,9 +50,19 @@ interface FormProps {
   access: SetupAccess;
   saved: SetupStatus["buildbase"];
   onSaved: (status: SetupStatus) => void;
+  /** Whether the last Test and save failed on the redirect URL. */
+  onRedirectRefused: (refused: boolean) => void;
+  /** Break-glass with SETUP_TOKEN after the first admin (CR-117, `recover-page.tsx`). */
+  recover?: boolean;
 }
 
-function BuildBaseForm({ access, saved, onSaved }: FormProps) {
+export function BuildBaseForm({
+  access,
+  saved,
+  onSaved,
+  onRedirectRefused,
+  recover = false,
+}: FormProps) {
   const save = useSaveSetupBuildBase();
   const [values, setValues] = useState<Record<FieldName, string>>({
     serverUrl: saved?.serverUrl ?? BUILDBASE_DEFAULT_SERVER_URL,
@@ -68,12 +83,18 @@ function BuildBaseForm({ access, saved, onSaved }: FormProps) {
       clientSecret: values.clientSecret.trim(),
       apiToken: values.apiToken.trim(),
     };
+    onRedirectRefused(false);
     save.mutate(
-      { body: { ...accessBody(access), buildbase } },
+      {
+        body: { ...accessBody(access), ...(recover ? { recover: true as const } : {}), buildbase },
+      },
       {
         onSuccess: (answer) => {
           setValues((current) => ({ ...current, clientSecret: "", apiToken: "" }));
           onSaved(answer.setup);
+        },
+        onError: (error) => {
+          onRedirectRefused(isApiError(error, RETURN_URL_REFUSED));
         },
       },
     );
@@ -101,7 +122,8 @@ function BuildBaseForm({ access, saved, onSaved }: FormProps) {
           />
         </Field>
       ))}
-      <SetupProblem error={save.error} />
+      {/* A refused redirect URL is told beside its copy field, in the wizard's words (CR-117). */}
+      <SetupProblem error={isApiError(save.error, RETURN_URL_REFUSED) ? null : save.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" disabled={save.isPending || !complete}>
           {save.isPending ? wt("buildbase.busy") : wt("buildbase.action")}
@@ -123,7 +145,9 @@ export interface BuildBaseStepProps {
   onSaved: (status: SetupStatus) => void;
 }
 
-function ConsoleSteps() {
+const REDIRECT_REFUSED_ID = "ce-wizard-redirect-refused";
+
+function ConsoleSteps({ redirectRefused }: { redirectRefused: boolean }) {
   return (
     <div className="ce-wizard__panel">
       <strong className="ui-label">{wt("buildbase.console")}</strong>
@@ -131,7 +155,16 @@ function ConsoleSteps() {
         <li>{wt("buildbase.one")}</li>
         <li>
           <span>{wt("buildbase.two")}</span>
-          <CopyValue value={redirectUrl()} name={wt("buildbase.redirect")} />
+          <CopyValue
+            value={redirectUrl()}
+            name={wt("buildbase.redirect")}
+            {...(redirectRefused ? { attention: REDIRECT_REFUSED_ID } : {})}
+          />
+          {redirectRefused ? (
+            <p id={REDIRECT_REFUSED_ID} className="ui-small ce-wizard__attention" role="alert">
+              {wt("buildbase.redirectRefused")}
+            </p>
+          ) : null}
         </li>
         <li>{wt("buildbase.three")}</li>
         <li>{wt("buildbase.four")}</li>
@@ -161,6 +194,7 @@ function BuildBaseHelp() {
 }
 
 export function BuildBaseStep({ access, status, saved, ready, onSaved }: BuildBaseStepProps) {
+  const [redirectRefused, setRedirectRefused] = useState(false);
   // Saved with the setup code: the app reloads its configuration before sign-in.
   const savedWithCode = saved && !ready && access?.via === "token";
   let body;
@@ -175,7 +209,12 @@ export function BuildBaseStep({ access, status, saved, ready, onSaved }: BuildBa
   else
     body = (
       <>
-        <BuildBaseForm access={access} saved={status?.buildbase ?? null} onSaved={onSaved} />
+        <BuildBaseForm
+          access={access}
+          saved={status?.buildbase ?? null}
+          onSaved={onSaved}
+          onRedirectRefused={setRedirectRefused}
+        />
         {status?.appOrigins == null ? null : (
           <details className="ce-wizard__more">
             <summary>{wt("buildbase.origins.title")}</summary>
@@ -186,7 +225,7 @@ export function BuildBaseStep({ access, status, saved, ready, onSaved }: BuildBa
     );
   return (
     <StepBody title={wt("buildbase.title")} text={wt("buildbase.text")} help={<BuildBaseHelp />}>
-      {savedWithCode || access === null ? null : <ConsoleSteps />}
+      {savedWithCode || access === null ? null : <ConsoleSteps redirectRefused={redirectRefused} />}
       {body}
     </StepBody>
   );

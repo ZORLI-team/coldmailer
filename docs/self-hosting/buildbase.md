@@ -8,7 +8,7 @@ In this guide `<api>` is your API's address, `https://<prefix>-api.<your subdoma
 
 1. Create an organisation (or use an existing one). Note its **organisation id**.
 2. Create an **auth client** for the app. Note its **client id** and **client secret**.
-3. Create an **organisation API token** whose API role may read subscribers. It has the form `<organisation id>:<secret>`; you paste the whole thing.
+3. Under **Settings, API keys**, create an **organisation API token** with the **admin** role, signed in as the organisation's owner. It has the form `<organisation id>:<secret>`; you paste the whole thing. The API swaps it for a BuildBase session (`POST /api/v1/public/token/exchange`) and does all its background work on that session, which BuildBase opens for the person who created the token. So what the token can reach is what that person can reach: the workspace list and each workspace (only those the person can open), its members (`workspace:members:view`), the permissions BuildBase resolves, and notifications (any member); in hosted mode also credits and plan limits (`workspace:usage:record`) and the subscription (`workspace:billing:view`). BuildBase answers these for the workspaces its creator belongs to (whether an owner's session also opens workspaces the owner is not a member of is not confirmed yet, CR-116). The API calls no `/api/v1/server` route, so the token needs no subscriber, email or content grants.
 4. Under the organisation's permissions, add the custom permission keys the API checks, and grant each to roles, as the table in docs/permissions.md ("Keys the API checks", workspace keys only) shows: for example `settings.update` and `data.export` to Owner and Admin, `resources.read` to every role. A key no role holds simply refuses that action; the workspace's creator holds every key.
 
 Keep the console open: the setup page shows two addresses to register in step 3.
@@ -25,7 +25,7 @@ After the setup code ([README.md](README.md), step 6), the setup page asks for:
 | Organisation API token | From step 1.3 (kept in the vault) |
 | API address | `https://api.console.buildbase.app` for BuildBase's hosted console |
 
-Before you press **Test and save**, add the redirect URL the step shows (with a Copy button) to the auth client's allowed redirect addresses (step 3.1 below): the test asks BuildBase for a sign-in with that address, and until it is registered the step stops with "BuildBase refused the sign-in return address". The page checks the ids and the API token with BuildBase before it saves them and names anything BuildBase refused. The client secret is checked by the first sign-in.
+Before you press **Test and save**, add the redirect URL the step shows (with a Copy button) to the auth client's allowed redirect addresses (step 3.1 below): the test asks BuildBase for a sign-in with that address, and until it is registered the step stops with "BuildBase does not accept the redirect URL … yet", naming the address, and marks the redirect URL's copy field. The page checks every value with BuildBase, on the routes the instance itself uses, before it saves them, and names anything BuildBase refused: the ids open a sign-in request, the client secret goes through the sign-in code exchange with a code no sign-in issued (BuildBase checks the secret before the code, so nothing is spent), and the API token is swapped for a session.
 
 ## 3. Register the instance's addresses with BuildBase
 

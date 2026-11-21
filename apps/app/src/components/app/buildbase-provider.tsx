@@ -11,6 +11,7 @@ import { lazy, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { installBuildBaseTheme } from "../../lib/buildbase-theme.ts";
 import type { BuildBasePublic } from "../../lib/deployment.ts";
 import type { SessionStore } from "../../lib/session.ts";
+import { signInFailure } from "../../lib/sign-in-failure.ts";
 import { SIGN_IN_PATH } from "../../config/public-paths.ts";
 import { LoadingScreen } from "./loading-screen.tsx";
 import { WorkspaceSync } from "./workspace-sync.tsx";
@@ -35,7 +36,15 @@ export function BuildBaseProvider({ buildbase, api, session, children }: BuildBa
       callbacks: {
         getSession: async () => (await session.get())?.sessionId ?? null,
         handleAuthentication: async (code: string) => {
-          const answer = await api.call("verifySignIn", { body: { code } });
+          // A refused code or client is shown on the sign-in page, never retried by
+          // itself: a stale client secret would otherwise loop through BuildBase (CR-117).
+          const answer = await api
+            .call("verifySignIn", { body: { code } })
+            .catch((error: unknown) => {
+              signInFailure.record(error);
+              throw error;
+            });
+          signInFailure.clear();
           session.set(answer.session);
           return { sessionId: answer.session.sessionId };
         },

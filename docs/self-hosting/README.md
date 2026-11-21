@@ -89,7 +89,7 @@ It prints one line per resource: `created`, or `exists` for one it found (runnin
 | Vectorize index | `<prefix>-memory` (768 dimensions, cosine: Workers AI's default embedding model) | `VECTORIZE` |
 | AI Gateway | `<prefix>` | entered in the app (Settings, AI models) |
 
-Cloudflare itself creates the rest when the API Worker is first deployed: the Durable Object namespaces `MailboxCoordinator`, `WorkspaceLive` and `PersonaBuilder`, the Workflows `<prefix>-sequence` and `<prefix>-research-workflow`, the queue consumers, the every-minute Cron Trigger, and the Analytics Engine dataset `<prefix>_metrics` (on its first write). Workers AI and Browser Run are bindings with nothing to create.
+Cloudflare itself creates the rest when the API Worker is first deployed: the Durable Object namespaces `MailboxCoordinator`, `WorkspaceLive` and `PersonaBuilder`, the Workflows `<prefix>-sequence` and `<prefix>-research-workflow`, the queue consumers, the every-minute Cron Trigger, and the Analytics Engine dataset `<prefix>_metrics` (on its first write). Workers AI and Browser Run are bindings with nothing to create. The MCP rate limiter (`MCP_RATE_LIMITER`) also needs nothing created, but Cloudflare keeps its counters per `namespace_id` across the whole account, so the script gives each prefix its own six-digit id, derived from the prefix (the same on every run): two instances in one account never share rate limits, and neither shares staging's.
 
 The script then writes `apps/api/wrangler.self-host.jsonc` and `apps/app/wrangler.self-host.jsonc`: the repository's Wrangler settings with your names and ids. Commit both to your copy:
 
@@ -183,3 +183,20 @@ Cloudflare's one-click button deploys one Worker from one folder that holds ever
 | `… does not know how to set up yet` | A newer version added a kind of resource this script does not create; see [upgrades.md](upgrades.md). |
 | The setup wizard says the vault key is missing or wrong | Step 5, then **Check again** on the wizard's vault key step. |
 | The app says it could not find its API | Keep the Workers named `<prefix>-app` and `<prefix>-api` on the same subdomain, or set the app's `API_BASE_URL` (docs/configuration.md). |
+| The sign-in page says "This instance's sign-in client is refused." | BuildBase refused the saved client secret (it was rotated, or the auth client was replaced). See "Locked out" below. |
+| A save in the wizard or Settings asks you to sign in again | That change needs a recent sign-in: the app says so, sends you through BuildBase's sign-in and brings you back to the same step; press the button again. |
+
+## Locked out
+
+Once the first admin has signed in, the setup code stops working, and changing BuildBase's details needs a signed-in instance admin. If the saved client secret goes stale (rotated in the BuildBase console), nobody can sign in, so nobody could change it. The sign-in page then says the sign-in client is refused instead of sending you back to BuildBase. To recover:
+
+1. In BuildBase's console, open the web auth client and copy its current client secret (make a new one on its edit sheet if you no longer have it).
+2. In the Cloudflare dashboard open Workers & Pages, the API Worker (`<prefix>-api`), Settings, Variables and Secrets, and add a secret named `SETUP_TOKEN` with a long random value (for example from `openssl rand -base64 32`). Deploy.
+3. Open `https://<your app>/setup?recover=1`, enter that `SETUP_TOKEN` and BuildBase's current details, and press **Test and save**. BuildBase checks them first (the client secret included); nothing is saved if it refuses them.
+4. Sign in again, then delete the `SETUP_TOKEN` secret.
+
+`SETUP_TOKEN` reopens only this one change: BuildBase's details. It cannot claim admin, change the app addresses or anything else, it needs `recover` asked for explicitly, and the change is audited with the actor `setup_token`. Only someone who can set secrets on the API Worker can use it.
+
+## Automated checks and recent sign-in
+
+Some changes need a recent sign-in (saving the webhook secret, the agent client, provider keys, an export): the API only accepts them from a session started by a person's own sign-in within the last few minutes. A session from BuildBase's org-token exchange (`POST /api/v1/public/token/exchange`, what `pnpm e2e:live` and other scripts use) has no sign-in time (`signedInAt` is null), so it can never perform these changes: a script or agent gets `auth.recent_sign_in_required`, and only a person in a browser can do them.

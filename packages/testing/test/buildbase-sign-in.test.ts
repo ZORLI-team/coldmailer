@@ -78,7 +78,13 @@ describe("fake BuildBase sign-in", () => {
     const { fake, owner, sdk } = setup();
     const code = fake.issueSignInCode(owner._id);
 
-    expect((await exchange(fake, code, "wrong")).status).toBe(401);
+    // As the real server answers a wrong secret (checked 2026-11-21, CR-117).
+    const refused = await exchange(fake, code, "wrong");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      success: false,
+      message: "Invalid client secret",
+    });
     const first = await exchange(fake, code);
     expect(first.status).toBe(200);
     const { data } = (await first.json()) as { data: { sessionId: string } };

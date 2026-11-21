@@ -79,6 +79,28 @@ describe("POST /v1/auth/verify", () => {
     expect((await errorOf(invalid)).code).toBe("validation.invalid_input");
   });
 
+  it("AC-F011-1 CR-117 a client secret rotated in BuildBase is named, not a failed sign-in to retry", async () => {
+    const user = api.fake.addUser({ email: "rotated@example.com" });
+    const code = api.fake.issueSignInCode(user._id);
+    const saved = api.fake.config.clientSecret;
+    api.fake.config.clientSecret = "rotated-in-the-console";
+    try {
+      const refused = await api.call("/v1/auth/verify", null, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      expect(refused.status).toBe(503);
+      const error = await errorOf(refused);
+      expect(error.code).toBe("buildbase.client_secret_refused");
+      expect(error.message).toContain("SETUP_TOKEN");
+      expect(refused.headers.get("set-cookie")).toBeNull();
+      expect(JSON.stringify(error)).not.toContain(saved);
+    } finally {
+      api.fake.config.clientSecret = saved;
+    }
+  });
+
   it("AC-F011-1 takes the code only as JSON, so a cross-site form cannot sign someone in", async () => {
     const user = api.fake.addUser({ email: "form@example.com" });
     const response = await api.call("/v1/auth/verify", null, {

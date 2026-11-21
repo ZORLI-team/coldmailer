@@ -21,6 +21,12 @@
  *
  * Instance routes (instance admins only) are reported, not failed, when the
  * token's user is not an instance admin. Exit 0 only when every check passed.
+ *
+ * Not covered, and cannot be (CR-117): changes that need a recent sign-in
+ * (`auth.recent_sign_in_required`: the webhook secret, the agent client,
+ * provider keys, exports). The exchanged session has no sign-in time
+ * (`signedInAt` is null), so the API never counts it as recent; only a person
+ * signing in through the browser can make them (docs/self-hosting/README.md).
  */
 
 const API = (process.env.E2E_API_URL ?? "https://coldmailer-api.zorli.workers.dev").replace(

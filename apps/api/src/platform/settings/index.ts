@@ -4,6 +4,7 @@
  * Features define a section beside their code and add it in `registry.ts`.
  */
 export {
+  freshReadsCache,
   INSTANCE_ACCOUNT,
   kvSettingsCache,
   settingsCacheKey,

@@ -64,3 +64,20 @@ export function kvSettingsCache(kv: KVNamespace, now: () => number = Date.now): 
     },
   } satisfies SettingsCache);
 }
+
+/**
+ * The cache for reads that must come from D1 (who may set up, a version to
+ * change): every read misses, and the layer read is written back (best
+ * effort), so the cached copy is refreshed rather than cleared. Clearing
+ * before such a read used a KV delete per request, which KV refuses under
+ * load (429) and which failed the read (CR-117). If the write-back is
+ * refused too, a stale entry lives at most SETTINGS_CACHE_SECONDS, as with
+ * any missed clear; a change still clears its key (`settings.ts`).
+ */
+export function freshReadsCache(cache: SettingsCache): SettingsCache {
+  return Object.freeze({
+    read: () => Promise.resolve(undefined),
+    write: (account, section, layer) => cache.write(account, section, layer),
+    clear: (account, section) => cache.clear(account, section),
+  } satisfies SettingsCache);
+}

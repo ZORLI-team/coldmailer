@@ -15,6 +15,7 @@ import type { Context } from "hono";
 import {
   isSetUp,
   SETUP_ERRORS,
+  tokenRetired,
   setupOf,
   type Setup,
   type SetupActor,
@@ -62,6 +63,29 @@ export async function setupAccess(
   if (userId === null || !(await setup.isInstanceAdmin(userId)))
     throw new AppError(SETUP_ERRORS.notInstanceAdmin);
   return { setup, actor: { via: "admin", userId }, stored: await setup.store.readFresh() };
+}
+
+/**
+ * Access to replace BuildBase's details (`POST /v1/setup/buildbase` only): as
+ * `setupAccess`, and, asked for with `recover: true`, break-glass (CR-117):
+ * after the first admin, when a stale
+ * client secret keeps everyone from signing in, the SETUP_TOKEN secret (which
+ * only someone with Cloudflare access can set) still opens this one change.
+ * It is audited as `setup_token` and leaves no claim cookie.
+ */
+export async function buildBaseAccess(
+  c: Context<AppEnv>,
+  token: string | undefined,
+  recover: boolean,
+): Promise<SetupAccess> {
+  if (token === undefined || !recover) return setupAccess(c, token);
+  const setup = setupOf(c.env, c.get("logger"));
+  if (!tokenRetired((await setup.store.readFresh()).state)) return withCode(c, setup, token);
+  const stored = await setup.checkRecovery(token);
+  c.get("logger").warn("setup reopened with SETUP_TOKEN to replace BuildBase's details", {
+    via: "setup_token",
+  });
+  return { setup, actor: { via: "token" }, stored };
 }
 
 /** The setup status with the app origins this request's runtime config allows. */

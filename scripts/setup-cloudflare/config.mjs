@@ -9,6 +9,8 @@
  * so a binding added to `wrangler.jsonc` later is never silently left out.
  */
 import { readFileSync } from "node:fs";
+import { rateLimitNamespaceId } from "./rate-limiter.mjs";
+export { rateLimitNamespaceId };
 
 /** Every staging resource name starts with one of these (docs/infrastructure.md). */
 const STAGING_NAME = "coldmailer-staging";
@@ -259,6 +261,10 @@ export function selfHostApiConfig(api, prefix, ids) {
     analytics_engine_datasets: (api["analytics_engine_datasets"] ?? []).map(
       (/** @type {any} */ dataset) => ({ ...dataset, dataset: renamed(dataset.dataset, prefix) }),
     ),
+    ratelimits: (api["ratelimits"] ?? []).map((/** @type {any} */ limiter) => ({
+      ...limiter,
+      namespace_id: rateLimitNamespaceId(prefix, limiter.name),
+    })),
     vectorize: [{ binding: VECTORIZE_BINDING, index_name: `${prefix}-memory` }],
     queues: {
       producers: (queues.producers ?? []).map((/** @type {any} */ producer) => ({

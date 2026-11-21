@@ -199,6 +199,8 @@ export type SetupVerify = {
 export type SetupBuildBase = {
   /** The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin. */
   token?: string;
+  /** Break-glass (CR-117): with `token` set to the SETUP_TOKEN secret, replaces BuildBase's details even after the first admin, when nobody can sign in. Opens nothing else. */
+  recover?: true;
   /** BuildBase details from its console. The client secret and org API token go to the vault and are never answered. */
   buildbase: {
     serverUrl: string;
