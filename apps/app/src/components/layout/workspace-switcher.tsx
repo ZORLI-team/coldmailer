@@ -1,70 +1,33 @@
 /**
  * The workspace switcher at the top of the navigation (F-015 screens:
- * Workspace switcher): the person's BuildBase workspaces, the current one
- * marked, and a way to create another. Switching changes the workspace the
- * API client names and drops answers cached for the old one.
+ * Workspace switcher). BuildBase's own `WorkspaceSwitcher` owns the menu:
+ * listing, switching and creating workspaces happen in BuildBase's dialogs,
+ * never in ours (D-002); only the trigger is drawn here, in the app's style.
+ * Switching changes the workspace the API client names and drops answers
+ * cached for the old one (WorkspaceSync).
  */
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
-import {
-  Avatar,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Icon,
-} from "@ce/ui";
-import { useState } from "react";
+import { WorkspaceSwitcher as BuildBaseWorkspaceSwitcher } from "@buildbase/sdk/react";
+import { Avatar, Icon } from "@ce/ui";
 import { initialsOf } from "../../lib/workspace.ts";
 import { t } from "../../messages/index.ts";
-import { CreateWorkspaceDialog } from "./create-workspace-dialog.tsx";
 
 export function WorkspaceSwitcher() {
-  const { workspaces, currentWorkspace, setCurrentWorkspace, loading } = useSaaSWorkspaces();
-  const [creating, setCreating] = useState(false);
-  const name = currentWorkspace?.name ?? (loading ? t("workspace.loading") : t("workspace.none"));
-
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger className="ce-app-switcher">
-          <Avatar kind="workspace" initials={initialsOf(currentWorkspace?.name ?? "")} />
-          <span className="ce-app-switcher__text">
-            <span className="ce-app-switcher__name">{name}</span>
-            <span className="ce-app-switcher__hint ui-small">{t("workspace.switch")}</span>
+    <BuildBaseWorkspaceSwitcher
+      trigger={(isLoading, currentWorkspace) => {
+        const name =
+          currentWorkspace?.name ?? (isLoading ? t("workspace.loading") : t("workspace.none"));
+        return (
+          <span className="ce-app-switcher">
+            <Avatar kind="workspace" initials={initialsOf(currentWorkspace?.name ?? "")} />
+            <span className="ce-app-switcher__text">
+              <span className="ce-app-switcher__name">{name}</span>
+              <span className="ce-app-switcher__hint ui-small">{t("workspace.switch")}</span>
+            </span>
+            <Icon name="openMenu" />
           </span>
-          <Icon name="openMenu" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="ce-app-switcher__menu">
-          <DropdownMenuLabel>{t("workspace.menuTitle")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={currentWorkspace?._id ?? ""}
-            onValueChange={(id) => {
-              const next = workspaces.find((workspace) => workspace._id === id);
-              if (next !== undefined) setCurrentWorkspace(next);
-            }}
-          >
-            {workspaces.map((workspace) => (
-              <DropdownMenuRadioItem key={workspace._id} value={workspace._id}>
-                {workspace.name}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => {
-              setCreating(true);
-            }}
-          >
-            <Icon name="add" />
-            {t("workspace.create")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <CreateWorkspaceDialog open={creating} onOpenChange={setCreating} />
-    </>
+        );
+      }}
+    />
   );
 }

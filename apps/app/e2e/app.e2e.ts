@@ -206,7 +206,9 @@ describe("signed in", () => {
         request.url().startsWith(stack.apiOrigin) &&
         request.headers()["x-workspace-id"] === team?._id,
     );
-    await page.getByRole("menuitemradio", { name: "Team workspace" }).click();
+    // BuildBase's own switcher dialog (D-002): the other workspace's "Switch to".
+    const dialog = page.getByRole("dialog", { name: "Switch Workspace" });
+    await dialog.getByRole("button", { name: "Switch to" }).first().click();
     await page.getByRole("button", { name: /Team workspace Switch workspace/ }).waitFor();
     await sent;
     await page.close();

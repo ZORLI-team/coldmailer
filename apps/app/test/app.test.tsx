@@ -210,14 +210,14 @@ describe("the shell", () => {
     });
   });
 
-  it("creates a workspace from the switcher", async () => {
+  it("D-002 creates workspaces only in BuildBase's own dialog, never in one of ours", async () => {
     installNetwork(readyRoutes());
     renderAppAt("/inbox");
     await userEvent.click(await screen.findByRole("button", { name: /Switch workspace/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Create workspace" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Workspace name" }), "Client X");
-    await userEvent.click(screen.getByRole("button", { name: "Create workspace" }));
-    expect(sdkActions.createWorkspace).toHaveBeenCalledWith("Client X");
+    expect(sdkActions.openCreateWorkspace).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("textbox", { name: "Workspace name" })).toBeNull();
+    expect(sdkActions.createWorkspace).not.toHaveBeenCalled();
   });
 
   it("signs out after confirming, through BuildBase and then the API", async () => {

@@ -3,7 +3,7 @@
  * backed by a small store a test can change, with spies on every action.
  * The real SDK is exercised against the fake BuildBase in e2e/.
  */
-import { createElement, Fragment, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, Fragment, useState, useSyncExternalStore, type ReactNode } from "react";
 import { vi } from "vitest";
 
 export interface FakeWorkspace {
@@ -60,6 +60,8 @@ export const sdkActions = {
   openWorkspaceSettings: vi.fn(),
   fetchWorkspaces: vi.fn(() => Promise.resolve()),
   createWorkspace: vi.fn(() => Promise.resolve()),
+  /** BuildBase's own create-workspace dialog, opened from its switcher. */
+  openCreateWorkspace: vi.fn(),
   setCurrentWorkspace: vi.fn((workspace: FakeWorkspace) => {
     setSdk({ currentWorkspace: workspace });
   }),
@@ -92,6 +94,54 @@ export const sdkModule = {
       signOut: sdkActions.signOut,
       openWorkspaceSettings: sdkActions.openWorkspaceSettings,
     };
+  },
+  /**
+   * BuildBase's own switcher, simplified: the app draws only the trigger; the
+   * menu (switching, and creating a workspace in BuildBase's dialog) is BuildBase's.
+   */
+  WorkspaceSwitcher: (props: {
+    trigger: (isLoading: boolean, current: FakeWorkspace | null) => ReactNode;
+  }) => {
+    const current = useSdkState();
+    const [open, setOpen] = useState(false);
+    const button = createElement(
+      "button",
+      { type: "button", "aria-haspopup": "menu", onClick: () => setOpen(!open) },
+      props.trigger(false, current.currentWorkspace),
+    );
+    const menu = open
+      ? createElement(
+          "div",
+          { role: "menu", "aria-label": "BuildBase workspaces" },
+          ...current.workspaces.map((workspace) =>
+            createElement(
+              "div",
+              {
+                key: workspace._id,
+                role: "menuitemradio",
+                "aria-checked": workspace._id === current.currentWorkspace?._id,
+                tabIndex: -1,
+                onClick: () => {
+                  sdkActions.setCurrentWorkspace(workspace);
+                  setOpen(false);
+                },
+              },
+              workspace.name,
+            ),
+          ),
+          createElement(
+            "div",
+            {
+              key: "create",
+              role: "menuitem",
+              tabIndex: -1,
+              onClick: () => sdkActions.openCreateWorkspace(),
+            },
+            "Create workspace",
+          ),
+        )
+      : null;
+    return createElement(Fragment, null, button, menu);
   },
   useSaaSWorkspaces: () => {
     const current = useSdkState();

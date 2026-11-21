@@ -289,7 +289,7 @@ try {
       await page.getByRole("dialog", { name: "Main" }).waitFor();
     } else {
       await page.getByRole("button", { name: /Switch workspace/ }).click();
-      await page.getByRole("menu").waitFor();
+      await page.getByRole("dialog", { name: "Switch Workspace" }).waitFor();
     }
   });
   process.stdout.write(`${saved.map((path) => `docs/screenshots/${path}`).join("\n")}\n`);

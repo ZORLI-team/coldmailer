@@ -194,8 +194,8 @@ describe("BuildBase's screens in the design system's colours", () => {
 
 describe("words", () => {
   it("CL-UI-07 fills placeholders and leaves unknown ones visible", () => {
-    expect(t("workspace.created", { name: "Client X" })).toBe("Created Client X");
-    expect(t("workspace.created")).toBe("Created {name}");
+    expect(t("settings.openNamed", { name: "Client X" })).toBe("Open Client X");
+    expect(t("settings.openNamed")).toBe("Open {name}");
     expect(initialsOf("Fran Founder")).toBe("FF");
     expect(initialsOf("founder@example.com")).toBe("FE");
     expect(initialsOf("")).toBe("?");
