@@ -38,7 +38,8 @@ const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url))
 const THEMES = ["light", "dark"] as const;
 const WIDTHS = [375, 1280];
 const HEIGHT = 900;
-const SECTIONS = ["inbox", "companies", "campaigns", "personas", "mailboxes"];
+// The inbox is not here: inbox-shots.ts names each of its states (list-*, thread-*), CR-118.
+const SECTIONS = ["companies", "campaigns", "personas", "mailboxes"];
 const ERRORS = ["401", "403", "404", "500", "503"];
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const EXPIRY_NOTICE_DAYS = 23;
