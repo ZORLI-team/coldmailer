@@ -27,7 +27,10 @@ class NoResizeObserver {
 globalThis.ResizeObserver = NoResizeObserver;
 Object.defineProperty(Element.prototype, "scrollIntoView", { value: () => undefined });
 Object.defineProperty(window, "scrollTo", { value: () => undefined });
+// Writable, so a test can stand in a phone or tablet width (test/shell.test.tsx).
 Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  configurable: true,
   value: (query: string) => ({
     matches: false,
     media: query,

@@ -9,6 +9,8 @@
  * Personas opens the personas (T-044); each names its offer, which opens
  * the offer's screen. Companies opens the imported companies (T-047).
  * Review opens the review queue (T-052). Results opens the results (T-054).
+ * Entries marked `tab` are the phone's bottom bar (T-090, CR-114), in this
+ * order, before More.
  */
 import type { IconName } from "@ce/ui/icons";
 import type { MessageKey } from "../messages/index.ts";
@@ -20,6 +22,8 @@ export interface NavEntry {
   readonly label: MessageKey;
   /** The built screen's route; without it the entry opens the placeholder. */
   readonly to?: BuiltScreen;
+  /** One of the phone's bottom tabs (four at most; More is the fifth). */
+  readonly tab?: boolean;
 }
 
 /** The sections whose screens are built. */
@@ -35,13 +39,13 @@ export type BuiltScreen =
   | "/results";
 
 export const mainNav: readonly NavEntry[] = [
-  { id: "inbox", icon: "inbox", label: "nav.inbox", to: "/inbox" },
-  { id: "review", icon: "review", label: "nav.review", to: "/review" },
+  { id: "inbox", icon: "inbox", label: "nav.inbox", to: "/inbox", tab: true },
+  { id: "review", icon: "review", label: "nav.review", to: "/review", tab: true },
   { id: "companies", icon: "companies", label: "nav.companies", to: "/companies" },
-  { id: "campaigns", icon: "campaigns", label: "nav.campaigns", to: "/campaigns" },
+  { id: "campaigns", icon: "campaigns", label: "nav.campaigns", to: "/campaigns", tab: true },
   { id: "personas", icon: "personas", label: "nav.personas", to: "/personas" },
   { id: "mailboxes", icon: "mailboxes", label: "nav.mailboxes", to: "/mailboxes" },
-  { id: "results", icon: "results", label: "nav.results", to: "/results" },
+  { id: "results", icon: "results", label: "nav.results", to: "/results", tab: true },
 ];
 
 export function navEntry(id: string): NavEntry | undefined {

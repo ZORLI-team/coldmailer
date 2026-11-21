@@ -259,7 +259,7 @@ describe("accessibility and layout", () => {
           await page.getByRole("heading", { level: 1, name: heading }).waitFor();
           if (path !== "/setup")
             await page
-              .getByRole("button", { name: width < 768 ? "Menu" : /Switch workspace/ })
+              .getByRole("button", { name: width < 834 ? "Menu" : /Switch workspace/ })
               .waitFor();
           expect(await page.evaluate(() => document.documentElement.dataset["theme"])).toBe(theme);
           expect(await axeViolations(page), path).toEqual([]);
@@ -270,11 +270,11 @@ describe("accessibility and layout", () => {
               fullPage: true,
             });
         }
-        if (width < 768) {
+        if (width < 834) {
           await page.goto(`${stack.appOrigin}/inbox`);
           await page.getByRole("button", { name: "Menu" }).click();
           await page
-            .getByRole("dialog", { name: "Main" })
+            .getByRole("dialog", { name: "Menu" })
             .getByRole("link", { name: "Results" })
             .click();
           await page.getByRole("heading", { level: 1, name: "Results" }).waitFor();
