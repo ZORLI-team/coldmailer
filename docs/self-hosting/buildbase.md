@@ -25,7 +25,7 @@ After the setup code ([README.md](README.md), step 6), the setup page asks for:
 | Organisation API token | From step 1.3 (kept in the vault) |
 | API address | `https://api.console.buildbase.app` for BuildBase's hosted console |
 
-The page checks the ids and the API token with BuildBase before it saves them and names anything BuildBase refused. The client secret is checked by the first sign-in.
+Before you press **Test and save**, add the redirect URL the step shows (with a Copy button) to the auth client's allowed redirect addresses (step 3.1 below): the test asks BuildBase for a sign-in with that address, and until it is registered the step stops with "BuildBase refused the sign-in return address". The page checks the ids and the API token with BuildBase before it saves them and names anything BuildBase refused. The client secret is checked by the first sign-in.
 
 ## 3. Register the instance's addresses with BuildBase
 
