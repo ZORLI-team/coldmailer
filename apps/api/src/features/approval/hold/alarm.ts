@@ -1,0 +1,96 @@
+/**
+ * The coordinator's one alarm, with approved replies (AC-F030-2): the
+ * pacing alarm (`objects/mailbox-coordinator/pacing/alarm.ts`, the next
+ * token refresh and catch-up sync) also fires for the earliest held reply.
+ * An alarm that fired only for replies does not refresh the token early.
+ * A release that fails is held again after the first of RETRY_DELAYS_SECONDS.
+ */
+import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
+import { toAppError } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
+import {
+  CoordinatorAlarm,
+  type AlarmWork,
+} from "../../../objects/mailbox-coordinator/pacing/alarm.ts";
+import type { PacingState } from "../../../objects/mailbox-coordinator/pacing/state.ts";
+import { ReplyHolds, type ReplyHold, type ReplyHoldInput } from "./holds.ts";
+import { releaseHeld, type ReleaseContext } from "./release.ts";
+
+const MS_PER_SECOND = 1000;
+const RETRY_MS = (RETRY_DELAYS_SECONDS[0] ?? 1) * MS_PER_SECOND;
+
+export interface HoldingWork extends AlarmWork {
+  /** A held reply is due. */
+  readonly release: boolean;
+}
+
+type Cause = { readonly correlationId: string; readonly causationId: null };
+
+export class HoldingAlarm extends CoordinatorAlarm {
+  readonly #storage: DurableObjectStorage;
+  readonly #holds: ReplyHolds;
+
+  constructor(
+    storage: DurableObjectStorage,
+    pacing: () => Promise<PacingState | null>,
+    tokenEnded: () => Promise<boolean>,
+  ) {
+    super(storage, pacing, tokenEnded);
+    this.#storage = storage;
+    this.#holds = new ReplyHolds(storage);
+  }
+
+  /** Sets the alarm to the next refresh, catch-up or held reply, whichever comes first. */
+  override async arm(): Promise<void> {
+    await super.arm();
+    const held = await this.#holds.nextAt();
+    if (held === null) return;
+    const current = await this.#storage.getAlarm();
+    if (current === null || held < current) await this.#storage.setAlarm(held);
+  }
+
+  override async work(now: number): Promise<HoldingWork> {
+    const base = await super.work(now);
+    const release = (await this.#holds.due(now)).length > 0;
+    if (!release || base.catchUp) return { ...base, release };
+    const refreshAt = await this.refreshAt();
+    return { ...base, refresh: refreshAt !== null && refreshAt <= now, release };
+  }
+
+  async hold(input: ReplyHoldInput): Promise<void> {
+    await this.#holds.put(input);
+    await this.arm();
+  }
+
+  async drop(draftId: string): Promise<void> {
+    await this.#holds.drop(draftId);
+    await this.arm();
+  }
+
+  /** Releases every reply due at `now`, each with a context for its mailbox. */
+  async release(
+    now: number,
+    contextFor: (cause: Cause, mailboxId: Id<"mbx">) => ReleaseContext,
+  ): Promise<void> {
+    for (const hold of await this.#holds.due(now)) {
+      const context = contextFor(
+        { correlationId: hold.correlationId, causationId: null },
+        hold.mailboxId,
+      );
+      await this.#releaseOne(context, hold, now);
+    }
+    await this.arm();
+  }
+
+  async #releaseOne(context: ReleaseContext, hold: ReplyHold, now: number): Promise<void> {
+    try {
+      const released = await releaseHeld(context, hold);
+      if (released.outcome === "later") await this.#holds.put({ ...hold, dueAt: released.at });
+      else await this.#holds.drop(hold.draftId, hold.approvalId);
+    } catch (error) {
+      const { code, kind } = toAppError(error);
+      context.logger.error("approved reply release failed; held again", { code, kind });
+      await this.#holds.put({ ...hold, dueAt: now + RETRY_MS });
+    }
+  }
+}

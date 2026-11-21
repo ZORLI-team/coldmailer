@@ -1,0 +1,118 @@
+/**
+ * `/settings/tracking-domains` (F-045 screens: Settings: tracking domains):
+ * the workspace's branded tracking hostnames. Adding one creates a
+ * Cloudflare for SaaS custom hostname and shows the CNAME to add; each is
+ * Pending until Cloudflare sees it and issues the certificate, then Active;
+ * a daily check pauses one whose CNAME or certificate breaks (AC-F045-1,
+ * AC-F045-3). Instance admins also set up Cloudflare for SaaS here. The
+ * removal confirmation says unsubscribe links already sent keep working for
+ * TRACKING_DOMAIN_REMOVED_KEEP_DAYS while the CNAME stays (T-085).
+ */
+import { useReadSession } from "@ce/client";
+import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
+import { EmptyState, Notice, Skeleton, toast } from "@ce/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { t } from "../../../messages/index.ts";
+import { AddDomain } from "./components/add-domain.tsx";
+import { CnameRecords } from "./components/cname-records.tsx";
+import { DomainsTable } from "./components/domains-table.tsx";
+import { InstanceSetup } from "./components/instance-setup.tsx";
+import { Problem } from "./components/problem.tsx";
+import { useTrackingChanges, useTrackingDomains, type TrackingDomain } from "./queries.ts";
+
+export const Route = createFileRoute("/settings/tracking-domains/")({
+  component: TrackingDomainsScreen,
+});
+
+function TrackingDomainsScreen() {
+  const domains = useTrackingDomains();
+  const session = useReadSession();
+  const changes = useTrackingChanges();
+  const [removing, setRemoving] = useState<TrackingDomain | null>(null);
+  const instanceAdmin = session.data?.session.instanceAdmin === true;
+
+  let body;
+  if (domains.isPending)
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("trackingDomains.loading")} />;
+  else if (domains.isError) body = <Problem error={domains.error} />;
+  else {
+    const { items, setup } = domains.data;
+    body = (
+      <>
+        {setup.configured ? null : (
+          <Notice title={t("trackingDomains.notSetUp.title")}>
+            {t(
+              instanceAdmin ? "trackingDomains.notSetUp.admin" : "trackingDomains.notSetUp.member",
+            )}
+          </Notice>
+        )}
+        <AddDomain add={changes.add} ready={setup.configured} />
+        {items.length === 0 ? (
+          <EmptyState
+            title={t("trackingDomains.emptyTitle")}
+            text={t("trackingDomains.emptyText")}
+          />
+        ) : (
+          <>
+            <Problem error={changes.check.error ?? changes.remove.error} />
+            <DomainsTable
+              domains={items}
+              busy={changes.check.isPending}
+              onCheck={(domain) => {
+                changes.check.mutate(
+                  { path: { id: domain.id } },
+                  {
+                    onSuccess: () =>
+                      toast(t("trackingDomains.checked", { hostname: domain.hostname })),
+                  },
+                );
+              }}
+              onRemove={setRemoving}
+            />
+            <CnameRecords domains={items} />
+          </>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className="ce-app-page">
+      <Link to="/settings" className="ui-small">
+        {t("trackingDomains.back")}
+      </Link>
+      <h1 className="ui-display">{t("trackingDomains.title")}</h1>
+      <p className="ui-body">{t("trackingDomains.text")}</p>
+      {body}
+      {instanceAdmin ? <InstanceSetup changes={changes} /> : null}
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title={t("trackingDomains.removeTitle", { hostname: removing?.hostname ?? "" })}
+        text={t("trackingDomains.removeText", { days: TRACKING_DOMAIN_REMOVED_KEEP_DAYS })}
+        confirmLabel={t("trackingDomains.remove")}
+        caution
+        busy={changes.remove.isPending}
+        onConfirm={() => {
+          if (removing === null) return;
+          const { id, hostname } = removing;
+          changes.remove.mutate(
+            { path: { id } },
+            {
+              onSettled: () => {
+                setRemoving(null);
+              },
+              onSuccess: () => {
+                toast(t("trackingDomains.removed", { hostname }));
+              },
+            },
+          );
+        }}
+      />
+    </div>
+  );
+}

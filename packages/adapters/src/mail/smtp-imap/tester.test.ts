@@ -1,0 +1,53 @@
+// T-026: the sign-in test T-023 asks before saving SMTP and IMAP credentials
+// (AC-F018-3, CR-041), against the fake host: both servers over TLS, nothing
+// read or sent, and the outcome names the server that failed.
+import { FAKE_SMTPS_PORT, FAKE_SUBMISSION_PORT } from "@ce/testing";
+import { describe, expect, it } from "vitest";
+import { PASSWORD, SAM, smtpImapWorld } from "./fixtures/smtp-imap-world.ts";
+import { smtpImapTester, type MailServerTestRequest } from "./tester.ts";
+
+function request(
+  world: ReturnType<typeof smtpImapWorld>,
+  password = PASSWORD,
+): MailServerTestRequest {
+  return { address: SAM, username: SAM, password, smtp: world.smtp, imap: world.imap };
+}
+
+describe("the SMTP and IMAP sign-in test", () => {
+  it("AC-F018-3 AC-F020-1 signs in to both servers over TLS and reads or sends nothing", async () => {
+    for (const port of [FAKE_SMTPS_PORT, FAKE_SUBMISSION_PORT]) {
+      const world = smtpImapWorld({ smtpPort: port });
+      const outcome = await smtpImapTester(world.connect).test(request(world));
+      expect(outcome).toEqual({ kind: "ok" });
+      expect(world.servers.insecureConnections()).toBe(0);
+      expect(world.servers.submissions()).toEqual([]);
+      expect(world.servers.folder(SAM, "Sent").messages).toEqual([]);
+    }
+  });
+
+  it("AC-F018-3 a wrong password is refused at the server that refused it", async () => {
+    const world = smtpImapWorld();
+    const tester = smtpImapTester(world.connect);
+    const outcome = await tester.test(request(world, "not-the-password"));
+    expect(outcome).toEqual({ kind: "refused", server: "imap" });
+    expect(JSON.stringify(outcome)).not.toContain("not-the-password");
+    world.servers.failNext("smtp", "auth");
+    expect(await tester.test(request(world))).toEqual({ kind: "refused", server: "smtp" });
+  });
+
+  it("AC-F018-3 a server that cannot be reached, or only without TLS, is unreachable", async () => {
+    const world = smtpImapWorld();
+    const tester = smtpImapTester(world.connect);
+    world.servers.failNext("imap", "unavailable");
+    expect(await tester.test(request(world))).toEqual({ kind: "unreachable", server: "imap" });
+    const elsewhere = { ...request(world), smtp: { ...world.smtp, host: "smtp.nowhere.test" } };
+    expect(await tester.test(elsewhere)).toEqual({ kind: "unreachable", server: "smtp" });
+    // 465 asked for with STARTTLS: the TLS port hangs up on a plaintext start.
+    const mismatched = {
+      ...request(world),
+      smtp: { ...world.smtp, security: "starttls" as const },
+    };
+    expect(await tester.test(mismatched)).toEqual({ kind: "unreachable", server: "smtp" });
+    expect(world.servers.insecureConnections()).toBe(0);
+  });
+});

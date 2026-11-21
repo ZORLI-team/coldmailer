@@ -1,0 +1,126 @@
+/**
+ * Reading what changed (F-044) with Graph delta queries, one round per
+ * folder (the inbox and Sent Items). The mailbox's position is taken by
+ * running each folder's first round filtered to mail received from now on
+ * and keeping its delta link, so no history is read (docs/REFERENCE.md,
+ * onboarding order). Later reads follow the stored links, at most `limit`
+ * messages a call, oldest first; a delta token Graph no longer keeps
+ * answers 410, and the batch is `expired`: the caller re-reads its open
+ * outreach threads with `resync`.
+ */
+import { AppError } from "@ce/core/errors";
+import { MAIL_ERRORS } from "../contract/errors.ts";
+import type { ChangeBatch, FetchedMail, ReadOptions, SyncCursor } from "../contract/types.ts";
+import { GRAPH_ROOT, type GraphApi } from "./api.ts";
+import { decodeCursor, encodeCursor, type FolderPosition, type GraphPosition } from "./cursor.ts";
+import {
+  byReceived,
+  fetchMail,
+  GRAPH_FOLDERS,
+  MESSAGE_FIELDS,
+  type GraphFolder,
+} from "./messages.ts";
+import { deltaPageSchema, type DeltaPage } from "./schemas.ts";
+
+/** The first delta round of a folder, for mail received from `since` on. */
+function firstRound(folder: GraphFolder, since: number): string {
+  const url = new URL(`${GRAPH_ROOT}/me/mailFolders/${folder.name}/messages/delta`);
+  url.searchParams.set("$select", MESSAGE_FIELDS);
+  url.searchParams.set("$filter", `receivedDateTime ge ${new Date(since).toISOString()}`);
+  return url.toString();
+}
+
+async function page(api: GraphApi, link: string, pageSize?: number): Promise<DeltaPage | null> {
+  const call = pageSize === undefined ? { url: link } : { url: link, pageSize };
+  const answer = await api.delta(call, deltaPageSchema);
+  return answer === "gone" ? null : answer;
+}
+
+/** Follows a round's links to its delta link, answering nothing it passes. */
+async function roundEnd(api: GraphApi, folder: GraphFolder, since: number): Promise<string> {
+  let link = firstRound(folder, since);
+  for (;;) {
+    const answer = await page(api, link);
+    if (answer === null)
+      throw new AppError(MAIL_ERRORS.badResponse, { details: { path: "delta" } });
+    const next = answer["@odata.nextLink"];
+    if (next === undefined) return answer["@odata.deltaLink"] ?? link;
+    link = next;
+  }
+}
+
+/** The mailbox as it is now; no message is read. */
+export async function currentPosition(api: GraphApi, now: number): Promise<SyncCursor> {
+  const [inbox, sent] = [GRAPH_FOLDERS[0], GRAPH_FOLDERS[1]];
+  if (inbox === undefined || sent === undefined) throw new Error("Graph folders are missing.");
+  return encodeCursor({
+    inbox: { link: await roundEnd(api, inbox, now), skip: 0 },
+    sent: { link: await roundEnd(api, sent, now), skip: 0 },
+  });
+}
+
+type FolderRead = { kind: "read"; position: FolderPosition; done: boolean } | { kind: "expired" };
+
+/** Reads one folder until it is caught up or `messages` holds `limit`. */
+async function readFolder(
+  api: GraphApi,
+  folder: GraphFolder,
+  start: FolderPosition,
+  messages: FetchedMail[],
+  limit: number,
+  now: number,
+): Promise<FolderRead> {
+  let position = start;
+  for (;;) {
+    const budget = limit - messages.length;
+    if (budget <= 0) return { kind: "read", position, done: false };
+    const answer = await page(api, position.link, budget + position.skip);
+    if (answer === null) return { kind: "expired" };
+    const items = answer.value.slice(position.skip);
+    const taken = items.slice(0, budget);
+    for (const item of taken) {
+      if (item["@removed"] !== undefined) continue;
+      const mail = await fetchMail(api, item, folder.folder, now);
+      if (mail !== null) messages.push(mail);
+    }
+    if (taken.length < items.length)
+      return {
+        kind: "read",
+        position: { ...position, skip: position.skip + taken.length },
+        done: false,
+      };
+    const next = answer["@odata.nextLink"];
+    if (next === undefined)
+      return {
+        kind: "read",
+        position: { link: answer["@odata.deltaLink"] ?? position.link, skip: 0 },
+        done: true,
+      };
+    position = { link: next, skip: 0 };
+  }
+}
+
+export async function readChanges(
+  api: GraphApi,
+  cursor: SyncCursor,
+  { limit }: ReadOptions,
+  now: number,
+): Promise<ChangeBatch> {
+  const start = decodeCursor(cursor);
+  // A cursor this adapter did not issue cannot be read from: re-read the threads instead.
+  if (start === null) return { kind: "expired" };
+  const next: GraphPosition = { ...start };
+  const messages: FetchedMail[] = [];
+  let more = false;
+  for (const folder of GRAPH_FOLDERS) {
+    const read = await readFolder(api, folder, next[folder.key], messages, Math.max(limit, 1), now);
+    if (read.kind === "expired") return { kind: "expired" };
+    next[folder.key] = read.position;
+    if (!read.done) {
+      more = true;
+      break;
+    }
+  }
+  messages.sort(byReceived);
+  return { kind: "changes", messages, cursor: encodeCursor(next), more };
+}

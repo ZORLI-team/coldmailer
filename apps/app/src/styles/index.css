@@ -1,0 +1,8 @@
+/* The app's Tailwind CSS v4 entry: the design system from @ce/ui, then the
+   app shell's own layout, tokens only. */
+@import "@ce/ui/styles.css";
+@import "./app.css" layer(components);
+@import "./pages.css" layer(components);
+@import "./buildbase.css";
+
+@source "../";

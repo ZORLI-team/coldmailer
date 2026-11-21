@@ -1,0 +1,134 @@
+/**
+ * `/settings/contact-finding` (F-039, AC-F039-2, AC-F039-3; CR-074, D-013):
+ * which found addresses may be enrolled (risky ones, free mail), and the
+ * outside finder (Hunter) and verifier (ZeroBounce). Both stay off until the
+ * workspace turns them on (the `contact_finding` settings section) and saves
+ * its own key (`/v1/contacts/providers/{provider}/key`, `settings.update`,
+ * recent sign-in); a key is never shown back. Without them, people are found
+ * from saved pages and addresses checked by the built-in checks.
+ */
+import { Skeleton, toast } from "@ce/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { t } from "../../../messages/index.ts";
+import { KeySheet } from "../discovery/components/key-sheet.tsx";
+import { Problem } from "../discovery/components/problem.tsx";
+import { ProviderRow } from "../discovery/components/provider-row.tsx";
+import { AddressRules } from "./components/address-rules.tsx";
+import {
+  CONTACT_FINDING_SECTION,
+  rulesOf,
+  useContactFindingChanges,
+  useContactFindingSetting,
+  useContactProviders,
+  withProvider,
+  type ContactFindingRules,
+  type ContactProvider,
+} from "./queries.ts";
+
+export const Route = createFileRoute("/settings/contact-finding/")({
+  component: ContactFindingScreen,
+});
+
+function ContactFindingScreen() {
+  const providers = useContactProviders();
+  const setting = useContactFindingSetting();
+  const changes = useContactFindingChanges();
+  const [editing, setEditing] = useState<ContactProvider | null>(null);
+  const busy =
+    changes.saveSetting.isPending || changes.forgetKey.isPending || changes.saveKey.isPending;
+
+  let body;
+  if (providers.isPending || setting.isPending)
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("contactFinding.loading")} />;
+  else if (providers.isError || setting.isError)
+    body = <Problem error={providers.error ?? setting.error} />;
+  else {
+    const stored = setting.data.setting;
+    const rules = rulesOf(stored.value);
+    const save = (next: ContactFindingRules, saved: string) => {
+      changes.saveSetting.mutate(
+        {
+          path: { section: CONTACT_FINDING_SECTION },
+          body: { value: { ...next }, version: stored.version },
+        },
+        { onSuccess: () => toast(saved) },
+      );
+    };
+    body = (
+      <>
+        <AddressRules rules={rules} busy={busy} onChange={save} />
+        <section className="ce-app-settings" aria-label={t("contactFinding.providers")}>
+          <h2 className="ui-title">{t("contactFinding.providers")}</h2>
+          <p className="ui-body">{t("contactFinding.providersText")}</p>
+          <ul className="ce-app-settings__list">
+            {providers.data.items.map((provider) => (
+              <ProviderRow
+                key={provider.provider}
+                provider={provider}
+                role={t(
+                  provider.kind === "finder" ? "contactFinding.finder" : "contactFinding.verifier",
+                )}
+                busy={busy}
+                onToggle={(on) => {
+                  save(
+                    withProvider(rules, provider, on),
+                    t(on ? "outsideProviders.turnedOn" : "outsideProviders.turnedOff", {
+                      name: provider.name,
+                    }),
+                  );
+                }}
+                onAddKey={() => {
+                  changes.saveKey.reset();
+                  setEditing(provider);
+                }}
+                onForgetKey={() => {
+                  changes.forgetKey.mutate(
+                    { path: { provider: provider.provider } },
+                    {
+                      onSuccess: () =>
+                        toast(t("outsideProviders.forgotten", { name: provider.name })),
+                    },
+                  );
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+        <Problem error={changes.saveSetting.error ?? changes.forgetKey.error} />
+      </>
+    );
+  }
+
+  return (
+    <div className="ce-app-page">
+      <Link to="/settings" className="ui-small">
+        {t("outsideProviders.back")}
+      </Link>
+      <h1 className="ui-display">{t("contactFinding.title")}</h1>
+      <p className="ui-body">{t("contactFinding.text")}</p>
+      {body}
+      {editing === null ? null : (
+        <KeySheet
+          name={editing.name}
+          saving={changes.saveKey.isPending}
+          error={changes.saveKey.error}
+          onClose={() => {
+            setEditing(null);
+          }}
+          onSave={(key) => {
+            changes.saveKey.mutate(
+              { path: { provider: editing.provider }, body: { key } },
+              {
+                onSuccess: () => {
+                  toast(t("outsideProviders.saved", { name: editing.name }));
+                  setEditing(null);
+                },
+              },
+            );
+          }}
+        />
+      )}
+    </div>
+  );
+}

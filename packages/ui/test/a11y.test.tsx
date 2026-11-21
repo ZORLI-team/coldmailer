@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { render } from "@testing-library/react";
+import axe from "axe-core";
+import { describe, expect, it } from "vitest";
+import { Gallery } from "../src/gallery/index.ts";
+
+const root = join(import.meta.dirname, "..");
+const styles = ["src/styles/components.css", "src/styles/ui.css"]
+  .map((file) => readFileSync(join(root, file), "utf8"))
+  .join("\n")
+  .replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** The declarations of every rule whose selector list names `selector`. */
+function rulesFor(selector: string): string {
+  const pattern = /([^{}]+)\{([^}]*)\}/g;
+  return [...styles.matchAll(pattern)]
+    .filter(([, selectors]) =>
+      (selectors ?? "").split(",").some((part) => part.trim() === selector),
+    )
+    .map(([, , body]) => body ?? "")
+    .join("\n");
+}
+
+/** Interactive parts and the selector that draws their keyboard focus. */
+const focusRules = [
+  ".ce-btn:focus-visible",
+  ".ce-input:focus-visible",
+  ".ce-select:focus-visible",
+  ".ce-textarea:focus-visible",
+  ".ce-pill:focus-visible",
+  ".ce-nav-item:focus-visible",
+  ".ce-ref:focus-visible",
+  ".ce-row:focus-visible",
+  ".ce-tab:focus-visible",
+  ".ce-why summary:focus-visible",
+  ".ce-notification:focus-visible",
+  ".ce-sort:focus-visible",
+  ".ce-segmented input:focus-visible + span",
+  ".ce-bulkbar__action:focus-visible",
+  ".ce-toast__action:focus-visible",
+  ".ce-ui-checkbox:focus-visible",
+  ".ce-ui-radio:focus-visible",
+  ".ce-ui-switch:focus-visible",
+  ".ce-ui-dialog:focus-visible",
+];
+
+describe("accessibility", () => {
+  it("AC-F014-4 the gallery in both themes has no axe violations (structure, names, roles)", async () => {
+    const { container } = render(<Gallery />);
+    const result = await axe.run(container, {
+      // jsdom has no layout or paint; colour contrast runs in the browser check (e2e).
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(
+      result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.html) })),
+    ).toEqual([]);
+  });
+
+  it.each(focusRules)("AC-F014-4 %s draws a visible 2px focus ring", (selector) => {
+    expect(rulesFor(selector)).toMatch(/outline:\s*2px solid var\(--(focus|on-inverse)\)/);
+  });
+
+  it("AC-F014-4 buttons and nav items are at least control-lg (44px) tall", () => {
+    expect(rulesFor(".ce-btn")).toContain("min-height: var(--control-lg)");
+    expect(rulesFor(".ce-nav-item")).toContain("min-height: var(--control-lg)");
+    expect(rulesFor(".ce-tab")).toContain("min-height: var(--control-lg)");
+    expect(rulesFor(".ce-pill::after")).toContain("height: max(100%, var(--control-lg))");
+  });
+});

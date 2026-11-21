@@ -1,0 +1,84 @@
+/* The persona agent's chat beside the editor (design/screens/Persona.dc.html,
+   the left pane): the conversation, then the message form. On narrow
+   screens it comes first, above the persona. Tokens only. */
+
+.ce-agent-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+.ce-agent-layout__main {
+  display: flex;
+  flex: 999 1 520px;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.ce-agent-chat {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.ce-agent-chat__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.ce-agent-chat__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.ce-agent-chat__messages,
+.ce-agent-chat__pages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-agent-chat__pages {
+  gap: var(--space-1);
+}
+.ce-agent-chat__said {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--accent);
+  color: var(--on-accent);
+  overflow-wrap: anywhere;
+}
+.ce-agent-chat__answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 92%;
+  overflow-wrap: anywhere;
+}
+.ce-agent-chat__meta,
+.ce-agent-chat__muted,
+.ce-agent-chat__empty {
+  color: var(--ink-secondary);
+}
+.ce-agent-chat__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.ce-agent-chat__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

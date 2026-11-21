@@ -1,0 +1,6 @@
+/* BuildBase's pre-built screens in the design system's type and corners. Its
+   colours come from the tokens at run time (src/lib/buildbase-theme.ts). */
+.saas-os-ui {
+  --radius: var(--radius-md);
+  font-family: var(--font-sans);
+}

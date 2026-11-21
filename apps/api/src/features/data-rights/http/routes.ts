@@ -1,0 +1,200 @@
+/**
+ * Data rights (F-052), registered at `/v1/exports` and `/v1/people`: ask
+ * for an export of the workspace's tables (written by the export job), read
+ * where it stands, download its zip, and delete a person everywhere. Every
+ * route needs `data.export`; asking, downloading and deleting also need a
+ * recent sign-in, and each is audited (AC-F052-3).
+ */
+import { createRoute, z } from "@hono/zod-openapi";
+import { AppError } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
+import { auditLog } from "@ce/db";
+import type { ApiRoute } from "../../../http/registry.ts";
+import { defineRoute } from "../../../http/registry.ts";
+import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
+import { DATA_RIGHTS_ERRORS } from "../errors.ts";
+import { exportOf, requestExport } from "../export-job.ts";
+import { deletePerson } from "../people.ts";
+import { DATA_EXPORT, dataRightsOf } from "./context.ts";
+import {
+  deletedPersonSchema,
+  deletePersonSchema,
+  exportParamsSchema,
+  exportSchema,
+} from "./schemas.ts";
+
+const json = <Schema>(description: string, schema: Schema) => ({
+  description,
+  content: { "application/json": { schema } },
+});
+const signedOut = errorResponse("Not signed in.");
+const refused = errorResponse(`Missing \`${DATA_EXPORT}\`.`);
+const refusedRecent = errorResponse(
+  `Missing \`${DATA_EXPORT}\`, or the sign-in is not recent enough.`,
+);
+const notFound = errorResponse("No export with this id in the workspace.");
+
+type ExportRow = NonNullable<Awaited<ReturnType<typeof exportOf>>>;
+
+function exportView(row: ExportRow) {
+  return {
+    id: row.id,
+    status: row.status,
+    requestedBy: row.requestedBy,
+    requestedAt: row.createdAt,
+    completedAt: row.completedAt,
+    tables: row.tables,
+    rows: row.rows,
+    bytes: row.bytes,
+    failureCode: row.failureCode,
+  };
+}
+
+async function foundExport(
+  context: Awaited<ReturnType<typeof dataRightsOf>>,
+  id: string,
+): Promise<ExportRow> {
+  const row = await exportOf(context.runtime.db, context.member.workspaceId, id);
+  if (row === null) throw new AppError(DATA_RIGHTS_ERRORS.exportNotFound, { details: { id } });
+  return row;
+}
+
+export const requestExportRoute = defineRoute({
+  permission: DATA_EXPORT,
+  recentSignIn: true,
+  route: createRoute({
+    method: "post",
+    path: "/",
+    operationId: "requestExport",
+    tags: ["data-rights"],
+    summary: "Export every table of the workspace to a zip in R2",
+    description: "The export job writes the zip; read the export until its status is `ready`.",
+    responses: {
+      202: json("The export, pending.", exportSchema),
+      401: signedOut,
+      403: refusedRecent,
+    },
+  }),
+  handler: async (c) => {
+    const context = await dataRightsOf(c);
+    const id = await requestExport(
+      context.runtime,
+      { ...context.member, correlationId: context.correlationId },
+      context.logger,
+    );
+    return c.json(exportView(await foundExport(context, id)), 202);
+  },
+});
+
+export const getExportRoute = defineRoute({
+  permission: DATA_EXPORT,
+  route: createRoute({
+    method: "get",
+    path: "/{id}",
+    operationId: "getExport",
+    tags: ["data-rights"],
+    summary: "Where an export stands",
+    request: { params: exportParamsSchema },
+    responses: {
+      200: json("The export.", exportSchema),
+      401: signedOut,
+      403: refused,
+      404: notFound,
+    },
+  }),
+  handler: async (c) => {
+    const context = await dataRightsOf(c);
+    return c.json(exportView(await foundExport(context, c.req.valid("param").id)), 200);
+  },
+});
+
+export const downloadExportRoute = defineRoute({
+  permission: DATA_EXPORT,
+  recentSignIn: true,
+  route: createRoute({
+    method: "get",
+    path: "/{id}/file",
+    operationId: "downloadExport",
+    tags: ["data-rights"],
+    summary: "Download a ready export's zip (manifest.json and one JSON Lines file per table)",
+    request: { params: exportParamsSchema },
+    responses: {
+      200: {
+        description: "The zip.",
+        content: { "application/zip": { schema: z.string().openapi({ format: "binary" }) } },
+      },
+      401: signedOut,
+      403: refusedRecent,
+      404: notFound,
+      409: errorResponse("The export is not ready (`data_rights.export_not_ready`)."),
+    },
+  }),
+  handler: async (c) => {
+    const context = await dataRightsOf(c);
+    const row = await foundExport(context, c.req.valid("param").id);
+    const object = row.objectKey === null ? null : await context.blobs.get(row.objectKey);
+    if (row.status !== "ready" || object === null)
+      throw new AppError(DATA_RIGHTS_ERRORS.exportNotReady, { details: { status: row.status } });
+    const repository = context.runtime.db.forWorkspace(context.member.workspaceId);
+    await context.runtime.db.batch([
+      repository.insert(auditLog, {
+        actor: context.member.userId,
+        action: "export.downloaded",
+        subject: `export:${row.id}`,
+        before: null,
+        after: null,
+        correlationId: context.correlationId,
+      }),
+    ]);
+    return c.body(object.body, 200, {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="coldmailer-export-${row.id}.zip"`,
+      "Cache-Control": "no-store",
+    });
+  },
+});
+
+export const deletePersonRoute = defineRoute({
+  permission: DATA_EXPORT,
+  recentSignIn: true,
+  route: createRoute({
+    method: "post",
+    path: "/delete",
+    operationId: "deletePerson",
+    tags: ["data-rights"],
+    summary: "Delete a person everywhere in the workspace, keeping only their suppression hash",
+    description:
+      "Deletes the contact, their threads and messages, drafts, tracking, enrolments, angles and evidence that quotes them; suppresses each address with reason `deleted`. With `userId`, also empties that member's persona agent conversations.",
+    request: {
+      body: { required: true, content: { "application/json": { schema: deletePersonSchema } } },
+    },
+    responses: {
+      200: json("What was deleted.", deletedPersonSchema),
+      400: errorResponse("The body names no person."),
+      401: signedOut,
+      403: refusedRecent,
+      404: errorResponse("No such contact (`data_rights.person_not_found`)."),
+    },
+  }),
+  handler: async (c) => {
+    const context = await dataRightsOf(c);
+    const body = c.req.valid("json");
+    const deleted = await deletePerson(context, {
+      workspaceId: context.member.workspaceId,
+      actor: context.member.userId,
+      correlationId: context.correlationId,
+      email: body.email ?? null,
+      contactId: (body.contactId ?? null) as Id<"ct"> | null,
+      userId: body.userId ?? null,
+      researchPages: body.researchPages,
+    });
+    return c.json(deleted, 200);
+  },
+});
+
+export const exportRoutes: readonly ApiRoute[] = [
+  requestExportRoute,
+  getExportRoute,
+  downloadExportRoute,
+];
+export const peopleRoutes: readonly ApiRoute[] = [deletePersonRoute];

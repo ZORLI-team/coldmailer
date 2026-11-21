@@ -1,0 +1,108 @@
+/**
+ * `/mailboxes/domains` (F-022 screens: Mailboxes and domains, the Sending
+ * domains part of design/screens/Mailboxes.dc.html): the workspace's
+ * sending domains with their MX, SPF, DKIM and DMARC checks, the exact
+ * record to add for each that fails, adding and checking domains, the main
+ * domain kept out of cold campaigns, and Cloudflare DNS writes.
+ */
+import { EmptyState, Skeleton, toast } from "@ce/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { t } from "../../../messages/index.ts";
+import { AddDomain } from "./components/add-domain.tsx";
+import { CloudflareToken } from "./components/cloudflare-token.tsx";
+import { DomainsTable } from "./components/domains-table.tsx";
+import { MainDomain } from "./components/main-domain.tsx";
+import { Problem } from "./components/problem.tsx";
+import { RecordFixes } from "./components/record-fixes.tsx";
+import { useDomainChanges, useDomains, type SendingDomain } from "./queries.ts";
+
+export const Route = createFileRoute("/mailboxes/domains/")({
+  component: SendingDomainsScreen,
+});
+
+function SendingDomainsScreen() {
+  const domains = useDomains();
+  const changes = useDomainChanges();
+  const [removing, setRemoving] = useState<SendingDomain | null>(null);
+
+  let body;
+  if (domains.isPending)
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("sendingDomains.loading")} />;
+  else if (domains.isError) body = <Problem error={domains.error} />;
+  else
+    body = (
+      <>
+        <AddDomain suggestions={domains.data.suggestions} add={changes.add} />
+        {domains.data.items.length === 0 ? (
+          <EmptyState title={t("sendingDomains.emptyTitle")} text={t("sendingDomains.emptyText")} />
+        ) : (
+          <>
+            <Problem error={changes.check.error ?? changes.remove.error ?? changes.write.error} />
+            <DomainsTable
+              domains={domains.data.items}
+              busy={changes.check.isPending}
+              onCheck={(domain) => {
+                changes.check.mutate(
+                  { path: { id: domain.id } },
+                  {
+                    onSuccess: () => toast(t("sendingDomains.checked", { domain: domain.domain })),
+                  },
+                );
+              }}
+              onRemove={setRemoving}
+            />
+            <RecordFixes
+              domains={domains.data.items}
+              cloudflare={domains.data.cloudflare.connected}
+              write={changes.write}
+            />
+          </>
+        )}
+        <MainDomain save={changes.saveMainDomain} />
+        <CloudflareToken
+          connection={domains.data.cloudflare}
+          save={changes.saveToken}
+          forget={changes.forgetToken}
+        />
+      </>
+    );
+
+  return (
+    <div className="ce-app-page">
+      <Link to="/mailboxes/connect" className="ui-small">
+        {t("sendingDomains.back")}
+      </Link>
+      <h1 className="ui-display">{t("sendingDomains.title")}</h1>
+      <p className="ui-body">{t("sendingDomains.text")}</p>
+      {body}
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title={t("sendingDomains.removeTitle", { domain: removing?.domain ?? "" })}
+        text={t("sendingDomains.removeText")}
+        confirmLabel={t("sendingDomains.remove")}
+        caution
+        busy={changes.remove.isPending}
+        onConfirm={() => {
+          if (removing === null) return;
+          const { id, domain } = removing;
+          changes.remove.mutate(
+            { path: { id } },
+            {
+              onSettled: () => {
+                setRemoving(null);
+              },
+              onSuccess: () => {
+                toast(t("sendingDomains.removed", { domain }));
+              },
+            },
+          );
+        }}
+      />
+    </div>
+  );
+}

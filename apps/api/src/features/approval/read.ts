@@ -1,0 +1,150 @@
+/**
+ * Reading a draft for review (F-030): its current version, the newest
+ * version the model wrote (for the difference), its newest approval and
+ * whether the reader may approve it. Content follows the inbox's rules:
+ * `authorizeContentRead` on its mailbox (404 when the reader may not know
+ * the mailbox exists, 403 for an admin who may see only that, an audited
+ * read when the workspace lets admins read private mailboxes).
+ */
+import { INBOX_PAGE_SIZE } from "@ce/core/constants";
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import {
+  and,
+  desc,
+  draftVersions,
+  drafts,
+  eq,
+  inArray,
+  lt,
+  resourceScopes,
+  threads,
+  type Database,
+} from "@ce/db";
+import { authorizeContentRead } from "../../platform/ownership/index.ts";
+import { mayApprove, ownershipOf, type Approver } from "./access.ts";
+import {
+  draftedVersion,
+  findDraft,
+  latestApproval,
+  versionOf,
+  type ApprovalRow,
+  type DraftRow,
+  type VersionRow,
+} from "./store.ts";
+
+export interface ReadContext {
+  readonly db: Database;
+  readonly approver: Approver;
+  readonly correlationId: Id<"cor">;
+  readonly logger: Logger;
+}
+
+export interface DraftView {
+  readonly draft: DraftRow;
+  readonly current: VersionRow | null;
+  readonly drafted: VersionRow | null;
+  readonly approval: ApprovalRow | null;
+  readonly canApprove: boolean;
+}
+
+async function authorizeMailbox(context: ReadContext, mailboxId: string): Promise<boolean> {
+  const { viewer } = context.approver;
+  await authorizeContentRead(context.db, {
+    viewer,
+    resource: { resourceType: "mailbox", resourceId: mailboxId },
+    correlationId: context.correlationId,
+  });
+  const owner = await ownershipOf(context.db.forWorkspace(viewer.workspaceId), mailboxId);
+  return owner !== null && mayApprove(owner, context.approver);
+}
+
+async function viewOf(context: ReadContext, draft: DraftRow, canApprove: boolean) {
+  const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
+  const [current, drafted, approval] = await Promise.all([
+    versionOf(repository, draft.id, draft.version),
+    draftedVersion(repository, draft.id, draft.version),
+    latestApproval(repository, draft.id),
+  ]);
+  return { draft, current, drafted, approval, canApprove };
+}
+
+export async function readDraft(context: ReadContext, draftId: string): Promise<DraftView> {
+  const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
+  const draft = await findDraft(repository, draftId);
+  return await viewOf(context, draft, await authorizeMailbox(context, draft.mailboxId));
+}
+
+/** The thread's newest draft, or null when it has none. */
+export async function readThreadDraft(
+  context: ReadContext,
+  threadId: string,
+): Promise<DraftView | null> {
+  const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
+  const [thread] = await repository.select(threads, { where: eq(threads.id, threadId), limit: 1 });
+  if (thread === undefined)
+    throw new AppError(CORE_ERRORS.notFound, { details: { resourceType: "thread", threadId } });
+  const canApprove = await authorizeMailbox(context, thread.mailboxId);
+  const [draft] = await repository.select(drafts, {
+    where: eq(drafts.threadId, threadId),
+    orderBy: [desc(drafts.basisAt), desc(drafts.createdAt)],
+    limit: 1,
+  });
+  return draft === undefined ? null : await viewOf(context, draft, canApprove);
+}
+
+/**
+ * The drafts waiting for approval in the workspace's shared mailboxes, most
+ * recently changed first, a page at a time (`before`: the `next` of the
+ * previous page), for admins and reviewers.
+ */
+export async function readWaitingShared(
+  context: ReadContext,
+  before: number | null,
+): Promise<{ items: DraftRow[]; next: number | null }> {
+  const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
+  const shared = repository.values(
+    resourceScopes,
+    resourceScopes.resourceId,
+    and(eq(resourceScopes.resourceType, "mailbox"), eq(resourceScopes.scope, "shared")),
+  );
+  const rows = await repository.select(drafts, {
+    where: and(
+      eq(drafts.status, "needs_approval"),
+      before === null ? undefined : lt(drafts.updatedAt, before),
+      inArray(drafts.mailboxId, shared),
+    ),
+    orderBy: [desc(drafts.updatedAt), desc(drafts.id)],
+    limit: INBOX_PAGE_SIZE + 1,
+  });
+  const items = rows.slice(0, INBOX_PAGE_SIZE);
+  return {
+    items,
+    next: rows.length > INBOX_PAGE_SIZE ? (items.at(-1)?.updatedAt ?? null) : null,
+  };
+}
+
+/** A page of the draft's versions, newest first, before `before` when given. */
+export async function readVersions(
+  context: ReadContext,
+  draftId: string,
+  before: number | null,
+): Promise<{ items: VersionRow[]; next: number | null }> {
+  const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
+  const draft = await findDraft(repository, draftId);
+  await authorizeMailbox(context, draft.mailboxId);
+  const rows = await repository.select(draftVersions, {
+    where: and(
+      eq(draftVersions.draftId, draft.id),
+      before === null ? undefined : lt(draftVersions.version, before),
+    ),
+    orderBy: [desc(draftVersions.version)],
+    limit: INBOX_PAGE_SIZE + 1,
+  });
+  const items = rows.slice(0, INBOX_PAGE_SIZE);
+  return {
+    items,
+    next: rows.length > INBOX_PAGE_SIZE ? (items.at(-1)?.version ?? null) : null,
+  };
+}

@@ -1,0 +1,43 @@
+/** Request and answer schemas of `/v1/fit` (F-038). */
+import { FIT_REASON_MAX_CHARACTERS, FIT_SCORE_MAX } from "@ce/core/constants";
+import { FIT_RULES, FIT_SOURCES, FIT_STATUSES } from "@ce/core/fit";
+import { z } from "@hono/zod-openapi";
+
+const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
+const COMPANY_ID = new RegExp(`^co_${ULID}$`);
+
+export const companyParamsSchema = z.object({ companyId: z.string().regex(COMPANY_ID) });
+export const rejectedQuerySchema = z.object({
+  before: z
+    .string()
+    .regex(COMPANY_ID)
+    .optional()
+    .openapi({ description: "The `next` of the previous page." }),
+});
+
+export const fitSchema = z
+  .object({
+    companyId: z.string(),
+    personaId: z.string(),
+    personaVersion: z.number().int(),
+    runId: z.string().openapi({ description: "The research run that scored it." }),
+    status: z.enum(FIT_STATUSES),
+    source: z.enum(FIT_SOURCES).openapi({
+      description:
+        "Who decided: a hard rule (`rule` names it), the model's score, or a person who moved it back.",
+    }),
+    score: z.number().int().min(0).max(FIT_SCORE_MAX).nullable(),
+    threshold: z.number().int().min(0).max(FIT_SCORE_MAX),
+    rule: z.enum(FIT_RULES).nullable(),
+    reason: z.string().max(FIT_REASON_MAX_CHARACTERS).openapi({
+      description: "One plain line: why it was accepted, rejected or left unscored.",
+    }),
+    scoredAt: z.number().int(),
+    movedBackBy: z.string().nullable(),
+    movedBackAt: z.number().int().nullable(),
+  })
+  .openapi("FitScore");
+
+export const rejectedPageSchema = z
+  .object({ items: z.array(fitSchema), next: z.string().nullable() })
+  .openapi("RejectedCompanies");

@@ -1,0 +1,16 @@
+/* @ce/ui's Tailwind CSS v4 entry. Import it once from the app's own entry:
+   `@import "@ce/ui/styles.css";`. Order: Tailwind, tokens (unlayered, so they
+   win over Tailwind's theme layer), fonts, the shadcn mapping, then the design
+   system's components and @ce/ui's additions in the components layer, so
+   utilities can still adjust them. Dark mode: data-theme="dark" on <html>. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../tokens/tokens.css";
+@import "./fonts.css";
+@import "./shadcn-theme.css";
+@import "./components.css" layer(components);
+@import "./ui.css" layer(components);
+
+@source "../";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

@@ -1,0 +1,75 @@
+/**
+ * The offer agent beside the editor (AC-F033-2, design/screens/Flows.dc.html
+ * "Describe the offer: paste a URL"): a product address, and the agent's
+ * draft from that page put into the form for the person to check and save.
+ * Nothing is saved here.
+ */
+import { Button, Field, Input, Notice } from "@ce/ui";
+import { useState, type SyntheticEvent } from "react";
+import { t } from "../../../messages/index.ts";
+import type { OfferChanges, OfferInput } from "../queries.ts";
+import { isProductAddress } from "./draft.ts";
+import { Problem } from "./problem.tsx";
+
+export interface AgentDraftProps {
+  draft: OfferChanges["draft"];
+  initialAddress: string;
+  onDrafted: (content: OfferInput) => void;
+}
+
+export function AgentDraft({ draft, initialAddress, onDrafted }: AgentDraftProps) {
+  const [address, setAddress] = useState(initialAddress);
+  const [tried, setTried] = useState(false);
+  const [read, setRead] = useState<string | null>(null);
+  const invalid = tried && !isProductAddress(address);
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    setTried(true);
+    if (!isProductAddress(address) || draft.isPending) return;
+    draft.mutate(
+      { body: { productUrl: address.trim() } },
+      {
+        onSuccess: (answer) => {
+          setRead(answer.page.title ?? answer.page.url);
+          onDrafted(answer.offer);
+        },
+      },
+    );
+  };
+  return (
+    <form
+      className="ce-offer__agent"
+      aria-label={t("offers.agent.label")}
+      onSubmit={submit}
+      noValidate
+    >
+      <h2 className="ui-title">{t("offers.agent.heading")}</h2>
+      <p className="ui-body">{t("offers.agent.text")}</p>
+      <Field
+        label={t("offers.agent.address")}
+        hint={t("offers.agent.addressHint")}
+        error={invalid ? t("offers.check.address") : undefined}
+      >
+        <Input
+          type="url"
+          inputMode="url"
+          value={address}
+          onChange={(event) => {
+            setAddress(event.target.value);
+          }}
+        />
+      </Field>
+      <div>
+        <Button type="submit" disabled={draft.isPending}>
+          {t(draft.isPending ? "offers.agent.reading" : "offers.agent.action")}
+        </Button>
+      </div>
+      {read === null || draft.isPending ? null : (
+        <Notice tone="agent" title={t("offers.agent.doneTitle", { page: read })}>
+          {t("offers.agent.doneText")}
+        </Notice>
+      )}
+      <Problem error={draft.error} />
+    </form>
+  );
+}

@@ -1,0 +1,256 @@
+/* The inbox's three panes (design/screens/Main.dc.html; design system:
+   Layout): list, then thread, then context, as flex children that wrap.
+   Below bp-desktop (1024px) the context pane opens as a drawer; below
+   bp-tablet (768px) the panes stack and an open thread replaces the list.
+   Tokens only; breakpoints are written out because media queries cannot
+   read custom properties. */
+
+.ce-inbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  min-height: 100%;
+}
+.ce-inbox h1,
+.ce-inbox h2,
+.ce-inbox__title p,
+.ce-inbox__context p,
+.ce-inbox__sheet p,
+.ce-inbox__messages > p {
+  margin: 0;
+}
+/* Addresses and domains have no spaces to wrap at. */
+.ce-inbox h2,
+.ce-inbox__muted,
+.ce-inbox__context {
+  overflow-wrap: anywhere;
+}
+
+.ce-inbox__list {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+.ce-inbox__list-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.ce-inbox__list > .ce-notice,
+.ce-inbox__list > .ce-empty,
+.ce-inbox__list > .ce-skeleton {
+  margin: var(--space-4) var(--space-5);
+}
+.ce-inbox__more {
+  margin: var(--space-4) var(--space-5);
+}
+
+.ce-inbox__search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-inbox__search-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.ce-inbox__search-row .ce-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ce-inbox__clear {
+  align-self: flex-start;
+}
+.ce-inbox__hint,
+.ce-inbox__muted {
+  color: var(--ink-secondary);
+}
+.ce-inbox__filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ce-inbox__thread {
+  display: flex;
+  flex: 999 1 420px;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5) var(--space-7) var(--space-6);
+}
+.ce-inbox__thread--none {
+  justify-content: center;
+}
+.ce-inbox__back {
+  display: none;
+}
+.ce-inbox__thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.ce-inbox__title {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-inbox__thread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.ce-inbox__picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ce-inbox__triage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ce-inbox__messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ce-inbox__folded {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.ce-inbox__folded > summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-height: var(--control-lg);
+  cursor: pointer;
+}
+.ce-inbox__folded[open] > summary {
+  margin-bottom: var(--space-3);
+}
+.ce-inbox__folded > summary > span:not(.ce-inbox__snippet) {
+  flex: none;
+  white-space: nowrap;
+}
+.ce-inbox__snippet {
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink-secondary);
+  font-family: var(--font-letter);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ce-inbox__sender {
+  font-weight: 600;
+}
+.ce-inbox__message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ce-inbox__message-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.ce-inbox__composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-lg);
+}
+.ce-inbox__composer-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+.ce-inbox__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ce-inbox__claims {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+.ce-inbox__diff ins {
+  background: var(--positive-tint);
+  text-decoration: none;
+}
+.ce-inbox__diff del {
+  background: var(--critical-tint);
+}
+
+.ce-inbox__context {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5);
+  border-left: 1px solid var(--line);
+  background: var(--surface-sunken);
+}
+.ce-inbox__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.ce-inbox__facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.ce-inbox__facts dt {
+  color: var(--ink-secondary);
+}
+.ce-inbox__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ce-inbox__details {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .ce-inbox__context {
+    display: none;
+  }
+  .ce-inbox__details {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 768px) {
+  .ce-inbox__list {
+    flex-basis: 100%;
+    border-right: 0;
+  }
+  .ce-inbox__thread {
+    flex-basis: 100%;
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+  .ce-inbox[data-thread-open="true"] .ce-inbox__list,
+  .ce-inbox[data-thread-open="false"] .ce-inbox__thread {
+    display: none;
+  }
+  .ce-inbox__back {
+    display: inline;
+  }
+}

@@ -1,0 +1,232 @@
+/**
+ * Sending a released reply (AC-F030-2, AC-F030-3; docs/REFERENCE.md,
+ * Approval): on `draft.released`, the approved version goes out with
+ * `send()` in the prospect's thread from the receiving mailbox (In-Reply-To
+ * and References from their message, Gmail's thread id, "Re:" subject, the
+ * mailbox owner's signature), under the key `<draft id>:<version>`, so a
+ * redelivery never sends twice. What happened is written to the handler's
+ * batch:
+ *
+ * - sent: the approval keeps the message and the time, the draft is `sent`;
+ * - deferred (pacing): the approval waits again until the slot (it can be
+ *   undone until then) and the coordinator holds it;
+ * - blocked: a suppressed recipient discards the draft (`draft.discarded`);
+ *   any other refusal (mailbox paused, domain failing) gives it back to
+ *   Needs approval with the reason, and its reminders start again;
+ * - failed: retryable failures retry the event; others give it back;
+ * - the prospect wrote again first: nothing is sent; the draft is outdated
+ *   (redrafted when the new message is triaged), or discarded when a newer
+ *   draft already answers it.
+ */
+import { AppError } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import {
+  and,
+  draftApprovals,
+  drafts,
+  eq,
+  gt,
+  messages,
+  threads,
+  type ScopedQuery,
+  type ScopedRepository,
+} from "@ce/db";
+import type { OutboundMessage, SendOutcome } from "../send/index.ts";
+import { ownershipOf } from "./access.ts";
+import { APPROVAL_ERRORS } from "./errors.ts";
+import { draftIds } from "./events.ts";
+import type { ReplyHold } from "./hold/holds.ts";
+import { findApproval, findDraft, versionOf, type ApprovalRow, type DraftRow } from "./store.ts";
+
+export interface ReplyDeps {
+  readonly workspaceId: Id<"ws">;
+  readonly correlationId: string;
+  readonly repository: ScopedRepository;
+  add(query: ScopedQuery<unknown>): void;
+  emit(type: string, subject: string, payload: Record<string, unknown>): void;
+  /** `send()` with its context. */
+  send(message: OutboundMessage): Promise<SendOutcome>;
+  /** Holds the approval on the mailbox's coordinator. */
+  hold(hold: ReplyHold): Promise<void>;
+  /** Restarts the draft's reminders from now (instance rows, their own batch). */
+  waitAgain(draft: DraftRow): Promise<void>;
+  readonly now: () => number;
+  readonly logger: Logger;
+}
+
+export type ReplyResult = SendOutcome["outcome"] | "stale" | "outdated";
+
+const RE = /^re:/i;
+
+function replySubject(subject: string): string {
+  return RE.test(subject.trim()) ? subject.trim() : `Re: ${subject.trim()}`;
+}
+
+/** The outbound message of the draft's approved version, in its thread. */
+async function replyOf(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRow) {
+  const { repository } = deps;
+  const [[basis], [thread], version, owner] = await Promise.all([
+    repository.select(messages, { where: eq(messages.id, draft.messageId), limit: 1 }),
+    repository.select(threads, { where: eq(threads.id, draft.threadId), limit: 1 }),
+    versionOf(repository, draft.id, approval.version),
+    ownershipOf(repository, draft.mailboxId),
+  ]);
+  if (basis === undefined || version === null) return null;
+  const references = [...new Set([...basis.references, basis.rfcMessageId])];
+  return {
+    workspaceId: deps.workspaceId,
+    mailboxId: draft.mailboxId as Id<"mbx">,
+    idempotencyKey: `${draft.id}:${String(approval.version)}`,
+    purpose: "reply",
+    to: [{ address: basis.fromAddress, name: null }],
+    template: {
+      kind: "inline",
+      subject: replySubject(thread?.subject ?? basis.subject),
+      body: version.body,
+    },
+    thread: {
+      threadId: draft.threadId,
+      inReplyTo: basis.rfcMessageId,
+      references,
+      providerThreadId: thread?.providerThreadId ?? basis.providerThreadId,
+    },
+    senderUserId: owner?.ownerId ?? null,
+    actor: approval.approvedBy,
+    correlationId: deps.correlationId,
+    causationId: approval.id as Id<"evt">,
+  } satisfies OutboundMessage;
+}
+
+/** Nothing is sent when the prospect wrote after the message the draft answers. */
+async function outdatedBy(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRow) {
+  const { repository } = deps;
+  const [newer] = await repository.select(messages, {
+    where: and(
+      eq(messages.threadId, draft.threadId),
+      eq(messages.direction, "inbound"),
+      gt(messages.sentAt, draft.basisAt),
+    ),
+    limit: 1,
+  });
+  if (newer === undefined) return false;
+  const [newerDraft] = await repository.select(drafts, {
+    where: and(eq(drafts.threadId, draft.threadId), gt(drafts.basisAt, draft.basisAt)),
+    limit: 1,
+  });
+  settle(deps, approval, { state: "cancelled" });
+  const sending = and(eq(drafts.id, draft.id), eq(drafts.status, "sending"));
+  if (newerDraft !== undefined) {
+    deps.add(
+      repository.update(drafts, { status: "discarded", statusReason: "superseded" }, sending),
+    );
+    deps.emit("draft.discarded", `draft:${draft.id}`, {
+      ...draftIds(draft),
+      version: draft.version,
+      reason: "superseded",
+    });
+  } else {
+    deps.add(repository.update(drafts, { status: "drafting", outdatedAt: deps.now() }, sending));
+    deps.emit("draft.outdated", `draft:${draft.id}`, {
+      ...draftIds(draft),
+      messageId: newer.id,
+      version: draft.version,
+    });
+  }
+  return true;
+}
+
+function settle(
+  deps: ReplyDeps,
+  approval: ApprovalRow,
+  changes: Partial<Pick<ApprovalRow, "state" | "sentAt" | "messageId" | "outcomeCode" | "sendAt">>,
+): void {
+  deps.add(
+    deps.repository.update(
+      draftApprovals,
+      changes,
+      and(eq(draftApprovals.id, approval.id), eq(draftApprovals.state, "released")),
+    ),
+  );
+}
+
+function draftTo(deps: ReplyDeps, draft: DraftRow, changes: Partial<DraftRow>): void {
+  deps.add(
+    deps.repository.update(
+      drafts,
+      changes,
+      and(eq(drafts.id, draft.id), eq(drafts.status, "sending")),
+    ),
+  );
+}
+
+/** Sends the released approval's reply; see the module comment. */
+export async function sendReleased(
+  deps: ReplyDeps,
+  released: { draftId: string; approvalId: string },
+): Promise<ReplyResult> {
+  const approval = await findApproval(deps.repository, released.approvalId);
+  const draft = await findDraft(deps.repository, released.draftId);
+  if (
+    approval?.state !== "released" ||
+    draft.status !== "sending" ||
+    draft.version !== approval.version
+  )
+    return "stale";
+  if (await outdatedBy(deps, draft, approval)) return "outdated";
+  const message = await replyOf(deps, draft, approval);
+  if (message === null) {
+    settle(deps, approval, { state: "failed", outcomeCode: "reply.thread_missing" });
+    draftTo(deps, draft, { status: "needs_approval", statusReason: "send_failed" });
+    return "failed";
+  }
+  const outcome = await deps.send(message);
+  switch (outcome.outcome) {
+    case "sent":
+    case "already_sent":
+      settle(deps, approval, {
+        state: "sent",
+        sentAt: outcome.sentAt,
+        messageId: outcome.messageId,
+      });
+      draftTo(deps, draft, { status: "sent", statusReason: null });
+      break;
+    case "in_progress":
+      throw new AppError(APPROVAL_ERRORS.sendInProgress, { details: { draftId: draft.id } });
+    case "deferred":
+      settle(deps, approval, { state: "pending", sendAt: outcome.retryAt });
+      draftTo(deps, draft, { status: "approved" });
+      await deps.hold({
+        workspaceId: deps.workspaceId,
+        mailboxId: draft.mailboxId as Id<"mbx">,
+        draftId: draft.id as Id<"drf">,
+        approvalId: approval.id as Id<"evt">,
+        dueAt: outcome.retryAt,
+        correlationId: deps.correlationId,
+      });
+      break;
+    case "blocked":
+      settle(deps, approval, { state: "blocked", outcomeCode: outcome.code });
+      if (outcome.reason === "suppressed") {
+        draftTo(deps, draft, { status: "discarded", statusReason: "suppressed" });
+        deps.emit("draft.discarded", `draft:${draft.id}`, {
+          ...draftIds(draft),
+          version: draft.version,
+          reason: "suppressed",
+        });
+      } else {
+        draftTo(deps, draft, { status: "needs_approval", statusReason: "send_blocked" });
+        await deps.waitAgain(draft);
+      }
+      break;
+    case "failed":
+      if (outcome.retryable)
+        throw new AppError(APPROVAL_ERRORS.sendFailed, { details: { code: outcome.code } });
+      settle(deps, approval, { state: "failed", outcomeCode: outcome.code });
+      draftTo(deps, draft, { status: "needs_approval", statusReason: "send_failed" });
+      await deps.waitAgain(draft);
+      break;
+  }
+  deps.logger.info("approval.reply_sent", { outcome: outcome.outcome });
+  return outcome.outcome;
+}

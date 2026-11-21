@@ -1,0 +1,96 @@
+/* The sequence screens (design/screens/Sequence.dc.html): the steps on the
+   rail beside the sending rules, as flex children that wrap, then the
+   enrolments. Tokens only. */
+
+.ce-sequence__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.ce-sequence__title {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-sequence__version {
+  min-width: var(--space-24);
+}
+.ce-sequence__layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+.ce-sequence__main {
+  display: flex;
+  flex: 999 1 480px;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.ce-sequence__aside {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  min-width: 0;
+}
+.ce-sequence__steps,
+.ce-sequence__rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ce-sequence__step {
+  gap: var(--space-3);
+  padding-bottom: var(--space-6);
+  max-width: var(--measure);
+}
+.ce-sequence__days {
+  max-width: var(--space-24);
+}
+.ce-sequence__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+}
+.ce-sequence__rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ce-sequence__days-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ce-sequence__days-set legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+.ce-sequence__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.ce-sequence__enrol {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.ce-sequence__enrol h3 {
+  margin: 0;
+}
+.ce-sequence__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-24) * 2)), 1fr));
+  gap: var(--space-4);
+}
