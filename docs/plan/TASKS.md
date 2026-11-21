@@ -3906,7 +3906,7 @@ Evidence:
 
 ### T-092 Home getting started, guide panel and agent prompt
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: M. Features: F-015, F-049. Depends on: T-090, T-089.
 
