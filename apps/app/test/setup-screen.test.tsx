@@ -1,7 +1,9 @@
-// T-019: the first-run setup page (F-009) against a scripted API.
+// T-019: the first-run setup page (F-009) against a scripted API; since
+// T-091 the page is the setup wizard, so these walk its steps.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEPLOYMENT, overview } from "./fixtures/deployment.ts";
 import {
   API,
   apiError,
@@ -12,7 +14,13 @@ import {
   setupRoutes,
 } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
-import { enterToken, publicStatus, status } from "./fixtures/setup-page.ts";
+import {
+  continueSetup,
+  enterToken,
+  publicStatus,
+  startSetup,
+  status,
+} from "./fixtures/setup-page.ts";
 import { resetSdk, sdkActions } from "./fixtures/sdk.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
@@ -51,10 +59,15 @@ describe("first-run setup", () => {
         ),
     });
     renderAppAt("/setup");
+    await startSetup();
     await enterToken("the-setup-token");
     expect(network.sent(`POST ${API}/v1/setup/verify`)[0]?.body).toEqual({
       token: "the-setup-token",
     });
+    await screen.findByText("Code accepted.");
+    await continueSetup();
+    await screen.findByText("MASTER_KEY opens the vault.");
+    await continueSetup();
 
     const form = await fillBuildBase();
     await userEvent.click(within(form).getByRole("button", { name: "Test and save" }));
@@ -95,13 +108,15 @@ describe("first-run setup", () => {
         apiError(401, "setup.invalid_token", {}, "The setup token is wrong."),
     });
     renderAppAt("/setup");
+    await startSetup();
     await enterToken("wrong");
     expect((await screen.findByRole("alert")).textContent).toContain("The setup token is wrong.");
     network.routes[`POST ${API}/v1/setup/verify`] = () =>
       apiError(403, "setup.token_retired", {}, "The setup token stopped working.");
-    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await userEvent.click(screen.getByRole("button", { name: "Check code" }));
     await screen.findByText(/The setup token stopped working/);
     expect(screen.queryByRole("form", { name: "Connect BuildBase" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveProperty("disabled", true);
   });
 
   it("AC-F009-4 an instance admin reruns setup without the token and saves the webhook secret", async () => {
@@ -122,6 +137,7 @@ describe("first-run setup", () => {
           }),
           via: "admin",
         }),
+      [DEPLOYMENT]: () => json(200, overview({ webhookSecret: null })),
       [`PUT ${API}/v1/webhooks/buildbase/secret`]: () =>
         json(200, {
           secret: {
@@ -131,26 +147,40 @@ describe("first-run setup", () => {
             updatedBy: "u1",
           },
         }),
+      [`POST ${API}/v1/provisioning/backfill`]: () => json(200, { provisioned: 0, skipped: 2 }),
+      [`POST ${API}/v1/deployment/checks/webhook_secret`]: () =>
+        json(200, {
+          check: "webhook_secret",
+          status: "pass",
+          checkedAt: 1,
+          details: { masked: "••••c0de" },
+          problem: null,
+        }),
     });
     renderAppAt("/setup");
-    await screen.findByText("Setup is complete.");
+    // Resumes at the first step not done: the webhook.
+    await screen.findByRole("heading", { level: 1, name: "Keep workspaces in sync" });
     expect(network.sent(`POST ${API}/v1/setup/verify`)[0]?.body).toEqual({});
     expect(screen.queryByLabelText("Setup code")).toBeNull();
-    const buildbase = screen.getByRole("form", { name: "Connect BuildBase" });
-    expect(within(buildbase).getByRole("textbox", { name: "Organisation id" })).toHaveProperty(
-      "value",
-      BUILDBASE.orgId,
-    );
+    expect(screen.getByText(`${API}/v1/webhooks/buildbase`)).toBeTruthy();
 
-    const webhook = screen.getByRole("form", { name: "Add BuildBase's webhook secret" });
-    expect(webhook.textContent).toContain(`${API}/v1/webhooks/buildbase`);
+    const webhook = screen.getByRole("form", { name: "Webhook signing secret" });
     await userEvent.type(within(webhook).getByLabelText("Webhook signing secret"), "whsec-value");
-    await userEvent.click(within(webhook).getByRole("button", { name: "Save secret" }));
-    await screen.findByText("Stored as ••••c0de.");
+    await userEvent.click(within(webhook).getByRole("button", { name: "Save and check" }));
+    await screen.findByText("Secret saved as ••••c0de.");
     expect(network.sent(`PUT ${API}/v1/webhooks/buildbase/secret`)[0]?.body).toEqual({
       secret: "whsec-value",
     });
     expect(webhook.textContent).not.toContain("whsec-value");
+
+    // A done step can be opened again: BuildBase's saved details, no secret shown.
+    await userEvent.click(screen.getByRole("button", { name: "Connect BuildBase, done" }));
+    const buildbase = await screen.findByRole("form", { name: "Connect BuildBase" });
+    expect(within(buildbase).getByRole("textbox", { name: "Organisation id" })).toHaveProperty(
+      "value",
+      BUILDBASE.orgId,
+    );
+    expect(within(buildbase).getByLabelText("Auth client secret")).toHaveProperty("value", "");
   });
 
   it("AC-F009-4 someone signed in who is not an instance admin cannot change setup", async () => {

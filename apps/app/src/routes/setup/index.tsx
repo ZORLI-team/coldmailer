@@ -1,6 +1,9 @@
-/** `/setup`: first-run setup (F-009), open before setup and to instance admins after. */
+/**
+ * `/setup`: the first-run setup wizard (F-009, T-091), open before setup and
+ * to instance admins after. Loaded only when opened, with its own words.
+ */
 import { createFileRoute } from "@tanstack/react-router";
-import { SetupScreen } from "./components/setup-screen.tsx";
+import { SetupWizard } from "./wizard/components/setup-wizard.tsx";
 
 export const Route = createFileRoute("/setup/")({
   component: SetupRoute,
@@ -8,5 +11,5 @@ export const Route = createFileRoute("/setup/")({
 
 function SetupRoute() {
   const { deployment } = Route.useRouteContext();
-  return <SetupScreen deployment={deployment} />;
+  return <SetupWizard deployment={deployment} />;
 }

@@ -80,7 +80,7 @@ describe("start-up", () => {
   it("AC-F009-1 before setup, every page sends people to the setup page", async () => {
     installNetwork(setupRoutes());
     renderAppAt("/settings");
-    await screen.findByRole("heading", { level: 1, name: "Set up Footnote" });
+    await screen.findByRole("heading", { level: 1, name: "Let's set up Footnote" });
     expect(currentPath()).toBe("/setup");
     expect(providerProps).toHaveLength(0);
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
@@ -92,7 +92,7 @@ describe("start-up", () => {
       [`GET ${API}/v1/auth/session`]: () => apiError(503, "setup.required"),
     });
     renderAppAt("/review");
-    await screen.findByRole("heading", { level: 1, name: "Set up Footnote" });
+    await screen.findByRole("heading", { level: 1, name: "Check the vault key" });
     expect(currentPath()).toBe("/setup");
   });
 });

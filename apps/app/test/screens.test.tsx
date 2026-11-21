@@ -11,6 +11,7 @@ import { ImportDialog } from "../src/components/import-dialog.tsx";
 import { installNetwork, readyRoutes, setupRoutes } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk, setSdk } from "./fixtures/sdk.ts";
+import { startSetup } from "./fixtures/setup-page.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -61,8 +62,8 @@ describe("accessibility", () => {
   it("CL-UI-05 the setup page has no axe violations", async () => {
     installNetwork(setupRoutes());
     renderAppAt("/setup");
+    await startSetup();
     await screen.findByLabelText("Setup code");
-    await screen.findAllByText("Done");
     expect(await violations()).toEqual([]);
   });
 
