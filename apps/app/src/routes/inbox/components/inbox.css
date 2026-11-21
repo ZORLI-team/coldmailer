@@ -338,11 +338,12 @@
      for the whole thread (draft-editor.tsx puts them after the form). */
   .ce-inbox__actions--bar {
     position: sticky;
-    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+    /* The open thread hides the tab bar (CR-118): the bar sits at the bottom. */
+    bottom: 0;
     z-index: var(--z-sticky);
     flex-wrap: nowrap;
     margin: 0 calc(-1 * var(--space-4));
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: var(--surface-panel);
   }

@@ -4,8 +4,8 @@
  * MobileThread, Campaigns and MobileCampaigns): against the real API Worker,
  * the App Worker and the fake BuildBase, with the demo seeded. On a phone
  * the inbox's list shows its first conversation in the first screen, the
- * thread is its own screen with a way back and an approve bar above the tab
- * bar; on a tablet the list and thread sit side by side with the context in
+ * thread is its own screen with a way back and an approve bar at the bottom
+ * (the tab bar hides there, CR-118); on a tablet the list and thread sit side by side with the context in
  * a sheet; on a desktop all three panes show. The campaigns list is stacked
  * rows on a phone, the key columns on a tablet and every column on a
  * desktop. Each screen passes axe with no sideways scroll at 375, 834 and
@@ -101,7 +101,7 @@ async function box(page: Page, selector: string) {
 }
 
 describe("the inbox in three shapes", () => {
-  it("AC-F028-1 AC-F030-2 T-094 on a phone the list shows mail first, the thread is its own screen with a way back, and its approve bar sits above the tab bar", async () => {
+  it("AC-F028-1 AC-F030-2 T-094 CR-118 on a phone the list shows mail first, the thread is its own screen with a way back, and its approve bar has the bottom of the screen", async () => {
     const page = await sized(375);
     await openInbox(page);
     // One title row and one row of pills before the first conversation.
@@ -124,12 +124,14 @@ describe("the inbox in three shapes", () => {
     const bar = page.getByRole("group", { name: "Reply actions" });
     await bar.getByRole("button", { name: "Approve and send" }).waitFor();
     const barBox = await bar.boundingBox();
-    const tabs = await box(page, ".ce-app-tabs");
     if (barBox === null) throw new Error("the approve bar is not on screen");
-    expect(barBox.y + barBox.height).toBeLessThanOrEqual(tabs.y + 1);
-    expect(barBox.y).toBeGreaterThan(HEIGHT / 2);
+    // The thread screen hides the tab bar (CR-118): the approve bar has the bottom.
+    expect(await page.locator(".ce-app-tabs").count()).toBe(0);
+    expect(barBox.y + barBox.height).toBeLessThanOrEqual(HEIGHT + 1);
+    expect(barBox.y + barBox.height).toBeGreaterThan(HEIGHT - barBox.height);
     await page.getByRole("link", { name: "Back to conversations" }).click();
     await row(page, "Priya Raman").waitFor();
+    await page.locator(".ce-app-tabs").waitFor();
     expect(new URL(page.url()).searchParams.get("thread")).toBeNull();
     await page.close();
   });
