@@ -54,12 +54,22 @@ describe("Settings: models in the browser", () => {
     await page.getByText("Spend this month: 61% of the $5.00 workspace cap.").waitFor();
     const drafting = page.getByRole("row").filter({ hasText: "Reply drafting" });
     expect(await drafting.getByRole("combobox").textContent()).toContain("Workers AI, large");
+    // Each choice waits on its own save (not a toast an earlier save left on screen).
+    const saved = (method: "PUT" | "DELETE") =>
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === method &&
+          new URL(response.url()).pathname === "/v1/models/profiles",
+      );
     await drafting.getByRole("combobox").click();
+    const removed = saved("DELETE");
     await page.getByRole("option", { name: /instance default/i }).click();
+    expect((await removed).status()).toBe(200);
     await page.getByText("Reply drafting model saved.").waitFor();
     await drafting.getByRole("combobox").click();
+    const chosen = saved("PUT");
     await page.getByRole("option", { name: "Workers AI, large" }).click();
-    await page.getByText("Reply drafting model saved.").first().waitFor();
+    expect((await chosen).status()).toBe(200);
     await openModels(page);
     expect(await drafting.getByRole("combobox").textContent()).toContain("Workers AI, large");
     await page.close();
