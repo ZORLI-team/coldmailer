@@ -162,7 +162,7 @@
 }
 
 /* Phone: a top bar, a bottom bar of tabs and a menu sheet from the bottom. */
-.ce-app[data-shape="phone"] .ce-app__body {
+.ce-app[data-shape="phone"][data-tabs] .ce-app__body {
   padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
 }
 .ce-app-topbar {

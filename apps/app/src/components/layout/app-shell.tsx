@@ -3,7 +3,8 @@
  * CR-114): one app in three shapes. A desktop (1200 px and up) has the
  * 232 px navigation; a tablet (834 to 1199 px) the same navigation drawn as
  * a 72 px icon rail; a phone (under 834 px) a top bar, a bottom bar of tabs
- * and a menu sheet. Pages render into `children`, the same in every shape;
+ * and a menu sheet. An open inbox thread hides the phone's tabs so its
+ * approve bar has the bottom of the screen (CR-118, `focus-screen.ts`). Pages render into `children`, the same in every shape;
  * the skip link jumps to them.
  */
 import { useRouterState } from "@tanstack/react-router";
@@ -11,6 +12,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AppHeader } from "./app-header.tsx";
 import { AppNav } from "./app-nav.tsx";
 import { CommandMenu, useCommandShortcut } from "./command-menu.tsx";
+import { isFocusScreen } from "./focus-screen.ts";
 import { MenuSheet } from "./menu-sheet.tsx";
 import { PhoneTabBar, PhoneTopBar } from "./phone-bars.tsx";
 import { MAIN_ID, SkipToMain } from "./skip-to-main.tsx";
@@ -22,6 +24,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const focus = useRouterState({ select: (state) => isFocusScreen(state.location) });
+  const tabs = phone && !focus;
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname, phone]);
@@ -34,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useCommandShortcut(openCommand);
 
   return (
-    <div className="ce-app" data-shape={viewport}>
+    <div className="ce-app" data-shape={viewport} data-tabs={tabs ? "" : undefined}>
       <SkipToMain />
       {phone ? null : (
         <aside className="ce-app__side">
@@ -51,12 +55,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      {phone ? (
-        <>
-          <PhoneTabBar onOpenMenu={openMenu} />
-          <MenuSheet open={menuOpen} onOpenChange={setMenuOpen} />
-        </>
-      ) : null}
+      {tabs ? <PhoneTabBar onOpenMenu={openMenu} /> : null}
+      {phone ? <MenuSheet open={menuOpen} onOpenChange={setMenuOpen} /> : null}
       <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} />
     </div>
   );
