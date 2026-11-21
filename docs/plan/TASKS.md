@@ -3017,7 +3017,7 @@ Evidence:
 
 ### T-088 Agent drafting over MCP
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: M. Features: F-049, F-029, F-030. Depends on: T-035, T-036, T-061, T-063, T-087.
 
