@@ -1,91 +1,77 @@
 /**
  * `/campaigns` (F-042; T-053): the workspace's campaigns, each with its
  * state, the offer and persona version it targets and its sequence, the way
- * to start a new one, and the do-not-contact list.
+ * to start a new one, and the do-not-contact list. In the redesign's three
+ * shapes (T-094, CR-114; boards Campaigns and MobileCampaigns): stacked rows
+ * on a phone, the key columns on a tablet, every column on a desktop
+ * (`campaign-list.tsx`). With none yet, it offers both ways: the wizard and
+ * the prompt for an agent. On a phone, while any campaign sends, the safety
+ * stop sits under the list.
  */
-import {
-  Button,
-  EmptyState,
-  Skeleton,
-  StatusChip,
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@ce/ui";
+import { Button, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { TwoWays } from "../../components/guide/two-ways.tsx";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { PauseAllButton } from "../../components/layout/pause-all.tsx";
+import { useViewport } from "../../components/layout/viewport.ts";
 import { t } from "../../messages/index.ts";
-import { dateOf } from "../sequences/components/labels.ts";
 import "../sequences/components/sequences.css";
+import { CampaignList } from "./components/campaign-list.tsx";
 import "./components/campaigns.css";
-import { STATUS, targetLine } from "./components/labels.ts";
+import { lw } from "./components/messages.ts";
 import { Problem } from "./components/problem.tsx";
-import { useCampaigns } from "./queries.ts";
+import { ct } from "./new/components/messages.ts";
+import { useCampaigns, type CampaignSummary } from "./queries.ts";
 
 export const Route = createFileRoute("/campaigns/")({
   component: CampaignsScreen,
 });
 
+/** "2 campaigns are sending" with Pause all sending, on a phone while any sends. */
+function SendingRow({ campaigns }: { campaigns: readonly CampaignSummary[] }) {
+  const sending = campaigns.filter((campaign) => campaign.status === "active").length;
+  if (sending === 0) return null;
+  return (
+    <div className="ce-campaign-sending">
+      <span>
+        {sending === 1 ? lw("list.sending.one") : lw("list.sending.many", { count: sending })}
+      </span>
+      <PauseAllButton inPage />
+    </div>
+  );
+}
+
 function CampaignsScreen() {
   const campaigns = useCampaigns();
+  const viewport = useViewport();
+  const newCampaign = (
+    <Button asChild variant="primary">
+      <Link to="/campaigns/new">{t("campaigns.new")}</Link>
+    </Button>
+  );
   let body;
   if (campaigns.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.loading")} />;
   else if (campaigns.isError) body = <Problem error={campaigns.error} />;
   else if (campaigns.data.items.length === 0)
-    body = <EmptyState title={t("campaigns.emptyTitle")} text={t("campaigns.emptyText")} />;
+    body = (
+      <TwoWays
+        title={t("campaigns.emptyTitle")}
+        text={lw("empty.text")}
+        action={newCampaign}
+        prompt={ct("prompt.draft")}
+      />
+    );
   else
     body = (
-      <Table className="ce-campaign__table">
-        <TableCaption>{t("campaigns.caption")}</TableCaption>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("campaigns.column.name")}</TableHead>
-            <TableHead>{t("campaigns.column.status")}</TableHead>
-            <TableHead>{t("campaigns.column.target")}</TableHead>
-            <TableHead>{t("campaigns.column.sequence")}</TableHead>
-            <TableHead>{t("campaigns.column.launched")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {campaigns.data.items.map((campaign) => (
-            <TableRow key={campaign.id}>
-              <TableCell>
-                <Link to="/campaigns/$id" params={{ id: campaign.id }}>
-                  {campaign.name}
-                </Link>
-              </TableCell>
-              <TableCell>
-                <StatusChip tone={STATUS[campaign.status].tone}>
-                  {t(STATUS[campaign.status].label)}
-                </StatusChip>
-              </TableCell>
-              <TableCell>{targetLine(campaign)}</TableCell>
-              <TableCell>{campaign.sequence.name ?? t("campaigns.unnamed")}</TableCell>
-              <TableCell>
-                {campaign.launchedAt === null
-                  ? t("campaigns.notLaunched")
-                  : dateOf(campaign.launchedAt)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <>
+        <CampaignList campaigns={campaigns.data.items} viewport={viewport} />
+        {viewport === "phone" ? <SendingRow campaigns={campaigns.data.items} /> : null}
+      </>
     );
   return (
-    <div className="ce-app-page">
-      <div className="ce-sequence__head">
-        <div className="ce-sequence__title">
-          <h1 className="ui-display">{t("campaigns.title")}</h1>
-          <p className="ui-body">{t("campaigns.text")}</p>
-        </div>
-        <Button asChild variant="primary">
-          <Link to="/campaigns/new">{t("campaigns.new")}</Link>
-        </Button>
-      </div>
+    <div className="ce-app-page ce-campaigns">
+      <PageHeader title={t("campaigns.title")} text={t("campaigns.text")} actions={newCampaign} />
       {body}
       <ul className="ce-sequence__list ui-small">
         <li>

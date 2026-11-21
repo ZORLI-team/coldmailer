@@ -3998,7 +3998,7 @@ Evidence:
 
 ### T-094 Responsive inbox and campaigns
 
-**Status:** in progress
+**Status:** done
 
 Kind: frontend. Size: M. Features: F-028, F-030, F-042. Depends on: T-090, T-092.
 
@@ -4019,12 +4019,28 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-21: built and tested in jsdom (scripted network, BuildBase's SDK stood in, the width told through matchMedia) and in Chromium against the real API Worker, the App Worker and the fake BuildBase, with the demo seeded. Fake values only; no real service called, no email sent, CLF_ADMIN_TOKEN not used, no Cloudflare resource created or changed. No API change (openapi.json and the client unchanged).
+- Step 1, inbox (`src/routes/inbox/`): the shell's breakpoints (phone under 834 px, tablet under 1200 px). Below 1200 px the list's head is the title with Search (opens the search box; closing clears a search) and Filters (a sheet with My inbox, Team or All, the mailbox and saved views; "Filters, 1 on" when one differs), then the label pills in one row that scrolls sideways, 44 px tall (`compact-filters.tsx`; `list-filters.tsx` split into `ScopeFilters` and `LabelPills`); the first conversation shows in the first screen. On a phone the list and the thread are separate screens, the thread with "Back to conversations" and its reply actions in a bar that sticks above the tab bar for the whole thread (rendered after the reply form and tied to it with `form`). Below 1200 px the actions are Approve and send, Save edit and one More actions menu (Make it shorter, Ask for a rewrite, Discard); on a tablet two panes with the context in a sheet (Company details); on a desktop three panes and every button, as before. Approving stays a person's click.
+- Step 2, campaigns (`src/routes/campaigns/`): `campaign-list.tsx`: stacked rows on a phone (name, status chip, target and sequence, launched; a draft's one action is Continue setting up, the wizard); on a tablet Campaign (target under the name), Status, Launched and the action; on a desktop every column and the action (Open, or Continue setting up for a draft, described by the campaign's name). The page uses T-090's page header; the empty state is T-092's TwoWays (New campaign and the wizard's "create a draft campaign" prompt); on a phone, while any campaign sends, "1 campaign is sending" with Pause all sending (board MobileCampaigns). The campaign's screen uses the page header (actions full width on a phone).
+- Step 3: row actions are always on screen; the reply's secondary actions sit behind one More actions button below 1200 px; a campaign row has one action. Below 1200 px the inbox's label picker, Why and folded summaries, the Filters sheet's choices and the campaigns' links and row actions are 44 px.
+- Words: `src/routes/inbox/components/messages.json` (`iw()`), `src/routes/campaigns/components/messages.json` (`lw()`), both lazily loaded; en.json unchanged. Initial JS 247 of 250 KB as the budget rounds (about 246.4 KB gzip; T-093 left 246.34).
+- Tests, unit (`apps/app/test/responsive.test.tsx`, 7): `AC-F028-2 T-094 below 1200 px the list starts with the title, Search, Filters and one row of pills; the rest is in the Filters sheet`, `AC-F028-3 T-094 Search opens the search under the title, and stays open while a search is on`, `AC-F030-2 T-094 below 1200 px the reply's actions are Approve and send, Save edit and one More actions menu; nothing is approved without the click`, `T-094 on a desktop every reply action is its own button and the list keeps its filters in view`, `AC-F042-1 T-094 on a phone each campaign is a stacked row: its name, status chip, target, and one action for a draft`, `AC-F042-1 T-094 on a tablet the table has the key columns, and on a desktop every column, each row with its action`, `T-094 with no campaigns the page offers both ways: the wizard and the prompt for an agent`. The inbox, composer, context, thread and campaigns tests pass unchanged.
+- Tests, browser (Chromium, `apps/app/e2e/responsive.e2e.ts`, 15): `AC-F028-1 AC-F030-2 T-094 on a phone the list shows mail first, the thread is its own screen with a way back, and its approve bar sits above the tab bar` (approve requests are aborted by the page, so nothing is approved), `AC-F028-1 T-094 on a tablet the list and thread sit side by side, the context in a sheet; on a desktop three panes`, `AC-F042-1 T-094 stacked rows on a phone, the key columns on a tablet, every column on a desktop`, `CL-UI-05 CL-UI-06 T-094 the list, filters, thread and its actions pass axe with no sideways scroll at {375,834,1280}px ({light,dark})` (44 px targets below 1200 px), `CL-UI-05 CL-UI-06 T-094 the campaigns list, a campaign and review pass axe with no sideways scroll at {375,834,1280}px ({light,dark})`. `shell.e2e.ts`'s Pause all sending check reads the phone's stacked rows instead of the table; no assertion weakened.
+- `TURBO_FORCE=true pnpm verify` green: format, lint (no findings), typecheck, unit (core 99, config 263, ui 55, client 26, db 39, site 19, adapters 237, testing 109, app 292), Workers (api 1265, db 11, testing 3), budgets (API 1184 of 3072 KB, app initial JS 247 of 250 KB). `pnpm --filter @ce/app test:e2e`: 27 files, 175 tests, 1549 s; two failed in that run: `shell.e2e.ts`'s Pause all sending (it looked for the table at 375 px; fixed as above) and `models.e2e.ts` AC-F026-1 AC-F026-3 (the saved model read back before it landed; untouched by this task); both files then passed on their own (13 tests).
+- Step 4, screenshots (D-024; `pnpm screenshots`, or `node e2e/responsive-shots.ts` alone), light and dark at 375, 834 and 1280 px: docs/screenshots/inbox/ (44) `list-`, the thread (no prefix), `needs-input-`, `search-`, `approved-`, `save-answer-`, and below 1200 px `filters-` and `more-actions-` at 375 and 834; docs/screenshots/campaigns/ (36) the list (no prefix), `campaign-`, `new-` (now the wizard), `do-not-contact-`, `archive-`, `archived-`; docs/screenshots/review/ (24, by the owner's instruction) the queue (no prefix), `prospect-`, `edit-`, `approve-`.
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (no findings, no disables). 03 pass (no policy numbers). 04 pass (answers typed by @ce/client). 05 pass (failures shown with their reference, as before). 06 pass (no console). 07 pass (every file under 300 lines). 08 pass. 09 pass (no new dependency).
+- CL-ARCH: 01 pass (lint boundaries). 02 pass (the task's Creates and May edit files, plus `apps/app/e2e/**`, docs/plan and, by the owner's instruction, docs/screenshots/review/; `src/routes/review/**` unchanged). 03 pass (no registry change). 04 n/a. 05 n/a. 06 pass (approving and launching stay a person's click; nothing new sends). 07 n/a. 08 pass (no API change).
+- CL-TEST: 01 pass (every step named by T-094 tests; AC-F028-*, AC-F030-2 and AC-F042-1 covered in both shapes). 02 pass (scripted network, fake BuildBase, local D1). 03 n/a. 04 pass (verify's coverage thresholds). 05 pass (nothing skipped or weakened; one selector follows the phone's stacked rows).
+- CL-UI: 01 pass (@ce/ui components and tokens only; `inbox.css`, `campaigns.css`). 02 pass. 03 pass (sentence case; buttons name their action). 04 pass (loading, empty, failed states kept; the empty campaigns state offers both ways). 05 pass (axe clean in jsdom and in Chromium at 375, 834 and 1280 px in both themes; 44 px targets below 1200 px). 06 pass (no sideways scroll; the pills scroll inside their own row). 07 pass with CR-114 (words in lazily loaded messages.json files). 08 pass (data through @ce/client).
+- CL-PERF: 01 pass (initial JS 247 of 250 KB as rounded; the new code is in the inbox and campaigns route chunks). 02 n/a. 03 pass (lists read a page at a time, as before).
+- Change requests: CR-114 (T-094's judgment calls; the review screen stacks its queue above the prospect at 834 px, left for a follow-up).
 
 ### T-095 Restyle agent, deployment and settings screens
 

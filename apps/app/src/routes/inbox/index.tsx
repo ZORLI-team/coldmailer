@@ -6,11 +6,20 @@
  * pane. The address bar holds what is shown (`view`, `filter`, `mailbox`,
  * `q`) and the open `thread`, so every state can be linked. Changes arrive
  * live over the workspace's WebSocket.
+ *
+ * Three shapes (T-094, CR-114; boards Inbox, TabletInbox, MobileInbox and
+ * MobileThread): on a desktop list, thread and context side by side; on a
+ * tablet list and thread, the context in a sheet; on a phone the list and
+ * the thread are separate screens, the thread with a way back and its reply
+ * actions in a bar at the bottom. Below 1200 px the list's head is the
+ * title, Search, Filters and one row of pills (`compact-filters.tsx`).
  */
 import { EmptyState } from "@ce/ui";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useViewport } from "../../components/layout/viewport.ts";
 import { t } from "../../messages/index.ts";
+import { CompactFilters } from "./components/compact-filters.tsx";
 import { ListFilters } from "./components/list-filters.tsx";
 import { SavedViews } from "./components/saved-views.tsx";
 import { SearchBox } from "./components/search-box.tsx";
@@ -52,30 +61,35 @@ function InboxScreen() {
   const workspace = useSaaSWorkspaces().currentWorkspace;
   useLiveUpdates(workspace?._id ?? null, () => void refresh());
 
+  const compact = useViewport() !== "desktop";
+
   const show = (next: ViewFilters) => {
     void navigate({ search: searchFor(next, search.thread) });
+  };
+  const onSearch = (query: string | null) => {
+    // A search looks through every label; a pill narrows it after.
+    show({ ...filters, query, filter: query === null ? filters.filter : "all" });
   };
 
   return (
     <div className="ce-inbox" data-thread-open={search.thread === undefined ? "false" : "true"}>
       <section className="ce-inbox__list" aria-label={t("inbox.list.label")}>
         <div className="ce-inbox__list-head">
-          <h1 className="ui-display">{t("inbox.title")}</h1>
-          <SearchBox
-            key={filters.query ?? ""}
-            query={filters.query}
-            onSearch={(query) => {
-              // A search looks through every label; a pill narrows it after.
-              show({ ...filters, query, filter: query === null ? filters.filter : "all" });
-            }}
-          />
-          <ListFilters
-            filters={filters}
-            onChange={(change) => {
-              show({ ...filters, ...change });
-            }}
-          />
-          <SavedViews current={filters} onOpen={show} />
+          {compact ? (
+            <CompactFilters filters={filters} onSearch={onSearch} show={show} />
+          ) : (
+            <>
+              <h1 className="ui-display">{t("inbox.title")}</h1>
+              <SearchBox key={filters.query ?? ""} query={filters.query} onSearch={onSearch} />
+              <ListFilters
+                filters={filters}
+                onChange={(change) => {
+                  show({ ...filters, ...change });
+                }}
+              />
+              <SavedViews current={filters} onOpen={show} />
+            </>
+          )}
         </div>
         <ThreadList filters={filters} search={search} />
       </section>

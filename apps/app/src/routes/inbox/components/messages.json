@@ -1,0 +1,10 @@
+{
+  "search.open": "Search conversations",
+  "filters.open": "Filters",
+  "filters.openCount": "Filters, {count} on",
+  "filters.title": "Filters",
+  "filters.text": "Whose mail you see, from which mailbox, and your saved views. The pills under the title pick the label.",
+  "filters.done": "Show conversations",
+  "actions.more": "More actions",
+  "actions.bar": "Reply actions"
+}
