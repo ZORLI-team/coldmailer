@@ -3,12 +3,15 @@
  * newest activity first, a page at a time ("Show older"), each row naming
  * who wrote (the contact's name and company once known, CR-057, else their
  * address), the subject, when, and its label. Threads waiting for a reply
- * read as unread. Loading, empty and problem states included.
+ * read as unread. Loading, empty and problem states included; each empty
+ * state offers its way on (CR-118): connect a first mailbox, or show every
+ * label.
  */
 import { Button, EmptyState, List, ListRow, Skeleton, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
 import {
+  useMailboxes,
   useProspects,
   useThreadPages,
   type InboxSearch,
@@ -17,6 +20,7 @@ import {
   type ViewFilters,
 } from "../queries.ts";
 import { rowTime } from "./format.ts";
+import { iw } from "./messages.ts";
 import { filterKey, intentKey, intentTone, isIntent } from "./labels.ts";
 import { Problem } from "./problem.tsx";
 
@@ -66,6 +70,32 @@ export interface ThreadListProps {
   search: InboxSearch;
 }
 
+/** The way on from an empty list: connect a first mailbox, or show every label. */
+function EmptyList({ filters, search }: ThreadListProps) {
+  const mailboxes = useMailboxes();
+  const noMailbox = mailboxes.data !== undefined && mailboxes.data.items.length === 0;
+  const empty = emptyText(filters);
+  // A search has its own Clear search button beside the box.
+  const searching = filters.query !== null;
+  let action = null;
+  if (!searching && noMailbox)
+    action = (
+      <Button asChild>
+        <Link to="/mailboxes/connect">{iw("empty.connect")}</Link>
+      </Button>
+    );
+  else if (!searching && filters.filter !== "all")
+    action = (
+      <Button asChild variant="secondary">
+        <Link to="/inbox" search={{ ...search, filter: "all" }}>
+          {iw("empty.showAll")}
+        </Link>
+      </Button>
+    );
+  const text = !searching && noMailbox ? iw("empty.noMailboxText") : empty.text;
+  return <EmptyState title={empty.title} text={text} action={action} />;
+}
+
 export function ThreadList({ filters, search }: ThreadListProps) {
   const pages = useThreadPages(filters);
   const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
@@ -73,10 +103,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("inbox.loading")} />;
   if (pages.isError) return <Problem error={pages.error} />;
   const threads = pages.data.pages.flatMap((page) => page.items);
-  if (threads.length === 0) {
-    const empty = emptyText(filters);
-    return <EmptyState title={empty.title} text={empty.text} />;
-  }
+  if (threads.length === 0) return <EmptyList filters={filters} search={search} />;
   return (
     <>
       <List>
