@@ -3068,7 +3068,7 @@ Evidence:
 
 ### T-089 Full MCP coverage
 
-**Status:** todo
+**Status:** in progress
 
 Kind: backend. Size: L. Features: F-049. Depends on: T-088.
 
