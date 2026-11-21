@@ -17,13 +17,13 @@ Keep the console open: the setup page shows two addresses to register in step 3.
 
 After the setup code ([README.md](README.md), step 6), the setup page asks for:
 
-| Field                  | Value                                                              |
-| ---------------------- | ------------------------------------------------------------------ |
-| Organisation id        | From step 1.1                                                      |
-| Auth client id         | From step 1.2                                                      |
-| Client secret          | From step 1.2 (kept in the vault)                                  |
-| Organisation API token | From step 1.3 (kept in the vault)                                  |
-| API address            | `https://api.console.buildbase.app` for BuildBase's hosted console |
+| Field | Value |
+| --- | --- |
+| Organisation id | From step 1.1 |
+| Auth client id | From step 1.2 |
+| Client secret | From step 1.2 (kept in the vault) |
+| Organisation API token | From step 1.3 (kept in the vault) |
+| API address | `https://api.console.buildbase.app` for BuildBase's hosted console |
 
 The page checks the ids and the API token with BuildBase before it saves them and names anything BuildBase refused. The client secret is checked by the first sign-in.
 

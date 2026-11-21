@@ -8,14 +8,14 @@ Agents sign in only through their own BuildBase auth client, separate from the o
 
 1. In the BuildBase console, add an auth client for agents with these values (`<api>` is the API's origin, for example `https://coldmailer-api.example.workers.dev`):
 
-   | Field                              | Value                                          |
-   | ---------------------------------- | ---------------------------------------------- |
-   | Type                               | **OAuth 2.0 provider** (client kind **Agent**) |
-   | Title                              | `MCP` (any name)                               |
-   | Application token URL              | `<api>/v1/mcp/token`                           |
-   | PKCE                               | On                                             |
-   | Application profile URL (optional) | `<api>/v1/mcp/me`, or leave it blank           |
-   | Application revoke URL (optional)  | `<api>/v1/mcp/revoke`, or leave it blank       |
+   | Field | Value |
+   | --- | --- |
+   | Type | **OAuth 2.0 provider** (client kind **Agent**) |
+   | Title | `MCP` (any name) |
+   | Application token URL | `<api>/v1/mcp/token` |
+   | PKCE | On |
+   | Application profile URL (optional) | `<api>/v1/mcp/me`, or leave it blank |
+   | Application revoke URL (optional) | `<api>/v1/mcp/revoke`, or leave it blank |
 
    Copy the client ID and the client secret. BuildBase shows the secret only once.
 
@@ -38,16 +38,16 @@ To pin the connection to one workspace, add `?workspace=<BuildBase workspace id>
 
 It acts as you, with your role's permissions, and sees only the mailboxes and threads you see.
 
-| Tool                                           | What it does                                                                                                                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_mailboxes`                               | The mailboxes you may see                                                                                                                                           |
-| `get_inbox_counts`                             | How many threads need a reply, need a review, or carry each reply intent                                                                                            |
-| `list_threads`, `search_threads`, `get_thread` | Find and read inbox threads                                                                                                                                         |
-| `get_thread_draft`, `list_waiting_drafts`      | Read a thread's reply draft, or the drafts waiting for approval in shared mailboxes                                                                                 |
-| `list_review_queue`                            | Researched contacts waiting for a person to review their first email                                                                                                |
-| `create_reply_draft`                           | Create the reply draft of a thread that has none: from the agent's own text, or drafted by coldmailer (following an instruction, with the same checks as any draft) |
-| `rewrite_draft`                                | Have a draft written again following an instruction                                                                                                                 |
-| `queue_reply_for_approval`                     | Set a draft's text and queue it for approval                                                                                                                        |
+| Tool | What it does |
+| --- | --- |
+| `list_mailboxes` | The mailboxes you may see |
+| `get_inbox_counts` | How many threads need a reply, need a review, or carry each reply intent |
+| `list_threads`, `search_threads`, `get_thread` | Find and read inbox threads |
+| `get_thread_draft`, `list_waiting_drafts` | Read a thread's reply draft, or the drafts waiting for approval in shared mailboxes |
+| `list_review_queue` | Researched contacts waiting for a person to review their first email |
+| `create_reply_draft` | Create the reply draft of a thread that has none: from the agent's own text, or drafted by coldmailer (following an instruction, with the same checks as any draft) |
+| `rewrite_draft` | Have a draft written again following an instruction |
+| `queue_reply_for_approval` | Set a draft's text and queue it for approval |
 
 BuildBase's read-only tools (your profile, workspaces, plan and usage) come with them.
 
