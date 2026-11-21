@@ -173,6 +173,15 @@ export async function setupCloudflare(io) {
     `Created ${created} resource(s). Wrote apps/api/${SELF_HOST_CONFIG} and apps/app/${SELF_HOST_CONFIG}.`,
   );
 
+  // The flags this run was given, so the printed follow-up command acts on
+  // the same names and account (a bare `--deploy` would use the default prefix).
+  const sameFlags = [
+    ...(prefix === DEFAULT_PREFIX ? [] : [`--prefix ${prefix}`]),
+    ...(values["account-id"] === undefined ? [] : [`--account-id ${values["account-id"]}`]),
+    ...(values.location === undefined ? [] : [`--location ${values.location}`]),
+  ]
+    .map((flag) => ` ${flag}`)
+    .join("");
   const subdomain = await workersSubdomain(api, account);
   const host = subdomain === null ? "<your subdomain>.workers.dev" : `${subdomain}.workers.dev`;
   const apiWorker = `${prefix}-api`;
@@ -201,7 +210,7 @@ export async function setupCloudflare(io) {
   io.say("Next:");
   if (!values.deploy)
     io.say(
-      "  - Deploy: `node scripts/setup-cloudflare.mjs --deploy`, or connect Workers Builds (docs/self-hosting/README.md).",
+      `  - Deploy: \`node scripts/setup-cloudflare.mjs${sameFlags} --deploy\`, or connect Workers Builds (docs/self-hosting/README.md).`,
     );
   io.say(
     `  - Commit apps/api/${SELF_HOST_CONFIG} and apps/app/${SELF_HOST_CONFIG} to your copy of the repository.`,

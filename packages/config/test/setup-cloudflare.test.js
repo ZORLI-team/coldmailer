@@ -122,6 +122,18 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(parseJsonc(files.get(APP_OUT) ?? "").name).toBe("acme-mail-app");
   });
 
+  it("AC-F051-1 the printed deploy command repeats the run's prefix and account", async () => {
+    const custom = await runScript(
+      ["--prefix", "acme-mail", "--account-id", ACCOUNT],
+      fakeCloudflare(),
+    );
+    expect(custom.output).toContain(
+      `node scripts/setup-cloudflare.mjs --prefix acme-mail --account-id ${ACCOUNT} --deploy`,
+    );
+    const plain = await runScript([], fakeCloudflare());
+    expect(plain.output).toContain("`node scripts/setup-cloudflare.mjs --deploy`");
+  });
+
   it("AC-F051-1 a second run finds everything and creates nothing", async () => {
     const cloudflare = fakeCloudflare();
     await runScript([], cloudflare);
