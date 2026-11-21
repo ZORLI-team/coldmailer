@@ -3998,7 +3998,7 @@ Evidence:
 
 ### T-094 Responsive inbox and campaigns
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: M. Features: F-028, F-030, F-042. Depends on: T-090, T-092.
 
