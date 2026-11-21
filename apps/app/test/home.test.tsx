@@ -1,0 +1,192 @@
+// T-092: Home (CR-114) in jsdom against a scripted network: the getting-
+// started steps worked out from the server, the next step with both ways,
+// Pause all sending while anything sends. Fake values only. The agent card,
+// Set up with your agent and the phone are in home-agent.test.tsx.
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { campaignSummary } from "./fixtures/campaigns.ts";
+import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
+import {
+  copySpy,
+  emptyWorkspace,
+  HOME,
+  mailbox,
+  openHome,
+  readyWorkspace,
+  resetHome,
+  sendingDomain,
+  TITLE,
+  violations,
+} from "./fixtures/home-page.ts";
+import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
+
+vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
+
+beforeEach(resetHome.before);
+afterEach(resetHome.after);
+
+describe("Home", () => {
+  it("T-092 Home opens at /, first in the navigation, and /home opens it too", async () => {
+    installNetwork(emptyWorkspace());
+    renderAppAt("/home");
+    await screen.findByRole("heading", { level: 1, name: TITLE });
+    expect(currentPath()).toBe("/");
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    const links = within(nav).getAllByRole("link");
+    expect(links[0]?.textContent).toBe("Home");
+    expect(links[0]?.getAttribute("href")).toBe("/");
+    expect(links[0]?.getAttribute("aria-current")).toBe("page");
+    expect(
+      within(nav).getByRole("link", { name: "Inbox" }).getAttribute("aria-current"),
+    ).toBeNull();
+  });
+
+  it("CL-UI-04 T-092 Home says it is checking until every read has answered", async () => {
+    installNetwork(emptyWorkspace());
+    renderAppAt("/");
+    await screen.findByLabelText("Checking what is set up");
+    await screen.findByRole("region", { name: "Setup" });
+    expect(screen.queryByLabelText("Checking what is set up")).toBeNull();
+  });
+
+  it("T-092 a new workspace has 0 of 7 done; the next step is a mailbox, here or with the agent's prompt", async () => {
+    installNetwork(emptyWorkspace());
+    const setup = await openHome();
+    expect(within(setup).getByText("0 of 7 done")).toBeTruthy();
+    expect(within(setup).getByRole("progressbar", { name: "Setup progress" })).toHaveProperty(
+      "ariaValueNow",
+      "0",
+    );
+    const list = within(setup).getByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    const next = screen.getByRole("region", { name: "Next step · 1 of 7" });
+    expect(within(next).getByRole("heading", { name: "Connect a mailbox" })).toBeTruthy();
+    expect(within(next).getByRole("link", { name: "Connect a mailbox" }).getAttribute("href")).toBe(
+      "/mailboxes/connect",
+    );
+    expect(within(next).getByText("Or ask your agent")).toBeTruthy();
+    const writeText = copySpy();
+    await userEvent.click(within(next).getByRole("button", { name: "Copy prompt" }));
+    expect(writeText).toHaveBeenCalledWith(
+      "In coldmailer, start connecting my Google or Microsoft mailbox and give me the sign-in page to open.",
+    );
+    expect(within(next).getByText(/never sends, launches or approves/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pause all sending" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("main")).queryByRole("button", { name: "Pause all sending" }),
+    ).toBeNull();
+  });
+
+  it("T-092 each step comes from the server: done with what is there, waiting, and the next one", async () => {
+    installNetwork(
+      emptyWorkspace({
+        [HOME.mailboxes]: () =>
+          json(200, {
+            items: [mailbox(), mailbox({ id: "mbx_2", address: "jo@brightside.example" })],
+          }),
+        [HOME.domains]: () =>
+          json(200, {
+            items: [sendingDomain({ status: "pending" })],
+            suggestions: [],
+            mainDomain: null,
+            cloudflare: { connected: false },
+          }),
+        [HOME.campaigns]: () =>
+          json(200, {
+            items: [
+              campaignSummary({
+                id: "cmp_draft",
+                name: "Agencies",
+                status: "draft",
+                launchedAt: null,
+              }),
+            ],
+            next: null,
+          }),
+      }),
+    );
+    const setup = await openHome();
+    expect(within(setup).getByText("1 of 7 done")).toBeTruthy();
+    const [first, second, , , , , last] = within(setup).getAllByRole("listitem");
+    expect(first?.textContent).toContain("sam@brightside.example, Google, and 1 more");
+    expect(first?.textContent).toContain("Done");
+    expect(
+      within(first as HTMLElement).getByRole("link", { name: "Open: Connect a mailbox" }),
+    ).toBeTruthy();
+    expect(second?.textContent).toContain(
+      "brightside.example is waiting for its DNS records to pass.",
+    );
+    expect(second?.textContent).toContain("Waiting");
+    expect(last?.textContent).toContain("Agencies is a draft. Review it, then launch it yourself.");
+    expect(
+      within(last as HTMLElement)
+        .getByRole("link", { name: "Review and launch: Launch your first campaign" })
+        .getAttribute("href"),
+    ).toBe("/campaigns/cmp_draft");
+    const next = screen.getByRole("region", { name: "Next step · 2 of 7" });
+    expect(within(next).getByRole("heading", { name: "Add a sending domain" })).toBeTruthy();
+    expect(
+      within(next).getByText(/In coldmailer, add brightside.example as a sending domain/),
+    ).toBeTruthy();
+  });
+
+  it("T-092 a read that fails leaves its step unchecked with the reason; the others still show", async () => {
+    installNetwork(
+      readyWorkspace({
+        [HOME.domains]: () => apiError(403, "auth.forbidden", {}, "You may not read settings."),
+      }),
+    );
+    renderAppAt("/");
+    const setup = await screen.findByRole("region", { name: "Setup" });
+    expect(within(setup).getByText("6 of 7 done")).toBeTruthy();
+    expect(within(setup).getByText("Could not check: You may not read settings.")).toBeTruthy();
+    const next = screen.getByRole("region", { name: "Next step · 2 of 7" });
+    expect(within(next).getByText("Check this step")).toBeTruthy();
+  });
+
+  it("T-092 every step done: ready to send, with the inbox and Review, and Pause all sending while a campaign on any page sends", async () => {
+    const network = installNetwork(
+      readyWorkspace({
+        [HOME.campaigns]: () =>
+          json(200, {
+            items: [campaignSummary({ id: "cmp_new", status: "paused" })],
+            next: "cmp_new",
+          }),
+        [`${HOME.campaigns}?before=cmp_new`]: () =>
+          json(200, { items: [campaignSummary()], next: null }),
+      }),
+    );
+    renderAppAt("/");
+    await screen.findByRole("heading", { level: 1, name: "Your workspace is ready to send" });
+    expect(screen.getByText("7 of 7 done")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open the inbox" }).getAttribute("href")).toBe(
+      "/inbox",
+    );
+    expect(screen.getByRole("link", { name: "Open Review" }).getAttribute("href")).toBe("/review");
+    const header = screen.getByRole("main").querySelector("header") as HTMLElement;
+    expect(within(header).getByRole("button", { name: "Pause all sending" })).toBeTruthy();
+    expect(within(header).queryByRole("button", { name: "Set up with your agent" })).toBeNull();
+    expect(network.sent(`${HOME.campaigns}?before=cmp_new`)).toHaveLength(1);
+  });
+
+  it("T-092 no Pause all sending on Home while nothing sends", async () => {
+    installNetwork(
+      readyWorkspace({
+        [HOME.campaigns]: () =>
+          json(200, { items: [campaignSummary({ status: "paused" })], next: null }),
+      }),
+    );
+    renderAppAt("/");
+    await screen.findByRole("heading", { level: 1, name: "Your workspace is ready to send" });
+    const header = screen.getByRole("main").querySelector("header") as HTMLElement;
+    expect(within(header).queryByRole("button", { name: "Pause all sending" })).toBeNull();
+  });
+
+  it("CL-UI-05 T-092 Home has no axe violations on a desktop", async () => {
+    installNetwork(emptyWorkspace());
+    await openHome();
+    await screen.findByRole("textbox", { name: "MCP address" });
+    expect(await violations()).toEqual([]);
+  });
+});

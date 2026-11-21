@@ -1,0 +1,15 @@
+{
+  "panel.what": "What this is",
+  "panel.why": "Why it matters",
+  "panel.steps": "Three steps",
+  "panel.more": "Read the full guide",
+  "panel.hide": "Hide",
+  "panel.show": "Show",
+  "prompt.heading": "Do it with your agent",
+  "prompt.or": "Or ask your agent",
+  "prompt.copy": "Copy prompt",
+  "prompt.copied": "Prompt copied. Paste it into your agent.",
+  "prompt.copyFailed": "Could not copy. Select the prompt and copy it.",
+  "prompt.limits": "Your agent sets things up as you, but it never sends email, launches a campaign or approves anything. Those stay your click, here.",
+  "prompt.limitsShort": "It never sends, launches or approves: you do that here."
+}

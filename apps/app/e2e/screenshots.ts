@@ -26,7 +26,8 @@ import { shootSequences } from "./sequences-shots.ts";
 import { shootCrm } from "./settings-crm-shots.ts";
 import { shootSettingsProviders } from "./settings-providers-shots.ts";
 import { SETUP_WIDTHS, shootSetupWizard } from "./setup-wizard-shots.ts";
-import { openNavigationMenu, shootShell } from "./shell-shots.ts";
+import { shootHomeDemo, shootHomeStart } from "./home-shots.ts";
+import { openNavigationMenu, shootShell, type ShootAt } from "./shell-shots.ts";
 import { startStack } from "./stack.ts";
 import { shootTemplates } from "./templates-shots.ts";
 import { shootTrackingDomains } from "./tracking-domains-shots.ts";
@@ -151,6 +152,9 @@ try {
         .first()
         .waitFor();
     });
+  // Home (T-092): a fresh workspace, before the demo is seeded below.
+  const byHome: ShootAt = (state, widths, open) => shoot(asAdmin, "home", state, open, widths);
+  await shootHomeStart(stack, byHome);
   await shoot(asAdmin, "settings", "profile", async (page) => {
     await page.goto(`${stack.appOrigin}/settings`);
     await page.getByRole("button", { name: "Open Profile" }).click();
@@ -235,6 +239,8 @@ try {
   await shoot(asAdmin, "navigation", "menu", (page) => openNavigationMenu(stack, page));
   // The shell (T-090): phone, tablet and desktop, at 375, 834 and 1280 px.
   await shootShell(stack, (state, widths, open) => shoot(asAdmin, "shell", state, open, widths));
+  // Home (T-092) with the demo seeded.
+  await shootHomeDemo(stack, byHome);
   process.stdout.write(`${saved.map((path) => `docs/screenshots/${path}`).join("\n")}\n`);
   process.stdout.write(`saved ${String(saved.length)} screenshots\n`);
 } finally {

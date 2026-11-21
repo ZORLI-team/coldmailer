@@ -10,7 +10,8 @@
  * the offer's screen. Companies opens the imported companies (T-047).
  * Review opens the review queue (T-052). Results opens the results (T-054).
  * Entries marked `tab` are the phone's bottom bar (T-090, CR-114), in this
- * order, before More.
+ * order, before More. Home opens `/` and takes the first tab (T-092);
+ * Results stays in the menu sheet.
  */
 import type { IconName } from "@ce/ui/icons";
 import type { MessageKey } from "../messages/index.ts";
@@ -28,6 +29,7 @@ export interface NavEntry {
 
 /** The sections whose screens are built. */
 export type BuiltScreen =
+  | "/"
   | "/inbox"
   | "/review"
   | "/companies"
@@ -39,13 +41,14 @@ export type BuiltScreen =
   | "/results";
 
 export const mainNav: readonly NavEntry[] = [
+  { id: "home", icon: "sequenceSteps", label: "nav.home", to: "/", tab: true },
   { id: "inbox", icon: "inbox", label: "nav.inbox", to: "/inbox", tab: true },
   { id: "review", icon: "review", label: "nav.review", to: "/review", tab: true },
   { id: "companies", icon: "companies", label: "nav.companies", to: "/companies" },
   { id: "campaigns", icon: "campaigns", label: "nav.campaigns", to: "/campaigns", tab: true },
   { id: "personas", icon: "personas", label: "nav.personas", to: "/personas" },
   { id: "mailboxes", icon: "mailboxes", label: "nav.mailboxes", to: "/mailboxes" },
-  { id: "results", icon: "results", label: "nav.results", to: "/results", tab: true },
+  { id: "results", icon: "results", label: "nav.results", to: "/results" },
 ];
 
 export function navEntry(id: string): NavEntry | undefined {

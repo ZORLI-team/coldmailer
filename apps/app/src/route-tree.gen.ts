@@ -19,6 +19,7 @@ import { Route as errors503RouteImport } from "./routes/(errors)/503";
 import { Route as CampaignsIndexRouteImport } from "./routes/campaigns/index";
 import { Route as CompaniesIndexRouteImport } from "./routes/companies/index";
 import { Route as DevGalleryRouteImport } from "./routes/dev/gallery";
+import { Route as HomeIndexRouteImport } from "./routes/home/index";
 import { Route as InboxIndexRouteImport } from "./routes/inbox/index";
 import { Route as MailboxesIndexRouteImport } from "./routes/mailboxes/index";
 import { Route as OffersIndexRouteImport } from "./routes/offers/index";
@@ -100,6 +101,11 @@ const CompaniesIndexRoute = CompaniesIndexRouteImport.update({
 const DevGalleryRoute = DevGalleryRouteImport.update({
   id: "/dev/gallery",
   path: "/dev/gallery",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const HomeIndexRoute = HomeIndexRouteImport.update({
+  id: "/home/",
+  path: "/home/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const InboxIndexRoute = InboxIndexRouteImport.update({
@@ -278,6 +284,7 @@ export interface FileRoutesByFullPath {
   "/dev/gallery": typeof DevGalleryRoute;
   "/campaigns/": typeof CampaignsIndexRoute;
   "/companies/": typeof CompaniesIndexRoute;
+  "/home/": typeof HomeIndexRoute;
   "/inbox/": typeof InboxIndexRoute;
   "/mailboxes/": typeof MailboxesIndexRoute;
   "/offers/": typeof OffersIndexRoute;
@@ -322,6 +329,7 @@ export interface FileRoutesByTo {
   "/dev/gallery": typeof DevGalleryRoute;
   "/campaigns": typeof CampaignsIndexRoute;
   "/companies": typeof CompaniesIndexRoute;
+  "/home": typeof HomeIndexRoute;
   "/inbox": typeof InboxIndexRoute;
   "/mailboxes": typeof MailboxesIndexRoute;
   "/offers": typeof OffersIndexRoute;
@@ -367,6 +375,7 @@ export interface FileRoutesById {
   "/dev/gallery": typeof DevGalleryRoute;
   "/campaigns/": typeof CampaignsIndexRoute;
   "/companies/": typeof CompaniesIndexRoute;
+  "/home/": typeof HomeIndexRoute;
   "/inbox/": typeof InboxIndexRoute;
   "/mailboxes/": typeof MailboxesIndexRoute;
   "/offers/": typeof OffersIndexRoute;
@@ -413,6 +422,7 @@ export interface FileRouteTypes {
     | "/dev/gallery"
     | "/campaigns/"
     | "/companies/"
+    | "/home/"
     | "/inbox/"
     | "/mailboxes/"
     | "/offers/"
@@ -457,6 +467,7 @@ export interface FileRouteTypes {
     | "/dev/gallery"
     | "/campaigns"
     | "/companies"
+    | "/home"
     | "/inbox"
     | "/mailboxes"
     | "/offers"
@@ -501,6 +512,7 @@ export interface FileRouteTypes {
     | "/dev/gallery"
     | "/campaigns/"
     | "/companies/"
+    | "/home/"
     | "/inbox/"
     | "/mailboxes/"
     | "/offers/"
@@ -546,6 +558,7 @@ export interface RootRouteChildren {
   DevGalleryRoute: typeof DevGalleryRoute;
   CampaignsIndexRoute: typeof CampaignsIndexRoute;
   CompaniesIndexRoute: typeof CompaniesIndexRoute;
+  HomeIndexRoute: typeof HomeIndexRoute;
   InboxIndexRoute: typeof InboxIndexRoute;
   MailboxesIndexRoute: typeof MailboxesIndexRoute;
   OffersIndexRoute: typeof OffersIndexRoute;
@@ -650,6 +663,13 @@ declare module "@tanstack/react-router" {
       path: "/dev/gallery";
       fullPath: "/dev/gallery";
       preLoaderRoute: typeof DevGalleryRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/home/": {
+      id: "/home/";
+      path: "/home";
+      fullPath: "/home/";
+      preLoaderRoute: typeof HomeIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/inbox/": {
@@ -890,6 +910,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevGalleryRoute: DevGalleryRoute,
   CampaignsIndexRoute: CampaignsIndexRoute,
   CompaniesIndexRoute: CompaniesIndexRoute,
+  HomeIndexRoute: HomeIndexRoute,
   InboxIndexRoute: InboxIndexRoute,
   MailboxesIndexRoute: MailboxesIndexRoute,
   OffersIndexRoute: OffersIndexRoute,

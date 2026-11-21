@@ -1,0 +1,98 @@
+/** Home's answers in jsdom (T-092): what a workspace has, step by step. Fake values only. */
+import { campaignSummary } from "./campaigns.ts";
+import { API, json, readyRoutes, type Routes } from "./fake-api.ts";
+
+export const HOME = {
+  mailboxes: `GET ${API}/v1/mailboxes`,
+  domains: `GET ${API}/v1/domains`,
+  offers: `GET ${API}/v1/offers`,
+  personas: `GET ${API}/v1/personas`,
+  sequences: `GET ${API}/v1/sequences`,
+  companies: `GET ${API}/v1/companies`,
+  campaigns: `GET ${API}/v1/campaigns`,
+  connection: `GET ${API}/v1/mcp/connection`,
+} as const;
+
+export const MCP_ENDPOINT = `${API}/mcp`;
+
+export function mailbox(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "mbx_01JD0000000000000000000001",
+    address: "sam@brightside.example",
+    displayName: "Sam",
+    provider: "google",
+    providerAppId: null,
+    visibility: "personal",
+    mine: true,
+    status: "connected",
+    connectedAt: 1,
+    ...overrides,
+  };
+}
+
+export function sendingDomain(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "dom_01JD0000000000000000000001",
+    domain: "brightside.example",
+    status: "passing",
+    dkimSelector: "google",
+    checkedAt: 1,
+    failingSince: null,
+    main: false,
+    sendsPaused: false,
+    mailboxes: { addresses: ["sam@brightside.example"], max: 3 },
+    records: [],
+    ...overrides,
+  };
+}
+
+const empty = { items: [], next: null };
+
+/** A new workspace: nothing set up, agent sign-in ready. */
+export function emptyWorkspace(extra: Routes = {}): Routes {
+  return {
+    ...readyRoutes(),
+    [HOME.mailboxes]: () => json(200, { items: [] }),
+    [HOME.domains]: () =>
+      json(200, {
+        items: [],
+        suggestions: [],
+        mainDomain: null,
+        cloudflare: { connected: false },
+      }),
+    [HOME.offers]: () => json(200, empty),
+    [HOME.personas]: () => json(200, empty),
+    [HOME.sequences]: () => json(200, empty),
+    [HOME.companies]: () => json(200, empty),
+    [HOME.campaigns]: () => json(200, empty),
+    [HOME.connection]: () => json(200, { endpoint: MCP_ENDPOINT, ready: true, problem: null }),
+    ...extra,
+  };
+}
+
+/** Every step done, one campaign sending. */
+export function readyWorkspace(extra: Routes = {}): Routes {
+  return emptyWorkspace({
+    [HOME.mailboxes]: () => json(200, { items: [mailbox()] }),
+    [HOME.domains]: () =>
+      json(200, {
+        items: [sendingDomain()],
+        suggestions: [],
+        mainDomain: "brightside.example",
+        cloudflare: { connected: false },
+      }),
+    [HOME.offers]: () =>
+      json(200, { items: [{ id: "ofr_1", name: "InvoiceBot", version: 1 }], next: null }),
+    [HOME.personas]: () =>
+      json(200, { items: [{ id: "per_1", name: "Agency finance lead", version: 1 }], next: null }),
+    [HOME.sequences]: () =>
+      json(200, { items: [{ id: "seq_1", name: "Three steps", version: 1 }], next: null }),
+    [HOME.companies]: () =>
+      json(200, {
+        items: [{ id: "co_1", name: "Northwind", domain: "northwind.example" }],
+        next: null,
+      }),
+    [HOME.campaigns]: () => json(200, { items: [campaignSummary()], next: null }),
+    ...extra,
+  });
+}

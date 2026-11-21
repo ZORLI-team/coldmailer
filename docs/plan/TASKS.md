@@ -3906,7 +3906,7 @@ Evidence:
 
 ### T-092 Home getting started, guide panel and agent prompt
 
-**Status:** in progress
+**Status:** done
 
 Kind: frontend. Size: M. Features: F-015, F-049. Depends on: T-090, T-089.
 
@@ -3927,12 +3927,28 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-21: built and tested in jsdom (scripted network, BuildBase's SDK stood in) and in Chromium against the real API Worker, the App Worker and the fake BuildBase, fresh and with the demo seeded. Fake values only; no real service called, no email sent, CLF_ADMIN_TOKEN not used, no Cloudflare resource created or changed. No API change (openapi.json and the client unchanged).
+- Step 1: `/` is Home (`src/routes/index.tsx` renders `src/routes/home/components/home-screen.tsx`, its own lazy chunk); `src/routes/home/index.tsx` sends `/home` to `/` and `HOME_SECTION` is `home`; `src/config/nav.ts` puts Home first (`to: "/"`, matched exactly in `app-nav.tsx` and `phone-bars.tsx`) and on the phone's first tab (Results moves to the menu sheet). `routes/home/queries.ts` reads mailboxes, sending domains, offers, personas, sequences, companies and every page of campaigns, and the MCP connection; `components/steps.ts` works out the seven steps from those answers (done, waiting, could not check with the reason), the next step and whether anything is sending. `next-step.tsx` (the next step: its button and the agent prompt, or Where to go next once all is done), `checklist.tsx` (progress bar, "N of 7 done", each step with what the workspace has and a button; on a phone the steps after the next fold under "N more steps"), `agent-card.tsx` (MCP address with Copy, Ready or Not ready, what an agent does and that it never sends, launches or approves, Connect an agent, What can it do?), `guides.tsx` (How sending works and the guides list). Pause all sending sits in Home's header while a campaign is active (`PauseAllButton`'s new `inPage`).
+- Step 2: `src/components/guide/guide-panel.tsx`: what this is, why it matters, three steps, a link to the full guide; Hide and Show, remembered per guide in this browser (`ce-guide-<id>`); Home puts it in the page-with-help column (desktop) or the Help sheet (below 1200 px).
+- Step 3: `src/components/guide/agent-prompt.tsx` (the exact prompt with Copy prompt, and that an agent never sends, launches or approves) and `two-ways.tsx` (an empty state with the action here and the prompt; Home's next step uses it); Set up with your agent opens a sheet with the whole-setup prompt. Every prompt (`routes/home/components/messages.json`) is checked against the API's MCP tool names.
+- Words: Home's in `src/routes/home/components/messages.json` (`ht()`), the guide pieces' in `src/components/guide/messages.json` (`gt()`), both lazily loaded; en.json gains only `nav.home`. Initial JS 246.16 KB gzip (was 246.03), 247 of 250 KB as the budget rounds.
+- Tests, unit (`apps/app/test/home.test.tsx`, 9; `home-agent.test.tsx`, 4; `guide.test.tsx`, 3): `CL-UI-04 T-092 Home says it is checking until every read has answered`, `T-092 Home opens at /, first in the navigation, and /home opens it too`, `T-092 a new workspace has 0 of 7 done; the next step is a mailbox, here or with the agent's prompt`, `T-092 each step comes from the server: done with what is there, waiting, and the next one`, `T-092 a read that fails leaves its step unchecked with the reason; the others still show`, `T-092 every step done: ready to send, with the inbox and Review, and Pause all sending while a campaign on any page sends`, `T-092 no Pause all sending on Home while nothing sends`, `CL-UI-05 T-092 Home has no axe violations on a desktop`, `T-092 the agent card gives the MCP address to copy and says whether agent sign-in is ready`, `T-092 the agent card says when agent sign-in is not ready`, `T-092 Set up with your agent gives the exact prompt with Copy, and an agent never sends, launches or approves`, `T-092 Home is the first tab; the steps after the next fold away; Connect an agent is a row and help one Help row`, `T-092 the guide panel says what, why and three steps, links the full guide, and folding it is remembered`, `T-092 an empty state offers both ways: the action here and the agent's prompt with Copy`, `T-092 every agent prompt asks only for what the API's MCP tools do, and never to send, launch or approve`. `app.test.tsx` (AC-F015-5: Home, then the design's seven), `shell.test.tsx` (tabs, rail, menu) and `setup-wizard-done.test.tsx` (the link opens `/home`) follow the new navigation, assertions kept.
+- Tests, browser (Chromium, `apps/app/e2e/home.e2e.ts`, 9): `T-092 a fresh workspace has 0 of 7 done, and the next step opens the mailbox screen`, `T-092 the navigation's Home and /home both open Home at /`, `T-092 with the demo seeded, each step is worked out from the server, and Pause all sending shows while a campaign sends`, `CL-UI-05 CL-UI-06 T-092 Home, its help and Set up with your agent pass axe with no sideways scroll and 44 px targets at {375,834,1280}px ({light,dark})`. `app.e2e.ts` and `shell.e2e.ts` follow the new navigation (Home first; Home's tab), no assertion weakened.
+- `TURBO_FORCE=true pnpm verify`: format, typecheck, unit (core 99, config 263, ui 55, client 26, db 39, site 19, adapters 237, testing 109, app 270), Workers (api 1265, db 11, testing 3) and budgets (API 1184 of 3072 KB, app initial JS 247 of 250 KB) green; lint green with no findings when run with a 6144 MB heap: `pnpm lint`'s fixed 4096 MB heap runs out of memory on this machine at `ad28277` without this task's changes too (CR-114, T-092 call 14). `pnpm --filter @ce/app test:e2e` green (25 files, 150 tests, 1265 s).
+- Step 4, screenshots (D-024; `apps/app/e2e/home-shots.ts`, part of `pnpm screenshots` and runnable alone with `node e2e/home-shots.ts`), light and dark, to docs/screenshots/home/ (24): `start-` and `with-agent-` at 375, 834 and 1280 px, `help-` at 375 and 834, `start-steps-375-` (every step unfolded), `demo-` at 375, 834 and 1280 px (the demo seeded: 6 of 7 done, the sending domain waiting, Pause all sending).
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (no findings, no disables; see the heap note above). 03 pass (no policy numbers). 04 pass (answers typed by @ce/client). 05 pass (a read that fails is shown with its reason, never counted done). 06 pass (no console). 07 pass (every file under 300 lines). 08 pass. 09 pass (no new dependency).
+- CL-ARCH: 01 pass (lint boundaries). 02 pass (the task's Creates and May edit files, plus `apps/app/test/**`, `apps/app/e2e/**`, docs/plan and docs/screenshots). 03 pass (nav registry entry; layout's `PauseAllButton` gains an optional prop). 04 n/a. 05 n/a. 06 n/a (nothing changes state; Pause all sending is T-090's). 07 n/a. 08 pass (no API change).
+- CL-TEST: 01 pass (every step named by T-092 tests; AC-F015-5 kept). 02 pass (scripted network, fake BuildBase, local D1). 03 n/a. 04 pass (verify's coverage thresholds). 05 pass (nothing skipped or weakened; navigation expectations updated for Home).
+- CL-UI: 01 pass (@ce/ui components and tokens; `home.css`, `guide.css`). 02 pass (no Letter or marker). 03 pass (sentence case; buttons name their action; a failed read says what happened). 04 pass (checking, empty, partly done, waiting, could not check and ready states, unit tested). 05 pass (axe clean in jsdom and in Chromium at 375, 834 and 1280 px in both themes; every visible control on Home and in its sheets 44 px or taller, checked in Chromium). 06 pass (no sideways scroll; screenshots above). 07 pass with CR-114 (words in lazily loaded messages.json files). 08 pass (data through @ce/client; campaigns paged through its client).
+- CL-PERF: 01 pass (initial JS 247 of 250 KB as rounded). 02 n/a. 03 pass (lists read page by page; the first page of the other lists is enough to know a step is done).
+- Change requests: CR-114 (T-092's judgment calls).
 
 ### T-093 Wizards: new campaign and connect a mailbox
 

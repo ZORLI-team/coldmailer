@@ -1,9 +1,10 @@
-/** `/` opens the inbox, the first place in the navigation. */
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { HOME_SECTION } from "../config/public-paths.ts";
+/**
+ * `/` is Home (T-092, CR-114): getting started, the next step, the agent
+ * card and the guides. Its screen and words load with its own chunk.
+ */
+import { createFileRoute } from "@tanstack/react-router";
+import { HomeScreen } from "./home/components/home-screen.tsx";
 
 export const Route = createFileRoute("/")({
-  beforeLoad: () => {
-    redirect({ to: "/$section", params: { section: HOME_SECTION }, throw: true });
-  },
+  component: HomeScreen,
 });
