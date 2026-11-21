@@ -10,6 +10,8 @@ import { seedDemoDatabase } from "./demo-seed.ts";
 import { passingDomain, startFakeDns, useFakeResolver } from "./fake-dns.ts";
 import type { Stack } from "./stack.ts";
 
+const POLL_MS = 50;
+
 type Shoot = (state: string, open: (page: Page) => Promise<void>) => Promise<void>;
 type OpenPage = () => Promise<Page>;
 
@@ -41,6 +43,10 @@ export async function shootSendingDomains(
       await form.getByLabel("Domain", { exact: true }).fill(domain);
       await form.getByRole("button", { name: "Add and check" }).click();
       await page.getByRole("row").filter({ hasText: domain }).getByText("Ready to send").waitFor();
+      // The form clears itself once the add settles: fill the next domain only after that,
+      // or the clearing empties it again.
+      const field = form.getByLabel("Domain", { exact: true });
+      while ((await field.inputValue()) !== "") await page.waitForTimeout(POLL_MS);
     }
     const main = page.getByRole("form", { name: "Main domain" });
     await main.getByLabel("Main domain", { exact: true }).fill(MAIN);
