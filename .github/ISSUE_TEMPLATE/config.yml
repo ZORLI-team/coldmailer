@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Self-hosting and configuration docs
+    url: https://github.com/ZORLI-team/coldmailer/tree/main/docs/self-hosting
+    about: Most setup questions are answered here, including what to do when something goes wrong.
+  - name: Questions and ideas
+    url: https://github.com/ZORLI-team/coldmailer/discussions
+    about: Ask a question or talk about an idea before opening an issue.
+  - name: Report a vulnerability
+    url: https://github.com/ZORLI-team/coldmailer/security/advisories/new
+    about: Report security problems privately, never in a public issue.
