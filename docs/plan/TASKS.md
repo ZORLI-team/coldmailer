@@ -3952,7 +3952,7 @@ Evidence:
 
 ### T-093 Wizards: new campaign and connect a mailbox
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: L. Features: F-042, F-018. Depends on: T-090, T-092.
 
