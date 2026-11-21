@@ -1,61 +1,38 @@
 /**
- * `/campaigns/new` (F-042; T-053): a new campaign, saved as a draft; then
- * its own screen opens, with its launch checks.
+ * `/campaigns/new` (F-042; T-053, redone as a wizard in T-093, CR-114):
+ * a new campaign step by step: offer, persona, sequence, mailboxes and
+ * companies, then a review where a person launches it. It is saved as a
+ * draft once it has a persona and a sequence; `draft` names it from then on,
+ * so the wizard resumes from the server, at the first step not done. Before
+ * that, the offer and persona picked so far are kept in the address. An
+ * agent's draft opens here at its first unfinished step.
  */
-import { toast } from "@ce/ui";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
-import "../../sequences/components/sequences.css";
-import { CampaignForm } from "../components/campaign-form.tsx";
-import { Problem } from "../components/problem.tsx";
-import { useCampaignChanges, useCampaignParts } from "../queries.ts";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { z } from "zod";
+import { CampaignWizard, type WizardSearch } from "./components/campaign-wizard.tsx";
+import { STEP_IDS } from "./components/step-ids.ts";
+
+const searchSchema = z.object({
+  draft: z.string().optional(),
+  offer: z.string().optional(),
+  persona: z.string().optional(),
+  step: z.enum(STEP_IDS).optional().catch(undefined),
+});
 
 export const Route = createFileRoute("/campaigns/new/")({
+  validateSearch: searchSchema,
   component: NewCampaignScreen,
 });
 
 function NewCampaignScreen() {
-  const parts = useCampaignParts();
-  const changes = useCampaignChanges();
-  const navigate = useNavigate();
-  const personas = (parts.personas.data?.items ?? []).map((each) => ({
-    id: each.id,
-    name: each.name,
-  }));
-  const sequences = (parts.sequences.data?.items ?? []).map((each) => ({
-    id: each.id,
-    name: each.name,
-  }));
-  const mailboxes = (parts.mailboxes.data?.items ?? [])
-    .filter((each) => each.status === "connected")
-    .map((each) => ({ id: each.id, name: each.address }));
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/campaigns/new/" });
   return (
-    <div className="ce-app-page ce-sequence">
-      <Link to="/campaigns" className="ui-small">
-        {t("campaigns.back")}
-      </Link>
-      <div className="ce-sequence__title">
-        <h1 className="ui-display">{t("campaigns.newTitle")}</h1>
-        <p className="ui-body">{t("campaigns.newText")}</p>
-      </div>
-      <Problem error={changes.create.error} />
-      <CampaignForm
-        personas={personas}
-        sequences={sequences}
-        mailboxes={mailboxes}
-        saving={changes.create.isPending}
-        onSave={(input) => {
-          changes.create.mutate(
-            { body: input },
-            {
-              onSuccess: (campaign) => {
-                toast(t("campaigns.created", { name: campaign.name }));
-                void navigate({ to: "/campaigns/$id", params: { id: campaign.id } });
-              },
-            },
-          );
-        }}
-      />
-    </div>
+    <CampaignWizard
+      search={search}
+      go={(next: WizardSearch) => {
+        void navigate({ search: next });
+      }}
+    />
   );
 }

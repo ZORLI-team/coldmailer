@@ -1,9 +1,10 @@
 /**
  * F-018's browser checks: in Chromium against the real API Worker and the
  * fake BuildBase (e2e/stack.ts), the instance's first admin opens Connect a
- * mailbox. The Gmail adapter is installed (T-025), so Google asks only for
- * a provider app; the SMTP and IMAP adapter is installed (T-026), so its
- * form opens (nothing is submitted: no real mail server is ever asked);
+ * mailbox, a wizard since T-093. The Gmail adapter is installed (T-025), so
+ * Google asks only for a provider app; the SMTP and IMAP adapter is
+ * installed (T-026), so its form opens (nothing is submitted here: no real
+ * mail server is ever asked);
  * the Microsoft 365 adapter is installed (T-056), so Microsoft also asks
  * only for a provider app. With the demo's mailbox seeded as
  * `pnpm seed:demo` does, the owner removes it. The page passes axe at 375
@@ -31,7 +32,9 @@ async function finishSetup(page: Page): Promise<void> {
 async function openConnect(): Promise<Page> {
   const page = await admin.newPage();
   await page.goto(`${stack.appOrigin}/mailboxes/connect`);
-  await page.getByRole("heading", { level: 1, name: "Connect a mailbox to send from" }).waitFor();
+  await page
+    .getByRole("heading", { level: 1, name: "Where is the mailbox you send from?" })
+    .waitFor();
   return page;
 }
 
@@ -66,23 +69,30 @@ describe("connecting a mailbox in the browser", () => {
         .getByText("This server cannot connect Microsoft mailboxes yet", { exact: false })
         .count(),
     ).toBe(0);
-    expect(await page.getByRole("button", { name: "Connect with Google" }).isDisabled()).toBe(true);
-    expect(await page.getByRole("button", { name: "Connect with Microsoft" }).isDisabled()).toBe(
-      true,
-    );
+    // Without a provider app, neither can be picked (T-093: the wizard's provider step).
+    expect(
+      await page
+        .getByRole("radio", { name: "Google Workspace or Gmail", exact: true })
+        .isDisabled(),
+    ).toBe(true);
+    expect(
+      await page.getByRole("radio", { name: "Microsoft 365 or Outlook", exact: true }).isDisabled(),
+    ).toBe(true);
     // The SMTP and IMAP adapter (T-026) is installed: its form opens; nothing is submitted.
     expect(
       await page
         .getByText("This server cannot connect SMTP and IMAP mailboxes yet", { exact: false })
         .count(),
     ).toBe(0);
-    const smtp = page.getByRole("button", { name: "Connect with SMTP and IMAP" });
+    await page.getByText("No mailbox is connected yet.", { exact: false }).waitFor();
+    const smtp = page.getByRole("radio", { name: "Any mailbox with SMTP and IMAP", exact: true });
     expect(await smtp.isDisabled()).toBe(false);
-    await smtp.click();
+    await smtp.check();
+    await page.getByRole("button", { name: "Continue" }).click();
     const form = page.getByRole("form", { name: "Connect with SMTP and IMAP" });
     await form.waitFor();
-    expect(await form.getByRole("button", { name: "Cancel" }).isEnabled()).toBe(true);
-    await page.getByText("No mailbox is connected yet.", { exact: false }).waitFor();
+    expect(await page.getByRole("button", { name: "Back" }).isEnabled()).toBe(true);
+    expect(await page.getByRole("button", { name: "Test and connect" }).isEnabled()).toBe(true);
     await page.close();
   });
 
