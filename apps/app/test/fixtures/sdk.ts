@@ -106,7 +106,13 @@ export const sdkModule = {
     const [open, setOpen] = useState(false);
     const button = createElement(
       "button",
-      { type: "button", "aria-haspopup": "menu", onClick: () => setOpen(!open) },
+      {
+        type: "button",
+        "aria-haspopup": "menu",
+        onClick: () => {
+          setOpen(!open);
+        },
+      },
       props.trigger(false, current.currentWorkspace),
     );
     const menu = open
@@ -135,7 +141,9 @@ export const sdkModule = {
               key: "create",
               role: "menuitem",
               tabIndex: -1,
-              onClick: () => sdkActions.openCreateWorkspace(),
+              onClick: () => {
+                sdkActions.openCreateWorkspace();
+              },
             },
             "Create workspace",
           ),
