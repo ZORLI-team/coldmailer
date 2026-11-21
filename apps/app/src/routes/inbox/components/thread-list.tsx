@@ -80,7 +80,7 @@ function EmptyList({ filters, search }: ThreadListProps) {
   let action = null;
   if (!searching && noMailbox)
     action = (
-      <Button asChild>
+      <Button asChild variant="primary">
         <Link to="/mailboxes/connect">{iw("empty.connect")}</Link>
       </Button>
     );
@@ -92,8 +92,15 @@ function EmptyList({ filters, search }: ThreadListProps) {
         </Link>
       </Button>
     );
-  const text = !searching && noMailbox ? iw("empty.noMailboxText") : empty.text;
-  return <EmptyState title={empty.title} text={text} action={action} />;
+  if (!searching && noMailbox)
+    return (
+      <EmptyState
+        title={t("inbox.empty.allTitle")}
+        text={iw("empty.noMailboxText")}
+        action={action}
+      />
+    );
+  return <EmptyState title={empty.title} text={empty.text} action={action} />;
 }
 
 export function ThreadList({ filters, search }: ThreadListProps) {

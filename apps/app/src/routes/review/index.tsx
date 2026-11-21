@@ -41,7 +41,7 @@ function ReviewScreen() {
         text={t("review.emptyText")}
         action={
           <div className="ce-review__empty-actions">
-            <Button asChild>
+            <Button asChild variant="primary">
               <Link to="/companies/import">{rw("empty.import")}</Link>
             </Button>
             <Button asChild variant="secondary">

@@ -206,7 +206,7 @@ describe("the inbox list", () => {
       }),
     );
     renderAppAt("/inbox");
-    await screen.findByRole("heading", { name: "Nothing in Needs reply" });
+    await screen.findByRole("heading", { name: "No conversations yet" });
     expect(
       await screen.findByText(
         "Replies land here once you connect a mailbox and its first emails go out.",
