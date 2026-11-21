@@ -1,18 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
+import { reauthAllowed } from "../src/components/app/reauth.tsx";
 import { onReauth, requestReauth } from "../src/lib/reauth.ts";
 
 describe("confirming a sign-in again (AC-F011-4)", () => {
-  it("asks once, then stays quiet for a minute so a refusal never loops", () => {
+  it("tells the listener each time the API asks for a recent sign-in, until it stops listening", () => {
     const listener = vi.fn();
     const stop = onReauth(listener);
-    const start = 10_000_000;
-    requestReauth(start);
-    requestReauth(start + 1_000);
+    requestReauth();
     expect(listener).toHaveBeenCalledTimes(1);
-    requestReauth(start + 61_000);
-    expect(listener).toHaveBeenCalledTimes(2);
     stop();
-    requestReauth(start + 200_000);
-    expect(listener).toHaveBeenCalledTimes(2);
+    requestReauth();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a fresh sign-in at most once a minute, so a refusal never loops", () => {
+    const start = 10_000_000;
+    expect(reauthAllowed(start)).toBe(true);
+    expect(reauthAllowed(start + 1_000)).toBe(false);
+    expect(reauthAllowed(start + 61_000)).toBe(true);
   });
 });

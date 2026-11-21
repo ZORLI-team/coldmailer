@@ -7,14 +7,15 @@
 import "@buildbase/sdk/css";
 import type { ApiClient } from "@ce/client";
 import { ApiVersion, SaaSOSProvider } from "@buildbase/sdk/react";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { installBuildBaseTheme } from "../../lib/buildbase-theme.ts";
 import type { BuildBasePublic } from "../../lib/deployment.ts";
 import type { SessionStore } from "../../lib/session.ts";
 import { SIGN_IN_PATH } from "../../config/public-paths.ts";
 import { LoadingScreen } from "./loading-screen.tsx";
-import { ReauthOnRequest } from "./reauth.tsx";
 import { WorkspaceSync } from "./workspace-sync.tsx";
+
+const ReauthOnRequest = lazy(() => import("./reauth.tsx"));
 
 export interface BuildBaseProviderProps {
   buildbase: BuildBasePublic;
@@ -56,7 +57,9 @@ export function BuildBaseProvider({ buildbase, api, session, children }: BuildBa
       loadingComponent={<LoadingScreen />}
     >
       <WorkspaceSync />
-      <ReauthOnRequest />
+      <Suspense fallback={null}>
+        <ReauthOnRequest />
+      </Suspense>
       {children}
     </SaaSOSProvider>
   );
