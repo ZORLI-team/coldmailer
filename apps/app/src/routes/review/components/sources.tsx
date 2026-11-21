@@ -82,7 +82,7 @@ export function Sources({ item }: { item: ReviewItem }) {
           )
         )}
       </div>
-      <Link to="/companies/$id" params={{ id: item.companyId }}>
+      <Link to="/companies/$id" params={{ id: item.companyId }} className="ce-review__brief">
         {t("review.brief")}
       </Link>
     </div>

@@ -195,6 +195,40 @@ describe("the inbox in three shapes", () => {
       });
 });
 
+describe("review in three shapes", () => {
+  it("AC-F041-1 CR-118 on a tablet the queue and the open prospect sit side by side, as in the inbox; on a phone the prospect replaces the queue", async () => {
+    const tablet = await sized(834);
+    await openReview(stack, tablet);
+    await tablet
+      .getByRole("region", { name: "Prospect" })
+      .getByText(/^Subject: /)
+      .waitFor();
+    const queue = await box(tablet, ".ce-review__list");
+    const prospect = await box(tablet, ".ce-review__detail");
+    expect(prospect.x).toBeGreaterThanOrEqual(queue.x + queue.width - 1);
+    expect(prospect.y).toBe(queue.y);
+    await tablet.close();
+
+    const phone = await sized(375);
+    await openReview(stack, phone);
+    expect(await phone.getByRole("region", { name: "Prospect" }).isVisible()).toBe(false);
+    await phone
+      .getByRole("region", { name: "Waiting for review" })
+      .getByRole("link")
+      .first()
+      .click();
+    await phone
+      .getByRole("region", { name: "Prospect" })
+      .getByText(/^Subject: /)
+      .waitFor();
+    expect(await phone.getByRole("region", { name: "Waiting for review" }).isVisible()).toBe(false);
+    // Footnote marks sit inside the email's sentences (WCAG 2.5.8's inline exception).
+    const small = await smallTargets(phone, [".ce-review"]);
+    expect(small.filter((target) => !/^A \d+$/.test(target))).toEqual([]);
+    await phone.close();
+  });
+});
+
 describe("the campaigns list in three shapes", () => {
   it("AC-F042-1 T-094 stacked rows on a phone, the key columns on a tablet, every column on a desktop", async () => {
     const phone = await sized(375);
