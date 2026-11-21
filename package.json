@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "CI=1 pnpm --filter @ce/api exec wrangler d1 migrations apply DB --local --env dev && CLOUDFLARE_ENV=dev turbo run dev --env-mode=loose",
     "build": "turbo run build",
-    "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js --config packages/config/eslint.config.js --max-warnings 0 .",
+    "lint": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js --config packages/config/eslint.config.js --max-warnings 0 .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test --concurrency=2 --",
     "test:workers": "turbo run test:workers && pnpm test:e2e-real && pnpm test:scripts",
