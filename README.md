@@ -28,7 +28,7 @@ Open-source cold email that cites its sources. It researches the companies you w
 
 | Inbox                                                                              | Review queue                                                                                                      |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| ![The inbox with replies sorted by intent](docs/screenshots/inbox/1280-light.png)  | ![A researched first email waiting for review, with its sources](docs/screenshots/review/prospect-1280-light.png) |
+| ![The inbox with replies sorted by intent](docs/screenshots/inbox/thread-1280-light.png)  | ![A researched first email waiting for review, with its sources](docs/screenshots/review/prospect-1280-light.png) |
 | **Campaign**                                                                       | **First-run setup**                                                                                               |
 | ![A campaign and its progress](docs/screenshots/campaigns/campaign-1280-light.png) | ![The setup page checklist](docs/screenshots/setup/buildbase-1280-light.png)                                      |
 

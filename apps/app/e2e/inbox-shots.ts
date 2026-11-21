@@ -1,7 +1,7 @@
 /**
  * The Inbox screenshots (F-028, F-030, D-024), with the demo seeded (threads,
  * triage labels, drafts and the messages' text in R2): the list; Priya's
- * interested reply open with its draft waiting for approval; Daniel's
+ * interested reply open (`thread-*.png`) with its draft waiting for approval; Daniel's
  * question, whose draft needs input; a search; and the composer right after
  * approval with Undo in the toast. The approval is answered by the browser
  * (page.route) from the real draft, so nothing is approved or sent. T-094
@@ -79,7 +79,7 @@ export async function shootInbox(stack: Stack, shoot: Shoot): Promise<void> {
     await page.goto(`${stack.appOrigin}/inbox`);
     await row(page, "Priya Raman").waitFor();
   });
-  await shoot("", async (page) => {
+  await shoot("thread", async (page) => {
     await openThread(stack, page, "Priya Raman");
     await page.getByText(/This is timely/).waitFor();
   });
