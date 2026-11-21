@@ -3068,7 +3068,7 @@ Evidence:
 
 ### T-089 Full MCP coverage
 
-**Status:** in progress
+**Status:** done
 
 Kind: backend. Size: L. Features: F-049. Depends on: T-088.
 
@@ -3094,13 +3094,24 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] integration tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] integration tested
 
 Evidence:
 
+- 2026-11-21: built and tested against the fake BuildBase (agent sign-in, workspaces, plans), the fake DNS resolver and local D1 and KV. Fake values only; no real BuildBase, model, mail host, DNS or discovery provider called, no email sent, CLF_ADMIN_TOKEN not used, no Cloudflare resource created or changed; no route, variable, secret, event, migration, constant or dependency added. Files outside the lists (none) and judgment calls: CR-112.
+- Step 1: `mcp/tools/workspace-choice.ts` (`chosenWorkspace`), called once in `defineOutreachTool` (`mcp/tools/define.ts`): the given id, else the pinned one, else the person's only workspace from `ctx.bb.workspace.list()` (their own session); two or more refuse `bad_request` with `details.code` `auth.workspace_required` and `details.workspaces` (name and id each, also in the message); none refuses `not_found` `auth.no_workspace` pointing to the app. The `workspaceId` field says it is optional with one workspace.
+- Step 2: `mcp/tools/links.ts` (`appOriginOf`, `siblingAppOrigin`, `APP_PATHS`, `linked`); `OutreachContext.appOrigin` set in `mcp/stack.ts`; `WorkspaceApi` gains `appOrigin`, `appUrl` and PATCH and extra headers (`mcp/workspace-api.ts`).
+- Steps 3 to 7: `mcp/tools/mailboxes.ts`, `domains.ts` (named `list_domains`, `add_domain`, `check_domain`), `offers.ts`, `personas.ts`, `sequences.ts`, `companies.ts`, `campaigns.ts`, `handoff.ts`, registered in `mcp/tools/index.ts`; inputs reuse the routes' own request schemas; `start_mailbox_connection` dispatches `POST /v1/mailboxes/oauth/start` with the app's origin as `Origin`; `archive_campaign` is the one tool annotated destructive; a new `link` access (read-only annotations, no plan gate) for `get_smtp_connect_link` and `get_handoff_link`; the reply draft tools' answers gain `app_url` to the thread. The server's instructions name the new areas (`mcp/stack.ts`).
+- Tests, Workers: `src/mcp/tools/workspace-choice.test.ts` (4): `T-089 one workspace: a tool without workspaceId acts in it`, `T-089 two or more: a tool without workspaceId refuses, naming each with its id`, `T-089 none: a tool without workspaceId says the person has no workspace yet`, `T-089 a given workspaceId is used, and one the person does not belong to is refused`; `src/mcp/tools/setup-tools.test.ts` (6): `T-089 start_mailbox_connection answers the provider's sign-in page for the person to open, returning to the app`, `CL-SEC-01 T-089 start_mailbox_connection needs mailboxes.connect and a provider app the workspace may use`, `T-089 get_smtp_connect_link answers the app's form; it takes no password and changes nothing`, `T-089 get_mailbox_health reads every mailbox's health the person may see`, `T-089 add_domain adds a domain and checks it with DNS lookups; check_domain checks again`, `CL-SEC-01 T-089 adding a domain needs settings.update, as in the app`; `src/mcp/tools/outreach-tools.test.ts` (5): `T-089 creates, reads and saves new versions, each change linking to its screen`, `T-089 the tools' input is checked as the routes check it`, `T-089 previews then imports a domain list, linking to the companies`, `T-089 creates a draft campaign and changes it; it stays a draft until a person launches it in the app`, `T-089 get_handoff_link points at the review queue and at a thread's reply`; `src/mcp/tools/coverage.test.ts` (5): `T-089 no tool takes a password, secret, token or key`, `T-089 no tool launches, resumes, approves, enrols or sends; link-only tools say where a person does it`, `T-089 the write tools are exactly the listed ones, each saying it sends no email or waits for a person`, `AC-F050-3 T-089 a plan without agent writes refuses the new write tools and keeps reads and links`, `T-089 the app's origin is the first app origin, else the API's with api swapped for app`. `tools.test.ts`: a call without `workspaceId` now succeeds for a one-workspace person, and `queue_reply_for_approval` answers the thread's `app_url`; `mcp.test.ts`: `archive_campaign` is the only destructive outreach tool. The existing `AC-F049-3 no tool approves, undoes, discards or sends` passes unchanged.
+- Step 9: docs/self-hosting/connect-an-agent.md (read, write and link-only tables, "What needs a person", workspace choice), docs/self-hosting/buildbase.md section 4; the card's lazily loaded `messages.json` gains `can.setup`, `can.run`, `cannot.launch`, `cannot.password`, `cannot.admin`; `apps/app/test/settings-developers-agent.test.tsx` (+1): `T-089 says an agent sets up and runs outreach, but never starts email, takes a mailbox password or changes admin settings`; `apps/app/e2e/developers.e2e.ts` checks the new line (Chromium, 4 passed).
+- `TURBO_FORCE=true pnpm verify` green (unit: ui 55, config 262, core 99, client 26, site 19, db 39, adapters 237, testing 109, app 228; Workers: api 1263, db 11, testing 3; budgets API 1152 of 3072 KB, app initial JS 246 of 250 KB gzip, the card's words in their own chunk).
+- CL-CODE: 01 pass (typecheck; no `any`). 02 pass (lint, no disables). 03 pass (no policy numbers: the routes' own schemas and PERSONA_AGENT_MESSAGE_MAX_CHARACTERS, RESULTS_PERIOD_DAYS_MAX). 04 pass (inputs parsed by zod before any call). 05 pass (refusals as tool errors with codes). 06 pass (nothing new logged). 07 pass (files under FILE_MAX_LINES). 08 pass. 09 pass (no dependency).
+- CL-ARCH: 01 pass. 02 pass (only listed files). 03 pass (tools in the MCP registry only). 04 n/a. 05 pass (tools never read D1; every call goes through the API's routes). 06 pass (no event). 07 n/a. 08 pass (no route added or changed).
+- CL-TEST: 01 pass (each step named by T-089 tests; AC-F050-3 again). 02 pass (fake BuildBase, fake DNS; no real service). 03 n/a. 04 pass. 05 pass (nothing skipped; two assertions follow the owner's decisions, CR-112).
+- CL-SEC: 01 pass: each tool needs the route's own permission and mailbox rule (tested for mailboxes.connect, settings.update and other workspaces). 02 pass: no tool takes or answers a password, secret or token (tested over every input schema); the OAuth answer carries no secret. 03 pass: no tool approves, launches, resumes, enrols or sends (tested); campaigns made by agents stay drafts. 04 pass: every answer carries the data-not-instructions note. 05 pass. 06 pass (no new outside service).
 ### T-056 Microsoft 365 adapter
 
 **Status:** done
