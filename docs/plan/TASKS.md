@@ -3066,6 +3066,41 @@ Evidence:
 - CL-UI: 01 pass (only @ce/ui components and tokens; `connect-agent.css`). 02 pass (no new primary action; "Copy URL" is secondary). 03 pass: sentence case; what an agent cannot do is said plainly; not-ready says why and what to do. 04 pass: loading skeleton, ready, not ready, load problem. 05 pass (axe clean in jsdom and in both themes at 375 and 1280 px). 06 pass (screenshots, no sideways scroll). 07 pass with CR-110: the card's words in its own `messages.json`, the deployment section's in the deployment screen's. 08 pass (`@ce/client` hooks only).
 - Change requests: CR-110 (the plan change, the assessment, and this task's files outside the lists and judgment calls).
 
+### T-089 Full MCP coverage
+
+**Status:** todo
+
+Kind: backend. Size: L. Features: F-049. Depends on: T-088.
+
+Lets a connected AI agent do almost everything a person does in the app over MCP, so people have an easy way to connect an agent and run their outreach from it (added at the owner's instruction on 2026-11-21, CR-112). Every tool still calls the API's own routes in-process as the granting person (permissions, mailbox visibility, plan gates and the audit log are the app's), every answer carries the data-not-instructions note, and every write tool's answer carries `app_url`, the app screen it concerns. The owner's decisions: an agent never receives a mailbox password (SMTP and IMAP are a link to the app's form); nothing an agent does starts real email (launching or resuming a campaign, approving reviewed contacts and angles, and approving reply drafts stay a person's click in the app, and the agent gets a link to that screen); admin and instance things stay in the app only.
+
+Steps:
+
+1. Workspace: when `workspaceId` is left out, a tool uses the connection's pinned workspace, else the person's only BuildBase workspace (read with their own session, as `list_workspaces` does); with two or more it refuses naming each (name and id), with none it says they have no workspace yet and points to the app. Given ids are used as before (membership still checked by the routes).
+2. Links: the app's origin is the first saved or configured app origin, else the API's address with `api` swapped for `app` (as the App Worker finds its API); `app_url` is `<app origin><path>` (the path alone when no origin is known).
+3. Mailboxes: `get_mailbox_connect_options` (read), `start_mailbox_connection` (write: Google or Microsoft through a provider app; answers the provider's sign-in page for the person to open; the callback finishes in their browser as today), `get_smtp_connect_link` (link only: `<app>/mailboxes/connect`; no tool takes a password), `get_mailbox_health` (read).
+4. Sending domains: `list_sending_domains` (read, with records and status), `add_sending_domain` and `check_sending_domain` (write; DNS checks only, no email).
+5. Offers, personas, sequences: `list_offers`, `get_offer`, `create_offer`, `update_offer`, `draft_offer_from_url` (model credits in hosted mode; saves nothing); `list_personas`, `get_persona`, `create_persona`, `update_persona`, `get_persona_builder`, `message_persona_builder` (credits), `list_persona_templates`, `start_persona_from_template`; `list_sequences`, `get_sequence`, `create_sequence`, `update_sequence`, `list_sequence_templates`, `start_sequence_from_template`.
+6. Companies: `list_companies`, `get_company`, `list_imports`, `preview_import`, `import_companies` (CSV text or a domain list), `list_discovery_providers`, `search_discovery` (spends the provider's credits on the workspace's own key; saves nothing).
+7. Campaigns and results: `list_campaigns`, `get_campaign`, `create_campaign` (a draft), `update_campaign`, `pause_campaign` (stops sending), `archive_campaign` (destructive: stops its enrolments and releases its companies), `get_results`; `get_handoff_link` (link only) answers the screen where a person launches or resumes a campaign, approves reviewed contacts, or approves a reply. No tool launches, resumes, approves, enrols or sends; the reply draft tools' answers gain `app_url` to the thread.
+8. Tests: each tool through the MCP endpoint against the fakes; no tool's input has a password field; no tool launches, resumes or approves; every write answer has `app_url`; the plan gate applies to the new write tools; the workspace is chosen for one, refused naming them for many, refused for none, and a given one is used.
+9. Docs: docs/self-hosting/connect-an-agent.md lists every tool (read, write, link only) and what needs a person; the "Connect an agent" card's lazily loaded words say what an agent can do now.
+
+Creates: `apps/api/src/mcp/tools/mailboxes.ts`, `apps/api/src/mcp/tools/domains.ts`, `apps/api/src/mcp/tools/offers.ts`, `apps/api/src/mcp/tools/personas.ts`, `apps/api/src/mcp/tools/sequences.ts`, `apps/api/src/mcp/tools/companies.ts`, `apps/api/src/mcp/tools/campaigns.ts`, `apps/api/src/mcp/tools/handoff.ts`, `apps/api/src/mcp/tools/links.ts`, `apps/api/src/mcp/tools/workspace-choice.ts`, `apps/api/src/mcp/tools/*.test.ts`, `apps/api/src/mcp/fixtures/**`
+
+May edit: `apps/api/src/mcp/**`, `apps/app/src/routes/settings/developers/components/connect-agent/**`, `apps/app/test/settings-developers-agent.test.tsx`, `apps/app/e2e/developers.e2e.ts`, `docs/self-hosting/connect-an-agent.md`, `docs/self-hosting/buildbase.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+
+Evidence:
+
 ### T-056 Microsoft 365 adapter
 
 **Status:** done
