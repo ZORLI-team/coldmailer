@@ -74,11 +74,14 @@ export function authRoutes(core: FakeCore): Hono<FakeEnv> {
   app.post("/api/v1/auth/token", async (c) => {
     const body = await readBody(c, tokenBody);
     if (!body) return refuse(c, 400, "Missing code");
-    if (body.orgId !== core.config.orgId || body.clientId !== core.config.clientId) {
-      return refuse(c, 400, "Unknown organization or client");
+    // As the real server answers (checked 2026-11-21, CR-117): the client, then its
+    // secret, then the code, each refused with 400, whatever the code is.
+    if (body.orgId !== core.config.orgId) {
+      return refuse(c, 404, `Organization not found with id ${body.orgId}`);
     }
+    if (body.clientId !== core.config.clientId) return refuse(c, 400, "Invalid client id");
     if (body.clientSecret !== core.config.clientSecret) {
-      return refuse(c, 401, "Invalid client secret");
+      return refuse(c, 400, "Invalid client secret");
     }
     const code = core.state.codes.get(body.code);
     if (!code || code.used) return refuse(c, 400, "Invalid or expired authorization code");

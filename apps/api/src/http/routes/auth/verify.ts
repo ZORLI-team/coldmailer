@@ -33,8 +33,10 @@ export const verifySignInRoute = defineRoute({
         content: { "application/json": { schema: sessionAnswerSchema } },
       },
       400: errorResponse("The body is not valid."),
-      401: errorResponse("BuildBase refused the code (used, unknown or expired) or the client."),
-      503: errorResponse("BuildBase did not answer, or MASTER_KEY cannot open the vault."),
+      401: errorResponse("BuildBase refused the code (used, unknown or expired)."),
+      503: errorResponse(
+        "BuildBase did not answer, MASTER_KEY cannot open the vault, or BuildBase refused this instance's saved client secret or id (`buildbase.client_secret_refused`: an admin must replace it; see /setup?recover=1).",
+      ),
     },
   }),
   handler: async (c) => {

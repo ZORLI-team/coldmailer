@@ -27,6 +27,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Deployment } from "../../../../lib/deployment.ts";
 import type { SetupAccess, SetupStatus } from "../../components/access.ts";
 import { DonePage } from "./done-page.tsx";
+import { ReauthNotice, takeReauthStep, useRememberStepOnReauth } from "./reauth-return.tsx";
 import { adminStateOf, StepContent } from "./step-content.tsx";
 import { Footer, StepFrame, WizardHeader } from "./frame.tsx";
 import { wt, type WizardKey } from "./messages.ts";
@@ -74,7 +75,9 @@ export function SetupWizard({ deployment }: { deployment: Deployment }) {
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const [webhookSaved, setWebhookSaved] = useState(false);
   const [started, setStarted] = useState(false);
-  const [viewing, setViewing] = useState<Place | null>(null);
+  // Back from a fresh sign-in a setup action asked for: the same step (CR-117).
+  const [returnedTo] = useState(takeReauthStep);
+  const [viewing, setViewing] = useState<Place | null>(returnedTo);
   const [agentsSkipped, setAgentsSkipped] = useState(() => agentsSkip.read());
   const ready = deployment.status === "ready";
 
@@ -154,6 +157,7 @@ export function SetupWizard({ deployment }: { deployment: Deployment }) {
   useEffect(() => {
     if (settled && viewing === null) setViewing(place);
   }, [settled, viewing, place]);
+  useRememberStepOnReauth(place);
 
   if (checking)
     return (
@@ -249,6 +253,7 @@ export function SetupWizard({ deployment }: { deployment: Deployment }) {
       signedInAs={signedInAs}
       footer={<Footer onBack={onBack} hint={hint} primary={primary} />}
     >
+      {returnedTo === step ? <ReauthNotice /> : null}
       <StepContent
         step={step}
         done={done}

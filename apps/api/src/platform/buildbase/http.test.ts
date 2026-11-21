@@ -132,16 +132,41 @@ describe("BuildBase's HTTP routes", () => {
     expect(await codeOf(http.permissions(ended, workspace._id))).toBe("auth.signed_out");
   });
 
-  it("AC-F011-1 a refused code or client answers auth.sign_in_failed", async () => {
+  it("AC-F011-1 a refused code answers auth.sign_in_failed", async () => {
     const fake = createFakeBuildBase({ baseUrl: SERVER.serverUrl });
     const server = { ...SERVER, orgId: fake.config.orgId, clientId: fake.config.clientId };
     const http = createBuildBaseHttp(server, fake.fetch);
     const user = fake.addUser({ email: "a@example.com" });
     const code = fake.issueSignInCode(user._id);
-    expect(await codeOf(http.exchangeCode(code, "wrong-secret"))).toBe("auth.sign_in_failed");
     expect(await http.exchangeCode(code, fake.config.clientSecret)).toMatch(/.+/);
     expect(await codeOf(http.exchangeCode(code, fake.config.clientSecret))).toBe(
       "auth.sign_in_failed",
     );
+  });
+
+  it("AC-F011-1 CR-117 a stale client secret or id is the instance's problem, not a failed sign-in", async () => {
+    const fake = createFakeBuildBase({ baseUrl: SERVER.serverUrl });
+    const server = { ...SERVER, orgId: fake.config.orgId, clientId: fake.config.clientId };
+    const http = createBuildBaseHttp(server, fake.fetch);
+    const user = fake.addUser({ email: "a@example.com" });
+    const code = fake.issueSignInCode(user._id);
+    expect(await codeOf(http.exchangeCode(code, "rotated-away"))).toBe(
+      "buildbase.client_secret_refused",
+    );
+    const otherClient = createBuildBaseHttp({ ...server, clientId: "deleted-client" }, fake.fetch);
+    expect(await codeOf(otherClient.exchangeCode(code, fake.config.clientSecret))).toBe(
+      "buildbase.client_secret_refused",
+    );
+    // As the real server words it (checked 2026-11-21): 400, even for a code no sign-in issued.
+    const real = createBuildBaseHttp(server, () =>
+      Promise.resolve(
+        Response.json({ success: false, message: "Invalid client secret" }, { status: 400 }),
+      ),
+    );
+    expect(await codeOf(real.exchangeCode("any-code", "stale"))).toBe(
+      "buildbase.client_secret_refused",
+    );
+    // The code itself refused stays a failed sign-in; the code was not spent above.
+    expect(await http.exchangeCode(code, fake.config.clientSecret)).toMatch(/.+/);
   });
 });

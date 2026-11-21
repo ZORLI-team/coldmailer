@@ -462,6 +462,11 @@
             "minLength": 1,
             "description": "The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin."
           },
+          "recover": {
+            "type": "boolean",
+            "enum": [true],
+            "description": "Break-glass (CR-117): with `token` set to the SETUP_TOKEN secret, replaces BuildBase's details even after the first admin, when nobody can sign in. Opens nothing else."
+          },
           "buildbase": {
             "type": "object",
             "properties": {
@@ -5715,7 +5720,7 @@
             }
           },
           "503": {
-            "description": "The deployment is not configured; `details.missing` names what is missing.",
+            "description": "First-run setup is not finished (`setup.required`; `details.setupUrl` is the app's setup page), or the deployment is not configured (`config.not_configured`; `details.missing` names what is missing).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -6362,7 +6367,7 @@
             }
           },
           "403": {
-            "description": "The setup code stopped working, or the caller is not an instance admin.",
+            "description": "The setup code stopped working (after the first admin only SETUP_TOKEN opens this route), or the caller is not an instance admin.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -6466,13 +6471,13 @@
             }
           },
           "401": {
-            "description": "BuildBase refused the code (used, unknown or expired) or the client.",
+            "description": "BuildBase refused the code (used, unknown or expired).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "503": {
-            "description": "BuildBase did not answer, or MASTER_KEY cannot open the vault.",
+            "description": "BuildBase did not answer, MASTER_KEY cannot open the vault, or BuildBase refused this instance's saved client secret or id (`buildbase.client_secret_refused`: an admin must replace it; see /setup?recover=1).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

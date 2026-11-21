@@ -66,3 +66,16 @@ export async function checkSetupToken(
   if (!(await sameToken(codeHash, await setupCodeHash(given))))
     throw new AppError(SETUP_ERRORS.invalidToken);
 }
+
+/**
+ * Break-glass (CR-117): once an admin exists the setup code is retired, and a
+ * stale BuildBase client secret then locks everyone out, since changing it
+ * needs a sign-in. Whoever can set the SETUP_TOKEN secret on the API Worker
+ * (Cloudflare access) may still replace BuildBase's details, and nothing else.
+ * Throws unless SETUP_TOKEN is set and `given` is it.
+ */
+export async function checkRecoveryToken(secrets: SetupSecrets, given: string): Promise<void> {
+  const expected = secrets.SETUP_TOKEN?.trim() ?? "";
+  if (expected === "") throw new AppError(SETUP_ERRORS.tokenRetired);
+  if (!(await sameToken(expected, given.trim()))) throw new AppError(SETUP_ERRORS.invalidToken);
+}

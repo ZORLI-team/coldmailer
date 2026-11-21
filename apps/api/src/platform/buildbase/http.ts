@@ -30,10 +30,9 @@ import { ApiVersion, AuthApi, BuildBase, SettingsApi, type BuildBaseResult } fro
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { z } from "zod";
 import type { Fetch } from "../../observability/index.ts";
-import { BUILDBASE_ERRORS } from "./errors.ts";
+import { exchangeSignInCode } from "./code-exchange.ts";
 import { serviceCallRefused, type ServiceSession } from "./service-session.ts";
 
-const STATUS_BAD_REQUEST = 400;
 const STATUS_UNAUTHORIZED = 401;
 const STATUS_FORBIDDEN = 403;
 const STATUS_NOT_FOUND = 404;
@@ -44,7 +43,6 @@ export function enveloped<T>(schema: z.ZodType<T>): z.ZodType<T> {
   return z.union([wrapped, schema]);
 }
 
-const sessionAnswer = z.object({ data: z.object({ sessionId: z.string().min(1) }) });
 /**
  * The profile as BuildBase answers it: the bare user, `{ data }` or `{ data: { user } }`.
  * Fields beyond the id are read leniently (a hosted sign-in can leave the name null),
@@ -232,26 +230,8 @@ export function createBuildBaseHttp(server: BuildBaseServer, fetchImpl: Fetch): 
   const auth = new AuthApi(base);
 
   return Object.freeze({
-    async exchangeCode(code, clientSecret) {
-      const { orgId, clientId } = server;
-      let response: Response;
-      try {
-        response = await fetchImpl(`${serverUrl}/api/v1/auth/token`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ code, orgId, clientId, clientSecret }),
-        });
-      } catch (error) {
-        throw unavailable("code_exchange", undefined, error);
-      }
-      if (response.status >= STATUS_BAD_REQUEST && response.status <= STATUS_FORBIDDEN)
-        throw new AppError(BUILDBASE_ERRORS.signInFailed, {
-          details: { reason: response.status === STATUS_UNAUTHORIZED ? "client" : "code" },
-        });
-      if (!response.ok) throw unavailable("code_exchange", response.status);
-      const answer: unknown = await response.json().catch(() => null);
-      return parsed("code_exchange", answer, sessionAnswer).data.sessionId;
-    },
+    exchangeCode: (code, clientSecret) =>
+      exchangeSignInCode({ ...server, serverUrl }, code, clientSecret, fetchImpl),
     async profile(sessionId) {
       const answer = await asCaller("profile", sessionId, () => auth.getProfile(sessionId));
       if (answer === null) throw new AppError(CORE_ERRORS.signedOut);

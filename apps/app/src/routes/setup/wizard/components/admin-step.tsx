@@ -4,7 +4,9 @@
  * instance admin and the code stops working (AC-F009-3); they come back to
  * this page. Someone already signed in without the code becomes admin by
  * entering it here. Rendered only once BuildBase is set up: sign-in is
- * BuildBase's.
+ * BuildBase's. A browser that has not entered the code on this page (another
+ * browser, or this one after a reload) is told to sign in and then enter the
+ * code on the claim form, not that it holds the code (CR-117).
  */
 import { useSaaSAuth } from "@buildbase/sdk/react";
 import { Button, Icon } from "@ce/ui";
@@ -21,6 +23,8 @@ export interface AdminStepProps {
   state: AdminState;
   kind: AccessKind | undefined;
   onAccepted: CodeFormProps["onAccepted"];
+  /** This page entered the setup code, so the sign-in that follows claims admin by itself. */
+  codeEntered: boolean;
 }
 
 function SignIn() {
@@ -42,7 +46,7 @@ function SignIn() {
   );
 }
 
-export function AdminStep({ state, kind, onAccepted }: AdminStepProps) {
+export function AdminStep({ state, kind, onAccepted, codeEntered }: AdminStepProps) {
   const claim = state === "claim";
   let body = null;
   if (state === "admin")
@@ -57,7 +61,7 @@ export function AdminStep({ state, kind, onAccepted }: AdminStepProps) {
   return (
     <StepBody
       title={wt(claim ? "code.claimTitle" : "admin.title")}
-      text={wt(claim ? "code.claimText" : "admin.text")}
+      text={wt(claim ? "code.claimText" : codeEntered ? "admin.text" : "admin.textWithoutCode")}
       help={
         <StuckPanel
           items={[

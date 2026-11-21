@@ -16,7 +16,7 @@ import type { Logger } from "@ce/core/logger";
 import type { AppOriginPolicy } from "../../config/index.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { Fetch } from "../../observability/index.ts";
-import { createSettings, INSTANCE_ACCOUNT, type SettingsCache } from "../settings/index.ts";
+import { createSettings, freshReadsCache, type SettingsCache } from "../settings/index.ts";
 import { APP_ORIGINS_SECTION_KEY, appOriginsSection } from "./app-origins.ts";
 import {
   assertVaultReady,
@@ -34,10 +34,11 @@ import {
 } from "./credentials.ts";
 import { createAfterSetup } from "./after-setup.ts";
 import { BUILDBASE_API_TOKEN, BUILDBASE_CLIENT_SECRET, storeSecret } from "./secrets.ts";
-import { createSetupCodeStore, SETUP_CODE_SECTION_KEY } from "./setup-code.ts";
+import { createSetupCodeStore } from "./setup-code.ts";
 import { setupSections, isSetUp, type SetupState } from "./state.ts";
 import { createSetupStore, type SetupStore, type StoredSetup } from "./store.ts";
 import {
+  checkRecoveryToken,
   checkSetupToken,
   hasSetupToken,
   setupSecretsOf,
@@ -97,6 +98,11 @@ export interface Setup {
   store: SetupStore;
   /** Checks the setup code (or SETUP_TOKEN) against the current state (read from D1, not the cache). */
   checkToken(token: string): Promise<StoredSetup>;
+  /**
+   * Break-glass (CR-117): accepts SETUP_TOKEN even after an admin exists, for
+   * replacing BuildBase's details only; the state read from D1.
+   */
+  checkRecovery(token: string): Promise<StoredSetup>;
   /** Issues the setup code and writes it to the logs, unless one exists or it is not needed (D-024). */
   issueSetupCode(): Promise<void>;
   /** True when `userId` is an instance admin. */
@@ -154,12 +160,14 @@ export function createSetup(options: SetupOptions): Setup {
     logger,
     sections: setupSections,
   }).forInstance();
-  const store = createSetupStore({ settings, cache, now: runtime.now });
-  const codes = createSetupCodeStore(
-    settings,
-    () => cache.clear(INSTANCE_ACCOUNT, SETUP_CODE_SECTION_KEY),
-    runtime.now,
-  );
+  const freshSettings = createSettings({
+    runtime,
+    cache: freshReadsCache(cache),
+    logger,
+    sections: setupSections,
+  }).forInstance();
+  const store = createSetupStore({ settings, freshSettings, now: runtime.now });
+  const codes = createSetupCodeStore(settings, freshSettings, runtime.now);
   const credentialTest = options.credentialTest ?? testBuildBaseCredentials;
   const vaultHealth = () => checkVaultHealth({ db: runtime.db, env: vaultEnv });
   const afterSetup = createAfterSetup({
@@ -206,6 +214,10 @@ export function createSetup(options: SetupOptions): Setup {
   return Object.freeze({
     store,
     checkToken,
+    async checkRecovery(token) {
+      await checkRecoveryToken(secrets, token);
+      return store.readFresh();
+    },
     issueSetupCode,
     isInstanceAdmin,
     async publicStatus() {
@@ -236,8 +248,7 @@ export function createSetup(options: SetupOptions): Setup {
       return (await settings.value(appOriginsSection)).origins;
     },
     async saveAppOrigins(origins, actor) {
-      await cache.clear(INSTANCE_ACCOUNT, APP_ORIGINS_SECTION_KEY);
-      const current = await settings.read(APP_ORIGINS_SECTION_KEY);
+      const current = await freshSettings.read(APP_ORIGINS_SECTION_KEY);
       await settings.update(
         APP_ORIGINS_SECTION_KEY,
         { value: { origins: [...new Set(origins)] }, version: current.version },

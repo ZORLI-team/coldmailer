@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PHONE_QUERY, TABLET_QUERY } from "../src/components/layout/viewport.ts";
 import { BACKFILL, check, result } from "./fixtures/deployment.ts";
-import { API, installNetwork, json, setupRoutes } from "./fixtures/fake-api.ts";
+import { API, apiError, installNetwork, json, setupRoutes } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 import {
@@ -123,6 +123,43 @@ describe("the setup wizard", () => {
     await userEvent.click(screen.getByRole("button", { name: "Copy Redirect URL" }));
     expect(writeText).toHaveBeenCalledWith(redirect);
     expect(screen.getByText("Continue opens once BuildBase accepts the details")).toBeTruthy();
+  });
+
+  it("T-091 CR-117 a refused redirect URL is named in plain words and its copy field is marked", async () => {
+    const redirect = `${window.location.origin}/sign-in`;
+    const message = `BuildBase does not accept the redirect URL ${redirect} yet. In the BuildBase console, add ${redirect} to the redirect URLs of this app's web auth client (the Connect BuildBase step shows it with a Copy button), then press Test and save again.`;
+    installNetwork({
+      ...setupRoutes(),
+      [`POST ${API}/v1/setup/verify`]: () => json(200, { setup: status(), via: "token" }),
+      [`POST ${API}/v1/setup/buildbase`]: () =>
+        apiError(422, "setup.return_url_refused", { returnUrl: redirect }, message),
+    });
+    renderAppAt("/setup");
+    await startSetup();
+    await enterToken("abcde-fghij-klmno-pqrst");
+    await screen.findByText("Code accepted.");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByText(redirect);
+    const copy = screen.getByRole("button", { name: "Copy Redirect URL" });
+    expect(copy.getAttribute("aria-describedby")).toBeNull();
+    const form = screen.getByRole("form", { name: "Connect BuildBase" });
+    for (const [label, value] of [
+      ["Organisation id", "0123456789abcdef01234567"],
+      ["Auth client id", "client-id"],
+      ["Auth client secret", "client-secret"],
+      ["Organisation API token", "0123456789abcdef01234567:token"],
+    ] as const)
+      await userEvent.type(within(form).getByLabelText(label, { exact: true }), value);
+    await userEvent.click(within(form).getByRole("button", { name: "Test and save" }));
+    const hint =
+      "BuildBase does not accept this redirect URL yet. Copy it, add it to the redirect URLs of this app's web auth client in the BuildBase console, then press Test and save again.";
+    // The wizard's own words, beside the field, instead of the API's sentence.
+    expect((await screen.findByRole("alert")).textContent).toBe(hint);
+    expect(screen.queryByText(message)).toBeNull();
+    const described = copy.getAttribute("aria-describedby");
+    expect(described === null ? null : document.getElementById(described)?.textContent).toBe(hint);
+    expect(copy.closest(".ce-wizard__copy--attention")).not.toBeNull();
   });
 
   it("T-091 the webhook step saves the secret, sets up BuildBase's workspaces and says when BuildBase last reached us", async () => {

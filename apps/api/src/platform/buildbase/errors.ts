@@ -22,6 +22,12 @@ export const BUILDBASE_ERRORS = Object.freeze({
     status: 403,
     description: "This workspace is not ready yet. Try again in a moment.",
   }),
+  clientSecretRefused: defineErrorCode("buildbase.client_secret_refused", {
+    kind: "permanent",
+    status: 503,
+    description:
+      "BuildBase refused this app's sign-in client: its client secret (or id) saved on this instance is not the current one, so nobody can sign in. An instance admin must save the current client secret on the setup page. If nobody can sign in, someone with access to the API Worker in Cloudflare sets its SETUP_TOKEN secret and opens /setup?recover=1 to replace BuildBase's details.",
+  }),
   apiTokenRefused: defineErrorCode("buildbase.api_token_refused", {
     kind: "permanent",
     status: 503,

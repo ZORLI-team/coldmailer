@@ -24,7 +24,7 @@ export const SETUP_ERRORS = Object.freeze({
     kind: "permanent",
     status: 403,
     description:
-      "The setup code stopped working when the first admin signed in. Sign in as an instance admin to change setup.",
+      "The setup code stopped working when the first admin signed in. Sign in as an instance admin to change setup. If nobody can sign in, set the SETUP_TOKEN secret on the API Worker and open /setup?recover=1 to replace BuildBase's details.",
   }),
   notInstanceAdmin: defineErrorCode("setup.not_instance_admin", {
     kind: "permanent",
@@ -47,7 +47,7 @@ export const SETUP_ERRORS = Object.freeze({
     kind: "permanent",
     status: 422,
     description:
-      "BuildBase refused the sign-in return address. In the BuildBase console, register the address in `details.returnUrl` as a redirect URL on the auth client, then try again.",
+      "BuildBase does not accept this app's redirect URL yet. In the BuildBase console, add the redirect URL shown on the Connect BuildBase step to the redirect URLs of this app's web auth client, then press Test and save again.",
   }),
   secretMissing: defineErrorCode("setup.secret_missing", {
     kind: "permanent",

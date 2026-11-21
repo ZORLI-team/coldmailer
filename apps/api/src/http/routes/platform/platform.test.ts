@@ -105,9 +105,27 @@ describe("platform routes", () => {
     );
     const fresh = await get(app, "/config.json", {}, {});
     expect(fresh.status).toBe(503);
-    expect((await errorOf(fresh)).details).toEqual({
-      missing: ["BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"],
+    expect((await errorOf(fresh)).code).toBe("setup.required");
+  });
+
+  it("AC-F009-1 CR-117 GET /config.json before setup says setup is not finished and names the app's setup page, not variables", async () => {
+    const fresh = await get(app, "/config.json", {}, {});
+    expect(fresh.status).toBe(503);
+    const error = await errorOf(fresh);
+    expect(error.code).toBe("setup.required");
+    expect(error.details).toEqual({ setupUrl: "https://app.example.com/setup" });
+    expect(error.message).toBe(
+      "Setup is not finished. Open https://app.example.com/setup to finish it: enter the setup code from the API Worker's logs and connect BuildBase.",
+    );
+    expect(JSON.stringify(error)).not.toContain("BUILDBASE_");
+    // On workers.dev the app is the API's sibling Worker.
+    const workers = await app.request("https://acme-mail-api.acme.workers.dev/config.json", {}, {});
+    expect((await errorOf(workers)).details).toEqual({
+      setupUrl: "https://acme-mail-app.acme.workers.dev/setup",
     });
+    // An APP_ORIGINS override names the app's address itself.
+    const named = await get(app, "/config.json", {}, { APP_ORIGINS: "https://mail.example.com" });
+    expect((await errorOf(named)).details).toEqual({ setupUrl: "https://mail.example.com/setup" });
   });
 
   it("the T-004 spike routes are no longer served by the Worker", async () => {

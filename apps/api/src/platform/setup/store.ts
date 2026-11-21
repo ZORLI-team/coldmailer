@@ -6,12 +6,7 @@
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
-import {
-  INSTANCE_ACCOUNT,
-  type AccountSettings,
-  type SettingChange,
-  type SettingsCache,
-} from "../settings/index.ts";
+import { type AccountSettings, type SettingChange } from "../settings/index.ts";
 import {
   isSetUp,
   SETUP_SECTION_KEY,
@@ -47,23 +42,23 @@ function isConflict(error: unknown): boolean {
 export interface SetupStoreOptions {
   /** The instance's settings, with the setup section's registry. */
   settings: AccountSettings;
-  cache: SettingsCache;
+  /** The same settings reading D1 past the cache (`freshReadsCache`), never clearing it. */
+  freshSettings: AccountSettings;
   now: () => number;
 }
 
 export function createSetupStore(options: SetupStoreOptions): SetupStore {
-  const { settings, cache, now } = options;
+  const { settings, freshSettings, now } = options;
 
-  async function read(): Promise<StoredSetup> {
-    const record = await settings.read(SETUP_SECTION_KEY);
+  async function readFrom(source: AccountSettings): Promise<StoredSetup> {
+    const record = await source.read(SETUP_SECTION_KEY);
     const state = parseWith(setupStateSchema, record.value, { source: "setup state" });
     return { state, version: record.version };
   }
 
-  async function readFresh(): Promise<StoredSetup> {
-    await cache.clear(INSTANCE_ACCOUNT, SETUP_SECTION_KEY);
-    return read();
-  }
+  const read = () => readFrom(settings);
+  // Never a KV delete: a refused clear must not fail a read (CR-117).
+  const readFresh = () => readFrom(freshSettings);
 
   async function write(
     current: StoredSetup,

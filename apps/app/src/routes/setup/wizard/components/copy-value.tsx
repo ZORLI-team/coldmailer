@@ -21,12 +21,24 @@ export function copyText(text: string): void {
   );
 }
 
-export function CopyValue({ value, name }: { value: string; name: string }) {
+export interface CopyValueProps {
+  value: string;
+  name: string;
+  /** Marks the field as the one to act on, described by the element with this id. */
+  attention?: string;
+}
+
+export function CopyValue({ value, name, attention }: CopyValueProps) {
   return (
-    <div className="ce-wizard__copy">
+    <div
+      className={
+        attention === undefined ? "ce-wizard__copy" : "ce-wizard__copy ce-wizard__copy--attention"
+      }
+    >
       <code>{value}</code>
       <Button
         aria-label={wt("copy.named", { name })}
+        {...(attention === undefined ? {} : { "aria-describedby": attention })}
         onClick={() => {
           copyText(value);
         }}

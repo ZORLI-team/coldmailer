@@ -76,7 +76,14 @@ export function StepContent(props: StepProps) {
         />
       );
     case "admin":
-      return <AdminStep state={props.adminState} kind={props.kind} onAccepted={props.onAccepted} />;
+      return (
+        <AdminStep
+          state={props.adminState}
+          kind={props.kind}
+          onAccepted={props.onAccepted}
+          codeEntered={props.access?.via === "token"}
+        />
+      );
     case "webhook":
       return (
         <WebhookStep

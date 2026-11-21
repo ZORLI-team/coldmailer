@@ -1,0 +1,9 @@
+{
+  "failed.title": "Sign-in did not finish.",
+  "failed.text": "BuildBase signed you in, but this app could not complete it. Try again; if it keeps happening, ask your instance admin.",
+  "clientRefused.title": "This instance's sign-in client is refused.",
+  "clientRefused.text": "BuildBase refused the client secret saved on this instance (it was probably rotated in the BuildBase console), so nobody can sign in until it is replaced. Signing in again will not help.",
+  "clientRefused.fix": "To fix it: in the Cloudflare dashboard, set a SETUP_TOKEN secret on the API Worker (any long random value) and deploy, then open the setup page's recovery link below, enter that token and BuildBase's current details (with a new client secret from the auth client's edit sheet), and press Test and save. Remove the SETUP_TOKEN secret afterwards.",
+  "clientRefused.link": "Open setup recovery",
+  "retry": "Try again"
+}

@@ -10,6 +10,7 @@ import { REAUTH_QUIET_SECONDS } from "@ce/core/constants";
 import { useEffect } from "react";
 import { pendingRedirect } from "../../lib/pending-redirect.ts";
 import { onReauth } from "../../lib/reauth.ts";
+import { signInFailure } from "../../lib/sign-in-failure.ts";
 
 const MS_PER_SECOND = 1000;
 let last = 0;
@@ -26,7 +27,8 @@ export default function ReauthOnRequest() {
   useEffect(
     () =>
       onReauth(() => {
-        if (!reauthAllowed(Date.now())) return;
+        // Never on top of a sign-in that just failed: the sign-in page explains it (CR-117).
+        if (signInFailure.current() !== null || !reauthAllowed(Date.now())) return;
         pendingRedirect.save(`${window.location.pathname}${window.location.search}`);
         void signIn();
       }),
