@@ -3801,7 +3801,7 @@ Evidence:
 
 ### T-090 Responsive app shell and layout primitives
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: M. Features: F-015. Depends on: T-019, T-079.
 
