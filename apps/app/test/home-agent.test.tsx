@@ -35,7 +35,7 @@ describe("Home's agent card", () => {
     await userEvent.click(within(card).getByRole("button", { name: "Copy" }));
     expect(writeText).toHaveBeenCalledWith(MCP_ENDPOINT);
     expect(within(card).getByRole("link", { name: "Connect an agent" }).getAttribute("href")).toBe(
-      "/settings/developers",
+      "/settings/connect-agent",
     );
     expect(await violations(card)).toEqual([]);
   });
@@ -103,7 +103,7 @@ describe("Home on a phone", () => {
     expect(within(setup).getByRole("button", { name: "Show fewer steps" })).toBeTruthy();
     const main = screen.getByRole("main");
     expect(within(main).getByRole("link", { name: "Connect an agent" }).getAttribute("href")).toBe(
-      "/settings/developers",
+      "/settings/connect-agent",
     );
     expect(within(main).queryByRole("region", { name: "Work with your AI agent" })).toBeNull();
     await userEvent.click(within(main).getByRole("button", { name: "Help" }));

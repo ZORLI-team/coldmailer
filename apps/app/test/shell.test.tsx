@@ -84,7 +84,7 @@ describe("the shell on a desktop", () => {
         .getAllByRole("link")
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
-      ["Connect an agent", "/settings/developers"],
+      ["Connect an agent", "/settings/connect-agent"],
       ["Settings and billing", "/settings"],
     ]);
     expect(screen.getByRole("button", { name: "Pause all sending" })).toBeTruthy();
@@ -92,10 +92,10 @@ describe("the shell on a desktop", () => {
     expect(within(screen.getByRole("banner")).getByRole("button", { name: /Search/ })).toBeTruthy();
   });
 
-  it("T-090 Connect an agent is the current page on the developers screen, not Settings", async () => {
+  it("T-090 T-095 Connect an agent is the current page on its own screen, not Settings", async () => {
     installNetwork(readyRoutes());
-    renderAppAt("/settings/developers");
-    await screen.findByRole("heading", { level: 1, name: "Developers" });
+    renderAppAt("/settings/connect-agent");
+    await screen.findByRole("heading", { level: 1, name: "Connect an agent" });
     expect(
       screen.getByRole("link", { name: "Connect an agent" }).getAttribute("aria-current"),
     ).toBe("page");

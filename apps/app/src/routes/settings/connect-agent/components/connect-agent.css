@@ -1,0 +1,165 @@
+/* Connect an agent (T-095, CR-114; boards ConnectAgent and MobileAgent):
+   the address card, then the client steps beside what an agent can and
+   cannot do on a desktop, one under another below 1200 px. Tokens only. */
+.ce-agent__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-agent__card h2,
+.ce-agent__card p {
+  margin: 0;
+}
+.ce-agent__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ce-agent__muted {
+  color: var(--ink-secondary);
+}
+.ce-agent__not-ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ce-agent__not-ready p {
+  flex: 1 1 320px;
+}
+
+.ce-agent__columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+.ce-agent__clients {
+  flex: 999 1 520px;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+}
+.ce-agent__clients-head {
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--line);
+}
+.ce-agent__tabs {
+  flex-wrap: nowrap;
+  padding: var(--space-3) var(--space-6) 0;
+  overflow-x: auto;
+}
+.ce-agent__tabs .ce-tab {
+  flex: none;
+}
+.ce-agent__panel {
+  display: flex;
+  flex-direction: column;
+}
+.ce-agent__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12);
+}
+.ce-agent__steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.ce-agent__code {
+  align-self: stretch;
+  margin: var(--space-1) 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ce-agent__try {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  font-family: var(--font-code);
+}
+.ce-agent__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.ce-agent__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-lg);
+  padding: 0 var(--space-3);
+  color: var(--accent-ink);
+}
+
+.ce-agent__side {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.ce-agent__box {
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+.ce-agent__box--caution {
+  border-color: var(--caution-line);
+  background: var(--caution-tint);
+}
+.ce-agent__box--caution h2,
+.ce-agent__box--caution summary {
+  color: var(--caution);
+}
+.ce-agent__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.ce-agent__box summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-lg);
+  cursor: pointer;
+}
+details.ce-agent__box {
+  padding: 0 var(--space-4);
+}
+details.ce-agent__box[open] {
+  padding-bottom: var(--space-4);
+}
+
+@media (max-width: 833.98px) {
+  .ce-agent__card {
+    padding: var(--space-4);
+  }
+  .ce-agent__clients {
+    padding: 0;
+  }
+  .ce-agent__clients-head {
+    padding: var(--space-4);
+  }
+  .ce-agent__tabs {
+    padding: 0 var(--space-2);
+  }
+  .ce-agent__steps {
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
+  }
+  .ce-agent__links {
+    padding: var(--space-3) var(--space-4);
+  }
+}

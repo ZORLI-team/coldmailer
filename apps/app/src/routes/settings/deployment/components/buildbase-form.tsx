@@ -76,7 +76,11 @@ export function BuildBaseForm({ saved, save }: BuildBaseFormProps) {
   };
 
   return (
-    <form className="ce-app-form" onSubmit={onSubmit} aria-label={dt("buildbase.title")}>
+    <form
+      className="ce-app-form ce-settings__fields"
+      onSubmit={onSubmit}
+      aria-label={dt("buildbase.title")}
+    >
       {FIELDS.map(({ name, secret }) => (
         <Field
           key={name}

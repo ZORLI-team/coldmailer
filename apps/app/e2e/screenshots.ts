@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { shootCampaigns } from "./campaigns-shots.ts";
 import { shootCompanies } from "./companies-shots.ts";
-import { shootDeployment } from "./deployment-shots.ts";
 import { shootDevelopers } from "./developers-shots.ts";
 import { shootInbox } from "./inbox-shots.ts";
 import { shootMailboxes } from "./mailboxes-shots.ts";
@@ -23,6 +22,7 @@ import { shootResults } from "./results-shots.ts";
 import { shootReview } from "./review-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
+import { shootSettings } from "./settings-shots.ts";
 import { shootCrm } from "./settings-crm-shots.ts";
 import { shootSettingsProviders } from "./settings-providers-shots.ts";
 import { SETUP_WIDTHS, shootSetupWizard } from "./setup-wizard-shots.ts";
@@ -144,7 +144,7 @@ try {
     await page.goto(`${stack.appOrigin}/settings`);
     await page.getByRole("heading", { name: "Sign in to Footnote" }).waitFor();
   });
-  for (const section of [...SECTIONS, "settings"])
+  for (const section of SECTIONS)
     await shoot(asAdmin, section, "", async (page) => {
       await page.goto(`${stack.appOrigin}/${section}`);
       await page.getByRole("heading", { level: 1 }).waitFor();
@@ -250,7 +250,13 @@ try {
     shoot(asAdmin, screen, state, open);
   await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
-  for (const settings of [shootDeployment, shootTrackingDomains, shootDevelopers, shootCrm])
+  // The settings screens, Connect an agent and the deployment (T-095), at 375, 834 and 1280 px.
+  await shootSettings(
+    stack,
+    () => admin.newPage(),
+    (screen, state, widths, open) => shoot(asAdmin, screen, state, open, widths),
+  );
+  for (const settings of [shootTrackingDomains, shootDevelopers, shootCrm])
     await settings(stack, () => admin.newPage(), byScreen);
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));

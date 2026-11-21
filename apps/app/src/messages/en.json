@@ -1759,7 +1759,7 @@
   "developers.keys.active": "Active",
   "developers.keys.revoked": "Revoked",
   "developers.keys.revoke": "Revoke key",
-  "developers.keys.revokeOne": "Revoke {name}",
+  "developers.keys.revokeOne": "Revoke key {name}",
   "developers.keys.revokeTitle": "Revoke {name}?",
   "developers.keys.revokeText": "It stops working at once. Systems using it need a new key.",
   "developers.keys.emptyTitle": "No API keys yet",

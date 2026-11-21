@@ -8,9 +8,10 @@
  * from saved pages and addresses checked by the built-in checks.
  */
 import { Skeleton, toast } from "@ce/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "../discovery/components/key-sheet.tsx";
 import { Problem } from "../discovery/components/problem.tsx";
 import { ProviderRow } from "../discovery/components/provider-row.tsx";
@@ -101,12 +102,8 @@ function ContactFindingScreen() {
   }
 
   return (
-    <div className="ce-app-page">
-      <Link to="/settings" className="ui-small">
-        {t("outsideProviders.back")}
-      </Link>
-      <h1 className="ui-display">{t("contactFinding.title")}</h1>
-      <p className="ui-body">{t("contactFinding.text")}</p>
+    <div className="ce-app-page ce-settings">
+      <SettingsHeader title={t("contactFinding.title")} text={t("contactFinding.text")} />
       {body}
       {editing === null ? null : (
         <KeySheet

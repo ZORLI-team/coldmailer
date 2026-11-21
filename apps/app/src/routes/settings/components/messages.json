@@ -1,0 +1,6 @@
+{
+  "group.agents": "Agents and API keys",
+  "agent.title": "Connect an agent",
+  "agent.text": "Let Claude, ChatGPT, Cursor or any MCP client work in this workspace as you. Agents never send, launch or approve.",
+  "agent.action": "Connect an agent"
+}
