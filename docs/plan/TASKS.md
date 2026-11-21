@@ -3801,7 +3801,7 @@ Evidence:
 
 ### T-090 Responsive app shell and layout primitives
 
-**Status:** in progress
+**Status:** done
 
 Kind: frontend. Size: M. Features: F-015. Depends on: T-019, T-079.
 
@@ -3825,12 +3825,29 @@ Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
 
 Done when:
 
-- [ ] implemented
-- [ ] unit tested
-- [ ] checklist passed
-- [ ] e2e tested
+- [x] implemented
+- [x] unit tested
+- [x] checklist passed
+- [x] e2e tested
 
 Evidence:
+
+- 2026-11-21: built and tested in jsdom (scripted network, BuildBase's SDK stood in) and in Chromium against the real API Worker, the App Worker and the fake BuildBase with the demo seeded. Fake values only; no real service called, no email sent, CLF_ADMIN_TOKEN not used, no Cloudflare resource created or changed. No API change.
+- Step 1: `src/components/layout/viewport.ts` (`useViewport`: phone under 834 px, tablet under 1200 px, desktop, by matchMedia); `phone-bars.tsx` (top bar: BuildBase's `WorkspaceSwitcher`, Search, Menu; bottom bar: the entries marked `tab` in `src/config/nav.ts`, Inbox, Review, Campaigns, Results, then More); `menu-sheet.tsx` (one sheet from the bottom for Menu and More: Pause all sending first, every section, Connect an agent, Settings, the person's menu); `pause-all.tsx` (after a confirmation, lists every page of campaigns and pauses each running one with `POST /v1/campaigns/{id}/pause`; says how many, that nothing was sending, or what failed and what to do).
+- Steps 2 and 3: `app-shell.tsx` draws the phone chrome or the side navigation and marks its shape (`data-shape`); `app-nav.tsx` gains Connect an agent (outlined, to `/settings/developers`, where the agent card is) and Pause all sending at its foot; on a tablet `src/styles/shell.css` draws it as a 72 px icon rail, each label shown on hover or focus and kept as the item's name; `app-header.tsx` keeps Search for tablet and desktop.
+- Step 4: `src/styles/shell.css` (tokens only; unlayered, so the phone's titles win over the type tokens): page sides 40, 24 and 16 px, top 32 px (24 on a phone), content at most 1200 px (`--content-max`), titles 24/32 below 834 px, pills and small buttons 44 px on touch screens, the bottom bar's tabs 44 px or more with safe-area padding.
+- Step 5: `page-header.tsx` (title, one line why, actions; full width under the title on a phone; the placeholder screen uses it) and `page-with-help.tsx` (desktop side column of at least 320 px, hidden or shown and remembered per page in this browser; below 1200 px one Help row that opens a sheet).
+- Step 6: the shell's new words are in `src/components/layout/messages.json` (`st()`), loaded with the shell's lazy chunk; en.json unchanged. Initial JS 246 of 250 KB gzip (245.99 KB, was 245.7).
+- Tests, unit (`apps/app/test/shell.test.tsx`, 12): `T-090 keeps the 232 px navigation, with Connect an agent and Pause all sending at its foot`, `T-090 Connect an agent is the current page on the developers screen, not Settings`, `T-090 Settings stays the current page on its other screens`, `T-090 draws the same navigation as an icon rail, every item still named`, `T-090 has a top bar and five bottom tabs instead of the side navigation`, `T-090 More and Menu open one menu sheet with Pause all sending first, then every section`, `T-090 after a confirmation, pauses every running campaign on every page, and no draft`, `T-090 Cancel changes nothing; with nothing running it says so`, `CL-UI-03 T-090 a refusal says what happened and what to do`, `T-090 the page header shows the title, one line why and the actions`, `T-090 on a desktop, help is a side column a person can hide, remembered`, `T-090 below 1200 px, help is one Help row that opens a sheet`. `test/setup.ts`'s matchMedia stand-in is writable so a test can set a width.
+- Tests, browser (Chromium, `apps/app/e2e/shell.e2e.ts`, 10): `T-090 a desktop has the 232 px navigation, 40 px page sides and 30/38 titles`, `T-090 a tablet has the 72 px icon rail with a label on hover, and 24 px page sides`, `T-090 a phone has a top bar, five bottom tabs of 44 px or more, 16 px sides and 24/32 titles`, `CL-UI-05 CL-UI-06 T-090 the shell passes axe with no sideways scroll at {375,834,1280}px ({light,dark})` (inbox, campaigns, settings, and the phone's menu sheet), `T-090 pauses the demo's running campaign after a confirmation`. `e2e/app.e2e.ts` updated for the new shell (the phone's breakpoint is 834 px; the menu sheet is named "Menu"); no assertion weakened.
+- `TURBO_FORCE=true pnpm verify` green (unit: core 99, config 262, ui 55, client 26, db 39, site 19, adapters 237, testing 109, app 240; Workers: api 1265, db 11, testing 3; budgets API 1152 of 3072 KB, app initial JS 246 of 250 KB gzip). `pnpm --filter @ce/app test:e2e` green (22 files, 127 tests).
+- Step 7, screenshots (D-024; `apps/app/e2e/shell-shots.ts`, part of `pnpm screenshots` and runnable alone with `node e2e/shell-shots.ts`), light and dark: docs/screenshots/shell/ `inbox-`, `campaigns-` and `settings-` at 375, 834 and 1280 px (`inbox-375-light.png` ... `settings-1280-dark.png`), `menu-375-light.png`, `menu-375-dark.png` (the phone's menu sheet), `rail-label-834-light.png`, `rail-label-834-dark.png` (the rail's label on hover). Other screens' screenshots were not re-rendered and still show the old shell (CR-114).
+- CL-CODE: 01 pass (typecheck; no `any`, no non-null assertions). 02 pass (lint, no disables). 03 pass (no policy numbers). 04 pass (answers typed by @ce/client). 05 pass (a pause that fails is told, never swallowed). 06 n/a (no server code).
+- CL-ARCH: 01 pass (lint boundaries). 02 pass (only the task's files; the nav registry gains `tab`). 03 pass (nav registry and layout folder). 04 n/a. 05 n/a. 06 n/a. 07 n/a. 08 n/a.
+- CL-TEST: 01 pass (every step named by T-090 tests). 02 pass (scripted network, fake BuildBase, local D1). 03 n/a. 04 pass (verify's coverage thresholds). 05 pass (nothing skipped or weakened; selectors updated only).
+- CL-UI: 01 pass (@ce/ui components and tokens; `shell.css`). 02 pass (no Letter or marker). 03 pass (sentence case; "Pause all" names its action; failures say what to do). 04 pass (pause-all's pending, done, nothing-running and failed states). 05 pass (axe clean in jsdom and Chromium at 375, 834 and 1280 px in both themes; 44 px targets; every rail and tab item named). 06 pass (no sideways scroll at 375, 834 and 1280 px; screenshots above). 07 pass with CR-114 (the shell's words in its own lazily loaded messages.json, as the deployment screen's, CR-107). 08 pass (data through @ce/client).
+- CL-PERF: 01 pass (initial JS 246 of 250 KB gzip; the shell and its words load lazily). 02 n/a. 03 pass (campaigns listed page by page).
+- Change requests: CR-114 (the plan change, with this task's judgment calls).
 
 ### T-091 First-run admin setup wizard
 
