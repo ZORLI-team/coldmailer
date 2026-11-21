@@ -197,6 +197,27 @@ describe("the inbox list", () => {
     });
   });
 
+  it("CR-118 with no mailbox yet, the empty inbox says so and links to connecting one", async () => {
+    installSockets();
+    installNetwork(
+      inboxRoutes({
+        [LIST]: () => json(200, { items: [], next: null }),
+        [`GET ${API}/v1/mailboxes`]: () => json(200, { items: [], next: null }),
+      }),
+    );
+    renderAppAt("/inbox");
+    await screen.findByRole("heading", { name: "Nothing in Needs reply" });
+    expect(
+      await screen.findByText(
+        "Replies land here once you connect a mailbox and its first emails go out.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Connect a mailbox" }).getAttribute("href")).toBe(
+      "/mailboxes/connect",
+    );
+    expect(screen.queryByRole("link", { name: "Show all conversations" })).toBeNull();
+  });
+
   it("CL-UI-04 shows loading, the empty state, and a problem when the list cannot load", async () => {
     installSockets();
     const network = installNetwork(
@@ -206,6 +227,10 @@ describe("the inbox list", () => {
     expect(await screen.findByLabelText("Loading conversations")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Nothing in Needs reply" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Pick a conversation" })).toBeTruthy();
+    // CR-118: the empty label offers the way on.
+    expect(
+      (await screen.findByRole("link", { name: "Show all conversations" })).getAttribute("href"),
+    ).toBe("/inbox?filter=all");
     network.routes[LIST] = () => apiError(403, "auth.forbidden");
     cleanup();
     renderAppAt("/inbox?filter=needs_reply");
