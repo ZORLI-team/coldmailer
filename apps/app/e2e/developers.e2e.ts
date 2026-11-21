@@ -110,9 +110,12 @@ describe("developers in the browser", () => {
     const address = page.getByRole("group", { name: "MCP address" });
     await address.waitFor();
     expect(await address.locator(".sr-only").textContent()).toBe(`${stack.apiOrigin}/mcp`);
-    // CR-111: until an instance admin saves the BuildBase agent client, the screen says how.
+    // CR-111: until an instance admin saves the BuildBase agent client, the screen says how
+    // (CR-118: to the admin, without telling them to ask an admin).
     await page.getByText("Agent sign-in not ready").waitFor();
-    await page.getByText(/An instance admin finishes this on Settings: Deployment/).waitFor();
+    await page
+      .getByText(/No BuildBase agent client is saved\. .* Until then, agents cannot sign in\./)
+      .waitFor();
     await page.getByRole("link", { name: "Open deployment" }).click();
     await page.getByRole("heading", { level: 1, name: "Deployment" }).waitFor();
     await page.getByText(`${stack.apiOrigin}/v1/mcp/token`, { exact: false }).waitFor();

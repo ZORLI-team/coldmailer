@@ -12,6 +12,7 @@
   "ready.text": "Add this address to your agent as a custom connector (a remote MCP server). Its sign-in opens BuildBase: sign in, pick this workspace and allow access.",
   "notReady": "Agent sign-in not ready",
   "notReady.text": "Agents cannot sign in yet. An instance admin finishes this on Settings: Deployment, under AI agents (MCP).",
+  "notReady.adminText": "Until then, agents cannot sign in.",
   "notReady.open": "Open deployment",
   "problem.title": "Could not check agent sign-in",
   "problem": "{message} The address is still the one to add; try again in a moment.",

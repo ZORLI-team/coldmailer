@@ -27,7 +27,8 @@ function NotReady({ problem }: { problem: Connection["problem"] }) {
     <div className="ce-agent__not-ready">
       <p className="ui-small">
         {problem === null ? null : `${problem.message} `}
-        {aw("notReady.text")}
+        {/* An admin is the one who finishes it (CR-118): no "ask an admin". */}
+        {admin && problem !== null ? aw("notReady.adminText") : aw("notReady.text")}
       </p>
       {admin ? (
         <Button asChild variant="secondary">
