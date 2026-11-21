@@ -5,7 +5,8 @@
  * its launch checks, its sequence's steps (written on the sequence's own
  * screen), its sending rules (pool, A/B subjects, footer, model) and its
  * enrolments. An archived campaign says so instead of its checks, and its
- * rules are read only.
+ * rules are read only. A draft opens the new campaign wizard at its first
+ * unfinished step (T-093).
  */
 import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -76,6 +77,15 @@ function CampaignScreen() {
           </div>
           <StateActions campaign={shown} changes={changes} />
         </div>
+        {shown.status === "draft" ? (
+          <span>
+            <Button asChild>
+              <Link to="/campaigns/new" search={{ draft: shown.id }}>
+                {t("campaigns.continueSetup")}
+              </Link>
+            </Button>
+          </span>
+        ) : null}
         <Problem error={changes.launch.error ?? changes.pause.error ?? changes.resume.error} />
         {shown.status === "archived" ? (
           <Notice

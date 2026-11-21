@@ -22,6 +22,7 @@ import { openDemoPersona } from "./personas-shots.ts";
 import { openProspect, openReview } from "./review-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
+import { makeDraft } from "./wizards-shots.ts";
 
 let stack: Stack;
 let browser: Browser;
@@ -87,12 +88,9 @@ describe("campaigns", () => {
 
   it("AC-F042-2 another campaign for the persona is warned off the company the first holds", async () => {
     const page = await founder.newPage();
-    await page.goto(`${stack.appOrigin}/campaigns/new`);
-    const form = page.getByRole("form", { name: "New campaign" });
-    await form.getByLabel("Name", { exact: true }).fill("Agency founders");
-    await form.getByRole("combobox", { name: "Sequence" }).click();
-    await page.getByRole("option", { name: "Agency finance leads", exact: true }).click();
-    await form.getByRole("button", { name: "Create campaign" }).click();
+    // The new campaign wizard (T-093) saves the draft at its sequence step.
+    await makeDraft(stack, page, "Agency founders");
+    await page.getByRole("button", { name: "Save and finish later" }).click();
     await page.getByRole("heading", { level: 1, name: "Agency founders" }).waitFor();
     await page.getByText("Pick at least one mailbox to send from.").waitFor();
     expect(await axeViolations(page)).toEqual([]);

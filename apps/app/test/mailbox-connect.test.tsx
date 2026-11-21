@@ -2,7 +2,9 @@
 // error and listed states; connecting through Google with the app picked by
 // name and the visibility chosen; SMTP and IMAP with the ports the API
 // accepts and its refusal shown; the outcome the OAuth callback reports; and
-// removing a mailbox after saying yes.
+// removing a mailbox after saying yes. Since T-093 the screen is a wizard
+// (provider, sign-in or the SMTP and IMAP form, sending limits): the tests
+// walk its steps.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
@@ -98,6 +100,16 @@ async function violations(): Promise<string[]> {
   return result.violations.map((violation) => violation.id);
 }
 
+const PROVIDER_TITLE = "Where is the mailbox you send from?";
+const SIGN_IN_TITLE = "Sign in to the mailbox you send from";
+
+/** Picks the provider on the wizard's first step and continues to its sign-in. */
+async function pickProvider(name: RegExp): Promise<void> {
+  await screen.findByRole("heading", { level: 1, name: PROVIDER_TITLE });
+  await userEvent.click(screen.getByRole("radio", { name }));
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+}
+
 describe("the connect a mailbox screen", () => {
   it("AC-F017-3 AC-F018-1 connects through the Google app picked by name, as a shared mailbox", async () => {
     const network = installNetwork(
@@ -107,14 +119,22 @@ describe("the connect a mailbox screen", () => {
       }),
     );
     renderAppAt("/mailboxes/connect");
-    await screen.findByRole("heading", { level: 1, name: "Connect a mailbox to send from" });
+    await screen.findByRole("heading", { level: 1, name: PROVIDER_TITLE });
     const list = await screen.findByRole("region", { name: "Connected mailboxes" });
     expect(within(list).getByText("sam@trybrightside.co")).toBeTruthy();
     expect(within(list).getByText("Reconnect needed")).toBeTruthy();
     expect(within(list).getByText("SMTP and IMAP, shared, connected by a teammate")).toBeTruthy();
     expect(within(list).queryByRole("button", { name: "Remove ada@trybrightside.co" })).toBeNull();
     expect(await violations()).toEqual([]);
+    // No Microsoft app is set up: the way to add one is shown, Microsoft cannot be picked.
+    expect(screen.getByText(/No Microsoft app is set up yet/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open provider apps" })).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLInputElement>("radio", { name: /^Microsoft 365 or Outlook/ }).disabled,
+    ).toBe(true);
 
+    await pickProvider(/^Google Workspace or Gmail/);
+    await screen.findByRole("heading", { level: 1, name: SIGN_IN_TITLE });
     await userEvent.click(screen.getByRole("radio", { name: "Everyone in this workspace" }));
     await userEvent.click(screen.getByRole("radio", { name: "Client X Google (every workspace)" }));
     await userEvent.click(screen.getByRole("button", { name: "Connect with Google" }));
@@ -125,11 +145,6 @@ describe("the connect a mailbox screen", () => {
       providerAppId: "app_01JD0000000000000000000002",
       visibility: "shared",
     });
-    // No Microsoft app is set up: the way to add one is shown, the button is off.
-    expect(screen.getByText(/No Microsoft app is set up yet/)).toBeTruthy();
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: "Connect with Microsoft" }).disabled,
-    ).toBe(true);
   });
 
   it("AC-F018-1 gives a one-time sign-in link to open in another browser, without leaving the page", async () => {
@@ -142,10 +157,8 @@ describe("the connect a mailbox screen", () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderAppAt("/mailboxes/connect");
-    await screen.findByRole("heading", { level: 1, name: "Connect a mailbox to send from" });
-    const [google] = await screen.findAllByRole("button", { name: "Copy sign-in link" });
-    if (google === undefined) throw new Error("no Copy sign-in link button");
-    await userEvent.click(google);
+    await pickProvider(/^Google Workspace or Gmail/);
+    await userEvent.click(await screen.findByRole("button", { name: "Copy sign-in link" }));
     const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "Sign-in link" });
     expect(field.value).toBe("https://accounts.example.test/authorize?state=t");
     expect(writeText).toHaveBeenCalledWith("https://accounts.example.test/authorize?state=t");
@@ -167,17 +180,15 @@ describe("the connect a mailbox screen", () => {
       }),
     );
     renderAppAt("/mailboxes/connect");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Connect with SMTP and IMAP" }),
-    );
-    const form = screen.getByRole("form", { name: "Connect with SMTP and IMAP" });
+    await pickProvider(/^Any mailbox with SMTP and IMAP/);
+    const form = await screen.findByRole("form", { name: "Connect with SMTP and IMAP" });
     await userEvent.type(within(form).getByLabelText("Email address"), "sam@trybrightside.co");
     await userEvent.type(within(form).getByLabelText("App password"), "fake-app-password");
     await userEvent.type(within(form).getByLabelText("SMTP server"), "smtp.fastmail.com");
     await userEvent.click(within(form).getByRole("radio", { name: "587 (STARTTLS)" }));
     await userEvent.type(within(form).getByLabelText("IMAP server"), "imap.fastmail.com");
     expect(within(form).getByText(/Port 25 and other ports are not supported/)).toBeTruthy();
-    await userEvent.click(within(form).getByRole("button", { name: "Test and connect" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test and connect" }));
     expect(await within(form).findByRole("alert")).toBeTruthy();
     expect(
       within(form).getByText("The mail server refused this address and password."),
@@ -191,10 +202,11 @@ describe("the connect a mailbox screen", () => {
     });
 
     network.routes[SMTP] = () => json(201, { mailbox: MAILBOXES[0], reconnected: false });
-    await userEvent.click(within(form).getByRole("button", { name: "Test and connect" }));
+    await userEvent.click(screen.getByRole("button", { name: "Test and connect" }));
     await waitFor(() => {
       expect(screen.queryByRole("form", { name: "Connect with SMTP and IMAP" })).toBeNull();
     });
+    await screen.findByRole("heading", { level: 1, name: "sam@trybrightside.co is connected" });
   });
 
   it("AC-F018-2 shows the outcome the provider's return reports", async () => {

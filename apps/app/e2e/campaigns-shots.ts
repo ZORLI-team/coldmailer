@@ -36,9 +36,10 @@ export async function shootCampaigns(stack: Stack, shoot: Shoot): Promise<void> 
     await openDemoCampaign(stack, page);
   });
   await shoot("new", async (page) => {
+    // The new campaign wizard (T-093); every step is in docs/screenshots/campaign-wizard/.
     await page.goto(`${stack.appOrigin}/campaigns/new`);
-    await page.getByRole("form", { name: "New campaign" }).waitFor();
-    await page.getByRole("checkbox").first().waitFor();
+    await page.getByRole("heading", { level: 1, name: "What are you selling?" }).waitFor();
+    await page.getByRole("radio").first().waitFor();
   });
   await shoot("do-not-contact", async (page) => {
     await page.goto(`${stack.appOrigin}/campaigns/do-not-contact`);

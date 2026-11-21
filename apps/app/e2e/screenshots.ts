@@ -14,7 +14,6 @@ import { shootCompanies } from "./companies-shots.ts";
 import { shootDeployment } from "./deployment-shots.ts";
 import { shootDevelopers } from "./developers-shots.ts";
 import { shootInbox } from "./inbox-shots.ts";
-import { shootMailboxConnect } from "./mailbox-connect-shots.ts";
 import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootModels } from "./models-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
@@ -32,6 +31,7 @@ import { startStack } from "./stack.ts";
 import { shootTemplates } from "./templates-shots.ts";
 import { shootTrackingDomains } from "./tracking-domains-shots.ts";
 import { shootUnsubscribe } from "./unsubscribe-shots.ts";
+import { shootCampaignWizard, shootMailboxWizard } from "./wizards-shots.ts";
 
 const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
 const THEMES = ["light", "dark"] as const;
@@ -208,8 +208,11 @@ try {
     await page.getByRole("button", { name: "Add a provider app" }).click();
     await page.getByRole("dialog", { name: "Add a provider app" }).waitFor();
   });
-  // Connect a mailbox (F-018): the demo's mailbox, then the screen once adapters exist.
-  await shootMailboxConnect(stack, (state, open) => shoot(asAdmin, "mailbox-connect", state, open));
+  // Connect a mailbox (F-018; a wizard since T-093): every step at 375, 834 and 1280 px.
+  const wizardPage = await admin.newPage();
+  await shootMailboxWizard(stack, wizardPage, (state, widths, open) =>
+    shoot(asAdmin, "mailbox-connect", state, open, widths),
+  );
   // Sending domains (F-022): the demo's domain failing DMARC, then configured.
   await shootSendingDomains(
     stack,
@@ -227,6 +230,11 @@ try {
   await shootCompanies(stack, (state, open) => shoot(asAdmin, "companies", state, open));
   await shootReview(stack, (state, open) => shoot(asAdmin, "review", state, open));
   await shootCampaigns(stack, (state, open) => shoot(asAdmin, "campaigns", state, open));
+  // The new campaign wizard (T-093): every step at 375, 834 and 1280 px.
+  await shootCampaignWizard(stack, wizardPage, (state, widths, open) =>
+    shoot(asAdmin, "campaign-wizard", state, open, widths),
+  );
+  await wizardPage.close();
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);

@@ -2,7 +2,8 @@
 // target, launch checks (AC-F042-1), its one primary action (launch, pause,
 // resume: AC-F042-4), sending rules (pool, A/B subjects, footer) and its
 // enrolments, one of them stuck in sending (Needs a look), then a new
-// campaign and the do-not-contact list (AC-F042-3), from a scripted network.
+// campaign (in the wizard since T-093) and the do-not-contact list
+// (AC-F042-3), from a scripted network.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
@@ -18,11 +19,11 @@ import {
   DNC_IMPORT,
   LAUNCH,
   PAUSE,
-  PERSONAS,
   UPDATE_CAMPAIGN,
 } from "./fixtures/campaigns.ts";
 import { API, apiError, installNetwork, json } from "./fixtures/fake-api.ts";
-import { PERSONA_ID, summary } from "./fixtures/personas.ts";
+import { wizardRoutes } from "./fixtures/campaign-wizard.ts";
+import { OFFER_ID, PERSONA_ID } from "./fixtures/personas.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 import { MAILBOX_ID, SEQUENCE_ID } from "./fixtures/sequences.ts";
@@ -166,25 +167,38 @@ describe("campaigns", () => {
   });
 
   it("AC-F042-1 a new campaign is created as a draft and opens", async () => {
-    const network = installNetwork(
-      campaignRoutes({
-        [PERSONAS]: () => json(200, { items: [summary()], next: null }),
-        [CREATE_CAMPAIGN]: () => json(201, campaign({ status: "draft" })),
-      }),
-    );
+    // Since T-093 a new campaign is made in the wizard: the draft is saved
+    // with its persona and sequence, then its pool and footer.
+    const fake = wizardRoutes();
+    const network = installNetwork(fake.routes);
+    fake.attach(network);
     renderAppAt("/campaigns/new");
-    const form = within(await screen.findByRole("form", { name: "New campaign" }));
-    await userEvent.type(form.getByLabelText("Name"), "Agency finance leads");
-    await userEvent.click(form.getByRole("checkbox", { name: "founder@example.com" }));
-    await userEvent.type(form.getByLabelText("Postal address"), "1 Example Street, London");
-    await userEvent.click(form.getByRole("button", { name: "Create campaign" }));
+    await screen.findByRole("heading", { level: 1, name: "What are you selling?" });
+    await userEvent.click(screen.getByRole("radio", { name: /^InvoiceBot/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue to persona" }));
+    await userEvent.click(await screen.findByRole("radio", { name: /^Agency finance lead/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue to sequence" }));
+    const name = await screen.findByRole("textbox", { name: "Campaign name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Agency finance leads");
+    await userEvent.click(screen.getByRole("radio", { name: /^Agency finance leads/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: /^founder@example.com/ }));
+    await userEvent.type(screen.getByLabelText("Postal address"), "1 Example Street, London");
+    await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Continue to review" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Save and finish later" }));
     await screen.findByRole("heading", { level: 1, name: "Agency finance leads" });
     expect(network.sent(CREATE_CAMPAIGN)[0]?.body).toEqual({
       name: "Agency finance leads",
       personaId: PERSONA_ID,
+      offerId: OFFER_ID,
       sequenceId: SEQUENCE_ID,
-      mailboxIds: [MAILBOX_ID],
+      mailboxIds: [],
       subjects: [],
+    });
+    expect(network.sent(UPDATE_CAMPAIGN)[0]?.body).toEqual({
+      mailboxIds: [MAILBOX_ID],
       footer: {
         postalAddress: "1 Example Street, London",
         optOutLine: "If this isn't relevant, reply 'stop' and I won't write again.",

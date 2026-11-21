@@ -1,0 +1,15 @@
+{
+  "close": "Close",
+  "steps": "Steps",
+  "step.done": "done",
+  "step.optional": "optional",
+  "step.of": "Step {number} of {total}",
+  "progress": "Step {number} of {total} · {title}",
+  "progress.label": "Wizard progress",
+  "progress.all": "All steps",
+  "back": "Back",
+  "help": "Help",
+  "help.label": "Help for this step",
+  "agent": "Let my agent fill this in",
+  "saving": "Saving"
+}
