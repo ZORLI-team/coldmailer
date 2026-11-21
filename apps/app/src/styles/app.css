@@ -151,6 +151,11 @@
 .ce-app__main a:is(:not([class]), .ui-small, .ui-body, .ui-label) {
   color: var(--accent-ink);
 }
+/* Inside a sentence, colour alone does not tell a link apart (WCAG 1.4.1). */
+.ce-app__main :is(p, .ce-notice__body) a:is(:not([class]), .ui-small, .ui-body, .ui-label) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .ce-app-setup {
   max-width: var(--measure);
   margin: 0 auto;
