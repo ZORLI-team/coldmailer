@@ -3851,7 +3851,7 @@ Evidence:
 
 ### T-091 First-run admin setup wizard
 
-**Status:** todo
+**Status:** in progress
 
 Kind: fullstack. Size: L. Features: F-009, F-011, F-049. Depends on: T-090, T-087.
 
