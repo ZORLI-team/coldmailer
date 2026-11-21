@@ -5,8 +5,8 @@
  */
 export const SIGN_IN_PATH = "/sign-in";
 export const SETUP_PATH = "/setup";
-/** Where `/` and a finished sign-in go: the first section of the navigation. */
-export const HOME_SECTION = "inbox";
+/** Home's section name, first in the navigation; `/home` opens `/`, where Home lives (T-092). */
+export const HOME_SECTION = "home";
 
 const ERROR_PATHS = ["/401", "/403", "/404", "/500", "/503"];
 

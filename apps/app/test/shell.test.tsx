@@ -121,7 +121,7 @@ describe("the shell on a tablet", () => {
     await screen.findByRole("heading", { level: 1, name: "Review" });
     expect(container.querySelector(".ce-app")?.getAttribute("data-shape")).toBe("tablet");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(7);
+    expect(within(nav).getAllByRole("link")).toHaveLength(8);
     expect(within(nav).getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -148,10 +148,11 @@ describe("the shell on a phone", () => {
         .getAllByRole("link")
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
+      // Home takes the first tab in T-092 (CR-114); Results is in the menu sheet.
+      ["Home", "/"],
       ["Inbox", "/inbox"],
       ["Review", "/review"],
       ["Campaigns", "/campaigns"],
-      ["Results", "/results"],
     ]);
     expect(within(tabs).getByRole("link", { name: "Inbox" }).getAttribute("aria-current")).toBe(
       "page",
@@ -175,7 +176,7 @@ describe("the shell on a phone", () => {
       within(sections)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Inbox", "Review", "Companies", "Campaigns", "Personas", "Mailboxes", "Results"]);
+    ).toEqual("Home Inbox Review Companies Campaigns Personas Mailboxes Results".split(" "));
     expect(within(sheet).getByRole("link", { name: "Connect an agent" })).toBeTruthy();
     expect(within(sheet).getByRole("link", { name: "Settings and billing" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: /founder@example.com/ })).toBeTruthy();

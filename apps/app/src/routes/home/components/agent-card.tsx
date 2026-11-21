@@ -1,0 +1,99 @@
+/**
+ * Home's agent card (T-092; boards Main and MobileHome): the MCP address to
+ * add to an AI agent, ready to copy, and whether agent sign-in is ready
+ * (`GET /v1/mcp/connection`). It says what an agent does and that it never
+ * sends, launches or approves. The server keeps no record of which agents
+ * connected, so the card shows whether they can.
+ */
+import { Button, Field, Icon, Input, Notice, Skeleton, StatusChip, toast } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { GUIDES } from "../../../components/guide/links.ts";
+import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
+import { t } from "../../../messages/index.ts";
+import { useAgentConnection } from "../queries.ts";
+import { ht } from "./messages.ts";
+
+function copy(text: string): void {
+  void navigator.clipboard.writeText(text).then(
+    () => {
+      toast(ht("agent.copied"));
+    },
+    () => {
+      toast(ht("agent.copyFailed"));
+    },
+  );
+}
+
+function Connection() {
+  const connection = useAgentConnection();
+  if (connection.isPending)
+    return <Skeleton className="ce-app-skeleton--row" aria-label={ht("agent.loading")} />;
+  if (connection.isError)
+    return (
+      <Notice tone="caution" title={ht("unknown")}>
+        {ht("problem", { message: connection.error.message })}
+        {connection.error.correlationId === null ? null : (
+          <span className="ce-app-reference">
+            {t("errors.reference", { id: connection.error.correlationId })}
+          </span>
+        )}
+      </Notice>
+    );
+  const { endpoint, ready } = connection.data;
+  return (
+    <>
+      <StatusChip tone={ready ? "positive" : "caution"} className="ce-home-agent__chip">
+        {ht(ready ? "agent.ready" : "agent.notReady")}
+      </StatusChip>
+      <div className="ce-home-agent__url">
+        <Field label={ht("agent.address")}>
+          <Input
+            readOnly
+            value={endpoint}
+            spellCheck={false}
+            onFocus={(event) => {
+              event.currentTarget.select();
+            }}
+          />
+        </Field>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            copy(endpoint);
+          }}
+        >
+          {ht("agent.copy")}
+        </Button>
+      </div>
+      {ready ? null : <p className="ui-small ce-home-muted">{ht("agent.notReadyText")}</p>}
+    </>
+  );
+}
+
+export function AgentCard() {
+  return (
+    <section className="ce-home-agent" aria-labelledby="home-agent">
+      <div className="ce-home-agent__head">
+        <Icon name="agentAction" />
+        <h2 id="home-agent" className="ui-heading">
+          {ht("agent.title")}
+        </h2>
+      </div>
+      <p className="ui-small ce-home-muted">{ht("agent.text")}</p>
+      <Connection />
+      <div className="ce-home-agent__actions">
+        <Button asChild variant="secondary">
+          <Link to={AGENT_PATH}>{ht("agent.connect")}</Link>
+        </Button>
+        <a
+          className="ui-label ce-home-link"
+          href={GUIDES.agentTools}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {ht("agent.can")}
+        </a>
+      </div>
+    </section>
+  );
+}

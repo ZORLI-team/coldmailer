@@ -38,7 +38,7 @@ export function SectionLinks() {
           {entry.to === undefined ? (
             <Link to="/$section" params={{ section: entry.id }} />
           ) : (
-            <Link to={entry.to} />
+            <Link to={entry.to} activeOptions={{ exact: entry.to === "/" }} />
           )}
         </NavItem>
       ))}

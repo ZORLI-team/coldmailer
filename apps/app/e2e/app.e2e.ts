@@ -179,7 +179,17 @@ describe("signed in", () => {
     await page.getByRole("heading", { level: 1, name: "Personas" }).waitFor();
     expect(
       await page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents(),
-    ).toEqual(["Inbox", "Review", "Companies", "Campaigns", "Personas", "Mailboxes", "Results"]);
+    ).toEqual([
+      // Home first since T-092 (CR-114).
+      "Home",
+      "Inbox",
+      "Review",
+      "Companies",
+      "Campaigns",
+      "Personas",
+      "Mailboxes",
+      "Results",
+    ]);
     const raw = await fetch(`${stack.appOrigin}/companies/co_01/people`);
     expect(raw.status).toBe(200);
     expect(await raw.text()).toContain('<div id="root"></div>');

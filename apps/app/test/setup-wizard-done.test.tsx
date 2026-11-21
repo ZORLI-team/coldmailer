@@ -83,8 +83,9 @@ describe("the setup wizard's last steps", () => {
     expect(network.sent(check("vault"))).toHaveLength(2);
 
     const next = within(screen.getByRole("region", { name: "What to do next" }));
+    // Home's section since T-092: /home opens Home's getting-started steps at /.
     expect(next.getByRole("link", { name: /Set up your workspace/ }).getAttribute("href")).toBe(
-      "/inbox",
+      "/home",
     );
     expect(next.getByRole("link", { name: /Deployment settings/ }).getAttribute("href")).toBe(
       "/settings/deployment",

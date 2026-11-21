@@ -44,9 +44,11 @@ function usePauseAllSending() {
 
 export interface PauseAllButtonProps {
   className?: string;
+  /** A page's own button (Home, T-092), outside the navigation's rail styles. */
+  inPage?: boolean;
 }
 
-export function PauseAllButton({ className }: PauseAllButtonProps) {
+export function PauseAllButton({ className, inPage = false }: PauseAllButtonProps) {
   const [confirming, setConfirming] = useState(false);
   const workspace = useSaaSWorkspaces().currentWorkspace;
   const pause = usePauseAllSending();
@@ -67,14 +69,14 @@ export function PauseAllButton({ className }: PauseAllButtonProps) {
     <>
       <Button
         variant="caution"
-        className={cn("ce-app-pause", className)}
+        className={cn(!inPage && "ce-app-pause", className)}
         disabled={workspace === null}
         onClick={() => {
           setConfirming(true);
         }}
       >
         <Icon name="pauseSending" />
-        <span className="ce-app-pause__label">{st("pauseAll")}</span>
+        <span className={inPage ? undefined : "ce-app-pause__label"}>{st("pauseAll")}</span>
       </Button>
       <ConfirmDialog
         open={confirming}

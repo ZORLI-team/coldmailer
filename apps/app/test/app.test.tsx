@@ -162,8 +162,10 @@ describe("the shell", () => {
       "Mailboxes",
       "Results",
     ]);
-    expect(links.map((link) => link.textContent)).toEqual(designNavLabels());
+    // Home comes first since T-092 (CR-114: the approved canvas's Main board), then the design's seven.
+    expect(links.map((link) => link.textContent)).toEqual(["Home", ...designNavLabels()]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/",
       "/inbox",
       "/review",
       "/companies",

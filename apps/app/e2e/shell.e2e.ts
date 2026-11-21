@@ -110,11 +110,12 @@ describe("the shell's three shapes", () => {
       "line-height": "32px",
     });
     const tabs = page.getByRole("navigation", { name: "Main" });
+    // Home takes the first tab in T-092 (CR-114); Results is in the menu sheet.
     expect(await tabs.getByRole("link").allTextContents()).toEqual([
+      "Home",
       "Inbox",
       "Review",
       "Campaigns",
-      "Results",
     ]);
     for (const box of await tabs
       .locator(".ce-app-tabs__tab")
