@@ -7,6 +7,7 @@
 import { AppError, CORE_ERRORS, toAppError, type AppErrorJson } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
+import { maskText } from "@ce/core/masking";
 import type { Context, ErrorHandler, NotFoundHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -29,6 +30,21 @@ function asContentfulStatus(status: number): ContentfulStatusCode {
   return status as ContentfulStatusCode;
 }
 
+/**
+ * For an unexpected failure only: what was thrown, by name and masked message
+ * (secrets and addresses masked as in AppError), so the log says what broke.
+ * Never sent to the caller.
+ */
+function causeOf(error: AppError): Record<string, string> {
+  if (error.code !== CORE_ERRORS.unexpected.code) return {};
+  const cause: unknown = error.cause;
+  if (!(cause instanceof Error))
+    return cause === undefined
+      ? {}
+      : { cause: typeof cause === "string" ? maskText(cause) : typeof cause };
+  return { cause: `${cause.name}: ${maskText(cause.message)}` };
+}
+
 export function errorResponse(c: Context<AppEnv>, error: AppError): Response {
   const correlationId = c.get("correlationId") as string | undefined;
   const body: ErrorBody = { error: { ...error.toJSON(), correlationId: correlationId ?? "" } };
@@ -48,6 +64,7 @@ export const handleError: ErrorHandler<AppEnv> = (thrown, c) => {
       kind: error.kind,
       status: error.status,
       details: error.details,
+      ...causeOf(error),
     });
   }
   return errorResponse(c, error);

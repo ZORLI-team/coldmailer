@@ -49,13 +49,16 @@ export interface ServiceSessionOptions {
   exchange?: (apiToken: string) => Promise<string | null>;
 }
 
+/**
+ * Settled credentials only: plain data, safe to share across requests in an isolate.
+ * A promise still running is never shared across requests (see `createServiceSessions`):
+ * Workers refuses I/O started for one request being awaited by another.
+ */
 const cached = new Map<string, ServiceSession>();
-const pending = new Map<string, Promise<ServiceSession>>();
 
 /** Forgets every cached service credential (tests; a refusal; a new org API token). */
 export function forgetServiceSessions(): void {
   cached.clear();
-  pending.clear();
 }
 
 /** The headers a background call to BuildBase carries: the org API token as the Bearer. */
@@ -79,6 +82,8 @@ export function serviceCallRefused(check: string, status: number): AppError {
 export function createServiceSessions(options: ServiceSessionOptions): ServiceSessions {
   const { apiToken, now, account, exchange } = options;
   const lifetime = SESSION_CACHE_SECONDS * MS_PER_SECOND;
+  // Per instance, so per request: callers of one request share one read, never another request's.
+  let pending: Promise<ServiceSession> | undefined;
 
   async function readToken(): Promise<ServiceSession> {
     try {
@@ -93,7 +98,7 @@ export function createServiceSessions(options: ServiceSessionOptions): ServiceSe
       cached.set(account, session);
       return session;
     } finally {
-      pending.delete(account);
+      pending = undefined;
     }
   }
 
@@ -101,9 +106,8 @@ export function createServiceSessions(options: ServiceSessionOptions): ServiceSe
     current() {
       const session = cached.get(account);
       if (session !== undefined && session.expiresAt > now()) return Promise.resolve(session);
-      const running = pending.get(account) ?? readToken();
-      pending.set(account, running);
-      return running;
+      pending ??= readToken();
+      return pending;
     },
   } satisfies ServiceSessions);
 }
