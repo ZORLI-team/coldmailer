@@ -14,12 +14,6 @@ export interface FakeBuildBaseConfig {
   webhookSecret: string;
   /** How long a session from the token exchange lasts when the caller names no `expiresIn`. */
   serviceSessionSeconds: number;
-  /**
-   * Whether `/api/v1/public` routes take the org API token as the Bearer, as a
-   * service caller reaching every workspace. Assumed (CR-009): the real server
-   * refuses it on `GET /api/v1/public/workspaces`; false makes the fake do so too.
-   */
-  orgTokenOnPublicRoutes: boolean;
   holdDefaultSeconds: number;
   startingCredits: number;
 }

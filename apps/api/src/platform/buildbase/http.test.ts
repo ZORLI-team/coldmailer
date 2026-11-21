@@ -1,4 +1,5 @@
-// T-014: BuildBase's HTTP routes as the facade calls them: answers parsed, failures named.
+// T-014, CR-116: BuildBase's routes as the facade calls them through the SDK:
+// answers parsed, failures named.
 import { AppError } from "@ce/core/errors";
 import { createFakeBuildBase } from "@ce/testing/buildbase";
 import { describe, expect, it } from "vitest";
@@ -20,7 +21,12 @@ async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
   return undefined;
 }
 
-const SERVICE = { kind: "service", apiToken: "0123456789abcdef01234567:t", expiresAt: 0 } as const;
+const SERVICE = {
+  kind: "service",
+  apiToken: "0123456789abcdef01234567:t",
+  sessionId: "service-session",
+  expiresAt: 0,
+} as const;
 
 const answering =
   (status: number, body: unknown): Fetch =>
@@ -66,7 +72,64 @@ describe("BuildBase's HTTP routes", () => {
       expect(await codeOf(http.profile("s"))).toBe("dependency.unavailable");
       expect(await codeOf(http.orgSettings())).toBe("dependency.unavailable");
       expect(await codeOf(http.members(SERVICE, "w"))).toBe("dependency.unavailable");
+      expect(await codeOf(http.permissions("s", "w"))).toBe("dependency.unavailable");
     }
+  });
+
+  it("CR-116 calls BuildBase through the given fetch, on the session as x-session-id, never the org token as a Bearer", async () => {
+    const seen: { url: string; session: string | null; authorization: string | null }[] = [];
+    const recording: Fetch = (input, init) => {
+      const request = new Request(input, init);
+      seen.push({
+        url: request.url,
+        session: request.headers.get("x-session-id"),
+        authorization: request.headers.get("authorization"),
+      });
+      return Promise.resolve(Response.json({ _id: "u1", email: "a@example.com" }));
+    };
+    const http = createBuildBaseHttp(SERVER, recording);
+    await http.profile("person-session");
+    await http.workspace(SERVICE, "w1").catch(() => undefined);
+    await http.permissions("person-session", "w1").catch(() => undefined);
+    expect(seen).toEqual([
+      {
+        url: "https://buildbase.test/api/v1/public/profile",
+        session: "person-session",
+        authorization: null,
+      },
+      {
+        url: "https://buildbase.test/api/v1/public/workspaces/w1",
+        session: "service-session",
+        authorization: null,
+      },
+      {
+        url: "https://buildbase.test/api/v1/public/workspaces/w1/permissions/me",
+        session: "person-session",
+        authorization: null,
+      },
+    ]);
+  });
+
+  it("AC-F011-2 what a person may do is BuildBase's own answer; a workspace not theirs is null", async () => {
+    const fake = createFakeBuildBase({ baseUrl: SERVER.serverUrl });
+    const server = { ...SERVER, orgId: fake.config.orgId, clientId: fake.config.clientId };
+    const http = createBuildBaseHttp(server, fake.fetch);
+    const owner = fake.addUser({ email: "owner@example.com" });
+    const stranger = fake.addUser({ email: "stranger@example.com" });
+    const workspace = fake.addWorkspace({
+      name: "Acme",
+      createdBy: owner._id,
+      permissions: { admin: ["events.read"] },
+    });
+    fake.addMember(workspace._id, owner._id, "admin");
+    expect(await http.permissions(fake.signIn(owner._id), workspace._id)).toMatchObject({
+      role: "admin",
+      isOwner: true,
+    });
+    expect(await http.permissions(fake.signIn(stranger._id), workspace._id)).toBeNull();
+    const ended = fake.signIn(owner._id);
+    fake.revokeSession(ended);
+    expect(await codeOf(http.permissions(ended, workspace._id))).toBe("auth.signed_out");
   });
 
   it("AC-F011-1 a refused code or client answers auth.sign_in_failed", async () => {

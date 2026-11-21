@@ -8,7 +8,7 @@
 import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { BuildBaseHttp, BuildBaseProfile } from "./http.ts";
-import { NO_ACCESS, resolveAccess, type MemberAccess } from "./permissions.ts";
+import { memberAccess, type MemberAccess } from "./permissions.ts";
 import type { SessionCache, SessionUser } from "./session-cache.ts";
 
 const MS_PER_MINUTE = 60_000;
@@ -85,17 +85,9 @@ export function createSessions(options: SessionsOptions): Sessions {
       const { sessionId } = session;
       const cached = await cache.readAccess(sessionId, workspaceId);
       if (cached !== null) return cached;
-      const [workspace, members, settings] = await asking(sessionId, () =>
-        Promise.all([
-          http.workspace(sessionId, workspaceId),
-          http.members(sessionId, workspaceId),
-          http.orgSettings(),
-        ]),
+      const access = memberAccess(
+        await asking(sessionId, () => http.permissions(sessionId, workspaceId)),
       );
-      const access =
-        workspace === null || members === null
-          ? NO_ACCESS
-          : resolveAccess({ userId: session.user.id, workspace, members, settings });
       await cache.writeAccess(sessionId, workspaceId, access);
       return access;
     },

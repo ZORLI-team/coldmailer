@@ -1,17 +1,19 @@
 /**
  * The facade's `notify` (docs/ARCHITECTURE.md, Platform facade; F-031):
- * BuildBase notification events, sent with the service credential (AC-F011-3:
- * the org API token as the Bearer) on the SDK's own route, `POST /api/v1/public/workspaces/{id}/notifications/send`
- * with `{ event, userId?, data? }` (`notification.send` in `@buildbase/sdk`
- * 1.2). BuildBase applies the organisation's event settings and each
- * person's preferences (AC-F031-2) and answers which channels it used.
+ * BuildBase notification events, sent with the SDK's
+ * `BuildBase().withSession(id).notification.send` on the service credential's
+ * session (AC-F011-3: the session the org API token was exchanged for; CR-116),
+ * which is `POST /api/v1/public/workspaces/{id}/notifications/send` with
+ * `{ event, userId?, data? }` as the HTTP API reference has it. BuildBase
+ * applies the organisation's event settings and each person's preferences
+ * (AC-F031-2) and answers which channels it used.
  *
  * Also who to tell: a workspace's admins (its creator and the members with
  * the `admin` role) and, for an instance admin, the first workspace of the
  * organisation they belong to, since BuildBase sends inside a workspace.
  *
- * Whether BuildBase takes an org token on these `/api/v1/public` routes is
- * not confirmed (CR-009); they are proved against the fake BuildBase.
+ * Sending is not tried against the live server (it would notify people);
+ * the route, method and body match the HTTP API reference and the SDK.
  *
  * Answers are parsed with zod. A 401 is `buildbase.api_token_refused`
  * (permanent: the token is wrong or the route does not take org tokens; the
@@ -19,13 +21,21 @@
  * (retried); a 403 or 404 (the workspace or person is gone) is a notification
  * not sent. Nothing is logged here.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import { z } from "zod";
 import type { WorkerBindings } from "../../config/index.ts";
 import { correlatedFetch, type Fetch } from "../../observability/index.ts";
-import { createBuildBaseHttp, type BuildBaseHttp } from "./http.ts";
-import { serviceCallRefused, serviceHeaders, type ServiceSession } from "./service-session.ts";
+import {
+  buildBaseClient,
+  createBuildBaseHttp,
+  enveloped,
+  parsed,
+  statusOf,
+  unavailable,
+  type BuildBaseHttp,
+  type BuildBaseServer,
+} from "./http.ts";
+import { serviceCallRefused, type ServiceSession } from "./service-session.ts";
 import { listWorkspaces } from "./workspace-list.ts";
 import { buildBaseOf } from "./worker.ts";
 
@@ -40,10 +50,7 @@ const resultSchema = z.object({
   channels: z.object({ email: z.boolean(), push: z.boolean() }).optional(),
   reason: z.string().optional(),
 });
-const resultAnswer = z.union([
-  z.object({ data: resultSchema }).transform((answer) => answer.data),
-  resultSchema,
-]);
+const resultAnswer = enveloped(resultSchema);
 const REASON = /^[a-z][a-z0-9_]{0,63}$/;
 
 /** Template merge data; `message` is the push body (`NotificationData` in the SDK). */
@@ -80,19 +87,12 @@ export interface BuildBaseNotifier {
   workspaceOf(userId: string): Promise<string | null>;
 }
 
-function unavailable(check: string, status?: number, cause?: unknown): AppError {
-  return new AppError(CORE_ERRORS.unavailable, {
-    details: { service: "buildbase", check, ...(status === undefined ? {} : { status }) },
-    ...(cause === undefined ? {} : { cause }),
-  });
-}
-
 function reasonOf(value: string | undefined, fallback: string | null): string | null {
   return value !== undefined && REASON.test(value) ? value : fallback;
 }
 
 export interface NotifierOptions {
-  readonly serverUrl: string;
+  readonly server: Pick<BuildBaseServer, "serverUrl" | "orgId">;
   readonly http: BuildBaseHttp;
   /** The service credential (the org API token), never a person's session. */
   readonly service: () => Promise<ServiceSession>;
@@ -100,35 +100,27 @@ export interface NotifierOptions {
 }
 
 export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNotifier {
-  const { http, service, fetch: send } = options;
-  const base = options.serverUrl.replace(/\/+$/, "");
+  const { http, service, fetch: send, server } = options;
+  const client = buildBaseClient(server, send);
 
   const members = async (workspaceId: string) => http.members(await service(), workspaceId);
 
   return Object.freeze({
     async send(request) {
-      const path = `/api/v1/public/workspaces/${encodeURIComponent(request.workspaceId)}/notifications/send`;
-      let response: Response;
+      let answer: unknown;
       try {
-        response = await send(`${base}${path}`, {
-          method: "POST",
-          headers: { "content-type": "application/json", ...serviceHeaders(await service()) },
-          body: JSON.stringify({
-            event: request.event,
-            userId: request.userId,
-            data: request.data,
-          }),
-        });
+        const { sessionId } = await service();
+        answer = await client
+          .withSession(sessionId)
+          .notification.send(request.workspaceId, request.event, request.userId, request.data);
       } catch (error) {
-        throw unavailable(CHECK, undefined, error);
+        const status = statusOf(error);
+        if (status === STATUS_UNAUTHORIZED) throw serviceCallRefused(CHECK, status);
+        if (status === STATUS_FORBIDDEN || status === STATUS_NOT_FOUND)
+          return { sent: false, email: false, push: false, reason: "not_reachable" };
+        throw unavailable(CHECK, status, error);
       }
-      if (response.status === STATUS_UNAUTHORIZED) throw serviceCallRefused(CHECK, response.status);
-      if (response.status === STATUS_FORBIDDEN || response.status === STATUS_NOT_FOUND)
-        return { sent: false, email: false, push: false, reason: "not_reachable" };
-      if (!response.ok) throw unavailable(CHECK, response.status);
-      const parsed = resultAnswer.safeParse(await response.json().catch(() => null));
-      if (!parsed.success) throw unavailable(CHECK, response.status);
-      const { sent, channels, reason } = parsed.data;
+      const { sent, channels, reason } = parsed(CHECK, answer, resultAnswer);
       return {
         sent,
         email: channels?.email ?? false,
@@ -148,7 +140,7 @@ export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNoti
       return [...new Set(creator === undefined || creator === null ? ids : [creator, ...ids])];
     },
     async workspaceOf(userId) {
-      for (const workspaceId of await listWorkspaces({ serverUrl: base }, await service(), send)) {
+      for (const workspaceId of await listWorkspaces(server, await service(), send)) {
         const list = await members(workspaceId);
         if (list?.some((member) => member.user === userId) === true) return workspaceId;
       }
@@ -168,7 +160,7 @@ export function notifierOf(
   let ready: Promise<NotifierOptions> | undefined;
   const options = () =>
     (ready ??= facade.server().then((server) => ({
-      serverUrl: server.serverUrl,
+      server,
       http: createBuildBaseHttp(server, send),
       service: () => facade.serviceSession(),
       fetch: send,

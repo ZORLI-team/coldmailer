@@ -64,7 +64,7 @@ async function buildBaseOn(env: WorkerBindings): Promise<BuildBaseBilling> {
   const facade = buildBaseOf(env, logger, send);
   const server = await facade.server();
   return createBuildBaseBilling({
-    serverUrl: server.serverUrl,
+    server,
     service: () => facade.serviceSession(),
     fetch: send,
   });

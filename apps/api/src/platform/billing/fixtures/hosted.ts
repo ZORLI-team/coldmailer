@@ -40,9 +40,14 @@ export interface HostedBilling {
 
 export function buildBaseBillingOver(fake: FakeBuildBase): BuildBaseBilling {
   return createBuildBaseBilling({
-    serverUrl: fake.baseUrl,
+    server: { serverUrl: fake.baseUrl, orgId: fake.config.orgId },
     service: () =>
-      Promise.resolve({ kind: "service", apiToken: fake.config.apiToken, expiresAt: 0 }),
+      Promise.resolve({
+        kind: "service",
+        apiToken: fake.config.apiToken,
+        sessionId: fake.serviceSession(),
+        expiresAt: 0,
+      }),
     fetch: (input, init) => fake.fetch(input, init),
   });
 }

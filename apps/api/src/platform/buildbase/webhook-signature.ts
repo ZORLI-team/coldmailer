@@ -1,27 +1,28 @@
 /**
- * BuildBase webhook signatures, checked as `verifyWebhookSignature` in
- * `@buildbase/sdk` 1.2 checks them: `x-buildbase-signature` is
- * `sha256=<hex HMAC-SHA256 over "<x-buildbase-timestamp>.<raw body>">` with
- * the endpoint's signing secret, and the timestamp (Unix seconds) must be
- * within the replay window of now, either side.
+ * BuildBase webhook signatures, checked with the SDK's own
+ * `verifyWebhookSignature` (`@buildbase/sdk` 1.2, CR-011, CR-116):
+ * `x-buildbase-signature` is `sha256=<hex HMAC-SHA256 over
+ * "<x-buildbase-timestamp>.<raw body>">` with the endpoint's signing secret.
  *
- * The SDK's verifier is only in its root entry, which lint keeps out of
- * `apps/api` until CR-011 is answered, so the facade does the same with Web
- * Crypto. `crypto.subtle.verify` compares in constant time. Compatibility is
- * shown by tests that send deliveries signed by `@ce/testing`'s signer, which
- * the SDK's own verifier accepts (packages/testing/test/webhooks.test.ts).
+ * The SDK answers only true or false and reads the clock itself, so the
+ * facade keeps what the receivers need around it: which of `unsigned`,
+ * `invalid` and `expired` a refusal is, and the replay window measured from
+ * the caller's clock (the SDK's own age check is turned off with
+ * `maxAgeSeconds: 0`). The SDK compares in constant time and runs on Workers
+ * (pure JavaScript, no Node built-ins).
  */
+import { verifyWebhookSignature } from "@buildbase/sdk";
 
 export const SIGNATURE_HEADER = "x-buildbase-signature";
 export const TIMESTAMP_HEADER = "x-buildbase-timestamp";
 export const EVENT_ID_HEADER = "x-buildbase-event-id";
 
 const SIGNATURE_PREFIX = "sha256=";
-const HEX_PAIR = /^(?:[0-9a-fA-F]{2})+$/;
+const HEX_PAIRS = /^(?:[0-9a-fA-F]{2})+$/;
 const UNIX_SECONDS = /^\d+$/;
 const MS_PER_SECOND = 1000;
-const HEX_RADIX = 16;
-const HEX_PAIR_LENGTH = 2;
+/** The SDK skips its own age check at 0; the window is checked here, on the caller's clock. */
+const SDK_AGE_CHECK_OFF = 0;
 
 export interface WebhookSignatureInput {
   /** The raw request body, exactly as received. */
@@ -42,40 +43,27 @@ export interface WebhookSignatureInput {
  */
 export type WebhookSignatureCheck = "valid" | "unsigned" | "invalid" | "expired";
 
-function bytesOfHex(hex: string): Uint8Array<ArrayBuffer> | null {
-  if (!HEX_PAIR.test(hex)) return null;
-  const bytes = new Uint8Array(hex.length / HEX_PAIR_LENGTH);
-  for (let index = 0; index < bytes.length; index += 1)
-    bytes[index] = Number.parseInt(
-      hex.slice(index * HEX_PAIR_LENGTH, (index + 1) * HEX_PAIR_LENGTH),
-      HEX_RADIX,
-    );
-  return bytes;
-}
-
-export async function checkWebhookSignature(
-  input: WebhookSignatureInput,
-): Promise<WebhookSignatureCheck> {
+function check(input: WebhookSignatureInput): WebhookSignatureCheck {
   const { body, signature, timestamp, secret } = input;
   if (!signature || !timestamp) return "unsigned";
   if (!signature.startsWith(SIGNATURE_PREFIX) || !UNIX_SECONDS.test(timestamp)) return "invalid";
-  const expected = bytesOfHex(signature.slice(SIGNATURE_PREFIX.length));
-  if (expected === null || secret.length === 0) return "invalid";
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"],
-  );
-  const matches = await crypto.subtle.verify(
-    "HMAC",
-    key,
-    expected,
-    encoder.encode(`${timestamp}.${body}`),
-  );
+  if (!HEX_PAIRS.test(signature.slice(SIGNATURE_PREFIX.length)) || secret.length === 0)
+    return "invalid";
+  const matches = verifyWebhookSignature({
+    body,
+    signature,
+    timestamp,
+    secret,
+    maxAgeSeconds: SDK_AGE_CHECK_OFF,
+  });
   if (!matches) return "invalid";
   const age = Math.abs(Math.floor(input.now / MS_PER_SECOND) - Number(timestamp));
   return age > input.maxAgeSeconds ? "expired" : "valid";
+}
+
+/** Kept asynchronous for its callers; the SDK's check itself is synchronous. */
+export function checkWebhookSignature(
+  input: WebhookSignatureInput,
+): Promise<WebhookSignatureCheck> {
+  return Promise.resolve(check(input));
 }

@@ -41,15 +41,15 @@ export {
   type NotificationRequest,
   type NotificationResult,
 } from "./notify.ts";
-export { NO_ACCESS, resolveAccess, type MemberAccess } from "./permissions.ts";
+export { memberAccess, NO_ACCESS, type MemberAccess } from "./permissions.ts";
 export {
   createServiceSessions,
   forgetServiceSessions,
   serviceCallRefused,
-  serviceHeaders,
   type ServiceSession,
   type ServiceSessions,
 } from "./service-session.ts";
+export { exchangeServiceToken } from "./service-exchange.ts";
 export {
   kvSessionCache,
   SESSION_KEY_PREFIX,

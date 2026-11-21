@@ -99,11 +99,12 @@ describe("requirePermission", () => {
     const before = reads();
     expect((await listEvents(sessions.editor, buildBaseId)).status).toBe(200);
     expect((await listEvents(sessions.editor, buildBaseId)).status).toBe(200);
-    // One check reads the workspace and its members once each.
-    expect(reads()).toBe(before + 2);
+    // One check is one read: BuildBase's own answer for the person (CR-116).
+    expect(reads()).toBe(before + 1);
+    expect(api.fake.requestsTo(`/workspaces/${buildBaseId}/permissions/me`)).toHaveLength(1);
     api.clock.advance(SESSION_CACHE_SECONDS * MS_PER_SECOND);
     expect((await listEvents(sessions.editor, buildBaseId)).status).toBe(200);
-    expect(reads()).toBe(before + 4);
+    expect(reads()).toBe(before + 2);
   });
 
   it("CL-SEC-01 refuses a member without the permission, and someone who is not a member", async () => {

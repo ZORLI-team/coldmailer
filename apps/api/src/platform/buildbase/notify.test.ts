@@ -1,5 +1,6 @@
 // T-038: the facade's `notify` (F-031) against the fake BuildBase: the SDK's
-// notification route with the service credential (the org API token, CR-009), the admins of a workspace,
+// notification call on the service credential (the session the org API token was exchanged for,
+// CR-116), the admins of a workspace,
 // and how BuildBase's refusals are read.
 import { AppError } from "@ce/core/errors";
 import { createFakeBuildBase } from "@ce/testing/buildbase";
@@ -27,14 +28,20 @@ function standalone(answer?: (request: Request) => Response | null) {
   };
   const server = { serverUrl: fake.baseUrl, orgId: fake.config.orgId, clientId: "c" };
   const http = createBuildBaseHttp(server, send);
+  const sessionId = fake.serviceSession();
   const notifier = createBuildBaseNotifier({
-    serverUrl: fake.baseUrl,
+    server,
     http,
     service: () =>
-      Promise.resolve({ kind: "service" as const, apiToken: fake.config.apiToken, expiresAt: 0 }),
+      Promise.resolve({
+        kind: "service" as const,
+        apiToken: fake.config.apiToken,
+        sessionId,
+        expiresAt: 0,
+      }),
     fetch: send,
   });
-  return { fake, seeded, notifier };
+  return { fake, seeded, notifier, sessionId };
 }
 
 const data = { title: "A prospect is interested", message: "Reply to Invoices.", link: "/inbox" };
@@ -48,7 +55,7 @@ async function codeOf(promise: Promise<unknown>): Promise<string | null> {
 
 describe("the facade's notify", () => {
   it("AC-F031-1 sends a BuildBase notification event to one person with the service credential", async () => {
-    const { fake, seeded, notifier } = standalone();
+    const { fake, seeded, notifier, sessionId } = standalone();
     const lee = seeded.members.get("lee@example.com");
     if (lee === undefined) throw new Error("seed failed");
     const result = await notifier.send({
@@ -67,8 +74,9 @@ describe("the facade's notify", () => {
       }),
     ]);
     const [request] = fake.requestsTo("/notifications/send");
-    expect(request).toMatchObject({ orgToken: true });
-    expect(request?.sessionId).toBeUndefined();
+    // The exchanged service session, never the bare token as a Bearer.
+    expect(request?.orgToken).toBeUndefined();
+    expect(request?.sessionId).toBe(sessionId);
   });
 
   it("AC-F031-1 names a workspace's admins: its creator and the members with the admin role", async () => {

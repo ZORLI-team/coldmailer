@@ -33,7 +33,6 @@ const ALLOWED = [
     "apps/api/src/platform/buildbase/mcp.ts",
     'import { createMcpHandler } from "@buildbase/sdk/mcp";',
   ],
-  ["apps/api/src/spike/sdk.ts", 'import { createServerClient } from "@buildbase/sdk/server";'],
   [
     "apps/api/src/platform/buildbase/session.ts",
     'import { BuildBase, AuthApi } from "@buildbase/sdk";',

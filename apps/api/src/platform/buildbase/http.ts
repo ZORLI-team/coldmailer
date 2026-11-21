@@ -1,31 +1,37 @@
 /**
- * BuildBase's HTTP routes, called with `fetch` exactly as `@buildbase/sdk`
- * 1.2 calls them (same paths, headers and bodies). The SDK's session client,
- * `AuthApi` and permission helpers live only in its root entry, which the
- * lint rules keep out of apps/api until CR-011 is answered; the T-004 spike
- * proved these routes in workerd (docs/spikes/sdk-on-workers.md, gap 1).
+ * BuildBase's routes as the facade calls them, through `@buildbase/sdk`'s
+ * root entry (CR-011; CR-116: the SDK wherever it has the call):
  *
- * - the code exchange: `POST /api/v1/auth/token` (the pinned hono example's `exchangeCode`);
- * - the profile: `GET /api/v1/public/profile` with `x-session-id` (`users.getProfile()`);
- * - sign-out: `POST /api/v1/public/logout` with `x-session-id` (`AuthApi.logout`);
- * - what a member may do: the workspace, its members and the org settings,
- *   the three reads of the SDK's `permissions.check` (`permissions.ts`).
+ * - the profile and sign-out: `AuthApi.getProfile` and `AuthApi.logout`
+ *   (`GET /api/v1/public/profile`, `POST /api/v1/public/logout`, `x-session-id`);
+ * - a workspace, its members and what the session's person may do there:
+ *   `BuildBase().withSession(id).workspace.get`, `.users.list` and
+ *   `.workspace.permissions` (resolved by BuildBase itself, at
+ *   `GET /api/v1/public/workspaces/{id}/permissions/me`);
+ * - the organisation's settings: `SettingsApi.getSettings`.
  *
- * The workspace and members reads are also made for background work with
- * the service credential (`service-session.ts`): the org API token as the
- * Bearer, as the SDK's server client sends it. Whether BuildBase takes an
- * org token on these `/api/v1/public` routes is not confirmed (CR-009).
+ * The code exchange (`POST /api/v1/auth/token`) stays a `fetch`: SDK 1.2 has
+ * no server-side helper for it (its README and the pinned hono example call
+ * the route themselves).
  *
- * Every answer is parsed with zod. A 401 on a session route means BuildBase
- * ended the session (`auth.signed_out`); with the org API token it is
+ * The clients are built for each facade, which lives for one request or job,
+ * with its `fetch` (the correlated one on the Worker); nothing is shared
+ * across requests. Background work passes the service credential, whose
+ * session (exchanged for the org API token) the SDK sends as `x-session-id`.
+ *
+ * Every answer is parsed with zod, leniently where BuildBase's shapes vary
+ * (the profile: `_id` or `id`, a null name or email, a nested user or a data
+ * envelope). A 401 on a person's session means BuildBase ended it
+ * (`auth.signed_out`); on the service credential it is
  * `buildbase.api_token_refused`. No answer, a 5xx or an answer we cannot read
  * is `dependency.unavailable`. No secret is logged or returned.
  */
+import { ApiVersion, AuthApi, BuildBase, SettingsApi, type BuildBaseResult } from "@buildbase/sdk";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { z } from "zod";
 import type { Fetch } from "../../observability/index.ts";
 import { BUILDBASE_ERRORS } from "./errors.ts";
-import { serviceCallRefused, serviceHeaders, type ServiceSession } from "./service-session.ts";
+import { serviceCallRefused, type ServiceSession } from "./service-session.ts";
 
 const STATUS_BAD_REQUEST = 400;
 const STATUS_UNAUTHORIZED = 401;
@@ -33,7 +39,7 @@ const STATUS_FORBIDDEN = 403;
 const STATUS_NOT_FOUND = 404;
 
 /** BuildBase answers `{ success, data }` envelopes on some routes and the bare object on others. */
-function enveloped<T>(schema: z.ZodType<T>): z.ZodType<T> {
+export function enveloped<T>(schema: z.ZodType<T>): z.ZodType<T> {
   const wrapped = z.object({ data: schema }).transform((answer): T => answer.data);
   return z.union([wrapped, schema]);
 }
@@ -85,11 +91,20 @@ const settingsAnswer = enveloped(
       .optional(),
   }),
 );
+const permissionsAnswer = enveloped(
+  z.object({
+    role: z.string().nullable(),
+    isOwner: z.boolean(),
+    permissions: z.array(z.string()),
+  }),
+);
 
 export type BuildBaseProfile = z.infer<typeof profileAnswer>;
 export type BuildBaseWorkspace = z.infer<typeof workspaceAnswer>;
 export type BuildBaseMembers = z.infer<typeof membersAnswer>;
 export type BuildBaseOrgSettings = z.infer<typeof settingsAnswer>;
+/** What BuildBase says a person may do in a workspace: platform keys and the organisation's own. */
+export type BuildBasePermissions = z.infer<typeof permissionsAnswer>;
 
 export interface BuildBaseServer {
   serverUrl: string;
@@ -109,6 +124,8 @@ export interface BuildBaseHttp {
   /** The workspace as the caller sees it, or null when it is not theirs to see. */
   workspace(caller: BuildBaseCaller, workspaceId: string): Promise<BuildBaseWorkspace | null>;
   members(caller: BuildBaseCaller, workspaceId: string): Promise<BuildBaseMembers | null>;
+  /** What the caller's person may do in the workspace, or null when it is not theirs to see. */
+  permissions(caller: BuildBaseCaller, workspaceId: string): Promise<BuildBasePermissions | null>;
   orgSettings(): Promise<BuildBaseOrgSettings>;
 }
 
@@ -118,7 +135,12 @@ function fieldsOf(error: z.ZodError): string {
   return [...new Set(paths)].slice(0, 5).join(",");
 }
 
-function unavailable(check: string, status?: number, cause?: unknown, fields?: string): AppError {
+export function unavailable(
+  check: string,
+  status?: number,
+  cause?: unknown,
+  fields?: string,
+): AppError {
   return new AppError(CORE_ERRORS.unavailable, {
     details: {
       service: "buildbase",
@@ -130,98 +152,149 @@ function unavailable(check: string, status?: number, cause?: unknown, fields?: s
   });
 }
 
-export function createBuildBaseHttp(server: BuildBaseServer, fetchImpl: Fetch): BuildBaseHttp {
-  const base = server.serverUrl.replace(/\/+$/, "");
-
-  async function send(check: string, path: string, init: RequestInit): Promise<Response> {
-    try {
-      return await fetchImpl(`${base}${path}`, init);
-    } catch (error) {
-      throw unavailable(check, undefined, error);
-    }
+/**
+ * The HTTP status of an error the SDK threw, or undefined when BuildBase did
+ * not answer (no connection, a timeout, an answer that was not JSON). The SDK
+ * puts it on `status`, or on `httpStatus` for a credit hold's refusals, where
+ * `status` is the hold's own state.
+ */
+export function statusOf(error: unknown): number | undefined {
+  if (!(error instanceof Error)) return undefined;
+  for (const field of ["httpStatus", "status"] as const) {
+    const value: unknown = Reflect.get(error, field);
+    if (typeof value === "number") return value;
   }
+  return undefined;
+}
 
-  async function read<T>(check: string, response: Response, schema: z.ZodType<T>): Promise<T> {
-    if (!response.ok) throw unavailable(check, response.status);
-    const parsed = schema.safeParse(await response.json().catch(() => null));
-    if (!parsed.success)
-      throw unavailable(check, response.status, undefined, fieldsOf(parsed.error));
-    return parsed.data;
-  }
+/** Parses an SDK answer; one we cannot read is `dependency.unavailable`. */
+export function parsed<T>(check: string, answer: unknown, schema: z.ZodType<T>): T {
+  const result = schema.safeParse(answer);
+  if (!result.success) throw unavailable(check, undefined, undefined, fieldsOf(result.error));
+  return result.data;
+}
 
-  const asSession = (sessionId: string) => ({ "x-session-id": sessionId });
-  const json = (body: unknown, headers: Record<string, string> = {}): RequestInit => ({
-    method: "POST",
-    headers: { "content-type": "application/json", ...headers },
-    body: JSON.stringify(body),
+/** The SDK's `fetch` option: ours, so every call carries the correlation id (and tests reach the fake). */
+export function sdkFetch(fetchImpl: Fetch): typeof fetch {
+  return (input, init) => fetchImpl(input, init);
+}
+
+/** The SDK's server client for one facade: per request or job, never shared across them. */
+export function buildBaseClient(
+  server: Pick<BuildBaseServer, "serverUrl" | "orgId">,
+  fetchImpl: Fetch,
+): BuildBaseResult {
+  return BuildBase({
+    serverUrl: server.serverUrl.replace(/\/+$/, ""),
+    orgId: server.orgId,
+    fetch: sdkFetch(fetchImpl),
   });
+}
 
-  async function sessionRead<T>(
-    check: string,
-    path: string,
-    caller: BuildBaseCaller,
-    schema: z.ZodType<T>,
-  ) {
-    const service = typeof caller !== "string";
-    const headers = service ? serviceHeaders(caller) : asSession(caller);
-    const response = await send(check, path, { headers });
-    if (response.status === STATUS_UNAUTHORIZED) {
-      if (service) throw serviceCallRefused(check, response.status);
+/** The session id a caller's calls run on. */
+export function sessionOf(caller: BuildBaseCaller): string {
+  return typeof caller === "string" ? caller : caller.sessionId;
+}
+
+/**
+ * Runs an SDK call for a caller and maps BuildBase's refusals: a 401 is a
+ * signed-out person or a refused service credential; a 403 or 404 is null
+ * (not theirs to see); anything else is `dependency.unavailable`.
+ */
+async function asCaller<T>(
+  check: string,
+  caller: BuildBaseCaller,
+  run: () => Promise<T>,
+): Promise<T | null> {
+  try {
+    return await run();
+  } catch (error) {
+    const status = statusOf(error);
+    if (status === STATUS_UNAUTHORIZED) {
+      if (typeof caller !== "string") throw serviceCallRefused(check, status);
       throw new AppError(CORE_ERRORS.signedOut);
     }
-    if (response.status === STATUS_FORBIDDEN || response.status === STATUS_NOT_FOUND) return null;
-    return read(check, response, schema);
+    if (status === STATUS_FORBIDDEN || status === STATUS_NOT_FOUND) return null;
+    throw unavailable(check, status, error);
   }
+}
+
+export function createBuildBaseHttp(server: BuildBaseServer, fetchImpl: Fetch): BuildBaseHttp {
+  const serverUrl = server.serverUrl.replace(/\/+$/, "");
+  const client = buildBaseClient(server, fetchImpl);
+  // `AuthApi` and `SettingsApi` take the base client's options (`IBaseApiConfig`), `fetch` included.
+  const base = {
+    serverUrl,
+    version: ApiVersion.V1,
+    orgId: server.orgId,
+    fetch: sdkFetch(fetchImpl),
+  };
+  const auth = new AuthApi(base);
 
   return Object.freeze({
     async exchangeCode(code, clientSecret) {
       const { orgId, clientId } = server;
-      const response = await send(
-        "code_exchange",
-        "/api/v1/auth/token",
-        json({ code, orgId, clientId, clientSecret }),
-      );
+      let response: Response;
+      try {
+        response = await fetchImpl(`${serverUrl}/api/v1/auth/token`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code, orgId, clientId, clientSecret }),
+        });
+      } catch (error) {
+        throw unavailable("code_exchange", undefined, error);
+      }
       if (response.status >= STATUS_BAD_REQUEST && response.status <= STATUS_FORBIDDEN)
         throw new AppError(BUILDBASE_ERRORS.signInFailed, {
           details: { reason: response.status === STATUS_UNAUTHORIZED ? "client" : "code" },
         });
-      return (await read("code_exchange", response, sessionAnswer)).data.sessionId;
+      if (!response.ok) throw unavailable("code_exchange", response.status);
+      const answer: unknown = await response.json().catch(() => null);
+      return parsed("code_exchange", answer, sessionAnswer).data.sessionId;
     },
     async profile(sessionId) {
-      const profile = await sessionRead(
-        "profile",
-        "/api/v1/public/profile",
-        sessionId,
-        profileAnswer,
-      );
-      if (profile === null) throw new AppError(CORE_ERRORS.signedOut);
-      return profile;
+      const answer = await asCaller("profile", sessionId, () => auth.getProfile(sessionId));
+      if (answer === null) throw new AppError(CORE_ERRORS.signedOut);
+      return parsed("profile", answer, profileAnswer);
     },
     async signOut(sessionId) {
-      const response = await send("sign_out", "/api/v1/public/logout", {
-        method: "POST",
-        headers: asSession(sessionId),
-      });
-      if (!response.ok && response.status !== STATUS_UNAUTHORIZED)
-        throw unavailable("sign_out", response.status);
+      try {
+        await auth.logout(sessionId);
+      } catch (error) {
+        const status = statusOf(error);
+        if (status !== STATUS_UNAUTHORIZED) throw unavailable("sign_out", status, error);
+      }
     },
-    workspace: (caller, workspaceId) =>
-      sessionRead(
-        "workspace",
-        `/api/v1/public/workspaces/${encodeURIComponent(workspaceId)}`,
-        caller,
-        workspaceAnswer,
-      ),
-    members: (caller, workspaceId) =>
-      sessionRead(
-        "workspace_members",
-        `/api/v1/public/workspaces/${encodeURIComponent(workspaceId)}/users`,
-        caller,
-        membersAnswer,
-      ),
+    async workspace(caller, workspaceId) {
+      const check = "workspace";
+      const answer = await asCaller(check, caller, () =>
+        client.withSession(sessionOf(caller)).workspace.get(workspaceId),
+      );
+      return answer === null ? null : parsed(check, answer, workspaceAnswer);
+    },
+    async members(caller, workspaceId) {
+      const check = "workspace_members";
+      const answer = await asCaller(check, caller, () =>
+        client.withSession(sessionOf(caller)).users.list(workspaceId),
+      );
+      return answer === null ? null : parsed(check, answer, membersAnswer);
+    },
+    async permissions(caller, workspaceId) {
+      const check = "workspace_permissions";
+      const answer = await asCaller(check, caller, () =>
+        client.withSession(sessionOf(caller)).workspace.permissions(workspaceId),
+      );
+      return answer === null ? null : parsed(check, answer, permissionsAnswer);
+    },
     async orgSettings() {
-      const path = `/api/v1/public/${encodeURIComponent(server.orgId)}/settings`;
-      return read("org_settings", await send("org_settings", path, {}), settingsAnswer);
+      const check = "org_settings";
+      let answer: unknown;
+      try {
+        answer = await new SettingsApi(base).getSettings();
+      } catch (error) {
+        throw unavailable(check, statusOf(error), error);
+      }
+      return parsed(check, answer, settingsAnswer);
     },
   } satisfies BuildBaseHttp);
 }
