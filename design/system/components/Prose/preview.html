@@ -1,0 +1,11 @@
+<!-- @dsCard group="Content" height=560 subtitle="A docs page" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>body{margin:0;background:var(--surface-panel);color:var(--ink);font:400 14px/20px var(--font-sans)}.demo{padding:20px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}</style>
+</head>
+<body>
+<div class="demo" style="display:block"><article class="ce-prose"><h1>Connect a Google app</h1><p>Your team connects Google Workspace mailboxes through an OAuth app you own. Self-hosters register it as <strong>Internal</strong>, so Google does not need to review it.</p><h2>Add the redirect address</h2><ol><li>Open Google Cloud, then APIs and services, then Credentials.</li><li>Create an OAuth client of type Web application.</li><li>Add the address shown in Settings, Provider apps.</li></ol><pre><code>https://api.yourproduct.com/v1/oauth/google/callback</code></pre><p>Then paste the client id and secret into Footnote. The secret is stored encrypted and never shown again.</p><table><thead><tr><th>Field</th><th>Where to find it</th></tr></thead><tbody><tr><td>Client id</td><td>Credentials, your OAuth client</td></tr><tr><td>Client secret</td><td>Same page, <code>Show secret</code></td></tr></tbody></table></article></div>
+</body>
+</html>

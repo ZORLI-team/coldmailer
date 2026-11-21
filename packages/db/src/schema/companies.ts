@@ -1,0 +1,98 @@
+/**
+ * Prospects (F-036, built by T-047): the companies a workspace may research
+ * and write to, the people at them, and the imports that brought them in.
+ *
+ * - `companies`: one company per domain in a workspace (lower case, without
+ *   `www.`), with what an import named about it. `status` is where it stands
+ *   (`new` until research picks it up; research, fit scoring and campaigns
+ *   add their own states).
+ * - `contacts`: one person at a company, by address (lower case) when one is
+ *   known, with their IANA time zone for the send window (CR-059).
+ * - `imports`: one CSV, domain list or discovery import: who ran it, how many
+ *   rows it read, what it added, and every row it skipped with the reason.
+ */
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { scopeColumns } from "./columns.ts";
+
+// Kept unexported: every value this registry exports is a table.
+const IMPORT_SOURCES = ["csv", "domains", "discovery"] as const;
+export type ImportSource = (typeof IMPORT_SOURCES)[number];
+
+/** A row an import left out: its number in the file (1 is the first data row) and why. */
+export interface ImportSkip {
+  row: number;
+  /** `company` when the whole row was left out, `contact` when only its person was. */
+  part: "company" | "contact";
+  reason: string;
+}
+
+export const companies = sqliteTable(
+  "companies",
+  {
+    ...scopeColumns(),
+    /** A `co_` id. */
+    id: text("id").primaryKey(),
+    /** The company's name as imported, or null when only its domain is known. */
+    name: text("name"),
+    /** Lower case, without scheme, `www.`, port or path. One company per domain. */
+    domain: text("domain").notNull(),
+    employees: integer("employees"),
+    industry: text("industry"),
+    location: text("location"),
+    status: text("status").notNull(),
+    source: text("source", { enum: IMPORT_SOURCES }).notNull(),
+    /** The import that added it, or null when it was added another way. */
+    importId: text("import_id"),
+    /** BuildBase user id of who added it. */
+    addedBy: text("added_by").notNull(),
+  },
+  (table) => [
+    uniqueIndex("companies_workspace_domain").on(table.workspaceId, table.domain),
+    index("companies_workspace_id").on(table.workspaceId, table.id),
+  ],
+);
+
+export const contacts = sqliteTable(
+  "contacts",
+  {
+    ...scopeColumns(),
+    /** A `ct_` id. */
+    id: text("id").primaryKey(),
+    /** The `co_` id of their company. */
+    companyId: text("company_id").notNull(),
+    /** Lower case; null until an address is found (contact finding, T-050). */
+    email: text("email"),
+    name: text("name"),
+    firstName: text("first_name"),
+    title: text("title"),
+    /** IANA time zone, such as `Europe/Berlin`; null when not known. */
+    timeZone: text("time_zone"),
+    status: text("status").notNull(),
+    importId: text("import_id"),
+    addedBy: text("added_by").notNull(),
+  },
+  (table) => [
+    uniqueIndex("contacts_workspace_email").on(table.workspaceId, table.email),
+    index("contacts_workspace_company").on(table.workspaceId, table.companyId),
+  ],
+);
+
+export const imports = sqliteTable(
+  "imports",
+  {
+    ...scopeColumns(),
+    /** A `cor_` id: the correlation id its rows, events and logs carry. */
+    id: text("id").primaryKey(),
+    source: text("source", { enum: IMPORT_SOURCES }).notNull(),
+    /** The file's name, for CSV imports. */
+    fileName: text("file_name"),
+    /** Which column fed which field, for CSV imports. */
+    mapping: text("mapping", { mode: "json" }).$type<Record<string, string>>(),
+    rows: integer("rows").notNull(),
+    companiesAdded: integer("companies_added").notNull(),
+    contactsAdded: integer("contacts_added").notNull(),
+    skipped: text("skipped", { mode: "json" }).$type<ImportSkip[]>().notNull(),
+    importedBy: text("imported_by").notNull(),
+  },
+  (table) => [index("imports_workspace_created").on(table.workspaceId, table.createdAt)],
+);

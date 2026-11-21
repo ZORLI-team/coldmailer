@@ -1,0 +1,61 @@
+/**
+ * Reply rate by persona (design/screens/Results.dc.html): two bars per
+ * persona, replied in `viz-medium` and positive in `viz-strong`, scaled to
+ * the highest reply rate and labelled directly (no colour-only legend).
+ * Each label opens the threads it counts (AC-F043-3).
+ */
+import { t } from "../../../messages/index.ts";
+import type { Period, ResultGroup } from "../queries.ts";
+import { ratioOf, shareOf } from "./format.ts";
+import { ThreadLink } from "./thread-link.tsx";
+
+function Bar({ ratio, top, tone }: { ratio: number; top: number; tone: "medium" | "strong" }) {
+  const width = top === 0 ? 0 : Math.max((ratio / top) * 100, ratio > 0 ? 1 : 0);
+  return (
+    <span className="ce-results__track" aria-hidden="true">
+      <span className={`ce-results__bar ce-results__bar--${tone}`} style={{ width: `${width}%` }} />
+    </span>
+  );
+}
+
+export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period: Period }) {
+  const top = Math.max(0, ...groups.map((group) => ratioOf(group.replied, group.sent)));
+  return (
+    <ul className="ce-results__chart" aria-label={t("results.persona.chart")}>
+      {groups.map((group) => {
+        const target = { dimension: "persona" as const, key: group.key, label: group.label };
+        const replied = shareOf(group.replied, group.sent);
+        const positive = shareOf(group.positive, group.sent);
+        return (
+          <li key={group.key} className="ce-results__chart-row">
+            <span className="ce-results__chart-name ui-label">{group.label}</span>
+            <span className="ce-results__chart-bars">
+              <span className="ce-results__chart-line">
+                <Bar ratio={ratioOf(group.replied, group.sent)} top={top} tone="medium" />
+                <ThreadLink
+                  period={period}
+                  target={target}
+                  measure="replied"
+                  label={t("results.persona.openReplied", { name: group.label, share: replied })}
+                >
+                  {t("results.persona.replied", { share: replied })}
+                </ThreadLink>
+              </span>
+              <span className="ce-results__chart-line">
+                <Bar ratio={ratioOf(group.positive, group.sent)} top={top} tone="strong" />
+                <ThreadLink
+                  period={period}
+                  target={target}
+                  measure="positive"
+                  label={t("results.persona.openPositive", { name: group.label, share: positive })}
+                >
+                  <strong>{t("results.persona.positive", { share: positive })}</strong>
+                </ThreadLink>
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

@@ -1,0 +1,27 @@
+/* Settings: developers (T-088): the "Connect an agent" card. */
+.ce-agent__url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.ce-agent__url > :first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.ce-agent__status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.ce-agent__list {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.ce-agent__list li + li {
+  margin-top: var(--space-1);
+}
+.ce-agent h3 {
+  margin: 0;
+}

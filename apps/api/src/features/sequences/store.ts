@@ -1,0 +1,186 @@
+/**
+ * Reading sequences and enrolments through the scoped repository (F-032).
+ * Every query names the workspace; lists are paged by id (ULIDs sort by
+ * time) with SEQUENCES_PAGE_SIZE rows a page.
+ */
+import { SEQUENCES_PAGE_SIZE } from "@ce/core/constants";
+import { parseId, type Id } from "@ce/core/ids";
+import {
+  and,
+  asc,
+  desc,
+  enrollments,
+  eq,
+  inArray,
+  lt,
+  sequenceSteps,
+  sequences,
+  type Database,
+  type Row,
+} from "@ce/db";
+
+export type SequenceRow = Row<typeof sequences>;
+export type StepRow = Row<typeof sequenceSteps>;
+export type EnrollmentRow = Row<typeof enrollments>;
+
+/** The workspace of an enrolment row (always set: enrolments are workspace rows). */
+export function workspaceOf(row: Pick<EnrollmentRow, "workspaceId">): Id<"ws"> {
+  return parseId(row.workspaceId ?? "", "ws");
+}
+
+/** Enrolments whose Workflow still has work: running or waiting. */
+export const LIVE_STATUSES = Object.freeze(["active", "paused"] as const);
+
+export async function findSequence(
+  db: Database,
+  workspaceId: Id<"ws">,
+  sequenceId: string,
+): Promise<SequenceRow | null> {
+  const [row] = await db.forWorkspace(workspaceId).select(sequences, {
+    where: eq(sequences.id, sequenceId),
+    limit: 1,
+  });
+  return row ?? null;
+}
+
+/** The steps of one version, first email first. */
+export async function stepsOf(
+  db: Database,
+  workspaceId: Id<"ws">,
+  sequenceId: string,
+  version: number,
+): Promise<StepRow[]> {
+  return await db.forWorkspace(workspaceId).select(sequenceSteps, {
+    where: and(eq(sequenceSteps.sequenceId, sequenceId), eq(sequenceSteps.version, version)),
+    orderBy: [asc(sequenceSteps.position)],
+  });
+}
+
+/** A page of the workspace's sequences, newest first, before the id `before`. */
+export async function sequencePage(
+  db: Database,
+  workspaceId: Id<"ws">,
+  before: string | null,
+): Promise<SequenceRow[]> {
+  return await db.forWorkspace(workspaceId).select(sequences, {
+    ...(before === null ? {} : { where: lt(sequences.id, before) }),
+    orderBy: [desc(sequences.id)],
+    limit: SEQUENCES_PAGE_SIZE,
+  });
+}
+
+export async function findEnrollment(
+  db: Database,
+  workspaceId: Id<"ws">,
+  enrollmentId: string,
+): Promise<EnrollmentRow | null> {
+  const [row] = await db.forWorkspace(workspaceId).select(enrollments, {
+    where: eq(enrollments.id, enrollmentId),
+    limit: 1,
+  });
+  return row ?? null;
+}
+
+/** A page of a sequence's enrolments, newest first, before the id `before`. */
+export async function enrollmentPage(
+  db: Database,
+  workspaceId: Id<"ws">,
+  sequenceId: string,
+  before: string | null,
+): Promise<EnrollmentRow[]> {
+  return await db.forWorkspace(workspaceId).select(enrollments, {
+    where: and(
+      eq(enrollments.sequenceId, sequenceId),
+      before === null ? undefined : lt(enrollments.id, before),
+    ),
+    orderBy: [desc(enrollments.id)],
+    limit: SEQUENCES_PAGE_SIZE,
+  });
+}
+
+/** A running or waiting enrolment of the address in the workspace, if any. */
+export async function liveEnrollmentOf(
+  db: Database,
+  workspaceId: Id<"ws">,
+  address: string,
+): Promise<EnrollmentRow | null> {
+  const [row] = await db.forWorkspace(workspaceId).select(enrollments, {
+    where: and(eq(enrollments.address, address), inArray(enrollments.status, LIVE_STATUSES)),
+    limit: 1,
+  });
+  return row ?? null;
+}
+
+/** The enrolment whose first email opened a thread (the thread's origin message). */
+export async function enrollmentOfFirstMessage(
+  db: Database,
+  workspaceId: Id<"ws">,
+  messageId: string,
+): Promise<EnrollmentRow | null> {
+  const [row] = await db.forWorkspace(workspaceId).select(enrollments, {
+    where: eq(enrollments.firstMessageId, messageId),
+    limit: 1,
+  });
+  return row ?? null;
+}
+
+/**
+ * Where a new enrolment at a company starts accounting for replies (CR-061):
+ * when colleagues there are held for a reply waiting for triage, the oldest
+ * point any of them is held from, so the same replies hold the new one too
+ * and triage of them lets it go as it lets them go; otherwise `now`.
+ */
+export async function companyRepliesSeenAt(
+  db: Database,
+  workspaceId: Id<"ws">,
+  companyDomain: string | null,
+  now: number,
+): Promise<number> {
+  if (companyDomain === null) return now;
+  const [held] = await db.forWorkspace(workspaceId).select(enrollments, {
+    where: and(
+      eq(enrollments.companyDomain, companyDomain),
+      eq(enrollments.status, "paused"),
+      eq(enrollments.pauseReason, "reply"),
+    ),
+    orderBy: [asc(enrollments.repliesSeenAt)],
+    limit: 1,
+  });
+  return held === undefined ? now : Math.min(now, held.repliesSeenAt);
+}
+
+/** Whether the company was stopped (`company_replied`) by any of its enrolments. */
+export async function companyStopped(
+  db: Database,
+  workspaceId: Id<"ws">,
+  companyDomain: string,
+): Promise<boolean> {
+  const rows = await db.forWorkspace(workspaceId).select(enrollments, {
+    where: and(
+      eq(enrollments.companyDomain, companyDomain),
+      eq(enrollments.stopReason, "company_replied"),
+    ),
+    limit: 1,
+  });
+  return rows.length > 0;
+}
+
+/**
+ * The first emails of the enrolment and of every enrolment of its contact or
+ * company (newest SEQUENCES_PAGE_SIZE of each), one indexed query apiece.
+ */
+export async function relatedFirstMessages(db: Database, row: EnrollmentRow): Promise<string[]> {
+  const workspace = db.forWorkspace(workspaceOf(row));
+  const newest = { orderBy: [desc(enrollments.id)], limit: SEQUENCES_PAGE_SIZE };
+  const [byAddress, byCompany] = await db.batch([
+    workspace.select(enrollments, { where: eq(enrollments.address, row.address), ...newest }),
+    workspace.select(enrollments, {
+      where: eq(enrollments.companyDomain, row.companyDomain ?? ""),
+      ...newest,
+    }),
+  ]);
+  const ids = [row, ...byAddress, ...(row.companyDomain === null ? [] : byCompany)].flatMap(
+    (each) => (each.firstMessageId === null ? [] : [each.firstMessageId]),
+  );
+  return [...new Set(ids)];
+}

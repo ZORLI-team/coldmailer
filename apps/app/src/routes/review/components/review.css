@@ -1,0 +1,174 @@
+/* The review queue (design/screens/Review.dc.html): the queue, then the open
+   contact's angle, as flex children that wrap; inside it the first email
+   and its angle beside the contact and evidence. Below bp-tablet (768px)
+   the panes stack and an open contact replaces the list. Tokens only;
+   breakpoints are written out because media queries cannot read custom
+   properties. */
+
+.ce-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  min-height: 100%;
+}
+.ce-review h1,
+.ce-review h2,
+.ce-review h3,
+.ce-review p {
+  margin: 0;
+}
+.ce-review__muted {
+  color: var(--ink-secondary);
+}
+.ce-review__list {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+}
+.ce-review__list-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.ce-review__list > .ce-notice,
+.ce-review__list > .ce-empty,
+.ce-review__list > .ce-skeleton,
+.ce-review__more {
+  margin: var(--space-4) var(--space-5);
+}
+.ce-review__note {
+  padding: var(--space-4) var(--space-5);
+  color: var(--ink-secondary);
+}
+.ce-review__detail {
+  display: flex;
+  flex: 999 1 640px;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5) var(--space-7) var(--space-7);
+}
+.ce-review__back {
+  display: none;
+}
+.ce-review__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.ce-review__title {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-review__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.ce-review__reject {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: calc(var(--space-24) * 2);
+}
+.ce-review__columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-7);
+}
+.ce-review__main {
+  display: flex;
+  flex: 999 1 420px;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.ce-review__email {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+.ce-review__email-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ce-review__email-body {
+  padding: var(--space-5);
+}
+.ce-review__email-body .ce-letter p {
+  margin: 0 0 var(--space-3);
+}
+.ce-review__slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ce-review__angle {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-4);
+}
+.ce-review__angle > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-review__check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--positive);
+  font-weight: 600;
+}
+.ce-review__side {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.ce-review__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-review__block .ce-evidence + .ce-evidence {
+  margin-top: var(--space-2);
+}
+.ce-review__address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .ce-review__list {
+    flex-basis: 100%;
+    border-right: 0;
+  }
+  .ce-review__detail {
+    flex-basis: 100%;
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+  .ce-review[data-open="true"] .ce-review__list,
+  .ce-review[data-open="false"] .ce-review__detail {
+    display: none;
+  }
+  .ce-review__back {
+    display: inline;
+  }
+}

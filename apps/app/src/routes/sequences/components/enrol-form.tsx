@@ -1,0 +1,165 @@
+/**
+ * Enrolling a contact by hand (T-039 step 4; campaigns enrol in bulk later):
+ * the address and name, the mailbox to send from (your own or a shared one,
+ * connected), the prospect's time zone for the send window (AC-F032-1), and
+ * a value for each slot the current version uses. The first step waits for
+ * the window; nothing is sent from this form.
+ */
+import {
+  Button,
+  Field,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  toast,
+} from "@ce/ui";
+import { useState, type SyntheticEvent } from "react";
+import { t } from "../../../messages/index.ts";
+import type { Mailbox, Sequence, SequenceChanges } from "../queries.ts";
+import { Problem } from "./problem.tsx";
+import { slotLabel, slotsOf, type Slot } from "./slots.ts";
+
+export interface EnrolFormProps {
+  sequence: Sequence;
+  mailboxes: readonly Mailbox[];
+  enrol: SequenceChanges["enrol"];
+}
+
+function localTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+const keyOf = (slot: Slot) => `${slot.kind}:${slot.name}`;
+
+export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
+  const usable = mailboxes.filter((mailbox) => mailbox.status === "connected");
+  const slots = slotsOf(...sequence.steps.flatMap((step) => [step.subject, step.body]));
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [picked, setMailboxId] = useState("");
+  // The first usable mailbox until one is picked (the list may arrive after the form).
+  const mailboxId = picked !== "" ? picked : (usable[0]?.id ?? "");
+  const [timeZone, setTimeZone] = useState(localTimeZone);
+  const [values, setValues] = useState<Record<string, string>>({});
+
+  const onSubmit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    const pick = (kind: Slot["kind"]) =>
+      Object.fromEntries(
+        slots
+          .filter((slot) => slot.kind === kind)
+          .map((slot) => {
+            const value = (values[keyOf(slot)] ?? "").trim();
+            return [slot.name, value === "" ? null : value];
+          }),
+      );
+    enrol.mutate(
+      {
+        path: { id: sequence.id },
+        body: {
+          email: email.trim(),
+          name: name.trim() === "" ? null : name.trim(),
+          mailboxId,
+          timeZone: timeZone.trim(),
+          values: { data: pick("data"), ai: pick("ai") },
+        },
+      },
+      {
+        onSuccess: () => {
+          toast(t("sequences.enrol.done", { email: email.trim() }));
+          setEmail("");
+          setName("");
+          setValues({});
+        },
+      },
+    );
+  };
+
+  return (
+    <form
+      className="ce-app-form ce-sequence__enrol"
+      aria-label={t("sequences.enrol.heading")}
+      onSubmit={onSubmit}
+    >
+      <h3 className="ce-step__title">{t("sequences.enrol.heading")}</h3>
+      <p className="ui-small">{t("sequences.enrol.text")}</p>
+      <div className="ce-sequence__fields">
+        <Field label={t("sequences.enrol.email")}>
+          <Input
+            type="email"
+            required
+            autoComplete="off"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+            }}
+          />
+        </Field>
+        <Field label={t("sequences.enrol.name")}>
+          <Input
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
+          />
+        </Field>
+        <Field label={t("sequences.enrol.mailbox")}>
+          {(control) => (
+            <Select value={mailboxId} onValueChange={setMailboxId}>
+              <SelectTrigger {...control}>
+                <SelectValue placeholder={t("sequences.enrol.noMailbox")} />
+              </SelectTrigger>
+              <SelectContent>
+                {usable.map((mailbox) => (
+                  <SelectItem key={mailbox.id} value={mailbox.id}>
+                    {mailbox.address}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </Field>
+        <Field label={t("sequences.enrol.timeZone")} hint={t("sequences.enrol.timeZoneHint")}>
+          <Input
+            value={timeZone}
+            spellCheck={false}
+            onChange={(event) => {
+              setTimeZone(event.target.value);
+            }}
+          />
+        </Field>
+        {slots.map((slot) => {
+          const label = slotLabel(slot);
+          return (
+            <Field
+              key={keyOf(slot)}
+              label={
+                slot.kind === "ai"
+                  ? t("sequences.enrol.aiSlot", { name: label })
+                  : t("sequences.enrol.slot", { name: label })
+              }
+              hint={slot.optional ? t("sequences.enrol.optional") : undefined}
+            >
+              <Input
+                required={!slot.optional}
+                value={values[keyOf(slot)] ?? ""}
+                onChange={(event) => {
+                  setValues({ ...values, [keyOf(slot)]: event.target.value });
+                }}
+              />
+            </Field>
+          );
+        })}
+      </div>
+      <div className="ce-app-form__actions">
+        <Button type="submit" disabled={enrol.isPending || mailboxId === "" || email.trim() === ""}>
+          {t("sequences.enrol.submit")}
+        </Button>
+      </div>
+      <Problem error={enrol.error} />
+    </form>
+  );
+}

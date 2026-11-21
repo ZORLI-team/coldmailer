@@ -1,0 +1,186 @@
+/**
+ * The review queue's reads (F-041): the companies fit scoring accepted
+ * whose run wrote an angle no one has reviewed yet, best fit first
+ * (REVIEW_PAGE_SIZE at a time), and what each row shows. A decision is one
+ * `angle_reviews` row per contact and run, so an angle leaves the queue the
+ * moment it is approved or rejected.
+ */
+import { REVIEW_PAGE_SIZE } from "@ce/core/constants";
+import {
+  and,
+  angleReviews,
+  angles,
+  asc,
+  companies,
+  contactEmails,
+  contacts,
+  desc,
+  eq,
+  fitScores,
+  inArray,
+  not,
+  researchBriefs,
+  type Row,
+  type ScopedQuery,
+  type ScopedRepository,
+} from "@ce/db";
+import type { AngleRow } from "../angles/index.ts";
+
+export type ReviewRow = Row<typeof angleReviews>;
+export type ReviewFields = Omit<ReviewRow, "workspaceId" | "createdAt" | "updatedAt">;
+export type FitRow = Row<typeof fitScores>;
+export type CompanyRow = Row<typeof companies>;
+export type ContactRow = Row<typeof contacts>;
+export type ContactEmailRow = Row<typeof contactEmails>;
+export type BriefRow = Row<typeof researchBriefs>;
+
+/** An angle (the outer query's row) that no one has decided on. */
+function unreviewed(workspace: ScopedRepository) {
+  return not(
+    workspace.exists(
+      angleReviews,
+      and(eq(angleReviews.contactId, angles.contactId), eq(angleReviews.runId, angles.runId)),
+    ),
+  );
+}
+
+export interface QueuePage {
+  readonly fits: FitRow[];
+  /** The offset of the next page, or null. */
+  readonly next: number | null;
+}
+
+/** Accepted companies with an angle waiting from the run that scored them, best fit first. */
+export async function queueCompanies(
+  workspace: ScopedRepository,
+  offset: number,
+): Promise<QueuePage> {
+  const rows = await workspace.select(fitScores, {
+    where: and(
+      eq(fitScores.status, "accepted"),
+      workspace.exists(
+        angles,
+        and(
+          eq(angles.companyId, fitScores.companyId),
+          eq(angles.runId, fitScores.runId),
+          unreviewed(workspace),
+        ),
+      ),
+    ),
+    orderBy: [desc(fitScores.score), asc(fitScores.companyId)],
+    limit: REVIEW_PAGE_SIZE + 1,
+    offset,
+  });
+  const more = rows.length > REVIEW_PAGE_SIZE;
+  return { fits: rows.slice(0, REVIEW_PAGE_SIZE), next: more ? offset + REVIEW_PAGE_SIZE : null };
+}
+
+/** The unreviewed angles these runs wrote for these companies. */
+export async function waitingAngles(
+  workspace: ScopedRepository,
+  fits: readonly FitRow[],
+): Promise<AngleRow[]> {
+  if (fits.length === 0) return [];
+  const rows = await workspace.select(angles, {
+    where: and(
+      inArray(
+        angles.companyId,
+        fits.map((fit) => fit.companyId),
+      ),
+      inArray(
+        angles.runId,
+        fits.map((fit) => fit.runId),
+      ),
+      unreviewed(workspace),
+    ),
+    orderBy: [asc(angles.companyId), asc(angles.contactId)],
+  });
+  const runOf = new Map(fits.map((fit) => [fit.companyId, fit.runId]));
+  return rows.filter((row) => runOf.get(row.companyId) === row.runId);
+}
+
+/** The contact's newest angle, or null. */
+export async function newestAngle(
+  workspace: ScopedRepository,
+  contactId: string,
+): Promise<AngleRow | null> {
+  const [row] = await workspace.select(angles, {
+    where: eq(angles.contactId, contactId),
+    orderBy: [desc(angles.writtenAt)],
+    limit: 1,
+  });
+  return row ?? null;
+}
+
+export async function reviewOf(
+  workspace: ScopedRepository,
+  contactId: string,
+  runId: string,
+): Promise<ReviewRow | null> {
+  const [row] = await workspace.select(angleReviews, {
+    where: and(eq(angleReviews.contactId, contactId), eq(angleReviews.runId, runId)),
+    limit: 1,
+  });
+  return row ?? null;
+}
+
+export function insertReviewQuery(
+  workspace: ScopedRepository,
+  fields: ReviewFields,
+): ScopedQuery<unknown> {
+  return workspace.insert(angleReviews, fields);
+}
+
+async function byIds<T>(
+  ids: readonly string[],
+  read: (ids: string[]) => ScopedQuery<T[]>,
+): Promise<T[]> {
+  const unique = [...new Set(ids)];
+  return unique.length === 0 ? [] : await read(unique);
+}
+
+export async function companiesById(
+  workspace: ScopedRepository,
+  ids: readonly string[],
+): Promise<CompanyRow[]> {
+  return await byIds(ids, (list) =>
+    workspace.select(companies, { where: inArray(companies.id, list) }),
+  );
+}
+
+export async function contactsById(
+  workspace: ScopedRepository,
+  ids: readonly string[],
+): Promise<ContactRow[]> {
+  return await byIds(ids, (list) =>
+    workspace.select(contacts, { where: inArray(contacts.id, list) }),
+  );
+}
+
+/** The checked addresses of these contacts. */
+export async function emailsOfContacts(
+  workspace: ScopedRepository,
+  ids: readonly string[],
+): Promise<ContactEmailRow[]> {
+  return await byIds(ids, (list) =>
+    workspace.select(contactEmails, { where: inArray(contactEmails.contactId, list) }),
+  );
+}
+
+export async function fitsOf(
+  workspace: ScopedRepository,
+  companyIds: readonly string[],
+): Promise<FitRow[]> {
+  return await byIds(companyIds, (list) =>
+    workspace.select(fitScores, { where: inArray(fitScores.companyId, list) }),
+  );
+}
+
+export async function briefsOf(
+  workspace: ScopedRepository,
+  companyIds: readonly string[],
+): Promise<BriefRow[]> {
+  return await byIds(companyIds, (list) =>
+    workspace.select(researchBriefs, { where: inArray(researchBriefs.companyId, list) }),
+  );
+}

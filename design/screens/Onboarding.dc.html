@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup: connect a mailbox</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2350C8}a:hover{color:#183C9E}
+:focus-visible{outline:2px solid #2350C8;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #F3F5F8; font-family: 'Hanken Grotesk', system-ui, sans-serif; color: #18212B; font-size: 14px; line-height: 20px; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 32px; border-bottom: 1px solid #DCE1E7; background: #FFFFFF">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 6px; background: #18212B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">B</span>
+<span style="font-weight: 600">Brightside</span>
+<span style="color: #4A5563">Workspace setup</span>
+<a href="Main.dc.html" style="margin-left: auto; font-weight: 600">Finish later</a>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 32px; padding: 40px 32px; max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto">
+
+<nav aria-label="Setup steps" style="flex: 1 1 220px; max-width: 260px">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px">
+<li style="display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; color: #4A5563"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; background: #145C40; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.2l2.6 2.6L11 4.4"></path></svg></span><span>Create workspace<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">, done</span></span></li>
+<li aria-current="step" style="display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #FFFFFF; border: 1px solid #DCE1E7; font-weight: 600"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; background: #2350C8; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">2</span><span>Connect a mailbox</span></li>
+<li style="display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; color: #4A5563"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; border: 1.5px solid #8A94A3; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">3</span><span>Check your domain</span></li>
+<li style="display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; color: #4A5563"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; border: 1.5px solid #8A94A3; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">4</span><span>Describe your offer</span></li>
+<li style="display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; color: #4A5563"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; border: 1.5px solid #8A94A3; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">5</span><span>Build your first persona</span></li>
+</ol>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<div>
+<h1 style="margin: 0; font-size: 30px; line-height: 38px; font-weight: 700">Connect a mailbox to send from</h1>
+<p style="margin: 8px 0 0; max-width: 64ch; color: #4A5563; font-size: 15px; line-height: 22px">Cold emails go out from real mailboxes you own. Use a separate domain, such as trybrightside.co instead of brightside.com, so your main company email is never put at risk.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; border: 1px solid #DCE1E7; border-radius: 10px; background: #FFFFFF">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 18px 20px; border-bottom: 1px solid #DCE1E7">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#18212B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="20" height="14" rx="2"></rect><path d="M5 8.5l9 6.5 9-6.5"></path></svg>
+<span style="flex: 1 1 240px"><span style="display: block; font-weight: 600; font-size: 15px">Google Workspace or Gmail</span><span style="display: block; color: #4A5563">sam@trybrightside.co is connected. Replies arrive within seconds.</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; background: #DDF1E7; color: #145C40; font-weight: 600; font-size: 13px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.2l2.6 2.6L11 4.4"></path></svg>Connected</span>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #CBD3DD; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; color: #18212B; cursor: pointer">Add another</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 18px 20px; border-bottom: 1px solid #DCE1E7">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#18212B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="9" height="9"></rect><rect x="15" y="4" width="9" height="9"></rect><rect x="4" y="15" width="9" height="9"></rect><rect x="15" y="15" width="9" height="9"></rect></svg>
+<span style="flex: 1 1 240px"><span style="display: block; font-weight: 600; font-size: 15px">Microsoft 365 or Outlook</span><span style="display: block; color: #4A5563">Sign in with Microsoft and approve mail access.</span></span>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #CBD3DD; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; color: #18212B; cursor: pointer">Connect with Microsoft</button>
+</div>
+<details open="" style="padding: 18px 20px">
+<summary style="cursor: pointer; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; min-height: 44px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#18212B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="20" height="7" rx="1.5"></rect><rect x="4" y="15" width="20" height="7" rx="1.5"></rect><path d="M8 9.5h.01M8 18.5h.01"></path></svg><span style="flex: 1 1 240px"><span style="display: block; font-weight: 600; font-size: 15px">Any other mailbox</span><span style="display: block; color: #4A5563">Zoho, Fastmail or your host. Uses SMTP to send and IMAP to read replies.</span></span></summary>
+<form aria-label="SMTP and IMAP settings" style="margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Email address<input type="email" value="hello@getbrightside.co" style="min-height: 40px; padding: 0 12px; border: 1px solid #CBD3DD; border-radius: 8px; font: inherit; font-weight: 400; color: #18212B"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">App password<input type="password" value="placeholder" style="min-height: 40px; padding: 0 12px; border: 1px solid #CBD3DD; border-radius: 8px; font: inherit; font-weight: 400; color: #18212B"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">SMTP server and port<input type="text" value="smtp.zoho.com : 465" style="min-height: 40px; padding: 0 12px; border: 1px solid #CBD3DD; border-radius: 8px; font: inherit; font-weight: 400; color: #18212B"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">IMAP server and port<input type="text" value="imap.zoho.com : 993" style="min-height: 40px; padding: 0 12px; border: 1px solid #CBD3DD; border-radius: 8px; font: inherit; font-weight: 400; color: #18212B"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center"><button type="submit" style="min-height: 44px; padding: 0 16px; border: 1px solid #CBD3DD; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; color: #18212B; cursor: pointer">Test and connect</button><span style="color: #4A5563; font-size: 13px">Port 25 is not supported</span></div>
+</form>
+</details>
+</div>
+</main>
+
+<aside aria-label="Domain check" style="flex: 1 1 300px; max-width: 360px; display: flex; flex-direction: column; gap: 16px">
+<div style="border: 1px solid #DCE1E7; border-radius: 10px; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div>
+<h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 700">trybrightside.co</h2>
+<p style="margin: 2px 0 0; color: #4A5563">Records receivers check before trusting your mail</p>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; gap: 10px; align-items: center"><span style="flex: 1; font-weight: 600">SPF</span><span style="font-weight: 600; color: #145C40">Passing</span></li>
+<li style="display: flex; gap: 10px; align-items: center"><span style="flex: 1; font-weight: 600">DKIM</span><span style="font-weight: 600; color: #145C40">Passing</span></li>
+<li style="display: flex; gap: 10px; align-items: center"><span style="flex: 1; font-weight: 600">DMARC</span><span style="font-weight: 600; color: #9A3412">Missing</span></li>
+</ul>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: #FDF0E6">
+<p style="margin: 0; color: #18212B">Add this TXT record at <b>_dmarc.trybrightside.co</b>. Sending stays paused until it passes.</p>
+<code style="display: block; padding: 8px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #EBC9AE; font-size: 13px; line-height: 18px; word-break: break-all">v=DMARC1; p=none; rua=mailto:dmarc@trybrightside.co</code>
+<div style="display: flex; gap: 8px"><button type="button" style="min-height: 40px; padding: 0 14px; border: 1px solid #CBD3DD; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; color: #18212B; cursor: pointer">Copy record</button><button type="button" style="min-height: 40px; padding: 0 14px; border: 1px solid #CBD3DD; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 600; color: #18212B; cursor: pointer">Check again</button></div>
+</div>
+<p style="margin: 0; color: #4A5563; font-size: 13px">Domain on Cloudflare? We can add the record for you.</p>
+</div>
+<a href="Persona.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 8px; background: #2350C8; color: #FFFFFF; font-weight: 600; text-decoration: none">Continue to your offer</a>
+<p style="margin: 0; color: #4A5563; font-size: 13px; text-align: center">You can fix DMARC later. Nothing sends until it passes.</p>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

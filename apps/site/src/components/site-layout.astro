@@ -1,0 +1,88 @@
+---
+/* The landing page's frame: head, theme, header and footer, built from the
+   design system's website classes (ce-site, ce-site-header, ce-site-footer). */
+import "../styles/theme.css";
+import "../styles/site.css";
+import ThemeScript from "./theme-script.astro";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const nav = [
+  { href: "/docs/", label: "Docs" },
+  { href: "/docs/self-hosting/", label: "Self-hosting" },
+  { href: "/changelog/", label: "Changelog" },
+];
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <ThemeScript />
+  </head>
+  <body class="ce-site">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="ce-site-header">
+      <div class="ce-site-header__inner">
+        <a class="ce-wordmark" href="/">Footnote<sup>1</sup></a>
+        <nav class="ce-site-nav" aria-label="Main">
+          {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+        </nav>
+        <div class="ce-site-header__actions">
+          <a class="ce-btn ce-btn--primary" href="/docs/self-hosting/">Self-host it</a>
+          <details class="site-menu">
+            <summary aria-label="Open menu">
+              <svg
+                aria-hidden="true"
+                class="ce-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg
+              >
+            </summary>
+            <nav class="site-menu__panel" aria-label="Menu">
+              {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="ce-site-footer">
+      <div class="ce-site-footer__inner">
+        <div class="ce-site-footer__col site-footer__brand">
+          <a class="ce-wordmark" href="/">Footnote<sup>1</sup></a>
+          <span class="ui-small site-muted">Cold email that cites its sources.</span>
+        </div>
+        <nav class="ce-site-footer__col" aria-label="Docs">
+          <h2>Docs</h2>
+          <a href="/docs/">Overview</a>
+          <a href="/docs/self-hosting/">Self-hosting</a>
+          <a href="/docs/configuration/">Configuration</a>
+          <a href="/docs/domains/">Domains</a>
+        </nav>
+        <nav class="ce-site-footer__col" aria-label="Project">
+          <h2>Project</h2>
+          <a href="/changelog/">Changelog</a>
+          <a href="/docs/self-hosting/upgrades/">Upgrades</a>
+          <a href="/docs/operations/restore/">Backups and restore</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,99 @@
+/* The persona screens: the head with the version, then the parts in two
+   columns that wrap to one (design/screens/Persona.dc.html). Tokens only. */
+
+.ce-persona__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.ce-persona__title {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-persona__version {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: var(--space-24);
+}
+.ce-persona__sharing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.ce-persona__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.ce-persona__top,
+.ce-persona__pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.ce-persona__top > *,
+.ce-persona__pair > * {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ce-persona__offer {
+  width: 100%;
+}
+.ce-persona__parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: var(--space-8) var(--space-8);
+  align-items: start;
+}
+.ce-persona__part,
+.ce-persona__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ce-persona__part {
+  gap: var(--space-3);
+}
+.ce-persona__part legend,
+.ce-persona__lines legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+.ce-persona__part h2 {
+  margin: 0;
+}
+.ce-persona__line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.ce-persona__line > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ce-persona__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.ce-persona__values {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.ce-persona__why,
+.ce-persona__muted {
+  color: var(--ink-secondary);
+}

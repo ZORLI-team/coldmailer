@@ -1,0 +1,127 @@
+// T-036: drafts waiting for approval are reminded after
+// APPROVAL_REMINDER_WORKING_HOURS working hours and escalated to admins after
+// APPROVAL_ESCALATE_HOURS (AC-F030-4), by the every-minute cron job.
+import { APPROVAL_ESCALATE_HOURS, APPROVAL_REMINDER_WORKING_HOURS } from "@ce/core/constants";
+import { createLogger } from "@ce/core/logger";
+import { newId } from "@ce/core/ids";
+import { draftReminders, drafts, eq } from "@ce/db";
+import { describe, expect, it } from "vitest";
+import { CRON_JOBS } from "../../cron/index.ts";
+import { approveDraft } from "./approve.ts";
+import {
+  approvalContext,
+  approverFor,
+  clock,
+  db,
+  eventsOfType,
+  runHandlers,
+  useApproval,
+  waitingDraft,
+} from "./fixtures/approval.ts";
+import { remindApprovers, reminderTimes } from "./reminders.ts";
+import { addWorkingHours } from "./working-hours.ts";
+
+useApproval();
+
+const MS_PER_HOUR = 3_600_000;
+const logger = createLogger({ correlationId: newId("cor"), sink: () => undefined });
+
+async function reminderOf(draftId: string) {
+  const [row] = await db()
+    .forInstance()
+    .select(draftReminders, { where: eq(draftReminders.draftId, draftId) });
+  return row ?? null;
+}
+
+async function sweep(workspaceId: Parameters<typeof approverFor>[0]) {
+  return await remindApprovers(approvalContext(approverFor(workspaceId)).runtime, logger);
+}
+
+describe("approval reminders", () => {
+  it("AC-F030-4 reminds the approver after the working hours, then tells admins after APPROVAL_ESCALATE_HOURS", async () => {
+    const replied = await waitingDraft();
+    await runHandlers(replied.workspaceId, ["draft.created"]);
+    const row = await reminderOf(replied.draftId);
+    expect(row).not.toBeNull();
+    const since = row?.waitingSince ?? 0;
+    expect(row).toMatchObject({
+      draftWorkspaceId: replied.workspaceId,
+      remindAt: addWorkingHours(since, APPROVAL_REMINDER_WORKING_HOURS),
+      escalateAt: since + APPROVAL_ESCALATE_HOURS * MS_PER_HOUR,
+    });
+
+    clock.set((row?.remindAt ?? 0) - 1);
+    expect(await sweep(replied.workspaceId)).toBe(0);
+    clock.set(row?.remindAt ?? 0);
+    expect(await sweep(replied.workspaceId)).toBe(1);
+    const [reminded] = await eventsOfType(replied.workspaceId, ["draft.approval_reminded"]);
+    expect(reminded?.payload).toMatchObject({
+      draftId: replied.draftId,
+      approverId: "usr_owner",
+      waitingSince: since,
+    });
+    expect(await sweep(replied.workspaceId)).toBe(0);
+
+    clock.set(row?.escalateAt ?? 0);
+    expect(await sweep(replied.workspaceId)).toBe(1);
+    const [escalated] = await eventsOfType(replied.workspaceId, ["draft.approval_escalated"]);
+    expect(escalated?.payload).toMatchObject({
+      draftId: replied.draftId,
+      version: replied.version,
+    });
+    expect(await reminderOf(replied.draftId)).toBeNull();
+  });
+
+  it("AC-F030-4 an approved draft leaves the schedule; one that stopped waiting is dropped when due", async () => {
+    const approved = await waitingDraft();
+    await runHandlers(approved.workspaceId, ["draft.created"]);
+    await approveDraft(approvalContext(approverFor(approved.workspaceId)), {
+      draftId: approved.draftId,
+      version: approved.version,
+    });
+    expect(await reminderOf(approved.draftId)).toBeNull();
+
+    const redrafted = await waitingDraft();
+    await runHandlers(redrafted.workspaceId, ["draft.created"]);
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(redrafted.workspaceId)
+        .update(drafts, { status: "drafting" }, eq(drafts.id, redrafted.draftId)),
+    ]);
+    clock.set((await reminderOf(redrafted.draftId))?.dueAt ?? 0);
+    expect(await sweep(redrafted.workspaceId)).toBe(0);
+    expect(await reminderOf(redrafted.draftId)).toBeNull();
+    expect(await eventsOfType(redrafted.workspaceId, ["draft.approval_reminded"])).toEqual([]);
+  });
+
+  it("AC-F030-4 the reminder job runs every minute with the cron's other jobs", () => {
+    expect(Object.keys(CRON_JOBS["* * * * *"] ?? {})).toContain("approval_reminders");
+  });
+
+  it("AC-F030-4 escalation comes first when the working hours outlast APPROVAL_ESCALATE_HOURS", () => {
+    // Friday 17:00 UTC: four working hours end on Monday, after the escalation.
+    const friday = Date.UTC(2026, 10, 20, 17);
+    const times = reminderTimes(friday);
+    expect(times.escalateAt).toBeLessThan(times.remindAt);
+    expect(times.dueAt).toBe(times.escalateAt);
+  });
+});
+
+describe("working hours", () => {
+  it("AC-F030-4 counts only the send window's days and hours", () => {
+    const at = (day: number, hour: number, minute = 0) => Date.UTC(2026, 10, day, hour, minute);
+    // Monday 9:00 plus 4 hours: Monday 13:00.
+    expect(addWorkingHours(at(16, 9), 4)).toBe(at(16, 13));
+    // Tuesday 06:00, before the day opens: 08:00 plus 4 hours.
+    expect(addWorkingHours(at(17, 6), 4)).toBe(at(17, 12));
+    // Friday 16:00: 1.5 hours on Friday, 2.5 on Monday from 08:00.
+    expect(addWorkingHours(at(20, 16), 4)).toBe(at(23, 10, 30));
+    // Saturday noon: Monday 08:00 plus 4 hours.
+    expect(addWorkingHours(at(21, 12), 4)).toBe(at(23, 12));
+    // A day with no working hours counts plain hours.
+    expect(addWorkingHours(at(16, 9), 4, { days: [], start: "08:00", end: "17:30" })).toBe(
+      at(16, 13),
+    );
+  });
+});

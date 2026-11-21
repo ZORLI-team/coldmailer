@@ -1,0 +1,76 @@
+/**
+ * The review queue (design/screens/Review.dc.html, left pane): one row per
+ * researched contact, the best-fitting companies first, with who the first
+ * email is for (or that no address may be enrolled yet) and the fit score.
+ * Each row opens its contact; "Show more" reads the next page.
+ */
+import { Button, List, ListRow } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { t } from "../../../messages/index.ts";
+import { useQueuePage, type QueueItem } from "../queries.ts";
+
+function who(item: QueueItem): string {
+  if (item.email === null || item.email.status === "invalid") return t("review.list.noEmail");
+  const name = item.contactName ?? item.email.address;
+  return item.title === null ? name : t("review.list.who", { name, title: item.title });
+}
+
+function Rows({ items, current }: { items: readonly QueueItem[]; current: string | undefined }) {
+  return (
+    <>
+      {items.map((item) => (
+        <ListRow
+          key={item.contactId}
+          asChild
+          current={item.contactId === current}
+          title={item.companyName}
+          sub={who(item)}
+          score={item.score === null ? undefined : String(item.score)}
+        >
+          <Link to="/review" search={{ contact: item.contactId }} />
+        </ListRow>
+      ))}
+    </>
+  );
+}
+
+function NextPage({ offset, current }: { offset: number; current: string | undefined }) {
+  const [shown, setShown] = useState(false);
+  const page = useQueuePage(offset, shown);
+  if (!shown)
+    return (
+      <Button
+        className="ce-review__more"
+        onClick={() => {
+          setShown(true);
+        }}
+      >
+        {t("review.list.more")}
+      </Button>
+    );
+  if (page.data === undefined) return null;
+  return (
+    <>
+      <Rows items={page.data.items} current={current} />
+      {page.data.next === null ? null : <NextPage offset={page.data.next} current={current} />}
+    </>
+  );
+}
+
+export function QueueList({
+  items,
+  next,
+  current,
+}: {
+  items: readonly QueueItem[];
+  next: number | null;
+  current: string | undefined;
+}) {
+  return (
+    <List aria-label={t("review.list.label")}>
+      <Rows items={items} current={current} />
+      {next === null ? null : <NextPage offset={next} current={current} />}
+    </List>
+  );
+}

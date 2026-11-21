@@ -1,0 +1,99 @@
+/**
+ * A sequence's name and steps being edited, beside its sending rules
+ * (design/screens/Sequence.dc.html). Saving a sequence that exists writes a
+ * new version, which new enrolments use; running ones keep theirs
+ * (AC-F032-4). Problems are said by the field before anything is sent.
+ */
+import type { ApiError } from "@ce/client";
+import { Button, Field, Input } from "@ce/ui";
+import { useState, type ReactNode, type SyntheticEvent } from "react";
+import { t } from "../../../messages/index.ts";
+import { problemsOf, type SequenceDraft } from "./draft.ts";
+import { Problem } from "./problem.tsx";
+import { StepsEditor } from "./steps-editor.tsx";
+
+export interface SequenceEditorProps {
+  initial: SequenceDraft;
+  saveLabel: string;
+  saving: boolean;
+  error: ApiError | null;
+  onSave: (draft: SequenceDraft, saved: () => void) => void;
+  /** The sending rules, shown beside the steps. */
+  aside: ReactNode;
+  /** A new sequence may be saved as it is (its problems are then said); an edit needs a change. */
+  isNew?: boolean;
+}
+
+export function SequenceEditor({
+  initial,
+  saveLabel,
+  saving,
+  error,
+  onSave,
+  aside,
+  isNew = false,
+}: SequenceEditorProps) {
+  const [draft, setDraft] = useState(initial);
+  const [tried, setTried] = useState(false);
+  const problems = problemsOf(draft);
+  const changed = JSON.stringify(draft) !== JSON.stringify(initial);
+  const onSubmit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    setTried(true);
+    if (Object.keys(problems).length > 0) return;
+    onSave(draft, () => {
+      setTried(false);
+    });
+  };
+  const nameProblem = tried ? problems["name"] : undefined;
+  return (
+    <div className="ce-sequence__layout">
+      <form
+        className="ce-sequence__main"
+        aria-label={t("sequences.editor.label")}
+        onSubmit={onSubmit}
+        noValidate
+      >
+        <Field
+          label={t("sequences.editor.name")}
+          error={nameProblem === undefined ? undefined : t(nameProblem)}
+        >
+          <Input
+            value={draft.name}
+            onChange={(event) => {
+              setDraft({ ...draft, name: event.target.value });
+            }}
+          />
+        </Field>
+        <StepsEditor
+          draft={draft}
+          problems={Object.fromEntries(
+            Object.entries(problems).map(([key, value]) => [key, t(value)]),
+          )}
+          showProblems={tried}
+          onChange={(steps) => {
+            setDraft({ ...draft, steps });
+          }}
+        />
+        <Problem error={error} />
+        <div className="ce-app-form__actions">
+          <Button type="submit" variant="primary" disabled={saving || (!changed && !isNew)}>
+            {saveLabel}
+          </Button>
+          {changed ? (
+            <Button
+              disabled={saving}
+              onClick={() => {
+                setDraft(initial);
+                setTried(false);
+              }}
+            >
+              {t("sequences.editor.discard")}
+            </Button>
+          ) : null}
+        </div>
+      </form>
+      <div className="ce-sequence__aside">{aside}</div>
+    </div>
+  );
+}

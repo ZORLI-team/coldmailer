@@ -1,0 +1,140 @@
+/* The results screens (design/screens/Results.dc.html): the head with its
+   filters, the totals in one bordered row, the persona chart, then the
+   tables, two side by side where they fit. Panes wrap as flex children so
+   nothing scrolls sideways at 375 px. Tokens only. */
+
+.ce-results__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+.ce-results__title {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-results__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.ce-results__filter {
+  min-width: 180px;
+}
+.ce-results__muted {
+  color: var(--ink-secondary);
+}
+.ce-results__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.ce-results__figure {
+  padding: var(--space-4) var(--space-5);
+  border-right: 1px solid var(--line);
+}
+.ce-results__figure:last-child {
+  border-right: 0;
+}
+.ce-results__figure dt {
+  color: var(--ink-secondary);
+}
+.ce-results__figure dd {
+  margin: var(--space-1) 0 0;
+}
+.ce-results__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ce-results__section h2 {
+  margin: 0;
+}
+.ce-results__panel {
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.ce-results__chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-results__chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+.ce-results__chart-name {
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+}
+.ce-results__chart-bars {
+  display: flex;
+  flex: 999 1 280px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-results__chart-line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.ce-results__track {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ce-results__bar {
+  display: block;
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+.ce-results__bar--medium {
+  background: var(--viz-medium);
+}
+.ce-results__bar--strong {
+  background: var(--viz-strong);
+}
+.ce-results__chart-line a {
+  flex: 0 0 auto;
+  min-width: var(--space-24);
+}
+.ce-results__pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+.ce-results__pair > .ce-results__section {
+  flex: 1 1 340px;
+}
+.ce-results__table td {
+  overflow-wrap: break-word;
+}
+.ce-results__name {
+  min-width: 160px;
+  font-weight: 600;
+}
+.ce-results__rate {
+  font-weight: 700;
+}
+.ce-results__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-results__table a,
+.ce-results__figure a,
+.ce-results__chart-line a {
+  color: var(--accent);
+}

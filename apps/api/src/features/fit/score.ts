@@ -1,0 +1,103 @@
+/**
+ * Scoring one company for one persona version (F-038): the persona's hard
+ * rules first, and only when none rejects it, the model's 0 to 100 score
+ * with a one-line reason through the model runner (task `research`,
+ * CL-AI-01), against the persona's threshold (AC-F038-1, AC-F038-2). A
+ * model that cannot answer (invalid twice, not configured, spend cap)
+ * leaves the company unscored for a person; anything retryable is thrown.
+ */
+import { FIT_REASON_MAX_CHARACTERS } from "@ce/core/constants";
+import { isAppError } from "@ce/core/errors";
+import { checkFitRules, fitStatusOf, type FitCompany, type FitRule } from "@ce/core/fit";
+import type { ModelCall, ModelRunner } from "../models/index.ts";
+import {
+  FIT_SCORE_PROMPT_VERSION,
+  FIT_SCORE_SYSTEM,
+  scoreUserMessage,
+  type ScoreCompany,
+  type ScorePersona,
+} from "./prompts/score-v1.ts";
+import { fitAnswerSchema } from "./schema.ts";
+
+export type ScoreCall = Omit<ModelCall, "task" | "promptVersion">;
+
+export interface ScoreInput {
+  readonly persona: ScorePersona;
+  readonly threshold: number;
+  /** What the prompt shows of the company. */
+  readonly company: ScoreCompany;
+  /** What the hard rules read of it. */
+  readonly facts: FitCompany;
+}
+
+export type FitDecision =
+  | {
+      readonly status: "rejected";
+      readonly source: "rules";
+      readonly rule: FitRule;
+      readonly reason: string;
+    }
+  | {
+      readonly status: "accepted" | "rejected";
+      readonly source: "model";
+      readonly score: number;
+      readonly reason: string;
+      readonly model: string;
+      readonly provider: string;
+      readonly promptVersion: string;
+    }
+  | { readonly status: "unscored"; readonly source: "model"; readonly reason: string };
+
+/** The start of the reason an unscored company keeps; the model error code follows. */
+const UNSCORED = "The model could not score this company";
+
+export async function scoreCompany(
+  runner: ModelRunner,
+  call: ScoreCall,
+  input: ScoreInput,
+): Promise<FitDecision> {
+  const verdict = checkFitRules(
+    {
+      employeesMin: input.persona.employeesMin,
+      employeesMax: input.persona.employeesMax,
+      locations: input.persona.locations,
+      disqualifiers: input.persona.disqualifiers,
+      negatives: input.persona.negatives,
+    },
+    input.facts,
+  );
+  if (!verdict.passed)
+    return {
+      status: "rejected",
+      source: "rules",
+      rule: verdict.rule,
+      reason: verdict.reason.slice(0, FIT_REASON_MAX_CHARACTERS),
+    };
+  let answer;
+  try {
+    answer = await runner.structured(
+      { ...call, task: "research", promptVersion: FIT_SCORE_PROMPT_VERSION },
+      {
+        messages: [
+          { role: "system", content: FIT_SCORE_SYSTEM },
+          { role: "user", content: scoreUserMessage(input.persona, input.company) },
+        ],
+        schemaName: "fit_score",
+        schema: fitAnswerSchema,
+      },
+    );
+  } catch (error) {
+    if (isAppError(error) && error.kind === "permanent")
+      return { status: "unscored", source: "model", reason: `${UNSCORED} (${error.code}).` };
+    throw error;
+  }
+  return {
+    status: fitStatusOf(answer.value.score, input.threshold),
+    source: "model",
+    score: answer.value.score,
+    reason: answer.value.reason,
+    model: answer.model,
+    provider: answer.provider,
+    promptVersion: FIT_SCORE_PROMPT_VERSION,
+  };
+}

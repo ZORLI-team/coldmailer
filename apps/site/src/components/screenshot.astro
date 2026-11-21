@@ -1,0 +1,19 @@
+---
+/* A screenshot of the app in the visitor's theme: both files are in the page
+   and CSS shows the one that matches data-theme (they come from
+   docs/screenshots/, saved by `pnpm screenshots`). */
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  light: ImageMetadata;
+  dark: ImageMetadata;
+  alt: string;
+}
+
+const { light, dark, alt } = Astro.props;
+---
+
+<figure class="site-shot">
+  <img class="site-shot__light" src={light.src} width={light.width} height={light.height} alt={alt} loading="lazy" decoding="async" />
+  <img class="site-shot__dark" src={dark.src} width={dark.width} height={dark.height} alt={alt} loading="lazy" decoding="async" />
+</figure>

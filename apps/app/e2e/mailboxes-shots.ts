@@ -1,0 +1,71 @@
+/**
+ * The Mailboxes screenshots (F-018, F-021, F-022, D-024), with the demo
+ * seeded: its three mailboxes (the owner's, `alex@` waiting to be
+ * reconnected and `hello@` still warming up) and its sending domain
+ * failing DMARC. Today's sends and bounces live in each mailbox's
+ * coordinator, which a seed cannot write, so the browser answers the health
+ * list (page.route) from the real one with a working day's numbers filled
+ * in: the owner's mailbox 18 of 30 with one bounce in 240, `hello@` paused
+ * after 2 of 25 bounced. Nothing is sent.
+ */
+import type { Page } from "playwright";
+import { seedDemoDatabase } from "./demo-seed.ts";
+import type { Stack } from "./stack.ts";
+
+type Shoot = (state: string, open: (page: Page) => Promise<void>) => Promise<void>;
+
+interface Health {
+  address: string;
+  sending: Record<string, unknown>;
+}
+
+/** A working day's sending, per mailbox address prefix. */
+const DAY: Readonly<Record<string, Record<string, unknown>>> = {
+  founder: {
+    slotsToday: 18,
+    dailyCap: 30,
+    warming: false,
+    bounces: { sent: 240, bounced: 1, rate: 1 / 240 },
+  },
+  hello: {
+    paused: true,
+    pausedAt: Date.now(),
+    slotsToday: 6,
+    dailyCap: 9,
+    warming: true,
+    bounces: { sent: 25, bounced: 2, rate: 2 / 25 },
+  },
+  alex: {
+    slotsToday: 0,
+    dailyCap: 30,
+    warming: false,
+    bounces: { sent: 212, bounced: 2, rate: 2 / 212 },
+  },
+};
+
+async function withWorkingDay(page: Page): Promise<void> {
+  await page.route(/\/v1\/mailboxes\/health$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { items: Health[] };
+    const items = body.items.map((item) => {
+      const prefix = item.address.slice(0, item.address.indexOf("@"));
+      return { ...item, sending: { ...item.sending, ...(DAY[prefix] ?? {}) } };
+    });
+    await route.fulfill({ response, json: { items } });
+  });
+}
+
+export async function shootMailboxes(stack: Stack, shoot: Shoot): Promise<void> {
+  seedDemoDatabase(stack);
+  const open = async (page: Page) => {
+    await page.goto(`${stack.appOrigin}/mailboxes`);
+    await page.getByRole("row").filter({ hasText: "founder@example.com" }).waitFor();
+    await page.getByRole("table", { name: "Sending domains and their DNS checks" }).waitFor();
+  };
+  await shoot("as-seeded", open);
+  await shoot("", async (page) => {
+    await withWorkingDay(page);
+    await open(page);
+    await page.getByText("hello@example.com is paused for bounces.").waitFor();
+  });
+}

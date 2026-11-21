@@ -1,0 +1,237 @@
+/* The app shell's layout (design/screens/Main.dc.html; design system: Layout).
+   Tokens only. Breakpoints are the tokens bp-tablet (768px) and bp-desktop
+   (1024px), written out because media queries cannot read custom properties. */
+
+.ce-app {
+  display: flex;
+  min-height: 100vh;
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-app__side {
+  position: sticky;
+  top: 0;
+  flex: 0 0 var(--nav-width);
+  box-sizing: border-box;
+  height: 100vh;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+.ce-app__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ce-app__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--surface-panel);
+  outline: none;
+}
+
+.ce-app-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--space-5) var(--space-4);
+}
+.ce-app-nav__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.ce-app-switcher,
+.ce-app-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-lg);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ce-app-switcher {
+  border: 1px solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-app-user {
+  border: 0;
+  background: transparent;
+}
+.ce-app-switcher:hover,
+.ce-app-user:hover {
+  background: var(--surface-muted);
+}
+.ce-app-switcher:focus-visible,
+.ce-app-user:focus-visible,
+.ce-app-skip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ce-app-switcher__text,
+.ce-app-user__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ce-app-switcher__name,
+.ce-app-user__name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ce-app-switcher__hint,
+.ce-app-user__email {
+  overflow: hidden;
+  color: var(--ink-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ce-app-switcher__menu {
+  min-width: var(--nav-width);
+}
+
+.ce-app-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-height: var(--control-lg);
+  padding: var(--space-2) var(--space-6);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-app-header__menu {
+  display: none;
+  margin-right: auto;
+}
+
+.ce-app-nav-sheet {
+  right: auto;
+  left: 0;
+  width: min(var(--nav-width), 100vw);
+  border-right: 1px solid var(--line);
+  border-left: 0;
+  background: var(--surface-page);
+}
+.ce-app-nav-sheet .ce-drawer__body {
+  padding: 0;
+}
+
+.ce-app-skip {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.ce-app-skip:focus {
+  transform: none;
+}
+
+.ce-app-page,
+.ce-app-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--content-max, none);
+  padding: var(--space-8) var(--space-6);
+}
+.ce-app-page h1,
+.ce-app-page h2,
+.ce-app-page p,
+.ce-app-setup h1,
+.ce-app-setup h2,
+.ce-app-setup p {
+  margin: 0;
+}
+.ce-app-setup {
+  max-width: var(--measure);
+  margin: 0 auto;
+}
+
+.ce-app-public {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-app-public__head {
+  padding: var(--space-5) var(--space-6);
+}
+.ce-app-public__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-6) var(--space-4) var(--space-16);
+  outline: none;
+}
+.ce-app-public__main > * {
+  width: 100%;
+  max-width: var(--measure);
+}
+
+.ce-app-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-6) var(--space-4);
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-app-center__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--measure);
+}
+.ce-app-skeleton--title {
+  height: var(--space-8);
+}
+.ce-app-skeleton--row {
+  height: var(--control-lg);
+}
+
+@media (max-width: 1024px) {
+  .ce-app-page {
+    padding: var(--space-6) var(--space-5);
+  }
+}
+
+@media (max-width: 768px) {
+  .ce-app__side {
+    display: none;
+  }
+  .ce-app-header {
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
+  }
+  .ce-app-header__menu {
+    display: inline-flex;
+  }
+  .ce-app-page,
+  .ce-app-setup {
+    padding: var(--space-6) var(--space-4);
+  }
+}

@@ -1,0 +1,159 @@
+/**
+ * One contact's angle (Review design, detail pane): the company and its
+ * fit, the actions (reject with a reason, edit the draft, approve and
+ * enrol), the first email with its footnotes, the use case and the pain
+ * guessed, whether every claim matched a saved source (or, for a flagged
+ * angle, what failed), and the contact and evidence beside it. A decided
+ * angle says what was decided instead of offering the actions.
+ */
+import { Button, Icon, Notice, Skeleton } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { t } from "../../../messages/index.ts";
+import { useDecisions, useReviewItem, type ReviewItem } from "../queries.ts";
+import { ApproveDialog } from "./approve-dialog.tsx";
+import { FirstEmail } from "./first-email.tsx";
+import { REASON_KEYS } from "./labels.ts";
+import { Problem } from "./problem.tsx";
+import { RejectPicker } from "./reject-picker.tsx";
+import { SlotEditor } from "./slot-editor.tsx";
+import { Sources } from "./sources.tsx";
+
+function fitLine(item: ReviewItem): string {
+  const brief = item.company.brief ?? "";
+  const score = item.fit?.score ?? null;
+  return score === null ? brief : t("review.fit", { score, brief }).trim();
+}
+
+function Decided({ item }: { item: ReviewItem }) {
+  const review = item.review;
+  if (review === null) return null;
+  const text =
+    review.decision === "approved"
+      ? t(review.edited ? "review.decided.approvedEdited" : "review.decided.approved")
+      : t("review.decided.rejected", {
+          reason: review.reason === null ? "" : t(REASON_KEYS[review.reason]),
+        });
+  return <Notice title={text}>{t("review.decided.text")}</Notice>;
+}
+
+function Checks({ item }: { item: ReviewItem }) {
+  if (item.status === "ready")
+    return (
+      <p className="ce-review__check">
+        <Icon name="verified" />
+        {t("review.checked", { company: item.company.name })}
+      </p>
+    );
+  return (
+    <Notice tone="caution" title={t("review.flagged.title")}>
+      {item.failedChecks.length === 0
+        ? t("review.flagged.noText")
+        : item.failedChecks.map((each) => each.detail).join(" ")}
+    </Notice>
+  );
+}
+
+function Body({ item }: { item: ReviewItem }) {
+  const decisions = useDecisions();
+  const [editing, setEditing] = useState(item.status === "flagged" && item.email === null);
+  const [slots, setSlots] = useState<Record<string, string>>(item.slots);
+  const [approving, setApproving] = useState(false);
+  const edited = item.aiSlots.some((name) => (slots[name] ?? "") !== (item.slots[name] ?? ""));
+  const open = item.review === null;
+  return (
+    <>
+      <div className="ce-review__head">
+        <div className="ce-review__title">
+          <h2 className="ui-title">{item.company.name}</h2>
+          <p className="ce-review__muted">{fitLine(item)}</p>
+        </div>
+        {open ? (
+          <div className="ce-review__actions">
+            <RejectPicker item={item} reject={decisions.reject} />
+            <Button
+              aria-pressed={editing}
+              onClick={() => {
+                setEditing(!editing);
+              }}
+            >
+              {editing ? t("review.edit.done") : t("review.edit.action")}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setApproving(true);
+              }}
+            >
+              {t("review.approve.action")}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      <Decided item={item} />
+      <Problem error={decisions.reject.error} />
+      <div className="ce-review__columns">
+        <div className="ce-review__main">
+          <section className="ce-review__email" aria-label={t("review.email.title")}>
+            <div className="ce-review__email-head">
+              <span className="ui-label">{t("review.email.title")}</span>
+              {item.contact.email === null ? null : (
+                <span className="ce-review__muted ui-small">
+                  {t("review.email.to", { address: item.contact.email.address })}
+                </span>
+              )}
+            </div>
+            <div className="ce-review__email-body">
+              {editing ? (
+                <SlotEditor names={item.aiSlots} values={slots} onChange={setSlots} />
+              ) : item.email === null ? (
+                <p className="ce-review__muted">{t("review.email.none")}</p>
+              ) : (
+                <FirstEmail email={item.email} claims={item.claims} />
+              )}
+            </div>
+          </section>
+          <div className="ce-review__angle">
+            <div>
+              <h3 className="ui-label">{t("review.useCase")}</h3>
+              <p>{item.useCase ?? t("review.none")}</p>
+            </div>
+            <div>
+              <h3 className="ui-label">{t("review.pain")}</h3>
+              <p>{item.pain ?? t("review.none")}</p>
+            </div>
+          </div>
+          <Checks item={item} />
+        </div>
+        <Sources item={item} />
+      </div>
+      {approving ? (
+        <ApproveDialog
+          open
+          onOpenChange={setApproving}
+          item={item}
+          slots={edited ? slots : null}
+          approve={decisions.approve}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function AnglePane({ contactId }: { contactId: string }) {
+  const item = useReviewItem(contactId);
+  return (
+    <section className="ce-review__detail" aria-label={t("review.detail.label")}>
+      <Link to="/review" className="ce-review__back ui-small">
+        {t("review.back")}
+      </Link>
+      {item.isPending ? (
+        <Skeleton className="ce-app-skeleton--title" aria-label={t("review.loadingOne")} />
+      ) : item.isError ? (
+        <Problem error={item.error} />
+      ) : (
+        <Body key={`${item.data.contactId}:${item.data.runId}`} item={item.data} />
+      )}
+    </section>
+  );
+}

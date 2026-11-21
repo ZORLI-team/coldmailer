@@ -1,0 +1,30 @@
+{
+  "name": "@ce/adapters",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Mail, data, verifier and model adapters. The only place provider SDKs or HTTP APIs are called.",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*/index.ts"
+  },
+  "scripts": {
+    "typecheck": "ce-typecheck",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@ce/core": "workspace:*",
+    "postal-mime": "^4.2.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@ce/config": "workspace:*",
+    "typescript": "~5.9.3",
+    "@ce/testing": "workspace:*",
+    "@cloudflare/workers-types": "^5.20261115.1",
+    "@vitest/coverage-v8": "~4.1.12",
+    "vitest": "~4.1.12"
+  }
+}

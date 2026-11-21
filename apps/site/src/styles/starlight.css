@@ -1,0 +1,85 @@
+/* Starlight's colours, fonts and shadows mapped onto @ce/ui tokens. Unlayered,
+   so it wins over Starlight's own layered styles; the tokens switch with the
+   theme, so one mapping serves light and dark. */
+:root,
+:root[data-theme="light"],
+::backdrop {
+  --sl-font: var(--font-sans);
+  --sl-font-mono: var(--font-code);
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: var(--ink);
+  --sl-color-gray-3: var(--ink-secondary);
+  --sl-color-gray-4: var(--ink-tertiary);
+  --sl-color-gray-5: var(--line);
+  --sl-color-gray-6: var(--surface-muted);
+  --sl-color-gray-7: var(--surface-sunken);
+  --sl-color-black: var(--surface-panel);
+  --sl-color-accent-low: var(--accent-tint);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--accent-ink);
+  --sl-color-orange-low: var(--caution-tint);
+  --sl-color-orange: var(--caution);
+  --sl-color-orange-high: var(--caution);
+  --sl-color-green-low: var(--positive-tint);
+  --sl-color-green: var(--positive);
+  --sl-color-green-high: var(--positive);
+  --sl-color-blue-low: var(--accent-tint);
+  --sl-color-blue: var(--accent);
+  --sl-color-blue-high: var(--accent-ink);
+  --sl-color-purple-low: var(--accent-tint);
+  --sl-color-purple: var(--accent);
+  --sl-color-purple-high: var(--accent-ink);
+  --sl-color-red-low: var(--critical-tint);
+  --sl-color-red: var(--critical);
+  --sl-color-red-high: var(--critical);
+  --sl-color-text: var(--ink);
+  --sl-color-text-accent: var(--accent);
+  --sl-color-text-invert: var(--on-accent);
+  --sl-color-bg: var(--surface-panel);
+  --sl-color-bg-nav: var(--surface-page);
+  --sl-color-bg-sidebar: var(--surface-page);
+  --sl-color-bg-inline-code: var(--surface-muted);
+  --sl-color-bg-accent: var(--accent);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-hairline: var(--line);
+  --sl-color-hairline-shade: var(--line);
+  --sl-color-backdrop-overlay: var(--scrim);
+  --sl-shadow-sm: none;
+  --sl-shadow-md: var(--shadow-popover);
+  --sl-shadow-lg: var(--shadow-dialog);
+}
+
+/* Commands in the docs: the design system's CodeBlock (inverse ground). */
+.sl-markdown-content pre {
+  padding: var(--space-4) var(--space-5);
+  overflow-x: auto;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--inverse);
+  color: var(--on-inverse);
+}
+.sl-markdown-content pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+/* Wide tables scroll inside the page instead of widening it. */
+.sl-markdown-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Visible focus on every link and control (CL-UI-05). */
+:where(a, button, summary, input, select):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The search button's visible name matches its label, "Search" (axe
+   label-content-name-mismatch): the Ctrl K hint stays in aria-keyshortcuts. */
+site-search kbd {
+  display: none !important;
+}

@@ -1,0 +1,11 @@
+/**
+ * `@ce/core/fit` (F-038): the persona's hard rules, run before any model
+ * call, the places a region rule can be sure of, the threshold decision and
+ * the `company.scored` event.
+ */
+export { fitStatusOf, FIT_SOURCES, FIT_STATUSES, isFitScore } from "./decide.ts";
+export type { FitSource, FitStatus } from "./decide.ts";
+export { FIT_EVENTS } from "./events.ts";
+export { countriesOf, countriesOfAll } from "./regions.ts";
+export { checkFitRules, FIT_RULES, mentions, staffRangeOf } from "./rules.ts";
+export type { FitCompany, FitPersona, FitRule, RuleVerdict } from "./rules.ts";

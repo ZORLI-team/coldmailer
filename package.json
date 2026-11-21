@@ -1,0 +1,46 @@
+{
+  "name": "coldmailer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "dev": "CI=1 pnpm --filter @ce/api exec wrangler d1 migrations apply DB --local --env dev && CLOUDFLARE_ENV=dev turbo run dev --env-mode=loose",
+    "build": "turbo run build",
+    "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js --config packages/config/eslint.config.js --max-warnings 0 .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test --concurrency=2 --",
+    "test:workers": "turbo run test:workers && pnpm test:e2e-real && pnpm test:scripts",
+    "test:e2e": "turbo run test:e2e --concurrency=1",
+    "budget": "ce-budget",
+    "format": "prettier --write . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\" \"!apps/app/src/route-tree.gen.ts\"",
+    "format:check": "prettier --check . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\" \"!apps/app/src/route-tree.gen.ts\"",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:workers && pnpm budget",
+    "screenshots": "node scripts/screenshots.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "e2e:real": "node scripts/e2e-real/roundtrip.mjs",
+    "e2e:live": "node scripts/e2e-live/staging.mjs",
+    "eval:real": "node scripts/eval-real/run.mjs",
+    "test:e2e-real": "node --test \"scripts/e2e-real/test/*.test.mjs\"",
+    "switch-domains": "node scripts/switch-domains.mjs",
+    "test:scripts": "node --test \"scripts/switch-domains/test/*.test.mjs\""
+  },
+  "prettier": "@ce/config/prettier",
+  "devDependencies": {
+    "@ce/client": "workspace:*",
+    "@ce/config": "workspace:*",
+    "@ce/core": "workspace:*",
+    "@ce/db": "workspace:*",
+    "@ce/testing": "workspace:*",
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.11",
+    "typescript": "~5.9.3",
+    "wrangler": "^4.162.0",
+    "zod": "^4.6.7"
+  }
+}

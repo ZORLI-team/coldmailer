@@ -1,0 +1,201 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-04T10:00:00Z"
+  },
+  "title": "Cold email system: screens and flows",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Flows.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 780,
+      "title": "User flows"
+    },
+    "Onboarding.dc.html": {
+      "x": 0,
+      "y": 1340,
+      "w": 1440,
+      "h": 900,
+      "title": "Setup: connect a mailbox",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Persona.dc.html": {
+      "x": 1520,
+      "y": 1340,
+      "w": 1440,
+      "h": 900,
+      "title": "Persona builder",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Review.dc.html": {
+      "x": 3040,
+      "y": 1340,
+      "w": 1440,
+      "h": 900,
+      "title": "Review queue",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Sequence.dc.html": {
+      "x": 0,
+      "y": 2720,
+      "w": 1440,
+      "h": 900,
+      "title": "Campaign sequence",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Main.dc.html": {
+      "x": 1520,
+      "y": 2720,
+      "w": 1440,
+      "h": 900,
+      "title": "Inbox",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Mailboxes.dc.html": {
+      "x": 3040,
+      "y": 2720,
+      "w": 1440,
+      "h": 900,
+      "title": "Mailboxes and domains",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Companies.dc.html": {
+      "x": 0,
+      "y": 4100,
+      "w": 1440,
+      "h": 900,
+      "title": "Companies",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Results.dc.html": {
+      "x": 1520,
+      "y": 4100,
+      "w": 1440,
+      "h": 1180,
+      "title": "Results",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Settings.dc.html": {
+      "x": 3040,
+      "y": 4100,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: models and provider apps",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Home.dc.html": {
+      "x": 0,
+      "y": 5880,
+      "w": 1440,
+      "h": 5900,
+      "title": "Website: home",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "HomeMobile.dc.html": {
+      "x": 1520,
+      "y": 5880,
+      "w": 390,
+      "h": 11000,
+      "title": "Website: home on a phone"
+    },
+    "Pricing.dc.html": {
+      "x": 1990,
+      "y": 5880,
+      "w": 1440,
+      "h": 2900,
+      "title": "Website: pricing",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "OpenSource.dc.html": {
+      "x": 3510,
+      "y": 5880,
+      "w": 1440,
+      "h": 2900,
+      "title": "Website: open source",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Activity.dc.html": {
+      "x": 4560,
+      "y": 4100,
+      "w": 1440,
+      "h": 1000,
+      "title": "Activity and autonomy",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Flows.dc.html",
+    "Onboarding.dc.html",
+    "Persona.dc.html",
+    "Review.dc.html",
+    "Sequence.dc.html",
+    "Mailboxes.dc.html",
+    "Companies.dc.html",
+    "Results.dc.html",
+    "Settings.dc.html",
+    "Home.dc.html",
+    "HomeMobile.dc.html",
+    "Pricing.dc.html",
+    "OpenSource.dc.html",
+    "Activity.dc.html"
+  ],
+  "notes": {
+    "rowSetup": {
+      "x": 0,
+      "y": 1100,
+      "text": "Set up and research",
+      "kind": "title1",
+      "maxW": 4480
+    },
+    "rowRun": {
+      "x": 0,
+      "y": 2480,
+      "text": "Send and reply",
+      "kind": "title1",
+      "maxW": 4480
+    },
+    "rowManage": {
+      "x": 0,
+      "y": 3860,
+      "text": "Manage and measure",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "rowWebsite": {
+      "x": 0,
+      "y": 5640,
+      "text": "Website",
+      "kind": "title1",
+      "maxW": 4950
+    }
+  },
+  "designSystems": [
+    {
+      "title": "Cold Email System",
+      "namespace": "coldemail",
+      "artifact": "https://claude.ai/artifact/P8N48aH6wEgovWir6dPCVU",
+      "version": "1794736718-eef1",
+      "copiedAt": "2026-11-15T10:25:00Z"
+    }
+  ]
+}

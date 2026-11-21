@@ -1,0 +1,171 @@
+// AC-F004-4: the committed migrations apply cleanly from empty on local D1.
+import { applyD1Migrations } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+
+const TABLES = [
+  "angle_reviews",
+  "api_keys",
+  "angles",
+  "approved_answers",
+  "audit_log",
+  "calibration_marks",
+  "calibrations",
+  "campaign_mailboxes",
+  "campaigns",
+  "companies",
+  "company_claims",
+  "contact_emails",
+  "contacts",
+  "data_exports",
+  "data_keys",
+  "dead_letters",
+  "dnc_domains",
+  "draft_approvals",
+  "draft_reminders",
+  "draft_versions",
+  "drafts",
+  "enrollments",
+  "evidence",
+  "fit_scores",
+  "imports",
+  "inbox_search_documents",
+  "inbox_threads",
+  "mailbox_app_links",
+  "mailbox_credentials",
+  "mailbox_syncs",
+  "mailboxes",
+  "messages",
+  "model_profiles",
+  "model_spend",
+  "model_usage",
+  "offer_versions",
+  "offers",
+  "outbox_events",
+  "persona_agent_conversations",
+  "persona_proposals",
+  "persona_versions",
+  "personas",
+  "processed_events",
+  "provider_app_refresh_failures",
+  "provider_apps",
+  "research_briefs",
+  "resource_scopes",
+  "result_counts",
+  "result_drafts",
+  "result_enrollments",
+  "result_sends",
+  "saved_views",
+  "sequence_addresses",
+  "sequence_steps",
+  "sequences",
+  "sending_domain_rechecks",
+  "sending_domains",
+  "settings",
+  "signatures",
+  "suppressions",
+  "templates",
+  "thread_counters",
+  "thread_participants",
+  "threads",
+  "tracked_links",
+  "tracking_controls",
+  "tracking_domains",
+  "tracking_events",
+  "tracking_expiry",
+  "tracking_hostnames",
+  "triage_results",
+  "vault_entries",
+  "webhook_deliveries",
+  "webhook_endpoints",
+  "webhook_log_expiry",
+  "webhook_retries",
+];
+
+/**
+ * The inbox's FTS5 index (T-034) and the tables SQLite keeps for it. Its
+ * rows are reached through `inbox_search_documents`, which is scoped, so
+ * they need no workspace index of their own.
+ */
+const FULL_TEXT_TABLES = [
+  "inbox_search",
+  "inbox_search_config",
+  "inbox_search_data",
+  "inbox_search_docsize",
+  "inbox_search_idx",
+];
+
+async function tableNames(db: D1Database): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name",
+    )
+    .all<{ name: string }>();
+  return results.map((row) => row.name);
+}
+
+describe("migrations on local D1", () => {
+  it("AC-F004-4 apply cleanly from an empty database, once", async () => {
+    expect(await tableNames(env.EMPTY_DB)).toEqual([]);
+    await applyD1Migrations(env.EMPTY_DB, env.TEST_MIGRATIONS);
+    expect(await tableNames(env.EMPTY_DB)).toEqual(
+      ["d1_migrations", ...TABLES, ...FULL_TEXT_TABLES].sort(),
+    );
+    await applyD1Migrations(env.EMPTY_DB, env.TEST_MIGRATIONS);
+    const applied = await env.EMPTY_DB.prepare("select name from d1_migrations").all<{
+      name: string;
+    }>();
+    expect(applied.results.map((row) => row.name)).toEqual([
+      "0001_base.sql",
+      "0002_ownership.sql",
+      "0003_provider_apps.sql",
+      "0004_mailboxes.sql",
+      "0005_sending_domains.sql",
+      "0006_suppressions.sql",
+      "0007_messages.sql",
+      "0008_threads.sql",
+      "0009_models.sql",
+      "0010_triage.sql",
+      "0011_inbox.sql",
+      "0012_drafts.sql",
+      "0013_approvals.sql",
+      "0014_sequences.sql",
+      "0015_offers.sql",
+      "0016_personas.sql",
+      "0017_companies.sql",
+      "0018_research.sql",
+      "0019_fit.sql",
+      "0020_contacts.sql",
+      "0021_angles.sql",
+      "0022_review.sql",
+      "0023_campaigns.sql",
+      "0024_results.sql",
+      "0025_campaign_archive.sql",
+      "0026_tracking_domains.sql",
+      "0027_tracking.sql",
+      "0028_tracking_labels.sql",
+      "0029_webhooks.sql",
+      "0030_data_rights.sql",
+      "0031_webhook_retention.sql",
+      "0032_tracking_removed_hostnames.sql",
+    ]);
+  });
+
+  it("AC-F004-4 every table has an index starting with workspace_id (CL-DATA-02)", async () => {
+    await applyD1Migrations(env.EMPTY_DB, env.TEST_MIGRATIONS);
+    for (const table of TABLES) {
+      const indexes = await env.EMPTY_DB.prepare(
+        `select name from pragma_index_list('${table}')`,
+      ).all<{ name: string }>();
+      const leading = await Promise.all(
+        indexes.results.map(async ({ name }) => {
+          const columns = await env.EMPTY_DB.prepare(
+            `select name from pragma_index_info('${name}') order by seqno`,
+          ).all<{ name: string }>();
+          return columns.results[0]?.name;
+        }),
+      );
+      expect(leading, table).toContain("workspace_id");
+    }
+  });
+});

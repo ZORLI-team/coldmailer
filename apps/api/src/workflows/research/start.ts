@@ -1,0 +1,96 @@
+/**
+ * Starting a research run (F-037) for one company and one persona version
+ * (its current one unless another is named): only in an active workspace
+ * (AC-F012-2), only for a company and persona version that exist, and not
+ * while the company has a run going. The brief takes the new run and
+ * `research.started` is committed with it (CL-ARCH-06); then the run's
+ * Workflow starts. A Workflow that cannot start ends the run as failed
+ * (`not_started`). Review and calibration (T-052) and campaigns (T-053)
+ * start runs with this.
+ */
+import { AppError } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import { companies, eq } from "@ce/db";
+import { commitAndDispatch } from "../../events/publish.ts";
+import type { EventRuntime } from "../../events/runtime.ts";
+import { findPersona, versionOf } from "../../features/personas/store.ts";
+import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
+import { RESEARCH_ERRORS } from "./errors.ts";
+import { researchEvent } from "./events.ts";
+import type { ResearchRunParams } from "./params.ts";
+import type { ResearchRuns } from "./runs.ts";
+import { briefOf, endQuery, startQuery } from "./store.ts";
+
+export interface ResearchStarter {
+  readonly runtime: EventRuntime;
+  readonly runs: ResearchRuns;
+  readonly logger: Logger;
+}
+
+export interface StartResearchInput {
+  readonly workspaceId: Id<"ws">;
+  readonly companyId: Id<"co">;
+  readonly personaId: Id<"prs">;
+  /** The persona's current version when left out. */
+  readonly personaVersion?: number | undefined;
+  /** BuildBase user id of who starts it, or null for the system. */
+  readonly actor: string | null;
+  readonly correlationId: string;
+}
+
+/** Starts a run; answers its parameters (its `runId` names the run and its Workflow). */
+export async function startResearch(
+  starter: ResearchStarter,
+  input: StartResearchInput,
+): Promise<ResearchRunParams> {
+  const { runtime, runs, logger } = starter;
+  if (!(await isWorkspaceActive(runtime.db, input.workspaceId)))
+    throw new AppError(RESEARCH_ERRORS.workspaceInactive);
+  const workspace = runtime.db.forWorkspace(input.workspaceId);
+  const [company] = await workspace.select(companies, {
+    where: eq(companies.id, input.companyId),
+    limit: 1,
+  });
+  if (company === undefined) throw new AppError(RESEARCH_ERRORS.companyNotFound);
+  const persona = await findPersona(workspace, input.personaId);
+  const version = input.personaVersion ?? persona?.version;
+  if (
+    persona === null ||
+    version === undefined ||
+    (await versionOf(workspace, persona.id, version)) === null
+  )
+    throw new AppError(RESEARCH_ERRORS.personaNotFound);
+  const existing = await briefOf(workspace, input.companyId);
+  if (existing?.status === "running") throw new AppError(RESEARCH_ERRORS.alreadyRunning);
+  const params: ResearchRunParams = {
+    workspaceId: input.workspaceId,
+    companyId: input.companyId,
+    personaId: input.personaId,
+    personaVersion: version,
+    runId: runtime.newId("cor"),
+    actor: input.actor,
+    correlationId: input.correlationId,
+  };
+  await commitAndDispatch(
+    runtime,
+    workspace.unitOfWork().add(startQuery(workspace, existing, params, runtime.now())),
+    [researchEvent(runtime, "research.started", params)],
+    logger,
+  );
+  try {
+    await runs.start(params);
+  } catch (error) {
+    await commitAndDispatch(
+      runtime,
+      workspace
+        .unitOfWork()
+        .add(endQuery(workspace, params, "failed", "not_started", runtime.now())),
+      [researchEvent(runtime, "research.failed", params, { reason: "not_started" })],
+      logger,
+    );
+    throw new AppError(RESEARCH_ERRORS.notStarted, { cause: error });
+  }
+  logger.info("research started", { companyId: params.companyId, runId: params.runId });
+  return params;
+}
