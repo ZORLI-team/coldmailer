@@ -51,9 +51,13 @@ export function kvSettingsCache(kv: KVNamespace, now: () => number = Date.now): 
     },
     async write(account, section, layer) {
       const entry = { cachedAt: now(), layer };
-      await kv.put(settingsCacheKey(account, section), JSON.stringify(entry), {
-        expirationTtl: SETTINGS_CACHE_SECONDS,
-      });
+      // Best effort: KV refuses a second write to one key within a second (429), and a
+      // missed cache write only means the next read goes to D1. It never fails a request.
+      await kv
+        .put(settingsCacheKey(account, section), JSON.stringify(entry), {
+          expirationTtl: SETTINGS_CACHE_SECONDS,
+        })
+        .catch(() => undefined);
     },
     async clear(account, section) {
       await kv.delete(settingsCacheKey(account, section));
