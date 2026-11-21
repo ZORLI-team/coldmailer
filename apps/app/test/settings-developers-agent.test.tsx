@@ -67,6 +67,17 @@ describe("Settings: developers, Connect an agent", () => {
     expect(within(region).getByText(/Approve, send, undo or discard a reply/)).toBeTruthy();
   });
 
+  it("T-089 says an agent sets up and runs outreach, but never starts email, takes a mailbox password or changes admin settings", async () => {
+    installNetwork(routes(() => json(200, { endpoint: ENDPOINT, ready: true, problem: null })));
+    const region = await card();
+    await within(region).findByText("What an agent can do");
+    expect(within(region).getByText(/Set up outreach: start connecting a Google/)).toBeTruthy();
+    expect(within(region).getByText(/create and change draft campaigns/)).toBeTruthy();
+    expect(within(region).getByText(/launch or resume a campaign/)).toBeTruthy();
+    expect(within(region).getByText(/Receive a mailbox password/)).toBeTruthy();
+    expect(within(region).getByText(/Change admin settings/)).toBeTruthy();
+  });
+
   it("T-088 says when agent sign-in is not ready, and why", async () => {
     installNetwork(
       routes(() =>

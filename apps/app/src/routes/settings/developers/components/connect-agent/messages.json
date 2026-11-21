@@ -14,8 +14,13 @@
   "can.read": "Read the inbox: list and search threads, read a thread and count what needs a reply or a review.",
   "can.see": "See the mailboxes you may see and the review queue of researched contacts.",
   "can.draft": "Write reply drafts: create one in a thread that has none, have one rewritten, or set its text and queue it for approval.",
+  "can.setup": "Set up outreach: start connecting a Google or Microsoft mailbox (you finish on the provider's page), add and check sending domains, and write offers, personas and sequences, from scratch or from templates.",
+  "can.run": "Run outreach: import companies, search discovery, create and change draft campaigns, pause or archive one, and read results. Tools that cost credits say so.",
   "cannot.heading": "What an agent cannot do",
   "cannot.send": "Approve, send, undo or discard a reply. A person approves every reply here, in the app, before anything is sent.",
+  "cannot.launch": "Start email: launch or resume a campaign, or approve researched contacts into one. It gives you a link to the screen where you do.",
+  "cannot.password": "Receive a mailbox password. An SMTP and IMAP mailbox is connected only here, in the app.",
+  "cannot.admin": "Change admin settings: deployment, BuildBase, provider apps, API keys, webhooks, tracking domains, billing, members and roles, or data export and deletion.",
   "cannot.see": "See mailboxes, threads or drafts you cannot see yourself.",
   "problem": "Could not check agent sign-in: {message}"
 }

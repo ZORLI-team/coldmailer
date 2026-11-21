@@ -109,8 +109,11 @@ describe("the tools an agent gets", () => {
     expect(builtIns.length).toBeGreaterThan(0);
     expect(builtIns.map((tool) => tool.name)).toContain("list_workspaces");
     for (const tool of builtIns) expect(tool.annotations?.["readOnlyHint"], tool.name).toBe(true);
+    // T-089: archiving a campaign is the one outreach tool that ends something for good.
     for (const tool of tools.filter((tool) => outreach.includes(tool.name)))
-      expect(tool.annotations?.["destructiveHint"], tool.name).toBe(false);
+      expect(tool.annotations?.["destructiveHint"], tool.name).toBe(
+        tool.name === "archive_campaign",
+      );
   });
 
   it("AC-F049-2 the server card and discovery documents are served next to the endpoint", async () => {

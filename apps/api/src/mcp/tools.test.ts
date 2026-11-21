@@ -93,8 +93,8 @@ describe("tools act as the granting person", () => {
       workspaceId: other.buildBaseId,
     });
     expect(await errorCode(elsewhere)).toBe("forbidden");
-    // Without a workspace the agent is told to pick one; a connection pinned to one needs none.
-    expect(await errorCode(await callTool(api, member, "list_threads", {}))).toBe("bad_request");
+    // Without a workspace, the person's only one is used (T-089); a pinned connection's otherwise.
+    expect((await callTool(api, member, "list_threads", {})).isError).not.toBe(true);
     const pinned = await rpc(
       api,
       member,
@@ -128,6 +128,10 @@ describe("replies wait for approval", () => {
       waitsForApproval: true,
       draft: { id: draftId, status: "needs_approval", version: 2, body: REPLY, approval: null },
     });
+    // T-089: the answer names the thread where a person approves it.
+    expect(queued.structuredContent?.["app_url"]).toBe(
+      `https://app.example.com/inbox?thread=${threadId}`,
+    );
     const repository = database().forWorkspace(t.workspaceId);
     expect(
       await repository.select(draftApprovals, { where: eq(draftApprovals.draftId, draftId) }),

@@ -13,13 +13,27 @@
  */
 import { DRAFT_BODY_MAX_CHARACTERS, DRAFT_INSTRUCTION_MAX_CHARACTERS } from "@ce/core/constants";
 import { z } from "zod";
+import type { WorkspaceApi } from "../workspace-api.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
+import { APP_PATHS, linked } from "./links.ts";
 
 /** The only autonomy level a workspace has today; see the note above. */
 export const WORKSPACE_AUTONOMY = "assisted";
 
 const DRAFT_ID = /^drf_[0-9A-HJKMNP-TV-Z]{26}$/;
 const THREAD_ID = /^thr_[0-9A-HJKMNP-TV-Z]{26}$/;
+
+/** A draft tool's answer, waiting for a person, with the thread where they approve it (T-089). */
+function waiting(answer: Record<string, unknown>, api: WorkspaceApi): Record<string, unknown> {
+  const draft = answer["draft"];
+  const threadId =
+    typeof draft === "object" && draft !== null && "threadId" in draft ? draft.threadId : null;
+  const path = typeof threadId === "string" ? APP_PATHS.thread(threadId) : APP_PATHS.inbox;
+  return linked(
+    { ...answer, autonomy: WORKSPACE_AUTONOMY, waitsForApproval: true },
+    api.appUrl(path),
+  );
+}
 
 const draftId = z.string().regex(DRAFT_ID).describe("The draft's id.");
 const version = z
@@ -63,8 +77,11 @@ export const rewriteDraftTool = defineOutreachTool({
     version,
     instruction: z.string().trim().min(1).max(DRAFT_INSTRUCTION_MAX_CHARACTERS),
   }),
-  run: ({ draftId: id, version: seen, instruction }, api) =>
-    api.send("POST", `/v1/drafts/${id}/rewrite`, { version: seen, instruction }),
+  run: async ({ draftId: id, version: seen, instruction }, api) =>
+    waiting(
+      await api.send("POST", `/v1/drafts/${id}/rewrite`, { version: seen, instruction }),
+      api,
+    ),
 });
 
 export const queueReplyTool = defineOutreachTool({
@@ -80,8 +97,7 @@ export const queueReplyTool = defineOutreachTool({
     body: z.string().min(1).max(DRAFT_BODY_MAX_CHARACTERS).describe("The reply's text."),
   }),
   run: async ({ draftId: id, version: seen, body }, api) => {
-    const answer = await api.send("PUT", `/v1/drafts/${id}/body`, { version: seen, body });
-    return { ...answer, autonomy: WORKSPACE_AUTONOMY, waitsForApproval: true };
+    return waiting(await api.send("PUT", `/v1/drafts/${id}/body`, { version: seen, body }), api);
   },
 });
 
@@ -113,7 +129,9 @@ export const createReplyDraftTool = defineOutreachTool({
       message: "Give body or instruction, not both.",
     }),
   run: async ({ threadId, body, instruction }, api) => {
-    const answer = await api.send("POST", `/v1/threads/${threadId}/draft`, { body, instruction });
-    return { ...answer, autonomy: WORKSPACE_AUTONOMY, waitsForApproval: true };
+    return waiting(
+      await api.send("POST", `/v1/threads/${threadId}/draft`, { body, instruction }),
+      api,
+    );
   },
 });

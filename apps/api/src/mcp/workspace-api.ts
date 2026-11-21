@@ -25,6 +25,8 @@ export interface OutreachContext {
   readonly origin: string;
   /** The MCP request's correlation id, carried by every call it makes. */
   readonly correlationId: Id<"cor">;
+  /** The app's origin, for the links tools answer (T-089); null when it cannot be known. */
+  readonly appOrigin: string | null;
 }
 
 export type OutreachToolContext = AgentToolContext<OutreachContext>;
@@ -35,7 +37,16 @@ type Query = Record<string, string | number | undefined>;
 /** The API, as the granting person in one workspace. */
 export interface WorkspaceApi {
   get(path: string, query?: Query): Promise<Json>;
-  send(method: "POST" | "PUT", path: string, body: unknown): Promise<Json>;
+  send(
+    method: "POST" | "PUT" | "PATCH",
+    path: string,
+    body: unknown,
+    headers?: Record<string, string>,
+  ): Promise<Json>;
+  /** The app's origin, or null when it cannot be known (T-089). */
+  readonly appOrigin: string | null;
+  /** The app screen at `path` (`/campaigns/cmp_...`): absolute when the app's origin is known. */
+  appUrl(path: string, query?: Query): string;
 }
 
 const TOOL_ERROR_CODES: Partial<Record<number, AgentToolErrorCode>> = {
@@ -78,24 +89,26 @@ function withQuery(path: string, query: Query = {}): string {
   return search === "" ? path : `${path}?${search}`;
 }
 
-/** The API as the agent's person in `workspace` (BuildBase's id), or the connection's workspace. */
-export function workspaceApi(
-  ctx: OutreachToolContext,
-  workspace: string | undefined,
-): WorkspaceApi {
-  const target = workspace ?? ctx.workspaceId;
-  if (target === undefined)
-    throw new AgentToolError(
-      "Name the workspace: call list_workspaces and pass its id as workspaceId.",
-      { code: "bad_request", details: { code: "auth.workspace_required" } },
-    );
+/** Fails unless the agent's token carries the person's BuildBase session. */
+export function requireSession(ctx: OutreachToolContext): void {
   if (ctx.auth.sessionId === "")
     throw new AgentToolError("Sign in again: this token carries no session.", {
       code: "unauthorized",
     });
-  const { dispatch, origin, correlationId } = ctx.custom;
-  const call = async (method: string, path: string, body?: unknown): Promise<Json> => {
+}
+
+/** The API as the agent's person in `target`, BuildBase's id of a workspace (`./tools/workspace-choice.ts`). */
+export function workspaceApi(ctx: OutreachToolContext, target: string): WorkspaceApi {
+  requireSession(ctx);
+  const { dispatch, origin, correlationId, appOrigin } = ctx.custom;
+  const call = async (
+    method: string,
+    path: string,
+    body?: unknown,
+    extra: Record<string, string> = {},
+  ): Promise<Json> => {
     const headers = new Headers({
+      ...extra,
       Cookie: `${SESSION_COOKIE}=${ctx.auth.sessionId}`,
       [WORKSPACE_HEADER]: target,
       [CORRELATION_HEADER]: correlationId,
@@ -113,6 +126,8 @@ export function workspaceApi(
   };
   return {
     get: (path, query) => call("GET", withQuery(path, query)),
-    send: (method, path, body) => call(method, path, body),
+    send: (method, path, body, headers) => call(method, path, body, headers),
+    appOrigin,
+    appUrl: (path, query) => `${appOrigin ?? ""}${withQuery(path, query)}`,
   };
 }

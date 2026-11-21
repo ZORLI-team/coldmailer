@@ -2,9 +2,10 @@
  * Settings: developers, "Connect an agent" (T-088, CR-110): the MCP URL to
  * add to an AI agent, ready to copy; whether agent sign-in is ready
  * (`GET /v1/mcp/connection`), with the BuildBase agent client's console
- * values when it is not (CR-111); and what an agent can and cannot do: it reads
- * and drafts as the person, and never approves or sends: a person approves
- * every reply in the app. Loaded lazily, with its own words.
+ * values when it is not (CR-111); and what an agent can and cannot do: it reads,
+ * drafts, sets up and runs outreach as the person (T-089, CR-112), and never
+ * approves, sends or starts email, takes a mailbox password or changes admin
+ * settings: a person does those in the app. Loaded lazily, with its own words.
  */
 import { useGetAgentConnection } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
@@ -32,10 +33,15 @@ function Abilities() {
         <li>{at("can.read")}</li>
         <li>{at("can.see")}</li>
         <li>{at("can.draft")}</li>
+        <li>{at("can.setup")}</li>
+        <li>{at("can.run")}</li>
       </ul>
       <h3 className="ui-body ce-app-settings__title">{at("cannot.heading")}</h3>
       <ul className="ui-small ce-agent__list">
         <li>{at("cannot.send")}</li>
+        <li>{at("cannot.launch")}</li>
+        <li>{at("cannot.password")}</li>
+        <li>{at("cannot.admin")}</li>
         <li>{at("cannot.see")}</li>
       </ul>
     </>

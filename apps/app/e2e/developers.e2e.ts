@@ -116,6 +116,8 @@ describe("developers in the browser", () => {
     await openScreen(page);
     await card.getByText("Agent sign-in is ready").waitFor();
     await card.getByText(/Approve, send, undo or discard a reply/).waitFor();
+    // T-089: agents set up and run outreach; launching stays a person's click.
+    await card.getByText(/launch or resume a campaign/).waitFor();
     // The URL is the endpoint itself: it answers its server card.
     const answered = await fetch(`${stack.apiOrigin}/mcp/server-card`);
     expect(answered.status).toBe(200);
