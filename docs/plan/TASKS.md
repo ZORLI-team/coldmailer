@@ -4044,7 +4044,7 @@ Evidence:
 
 ### T-095 Restyle agent, deployment and settings screens
 
-**Status:** todo
+**Status:** in progress
 
 Kind: frontend. Size: M. Features: F-015, F-049, F-009. Depends on: T-090, T-092, T-087, T-089.
 
