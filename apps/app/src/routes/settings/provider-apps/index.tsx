@@ -7,9 +7,10 @@
  */
 import { useReadSession } from "@ce/client";
 import { Button, EmptyState, Icon, Skeleton, toast } from "@ce/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
 import { AppNotices } from "./components/app-notices.tsx";
 import { AppSheet } from "./components/app-sheet.tsx";
 import { AppsTable } from "./components/apps-table.tsx";
@@ -55,12 +56,12 @@ function ProviderAppsScreen() {
   );
 
   return (
-    <div className="ce-app-page">
-      <Link to="/settings" className="ui-small">
-        {t("providerApps.back")}
-      </Link>
-      <h1 className="ui-display">{t("providerApps.title")}</h1>
-      <p className="ui-body">{t("providerApps.text")}</p>
+    <div className="ce-app-page ce-settings">
+      <SettingsHeader
+        title={t("providerApps.title")}
+        text={t("providerApps.text")}
+        actions={apps.data !== undefined && apps.data.items.length > 0 ? addButton : undefined}
+      />
       {apps.isPending ? (
         <Skeleton className="ce-app-skeleton--row" aria-label={t("providerApps.loading")} />
       ) : apps.isError ? (
@@ -73,7 +74,6 @@ function ProviderAppsScreen() {
         />
       ) : (
         <>
-          <div className="ce-app-form__actions">{addButton}</div>
           <AppNotices apps={apps.data.items} />
           <Problem error={update.workspace.error ?? update.instance.error} />
           <AppsTable

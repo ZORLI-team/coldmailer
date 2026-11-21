@@ -7,9 +7,10 @@
  * searches the providers that are on.
  */
 import { Skeleton, toast } from "@ce/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "./components/key-sheet.tsx";
 import { Problem } from "./components/problem.tsx";
 import { ProviderRow } from "./components/provider-row.tsx";
@@ -98,12 +99,8 @@ function DiscoveryScreen() {
   }
 
   return (
-    <div className="ce-app-page">
-      <Link to="/settings" className="ui-small">
-        {t("outsideProviders.back")}
-      </Link>
-      <h1 className="ui-display">{t("discovery.title")}</h1>
-      <p className="ui-body">{t("discovery.text")}</p>
+    <div className="ce-app-page ce-settings">
+      <SettingsHeader title={t("discovery.title")} text={t("discovery.text")} />
       {body}
       {editing === null ? null : (
         <KeySheet

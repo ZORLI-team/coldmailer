@@ -2,14 +2,18 @@
  * `/settings/developers` (F-048 screens: Settings: webhooks, API keys):
  * the workspace's outgoing webhooks (endpoints with signed deliveries, each
  * endpoint's delivery log and replay, a test delivery) and its API keys
- * (one role each, shown once, revoked here), and how to connect an AI agent
- * over MCP (T-088). Admins only; loaded only when opened.
+ * (one role each, shown once, revoked here). Connecting an AI agent over
+ * MCP (T-088) has its own screen, Connect an agent, since T-095; the header
+ * leads there. Admins only; loaded only when opened.
  */
-import { EmptyState, Skeleton, toast } from "@ce/ui";
+import { Button, EmptyState, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { t } from "../../../messages/index.ts";
+import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
+import { sw } from "../components/messages.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
 import { AddEndpoint } from "./components/add-endpoint.tsx";
 import { Deliveries } from "./components/deliveries.tsx";
 import "./components/developers.css";
@@ -24,13 +28,6 @@ import {
   type ApiKey,
   type WebhookEndpoint,
 } from "./queries.ts";
-
-/** The "Connect an agent" card (T-088), its code and words in their own chunk. */
-const ConnectAgent = lazy(() =>
-  import("./components/connect-agent/connect-agent.tsx").then((module) => ({
-    default: module.ConnectAgent,
-  })),
-);
 
 export const Route = createFileRoute("/settings/developers/")({
   component: DevelopersScreen,
@@ -121,12 +118,16 @@ function DevelopersScreen() {
   const endpoint = pending?.kind === "endpoint" ? pending.endpoint : null;
   const key = pending?.kind === "key" ? pending.key : null;
   return (
-    <div className="ce-app-page">
-      <Link to="/settings" className="ui-small">
-        {t("trackingDomains.back")}
-      </Link>
-      <h1 className="ui-display">{t("developers.title")}</h1>
-      <p className="ui-body">{t("developers.text")}</p>
+    <div className="ce-app-page ce-settings">
+      <SettingsHeader
+        title={t("developers.title")}
+        text={t("developers.text")}
+        actions={
+          <Button asChild variant="secondary">
+            <Link to={AGENT_PATH}>{sw("agent.action")}</Link>
+          </Button>
+        }
+      />
       <section className="ce-app-settings" aria-label={t("developers.webhooks.heading")}>
         <h2 className="ui-title">{t("developers.webhooks.heading")}</h2>
         <p className="ui-small">{t("developers.webhooks.text")}</p>
@@ -145,9 +146,6 @@ function DevelopersScreen() {
           }}
         />
       </section>
-      <Suspense fallback={<Loading />}>
-        <ConnectAgent />
-      </Suspense>
       <Problem error={changes.removeEndpoint.error ?? changes.revokeKey.error} />
       <ConfirmDialog
         open={pending !== null}

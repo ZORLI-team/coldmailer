@@ -11,10 +11,11 @@
 import { useReadSession } from "@ce/client";
 import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
 import { EmptyState, Notice, Skeleton, toast } from "@ce/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { t } from "../../../messages/index.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CnameRecords } from "./components/cname-records.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
@@ -79,12 +80,8 @@ function TrackingDomainsScreen() {
   }
 
   return (
-    <div className="ce-app-page">
-      <Link to="/settings" className="ui-small">
-        {t("trackingDomains.back")}
-      </Link>
-      <h1 className="ui-display">{t("trackingDomains.title")}</h1>
-      <p className="ui-body">{t("trackingDomains.text")}</p>
+    <div className="ce-app-page ce-settings">
+      <SettingsHeader title={t("trackingDomains.title")} text={t("trackingDomains.text")} />
       {body}
       {instanceAdmin ? <InstanceSetup changes={changes} /> : null}
       <ConfirmDialog

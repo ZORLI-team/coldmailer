@@ -28,8 +28,8 @@ MCP uses only the agent client: the API checks BuildBase's token and revoke requ
 
 ## Connect your agent
 
-1. In the app, open **Settings → Developers**. The **Connect an agent** card shows the MCP URL (`<api>/mcp`) and whether agent sign-in is ready. Copy the URL.
-2. In your agent, add a custom connector (a remote MCP server) with that URL. For example, in Claude: **Settings → Connectors → Add custom connector**.
+1. In the app, open **Connect an agent** (in the navigation, or **Settings → Agents and API keys**). It shows the MCP address (`<api>/mcp`) with **Copy** and whether agent sign-in is ready. Copy the address.
+2. In your agent, add a custom connector (a remote MCP server, Streamable HTTP with OAuth) with that address. The screen gives the steps for Claude (**Settings → Connectors → Add custom connector**), ChatGPT (developer mode, then **Create** in **Apps and connectors**), Cursor (an entry in `mcp.json`, shown with this instance's address) and other clients. No client ID or secret is needed: the client registers itself with BuildBase when you sign in.
 3. The agent opens BuildBase's sign-in. Sign in, pick the workspace and allow access.
 
 To pin the connection to one workspace, add `?workspace=<BuildBase workspace id>` to the URL. Otherwise a tool acts in the workspace whose id the agent passes (`workspaceId`, from `list_workspaces`), or, when it passes none and you belong to exactly one workspace, in that one; with several, the tool answers their names and ids so the agent can choose.

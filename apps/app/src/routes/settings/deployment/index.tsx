@@ -13,6 +13,7 @@ import { useReadSession } from "@ce/client";
 import { Button, Notice, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
 import { OriginsStep } from "../../setup/components/origins-step.tsx";
 import { WebhookStep } from "../../setup/components/webhook-step.tsx";
 import { AgentClientForm } from "./components/agent-client-form.tsx";
@@ -21,6 +22,7 @@ import { BuildBaseForm } from "./components/buildbase-form.tsx";
 import { CheckLine } from "./components/check-line.tsx";
 import { Problem } from "./components/problem.tsx";
 import { Backfill } from "./components/provisioning.tsx";
+import { useReauthReturn } from "./components/reauth-return.tsx";
 import { Section } from "./components/section.tsx";
 import { TestAll } from "./components/test-all.tsx";
 import "./components/deployment.css";
@@ -50,7 +52,10 @@ function DeploymentScreen() {
   const changes = useDeploymentChanges();
   const checks = useChecks();
 
+  const back = useReauthReturn();
+
   let body;
+  let actions;
   if (!session.isPending && !admin)
     body = (
       <Notice tone="caution" title={dt("notAdmin.title")}>
@@ -60,26 +65,22 @@ function DeploymentScreen() {
   else if (overview.isError) body = <Problem title={dt("loadFailed")} error={overview.error} />;
   else if (overview.data === undefined)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={dt("loading")} />;
-  else
+  else {
+    actions = <TestAll checks={checks} />;
     body = (
-      <>
-        <TestAll checks={checks} />
-        <Sections
-          data={overview.data}
-          changes={changes}
-          checks={checks}
-          apiBaseUrl={app.apiBaseUrl}
-        />
-      </>
+      <Sections
+        data={overview.data}
+        changes={changes}
+        checks={checks}
+        apiBaseUrl={app.apiBaseUrl}
+        back={back}
+      />
     );
+  }
 
   return (
-    <div className="ce-app-page">
-      <Link to="/settings" className="ui-small">
-        {t("outsideProviders.back")}
-      </Link>
-      <h1 className="ui-display">{dt("title")}</h1>
-      <p className="ui-body">{dt("text")}</p>
+    <div className="ce-app-page ce-settings ce-deployment">
+      <SettingsHeader title={dt("title")} text={dt("text")} actions={actions} />
       {body}
     </div>
   );
@@ -90,9 +91,11 @@ interface SectionsProps {
   changes: DeploymentChanges;
   checks: Checks;
   apiBaseUrl: string;
+  /** The section a fresh sign-in came back to, if any (CR-117). */
+  back: string | null;
 }
 
-function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
+function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
   const test = (
     check: Check,
     name: string,
@@ -116,14 +119,27 @@ function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
 
   return (
     <>
-      <Section id="deployment-vault" title={dt("vault.title")} text={dt("vault.text")}>
+      <Section
+        back={back}
+        id="deployment-vault"
+        title={dt("vault.title")}
+        text={dt("vault.text")}
+        check={test("vault", dt("vault.title"), () => dt("vault.pass"))}
+      >
         <p className="ui-small ce-deployment__now">
           {vault.status === "ok" ? dt("vault.ok") : vault.message}
         </p>
-        {test("vault", dt("vault.title"), () => dt("vault.pass"))}
       </Section>
 
-      <Section id="deployment-buildbase" title={dt("buildbase.title")} text={dt("buildbase.text")}>
+      <Section
+        back={back}
+        id="deployment-buildbase"
+        title={dt("buildbase.title")}
+        text={dt("buildbase.text")}
+        check={test("buildbase", dt("buildbase.title"), (details) =>
+          dt("buildbase.pass", { serverUrl: text(details["serverUrl"]) }),
+        )}
+      >
         {buildbase === null ? null : (
           <BuildBaseForm
             key={`${buildbase.orgId}:${buildbase.clientId}:${buildbase.serverUrl}`}
@@ -131,46 +147,65 @@ function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
             save={changes.saveBuildBase}
           />
         )}
-        {test("buildbase", dt("buildbase.title"), (details) =>
-          dt("buildbase.pass", { serverUrl: text(details["serverUrl"]) }),
-        )}
       </Section>
 
-      <Section id="deployment-origins" title={t("setup.origins.label")} text={dt("origins.text")}>
+      <Section
+        back={back}
+        id="deployment-origins"
+        title={t("setup.origins.label")}
+        text={dt("origins.text")}
+        check={test("app_origins", t("setup.origins.label"), (details) =>
+          dt("origins.pass", { origin: text(details["origin"]) }),
+        )}
+      >
         {appOrigins === null ? (
           <p className="ui-small ce-deployment__now">{dt("origins.none")}</p>
         ) : (
           <OriginsStep access={{ via: "admin" }} origins={appOrigins} onSaved={refresh} />
         )}
-        {test("app_origins", t("setup.origins.label"), (details) =>
-          dt("origins.pass", { origin: text(details["origin"]) }),
-        )}
       </Section>
 
-      <Section id="deployment-webhook" title={dt("webhook.title")} text={dt("webhook.text")}>
+      <Section
+        back={back}
+        id="deployment-webhook"
+        title={dt("webhook.title")}
+        text={dt("webhook.text")}
+        check={test("webhook_secret", dt("webhook.title"), (details) =>
+          dt("webhook.pass", { masked: text(details["masked"]) }),
+        )}
+      >
         <p className="ui-small ce-deployment__now">
           {webhookSecret === null
             ? dt("webhook.none")
             : dt("webhook.current", { masked: webhookSecret.masked })}
         </p>
         <WebhookStep apiBaseUrl={apiBaseUrl} onSaved={refresh} />
-        {test("webhook_secret", dt("webhook.title"), (details) =>
-          dt("webhook.pass", { masked: text(details["masked"]) }),
-        )}
       </Section>
 
       <Section
+        back={back}
         id="deployment-provisioning"
         title={dt("provisioning.title")}
         text={dt("provisioning.text")}
-      >
-        <Backfill backfill={changes.backfill} />
-        {test("api_token", t("setup.buildbase.apiToken.label"), (details) =>
+        check={test("api_token", t("setup.buildbase.apiToken.label"), (details) =>
           dt("provisioning.pass", { workspaces: text(details["workspaces"]) }),
         )}
+      >
+        <Backfill backfill={changes.backfill} />
       </Section>
 
-      <Section id="deployment-gateway" title={dt("gateway.title")} text={dt("gateway.text")}>
+      <Section
+        back={back}
+        id="deployment-gateway"
+        title={dt("gateway.title")}
+        text={dt("gateway.text")}
+        check={test("model_gateway", dt("gateway.title"), (details) =>
+          dt("gateway.pass", {
+            accountId: text(details["accountId"]),
+            gatewayId: text(details["gatewayId"]),
+          }),
+        )}
+      >
         <div className="ce-deployment__actions">
           <p className="ui-small ce-deployment__now">
             {accountId === null || gatewayId === null
@@ -183,15 +218,17 @@ function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
             </Link>
           </Button>
         </div>
-        {test("model_gateway", dt("gateway.title"), (details) =>
-          dt("gateway.pass", {
-            accountId: text(details["accountId"]),
-            gatewayId: text(details["gatewayId"]),
-          }),
-        )}
       </Section>
 
-      <Section id="deployment-tracking" title={dt("tracking.title")} text={dt("tracking.text")}>
+      <Section
+        back={back}
+        id="deployment-tracking"
+        title={dt("tracking.title")}
+        text={dt("tracking.text")}
+        check={test("tracking", dt("tracking.title"), (details) =>
+          dt("tracking.pass", { zoneName: text(details["zoneName"]) }),
+        )}
+      >
         <div className="ce-deployment__actions">
           <p className="ui-small ce-deployment__now">
             {tracking.configured
@@ -211,19 +248,32 @@ function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
             </Link>
           </Button>
         </div>
-        {test("tracking", dt("tracking.title"), (details) =>
-          dt("tracking.pass", { zoneName: text(details["zoneName"]) }),
-        )}
       </Section>
 
-      <Section id="deployment-billing" title={dt("billing.title")} text={dt("billing.text")}>
-        <BillingForm key={billing.version} billing={billing} save={changes.saveBilling} />
-        {test("billing", dt("billing.title"), (details) =>
+      <Section
+        back={back}
+        id="deployment-billing"
+        title={dt("billing.title")}
+        text={dt("billing.text")}
+        check={test("billing", dt("billing.title"), (details) =>
           dt("billing.pass", { mode: modeLabel(text(details["mode"])) }),
         )}
+      >
+        <BillingForm key={billing.version} billing={billing} save={changes.saveBilling} />
       </Section>
 
-      <Section id="deployment-mcp" title={dt("mcp.title")} text={dt("mcp.text")}>
+      <Section
+        back={back}
+        id="deployment-mcp"
+        title={dt("mcp.title")}
+        text={dt("mcp.text")}
+        check={test("mcp", dt("mcp.title"), (details) =>
+          dt("mcp.pass.agent", {
+            server: text(details["authorizationServer"]),
+            clientId: text(details["agentClientId"]),
+          }),
+        )}
+      >
         <p className="ui-small ce-deployment__now">
           {dt("mcp.current", { url: `${apiBaseUrl}/mcp` })}
         </p>
@@ -233,12 +283,6 @@ function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
           apiBaseUrl={apiBaseUrl}
           onChanged={refresh}
         />
-        {test("mcp", dt("mcp.title"), (details) =>
-          dt("mcp.pass.agent", {
-            server: text(details["authorizationServer"]),
-            clientId: text(details["agentClientId"]),
-          }),
-        )}
       </Section>
     </>
   );

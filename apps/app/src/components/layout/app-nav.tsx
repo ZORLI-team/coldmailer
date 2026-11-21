@@ -15,8 +15,8 @@ import { PauseAllButton } from "./pause-all.tsx";
 import { UserMenu } from "./user-menu.tsx";
 import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
 
-/** Where Connect an agent opens: the developers screen holds the agent card. */
-export const AGENT_PATH = "/settings/developers";
+/** Where Connect an agent opens: its own settings screen (T-095). */
+export const AGENT_PATH = "/settings/connect-agent";
 
 function firstSegment(pathname: string): string {
   return pathname.split("/")[1] ?? "";
@@ -67,7 +67,7 @@ export function AccountLinks() {
         label={t("nav.settings")}
         current={firstSegment(pathname) === "settings" && !agent}
       >
-        {/* Exact, so the router does not also mark Settings on the developers screen. */}
+        {/* Exact, so the router does not also mark Settings on Connect an agent. */}
         <Link to="/settings" activeOptions={{ exact: true }} />
       </NavItem>
     </Nav>

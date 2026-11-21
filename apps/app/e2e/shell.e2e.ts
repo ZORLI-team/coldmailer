@@ -134,7 +134,7 @@ describe("the shell's three shapes", () => {
     await sheet.waitFor({ state: "detached" });
     await page.getByRole("button", { name: "Menu" }).click();
     await sheet.getByRole("link", { name: "Connect an agent" }).click();
-    await page.getByRole("heading", { level: 1, name: "Developers" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Connect an agent" }).waitFor();
     await page.close();
   });
 

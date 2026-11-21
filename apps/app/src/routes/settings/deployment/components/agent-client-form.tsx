@@ -86,7 +86,11 @@ export function AgentClientForm({ saved, apiBaseUrl, onChanged }: AgentClientFor
           ? dt("agent.none")
           : dt("agent.current", { clientId: saved.clientId, masked: saved.clientSecret })}
       </p>
-      <form className="ce-app-form" onSubmit={onSubmit} aria-label={dt("agent.form")}>
+      <form
+        className="ce-app-form ce-settings__fields"
+        onSubmit={onSubmit}
+        aria-label={dt("agent.form")}
+      >
         <Field label={dt("agent.clientId.label")} hint={dt("agent.clientId.hint")}>
           <Input
             name="agentClientId"

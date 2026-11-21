@@ -64,7 +64,7 @@
   "webhook.text": "BuildBase signs every workspace and member change it sends to this instance with this secret.",
   "loadFailed": "The deployment settings could not load.",
   "mcp.title": "AI agents (MCP): BuildBase agent client",
-  "mcp.text": "Where AI agents such as Claude connect to act for a person. Agents sign in only through their own BuildBase auth client, never the web app's; their replies always wait for a person's approval. Each person connects their own agent on Settings: developers.",
+  "mcp.text": "Where AI agents such as Claude connect to act for a person. Agents sign in only through their own BuildBase auth client, never the web app's; their replies always wait for a person's approval. Each person connects their own agent on Connect an agent.",
   "mcp.current": "Agents connect at {url}.",
   "mcp.pass.agent": "The endpoint answers, agents sign in through {server}, and agent client {clientId} is saved.",
   "agent.console.text": "In the BuildBase console, add an auth client for agents with these values (the profile URL and revoke URL are optional), then paste its client ID and client secret below. BuildBase shows the secret only once.",
@@ -86,5 +86,8 @@
   "agent.busy": "Saving",
   "agent.saved": "Agent client saved.",
   "agent.remove": "Remove agent client",
-  "agent.removed": "Agent client removed."
+  "agent.removed": "Agent client removed.",
+  "reauth.leaving": "This change needs a recent sign-in. BuildBase asks you to sign in again, then you come back to this section.",
+  "reauth.title": "You signed in again.",
+  "reauth.text": "This section's change needs a recent sign-in, so BuildBase asked you to sign in once more. Press the same button again to finish it."
 }

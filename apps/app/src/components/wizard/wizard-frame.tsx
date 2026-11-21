@@ -11,6 +11,7 @@
 import { Button, Icon, Sheet, SheetContent } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { AGENT_PATH } from "../layout/app-nav.tsx";
 import { useViewport } from "../layout/viewport.ts";
 import { zt } from "./messages.ts";
 import { StepList, StepProgress, type StepNavProps } from "./step-nav.tsx";
@@ -61,7 +62,7 @@ export function WizardFrame<Id extends string>({
         </p>
         {desktop ? (
           <Button asChild>
-            <Link to="/settings/developers">{zt("agent")}</Link>
+            <Link to={AGENT_PATH}>{zt("agent")}</Link>
           </Button>
         ) : (
           <Button

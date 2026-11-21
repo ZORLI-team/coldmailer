@@ -8,9 +8,10 @@
  * customer domains to the do-not-contact list. Loaded only when opened.
  */
 import { Skeleton, toast } from "@ce/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "../discovery/components/key-sheet.tsx";
 import { Problem } from "../discovery/components/problem.tsx";
 import { ProviderRow } from "../discovery/components/provider-row.tsx";
@@ -108,12 +109,8 @@ function CrmScreen() {
   }
 
   return (
-    <div className="ce-app-page">
-      <Link to="/settings" className="ui-small">
-        {t("outsideProviders.back")}
-      </Link>
-      <h1 className="ui-display">{t("crm.title")}</h1>
-      <p className="ui-body">{t("crm.text")}</p>
+    <div className="ce-app-page ce-settings">
+      <SettingsHeader title={t("crm.title")} text={t("crm.text")} />
       {body}
       {editing === null ? null : (
         <KeySheet

@@ -1,6 +1,9 @@
-/* Settings: deployment (T-087): each setup section as a card, what it holds now, and its test. */
+/* Settings: deployment (T-087; redesign T-095, CR-114, board Deployment):
+   each setup section a card whose head holds the title and its Test button,
+   the last result under the title, then what it holds and how to change it.
+   Test all and its count sit in the page header. Tokens only. */
 .ce-deployment__section {
-  padding: var(--space-5) var(--space-4);
+  gap: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
@@ -12,13 +15,51 @@
 .ce-deployment__section .ce-app-form h2 {
   display: none;
 }
+
+/* The head: title and Test on one line, the result under them. */
+.ce-deployment__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--line);
+}
+.ce-deployment__head h2 {
+  grid-column: 1;
+  grid-row: 1;
+}
+.ce-deployment__head .ce-deployment__check {
+  display: contents;
+}
+.ce-deployment__check > .ce-btn {
+  grid-column: 2;
+  grid-row: 1;
+}
+.ce-deployment__check > .ce-app-settings__text {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  gap: var(--space-2);
+}
+.ce-deployment__check .ce-chip {
+  flex: none;
+}
+
+.ce-deployment__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+}
+.ce-deployment__text {
+  color: var(--ink-secondary);
+}
 .ce-deployment__now {
   overflow-wrap: anywhere;
   font-weight: 600;
-}
-.ce-deployment__check {
-  padding: var(--space-3) 0 0;
-  border-top: 1px solid var(--line);
 }
 .ce-deployment__actions {
   display: flex;
@@ -26,22 +67,49 @@
   align-items: center;
   gap: var(--space-3);
 }
-.ce-deployment__check .ce-chip {
-  align-self: flex-start;
-}
 .ce-deployment__values {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
   margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
 }
 .ce-deployment__values div {
-  display: grid;
-  gap: var(--space-1);
+  display: contents;
 }
 .ce-deployment__values dt {
-  font-weight: 600;
+  color: var(--ink-secondary);
 }
 .ce-deployment__values dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* Test all and its count, in the page header. */
+.ce-deployment .ce-app-page-head__actions .ce-deployment__actions {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+@media (max-width: 833.98px) {
+  .ce-deployment__head,
+  .ce-deployment__body {
+    padding-right: var(--space-4);
+    padding-left: var(--space-4);
+  }
+  .ce-deployment__values {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .ce-deployment__values div + div dt {
+    margin-top: var(--space-2);
+  }
+  .ce-deployment .ce-app-page-head__actions .ce-deployment__actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
 }

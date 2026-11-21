@@ -7,8 +7,9 @@
  */
 import { useReadSession } from "@ce/client";
 import { Notice, Skeleton } from "@ce/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
+import { SettingsHeader } from "../components/settings-header.tsx";
 import { GatewaySettings } from "./components/gateway-settings.tsx";
 import { MemberRules } from "./components/member-rules.tsx";
 import { Problem } from "./components/problem.tsx";
@@ -29,12 +30,8 @@ function ModelsScreen() {
   const changeError = changes.saveProfile.error ?? changes.removeProfile.error ?? null;
 
   return (
-    <div className="ce-app-page">
-      <Link to="/settings" className="ui-small">
-        {t("models.back")}
-      </Link>
-      <h1 className="ui-display">{t("models.title")}</h1>
-      <p className="ui-body">{t("models.text")}</p>
+    <div className="ce-app-page ce-settings">
+      <SettingsHeader title={t("models.title")} text={t("models.text")} />
       {models.isPending ? (
         <Skeleton className="ce-app-skeleton--row" aria-label={t("models.loading")} />
       ) : models.isError ? (

@@ -1,14 +1,19 @@
 /**
- * `/settings` (F-015 screens: Settings): account and workspace settings open
- * BuildBase's pre-built screens (AC-F015-4); the theme; and, for instance
- * admins, first-run setup. Feature settings add their own folders here.
+ * `/settings` (F-015 screens: Settings; redesign T-095, CR-114): account and
+ * workspace settings open BuildBase's pre-built screens (AC-F015-4); then
+ * sending and tracking, finding prospects, agents and API keys, AI, the
+ * theme and, for instance admins, the deployment and first-run setup. Each
+ * group is a heading over a card of rows, under T-090's page header.
+ * Feature settings add their own folders here.
  */
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { t } from "../../messages/index.ts";
+import { AgentSettings } from "./components/agent-row.tsx";
 import { AppearanceSettings } from "./components/appearance-settings.tsx";
 import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
-import { DevelopersSettings } from "./developers/components/developers-row.tsx";
 import { InstanceSettings } from "./components/instance-settings.tsx";
+import "./components/settings.css";
 import { CrmSettings } from "./crm/components/crm-row.tsx";
 import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx";
 import { ModelsSettings } from "./models/components/models-row.tsx";
@@ -22,17 +27,16 @@ export const Route = createFileRoute("/settings/")({
 
 function SettingsScreen() {
   return (
-    <div className="ce-app-page">
-      <h1 className="ui-display">{t("settings.title")}</h1>
-      <p className="ui-body">{t("settings.text")}</p>
+    <div className="ce-app-page ce-settings ce-settings--index">
+      <PageHeader title={t("settings.title")} text={t("settings.text")} />
       <BuildBaseSettings />
       <ProviderAppsSettings />
-      <ModelsSettings />
-      <ProspectingSettings />
       <TrackingSettings />
       <SlackSettings />
-      <DevelopersSettings />
+      <ProspectingSettings />
       <CrmSettings />
+      <AgentSettings />
+      <ModelsSettings />
       <AppearanceSettings />
       <InstanceSettings />
     </div>
