@@ -140,20 +140,26 @@ describe("fake BuildBase sign-in", () => {
     expect((await fake.fetch(path)).status).toBe(401);
   });
 
-  it("CR-009 lets the org API token reach the workspace routes background work calls (assumed), or refuses it as the real list does", async () => {
+  it("CR-116 refuses the org API token as the Bearer on workspace routes, as the real server does, and takes the session the token exchange gives", async () => {
     const { fake } = setup();
-    const list = (target: typeof fake, token: string) =>
-      target.fetch(`${target.baseUrl}/api/v1/public/workspaces`, {
-        headers: { authorization: `Bearer ${token}` },
-      });
-    const answer = await list(fake, fake.config.apiToken);
-    expect(answer.status).toBe(200);
-    expect(await answer.json()).toHaveLength(1);
-    expect(fake.requestsTo("/api/v1/public/workspaces").map((r) => r.orgToken)).toEqual([true]);
-    expect((await list(fake, `${fake.config.orgId}:wrong`)).status).toBe(401);
+    const list = (headers: Record<string, string>) =>
+      fake.fetch(`${fake.baseUrl}/api/v1/public/workspaces`, { headers });
+    expect((await list({ authorization: `Bearer ${fake.config.apiToken}` })).status).toBe(401);
 
-    const strict = createFakeBuildBase({ orgTokenOnPublicRoutes: false });
-    expect((await list(strict, strict.config.apiToken)).status).toBe(401);
+    const exchange = (token: string) =>
+      fake.fetch(`${fake.baseUrl}/api/v1/public/token/exchange`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token, expiresIn: 60 }),
+      });
+    expect((await exchange(`${fake.config.orgId}:wrong`)).status).toBe(401);
+    const answer = await exchange(fake.config.apiToken);
+    const body = (await answer.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ expiresIn: 60, orgId: fake.config.orgId });
+    expect(typeof body["sessionId"]).toBe("string");
+    const listed = await list({ "x-session-id": String(body["sessionId"]) });
+    expect(listed.status).toBe(200);
+    expect(await listed.json()).toHaveLength(1);
   });
 });
 

@@ -1,6 +1,7 @@
-// T-014: the service credential for background work (AC-F011-3), with a fake
-// BuildBase. CR-009: BuildBase has no org-token exchange, so background work
-// sends the org API token itself as the Bearer, as the SDK's server client does.
+// T-014, CR-116: the service credential for background work (AC-F011-3), with
+// a fake BuildBase. The org API token is swapped at BuildBase's token
+// exchange route, and every call runs on the session it gives. The token
+// itself is never the Bearer, since the real server refuses it.
 import { SESSION_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
@@ -11,11 +12,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { APP_ORIGIN } from "../../http/fixtures/http.ts";
 import { setupFor, useSetupHarness } from "../setup/fixtures/setup.ts";
 import { createBuildBaseHttp } from "./http.ts";
+import { exchangeServiceToken } from "./service-exchange.ts";
 import {
   createServiceSessions,
   forgetServiceSessions,
   serviceCallRefused,
-  serviceHeaders,
 } from "./service-session.ts";
 import { buildBaseOf, setBuildBaseClock } from "./worker.ts";
 
@@ -40,6 +41,7 @@ function standalone(options: { apiToken?: string } = {}) {
     },
     now: () => clock.now(),
     account: `${fake.baseUrl}|${fake.config.orgId}`,
+    exchange: (token) => exchangeServiceToken(fake.baseUrl, token, fake.fetch),
   });
   return { clock, fake, http, sessions, tokenReads: () => tokenReads };
 }
@@ -54,20 +56,22 @@ async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
 }
 
 describe("the service credential", () => {
-  it("AC-F011-3 background work sends the org API token as the Bearer, never a user's session, and buys no session", async () => {
+  it("AC-F011-3 background work runs on the session exchanged for the org API token, never a user's session or the bare token", async () => {
     const { fake, http, sessions } = standalone();
     const user = fake.addUser({ email: "person@example.com" });
     const workspace = fake.addWorkspace({ name: "Acme", createdBy: user._id });
-    fake.signIn(user._id);
+    const personal = fake.signIn(user._id);
 
     const session = await sessions.current();
     expect(session.kind).toBe("service");
-    expect(serviceHeaders(session)).toEqual({ authorization: `Bearer ${fake.config.apiToken}` });
+    expect(session.sessionId).not.toBe(personal);
+    expect(fake.state.sessions.get(session.sessionId)?.kind).toBe("service");
     expect(await http.workspace(session, workspace._id)).toMatchObject({ _id: workspace._id });
     const [request] = fake.requestsTo(`/api/v1/public/workspaces/${workspace._id}`);
-    expect(request).toMatchObject({ orgToken: true });
-    expect(request?.sessionId).toBeUndefined();
-    // No exchange: the route the plan assumed answers 401 on the real server.
+    expect(request?.orgToken).toBeUndefined();
+    expect(request?.sessionId).toBe(session.sessionId);
+    expect(fake.requestsTo("/token/exchange")).toHaveLength(1);
+    // The plan's assumed route answers 401 on the real server, so it is never asked.
     expect(fake.requestsTo("/service-session")).toHaveLength(0);
   });
 
@@ -94,17 +98,9 @@ describe("the service credential", () => {
   });
 
   it("AC-F011-3 a refused org API token answers buildbase.api_token_refused, and the cached token is forgotten", async () => {
-    const { fake, http, sessions, tokenReads } = standalone({
-      apiToken: "0123456789abcdef01234567:wrong",
-    });
-    const owner = fake.addUser({ email: "owner@example.com" });
-    const workspace = fake.addWorkspace({ name: "Acme", createdBy: owner._id });
-    expect(await codeOf(http.workspace(await sessions.current(), workspace._id))).toBe(
-      "buildbase.api_token_refused",
-    );
-    expect(await codeOf(http.members(await sessions.current(), workspace._id))).toBe(
-      "buildbase.api_token_refused",
-    );
+    const { sessions, tokenReads } = standalone({ apiToken: "0123456789abcdef01234567:wrong" });
+    expect(await codeOf(sessions.current())).toBe("buildbase.api_token_refused");
+    expect(await codeOf(sessions.current())).toBe("buildbase.api_token_refused");
     expect(tokenReads()).toBe(2);
     expect(serviceCallRefused("x", 401)).toMatchObject({
       code: "buildbase.api_token_refused",
@@ -113,21 +109,38 @@ describe("the service credential", () => {
     expect(JSON.stringify(serviceCallRefused("x", 401))).not.toContain("wrong");
   });
 
-  it("CR-009 where BuildBase does not take an org token on a route, the call fails with buildbase.api_token_refused, not a crash", async () => {
+  it("AC-F011-3 a service session BuildBase ended answers buildbase.api_token_refused, and the next call exchanges again", async () => {
+    const { fake, http, sessions } = standalone();
+    const owner = fake.addUser({ email: "owner@example.com" });
+    const workspace = fake.addWorkspace({ name: "Acme", createdBy: owner._id });
+    const first = await sessions.current();
+    fake.revokeSession(first.sessionId);
+    expect(await codeOf(http.members(first, workspace._id))).toBe("buildbase.api_token_refused");
+    const again = await sessions.current();
+    expect(again.sessionId).not.toBe(first.sessionId);
+    expect(await http.members(again, workspace._id)).toEqual([]);
+  });
+
+  it("CR-116 without the token exchange the call fails with dependency.unavailable, and the token is never sent as a Bearer", async () => {
     const clock = new FakeClock();
-    const strict = createFakeBuildBase({ clock, orgTokenOnPublicRoutes: false });
-    const http = createBuildBaseHttp(
-      { serverUrl: strict.baseUrl, orgId: strict.config.orgId, clientId: strict.config.clientId },
-      strict.fetch,
-    );
+    const fake = createFakeBuildBase({ clock });
+    const sent: (string | null)[] = [];
+    const noExchange = (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      sent.push(request.headers.get("authorization"));
+      return request.url.endsWith("/token/exchange")
+        ? Promise.resolve(new Response("Not found", { status: 404 }))
+        : fake.fetch(request);
+    };
     const sessions = createServiceSessions({
-      apiToken: () => Promise.resolve(strict.config.apiToken),
+      apiToken: () => Promise.resolve(fake.config.apiToken),
       now: () => clock.now(),
-      account: "strict",
+      account: "no-exchange",
+      exchange: (token) => exchangeServiceToken(fake.baseUrl, token, noExchange),
     });
-    expect(await codeOf(http.members(await sessions.current(), "w"))).toBe(
-      "buildbase.api_token_refused",
-    );
+    expect(await codeOf(sessions.current())).toBe("dependency.unavailable");
+    expect(sent).toEqual([null]);
+    expect(fake.requestsTo("/api/v1/public/workspaces")).toHaveLength(0);
   });
 });
 

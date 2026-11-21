@@ -32,7 +32,7 @@ async function codeOf(promise: Promise<unknown>): Promise<string | null> {
 }
 
 describe("the facade's credit holds", () => {
-  it("AC-F050-1 reserves before work and settles at what it used, with the org API token", async () => {
+  it("AC-F050-1 reserves before work and settles at what it used, on the session exchanged for the org API token", async () => {
     const hosted = standalone();
     hosted.credits(100);
     const hold = await hosted.buildBase.reserve(hosted.buildBaseId, reserve("research:a:extract"));
@@ -51,8 +51,13 @@ describe("the facade's credit holds", () => {
       { key: "research:a:extract", amount: 10, status: "settled", settled: 3 },
     ]);
     const requests = hosted.fake.requestsTo("/credits/");
-    expect(requests.map((request) => request.orgToken)).toEqual([true, true]);
-    expect(requests.every((request) => request.sessionId === undefined)).toBe(true);
+    expect(requests).toHaveLength(2);
+    // Never the bare token as a Bearer (the real server refuses it), never a person's session.
+    expect(requests.every((request) => request.orgToken === undefined)).toBe(true);
+    const kinds = requests.map(
+      (request) => hosted.fake.state.sessions.get(request.sessionId ?? "")?.kind,
+    );
+    expect(kinds).toEqual(["service", "service"]);
   });
 
   it("AC-F050-1 a retry with the same key answers the same hold, and settling a closed hold is fine", async () => {
@@ -147,20 +152,32 @@ describe("the facade's plans and limits", () => {
     );
   });
 
-  it("CL-SEC refuses nothing silently: a refused org token is buildbase.api_token_refused, an outage dependency.unavailable", async () => {
+  it("CL-SEC refuses nothing silently: a refused service session is buildbase.api_token_refused, an outage dependency.unavailable", async () => {
     const hosted = standalone();
+    const server = { serverUrl: hosted.fake.baseUrl, orgId: hosted.fake.config.orgId };
     const refused = createBuildBaseBilling({
-      serverUrl: hosted.fake.baseUrl,
-      service: () => Promise.resolve({ kind: "service", apiToken: "wrong:token", expiresAt: 0 }),
+      server,
+      service: () =>
+        Promise.resolve({
+          kind: "service",
+          apiToken: "wrong:token",
+          sessionId: "not-a-session",
+          expiresAt: 0,
+        }),
       fetch: (input, init) => hosted.fake.fetch(input, init),
     });
     expect(await codeOf(refused.entitlement(hosted.buildBaseId))).toBe(
       "buildbase.api_token_refused",
     );
     const down = createBuildBaseBilling({
-      serverUrl: hosted.fake.baseUrl,
+      server,
       service: () =>
-        Promise.resolve({ kind: "service", apiToken: hosted.fake.config.apiToken, expiresAt: 0 }),
+        Promise.resolve({
+          kind: "service",
+          apiToken: hosted.fake.config.apiToken,
+          sessionId: hosted.fake.serviceSession(),
+          expiresAt: 0,
+        }),
       fetch: () => Promise.resolve(new Response("busy", { status: 503 })),
     });
     expect(await codeOf(down.reserve(hosted.buildBaseId, reserve("k")))).toBe(

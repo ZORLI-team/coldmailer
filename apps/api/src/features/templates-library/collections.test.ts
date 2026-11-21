@@ -30,6 +30,7 @@ function organisation(orgId?: string) {
   const session: ServiceSession = {
     kind: "service",
     apiToken: fake.config.apiToken,
+    sessionId: fake.serviceSession(),
     expiresAt: Number.MAX_SAFE_INTEGER,
   };
   const server = { serverUrl: `${fake.baseUrl}/`, orgId: fake.config.orgId };
@@ -54,7 +55,12 @@ const answering = (status: number, body: unknown) => () =>
 function readerAnswering(status: number, body: unknown, cache: typeof env.CACHE | null = null) {
   return createCollectionsReader({
     server: { serverUrl: "https://buildbase.test", orgId: "0123456789abcdef01234567" },
-    session: { kind: "service", apiToken: "0123456789abcdef01234567:svc", expiresAt: 0 },
+    session: {
+      kind: "service",
+      apiToken: "0123456789abcdef01234567:svc",
+      sessionId: "service-session",
+      expiresAt: 0,
+    },
     fetch: answering(status, body),
     cache,
     freshSeconds: FRESH_SECONDS,

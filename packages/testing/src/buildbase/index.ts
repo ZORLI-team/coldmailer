@@ -1,4 +1,4 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import type { Clock } from "../clock/index.ts";
 import { systemClock, unixSeconds } from "../clock/index.ts";
 import {
@@ -11,7 +11,13 @@ import {
   FAKE_STARTING_CREDITS,
   FAKE_WEBHOOK_SECRET,
 } from "../fixtures/buildbase.ts";
-import { authRoutes, issueSignInCode, profileRoutes, startUserSession } from "./auth-routes.ts";
+import {
+  authRoutes,
+  issueSignInCode,
+  profileRoutes,
+  startServiceSession,
+  startUserSession,
+} from "./auth-routes.ts";
 import { contentRoutes } from "./content-routes.ts";
 import type { FakeBuildBaseConfig, FakeCore, FakeEnv } from "./core.ts";
 import { bearer, createCore, liveSession, refuse } from "./core.ts";
@@ -22,7 +28,6 @@ import type {
   FakeCollectionRecord,
   FakeMember,
   FakePlan,
-  FakeSession,
   FakeUser,
   FakeWorkspace,
 } from "./state.ts";
@@ -60,12 +65,16 @@ export interface FakeBuildBase {
   }): FakeWorkspace;
   addMember(workspaceId: string, userId: string, role: string): FakeMember;
   setCollection(slug: string, records: Record<string, unknown>[]): FakeCollectionRecord[];
+  /** Sets the organisation's role map (`settings.workspace.permissions`). */
+  setOrgPermissions(permissions: Record<string, string[]>): void;
   /** Puts the workspace on a plan: its features and limit ceilings (`-1` unlimited). */
   setPlan(workspaceId: string, plan: FakePlan): void;
   /** A one-time code, as the hosted sign-in page hands back for this person. */
   issueSignInCode(userId: string): string;
   /** Skips the code: a live session for this person. */
   signIn(userId: string): string;
+  /** A live service session, as `POST /api/v1/public/token/exchange` gives for the org API token. */
+  serviceSession(): string;
   /** Ends a session, so BuildBase answers 401 for it from now on. */
   revokeSession(sessionId: string): void;
   /** Requests answered so far whose path contains `fragment`. */
@@ -86,7 +95,6 @@ export function createFakeBuildBase(options: FakeBuildBaseOptions = {}): FakeBui
     apiToken: options.apiToken ?? FAKE_API_TOKEN,
     webhookSecret: options.webhookSecret ?? FAKE_WEBHOOK_SECRET,
     serviceSessionSeconds: options.serviceSessionSeconds ?? FAKE_SERVICE_SESSION_SECONDS,
-    orgTokenOnPublicRoutes: options.orgTokenOnPublicRoutes ?? true,
     holdDefaultSeconds: options.holdDefaultSeconds ?? FAKE_HOLD_DEFAULT_SECONDS,
     startingCredits: options.startingCredits ?? FAKE_STARTING_CREDITS,
   };
@@ -161,6 +169,9 @@ export function createFakeBuildBase(options: FakeBuildBaseOptions = {}): FakeBui
       state.collections.set(slug, stored);
       return stored;
     },
+    setOrgPermissions(permissions) {
+      state.orgPermissions = permissions;
+    },
     setPlan(workspaceId, plan) {
       if (!state.workspaces.has(workspaceId))
         throw new Error(`setPlan: unknown workspace ${workspaceId}`);
@@ -168,6 +179,7 @@ export function createFakeBuildBase(options: FakeBuildBaseOptions = {}): FakeBui
     },
     issueSignInCode: (userId) => issueSignInCode(core, userId),
     signIn: (userId) => startUserSession(core, userId),
+    serviceSession: () => startServiceSession(core),
     revokeSession(sessionId) {
       const session = state.sessions.get(sessionId);
       if (session) session.revoked = true;
@@ -188,21 +200,6 @@ export function createFakeBuildBase(options: FakeBuildBaseOptions = {}): FakeBui
     },
   };
   return fake;
-}
-
-/**
- * The org API token as the Bearer on a `/api/v1/public` route: a service
- * caller that reaches every workspace. The fake's assumption (CR-009); off
- * with `orgTokenOnPublicRoutes: false`, as the real workspace list behaves.
- */
-function orgTokenCaller(core: FakeCore, c: Context): FakeSession | null {
-  if (!core.config.orgTokenOnPublicRoutes || bearer(c) !== core.config.apiToken) return null;
-  return {
-    sessionId: "org-api-token",
-    kind: "service",
-    createdAt: core.clock.now(),
-    revoked: false,
-  };
 }
 
 function buildApp(core: FakeCore): Hono {
@@ -229,7 +226,10 @@ function buildApp(core: FakeCore): Hono {
       await next();
       return undefined;
     }
-    const session = liveSession(core, c.req.header("x-session-id")) ?? orgTokenCaller(core, c);
+    // Only a session id is taken here, as on the real server: the org API token
+    // itself as the Bearer is refused (checked 2026-11-21); background work
+    // swaps it at `POST /api/v1/public/token/exchange` first.
+    const session = liveSession(core, c.req.header("x-session-id"));
     if (!session) return refuse(c, 401, "Unauthorized - Please check your session");
     c.set("session", session);
     await next();

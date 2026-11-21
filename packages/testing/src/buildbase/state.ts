@@ -142,6 +142,11 @@ export interface FakeBuildBaseState {
   credits: Map<string, FakeCreditAccount>;
   holds: Map<string, FakeCreditHold>;
   plans: Map<string, FakePlan>;
+  /**
+   * The organisation's role map (`settings.workspace.permissions`): role to
+   * permission keys, used where a workspace has no map of its own for a role.
+   */
+  orgPermissions: Record<string, string[]>;
   claims: FakeLimitClaim[];
   notifications: SentNotification[];
   collections: Map<string, FakeCollectionRecord[]>;
@@ -159,6 +164,7 @@ export function emptyState(): FakeBuildBaseState {
     credits: new Map(),
     holds: new Map(),
     plans: new Map(),
+    orgPermissions: {},
     claims: [],
     notifications: [],
     collections: new Map(),

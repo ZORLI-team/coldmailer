@@ -71,7 +71,7 @@ export const RESTRICTED_MODULES = [
   },
   {
     pattern: /^@buildbase\/sdk\/(server|mcp)(\/|$)/,
-    allowedIn: ["apps/api/src/platform/buildbase/", "apps/api/src/spike/", "packages/testing/"],
+    allowedIn: ["apps/api/src/platform/buildbase/", "packages/testing/"],
     reason: "Only the BuildBase facade (apps/api/src/platform/buildbase) imports the server SDK.",
   },
   {

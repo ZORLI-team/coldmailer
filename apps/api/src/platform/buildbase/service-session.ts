@@ -1,12 +1,13 @@
 /**
  * The service credential for background work (AC-F011-3). The org API token
  * is swapped for a BuildBase session at `POST /api/v1/public/token/exchange`
- * (the SDK README's "Server-Side (REST API)" path) and that session is sent
- * as `x-session-id`: on 2026-11-20 staging's live BuildBase refused the token
- * sent directly as `Authorization: Bearer` on `/api/v1/public/workspaces`, so
- * no workspace could be provisioned. Without an exchange (tests, or a server
- * with no such route) the token itself is the Bearer, as before (CR-065).
- * Never a person's session.
+ * (the HTTP API reference and the SDK README's "Server-Side (REST API)" path)
+ * and every background call runs on that session through the SDK's
+ * `BuildBase().withSession()`, which sends it as `x-session-id`. The token
+ * itself is never sent as a Bearer on `/api/v1/public` routes: the real
+ * server refuses that (401, checked 2026-11-16 and 2026-11-21; CR-116), so
+ * when the exchange is not there the call fails with `dependency.unavailable`
+ * rather than trying the token directly. Never a person's session.
  *
  * The token is read from the vault and kept in this isolate's memory for
  * SESSION_CACHE_SECONDS, never in KV; callers asking at the same time share
@@ -26,10 +27,9 @@ export interface ServiceSession {
   readonly apiToken: string;
   /**
    * The session BuildBase gave for the token at `POST /api/v1/public/token/exchange`
-   * (the SDK's documented server-side path), sent as `x-session-id`. Absent when no
-   * exchange is configured or the server has no such route: the token is then the Bearer.
+   * (the documented server-side path), sent as `x-session-id`. Never logged.
    */
-  readonly sessionId?: string;
+  readonly sessionId: string;
   /** When this isolate reads the token from the vault again. */
   readonly expiresAt: number;
 }
@@ -45,8 +45,8 @@ export interface ServiceSessionOptions {
   now: () => number;
   /** Which organisation the credential is for: the cache key. */
   account: string;
-  /** Swaps the token for a BuildBase session id; null when the server has no exchange route. */
-  exchange?: (apiToken: string) => Promise<string | null>;
+  /** Swaps the token for a BuildBase session id (`service-exchange.ts`). */
+  exchange: (apiToken: string) => Promise<string>;
 }
 
 /**
@@ -61,16 +61,10 @@ export function forgetServiceSessions(): void {
   cached.clear();
 }
 
-/** The headers a background call to BuildBase carries: the org API token as the Bearer. */
-export function serviceHeaders(session: ServiceSession): Record<string, string> {
-  if (session.sessionId !== undefined) return { "x-session-id": session.sessionId };
-  return { authorization: `Bearer ${session.apiToken}` };
-}
-
 /**
- * BuildBase refused the org API token on a background call (401): the token
- * is wrong or revoked, or the route does not take org tokens (CR-009). The
- * cached token is forgotten. Permanent, so a job does not retry it forever.
+ * BuildBase refused the org API token, or the session exchanged for it, on a
+ * background call (401): the token is wrong or revoked, or the session ended.
+ * The cached token and session are forgotten, so the next call exchanges again. Permanent, so a job does not retry it forever.
  */
 export function serviceCallRefused(check: string, status: number): AppError {
   forgetServiceSessions();
@@ -88,11 +82,11 @@ export function createServiceSessions(options: ServiceSessionOptions): ServiceSe
   async function readToken(): Promise<ServiceSession> {
     try {
       const token = await apiToken();
-      const sessionId = exchange === undefined ? null : await exchange(token);
+      const sessionId = await exchange(token);
       const session: ServiceSession = Object.freeze({
         kind: "service",
         apiToken: token,
-        ...(sessionId === null ? {} : { sessionId }),
+        sessionId,
         expiresAt: now() + lifetime,
       });
       cached.set(account, session);

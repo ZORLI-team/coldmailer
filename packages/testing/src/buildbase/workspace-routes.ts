@@ -1,3 +1,4 @@
+import { appPermissionCatalogue, resolvePermissions } from "@buildbase/sdk";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -16,9 +17,9 @@ const notificationBody = z.object({
 export const FAKE_ROLES = ["admin", "editor", "viewer"];
 
 /**
- * Workspaces, members, org settings and notifications, under `/api/v1/public`.
- * The SDK's `permissions.check` and `resolve` work these out from the
- * workspace, its members and the org settings, so the fake serves those.
+ * Workspaces, members, org settings, what the session's person may do in a
+ * workspace (`GET /workspaces/:id/permissions/me`, the SDK's
+ * `workspace.permissions`) and notifications, under `/api/v1/public`.
  */
 export function workspaceRoutes(core: FakeCore): Hono<FakeEnv> {
   const app = new Hono<FakeEnv>();
@@ -38,6 +39,25 @@ export function workspaceRoutes(core: FakeCore): Hono<FakeEnv> {
   app.get("/workspaces/:id/users", (c) => {
     const found = reachable(core, c);
     return found instanceof Response ? found : c.json(membersOf(core.state, found._id));
+  });
+
+  // Resolved as the server does, by the same tiers as the SDK's own resolver.
+  // The creator also holds every key the organisation defines.
+  app.get("/workspaces/:id/permissions/me", (c) => {
+    const found = reachable(core, c);
+    if (found instanceof Response) return found;
+    const userId = c.get("session").userId ?? null;
+    const role = userId === null ? null : (memberRole(core.state, found._id, userId) ?? null);
+    const settings = orgSettings(core);
+    const permissions = resolvePermissions({
+      userId,
+      workspaceRole: role,
+      workspace: found,
+      settings,
+    });
+    const isOwner = userId !== null && found.createdBy === userId;
+    if (isOwner) for (const entry of appPermissionCatalogue(settings)) permissions.add(entry.key);
+    return c.json({ role, isOwner, permissions: [...permissions].sort() });
   });
 
   app.post("/workspaces/:id/notifications/send", async (c) => {
@@ -67,21 +87,7 @@ export function workspaceRoutes(core: FakeCore): Hono<FakeEnv> {
 
   app.get("/:orgId/settings", (c) => {
     if (c.req.param("orgId") !== core.config.orgId) return refuse(c, 404, "Unknown organization");
-    return c.json({
-      workspace: {
-        roles: FAKE_ROLES,
-        defaultRole: "viewer",
-        mode: "platform",
-        canCreateWorkspace: true,
-        canInviteMembers: "admin-only",
-        customPermissions: customPermissions(core),
-        showSwitcher: true,
-        maxWorkspaces: 0,
-        maxWorkspaceUsers: 0,
-        maxWorkspacesPerUser: 0,
-        autoCreateFirst: false,
-      },
-    });
+    return c.json(orgSettings(core));
   });
 
   return app;
@@ -102,11 +108,36 @@ export function reachable(core: FakeCore, c: Context<FakeEnv>): FakeWorkspace | 
   return workspace;
 }
 
+/** The organisation's settings as the real server answers them (the parts the SDK reads). */
+function orgSettings(core: FakeCore) {
+  return {
+    billing: { onboarding: { mode: "none" } },
+    workspace: {
+      roles: FAKE_ROLES,
+      defaultRole: "viewer",
+      mode: "platform",
+      canCreateWorkspace: true,
+      canInviteMembers: "admin-only" as const,
+      customPermissions: customPermissions(core),
+      permissions: core.state.orgPermissions,
+      showSwitcher: true,
+      maxWorkspaces: 0,
+      maxWorkspaceUsers: 0,
+      maxWorkspacesPerUser: 0,
+      autoCreateFirst: false,
+    },
+  };
+}
+
 /** Every custom permission any workspace grants, as the console would list them. */
 function customPermissions(core: FakeCore): { key: string; label: string }[] {
   const keys = new Set<string>();
-  for (const workspace of core.state.workspaces.values()) {
-    for (const permissions of Object.values(workspace.permissions)) {
+  const maps = [
+    core.state.orgPermissions,
+    ...[...core.state.workspaces.values()].map((ws) => ws.permissions),
+  ];
+  for (const map of maps) {
+    for (const permissions of Object.values(map)) {
       for (const key of permissions) if (!key.startsWith("workspace:")) keys.add(key);
     }
   }

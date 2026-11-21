@@ -5,6 +5,8 @@ import { ok, readBody, refuse } from "./core.ts";
 import type { FakeUser } from "./state.ts";
 
 const MS_PER_SECOND = 1000;
+/** The person the fake's service sessions act as (the real one is the token owner). */
+const SERVICE_USER_ID = "000000000000000000000000";
 const exchangeBody = z.object({
   token: z.string(),
   expiresIn: z.number().int().positive().optional(),
@@ -87,11 +89,14 @@ export function authRoutes(core: FakeCore): Hono<FakeEnv> {
 
   // The plan's "org-token exchange" does not exist on the real server: it
   // answers 401 even for a valid org API token (checked 2026-11-16, CR-009).
-  // Background work sends the org API token itself as the Bearer instead.
+  // Background work swaps the token at `/api/v1/public/token/exchange` instead.
   app.post("/api/v1/auth/service-session", (c) => refuse(c, 401, "Unauthorized"));
 
-  // The documented server-side path (SDK README, "Server-Side (REST API)"): the org
-  // API token swapped for a service session id, sent afterwards as `x-session-id`.
+  // The documented server-side path (the HTTP API reference and the SDK README,
+  // "Server-Side (REST API)"): the org API token swapped for a session id, sent
+  // afterwards as `x-session-id`. Answers as the real server does (checked
+  // 2026-11-21): the bare `{ sessionId, expiresIn, userId, orgId }`. The real
+  // session is the token owner's; the fake's reaches every workspace.
   app.post("/api/v1/public/token/exchange", async (c) => {
     const body = await readBody(c, exchangeBody);
     if (!body || body.token !== core.config.apiToken)
@@ -99,16 +104,9 @@ export function authRoutes(core: FakeCore): Hono<FakeEnv> {
         { success: false, code: "invalid_token", message: "Invalid or inactive API token." },
         401,
       );
-    const sessionId = core.newToken("session");
-    const now = core.clock.now();
-    core.state.sessions.set(sessionId, {
-      sessionId,
-      kind: "service",
-      createdAt: now,
-      expiresAt: now + (body.expiresIn ?? core.config.serviceSessionSeconds) * MS_PER_SECOND,
-      revoked: false,
-    });
-    return c.json({ sessionId });
+    const expiresIn = body.expiresIn ?? core.config.serviceSessionSeconds;
+    const sessionId = startServiceSession(core, expiresIn);
+    return c.json({ sessionId, expiresIn, userId: SERVICE_USER_ID, orgId: core.config.orgId });
   });
 
   return app;
@@ -147,6 +145,23 @@ export function issueSignInCode(core: FakeCore, userId: string): string {
   const code = core.newToken("code");
   core.state.codes.set(code, { code, userId, used: false });
   return code;
+}
+
+/** A service session, as the token exchange gives for the org API token. */
+export function startServiceSession(
+  core: FakeCore,
+  expiresIn = core.config.serviceSessionSeconds,
+): string {
+  const sessionId = core.newToken("session");
+  const now = core.clock.now();
+  core.state.sessions.set(sessionId, {
+    sessionId,
+    kind: "service",
+    createdAt: now,
+    expiresAt: now + expiresIn * MS_PER_SECOND,
+    revoked: false,
+  });
+  return sessionId;
 }
 
 export function startUserSession(core: FakeCore, userId: string): string {
