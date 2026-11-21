@@ -35,7 +35,11 @@ export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) 
     );
   };
   return (
-    <section className="ce-app-settings" aria-label={t("sendingDomains.main.heading")}>
+    <section
+      id="main-domain"
+      className="ce-app-settings"
+      aria-label={t("sendingDomains.main.heading")}
+    >
       <h2 className="ui-title">{t("sendingDomains.main.heading")}</h2>
       <Notice role="status">
         {current === null

@@ -245,6 +245,15 @@ describe("the Mailboxes screen", () => {
     renderAppAt("/mailboxes");
     expect(await screen.findByRole("heading", { name: "No mailboxes yet" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "No sending domains yet" })).toBeTruthy();
+    // CR-118: both lead somewhere.
+    expect(screen.getByRole("link", { name: "Add a sending domain" }).getAttribute("href")).toBe(
+      "/mailboxes/domains",
+    );
+    expect(
+      screen
+        .getByRole("link", { name: /Name your main domain on the sending domains screen/ })
+        .getAttribute("href"),
+    ).toBe("/mailboxes/domains#main-domain");
     expect(await violations()).toEqual([]);
 
     network.routes[HEALTH] = () =>

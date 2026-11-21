@@ -6,11 +6,12 @@
  * reason. The address bar holds the open contact (`contact`); without one
  * the first is shown beside the list on wide screens.
  */
-import { EmptyState, Skeleton } from "@ce/ui";
-import { createFileRoute } from "@tanstack/react-router";
+import { Button, EmptyState, Skeleton } from "@ce/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../messages/index.ts";
 import { AnglePane } from "./components/angle-pane.tsx";
 import { Problem } from "./components/problem.tsx";
+import { rw } from "./components/messages.ts";
 import { QueueList } from "./components/queue-list.tsx";
 import "./components/review.css";
 import { useQueuePage } from "./queries.ts";
@@ -34,7 +35,22 @@ function ReviewScreen() {
     list = <Skeleton className="ce-app-skeleton--row" aria-label={t("review.loading")} />;
   else if (first.isError) list = <Problem error={first.error} />;
   else if (first.data.items.length === 0)
-    list = <EmptyState title={t("review.emptyTitle")} text={t("review.emptyText")} />;
+    list = (
+      <EmptyState
+        title={t("review.emptyTitle")}
+        text={t("review.emptyText")}
+        action={
+          <div className="ce-review__empty-actions">
+            <Button asChild>
+              <Link to="/companies/import">{rw("empty.import")}</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link to="/personas">{rw("empty.personas")}</Link>
+            </Button>
+          </div>
+        }
+      />
+    );
   else list = <QueueList items={first.data.items} next={first.data.next} current={shown} />;
   return (
     <div className="ce-review" data-open={contact === undefined ? "false" : "true"}>

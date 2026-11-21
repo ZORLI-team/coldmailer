@@ -85,10 +85,16 @@ describe("the review queue", () => {
     expect(await violations()).toEqual([]);
   });
 
-  it("CL-UI-04 an empty queue says what fills it", async () => {
+  it("CL-UI-04 CR-118 an empty queue says what fills it and links to both ways of filling it", async () => {
     installNetwork(reviewRoutes({ [QUEUE]: () => json(200, { items: [], next: null }) }));
     renderAppAt("/review");
     await screen.findByText("Nothing to review");
+    expect(screen.getByRole("link", { name: "Import companies" }).getAttribute("href")).toBe(
+      "/companies/import",
+    );
+    expect(screen.getByRole("link", { name: "Open personas" }).getAttribute("href")).toBe(
+      "/personas",
+    );
     expect(await violations()).toEqual([]);
   });
 

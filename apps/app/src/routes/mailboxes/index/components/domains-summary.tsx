@@ -5,7 +5,7 @@
  * domain whose checks fail pauses its mailboxes (AC-F022-1, AC-F022-2); the
  * main domain is kept out of cold campaigns (AC-F022-3).
  */
-import { EmptyState, Skeleton, StatusChip } from "@ce/ui";
+import { Button, EmptyState, Skeleton, StatusChip } from "@ce/ui";
 import {
   Table,
   TableBody,
@@ -57,6 +57,11 @@ export function DomainsSummary() {
       <EmptyState
         title={t("mailboxes.domains.emptyTitle")}
         text={t("mailboxes.domains.emptyText")}
+        action={
+          <Button asChild variant="secondary">
+            <Link to="/mailboxes/domains">{t("sendingDomains.add.heading")}</Link>
+          </Button>
+        }
       />
     );
   else
@@ -108,9 +113,13 @@ export function DomainsSummary() {
       </div>
       {body}
       <p className="ui-small">
-        {main === null
-          ? t("mailboxes.domains.noMain")
-          : t("mailboxes.domains.mainBlocked", { domain: main })}
+        {main === null ? (
+          <Link to="/mailboxes/domains" hash="main-domain" className="ui-small">
+            {t("mailboxes.domains.noMain")}
+          </Link>
+        ) : (
+          t("mailboxes.domains.mainBlocked", { domain: main })
+        )}
       </p>
     </section>
   );

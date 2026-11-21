@@ -7,8 +7,8 @@
  * opens the threads it counts (AC-F043-3). The address bar holds the
  * campaign and the period, so a view can be linked.
  */
-import { EmptyState, Notice, Skeleton } from "@ce/ui";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Button, EmptyState, Notice, Skeleton } from "@ce/ui";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { t } from "../../messages/index.ts";
 import { Filters } from "./components/filters.tsx";
 import { ModelTable } from "./components/model-table.tsx";
@@ -18,6 +18,7 @@ import { RateTable } from "./components/rate-table.tsx";
 import "./components/results.css";
 import { Summary } from "./components/summary.tsx";
 import { countOf } from "./components/format.ts";
+import { rsw } from "./components/messages.ts";
 import { useResults, type Period, type Results } from "./queries.ts";
 
 export const Route = createFileRoute("/results/")({
@@ -116,7 +117,17 @@ function ResultsScreen() {
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("results.loading")} />;
   else if (results.isError) body = <Problem error={results.error} />;
   else if (results.data.totals.sent === 0 && results.data.byModel.length === 0)
-    body = <EmptyState title={t("results.emptyTitle")} text={t("results.emptyText")} />;
+    body = (
+      <EmptyState
+        title={t("results.emptyTitle")}
+        text={t("results.emptyText")}
+        action={
+          <Button asChild variant="secondary">
+            <Link to="/campaigns">{rsw("empty.campaigns")}</Link>
+          </Button>
+        }
+      />
+    );
   else body = <Breakdown results={results.data} period={period} />;
   return (
     <div className="ce-app-page ce-results">
