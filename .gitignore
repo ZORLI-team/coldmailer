@@ -5,9 +5,16 @@ node_modules/
 dist/
 .turbo/
 .wrangler/
+.mf/
 .astro/
 coverage/
 *.tsbuildinfo
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+*.log
 
 # Local secrets: .dev.vars files hold fake values only and stay local
 .dev.vars
