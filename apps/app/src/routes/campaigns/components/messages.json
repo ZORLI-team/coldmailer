@@ -25,5 +25,6 @@
   "check.sequence_slots.many": "The sequence asks the AI to write {slots}, which research never fills in. Write them yourself in the sequence or take them out.",
   "check.sequence_slots.fix": "Edit the sequence",
   "check.unknown": "A check didn't pass. Open the campaign's settings to find out why.",
-  "check.and": "{first} and {last}"
+  "check.and": "{first} and {last}",
+  "enrolments.review": "Open Review"
 }
