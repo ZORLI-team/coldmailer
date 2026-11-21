@@ -121,3 +121,31 @@
   color: var(--accent-ink);
   font-weight: 600;
 }
+
+/* A campaign's enrolments on a phone (CR-118): each row stacks its contact,
+   state and steps instead of three narrow columns. The header row stays for
+   screen readers only. */
+@media (max-width: 833.98px) {
+  .ce-campaign__table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ce-campaign__table--stack tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+  .ce-campaign__table--stack tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .ce-campaign__table--stack tbody td {
+    padding: 0;
+    border-bottom: 0;
+  }
+}

@@ -3,9 +3,11 @@
  * state and why, the steps sent, the pool mailbox it sends from and when it
  * last sent; while the campaign is a draft or paused they wait where they
  * are (AC-F042-4). An enrolment whose next step is stuck in sending needs a
- * look, and is settled here.
+ * look, and is settled here. On a phone each enrolment is a stacked row
+ * (CR-118), as the redesign does for tables below 834 px.
  */
 import {
+  Button,
   EmptyState,
   Skeleton,
   StatusChip,
@@ -18,9 +20,11 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
 import { dateOf, stateOf } from "../../sequences/components/labels.ts";
 import { useCampaignEnrolments, type Campaign } from "../queries.ts";
+import { lw } from "./messages.ts";
 import { Problem } from "./problem.tsx";
 import "./campaigns.css";
 import { StuckSends } from "./stuck-send.tsx";
@@ -44,6 +48,11 @@ export function CampaignEnrolments({
       <EmptyState
         title={t("campaigns.enrolments.emptyTitle")}
         text={t("campaigns.enrolments.emptyText")}
+        action={
+          <Button asChild variant="secondary">
+            <Link to="/review">{lw("enrolments.review")}</Link>
+          </Button>
+        }
       />
     );
   else {
@@ -54,7 +63,7 @@ export function CampaignEnrolments({
     body = (
       <>
         <StuckSends keys={stuck} />
-        <Table className="ce-campaign__table">
+        <Table className="ce-campaign__table ce-campaign__table--stack">
           <TableCaption>{t("campaigns.enrolments.caption")}</TableCaption>
           <TableHeader>
             <TableRow>

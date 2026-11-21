@@ -10,6 +10,7 @@ import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CAMPAIGN,
+  CAMPAIGN_ENROLMENTS,
   CAMPAIGN_ID,
   CAMPAIGNS,
   campaign,
@@ -140,6 +141,15 @@ describe("campaigns", () => {
       "#campaign-rules",
     );
     expect(document.getElementById("campaign-rules")).not.toBeNull();
+  });
+
+  it("CR-118 a campaign with nobody enrolled points to Review", async () => {
+    installNetwork(
+      campaignRoutes({ [CAMPAIGN_ENROLMENTS]: () => json(200, { items: [], next: null }) }),
+    );
+    renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
+    await screen.findByRole("heading", { name: "Nobody enrolled yet" });
+    expect(screen.getByRole("link", { name: "Open Review" }).getAttribute("href")).toBe("/review");
   });
 
   it("AC-F042-1 a draft whose checks pass launches", async () => {
