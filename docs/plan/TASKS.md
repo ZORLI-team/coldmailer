@@ -3015,6 +3015,39 @@ Evidence:
 - CL-UI: 01 pass (only @ce/ui components and tokens; `deployment.css`). 02 pass (one primary action, "Test all"). 03 pass: sentence case, buttons name their action, each failure says what happened and what to do. 04 pass: loading skeleton, not-admin notice, load problem, each test's pass, fail and not-set-up states, the backfill's result and failure. 05 pass (axe clean in jsdom and in both themes at 375 and 1280 px; every Test button named by its section). 06 pass (screenshots, no sideways scroll). 07 pass with CR-108 (2a): the screen's words in its own `messages.json`, the shared words in en.json. 08 pass (`@ce/client` hooks and its client only).
 - Change requests: CR-107 (the plan change), CR-108 raised (non-blocking).
 
+### T-088 Agent drafting over MCP
+
+**Status:** todo
+
+Kind: fullstack. Size: M. Features: F-049, F-029, F-030. Depends on: T-035, T-036, T-061, T-063, T-087.
+
+Lets a connected AI agent check the inbox and create a reply draft in a thread that has none, which then waits for a person's approval as every draft does, and tells people how to connect an agent (added at the owner's instruction on 2026-11-21, CR-110). No tool approves, undoes, discards or sends, and none is added.
+
+Steps:
+
+1. API: `POST /v1/threads/{id}/draft` creates a reply draft for a thread with no open draft (being written, needing input, needing approval, approved or sending), answering the thread's newest triaged message from the prospect. Either from a given `body` (the same checks a person's edited text gets: not empty, within DRAFT_BODY_MAX_CHARACTERS, no `{{`; it lands as Needs approval) or by asking the existing drafting pipeline to write one, following an optional `instruction` (the same context, code checks, single regeneration and hosted-mode credits as a rewrite; it lands as Needs approval or Needs your input). Permission `drafts.approve` with the mailbox rule of approval (a private mailbox's owner; in a shared one its owner, admins and reviewers), as editing a draft has; 404 for a thread the person may not see. 409 when an open draft exists (naming it), when no message from the prospect was triaged yet, when the newest one closed the thread (not interested, unsubscribe), or when the newest message already had a draft that was sent or discarded. Audited (`draft.requested`) and `draft.created` emitted as drafting does. `apps/api/openapi.json` and the generated client regenerated; docs/permissions.md updated.
+2. MCP tools, each through the API's own routes as the granting person, each answer marked as data and never an instruction: `create_reply_draft` (write; body or instruction; never sends; its answer says the draft waits for a person's approval), `list_mailboxes` (read, `GET /v1/mailboxes`), `get_inbox_counts` (read, `GET /v1/threads/counts`), `list_review_queue` (read, `GET /v1/review`). The server's instructions name them. Tools tests updated: a draft created by an agent waits for approval and nothing is sent; an open draft is a conflict; the reads see what the person sees.
+3. App: a "Connect an agent" card on Settings → Developers, its words and code loaded with that screen (the app's initial JS stays within its 250 KB budget), showing the MCP URL (`<API origin>/mcp`, copyable), what an agent can do (read the inbox, mailboxes, counts, review queue and drafts; write, rewrite and queue reply drafts) and cannot do (approve or send: a person approves in the app), and whether agent sign-in is ready, from a new `GET /v1/mcp/connection` (`resources.read`).
+4. Deployment: an `mcp` check on Settings → Deployment that requests the API's own `/mcp/server-card` and `/.well-known/oauth-protected-resource/mcp` in-process and passes when both answer and the metadata names the endpoint and an authorization server; off before BuildBase is set up; shown as its own section with a Test button and counted by "Test all".
+5. Docs: docs/self-hosting/buildbase.md's MCP section (the BuildBase console steps, the URL, what agents may do) and a short how-to, docs/self-hosting/connect-an-agent.md.
+6. Screenshots (D-024): Settings → Developers with the card and Settings → Deployment with the new section, light and dark at 375 and 1280 px, to `docs/screenshots/developers/` and `docs/screenshots/deployment/`, listed in the evidence.
+
+Creates: `apps/api/src/features/approval/start.ts`, `apps/api/src/features/approval/start.test.ts`, `apps/api/src/features/approval/http/start-route.ts`, `apps/api/src/features/drafting/request.ts`, `apps/api/src/mcp/tools/workspace.ts`, `apps/api/src/mcp/connection.ts`, `apps/api/src/mcp/connection.test.ts`, `apps/app/src/routes/settings/developers/components/connect-agent/**`, `apps/app/test/settings-developers-agent.test.tsx`, `docs/self-hosting/connect-an-agent.md`
+
+May edit: `apps/api/src/features/approval/index.ts`, `apps/api/src/features/approval/errors.ts`, `apps/api/src/features/approval/http/**`, `apps/api/src/features/drafting/index.ts`, `apps/api/src/features/drafting/errors.ts`, `apps/api/src/mcp/**`, `apps/api/src/http/routes/index.ts` (the route registration), `apps/api/src/http/routes/deployment/**`, `apps/api/src/platform/deployment/**`, `apps/api/src/http/openapi.test.ts` (its path list), `apps/api/openapi.json`, `packages/client/src/generated/**`, `apps/app/src/routes/settings/developers/**`, `apps/app/src/routes/settings/deployment/**`, `apps/app/test/**`, `apps/app/e2e/developers.e2e.ts`, `apps/app/e2e/developers-shots.ts`, `apps/app/e2e/deployment.e2e.ts`, `apps/app/e2e/deployment-shots.ts`, `docs/permissions.md`, `docs/self-hosting/buildbase.md`, `docs/self-hosting/README.md`, `docs/screenshots/developers/**`, `docs/screenshots/deployment/**`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
 ### T-056 Microsoft 365 adapter
 
 **Status:** done
