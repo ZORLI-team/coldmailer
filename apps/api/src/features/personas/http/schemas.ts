@@ -31,13 +31,16 @@ export const versionQuerySchema = z.object({
 
 const value = z.string().trim().min(1).max(PERSONA_TEXT_MAX_CHARACTERS);
 const values = z.array(value).max(PERSONA_LIST_ITEMS_MAX);
-/** A why note: blank means none. */
+/**
+ * A why note: blank means none. `overwrite`, not `transform`, so the schema
+ * stays representable as JSON Schema: the MCP tools publish it (CR-113).
+ */
 const why = z
   .string()
   .trim()
   .max(PERSONA_WHY_MAX_CHARACTERS)
   .nullable()
-  .transform((text) => (text === null || text === "" ? null : text))
+  .overwrite((text) => (text === "" ? null : text))
   .openapi({ description: "Why this part is what it is, in a sentence or two." });
 
 const listPart = (description: string) => z.strictObject({ values, why }).openapi({ description });
