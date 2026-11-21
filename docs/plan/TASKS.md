@@ -3805,7 +3805,7 @@ Evidence:
 
 Kind: frontend. Size: M. Features: F-015. Depends on: T-019, T-079.
 
-The first task of the dashboard redesign the owner approved on 2026-11-21 (CR-113; the canvas at https://claude.ai/artifact/JZU1mgcZGiRkSzAj64rRzS, boards Responsive, Patterns and Review): one app in three shapes, with breakpoints at 834 and 1200 px. Every later redesign task builds on this shell and its layout pieces.
+The first task of the dashboard redesign the owner approved on 2026-11-21 (CR-114; the canvas at https://claude.ai/artifact/JZU1mgcZGiRkSzAj64rRzS, boards Responsive, Patterns and Review): one app in three shapes, with breakpoints at 834 and 1200 px. Every later redesign task builds on this shell and its layout pieces.
 
 Steps:
 
@@ -3838,7 +3838,7 @@ Evidence:
 
 Kind: fullstack. Size: L. Features: F-009, F-011, F-049. Depends on: T-090, T-087.
 
-Replaces the `/setup` checklist with a step-by-step wizard for the self-hosting admin (CR-113; boards AdminWelcome, AdminSetupCode, AdminBuildBase, AdminWebhook, AdminDone and AdminPhone). It reuses the existing setup API routes and the deployment checks; no setup rule changes.
+Replaces the `/setup` checklist with a step-by-step wizard for the self-hosting admin (CR-114; boards AdminWelcome, AdminSetupCode, AdminBuildBase, AdminWebhook, AdminDone and AdminPhone). It reuses the existing setup API routes and the deployment checks; no setup rule changes.
 
 Steps:
 
@@ -3875,7 +3875,7 @@ Evidence:
 
 Kind: frontend. Size: M. Features: F-015, F-049. Depends on: T-090, T-089.
 
-A Home screen that gets a new workspace ready to send, and the help pieces every screen reuses (CR-113; boards Main, MobileHome and Patterns).
+A Home screen that gets a new workspace ready to send, and the help pieces every screen reuses (CR-114; boards Main, MobileHome and Patterns).
 
 Steps:
 
@@ -3905,7 +3905,7 @@ Evidence:
 
 Kind: frontend. Size: L. Features: F-042, F-018. Depends on: T-090, T-092.
 
-The wizard pattern and the two wizards built with it (CR-113; boards Patterns, CampaignWizard, MailboxWizard, TabletWizard and MobileWizard).
+The wizard pattern and the two wizards built with it (CR-114; boards Patterns, CampaignWizard, MailboxWizard, TabletWizard and MobileWizard).
 
 Steps:
 
@@ -3935,7 +3935,7 @@ Evidence:
 
 Kind: frontend. Size: M. Features: F-028, F-030, F-042. Depends on: T-090, T-092.
 
-The inbox and the campaigns list in the three shapes (CR-113; boards Inbox, TabletInbox, MobileInbox, MobileThread, Campaigns and MobileCampaigns).
+The inbox and the campaigns list in the three shapes (CR-114; boards Inbox, TabletInbox, MobileInbox, MobileThread, Campaigns and MobileCampaigns).
 
 Steps:
 
@@ -3965,7 +3965,7 @@ Evidence:
 
 Kind: frontend. Size: M. Features: F-015, F-049, F-009. Depends on: T-090, T-092, T-087, T-089.
 
-Connect an agent, Deployment and the remaining settings screens in the new layout and responsive rules (CR-113; boards ConnectAgent, MobileAgent and Deployment).
+Connect an agent, Deployment and the remaining settings screens in the new layout and responsive rules (CR-114; boards ConnectAgent, MobileAgent and Deployment).
 
 Steps:
 
