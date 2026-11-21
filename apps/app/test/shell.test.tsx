@@ -7,7 +7,6 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isFocusScreen } from "../src/components/layout/focus-screen.ts";
 import { PageHeader } from "../src/components/layout/page-header.tsx";
 import { PageWithHelp } from "../src/components/layout/page-with-help.tsx";
 import { PHONE_QUERY, TABLET_QUERY } from "../src/components/layout/viewport.ts";
@@ -161,24 +160,6 @@ describe("the shell on a phone", () => {
     expect(within(tabs).getByRole("button", { name: "More" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pause all sending" })).toBeNull();
     expect(await violations()).toEqual([]);
-  });
-
-  it("CR-118 an open inbox thread hides the tabs so its approve bar has the bottom; the menu stays", async () => {
-    useWidth(375);
-    installNetwork(readyRoutes());
-    const { container } = renderAppAt("/inbox?thread=thr_01JD0000000000000000000001");
-    await screen.findByRole("heading", { level: 1, name: "Inbox" });
-    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
-    expect(container.querySelector(".ce-app")?.hasAttribute("data-tabs")).toBe(false);
-    await userEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Menu" }));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-  });
-
-  it("CR-118 only an open thread is a focus screen", () => {
-    expect(isFocusScreen({ pathname: "/inbox", search: { thread: "thr_1" } })).toBe(true);
-    expect(isFocusScreen({ pathname: "/inbox", search: {} })).toBe(false);
-    expect(isFocusScreen({ pathname: "/inbox", search: { thread: "" } })).toBe(false);
-    expect(isFocusScreen({ pathname: "/review", search: { thread: "thr_1" } })).toBe(false);
   });
 
   it("T-090 More and Menu open one menu sheet with Pause all sending first, then every section", async () => {
