@@ -54,6 +54,7 @@ describe("Home", () => {
     installNetwork(emptyWorkspace());
     const setup = await openHome();
     expect(within(setup).getByText("0 of 7 done")).toBeTruthy();
+    expect(screen.getByText(/^7 steps\. Do each one here/)).toBeTruthy();
     expect(within(setup).getByRole("progressbar", { name: "Setup progress" })).toHaveProperty(
       "ariaValueNow",
       "0",
@@ -108,6 +109,8 @@ describe("Home", () => {
     );
     const setup = await openHome();
     expect(within(setup).getByText("1 of 7 done")).toBeTruthy();
+    // CR-118: the header counts what is left.
+    expect(screen.getByText(/^6 of 7 steps left\./)).toBeTruthy();
     const [first, second, , , , , last] = within(setup).getAllByRole("listitem");
     expect(first?.textContent).toContain("sam@brightside.example, Google, and 1 more");
     expect(first?.textContent).toContain("Done");
@@ -129,6 +132,17 @@ describe("Home", () => {
     expect(
       within(next).getByText(/In coldmailer, add brightside.example as a sending domain/),
     ).toBeTruthy();
+  });
+
+  it("CR-118 once a campaign has launched with a step still open, Home says to finish setting up", async () => {
+    installNetwork(
+      emptyWorkspace({
+        [HOME.campaigns]: () => json(200, { items: [campaignSummary()], next: null }),
+      }),
+    );
+    renderAppAt("/");
+    await screen.findByRole("heading", { level: 1, name: "Finish setting up your workspace" });
+    expect(screen.queryByRole("heading", { level: 1, name: TITLE })).toBeNull();
   });
 
   it("T-092 a read that fails leaves its step unchecked with the reason; the others still show", async () => {
