@@ -194,6 +194,8 @@ describe("the shell", () => {
     window.history.pushState(null, "", "/nowhere");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await screen.findByRole("heading", { name: "This page does not exist" });
+    // CR-118: the way back says where it goes (Home, not "the inbox").
+    expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/home");
   });
 
   it("switching workspace names the new workspace on the API's requests", async () => {
