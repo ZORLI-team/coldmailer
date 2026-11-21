@@ -3798,3 +3798,193 @@ Evidence:
 - CL-GATE: 01 pass with notes (every P3 task `done`; every open change request non-blocking; owner decisions before launch listed in G3.md). 02 partly met: `TURBO_FORCE=true pnpm verify` green (unit: adapters 229, core 99, app 195, client 26, config 262, db 39, testing 109, ui 55, site 19; Workers: api 1197 in 238 files, db 11, testing 3, e2e-real dry run 33, switch-domains scripts 9; budgets API 1126 of 3072 KB, app initial JS 245 of 250 KB) and `pnpm test:e2e` green in 920 s (ui 18, client 3, app 103 in 19 files), plus `pnpm --filter @ce/site test:browser` 7 passed; not met: `origin/main` is at `455fc96`, 182 commits behind (an ancestor) and Workers Builds is not connected. 03 not run (staging setup incomplete). 04 written for review (G3.md, "Needs a person" and "Demo on staging"). 05 pass: every P3 task naming CL-SEC (T-079, T-080, T-056 to T-065, T-069) or CL-UI (T-079, T-080, T-057, T-061, T-068) has results in its evidence, none failed; T-069 also CL-PERF.
 - Staging over HTTPS (2026-11-20, deployed at `310d85e`, API version `b9705f67`, app version `ef2978ba`): API `/health` 200 (vault ok, setup required, admin not claimed); `/config.json` 503 `config.not_configured` (expected before setup); `/v1/setup/status` 200 (`required`, `setup_code`, vault ready); `/openapi.json` 200 and identical to `apps/api/openapi.json` (139 paths); CORS preflight 204 with credentials for the app's origin, no allow-origin for another; `/mcp`, `/mcp/server-card`, `/.well-known/oauth-protected-resource/mcp` and `/u/…` 503 `setup.required`. App `/config.json` 200 naming the API; `/`, `/setup`, `/inbox` 200 with `X-Frame-Options: DENY`, `frame-ancestors 'none'`, nosniff and the referrer policy. Headless Chromium (Playwright 1.63.0): `/`, `/setup`, `/inbox`, `/settings/developers`, `/settings/tracking-domains`, `/campaigns`, `/review` at 375 or 1280 px all land on `/setup` (setup code to do, vault key done, BuildBase to do), no page errors, no sideways scroll, requests only to the two Workers.
 - Nothing deployed, no Cloudflare resource created or changed, no email sent, `CLF_ADMIN_TOKEN` not used, no setup code or secret read or written, nothing in `data/eval/` changed, no waiver applied.
+
+### T-090 Responsive app shell and layout primitives
+
+**Status:** todo
+
+Kind: frontend. Size: M. Features: F-015. Depends on: T-019, T-079.
+
+The first task of the dashboard redesign the owner approved on 2026-11-21 (CR-113; the canvas at https://claude.ai/artifact/JZU1mgcZGiRkSzAj64rRzS, boards Responsive, Patterns and Review): one app in three shapes, with breakpoints at 834 and 1200 px. Every later redesign task builds on this shell and its layout pieces.
+
+Steps:
+
+1. Phone, under 834 px: a top bar (BuildBase's `WorkspaceSwitcher` as today, Search, Menu) and a bottom bar of five tabs (four main sections and More); Menu and More open one menu sheet from the bottom whose first item is "Pause all sending" (it pauses every running campaign through the existing pause route, after a confirmation), then every section, Connect an agent, Settings and the signed-in person's menu.
+2. Tablet, 834 to 1199 px: a 72 px icon rail (workspace, sections, Connect an agent, Pause all sending, Settings, the person) with a short label under each icon; the page beside it.
+3. Desktop, 1200 px and up: the 232 px navigation as today, with Connect an agent (outlined) and Pause all sending at its foot above Settings and the person.
+4. Layout rules in the app's CSS (tokens only): page side padding 16, 24 and 40 px; page top 32 px (24 on a phone); page titles 24/32 below 834 px and 30/38 above; content at most 1200 px wide; 44 px touch targets for nav items, tabs and buttons on touch screens.
+5. Layout pieces for the later tasks: a page header (title, one line why, actions at the right; actions full width under the title on a phone) and a page with help (a side column of at least 320 px on desktop, collapsible and remembered per browser; below 1200 px one "Help" row that opens a sheet).
+6. New words load with the shell's own lazy chunk (the app's initial JS is near its 250 KB budget); nothing new is needed for the first paint.
+7. Screenshots (D-024): the shell on several screens and the menu sheet, light and dark at 375, 834 and 1280 px, to `docs/screenshots/shell/`.
+
+Creates: `apps/app/src/components/layout/viewport.ts`, `apps/app/src/components/layout/phone-bars.tsx`, `apps/app/src/components/layout/menu-sheet.tsx`, `apps/app/src/components/layout/pause-all.tsx`, `apps/app/src/components/layout/page-header.tsx`, `apps/app/src/components/layout/page-with-help.tsx`, `apps/app/src/components/layout/messages.json`, `apps/app/src/components/layout/messages.ts`, `apps/app/src/styles/shell.css`, `apps/app/test/shell.test.tsx`, `apps/app/e2e/shell.e2e.ts`, `apps/app/e2e/shell-shots.ts`, `docs/screenshots/shell/**`
+
+May edit: `apps/app/src/components/layout/**`, `apps/app/src/styles/**`, `apps/app/src/config/nav.ts`, `apps/app/src/messages/en.json`, `apps/app/src/routes/$section.tsx`, `apps/app/test/**`, `apps/app/e2e/**`, `docs/plan/CHANGE-REQUESTS.md`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-091 First-run admin setup wizard
+
+**Status:** todo
+
+Kind: fullstack. Size: L. Features: F-009, F-011, F-049. Depends on: T-090, T-087.
+
+Replaces the `/setup` checklist with a step-by-step wizard for the self-hosting admin (CR-113; boards AdminWelcome, AdminSetupCode, AdminBuildBase, AdminWebhook, AdminDone and AdminPhone). It reuses the existing setup API routes and the deployment checks; no setup rule changes.
+
+Steps:
+
+1. Welcome: what setup does, the steps and about how long, what to have ready.
+2. Setup code: where to find it (the API's logs, with the exact place in the Cloudflare dashboard) and the `SETUP_TOKEN` fallback.
+3. Vault key: the vault check, with how to set MASTER_KEY as a secret (never a plain variable) when it fails.
+4. Connect BuildBase: the exact console steps, the redirect URL to paste with a Copy button, and Test and save (the existing credential test before anything is saved).
+5. First admin sign-in, as today.
+6. Webhook: the URL and events to add in BuildBase, the signing secret, and live status (last delivery seen) including the workspace provisioning result.
+7. Optional AI agents: the agent client, as the deployment screen saves it.
+8. Done: a health check (the deployment checks) and next steps.
+9. Progress kept between visits; works at 375, 834 and 1280 px.
+10. Screenshots (D-024) of every step, light and dark at 375, 834 and 1280 px, to `docs/screenshots/setup/`.
+
+Creates: `apps/app/src/routes/setup/wizard/**`, `apps/app/e2e/setup-wizard.e2e.ts`, `apps/app/e2e/setup-wizard-shots.ts`, `docs/screenshots/setup/**`
+
+May edit: `apps/app/src/routes/setup/**`, `apps/app/src/routes/settings/deployment/**`, `apps/app/src/route-tree.gen.ts`, `apps/app/test/**`, `apps/app/e2e/**`, `apps/api/src/platform/setup/**`, `apps/api/src/platform/deployment/**`, `apps/api/src/http/routes/setup/**`, `apps/api/openapi.json`, `packages/client/src/generated/**`, `docs/self-hosting/**`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-SEC, CL-UI.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] integration tested
+- [ ] e2e tested
+
+Evidence:
+
+### T-092 Home getting started, guide panel and agent prompt
+
+**Status:** todo
+
+Kind: frontend. Size: M. Features: F-015, F-049. Depends on: T-090, T-089.
+
+A Home screen that gets a new workspace ready to send, and the help pieces every screen reuses (CR-113; boards Main, MobileHome and Patterns).
+
+Steps:
+
+1. Home (`/`, first in the navigation and the phone's first tab): the getting-started checklist (mailbox, sending domain, offer, persona, sequence, companies, campaign) with progress from existing reads, a next-step card, the agent card with the MCP address, and a guides list; "Pause all sending" on Home while anything is sending.
+2. A reusable guide panel (what this is, why it matters, three short steps, a link to the full guide), collapsible and remembered, in the page-with-help pattern of T-090.
+3. A reusable "Do it with your agent" prompt (the exact prompt with Copy; sending actions stay a person's click) and empty states that offer both ways.
+4. Screenshots (D-024), light and dark at 375, 834 and 1280 px, to `docs/screenshots/home/`.
+
+Creates: `apps/app/src/routes/home/**`, `apps/app/src/components/guide/**`, `apps/app/e2e/home.e2e.ts`, `apps/app/e2e/home-shots.ts`, `docs/screenshots/home/**`
+
+May edit: `apps/app/src/routes/index.tsx`, `apps/app/src/config/nav.ts`, `apps/app/src/config/public-paths.ts`, `apps/app/src/components/layout/**`, `apps/app/src/route-tree.gen.ts`, `apps/app/src/messages/en.json`, `apps/app/test/**`, `apps/app/e2e/**`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-093 Wizards: new campaign and connect a mailbox
+
+**Status:** todo
+
+Kind: frontend. Size: L. Features: F-042, F-018. Depends on: T-090, T-092.
+
+The wizard pattern and the two wizards built with it (CR-113; boards Patterns, CampaignWizard, MailboxWizard, TabletWizard and MobileWizard).
+
+Steps:
+
+1. A wizard pattern: numbered steps with words (on a phone "Step 2 of 5 · Persona" with a progress bar), one question per step with choices as large cards, Back, Save draft and Continue in a footer that sticks to the bottom on a phone, progress saved after every step, done steps reopenable, a last review step before the primary action.
+2. New campaign: offer, persona, sequence, mailboxes and companies, then review and launch (launching stays a person's click); a draft an agent made opens at its first unfinished step.
+3. Connect a mailbox: provider, then the provider's sign-in or the SMTP and IMAP form, with the copyable sign-in link for Google and Microsoft.
+4. Screenshots (D-024), light and dark at 375, 834 and 1280 px, to `docs/screenshots/campaign-wizard/` and `docs/screenshots/mailbox-connect/`.
+
+Creates: `apps/app/src/components/wizard/**`, `apps/app/src/routes/campaigns/new/**`, `apps/app/e2e/wizards.e2e.ts`, `apps/app/e2e/wizards-shots.ts`, `docs/screenshots/campaign-wizard/**`
+
+May edit: `apps/app/src/routes/campaigns/**`, `apps/app/src/routes/mailboxes/connect/**`, `apps/app/src/route-tree.gen.ts`, `apps/app/src/messages/en.json`, `apps/app/test/**`, `apps/app/e2e/**`, `docs/screenshots/mailbox-connect/**`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-094 Responsive inbox and campaigns
+
+**Status:** todo
+
+Kind: frontend. Size: M. Features: F-028, F-030, F-042. Depends on: T-090, T-092.
+
+The inbox and the campaigns list in the three shapes (CR-113; boards Inbox, TabletInbox, MobileInbox, MobileThread, Campaigns and MobileCampaigns).
+
+Steps:
+
+1. Inbox: on a phone the list and the thread are separate screens and the thread has a sticky approve bar; on a tablet two panes with the context in a side sheet; on a desktop three panes. Filter pills 44 px tall on touch screens, scrolling sideways in one row.
+2. Campaigns: stacked rows on a phone (name, status chip, one action), key columns on a tablet, every column on a desktop; the empty state offers both ways (the button and the agent prompt).
+3. Row actions always visible on touch screens, behind one "More" button.
+4. Screenshots (D-024), light and dark at 375, 834 and 1280 px, to `docs/screenshots/inbox/` and `docs/screenshots/campaigns/`.
+
+Creates: `apps/app/e2e/responsive.e2e.ts`
+
+May edit: `apps/app/src/routes/inbox/**`, `apps/app/src/routes/campaigns/**`, `apps/app/src/messages/en.json`, `apps/app/test/**`, `apps/app/e2e/**`, `docs/screenshots/inbox/**`, `docs/screenshots/campaigns/**`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
+
+### T-095 Restyle agent, deployment and settings screens
+
+**Status:** todo
+
+Kind: frontend. Size: M. Features: F-015, F-049, F-009. Depends on: T-090, T-092, T-087, T-089.
+
+Connect an agent, Deployment and the remaining settings screens in the new layout and responsive rules (CR-113; boards ConnectAgent, MobileAgent and Deployment).
+
+Steps:
+
+1. Every settings screen uses the page header and, where it has help, the page with help; forms are one column below 834 px; tables become stacked rows below 834 px.
+2. Connect an agent: the MCP address with Copy as an icon button beside it (long values truncated in the middle, copied whole), the client steps, what an agent can and cannot do.
+3. Deployment: each section in the new layout with its Test button; Test all at the top.
+4. Screenshots (D-024), light and dark at 375, 834 and 1280 px, of each screen it changes, to its folder under `docs/screenshots/`.
+
+Creates: `apps/app/e2e/settings-layout.e2e.ts`
+
+May edit: `apps/app/src/routes/settings/**`, `apps/app/src/messages/en.json`, `apps/app/test/**`, `apps/app/e2e/**`, `docs/screenshots/**`
+
+Checklists: CL-CODE, CL-ARCH, CL-TEST, CL-UI, CL-PERF.
+
+Done when:
+
+- [ ] implemented
+- [ ] unit tested
+- [ ] checklist passed
+- [ ] e2e tested
+
+Evidence:
