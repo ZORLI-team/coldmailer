@@ -227,7 +227,11 @@ describe("Connect an agent", () => {
     );
     await openScreen();
     await screen.findByText("Agent sign-in not ready");
-    expect(screen.getByText(/No agent client is saved\. Agents cannot sign in yet\./)).toBeTruthy();
+    expect(
+      await screen.findByText("No agent client is saved. Until then, agents cannot sign in."),
+    ).toBeTruthy();
+    // CR-118: an admin is not told to ask an instance admin.
+    expect(screen.queryByText(/An instance admin finishes this/)).toBeNull();
     // The address is still the one to add.
     expect(within(await address()).getByText(ENDPOINT)).toBeTruthy();
     const open = screen.getByRole("link", { name: "Open deployment" });
