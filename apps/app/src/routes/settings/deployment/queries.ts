@@ -31,6 +31,7 @@ export const CHECKS: readonly Check[] = [
   "model_gateway",
   "tracking",
   "billing",
+  "mcp",
 ];
 
 export const BILLING_SECTION = "billing";

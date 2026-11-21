@@ -80,6 +80,11 @@ export const PASSING: Routes = {
       },
     ),
   [check("billing")]: () => result("billing", "pass", { mode: "self_host" }),
+  [check("mcp")]: () =>
+    result("mcp", "pass", {
+      endpoint: `${API}/mcp`,
+      authorizationServer: "https://buildbase.example.com/org",
+    }),
 };
 
 export function routes(extra: Routes = {}, admin = true): Routes {

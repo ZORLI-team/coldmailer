@@ -329,7 +329,8 @@ export type DeploymentCheckResult = {
     | "webhook_secret"
     | "model_gateway"
     | "tracking"
-    | "billing";
+    | "billing"
+    | "mcp";
   /** `pass`; `off`: the section is not set up yet; `fail`: see `problem`. */
   status: "pass" | "fail" | "off";
   checkedAt: number;
@@ -992,6 +993,13 @@ export type DraftRewrite = {
   /** The draft's version you saw; a newer one answers 409. */
   version: number;
   instruction: string;
+};
+
+export type DraftStart = {
+  /** The reply's text. It passes the checks an edited text does and is ready for approval. */
+  body?: string;
+  /** Without `body`: what the drafting model should do. It writes the reply with the same context and checks as any draft. */
+  instruction?: string;
 };
 
 /** The workspace's Slack incoming webhook (off until one is saved). The URL is kept in the vault and only ever answered masked. */
@@ -2627,6 +2635,18 @@ export type CrmDoNotContactImportResult = {
   added: number;
   alreadyListed: number;
   invalid: number;
+};
+
+export type AgentConnection = {
+  /** The MCP URL an agent connects to. */
+  endpoint: string;
+  /** The endpoint answers and names BuildBase as its authorization server. */
+  ready: boolean;
+  /** Why agents cannot connect yet; null when ready. */
+  problem: {
+    code: string;
+    message: string;
+  } | null;
 };
 
 export type DataExport = {

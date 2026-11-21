@@ -6,7 +6,7 @@ import { draftApprovals, drafts, eq, outboxEvents } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { BODY, waitingDraftIn } from "../features/approval/fixtures/team.ts";
 import { database, mailboxOf } from "../features/inbox/fixtures/inbox.ts";
-import { consume, storedThread } from "../features/inbox/fixtures/threads.ts";
+import { consume, labelled, storedThread } from "../features/inbox/fixtures/threads.ts";
 import { useWebhooksApi } from "../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { AGENT_UNTRUSTED_DATA_NOTE } from "../platform/buildbase/index.ts";
 import { agentToken, callTool, mcpTeam, rpc, type RpcAnswer } from "./fixtures/mcp.ts";
@@ -156,5 +156,97 @@ describe("replies wait for approval", () => {
       instruction: "Shorter, please.",
     });
     expect(await errorCode(stale)).toBe("conflict");
+  });
+});
+
+describe("an agent drafts where there is no draft (T-088)", () => {
+  async function repliedThread(t: Awaited<ReturnType<typeof mcpTeam>>) {
+    const mailbox = await mailboxOf(t.workspaceId, t.member, "personal");
+    const thread = await storedThread(t.workspaceId, mailbox, "Invoices in QuickBooks", [
+      {
+        direction: "outbound",
+        from: mailbox.address,
+        to: "priya@copperleaf.co",
+        at: NOW - 2,
+        text: "Hello Priya",
+      },
+      {
+        direction: "inbound",
+        from: "priya@copperleaf.co",
+        to: mailbox.address,
+        at: NOW - 1,
+        text: "Does it work with QuickBooks?",
+      },
+    ]);
+    await consume([...thread.matched]);
+    await labelled(t.workspaceId, thread, { intent: "question", status: "completed" });
+    return { mailbox, thread };
+  }
+
+  it("AC-F049-3 T-088 create_reply_draft creates the thread's draft, waiting for a person's approval; nothing is sent", async () => {
+    const t = await mcpTeam(api);
+    const { thread } = await repliedThread(t);
+    const member = await agentToken(api, t.member);
+    const workspaceId = t.buildBaseId;
+    const created = await callTool(api, member, "create_reply_draft", {
+      workspaceId,
+      threadId: thread.threadId,
+      body: REPLY,
+    });
+    expect(created.isError).not.toBe(true);
+    expect(created.structuredContent).toMatchObject({
+      autonomy: WORKSPACE_AUTONOMY,
+      waitsForApproval: true,
+      draft: { status: "needs_approval", version: 1, body: REPLY, approval: null },
+    });
+    expect(created.content?.at(-1)?.text).toBe(AGENT_UNTRUSTED_DATA_NOTE);
+    const draftId = (created.structuredContent?.["draft"] as DraftJson).id;
+    const repository = database().forWorkspace(t.workspaceId);
+    expect(
+      await repository.select(draftApprovals, { where: eq(draftApprovals.draftId, draftId) }),
+    ).toEqual([]);
+    const [row] = await repository.select(drafts, { where: eq(drafts.id, draftId) });
+    expect(row?.status).toBe("needs_approval");
+    // The agent reads it like any draft; a second one is a conflict naming it.
+    const read = await callTool(api, member, "get_thread_draft", {
+      workspaceId,
+      threadId: thread.threadId,
+    });
+    expect((read.structuredContent?.["draft"] as DraftJson).id).toBe(draftId);
+    const again = await callTool(api, member, "create_reply_draft", {
+      workspaceId,
+      threadId: thread.threadId,
+      instruction: "Shorter, please.",
+    });
+    expect(await errorCode(again)).toBe("conflict");
+    // A colleague's agent cannot draft in the member's private mailbox.
+    const colleague = await agentToken(api, t.colleague);
+    const refused = await callTool(api, colleague, "create_reply_draft", {
+      workspaceId,
+      threadId: thread.threadId,
+      body: REPLY,
+    });
+    expect(await errorCode(refused)).toBe("not_found");
+  });
+
+  it("AC-F049-2 T-088 reads the mailboxes, the inbox's counts and the review queue as the person sees them", async () => {
+    const t = await mcpTeam(api);
+    const { mailbox } = await repliedThread(t);
+    const workspaceId = t.buildBaseId;
+    const member = await agentToken(api, t.member);
+    const mailboxes = await callTool(api, member, "list_mailboxes", { workspaceId });
+    expect(mailboxes.isError).not.toBe(true);
+    expect(JSON.stringify(mailboxes.structuredContent)).toContain(mailbox.address);
+    expect(mailboxes.content?.at(-1)?.text).toBe(AGENT_UNTRUSTED_DATA_NOTE);
+    const counts = await callTool(api, member, "get_inbox_counts", { workspaceId });
+    expect(counts.isError).not.toBe(true);
+    expect(counts.structuredContent).toHaveProperty("counts");
+    const queue = await callTool(api, member, "list_review_queue", { workspaceId });
+    expect(queue.isError).not.toBe(true);
+    expect(queue.structuredContent).toHaveProperty("items");
+    // A colleague does not see the member's private mailbox.
+    const colleague = await agentToken(api, t.colleague);
+    const theirs = await callTool(api, colleague, "list_mailboxes", { workspaceId });
+    expect(JSON.stringify(theirs.structuredContent)).not.toContain(mailbox.address);
   });
 });

@@ -84,3 +84,36 @@ export const queueReplyTool = defineOutreachTool({
     return { ...answer, autonomy: WORKSPACE_AUTONOMY, waitsForApproval: true };
   },
 });
+
+export const createReplyDraftTool = defineOutreachTool({
+  name: "create_reply_draft",
+  title: "Create a reply draft",
+  description:
+    "Creates the reply draft of a thread that has none, answering the prospect's newest message: give `body` to write the reply yourself, or leave it out to have it drafted (following `instruction` when you give one, with the same checks as any draft). The draft waits for a person's approval in the app; nothing is sent. A thread with an open draft answers a conflict: read it with get_thread_draft and change it with rewrite_draft or queue_reply_for_approval.",
+  access: "write",
+  input: z
+    .object({
+      workspaceId: workspaceField,
+      threadId: z.string().regex(THREAD_ID),
+      body: z
+        .string()
+        .min(1)
+        .max(DRAFT_BODY_MAX_CHARACTERS)
+        .optional()
+        .describe("The reply's text, without a signature (it is added when sent)."),
+      instruction: z
+        .string()
+        .trim()
+        .min(1)
+        .max(DRAFT_INSTRUCTION_MAX_CHARACTERS)
+        .optional()
+        .describe("Without body: what the drafted reply should do."),
+    })
+    .refine((input) => input.body === undefined || input.instruction === undefined, {
+      message: "Give body or instruction, not both.",
+    }),
+  run: async ({ threadId, body, instruction }, api) => {
+    const answer = await api.send("POST", `/v1/threads/${threadId}/draft`, { body, instruction });
+    return { ...answer, autonomy: WORKSPACE_AUTONOMY, waitsForApproval: true };
+  },
+});

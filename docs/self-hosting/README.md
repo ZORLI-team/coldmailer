@@ -12,6 +12,7 @@ The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API,
 | [microsoft.md](microsoft.md) | To connect Microsoft 365 or Outlook mailboxes |
 | [domains.md](domains.md) | To move the app and API from workers.dev to your own domain, and to set up sending domains |
 | [tracking-domains.md](tracking-domains.md) | Optional: tracking and unsubscribe links on your customers' own subdomains |
+| [connect-an-agent.md](connect-an-agent.md) | Optional: let people connect AI agents (Claude, ChatGPT, Cursor) over MCP |
 | [upgrades.md](upgrades.md) | Every time you take a new version |
 
 Mailboxes on any other host (Zoho, Fastmail, your own server) connect with SMTP and IMAP from the app and need no setup here.

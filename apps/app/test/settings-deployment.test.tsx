@@ -5,7 +5,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { apiError, BUILDBASE, installNetwork, json } from "./fixtures/fake-api.ts";
+import { API, apiError, BUILDBASE, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   check,
   DEPLOYMENT,
@@ -45,6 +45,7 @@ describe("Settings: deployment", () => {
       "AI Gateway",
       "Tracking domains",
       "Billing",
+      "AI agents (MCP)",
     ])
       expect(section(name)).toBeTruthy();
     const buildbase = section("BuildBase connection");
@@ -91,7 +92,7 @@ describe("Settings: deployment", () => {
     const network = installNetwork(routes());
     await openScreen();
     await userEvent.click(screen.getByRole("button", { name: "Test all" }));
-    await screen.findByText("Passed: 5. Failed: 1. Not set up: 2.");
+    await screen.findByText("Passed: 6. Failed: 1. Not set up: 2.");
     for (const name of [
       "vault",
       "buildbase",
@@ -101,11 +102,18 @@ describe("Settings: deployment", () => {
       "model_gateway",
       "tracking",
       "billing",
+      "mcp",
     ])
       expect(network.sent(check(name))).toHaveLength(1);
     await within(section("App addresses")).findByText(
       "The API answers this app address (http://localhost:3000).",
     );
+    // T-088: the MCP endpoint's check, with where agents connect.
+    const agents = section("AI agents (MCP)");
+    await within(agents).findByText(
+      "The endpoint answers, and agents sign in through https://buildbase.example.com/org.",
+    );
+    expect(within(agents).getByText(`Agents connect at ${API}/mcp.`)).toBeTruthy();
   });
 
   it("T-087 a test that cannot run says why, with the reference", async () => {

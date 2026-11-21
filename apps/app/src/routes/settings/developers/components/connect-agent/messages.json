@@ -1,0 +1,21 @@
+{
+  "heading": "Connect an agent",
+  "text": "Connect an AI agent, such as Claude, ChatGPT or Cursor, to this workspace over MCP. It acts as you: it sees only what you see and may do only what your role allows.",
+  "loading": "Checking agent sign-in",
+  "url.label": "MCP URL",
+  "url.copy": "Copy URL",
+  "url.copied": "MCP URL copied.",
+  "url.copyFailed": "Could not copy. Select the URL and copy it.",
+  "ready": "Agent sign-in is ready",
+  "ready.text": "Add this URL to your agent as a custom connector (a remote MCP server). It opens BuildBase's sign-in: sign in, pick this workspace and allow access.",
+  "notReady": "Agent sign-in is not ready",
+  "notReady.text": "An instance admin can test it on Settings: deployment (AI agents) and finish BuildBase's agent sign-in steps in docs/self-hosting/connect-an-agent.md.",
+  "can.heading": "What an agent can do",
+  "can.read": "Read the inbox: list and search threads, read a thread and count what needs a reply or a review.",
+  "can.see": "See the mailboxes you may see and the review queue of researched contacts.",
+  "can.draft": "Write reply drafts: create one in a thread that has none, have one rewritten, or set its text and queue it for approval.",
+  "cannot.heading": "What an agent cannot do",
+  "cannot.send": "Approve, send, undo or discard a reply. A person approves every reply here, in the app, before anything is sent.",
+  "cannot.see": "See mailboxes, threads or drafts you cannot see yourself.",
+  "problem": "Could not check agent sign-in: {message}"
+}

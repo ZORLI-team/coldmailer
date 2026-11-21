@@ -38,7 +38,14 @@ If workspaces were created in BuildBase before the webhook worked, the instance 
 
 ## 4. AI agents over MCP (optional)
 
-To let people connect AI agents (Claude, Cursor, ChatGPT connectors) to their workspace through the MCP endpoint at `<api>/mcp`, set the auth client's **application token URL** to `<api>/v1/mcp/token` and turn on **agent sign-in** in the BuildBase console.
+People can connect AI agents (Claude, ChatGPT, Cursor and other MCP clients) to their workspace through the MCP endpoint at `<api>/mcp`. Agent sign-in, consent, client registration and token refresh are BuildBase's; the API mints its own agent tokens. In the BuildBase console:
+
+1. In the auth client's settings, set the **application token URL** to `<api>/v1/mcp/token`.
+2. Turn on **agent sign-in** for the auth client.
+
+Then, in the app, an instance admin opens **Settings → Deployment** and presses **Test** on **AI agents (MCP)**: it passes when the endpoint answers its server card and its protected-resource metadata (`<api>/.well-known/oauth-protected-resource/mcp`) names it and BuildBase. Each person finds the URL and the steps on **Settings → Developers → Connect an agent**, also written up in [connect-an-agent.md](connect-an-agent.md).
+
+An agent acts as the person who connected it, through the API's own routes: it sees only the mailboxes and threads that person sees, and may do only what their role allows. It can read the inbox, the mailboxes, the inbox's counts, the review queue and reply drafts, and it can write reply drafts (create one in a thread that has none, have one rewritten, or set its text). It never approves, undoes, discards or sends anything: every reply waits for a person's approval in the app. In hosted mode, the write tools need the `mcp_writes` feature in the workspace's plan. Browser-based MCP clients cannot call the endpoint yet (it sends no CORS headers); desktop and server clients can.
 
 ## 5. Running it as a paid service (optional)
 

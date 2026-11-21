@@ -18,6 +18,7 @@ export const DEPLOYMENT_CHECKS = [
   "model_gateway",
   "tracking",
   "billing",
+  "mcp",
 ] as const;
 export type DeploymentCheck = (typeof DEPLOYMENT_CHECKS)[number];
 

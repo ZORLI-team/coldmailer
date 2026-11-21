@@ -8,7 +8,7 @@ import { microsoftOAuth } from "@ce/adapters/mail/graph";
 import { smtpImapTester } from "@ce/adapters/mail/smtp-imap";
 import { connect } from "cloudflare:sockets";
 import type { RuntimeConfigSource } from "../../config/index.ts";
-import { draftRoutes } from "../../features/approval/http/index.ts";
+import { draftRoutes, threadDraftRoutes } from "../../features/approval/http/index.ts";
 import {
   campaignGuard,
   campaignOfferSource,
@@ -80,6 +80,7 @@ import {
   agentTokenRoutes,
   MCP_PATH,
   MCP_TOKEN_PREFIX,
+  mcpConnectionRoutes,
   mcpRoutes,
   WELL_KNOWN_PATH,
 } from "../../mcp/index.ts";
@@ -234,6 +235,8 @@ export function registerRoutes(api: Api): void {
   register(api, LIVE_PATH, liveRoutes);
   // Approval and sending replies (T-036): read, edit, rewrite, approve, undo and discard drafts.
   register(api, "/v1/drafts", draftRoutes);
+  // Agent drafting (T-088): start a reply draft in a thread that has none; it waits for approval.
+  register(api, "/v1/threads", threadDraftRoutes);
   // Notifications (T-038): the workspace's optional Slack incoming webhook.
   register(api, "/v1/notifications", notificationRoutes);
   // Sequence engine (T-039): sequences, manual enrolment, and stopping an enrolment.
@@ -280,6 +283,8 @@ export function registerRoutes(api: Api): void {
   register(api, MCP_PATH, mcpRoutes(api));
   register(api, WELL_KNOWN_PATH, agentDiscoveryRoutes(api));
   register(api, MCP_TOKEN_PREFIX, agentTokenRoutes);
+  // Agent drafting (T-088): where agents connect, and whether they can sign in now.
+  register(api, MCP_TOKEN_PREFIX, mcpConnectionRoutes(api));
   // Data rights (T-065): workspace exports, and deleting a person everywhere.
   register(api, "/v1/exports", exportRoutes);
   register(api, "/v1/people", peopleRoutes);

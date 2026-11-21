@@ -15,5 +15,6 @@ export {
   WELL_KNOWN_PATH,
 } from "./routes.ts";
 export { MCP_PATH } from "./stack.ts";
+export { checkAgentEndpoint, MCP_ERRORS, mcpConnectionRoutes } from "./connection.ts";
 export { RATE_LIMIT_BINDING } from "./rate-limit.ts";
 export { OUTREACH_TOOLS, WORKSPACE_AUTONOMY, defineOutreachTool } from "./tools/index.ts";

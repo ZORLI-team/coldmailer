@@ -724,7 +724,8 @@
               "webhook_secret",
               "model_gateway",
               "tracking",
-              "billing"
+              "billing",
+              "mcp"
             ]
           },
           "status": {
@@ -2102,6 +2103,24 @@
           "instruction": { "type": "string", "minLength": 1, "maxLength": 500 }
         },
         "required": ["version", "instruction"],
+        "additionalProperties": false
+      },
+      "DraftStart": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "The reply's text. It passes the checks an edited text does and is ready for approval."
+          },
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Without `body`: what the drafting model should do. It writes the reply with the same context and checks as any draft."
+          }
+        },
         "additionalProperties": false
       },
       "SlackNotifications": {
@@ -5525,6 +5544,25 @@
         },
         "required": ["added", "alreadyListed", "invalid"]
       },
+      "AgentConnection": {
+        "type": "object",
+        "properties": {
+          "endpoint": { "type": "string", "description": "The MCP URL an agent connects to." },
+          "ready": {
+            "type": "boolean",
+            "description": "The endpoint answers and names BuildBase as its authorization server."
+          },
+          "problem": {
+            "type": ["object", "null"],
+            "properties": { "code": { "type": "string" }, "message": { "type": "string" } },
+            "required": ["code", "message"],
+            "additionalProperties": false,
+            "description": "Why agents cannot connect yet; null when ready."
+          }
+        },
+        "required": ["endpoint", "ready", "problem"],
+        "additionalProperties": false
+      },
       "DataExport": {
         "type": "object",
         "properties": {
@@ -6625,7 +6663,7 @@
         "operationId": "runDeploymentCheck",
         "tags": ["deployment"],
         "summary": "Test one setup section",
-        "description": "Runs a live check of one section and answers whether it passed, is not set up yet, or failed and why. `vault`: MASTER_KEY opens the vault. `buildbase`: BuildBase accepts the saved details (first-run setup's credential test). `api_token`: the org API token reads the organisation's workspaces (the provisioning backfill's read). `app_origins`: the calling app address is allowed. `webhook_secret`: the signing secret is saved and a delivery signed with it passes the webhook's signature check. `model_gateway`: an AI Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the billing mode reads. Nothing is changed.",
+        "description": "Runs a live check of one section and answers whether it passed, is not set up yet, or failed and why. `vault`: MASTER_KEY opens the vault. `buildbase`: BuildBase accepts the saved details (first-run setup's credential test). `api_token`: the org API token reads the organisation's workspaces (the provisioning backfill's read). `app_origins`: the calling app address is allowed. `webhook_secret`: the signing secret is saved and a delivery signed with it passes the webhook's signature check. `model_gateway`: an AI Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the billing mode reads. `mcp`: the MCP endpoint answers its server card and its protected-resource metadata, which names it and BuildBase (T-088). Nothing is changed.",
         "x-permission": "instance_settings.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -6640,7 +6678,8 @@
                 "webhook_secret",
                 "model_gateway",
                 "tracking",
-                "billing"
+                "billing",
+                "mcp"
               ],
               "description": "Which section to test."
             },
@@ -9634,6 +9673,74 @@
           },
           "409": {
             "description": "The draft changed since you opened it, or is not in a state that allows this.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/threads/{id}/draft": {
+      "post": {
+        "operationId": "startThreadDraft",
+        "tags": ["drafts"],
+        "summary": "Start a reply draft in a thread that has none; it waits for approval",
+        "description": "Answers the thread's newest triaged message from the prospect. With `body` the text is the reply (Needs approval); otherwise the drafting pipeline writes it, following `instruction` when given (Needs approval, or Needs your input when its checks fail). Nothing is sent: a person approves the draft.",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DraftStart" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new draft.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DraftAnswer" } }
+            }
+          },
+          "400": {
+            "description": "The id or the body is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "402": {
+            "description": "Not enough credits for the model to write it (hosted mode).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`, or the thread is in a mailbox whose drafts you may not approve.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such thread you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The thread has an open draft (`approval.draft_open`), no labelled message from the prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), or its newest message was already answered (`approval.already_answered`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14672,6 +14779,35 @@
           },
           "503": {
             "description": "The CRM is unreachable or busy (`crm.unavailable`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mcp/connection": {
+      "get": {
+        "operationId": "getAgentConnection",
+        "tags": ["mcp"],
+        "summary": "The MCP URL and whether agents can sign in to it",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "Where agents connect, and whether that works now.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AgentConnection" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -26,6 +26,7 @@ export const SECTIONS = {
   gateway: { heading: "AI Gateway", test: "Test AI Gateway" },
   tracking: { heading: "Tracking domains", test: "Test Tracking domains" },
   billing: { heading: "Billing", test: "Test Billing" },
+  mcp: { heading: "AI agents (MCP)", test: "Test AI agents (MCP)" },
 } as const;
 export type SectionName = keyof typeof SECTIONS;
 

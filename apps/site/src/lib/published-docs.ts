@@ -51,6 +51,11 @@ export const PUBLISHED_DOCS: readonly PublishedDoc[] = [
     group: "Self-hosting",
   },
   {
+    source: "docs/self-hosting/connect-an-agent.md",
+    slug: "docs/self-hosting/connect-an-agent",
+    group: "Self-hosting",
+  },
+  {
     source: "docs/self-hosting/upgrades.md",
     slug: "docs/self-hosting/upgrades",
     group: "Self-hosting",

@@ -21,7 +21,10 @@
  *   workspace memory and the voice and scheduling settings fill their layers
  *   with `draftingSources.define(layer, name, load)`.
  *
- * `rewriteDraft` here is charged in hosted mode (F-050, AC-F050-1): credits
+ * `draftOnRequest` (T-088) writes a new draft when a person (or their
+ * agent) asks for one in a thread that has none, with the same pipeline.
+ *
+ * `rewriteDraft` and `draftOnRequest` here are charged in hosted mode (F-050, AC-F050-1): credits
  * are held before the rewrite and settled at the Workers AI tokens it used;
  * without enough credits it is refused with 402
  * `billing.insufficient_credits` and the draft stays as it was. Drafting on
@@ -29,6 +32,7 @@
  */
 import { BILLING_DRAFT_CREDITS } from "@ce/core/constants";
 import { workerBilling } from "../../platform/billing/index.ts";
+import { draftOnRequest as requested, type DraftRequest } from "./request.ts";
 import { rewriteDraft as rewrite, type RewriteContext, type RewriteRequest } from "./rewrite.ts";
 import type { Landed } from "./store.ts";
 
@@ -51,6 +55,7 @@ export { generateDraft } from "./generate.ts";
 export { DRAFTING_HANDLERS, drafter, outdater } from "./handlers.ts";
 export { renderContext } from "./prompts/context-v1.ts";
 export { DRAFT_PROMPT_VERSION } from "./prompts/draft-v1.ts";
+export type { DraftRequest } from "./request.ts";
 export type { RewriteContext, RewriteRequest } from "./rewrite.ts";
 
 /** Rewrites the draft with the instruction, charged to the workspace's credits (hosted mode). */
@@ -67,5 +72,20 @@ export async function rewriteDraft(
     rewrite({ ...context, runner: charge.runner(context.runner) }, request),
   );
 }
+
+/** Writes a new draft on a person's request, charged to the workspace's credits (hosted mode). */
+export async function draftOnRequest(
+  context: RewriteContext,
+  request: DraftRequest,
+): Promise<Landed> {
+  const work = {
+    key: `request:${context.correlationId}`,
+    credits: BILLING_DRAFT_CREDITS,
+    description: "Reply draft on request",
+  };
+  return await workerBilling().charge(context.workspaceId, work, (charge) =>
+    requested({ ...context, runner: charge.runner(context.runner) }, request),
+  );
+}
 export { draftAnswerSchema, type DraftAnswer } from "./schema.ts";
-export { WAITING_STATUSES } from "./store.ts";
+export { WAITING_STATUSES, type DraftBasis, type Landed } from "./store.ts";

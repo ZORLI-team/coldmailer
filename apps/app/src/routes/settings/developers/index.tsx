@@ -2,12 +2,12 @@
  * `/settings/developers` (F-048 screens: Settings: webhooks, API keys):
  * the workspace's outgoing webhooks (endpoints with signed deliveries, each
  * endpoint's delivery log and replay, a test delivery) and its API keys
- * (one role each, shown once, revoked here). Admins only; loaded only when
- * opened.
+ * (one role each, shown once, revoked here), and how to connect an AI agent
+ * over MCP (T-088). Admins only; loaded only when opened.
  */
 import { EmptyState, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { t } from "../../../messages/index.ts";
 import { AddEndpoint } from "./components/add-endpoint.tsx";
@@ -24,6 +24,13 @@ import {
   type ApiKey,
   type WebhookEndpoint,
 } from "./queries.ts";
+
+/** The "Connect an agent" card (T-088), its code and words in their own chunk. */
+const ConnectAgent = lazy(() =>
+  import("./components/connect-agent/connect-agent.tsx").then((module) => ({
+    default: module.ConnectAgent,
+  })),
+);
 
 export const Route = createFileRoute("/settings/developers/")({
   component: DevelopersScreen,
@@ -138,6 +145,9 @@ function DevelopersScreen() {
           }}
         />
       </section>
+      <Suspense fallback={<Loading />}>
+        <ConnectAgent />
+      </Suspense>
       <Problem error={changes.removeEndpoint.error ?? changes.revokeKey.error} />
       <ConfirmDialog
         open={pending !== null}

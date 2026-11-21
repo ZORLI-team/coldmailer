@@ -119,7 +119,7 @@ async function provisionOnFirstUse(
   await provisionMissingWorkspaces({
     runtime: createEventRuntime(c.env),
     logger: c.get("logger"),
-    correlationId: c.get("correlationId") as Id<"cor">,
+    correlationId: c.get("correlationId"),
     workspaces: () => Promise.resolve([workspace]),
   });
   return localWorkspaceId(c.env, workspace);

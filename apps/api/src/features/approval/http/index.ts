@@ -4,6 +4,8 @@ import { approveRoute, discardRoute, editRoute, rewriteRoute, undoRoute } from "
 import { draftVersionsRoute, getDraftRoute, threadDraftRoute } from "./read-routes.ts";
 import { waitingSharedRoute } from "./waiting-route.ts";
 
+export { threadDraftRoutes } from "./start-route.ts";
+
 export const draftRoutes: readonly ApiRoute[] = [
   threadDraftRoute,
   // Before `/{id}`, which would otherwise take `waiting` as an id.

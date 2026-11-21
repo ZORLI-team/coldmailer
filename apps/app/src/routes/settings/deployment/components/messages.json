@@ -62,5 +62,9 @@
   "origins.text": "The addresses the app is served from. The API answers browsers only on these.",
   "webhook.title": "Webhook signing secret",
   "webhook.text": "BuildBase signs every workspace and member change it sends to this instance with this secret.",
-  "loadFailed": "The deployment settings could not load."
+  "loadFailed": "The deployment settings could not load.",
+  "mcp.title": "AI agents (MCP)",
+  "mcp.text": "Where AI agents such as Claude connect to act for a person. Agents sign in through BuildBase; their replies always wait for a person's approval. Each person connects their own agent on Settings: developers.",
+  "mcp.current": "Agents connect at {url}.",
+  "mcp.pass": "The endpoint answers, and agents sign in through {server}."
 }

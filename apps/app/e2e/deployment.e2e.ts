@@ -83,13 +83,15 @@ describe("Settings: deployment in the browser", () => {
     expect(await testSection(page, "gateway")).toContain("Not set up");
     expect(await testSection(page, "tracking")).toContain("Not set up");
     expect(await testSection(page, "billing")).toContain("Billing mode reads as Self-host");
+    // T-088: the MCP endpoint answers its server card and metadata, naming BuildBase.
+    expect(await testSection(page, "mcp")).toContain("The endpoint answers, and agents sign in");
     await page.close();
   });
 
   it("T-087 Test all runs every check; tracking passes once Cloudflare for SaaS is connected", async () => {
     await connectTracking();
     const page = await opened();
-    expect(await testAll(page)).toBe("Passed: 7. Failed: 0. Not set up: 1.");
+    expect(await testAll(page)).toBe("Passed: 8. Failed: 0. Not set up: 1.");
     await sectionOf(page, "tracking")
       .getByText(`The saved Cloudflare token reads zone ${FAKE_ZONE.name}.`)
       .waitFor();

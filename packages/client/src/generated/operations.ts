@@ -350,6 +350,13 @@ export interface Operations {
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 401 | 403;
   };
+  /** The MCP URL and whether agents can sign in to it: `GET /v1/mcp/connection`, needs `resources.read`. */
+  getAgentConnection: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.AgentConnection;
+    errorStatus: 401 | 403;
+  };
   /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
   getCalibration: {
     input: {
@@ -1497,7 +1504,8 @@ export interface Operations {
           | "webhook_secret"
           | "model_gateway"
           | "tracking"
-          | "billing";
+          | "billing"
+          | "mcp";
       };
     };
     inputRequired: true;
@@ -1859,6 +1867,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.MailboxAuthorization;
     errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
+  };
+  /** Start a reply draft in a thread that has none; it waits for approval: `POST /v1/threads/{id}/draft`, needs `drafts.approve`. */
+  startThreadDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftStart;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 402 | 403 | 404 | 409;
   };
   /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
   stopEnrollment: {
@@ -2364,6 +2384,16 @@ export const operations = {
     successStatus: 200,
     permission: "instance_settings.update",
     recentSignIn: true,
+  },
+  getAgentConnection: {
+    method: "GET",
+    path: "/v1/mcp/connection",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
   },
   getCalibration: {
     method: "GET",
@@ -3683,6 +3713,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  startThreadDraft: {
+    method: "POST",
+    path: "/v1/threads/{id}/draft",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "drafts.approve",
     recentSignIn: false,
   },
   stopEnrollment: {

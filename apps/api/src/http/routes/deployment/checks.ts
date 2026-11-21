@@ -2,8 +2,9 @@
  * `POST /v1/deployment/checks/{check}`: runs one deployment check (T-087)
  * and answers pass, off (not set up yet) or fail with the reason. A check
  * changes nothing and never answers a secret. The platform's checks are in
- * `platform/deployment`; the app addresses, the AI Gateway, tracking domains
- * and billing are checked here, where their features are at hand.
+ * `platform/deployment`; the app addresses, the AI Gateway, tracking domains,
+ * billing and the MCP endpoint (T-088) are checked here, where their
+ * features are at hand.
  */
 import { AppError } from "@ce/core/errors";
 import { createRoute } from "@hono/zod-openapi";
@@ -26,6 +27,7 @@ import {
   type CheckDetails,
   type DeploymentCheck,
 } from "../../../platform/deployment/index.ts";
+import { checkAgentEndpoint } from "../../../mcp/index.ts";
 import { setupOf } from "../../../platform/setup/index.ts";
 import { defineRoute } from "../../registry.ts";
 import type { AppEnv } from "../../types.ts";
@@ -73,6 +75,7 @@ const probes: Record<DeploymentCheck, (c: Context<AppEnv>) => Promise<CheckDetai
   model_gateway: checkGateway,
   tracking: (c) => checkSaasConnection(trackingOf(c)),
   billing: async (c) => ({ mode: (await instanceSettingsOf(c).value(billingSection)).mode }),
+  mcp: checkAgentEndpoint,
 };
 
 export const runDeploymentCheckRoute = defineRoute({
@@ -91,7 +94,8 @@ export const runDeploymentCheckRoute = defineRoute({
       "calling app address is allowed. `webhook_secret`: the signing secret is saved and a " +
       "delivery signed with it passes the webhook's signature check. `model_gateway`: an AI " +
       "Gateway is named. `tracking`: the saved Cloudflare token reads its zone. `billing`: the " +
-      "billing mode reads. Nothing is changed.",
+      "billing mode reads. `mcp`: the MCP endpoint answers its server card and its " +
+      "protected-resource metadata, which names it and BuildBase (T-088). Nothing is changed.",
     request: { params: checkParamsSchema },
     responses: {
       200: {

@@ -28,7 +28,7 @@ const DISCARDABLE = ["drafting", "needs_input", "needs_approval"] as const;
 /** Template slot syntax, which a reply's text cannot carry (`send` renders it as a template). */
 const SLOT_OPEN = "{{";
 
-function checkedBody(body: string): string {
+export function checkedBody(body: string): string {
   const text = body.trim();
   if (text.length === 0 || text.length > DRAFT_BODY_MAX_CHARACTERS || text.includes(SLOT_OPEN))
     throw new AppError(APPROVAL_ERRORS.bodyInvalid, { details: { characters: text.length } });

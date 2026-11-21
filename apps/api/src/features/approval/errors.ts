@@ -40,4 +40,28 @@ export const APPROVAL_ERRORS = Object.freeze({
     status: 503,
     description: "The mail provider failed to take the approved reply; it is tried again.",
   }),
+  draftOpen: defineErrorCode("approval.draft_open", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The thread already has an open reply draft (`details.draftId`): read it and change that one.",
+  }),
+  nothingToAnswer: defineErrorCode("approval.nothing_to_answer", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The thread has no message from the prospect with a label yet: wait for triage, or pick its intent.",
+  }),
+  threadClosed: defineErrorCode("approval.thread_closed", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The prospect's newest message closes the thread (not interested, unsubscribe or a bounce): nothing may be sent.",
+  }),
+  alreadyAnswered: defineErrorCode("approval.already_answered", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The prospect's newest message already had a reply draft, sent or discarded; a new one waits for their next message.",
+  }),
 });

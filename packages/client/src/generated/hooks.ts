@@ -100,6 +100,9 @@ export const useForgetModelProviderKey = createMutationHook("forgetModelProvider
 /** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
 export const useForgetTrackingDomainsSetup = createMutationHook("forgetTrackingDomainsSetup");
 
+/** The MCP URL and whether agents can sign in to it: `GET /v1/mcp/connection`, needs `resources.read`. */
+export const useGetAgentConnection = createQueryHook("getAgentConnection");
+
 /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
 export const useGetCalibration = createQueryHook("getCalibration");
 
@@ -495,6 +498,9 @@ export const useStartLibrarySequence = createMutationHook("startLibrarySequence"
 
 /** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
 export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
+
+/** Start a reply draft in a thread that has none; it waits for approval: `POST /v1/threads/{id}/draft`, needs `drafts.approve`. */
+export const useStartThreadDraft = createMutationHook("startThreadDraft");
 
 /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
 export const useStopEnrollment = createMutationHook("stopEnrollment");

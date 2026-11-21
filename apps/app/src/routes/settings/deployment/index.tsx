@@ -219,6 +219,15 @@ function Sections({ data, changes, checks, apiBaseUrl }: SectionsProps) {
           dt("billing.pass", { mode: modeLabel(text(details["mode"])) }),
         )}
       </Section>
+
+      <Section id="deployment-mcp" title={dt("mcp.title")} text={dt("mcp.text")}>
+        <p className="ui-small ce-deployment__now">
+          {dt("mcp.current", { url: `${apiBaseUrl}/mcp` })}
+        </p>
+        {test("mcp", dt("mcp.title"), (details) =>
+          dt("mcp.pass", { server: text(details["authorizationServer"]) }),
+        )}
+      </Section>
     </>
   );
 }

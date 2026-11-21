@@ -101,6 +101,20 @@ describe("developers in the browser", () => {
     await page.close();
   });
 
+  it("T-088 Connect an agent shows the MCP URL, that agent sign-in is ready, and that agents never send", async () => {
+    const page = await openScreen();
+    const card = page.getByRole("region", { name: "Connect an agent" });
+    const url = card.getByLabel("MCP URL", { exact: true });
+    await url.waitFor();
+    expect(await url.inputValue()).toBe(`${stack.apiOrigin}/mcp`);
+    await card.getByText("Agent sign-in is ready").waitFor();
+    await card.getByText(/Approve, send, undo or discard a reply/).waitFor();
+    // The URL is the endpoint itself: it answers its server card.
+    const answered = await fetch(`${stack.apiOrigin}/mcp/server-card`);
+    expect(answered.status).toBe(200);
+    await page.close();
+  });
+
   it("CL-UI-05 CL-UI-06 the screen passes axe in both themes at 375 and 1280 px, without sideways scroll", async () => {
     for (const theme of ["light", "dark"])
       for (const width of [375, 1280]) {
