@@ -1,0 +1,14 @@
+{
+  "more": "More",
+  "agent": "Connect an agent",
+  "pauseAll": "Pause all sending",
+  "pauseAll.title": "Pause all sending?",
+  "pauseAll.text": "Every running campaign pauses and each contact waits where they are. Nothing else changes; resume a campaign from its page.",
+  "pauseAll.confirm": "Pause all",
+  "pauseAll.done": "Paused {count} running campaigns.",
+  "pauseAll.none": "Nothing was sending, so nothing changed.",
+  "pauseAll.failed": "Some campaigns could not be paused: {reason} Try again, or pause them from Campaigns.",
+  "help": "Help",
+  "help.hide": "Hide help",
+  "help.show": "Show help"
+}

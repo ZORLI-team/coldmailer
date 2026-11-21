@@ -6,6 +6,7 @@
  */
 import { EmptyState } from "@ce/ui";
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { PageHeader } from "../components/layout/page-header.tsx";
 import { navEntry } from "../config/nav.ts";
 import { t } from "../messages/index.ts";
 
@@ -24,7 +25,7 @@ function SectionPlaceholder() {
   const name = t(label);
   return (
     <div className="ce-app-page">
-      <h1 className="ui-display">{name}</h1>
+      <PageHeader title={name} />
       <EmptyState title={t("section.soonTitle", { name })} text={t("section.soonText")} />
     </div>
   );

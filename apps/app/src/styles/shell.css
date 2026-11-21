@@ -1,0 +1,287 @@
+/* The redesign's three shapes and page rules (T-090, CR-114; the approved
+   canvas's Responsive, Patterns and Review boards). Tokens only. A phone is
+   under 834px, a tablet 834 to 1199px, a desktop 1200px and up: the canvas's
+   breakpoints, written out because media queries cannot read custom
+   properties (src/components/layout/viewport.ts uses the same numbers). The
+   shell marks its shape on .ce-app as data-shape. */
+
+/* Pages: 32px from the top and 40px at the sides on a desktop, 24px at the
+   sides on a tablet, 24px and 16px on a phone; content tops out at 1200px. */
+.ce-app-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--content-max);
+  padding: var(--space-8) var(--space-10) var(--space-12);
+}
+
+/* The page header: title, one line why, actions at the right. */
+.ce-app-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.ce-app-page-head__text {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-app-page-head h1,
+.ce-app-page-head p {
+  margin: 0;
+}
+.ce-app-page-head__why {
+  color: var(--ink-secondary);
+}
+.ce-app-page-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A page with help: a side column on a desktop, a Help row and sheet below. */
+.ce-app-with-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+.ce-app-with-help__main {
+  display: flex;
+  flex: 999 1 480px;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.ce-app-help {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-app-with-help[data-help="hidden"] .ce-app-help {
+  flex: 0 0 auto;
+  padding: var(--space-2);
+}
+.ce-app-help__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+.ce-app-help-row {
+  justify-content: flex-start;
+  width: 100%;
+  border-color: var(--line);
+}
+
+/* Navigation foot: Pause all sending and Connect an agent. */
+.ce-app-pause {
+  justify-content: flex-start;
+  width: 100%;
+}
+.ce-app-nav__agent {
+  border: 1px solid var(--control-border);
+  font-weight: 600;
+}
+
+/* Tablet: the navigation as a 72px icon rail; a label shows on hover or focus. */
+.ce-app[data-shape="tablet"] .ce-app__side {
+  flex-basis: calc(var(--control-lg) + var(--space-7));
+  overflow: visible;
+}
+.ce-app[data-shape="tablet"] .ce-app-nav {
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-1);
+}
+.ce-app[data-shape="tablet"] .ce-nav {
+  align-items: center;
+}
+.ce-app[data-shape="tablet"] .ce-app-nav__foot {
+  align-items: center;
+}
+.ce-app[data-shape="tablet"] .ce-nav-item,
+.ce-app[data-shape="tablet"] .ce-app-pause,
+.ce-app[data-shape="tablet"] .ce-app-switcher,
+.ce-app[data-shape="tablet"] .ce-app-user {
+  position: relative;
+  justify-content: center;
+  width: var(--control-lg);
+  min-width: var(--control-lg);
+  min-height: var(--control-lg);
+  padding: 0;
+}
+.ce-app[data-shape="tablet"] .ce-app-switcher > svg {
+  display: none;
+}
+/* Hidden from sight only: the text still names the switcher and the person's menu. */
+.ce-app[data-shape="tablet"] .ce-app-switcher__text,
+.ce-app[data-shape="tablet"] .ce-app-user__text,
+.ce-app-topbar .ce-app-switcher__hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ce-app[data-shape="tablet"] .ce-nav-item__label,
+.ce-app[data-shape="tablet"] .ce-app-pause__label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--space-2));
+  z-index: var(--z-popover);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font: 600 12px/16px var(--font-sans);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.ce-app[data-shape="tablet"] .ce-nav-item:hover .ce-nav-item__label,
+.ce-app[data-shape="tablet"] .ce-nav-item:focus-visible .ce-nav-item__label,
+.ce-app[data-shape="tablet"] .ce-app-pause:hover .ce-app-pause__label,
+.ce-app[data-shape="tablet"] .ce-app-pause:focus-visible .ce-app-pause__label {
+  clip-path: none;
+}
+.ce-app[data-shape="tablet"] .ce-nav-item__count {
+  display: none;
+}
+
+/* Phone: a top bar, a bottom bar of tabs and a menu sheet from the bottom. */
+.ce-app[data-shape="phone"] .ce-app__body {
+  padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+}
+.ce-app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: calc(var(--space-12) + var(--space-2));
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-app-topbar__workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ce-app-topbar .ce-app-switcher {
+  border-color: transparent;
+  background: transparent;
+}
+.ce-app-icon-btn {
+  flex: none;
+  width: var(--control-lg);
+  padding: 0;
+}
+.ce-app-tabs {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-sticky);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  min-height: var(--space-16);
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-app-tabs__tab {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 500 12px/16px var(--font-sans);
+  text-align: center;
+  cursor: pointer;
+}
+.ce-app-tabs__tab .ce-nav-item__label {
+  flex: none;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ce-app-tabs__tab[aria-current="page"] {
+  background: transparent;
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.ce-app-menu-sheet {
+  top: auto;
+  left: 0;
+  width: 100%;
+  height: auto;
+  max-height: 88vh;
+  border-top: 1px solid var(--line);
+  border-left: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  animation-name: ce-app-slide-up;
+}
+.ce-app-menu-sheet .ce-drawer__body {
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+}
+@keyframes ce-app-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Touch screens: every control at least 44px tall, pills and small buttons too. */
+@media (pointer: coarse) {
+  .ce-app .ce-pill,
+  .ce-app .ce-btn--sm {
+    min-height: var(--control-lg);
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .ce-app-page {
+    padding: var(--space-8) var(--space-6) var(--space-10);
+  }
+}
+
+@media (max-width: 833.98px) {
+  .ce-app-page {
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+  .ce-app-setup {
+    padding: var(--space-6) var(--space-4);
+  }
+  .ce-app__main .ui-display {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .ce-app-page-head__actions {
+    width: 100%;
+  }
+  .ce-app-page-head__actions > * {
+    flex: 1 1 auto;
+  }
+}

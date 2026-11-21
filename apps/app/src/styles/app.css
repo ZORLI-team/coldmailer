@@ -1,6 +1,6 @@
 /* The app shell's layout (design/screens/Main.dc.html; design system: Layout).
-   Tokens only. Breakpoints are the tokens bp-tablet (768px) and bp-desktop
-   (1024px), written out because media queries cannot read custom properties. */
+   Tokens only. The three shapes of the redesign (phone, tablet, desktop) and
+   the page rules are in shell.css (T-090, CR-114). */
 
 .ce-app {
   display: flex;
@@ -113,22 +113,6 @@
   border-bottom: 1px solid var(--line);
   background: var(--surface-panel);
 }
-.ce-app-header__menu {
-  display: none;
-  margin-right: auto;
-}
-
-.ce-app-nav-sheet {
-  right: auto;
-  left: 0;
-  width: min(var(--nav-width), 100vw);
-  border-right: 1px solid var(--line);
-  border-left: 0;
-  background: var(--surface-page);
-}
-.ce-app-nav-sheet .ce-drawer__body {
-  padding: 0;
-}
 
 .ce-app-skip {
   position: absolute;
@@ -151,7 +135,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  max-width: var(--content-max, none);
   padding: var(--space-8) var(--space-6);
 }
 .ce-app-page h1,
@@ -211,27 +194,4 @@
 }
 .ce-app-skeleton--row {
   height: var(--control-lg);
-}
-
-@media (max-width: 1024px) {
-  .ce-app-page {
-    padding: var(--space-6) var(--space-5);
-  }
-}
-
-@media (max-width: 768px) {
-  .ce-app__side {
-    display: none;
-  }
-  .ce-app-header {
-    justify-content: space-between;
-    padding: var(--space-2) var(--space-4);
-  }
-  .ce-app-header__menu {
-    display: inline-flex;
-  }
-  .ce-app-page,
-  .ce-app-setup {
-    padding: var(--space-6) var(--space-4);
-  }
 }

@@ -24,6 +24,7 @@ import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
 import { shootCrm } from "./settings-crm-shots.ts";
 import { shootSettingsProviders } from "./settings-providers-shots.ts";
+import { openNavigationMenu, shootShell } from "./shell-shots.ts";
 import { startStack } from "./stack.ts";
 import { shootTemplates } from "./templates-shots.ts";
 import { shootTrackingDomains } from "./tracking-domains-shots.ts";
@@ -48,10 +49,11 @@ async function shoot(
   screen: string,
   state: string,
   open: (page: Page) => Promise<void>,
+  widths: readonly number[] = WIDTHS,
 ): Promise<void> {
   mkdirSync(join(OUT, screen), { recursive: true });
   for (const theme of THEMES)
-    for (const width of WIDTHS) {
+    for (const width of widths) {
       const context = await contextFor();
       const page = await context.newPage();
       await page.setViewportSize({ width, height: HEIGHT });
@@ -280,18 +282,9 @@ try {
     await settings(stack, () => admin.newPage(), byScreen);
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));
-  await shoot(asAdmin, "navigation", "menu", async (page) => {
-    await page.goto(`${stack.appOrigin}/inbox`);
-    await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
-    const menu = page.getByRole("button", { name: "Menu" });
-    if (await menu.isVisible()) {
-      await menu.click();
-      await page.getByRole("dialog", { name: "Main" }).waitFor();
-    } else {
-      await page.getByRole("button", { name: /Switch workspace/ }).click();
-      await page.getByRole("dialog", { name: "Switch Workspace" }).waitFor();
-    }
-  });
+  await shoot(asAdmin, "navigation", "menu", (page) => openNavigationMenu(stack, page));
+  // The shell (T-090): phone, tablet and desktop, at 375, 834 and 1280 px.
+  await shootShell(stack, (state, widths, open) => shoot(asAdmin, "shell", state, open, widths));
   process.stdout.write(`${saved.map((path) => `docs/screenshots/${path}`).join("\n")}\n`);
   process.stdout.write(`saved ${String(saved.length)} screenshots\n`);
 } finally {

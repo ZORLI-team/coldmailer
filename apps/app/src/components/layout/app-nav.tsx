@@ -1,52 +1,87 @@
 /**
- * The left navigation (design/screens/Main.dc.html, AC-F015-5): the workspace
- * switcher, the main sections from src/config/nav.ts, then settings and the
- * signed-in person.
+ * The navigation (design/screens/Main.dc.html, AC-F015-5; redesign T-090,
+ * CR-114): the workspace switcher, the main sections from src/config/nav.ts,
+ * then Connect an agent, Pause all sending, settings and the signed-in
+ * person. On a desktop it is the 232 px column; on a tablet the shell draws
+ * it as a 72 px icon rail (src/styles/shell.css); on a phone the menu sheet
+ * shows it.
  */
 import { Nav, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { mainNav } from "../../config/nav.ts";
 import { t } from "../../messages/index.ts";
+import { st } from "./messages.ts";
+import { PauseAllButton } from "./pause-all.tsx";
 import { UserMenu } from "./user-menu.tsx";
 import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
+
+/** Where Connect an agent opens: the developers screen holds the agent card. */
+export const AGENT_PATH = "/settings/developers";
 
 function firstSegment(pathname: string): string {
   return pathname.split("/")[1] ?? "";
 }
 
-export function AppNav() {
+/** The main sections, as nav items. */
+export function SectionLinks() {
   const section = useRouterState({ select: (state) => firstSegment(state.location.pathname) });
+  return (
+    <Nav label={t("nav.label")}>
+      {mainNav.map((entry) => (
+        <NavItem
+          key={entry.id}
+          asChild
+          icon={entry.icon}
+          label={t(entry.label)}
+          current={section === entry.id || entry.to === `/${section}`}
+        >
+          {entry.to === undefined ? (
+            <Link to="/$section" params={{ section: entry.id }} />
+          ) : (
+            <Link to={entry.to} />
+          )}
+        </NavItem>
+      ))}
+    </Nav>
+  );
+}
+
+/** Connect an agent and settings, apart from the sections. */
+export function AccountLinks() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const agent = pathname.startsWith(AGENT_PATH);
+  return (
+    <Nav label={t("nav.accountLabel")}>
+      <NavItem
+        asChild
+        icon="agentAction"
+        label={st("agent")}
+        current={agent}
+        className="ce-app-nav__agent"
+      >
+        <Link to={AGENT_PATH} />
+      </NavItem>
+      <NavItem
+        asChild
+        icon="settings"
+        label={t("nav.settings")}
+        current={firstSegment(pathname) === "settings" && !agent}
+      >
+        {/* Exact, so the router does not also mark Settings on the developers screen. */}
+        <Link to="/settings" activeOptions={{ exact: true }} />
+      </NavItem>
+    </Nav>
+  );
+}
+
+export function AppNav() {
   return (
     <div className="ce-app-nav">
       <WorkspaceSwitcher />
-      <Nav label={t("nav.label")}>
-        {mainNav.map((entry) => (
-          <NavItem
-            key={entry.id}
-            asChild
-            icon={entry.icon}
-            label={t(entry.label)}
-            current={section === entry.id || entry.to === `/${section}`}
-          >
-            {entry.to === undefined ? (
-              <Link to="/$section" params={{ section: entry.id }} />
-            ) : (
-              <Link to={entry.to} />
-            )}
-          </NavItem>
-        ))}
-      </Nav>
+      <SectionLinks />
       <div className="ce-app-nav__foot">
-        <Nav label={t("nav.accountLabel")}>
-          <NavItem
-            asChild
-            icon="settings"
-            label={t("nav.settings")}
-            current={section === "settings"}
-          >
-            <Link to="/settings" />
-          </NavItem>
-        </Nav>
+        <PauseAllButton />
+        <AccountLinks />
         <UserMenu />
       </div>
     </div>

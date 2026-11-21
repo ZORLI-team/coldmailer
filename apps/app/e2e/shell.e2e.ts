@@ -1,0 +1,179 @@
+/**
+ * The redesigned shell in Chromium (T-090, CR-114): against the real API
+ * Worker, the App Worker and the fake BuildBase, with the demo seeded. At
+ * 1280 px the 232 px navigation, at 834 px the 72 px icon rail, at 375 px
+ * the top bar, five bottom tabs and the menu sheet with Pause all sending
+ * first; page padding and titles follow the redesign's rules; every shape
+ * passes axe with no sideways scroll in both themes; Pause all sending pauses
+ * the demo's running campaign. Nothing outside localhost is reached.
+ */
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { axeViolations, scrollsSideways } from "./browser.ts";
+import { seedDemoDatabase } from "./demo-seed.ts";
+import { finishSetup } from "./setup-flow.ts";
+import { startStack, type Stack } from "./stack.ts";
+
+let stack: Stack;
+let browser: Browser;
+let founder: BrowserContext;
+
+beforeAll(async () => {
+  stack = await startStack();
+  browser = await chromium.launch();
+  founder = await browser.newContext();
+  const page = await founder.newPage();
+  await finishSetup(stack, page);
+  await page.close();
+  seedDemoDatabase(stack);
+});
+
+afterAll(async () => {
+  await browser.close();
+  await stack.close();
+});
+
+async function open(width: number, path: string, heading: string, theme = "light"): Promise<Page> {
+  const page = await founder.newPage();
+  await page.setViewportSize({ width, height: 900 });
+  await page.addInitScript((choice) => {
+    window.localStorage.setItem("ce-theme", choice);
+  }, theme);
+  await page.goto(`${stack.appOrigin}${path}`);
+  await page.getByRole("heading", { level: 1, name: heading }).waitFor();
+  await page.getByRole("button", { name: /Switch workspace/ }).waitFor();
+  return page;
+}
+
+/** Width of an element, and its computed style values by name. */
+function measure(page: Page, selector: string, properties: string[]) {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((element, names) => {
+      const style = getComputedStyle(element);
+      return {
+        width: Math.round(element.getBoundingClientRect().width),
+        ...Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)])),
+      };
+    }, properties) as Promise<Record<string, string | number>>;
+}
+
+describe("the shell's three shapes", () => {
+  it("T-090 a desktop has the 232 px navigation, 40 px page sides and 30/38 titles", async () => {
+    const page = await open(1280, "/campaigns", "Campaigns");
+    expect((await measure(page, ".ce-app__side", [])).width).toBe(232);
+    expect(await measure(page, ".ce-app-page", ["padding-left", "padding-top"])).toMatchObject({
+      "padding-left": "40px",
+      "padding-top": "32px",
+    });
+    expect(await measure(page, "h1", ["font-size", "line-height"])).toMatchObject({
+      "font-size": "30px",
+      "line-height": "38px",
+    });
+    const foot = page.getByRole("navigation", { name: "Settings and account" });
+    await foot.getByRole("link", { name: "Connect an agent" }).waitFor();
+    await page.getByRole("button", { name: "Pause all sending" }).waitFor();
+    expect(await page.getByRole("button", { name: "More" }).count()).toBe(0);
+    await page.close();
+  });
+
+  it("T-090 a tablet has the 72 px icon rail with a label on hover, and 24 px page sides", async () => {
+    const page = await open(834, "/campaigns", "Campaigns");
+    expect((await measure(page, ".ce-app__side", [])).width).toBe(72);
+    expect(await measure(page, ".ce-app-page", ["padding-left"])).toMatchObject({
+      "padding-left": "24px",
+    });
+    expect(await measure(page, "h1", ["font-size"])).toMatchObject({ "font-size": "30px" });
+    const review = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
+      name: "Review",
+    });
+    const label = review.locator(".ce-nav-item__label");
+    expect(await label.evaluate((element) => getComputedStyle(element).clipPath)).toContain(
+      "inset",
+    );
+    await review.hover();
+    expect(await label.evaluate((element) => getComputedStyle(element).clipPath)).toBe("none");
+    await review.click();
+    await page.getByRole("heading", { level: 1, name: "Review" }).waitFor();
+    await page.close();
+  });
+
+  it("T-090 a phone has a top bar, five bottom tabs of 44 px or more, 16 px sides and 24/32 titles", async () => {
+    const page = await open(375, "/campaigns", "Campaigns");
+    expect(await page.locator(".ce-app__side").count()).toBe(0);
+    expect(await measure(page, ".ce-app-page", ["padding-left"])).toMatchObject({
+      "padding-left": "16px",
+    });
+    expect(await measure(page, "h1", ["font-size", "line-height"])).toMatchObject({
+      "font-size": "24px",
+      "line-height": "32px",
+    });
+    const tabs = page.getByRole("navigation", { name: "Main" });
+    expect(await tabs.getByRole("link").allTextContents()).toEqual([
+      "Inbox",
+      "Review",
+      "Campaigns",
+      "Results",
+    ]);
+    for (const box of await tabs
+      .locator(".ce-app-tabs__tab")
+      .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect()))) {
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.bottom).toBeLessThanOrEqual(900);
+    }
+    await tabs.getByRole("link", { name: "Review" }).click();
+    await page.getByRole("heading", { level: 1, name: "Review" }).waitFor();
+    await tabs.getByRole("button", { name: "More" }).click();
+    const sheet = page.getByRole("dialog", { name: "Menu" });
+    const first = sheet.locator(".ce-drawer__body").locator("a, button").first();
+    expect(await first.textContent()).toBe("Pause all sending");
+    await sheet.getByRole("link", { name: "Mailboxes" }).click();
+    await page.getByRole("heading", { level: 1, name: "Mailboxes and domains" }).waitFor();
+    await sheet.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Menu" }).click();
+    await sheet.getByRole("link", { name: "Connect an agent" }).click();
+    await page.getByRole("heading", { level: 1, name: "Developers" }).waitFor();
+    await page.close();
+  });
+
+  for (const theme of ["light", "dark"])
+    for (const width of [375, 834, 1280])
+      it(`CL-UI-05 CL-UI-06 T-090 the shell passes axe with no sideways scroll at ${String(width)}px (${theme})`, async () => {
+        for (const [path, heading] of [
+          ["/inbox", "Inbox"],
+          ["/campaigns", "Campaigns"],
+          ["/settings", "Settings"],
+        ] as const) {
+          const page = await open(width, path, heading, theme);
+          expect(await axeViolations(page), path).toEqual([]);
+          expect(await scrollsSideways(page), path).toBe(false);
+          if (width < 834) {
+            await page.getByRole("button", { name: "Menu" }).click();
+            await page.getByRole("dialog", { name: "Menu" }).waitFor();
+            expect(await axeViolations(page), `${path} menu`).toEqual([]);
+          }
+          await page.close();
+        }
+      });
+});
+
+describe("Pause all sending", () => {
+  it("T-090 pauses the demo's running campaign after a confirmation", async () => {
+    const page = await open(375, "/campaigns", "Campaigns");
+    const table = page.getByRole("table", { name: "Campaigns, newest first" });
+    await table.getByText("Running").first().waitFor();
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("button", { name: "Pause all sending" })
+      .click();
+    const confirm = page.getByRole("dialog", { name: "Pause all sending?" });
+    await confirm.getByRole("button", { name: "Pause all" }).click();
+    await page.getByText(/^Paused \d+ running campaigns\.$/).waitFor();
+    await page.keyboard.press("Escape");
+    await table.getByText("Paused").first().waitFor();
+    expect(await table.getByText("Running").count()).toBe(0);
+    await page.close();
+  });
+});
