@@ -132,6 +132,28 @@ describe("the connect a mailbox screen", () => {
     ).toBe(true);
   });
 
+  it("AC-F018-1 gives a one-time sign-in link to open in another browser, without leaving the page", async () => {
+    const network = installNetwork(
+      routes({
+        [START]: () =>
+          json(200, { authorizationUrl: "https://accounts.example.test/authorize?state=t" }),
+      }),
+    );
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderAppAt("/mailboxes/connect");
+    await screen.findByRole("heading", { level: 1, name: "Connect a mailbox to send from" });
+    const [google] = await screen.findAllByRole("button", { name: "Copy sign-in link" });
+    if (google === undefined) throw new Error("no Copy sign-in link button");
+    await userEvent.click(google);
+    const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "Sign-in link" });
+    expect(field.value).toBe("https://accounts.example.test/authorize?state=t");
+    expect(writeText).toHaveBeenCalledWith("https://accounts.example.test/authorize?state=t");
+    expect(opened).toEqual([]);
+    expect(network.sent(START)).toHaveLength(1);
+    expect(screen.getByText(/It works once, for 10 minutes/)).toBeTruthy();
+  });
+
   it("AC-F018-3 connects with SMTP and IMAP on an accepted port, and shows what the API refused", async () => {
     const network = installNetwork(
       routes({

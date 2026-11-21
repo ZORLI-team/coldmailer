@@ -3,9 +3,13 @@
  * sign in through, picked by name when the workspace may use several
  * (AC-F017-3), and the button that sends the person to the provider's
  * sign-in page. Says why when no app is set up or this server has no
- * adapter for the provider yet.
+ * adapter for the provider yet. "Copy sign-in link" gives the same one-time
+ * link to open in another browser, where the person is already signed in to
+ * that Google or Microsoft account: the callback needs no cookie from this
+ * browser (the state and PKCE verifier are kept on the server), and the link
+ * works once, for OAUTH_STATE_TTL_SECONDS.
  */
-import { Button, Icon } from "@ce/ui";
+import { Button, Field, Icon, Input, toast } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../../messages/index.ts";
@@ -36,10 +40,23 @@ const WORDS = {
   },
 } as const;
 
+function copy(text: string): void {
+  void navigator.clipboard.writeText(text).then(
+    () => {
+      toast(t("mailboxConnect.link.copied"));
+    },
+    () => {
+      toast(t("mailboxConnect.link.copyFailed"));
+    },
+  );
+}
+
 export function ProviderRow({ provider, options, visibility }: ProviderRowProps) {
   const apps = options.apps.filter((app) => app.provider === provider);
   const [chosen, setChosen] = useState<string | null>(null);
   const start = useStartOAuth();
+  const share = useStartOAuth();
+  const [link, setLink] = useState<string | null>(null);
   const words = WORDS[provider];
   const appId = chosen ?? apps[0]?.id ?? null;
   const available = options.available[provider];
@@ -75,8 +92,50 @@ export function ProviderRow({ provider, options, visibility }: ProviderRowProps)
             onChange={setChosen}
           />
         ) : null}
-        <Problem error={start.error} />
+        <Problem error={start.error ?? share.error} />
+        {link !== null ? (
+          <div className="ce-app-form">
+            <Field
+              label={t("mailboxConnect.link.label")}
+              hint={t("mailboxConnect.link.hint", { provider: name })}
+            >
+              <Input
+                readOnly
+                value={link}
+                onFocus={(event) => {
+                  event.currentTarget.select();
+                }}
+              />
+            </Field>
+            <Button
+              size="sm"
+              onClick={() => {
+                copy(link);
+              }}
+            >
+              {t("mailboxConnect.link.copy")}
+            </Button>
+          </div>
+        ) : null}
       </div>
+      <Button
+        variant="quiet"
+        disabled={!available || appId === null || share.isPending}
+        onClick={() => {
+          if (appId === null) return;
+          share.mutate(
+            { body: { providerAppId: appId, visibility } },
+            {
+              onSuccess: (answer) => {
+                setLink(answer.authorizationUrl);
+                copy(answer.authorizationUrl);
+              },
+            },
+          );
+        }}
+      >
+        {link === null ? t("mailboxConnect.link.action") : t("mailboxConnect.link.again")}
+      </Button>
       <Button
         variant="primary"
         disabled={!available || appId === null || start.isPending || start.isSuccess}
