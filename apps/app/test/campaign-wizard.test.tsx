@@ -172,7 +172,12 @@ describe("the new campaign wizard", () => {
     renderAppAt(`/campaigns/new?draft=${CAMPAIGN_ID}`);
     await title("Check it, then launch");
     expect(screen.getByText("Fix these before it can launch or resume")).toBeTruthy();
-    expect(screen.getByText(/founder@example.com: its domain fails a DNS check/)).toBeTruthy();
+    expect(
+      screen.getByText(/the domain founder@example.com sends from, fails a DNS check/),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Fix example.com" }).getAttribute("href")).toBe(
+      "/mailboxes/domains#records-to-fix",
+    );
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Launch campaign" }).disabled,
     ).toBe(true);

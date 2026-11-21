@@ -96,7 +96,11 @@ export function RecordFixes(props: {
   const failing = props.domains.filter((domain) => domain.status === "failing");
   if (failing.length === 0) return null;
   return (
-    <section className="ce-app-settings" aria-label={t("sendingDomains.fix.heading")}>
+    <section
+      id="records-to-fix"
+      className="ce-app-settings"
+      aria-label={t("sendingDomains.fix.heading")}
+    >
       <h2 className="ui-title">{t("sendingDomains.fix.heading")}</h2>
       <Notice tone="caution">{t("sendingDomains.fix.paused")}</Notice>
       <ul className="ce-app-settings__list">

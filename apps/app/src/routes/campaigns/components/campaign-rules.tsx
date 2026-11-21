@@ -54,6 +54,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
 
   return (
     <form
+      id="campaign-rules"
       className="ce-sequence__rules"
       aria-label={t("campaigns.rules.heading")}
       onSubmit={submit}

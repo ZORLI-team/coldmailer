@@ -88,13 +88,58 @@ describe("campaigns", () => {
     installNetwork(campaignRoutes({ [CAMPAIGN]: () => json(200, failing) }));
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     await screen.findByText("Fix these before it can launch or resume");
-    expect(screen.getByText(/founder@example.com: its domain fails a DNS check/)).toBeTruthy();
     expect(
-      screen.getByText("Add your postal address and an opt-out line to the footer."),
+      screen.getByText(
+        "example.com, the domain founder@example.com sends from, fails a DNS check. Its sending domain page shows which record to set.",
+      ),
     ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Fix example.com" }).getAttribute("href")).toBe(
+      "/mailboxes/domains#records-to-fix",
+    );
+    expect(
+      screen.getByText("Every email needs a footer with your postal address and an opt-out line."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add the footer" }).getAttribute("href")).toBe(
+      `/campaigns/new?draft=${CAMPAIGN_ID}&step=mailboxes`,
+    );
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Launch campaign" }).disabled,
     ).toBe(true);
+  });
+
+  it("AC-F042-1 CR-118 a sequence's unfilled slots read as plain words with a link to the sequence", async () => {
+    const failing = campaign({
+      status: "paused",
+      ready: false,
+      checks: [
+        { key: "pool", mailboxId: null, ok: true, problem: null, slots: [] },
+        {
+          key: "sequence",
+          mailboxId: null,
+          ok: false,
+          problem: "sequence_slots",
+          slots: ["accounting_tool", "proof_point", "hours_saved"],
+        },
+        { key: "footer", mailboxId: null, ok: false, problem: "footer_missing", slots: [] },
+      ],
+    });
+    installNetwork(campaignRoutes({ [CAMPAIGN]: () => json(200, failing) }));
+    renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
+    await screen.findByText("Fix these before it can launch or resume");
+    expect(
+      screen.getByText(
+        "The sequence asks the AI to write accounting tool, proof point and hours saved, which research never fills in. Write them yourself in the sequence or take them out.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/proof_point|accounting_tool/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Edit the sequence" }).getAttribute("href")).toBe(
+      `/sequences/${SEQUENCE_ID}`,
+    );
+    // Once launched, the footer lives in the campaign's own sending rules.
+    expect(screen.getByRole("link", { name: "Add the footer" }).getAttribute("href")).toBe(
+      "#campaign-rules",
+    );
+    expect(document.getElementById("campaign-rules")).not.toBeNull();
   });
 
   it("AC-F042-1 a draft whose checks pass launches", async () => {

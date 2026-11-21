@@ -1,11 +1,85 @@
 /**
  * A campaign's launch checks (AC-F042-1): ready, or each check that fails
- * in words (which mailbox, which slots), so the person knows what to fix.
+ * in plain words (which mailbox, which domain, which parts of the sequence)
+ * with a link to the exact place that fixes it (CR-118): the sending
+ * domain's page, the mailboxes, the sequence, or the campaign's sending
+ * rules (the wizard's Mailboxes step while it is a draft).
  */
 import { Notice } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
-import type { Campaign } from "../queries.ts";
-import { PROBLEM } from "./labels.ts";
+import type { Campaign, LaunchCheck } from "../queries.ts";
+import { lw } from "./messages.ts";
+import "./campaigns.css";
+
+/** `proof_point` reads "proof point"; several read "a, b and c". */
+export function slotList(slots: readonly string[]): string {
+  const names = slots.map((slot) => slot.replace(/_/g, " "));
+  if (names.length < 2) return names.join("");
+  return lw("check.and", { first: names.slice(0, -1).join(", "), last: names.at(-1) ?? "" });
+}
+
+function domainOf(address: string): string {
+  const at = address.lastIndexOf("@");
+  return at === -1 ? address : address.slice(at + 1);
+}
+
+function Fix({
+  campaign,
+  check,
+  mailbox,
+}: {
+  campaign: Campaign;
+  check: LaunchCheck;
+  mailbox: string;
+}) {
+  const problem = check.problem;
+  switch (problem) {
+    case null:
+      return null;
+    case "domain_not_added":
+      return (
+        <Link to="/mailboxes/domains">
+          {lw("check.domain_not_added.fix", { domain: domainOf(mailbox) })}
+        </Link>
+      );
+    case "domain_failing":
+      return (
+        <Link to="/mailboxes/domains" hash="records-to-fix">
+          {lw("check.domain_failing.fix", { domain: domainOf(mailbox) })}
+        </Link>
+      );
+    case "mailbox_unusable":
+      return <Link to="/mailboxes">{lw("check.mailbox_unusable.fix")}</Link>;
+    case "sequence_slots":
+      return (
+        <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
+          {lw("check.sequence_slots.fix")}
+        </Link>
+      );
+    default: {
+      const words = lw(`check.${problem}.fix`);
+      return campaign.status === "draft" ? (
+        <Link to="/campaigns/new" search={{ draft: campaign.id, step: "mailboxes" }}>
+          {words}
+        </Link>
+      ) : (
+        <a href="#campaign-rules">{words}</a>
+      );
+    }
+  }
+}
+
+function sentence(check: LaunchCheck, mailbox: string): string {
+  const values = { mailbox, domain: domainOf(mailbox), slots: slotList(check.slots) };
+  if (check.problem === null) return lw("check.unknown");
+  if (check.problem === "sequence_slots")
+    return lw(
+      check.slots.length === 1 ? "check.sequence_slots.one" : "check.sequence_slots.many",
+      values,
+    );
+  return lw(`check.${check.problem}`, values);
+}
 
 export function LaunchChecks({
   campaign,
@@ -25,15 +99,18 @@ export function LaunchChecks({
     );
   return (
     <Notice tone="caution" title={t("campaigns.checks.failingTitle")}>
-      <ul className="ce-sequence__list">
-        {failing.map((check, index) => (
-          <li key={`${check.key}-${String(index)}`}>
-            {t(check.problem === null ? "campaigns.check.unknown" : PROBLEM[check.problem], {
-              mailbox: check.mailboxId === null ? "" : addressOf(check.mailboxId),
-              slots: check.slots.join(", "),
-            })}
-          </li>
-        ))}
+      <ul className="ce-launch-checks">
+        {failing.map((check, index) => {
+          const mailbox = check.mailboxId === null ? "" : addressOf(check.mailboxId);
+          return (
+            <li key={`${check.key}-${String(index)}`}>
+              <span>{sentence(check, mailbox)}</span>
+              <span className="ce-launch-checks__fix">
+                <Fix campaign={campaign} check={check} mailbox={mailbox} />
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </Notice>
   );
