@@ -1,0 +1,7 @@
+/* The design system for the whole site (AC-F054-1): @ce/ui's generated tokens
+   (light and dark, switched by data-theme on <html>), its self-hosted fonts
+   and its component classes. `ce-ui-src` is @ce/ui's src/ folder (an alias in
+   astro.config.ts), so nothing here is copied and nothing loads from outside. */
+@import "ce-ui-src/tokens/tokens.css";
+@import "ce-ui-src/styles/fonts.css";
+@import "ce-ui-src/styles/components.css";

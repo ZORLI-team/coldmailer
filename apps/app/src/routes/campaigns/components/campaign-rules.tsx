@@ -1,0 +1,138 @@
+/**
+ * A campaign's sending rules (design/screens/Sequence.dc.html, Sending
+ * rules): which mailboxes it sends from (its pool; each new enrolment takes
+ * the least busy one that can send), the first email's subject lines tested
+ * against each other (A/B), the footer every email ends with (postal
+ * address and opt-out line; needed to launch, AC-F042-1), and the model it
+ * writes with. Saved together; an archived campaign's rules are read only
+ * (T-080).
+ */
+import { CAMPAIGN_SUBJECTS_MAX } from "@ce/core/constants";
+import { Button, CheckboxField, Field, Input, toast } from "@ce/ui";
+import { useState, type SyntheticEvent } from "react";
+import { t } from "../../../messages/index.ts";
+import type { Campaign, CampaignChanges } from "../queries.ts";
+import { Problem } from "./problem.tsx";
+
+export interface CampaignRulesProps {
+  campaign: Campaign;
+  mailboxes: readonly { id: string; address: string }[];
+  update: CampaignChanges["update"];
+}
+
+const SUBJECT_KEYS = ["a", "b"] as const;
+
+export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProps) {
+  const archived = campaign.status === "archived";
+  const [pool, setPool] = useState<string[]>(campaign.mailboxIds);
+  const [subjects, setSubjects] = useState<string[]>(
+    Array.from({ length: CAMPAIGN_SUBJECTS_MAX }, (_, index) => campaign.subjects[index] ?? ""),
+  );
+  const [postalAddress, setPostalAddress] = useState(campaign.footer?.postalAddress ?? "");
+  const [optOutLine, setOptOutLine] = useState(
+    campaign.footer?.optOutLine ?? t("campaigns.rules.optOutDefault"),
+  );
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    const footer =
+      postalAddress.trim() === "" || optOutLine.trim() === ""
+        ? null
+        : { postalAddress: postalAddress.trim(), optOutLine: optOutLine.trim() };
+    update.mutate(
+      {
+        path: { id: campaign.id },
+        body: {
+          mailboxIds: pool,
+          subjects: subjects.map((each) => each.trim()).filter((each) => each !== ""),
+          footer,
+        },
+      },
+      { onSuccess: () => toast(t("campaigns.rules.saved")) },
+    );
+  };
+
+  return (
+    <form
+      className="ce-sequence__rules"
+      aria-label={t("campaigns.rules.heading")}
+      onSubmit={submit}
+    >
+      <h2 className="ui-title">{t("campaigns.rules.heading")}</h2>
+      <fieldset className="ce-sequence__days-set">
+        <legend className="ce-step__title">{t("campaigns.rules.sendFrom")}</legend>
+        {mailboxes.length === 0 ? (
+          <span className="ui-small">{t("campaigns.rules.noMailboxes")}</span>
+        ) : (
+          mailboxes.map((mailbox) => (
+            <CheckboxField
+              key={mailbox.id}
+              label={mailbox.address}
+              disabled={archived}
+              checked={pool.includes(mailbox.id)}
+              onCheckedChange={(checked) => {
+                setPool((current) =>
+                  checked === true
+                    ? [...current, mailbox.id]
+                    : current.filter((id) => id !== mailbox.id),
+                );
+              }}
+            />
+          ))
+        )}
+      </fieldset>
+      {SUBJECT_KEYS.map((key, index) => (
+        <Field
+          key={key}
+          label={t(key === "a" ? "campaigns.rules.subjectA" : "campaigns.rules.subjectB")}
+          hint={index === 0 ? t("campaigns.rules.subjectHint") : undefined}
+        >
+          <Input
+            disabled={archived}
+            value={subjects[index] ?? ""}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSubjects((current) => current.map((each, at) => (at === index ? value : each)));
+            }}
+          />
+        </Field>
+      ))}
+      <Field label={t("campaigns.rules.postalAddress")} hint={t("campaigns.rules.postalHint")}>
+        <Input
+          disabled={archived}
+          value={postalAddress}
+          onChange={(event) => {
+            setPostalAddress(event.target.value);
+          }}
+        />
+      </Field>
+      <Field label={t("campaigns.rules.optOut")}>
+        <Input
+          disabled={archived}
+          value={optOutLine}
+          onChange={(event) => {
+            setOptOutLine(event.target.value);
+          }}
+        />
+      </Field>
+      <div className="ce-sequence__rule">
+        <span className="ce-step__title">{t("campaigns.rules.model")}</span>
+        <span className="ui-small">
+          {campaign.models.length === 0
+            ? t("campaigns.rules.modelDefault")
+            : campaign.models.map((model) => `${model.provider} ${model.model}`).join(", ")}
+        </span>
+      </div>
+      <Problem error={update.error} />
+      {archived ? (
+        <span className="ui-small">{t("campaigns.rules.archived")}</span>
+      ) : (
+        <div>
+          <Button type="submit" disabled={update.isPending}>
+            {t("campaigns.rules.save")}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+}

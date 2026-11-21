@@ -1,0 +1,69 @@
+/* Page parts shared by the app's screens: cards, forms and settings rows.
+   Tokens only. */
+
+.ce-app-card,
+.ce-app-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ce-app-card {
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-app-card h1,
+.ce-app-card p,
+.ce-app-form h2,
+.ce-app-form p {
+  margin: 0;
+}
+.ce-app-setup .ce-app-form {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.ce-app-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ce-app-reference {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--ink-secondary);
+}
+
+.ce-app-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ce-app-settings__list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  list-style: none;
+}
+.ce-app-settings__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.ce-app-settings__row + .ce-app-settings__row {
+  border-top: 1px solid var(--line);
+}
+.ce-app-settings__text {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-app-settings__title {
+  font-weight: 600;
+}

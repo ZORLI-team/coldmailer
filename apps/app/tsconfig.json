@@ -1,0 +1,7 @@
+{
+  "extends": "@ce/config/tsconfig/react.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"]
+  },
+  "include": ["src", "test", "e2e", "worker", "*.ts"]
+}

@@ -1,0 +1,59 @@
+/* Calibration on the persona screen (design/screens/Persona.dc.html, "Check
+   10 sample companies"): the sample table, the start button with its note,
+   and the suggested changes as rows split by lines. Tokens only. */
+
+.ce-calibration {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.ce-calibration h2,
+.ce-calibration h3,
+.ce-calibration p {
+  margin: 0;
+}
+.ce-calibration__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ce-calibration__muted {
+  color: var(--ink-secondary);
+}
+.ce-calibration__start,
+.ce-calibration__call {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.ce-calibration__proposals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ce-calibration__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-calibration__proposal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.ce-calibration__change {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--space-1);
+}

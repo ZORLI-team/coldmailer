@@ -1,0 +1,185 @@
+/** Request and answer schemas of `/v1/personas` (F-034). */
+import { z } from "@hono/zod-openapi";
+import {
+  FIT_SCORE_MAX,
+  FIT_THRESHOLD_DEFAULT,
+  PERSONA_LIST_ITEMS_MAX,
+  PERSONA_TEXT_MAX_CHARACTERS,
+  PERSONA_WHY_MAX_CHARACTERS,
+  RESEARCH_MAX_PAGES,
+} from "@ce/core/constants";
+import { SENIORITY_LEVELS } from "../model.ts";
+
+const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
+const PERSONA_ID = new RegExp(`^prs_${ULID}$`);
+const OFFER_ID = new RegExp(`^ofr_${ULID}$`);
+const NAME_CHARACTERS = 200;
+
+export const personaParamsSchema = z.object({ id: z.string().regex(PERSONA_ID) });
+export const pageQuerySchema = z.object({
+  after: z
+    .string()
+    .regex(PERSONA_ID)
+    .optional()
+    .openapi({ description: "The `next` of the previous page." }),
+});
+export const versionQuerySchema = z.object({
+  version: z.coerce.number().int().positive().optional().openapi({
+    description: "A version to read; the current one by default.",
+  }),
+});
+
+const value = z.string().trim().min(1).max(PERSONA_TEXT_MAX_CHARACTERS);
+const values = z.array(value).max(PERSONA_LIST_ITEMS_MAX);
+/**
+ * A why note: blank means none. `overwrite`, not `transform`, so the schema
+ * stays representable as JSON Schema: the MCP tools publish it (CR-113).
+ */
+const why = z
+  .string()
+  .trim()
+  .max(PERSONA_WHY_MAX_CHARACTERS)
+  .nullable()
+  .overwrite((text) => (text === "" ? null : text))
+  .openapi({ description: "Why this part is what it is, in a sentence or two." });
+
+const listPart = (description: string) => z.strictObject({ values, why }).openapi({ description });
+
+const employees = z.number().int().nonnegative().nullable();
+
+const companiesPart = z
+  .strictObject({
+    industries: values,
+    employeesMin: employees.openapi({ description: "Fewest staff; null for no floor." }),
+    employeesMax: employees.openapi({ description: "Most staff; null for no ceiling." }),
+    locations: values.openapi({ description: "Countries or regions." }),
+    why,
+  })
+  .refine(
+    (part) =>
+      part.employeesMin === null ||
+      part.employeesMax === null ||
+      part.employeesMin <= part.employeesMax,
+    { message: "the fewest staff is more than the most", path: ["employeesMax"] },
+  )
+  .openapi({ description: "Which companies fit." });
+
+const researchPart = z
+  .strictObject({
+    pages: values.openapi({
+      description: "The pages research looks for, such as the careers page.",
+    }),
+    maxPages: z.number().int().min(1).max(RESEARCH_MAX_PAGES).default(RESEARCH_MAX_PAGES),
+    fitThreshold: z.number().int().min(0).max(FIT_SCORE_MAX).default(FIT_THRESHOLD_DEFAULT),
+    why,
+  })
+  .openapi({
+    description: "How research reads each company, and the fit score that qualifies it.",
+  });
+
+const seniorityPart = z
+  .strictObject({ values: z.array(z.enum(SENIORITY_LEVELS)).max(SENIORITY_LEVELS.length), why })
+  .refine((part) => new Set(part.values).size === part.values.length, {
+    message: "a level is listed twice",
+    path: ["values"],
+  })
+  .openapi({ description: "Seniority levels to write to." });
+
+export const personaInputSchema = z
+  .strictObject({
+    name: z.string().trim().min(1).max(NAME_CHARACTERS).openapi({ example: "Agency finance lead" }),
+    offerId: z.string().regex(OFFER_ID).nullable().openapi({
+      description: "The offer this persona is for (an offer in the workspace), or null.",
+    }),
+    titles: listPart("Job titles to write to."),
+    seniority: seniorityPart,
+    companies: companiesPart,
+    signals: listPart("Buying signals: what suggests a company needs the offer now."),
+    keywords: listPart("Words that mark a fitting company on its own pages."),
+    negatives: listPart("Negative keywords: words that mark a company that does not fit."),
+    pains: listPart("The problems the offer solves for these people."),
+    disqualifiers: listPart("Skip when: what rules a company out."),
+    research: researchPart,
+  })
+  .openapi("PersonaInput");
+
+export const createPersonaSchema = personaInputSchema
+  .extend({
+    scope: z.enum(["personal", "shared"]).default("personal").openapi({
+      description: "personal: only you see it (the default); shared: everyone in the workspace.",
+    }),
+  })
+  .openapi("NewPersonaInput");
+
+export const personaVersionInputSchema = personaInputSchema
+  .extend({
+    version: z.number().int().positive().openapi({
+      description: "The version you edited; a newer one answers 409 `persona.version_changed`.",
+    }),
+  })
+  .openapi("PersonaVersionInput");
+
+const listShape = z.object({ values: z.array(z.string()), why: z.string().nullable() });
+
+const offerRef = z
+  .object({ id: z.string(), name: z.string().nullable() })
+  .nullable()
+  .openapi({ description: "The offer this persona is for; its name is null when it is gone." });
+
+const sharing = {
+  scope: z.enum(["personal", "shared"]).openapi({
+    description: "personal: only its owner sees it; shared: everyone in the workspace.",
+  }),
+  mine: z.boolean().openapi({ description: "Whether you own it (and may share or un-share it)." }),
+};
+
+export const personaSchema = z
+  .object({
+    id: z.string(),
+    version: z.number().int().positive().openapi({ description: "The current version." }),
+    contentVersion: z.number().int().positive().openapi({
+      description: "The version this content belongs to.",
+    }),
+    name: z.string(),
+    offer: offerRef,
+    titles: listShape,
+    seniority: z.object({ values: z.array(z.enum(SENIORITY_LEVELS)), why: z.string().nullable() }),
+    companies: z.object({
+      industries: z.array(z.string()),
+      employeesMin: z.number().int().nullable(),
+      employeesMax: z.number().int().nullable(),
+      locations: z.array(z.string()),
+      why: z.string().nullable(),
+    }),
+    signals: listShape,
+    keywords: listShape,
+    negatives: listShape,
+    pains: listShape,
+    disqualifiers: listShape,
+    research: z.object({
+      pages: z.array(z.string()),
+      maxPages: z.number().int(),
+      fitThreshold: z.number().int(),
+      why: z.string().nullable(),
+    }),
+    ...sharing,
+    savedBy: z.string().openapi({ description: "Who saved this version." }),
+    savedAt: z.number().int(),
+    createdAt: z.number().int(),
+  })
+  .openapi("Persona");
+
+export const personaSummarySchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    version: z.number().int().positive(),
+    offer: offerRef,
+    ...sharing,
+    updatedAt: z.number().int(),
+  })
+  .openapi("PersonaSummary");
+
+export const personaPageSchema = z
+  .object({ items: z.array(personaSummarySchema), next: z.string().nullable() })
+  .openapi("PersonaPage");

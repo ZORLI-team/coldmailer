@@ -1,0 +1,59 @@
+/**
+ * `/settings/models` (F-026 screens: Settings: models, from
+ * design/screens/Settings.dc.html): the model each task uses in this
+ * workspace (AC-F026-1), this month's calls and spend against the cap
+ * (AC-F026-3), the providers' keys, the rules for members' own choices
+ * (AC-F026-4) and, for instance admins, the instance's AI Gateway.
+ */
+import { useReadSession } from "@ce/client";
+import { Notice, Skeleton } from "@ce/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { t } from "../../../messages/index.ts";
+import { GatewaySettings } from "./components/gateway-settings.tsx";
+import { MemberRules } from "./components/member-rules.tsx";
+import { Problem } from "./components/problem.tsx";
+import { ProviderKeys } from "./components/provider-keys.tsx";
+import { SpendNotice } from "./components/spend-notice.tsx";
+import { TasksTable } from "./components/tasks-table.tsx";
+import { useModelChanges, useModels } from "./queries.ts";
+
+export const Route = createFileRoute("/settings/models/")({
+  component: ModelsScreen,
+});
+
+function ModelsScreen() {
+  const models = useModels();
+  const session = useReadSession();
+  const changes = useModelChanges();
+  const instanceAdmin = session.data?.session.instanceAdmin === true;
+  const changeError = changes.saveProfile.error ?? changes.removeProfile.error ?? null;
+
+  return (
+    <div className="ce-app-page">
+      <Link to="/settings" className="ui-small">
+        {t("models.back")}
+      </Link>
+      <h1 className="ui-display">{t("models.title")}</h1>
+      <p className="ui-body">{t("models.text")}</p>
+      {models.isPending ? (
+        <Skeleton className="ce-app-skeleton--row" aria-label={t("models.loading")} />
+      ) : models.isError ? (
+        <Problem error={models.error} />
+      ) : (
+        <>
+          {models.data.transport.binding || models.data.transport.gateway ? null : (
+            <Notice tone="caution" role="status" title={t("models.transport.title")}>
+              {t("models.transport.text")}
+            </Notice>
+          )}
+          <Problem error={changeError} />
+          <TasksTable overview={models.data} changes={changes} />
+          <SpendNotice usage={models.data.usage} />
+          <MemberRules providers={models.data.providers} save={changes.saveRules} />
+          <ProviderKeys providers={models.data.providers} changes={changes} />
+          {instanceAdmin ? <GatewaySettings save={changes.saveGateway} /> : null}
+        </>
+      )}
+    </div>
+  );
+}

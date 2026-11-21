@@ -1,0 +1,344 @@
+{
+  // The API Worker (decision D-004). Three configurations:
+  //   - top level: the staging Worker's bindings (decision D-019), bound to
+  //     the staging resources T-076 created (docs/infrastructure.md), without
+  //     Workers AI. It is what the Workers tests and `wrangler dev` simulate
+  //     locally (nothing remote is touched unless `--remote` is passed), and
+  //     `wrangler deploy --dry-run` (`pnpm build`) bundles it.
+  //   - `staging`: the Worker that is deployed (`pnpm run deploy`, Workers
+  //     Builds' deploy command). The top level's bindings plus the Workers AI
+  //     binding `AI` (CR-051, CR-062): an AI binding always reaches Cloudflare,
+  //     even under `wrangler dev`, so it lives only here, where nothing local
+  //     reads it; and Browser Run's `BROWSER` (T-045), for the same reason.
+  //     Named `coldmailer-api` like the top level, so its address and its
+  //     secrets stay those of the one deployed Worker.
+  //   - `dev`: local development only (`wrangler dev --env dev`, which the
+  //     root `pnpm dev` selects with CLOUDFLARE_ENV=dev), with local-only
+  //     resources, so it can never reach the staging data.
+  // Bindings are not inherited by environments, so each one lists them all
+  // (packages/config/test/staging.test.js checks that `staging` repeats every
+  // top-level binding); migrations, crons, observability, workers_dev and
+  // keep_vars are inherited.
+  // Decision D-024: the deployed Worker needs one secret, MASTER_KEY, set by a
+  // person in the Cloudflare dashboard, never in this file; everything else
+  // is derived or entered on the app's setup page (docs/configuration.md).
+  // Optional overrides are set the same way; `keep_vars` stops a deploy from
+  // erasing them. `pnpm run deploy` (Workers Builds' deploy command, T-072)
+  // applies pending D1 migrations to `DB` first, then deploys `staging`
+  // (`--env staging`), so a new version never runs against an old schema
+  // (docs/deploy.md, docs/staging.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coldmailer-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "coldmailer-staging",
+      "database_id": "c872d2fa-5de9-4e2d-8461-ede5d296157f",
+      "migrations_dir": "../../packages/db/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "coldmailer-staging" }],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "d4f5f3a170db4e7595e0c293d4137eee" }],
+  "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "coldmailer_staging_metrics" }],
+  // Rate limiting (T-063, AC-F049-4): MCP requests per person, MCP_RATE_LIMIT_REQUESTS per
+  // MCP_RATE_LIMIT_PERIOD_SECONDS (checked by src/mcp/wrangler.test.ts). The namespace id is
+  // ours to choose; Cloudflare keeps one counter per id and key, created on deploy.
+  "ratelimits": [
+    { "name": "MCP_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "queues": {
+    // Producers for the F-005 topics (src/events/queues.ts).
+    "producers": [
+      { "binding": "QUEUE_MAIL", "queue": "coldmailer-staging-mail" },
+      { "binding": "QUEUE_AI", "queue": "coldmailer-staging-ai" },
+      { "binding": "QUEUE_SEND", "queue": "coldmailer-staging-send" },
+      { "binding": "QUEUE_RESEARCH", "queue": "coldmailer-staging-research" },
+      { "binding": "QUEUE_TRACKING", "queue": "coldmailer-staging-tracking" },
+      { "binding": "QUEUE_DELIVERY", "queue": "coldmailer-staging-delivery" },
+      { "binding": "QUEUE_SYSTEM", "queue": "coldmailer-staging-system" }
+    ],
+    // Consumers (T-009, src/events/): every topic queue, plus the dead-letter
+    // queue that Cloudflare moves a message to after max_retries. The consumer
+    // retries on RETRY_DELAYS_SECONDS itself, so max_retries is that schedule's
+    // length (checked by src/events/wrangler.test.ts).
+    "consumers": [
+      {
+        "queue": "coldmailer-staging-mail",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-ai",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-send",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-research",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-tracking",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-delivery",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      {
+        "queue": "coldmailer-staging-system",
+        "max_retries": 6,
+        "dead_letter_queue": "coldmailer-staging-dead-letters"
+      },
+      { "queue": "coldmailer-staging-dead-letters", "max_retries": 6 }
+    ]
+  },
+  // Cron Triggers (src/cron/index.ts): the outbox sweep every OUTBOX_SWEEP_SECONDS
+  // and the alert check (T-010) every minute share this schedule.
+  "triggers": { "crons": ["* * * * *"] },
+  // Durable Objects (src/index.ts exports each class): one MailboxCoordinator
+  // per mailbox (T-022), one WorkspaceLive per workspace (T-034), and one
+  // PersonaBuilder agent (Agents SDK) per person and persona (T-045). Cloudflare creates the namespace on deploy; the
+  // migration tags are append-only and shared by every environment.
+  "durable_objects": {
+    "bindings": [
+      { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
+      { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
+      { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
+    ]
+  },
+  // Workflows (src/index.ts exports each class): one SequenceWorkflow per
+  // enrolment (T-039) and one ResearchWorkflow per research run (T-048).
+  // Cloudflare creates each Workflow on deploy.
+  "workflows": [
+    {
+      "name": "coldmailer-staging-sequence",
+      "binding": "SEQUENCE_WORKFLOW",
+      "class_name": "SequenceWorkflow"
+    },
+    {
+      "name": "coldmailer-staging-research-workflow",
+      "binding": "RESEARCH_WORKFLOW",
+      "class_name": "ResearchWorkflow"
+    }
+  ],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["MailboxCoordinator"] },
+    // One WorkspaceLive per workspace (T-034): the inbox's live updates.
+    { "tag": "v2", "new_sqlite_classes": ["WorkspaceLive"] },
+    // The persona agent (T-045): its conversation and draft in the object's SQLite.
+    { "tag": "v3", "new_sqlite_classes": ["PersonaBuilder"] }
+  ],
+  "env": {
+    "staging": {
+      "name": "coldmailer-api",
+      // Workers AI (D-016): the built-in default models run through this
+      // binding with no key (src/features/models/network.ts reads env.AI).
+      "ai": { "binding": "AI" },
+      // Browser Run (T-045): the persona agent reads pages with its `content`
+      // quick action. Like Workers AI it lives only here; without it (tests,
+      // `wrangler dev`) the agent reads pages with the Worker's own fetch.
+      "browser": { "binding": "BROWSER" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "coldmailer-staging",
+          "database_id": "c872d2fa-5de9-4e2d-8461-ede5d296157f",
+          "migrations_dir": "../../packages/db/migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "coldmailer-staging" }],
+      "kv_namespaces": [{ "binding": "CACHE", "id": "d4f5f3a170db4e7595e0c293d4137eee" }],
+      "analytics_engine_datasets": [
+        { "binding": "METRICS", "dataset": "coldmailer_staging_metrics" }
+      ],
+      "ratelimits": [
+        {
+          "name": "MCP_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 120, "period": 60 }
+        }
+      ],
+      "queues": {
+        "producers": [
+          { "binding": "QUEUE_MAIL", "queue": "coldmailer-staging-mail" },
+          { "binding": "QUEUE_AI", "queue": "coldmailer-staging-ai" },
+          { "binding": "QUEUE_SEND", "queue": "coldmailer-staging-send" },
+          { "binding": "QUEUE_RESEARCH", "queue": "coldmailer-staging-research" },
+          { "binding": "QUEUE_TRACKING", "queue": "coldmailer-staging-tracking" },
+          { "binding": "QUEUE_DELIVERY", "queue": "coldmailer-staging-delivery" },
+          { "binding": "QUEUE_SYSTEM", "queue": "coldmailer-staging-system" }
+        ],
+        "consumers": [
+          {
+            "queue": "coldmailer-staging-mail",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-staging-dead-letters"
+          },
+          {
+            "queue": "coldmailer-staging-ai",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-staging-dead-letters"
+          },
+          {
+            "queue": "coldmailer-staging-send",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-staging-dead-letters"
+          },
+          {
+            "queue": "coldmailer-staging-research",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-staging-dead-letters"
+          },
+          {
+            "queue": "coldmailer-staging-tracking",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-staging-dead-letters"
+          },
+          {
+            "queue": "coldmailer-staging-delivery",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-staging-dead-letters"
+          },
+          {
+            "queue": "coldmailer-staging-system",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-staging-dead-letters"
+          },
+          { "queue": "coldmailer-staging-dead-letters", "max_retries": 6 }
+        ]
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
+          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
+          { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
+        ]
+      },
+      "workflows": [
+        {
+          "name": "coldmailer-staging-sequence",
+          "binding": "SEQUENCE_WORKFLOW",
+          "class_name": "SequenceWorkflow"
+        },
+        {
+          "name": "coldmailer-staging-research-workflow",
+          "binding": "RESEARCH_WORKFLOW",
+          "class_name": "ResearchWorkflow"
+        }
+      ]
+    },
+    "dev": {
+      "name": "coldmailer-api-dev",
+      "workers_dev": false,
+      // A fake vault key for local development only, so `pnpm dev` needs no
+      // setup of its own: it is public, so nothing real may ever be stored
+      // under it. This environment has no route and only placeholder
+      // resource ids, so it cannot be deployed as is. The API's address and
+      // the app's are derived from the requests (D-024).
+      "vars": {
+        "MASTER_KEY": "Y29sZG1haWxlci1sb2NhbC1kZXYtZmFrZS1rZXktMDE="
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "coldmailer-dev",
+          "database_id": "00000000-0000-4000-8000-000000000000",
+          "migrations_dir": "../../packages/db/migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "coldmailer-dev" }],
+      "kv_namespaces": [{ "binding": "CACHE", "id": "00000000000040008000000000000000" }],
+      "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "coldmailer_dev_metrics" }],
+      "ratelimits": [
+        {
+          "name": "MCP_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 120, "period": 60 }
+        }
+      ],
+      "queues": {
+        "producers": [
+          { "binding": "QUEUE_MAIL", "queue": "coldmailer-dev-mail" },
+          { "binding": "QUEUE_AI", "queue": "coldmailer-dev-ai" },
+          { "binding": "QUEUE_SEND", "queue": "coldmailer-dev-send" },
+          { "binding": "QUEUE_RESEARCH", "queue": "coldmailer-dev-research" },
+          { "binding": "QUEUE_TRACKING", "queue": "coldmailer-dev-tracking" },
+          { "binding": "QUEUE_DELIVERY", "queue": "coldmailer-dev-delivery" },
+          { "binding": "QUEUE_SYSTEM", "queue": "coldmailer-dev-system" }
+        ],
+        "consumers": [
+          {
+            "queue": "coldmailer-dev-mail",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-ai",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-send",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-research",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-tracking",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-delivery",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          {
+            "queue": "coldmailer-dev-system",
+            "max_retries": 6,
+            "dead_letter_queue": "coldmailer-dev-dead-letters"
+          },
+          { "queue": "coldmailer-dev-dead-letters", "max_retries": 6 }
+        ]
+      },
+      "triggers": { "crons": ["* * * * *"] },
+      "workflows": [
+        {
+          "name": "coldmailer-dev-sequence",
+          "binding": "SEQUENCE_WORKFLOW",
+          "class_name": "SequenceWorkflow"
+        },
+        {
+          "name": "coldmailer-dev-research-workflow",
+          "binding": "RESEARCH_WORKFLOW",
+          "class_name": "ResearchWorkflow"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "MAILBOX_COORDINATOR", "class_name": "MailboxCoordinator" },
+          { "name": "WORKSPACE_LIVE", "class_name": "WorkspaceLive" },
+          { "name": "PERSONA_BUILDER", "class_name": "PersonaBuilder" }
+        ]
+      }
+    }
+  }
+}

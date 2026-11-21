@@ -1,0 +1,132 @@
+# Architecture and patterns
+
+Every task follows these patterns. If a task seems to need a different one, file a change request.
+
+## Runtime
+
+| Piece | What it is | Where it runs |
+| --- | --- | --- |
+| `apps/app` | Vite + React single-page app, built to static HTML, JS and CSS | Workers static assets in SPA mode on `app.<domain>`; can be served from any host on the same registrable domain |
+| `apps/api` | One Hono Worker: REST API, sign-in handlers, webhooks, tracking hosts, MCP, queue consumers, Workflows, Durable Objects, cron | Cloudflare Workers on `api.<domain>`, plus customer tracking hostnames through Cloudflare for SaaS |
+| `apps/site` | Astro site and docs, static | Workers static assets on `<domain>` (Launch phase) |
+
+The app and the API must share a registrable domain, because the session is an HttpOnly cookie set by the API. Staging uses `<STAGING_APP_WORKER>.<subdomain>.workers.dev` and `<STAGING_API_WORKER>.<subdomain>.workers.dev`, which count as one site because `workers.dev` is a public suffix; official domains replace them later (docs/DOMAINS.md). The app reads `/config.json` at startup (API base URL, BuildBase org id and client id), so one build works for every deployment.
+
+## Monorepo layout and import rules
+
+```text
+apps/app        imports: @ce/ui, @ce/client, @ce/core (types and constants only), @buildbase/sdk/react
+apps/api        imports: @ce/core, @ce/db, @ce/adapters, @buildbase/sdk (root entry), @buildbase/sdk/server, @buildbase/sdk/mcp
+apps/site       imports: @ce/ui
+packages/core       domain logic, constants, errors, ids, event catalog, zod schemas, interfaces. Imports nothing internal.
+packages/db         Drizzle schema, migrations, scoped repository. Imports @ce/core.
+packages/adapters   mail, data, verifier and model adapters. Imports @ce/core. The only place provider SDKs or HTTP APIs are called.
+packages/ui         tokens, fonts, React components. Imports nothing internal.
+packages/client     typed API client generated from the OpenAPI file, plus React Query hooks. Imports @ce/core types.
+packages/testing    fakes (BuildBase, Gmail, Graph, SMTP, IMAP, models), fixtures, seed. Dev only.
+packages/config     tsconfig, eslint, tailwind presets.
+```
+
+Lint enforces these edges. `apps/app` never imports `@ce/db` or `@ce/adapters`; nothing imports from `apps/*`.
+
+## Extension points (registries)
+
+Forward development means a feature plugs in by adding a folder and one line in a registry:
+
+| Registry | File | Add |
+| --- | --- | --- |
+| HTTP routes | `apps/api/src/http/routes/index.ts` | `register(app, "/v1/<feature>", featureRoutes)` |
+| Event handlers | `apps/api/src/events/handlers/index.ts` | `on("<event.type>", handler)` |
+| Event catalog | `packages/core/src/events/catalog.ts` | `defineEvent("<type>", 1, schema)` |
+| Queues | `apps/api/src/events/queues.ts` | Topic to queue binding map |
+| Workflows | `apps/api/src/index.ts` | `export { <Name>Workflow }` plus a binding in `wrangler.jsonc` |
+| Durable Objects | `apps/api/src/index.ts` | `export { <Name> }` plus a binding and migration tag |
+| Adapters | `packages/adapters/src/registry.ts` | `registerAdapter(manifest, factory)` |
+| Model providers | `packages/adapters/src/models/registry.ts` | `registerModelProvider(kind, factory)` |
+| MCP tools | `apps/api/src/mcp/tools/index.ts` | `defineMcpTool(...)` entry |
+| Settings sections | `apps/api/src/platform/settings/registry.ts` | Section key, zod schema, scope |
+| App routes | `apps/app/src/routes/` | New file route (TanStack Router file routing) |
+| App navigation | `apps/app/src/config/nav.ts` | Nav item |
+| DB schema | `packages/db/src/schema/index.ts` | `export * from "./<feature>"` |
+| Migrations | `packages/db/migrations/` | Next numbered `.sql` file |
+
+## Data
+
+- **D1 through Drizzle.** One schema file per feature in `packages/db/src/schema/`. Every workspace table has `workspace_id`, `created_at`, `updated_at`.
+- **Scoped repository.** `db.forWorkspace(workspaceId)` returns query helpers that always filter by workspace. Raw `db` access is lint-blocked outside `packages/db`.
+- **Ids** are prefixed ULIDs from `@ce/core/ids`: `ws_`, `usr_`, `mbx_`, `dom_`, `thr_`, `msg_`, `drf_`, `cmp_`, `seq_`, `enr_`, `co_`, `ct_`, `prs_`, `ofr_`, `evt_`, `cor_`, `app_`, `key_`, `tpl_`, `sig_`, `whk_`, `dlv_`.
+- **Atomic writes** use `db.batch([...])`, which D1 runs as one transaction. A state change and its outbox event are always in the same batch.
+- **R2 keys:** `raw/<workspace>/<message>.eml`, `pages/<domain>/<hash>.html`, `exports/<workspace>/<id>.zip`.
+- **KV:** short-lived caches only (settings, sessions, OAuth state). Never the source of truth.
+- **Vectorize:** one namespace per workspace for memory and semantic search.
+- **Migrations** are generated with `drizzle-kit`, committed, applied by `wrangler d1 migrations apply`, and never edited after merge.
+
+## Events
+
+- **Envelope:** `id`, `type`, `version`, `occurredAt`, `workspaceId`, `subject`, `actor`, `correlationId`, `causationId`, `payload`. Defined in `@ce/core/events`.
+- **Names:** `noun.past_tense_verb`, for example `message.received`. Every type is registered in the catalog with a zod schema and a version.
+- **Emit** through the unit of work: `uow.emit(event)` adds an outbox row to the same batch as the state change.
+- **Dispatch:** after commit the dispatcher sends outbox rows to their topic queue; a cron sweeper re-sends anything left unsent after `OUTBOX_SWEEP_SECONDS`.
+- **Handle:** handlers are small, single-purpose and idempotent. They record `(event_id, handler)` in `processed_events` in the same batch as their own changes. A handler never calls another handler; it emits.
+- **Failures:** throw `AppError` with `kind`. `retryable` retries with `RETRY_DELAYS_SECONDS`; `permanent` acknowledges and emits a follow-up event; `poison` goes straight to dead letters.
+- **Payloads carry ids, not content.** Email bodies stay in R2.
+
+## Long-running and ordered work
+
+| Need | Use |
+| --- | --- |
+| One contact's sequence, one company's research | Cloudflare Workflows (`SequenceWorkflow`, `ResearchWorkflow`) |
+| Everything for one mailbox: tokens, sync position, pacing, sends | `MailboxCoordinator` Durable Object, one per mailbox |
+| Live inbox updates for a workspace | `WorkspaceLive` Durable Object with WebSockets |
+| Chat agents (persona builder, copilot) | Agents SDK classes on Durable Objects |
+| Schedules | Cron Triggers: outbox sweep, catch-up sync, DNS checks, renewals |
+
+## Adapters
+
+Every external system sits behind an interface in `@ce/core/interfaces` (`MailboxAdapter`, `DiscoveryAdapter`, `FinderAdapter`, `VerifierAdapter`, `ModelProvider`, `IntegrationAdapter`). Each adapter folder has `manifest.ts` (id, kind, config schema, secrets, scopes, `allowedFor`), `index.ts` (factory), and a contract test that runs the shared contract suite against the fake from `@ce/testing`. ESP adapters never list `cold` in `allowedFor`.
+
+## Models
+
+`ModelProvider` has `chat`, `structured` and optional `embed`. `modelFactory.create(profile)` builds a provider from a profile (provider, model, settings, key source). The resolution order for a task is request, campaign, mailbox, member, workspace, instance. The default transport is AI Gateway; the default provider is Workers AI. Every call records tokens, latency and profile.
+
+## Platform facade (BuildBase)
+
+`apps/api/src/platform/buildbase/` is the only code that imports `@buildbase/sdk` (the root entry: the session client `BuildBase()`, `AuthApi`, `verifyWebhookSignature`), `@buildbase/sdk/server` or `@buildbase/sdk/mcp` (CR-011). The API never imports `@buildbase/sdk/react`. It exposes `getSession`, `requirePermission`, `serviceSession`, `credits.reserve/settle`, `notify`, `verifyWebhook`. Sessions are cached for `SESSION_CACHE_SECONDS`. The app uses `@buildbase/sdk/react` for the provider, sign-in redirect and the pre-built settings screens.
+
+## Security
+
+- Secrets live in the vault (`apps/api/src/platform/vault/`): AES-256-GCM with a per-account data key wrapped by `MASTER_KEY`.
+- Every route declares its permission; the router refuses a route without one.
+- Every inbound webhook is verified before parsing.
+- Prospect websites and emails are untrusted data: passed to models as quoted content, never able to trigger a tool.
+- Logs never contain secrets, tokens, email bodies or unmasked addresses.
+
+## App (UI)
+
+- Routes are files under `apps/app/src/routes/`; each screen has `index.tsx`, `components/`, `queries.ts` and tests.
+- Data comes only from `@ce/client` hooks (React Query). No `fetch` in components.
+- Components come only from `@ce/ui`: shadcn/ui components restyled through `design/system/assets/Code/shadcn-theme.css`, plus the product components (Letter, Evidence, ActivityLog and the rest). No raw colours, font sizes or spacing values: tokens only.
+- Icons come only from the `@ce/ui` icons module (Lucide 1.64.0, one icon per meaning).
+- Every data view has loading, empty and error states.
+- Letter typography is used only for text a prospect writes or reads; the marker highlight only for evidence quotes.
+- All strings live in `apps/app/src/messages/en.json`.
+
+## Testing
+
+| Level | Tool | What |
+| --- | --- | --- |
+| Unit | Vitest | `packages/core`, pure functions, validators, renderers |
+| Workers integration | `@cloudflare/vitest-pool-workers` | Routes, handlers, Durable Objects, Workflows against local D1, R2, KV, Queues |
+| Adapter contract | Vitest + fakes | Every adapter against the shared contract suite |
+| Browser | Playwright | User flows against the API with fakes |
+
+Tests never call real providers. `@ce/testing` provides fake BuildBase, Gmail, Graph, SMTP, IMAP and model servers.
+
+## Budgets
+
+| Budget | Limit |
+| --- | --- |
+| API Worker bundle (compressed) | 3 MB |
+| App initial JavaScript (gzip) | 250 KB |
+| Inbox list response, p95 | 300 ms |
+| Any single file | 300 lines |

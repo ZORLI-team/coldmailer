@@ -1,0 +1,188 @@
+/**
+ * The whole product on this machine for the browser checks: the fake
+ * BuildBase from @ce/testing (seeded with the demo people), the API Worker
+ * under `wrangler dev` with a fresh local D1, and the built app served by
+ * the App Worker under `wrangler dev` (static assets in SPA mode). Every
+ * value is fake and made per run; nothing outside localhost is reached.
+ *
+ * Decision D-024: the API gets only MASTER_KEY. Its address and the app's
+ * are derived from the requests, and the setup code is read from the API's
+ * own log output, as a person reads it from the Worker's logs. The App
+ * Worker still gets API_BASE_URL, its optional override, because on
+ * localhost the two Workers differ by port, not by name.
+ */
+import { serve } from "@hono/node-server";
+import { createFakeBuildBase, seedDemo, type FakeBuildBase } from "@ce/testing";
+import { withCors } from "@ce/testing/serve";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const APP_DIR = fileURLToPath(new URL("..", import.meta.url));
+const API_DIR = fileURLToPath(new URL("../../api", import.meta.url));
+const READY_TIMEOUT_MS = 90_000;
+const POLL_MS = 250;
+
+export interface Stack {
+  appOrigin: string;
+  apiOrigin: string;
+  buildbase: FakeBuildBase;
+  /** The API's local state folder (`--persist-to`), for `pnpm seed:demo --persist-to`. */
+  statePath: string;
+  /** The fake MASTER_KEY made for this run, which signs unsubscribe links (T-029). */
+  masterKey: string;
+  /** The setup code the API wrote to its logs; waits until it has. */
+  setupCode: () => Promise<string>;
+  /** Everything the API has written so far. */
+  apiOutput: () => string;
+  close: () => Promise<void>;
+}
+
+async function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address() as AddressInfo;
+      server.close(() => {
+        resolve(port);
+      });
+    });
+  });
+}
+
+function run(command: string, args: string[], cwd: string): void {
+  const env = { ...process.env, NODE_ENV: "production", WRANGLER_SEND_METRICS: "false" };
+  const result = spawnSync(command, args, { cwd, encoding: "utf8", env });
+  if (result.status !== 0)
+    throw new Error(`${command} ${args.join(" ")} failed:\n${result.stdout}${result.stderr}`);
+}
+
+function start(args: string[], cwd: string): ChildProcess {
+  return spawn("pnpm", ["exec", "wrangler", ...args], {
+    cwd,
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, WRANGLER_SEND_METRICS: "false", NO_COLOR: "1" },
+  });
+}
+
+async function waitFor(url: string): Promise<void> {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url);
+      if (response.status < 500 || response.status === 503) return;
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+  throw new Error(`${url} did not answer within ${READY_TIMEOUT_MS} ms`);
+}
+
+function stop(child: ChildProcess): Promise<void> {
+  return new Promise((resolve) => {
+    if (child.exitCode !== null) {
+      resolve();
+      return;
+    }
+    child.once("exit", () => {
+      resolve();
+    });
+    child.kill("SIGTERM");
+  });
+}
+
+/** Builds the app and starts the fake BuildBase, the API and the App Worker. */
+export async function startStack(): Promise<Stack> {
+  const [buildbasePort, apiPort, appPort] = [await freePort(), await freePort(), await freePort()];
+  const appOrigin = `http://localhost:${appPort}`;
+  const apiOrigin = `http://localhost:${apiPort}`;
+  const buildbase = createFakeBuildBase({ baseUrl: `http://127.0.0.1:${buildbasePort}` });
+  seedDemo(buildbase);
+  const fakeServer = serve({
+    fetch: withCors(buildbase.app.fetch),
+    port: buildbasePort,
+    hostname: "127.0.0.1",
+  });
+
+  const state = mkdtempSync(join(tmpdir(), "ce-app-e2e-"));
+  const masterKey = randomBytes(32).toString("base64");
+  run("pnpm", ["exec", "vite", "build", "--logLevel", "error"], APP_DIR);
+  const persist = ["--persist-to", state];
+  run(
+    "pnpm",
+    ["exec", "wrangler", "d1", "migrations", "apply", "DB", "--local", "--env", "dev", ...persist],
+    API_DIR,
+  );
+  const api = start(
+    [
+      "dev",
+      "--env",
+      "dev",
+      "--port",
+      String(apiPort),
+      "--ip",
+      "localhost",
+      "--inspector-port",
+      String(await freePort()),
+      ...persist,
+      "--var",
+      `MASTER_KEY:${masterKey}`,
+    ],
+    API_DIR,
+  );
+  let output = "";
+  api.stdout?.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
+  api.stderr?.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
+  const app = start(
+    [
+      "dev",
+      "--env",
+      "dev",
+      "--port",
+      String(appPort),
+      "--ip",
+      "localhost",
+      "--inspector-port",
+      String(await freePort()),
+      "--persist-to",
+      join(state, "app"),
+      "--var",
+      `API_BASE_URL:${apiOrigin}`,
+    ],
+    APP_DIR,
+  );
+  await Promise.all([waitFor(`${apiOrigin}/health`), waitFor(`${appOrigin}/config.json`)]);
+
+  return {
+    appOrigin,
+    apiOrigin,
+    buildbase,
+    statePath: state,
+    masterKey,
+    apiOutput: () => output,
+    setupCode: async () => {
+      const deadline = Date.now() + READY_TIMEOUT_MS;
+      for (;;) {
+        const found = /"setupCode":"([0-9A-Z-]+)"/.exec(output);
+        if (found?.[1] !== undefined) return found[1];
+        if (Date.now() > deadline) throw new Error("the API wrote no setup code");
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      }
+    },
+    close: async () => {
+      await Promise.all([stop(api), stop(app)]);
+      fakeServer.close();
+      rmSync(state, { recursive: true, force: true });
+    },
+  };
+}

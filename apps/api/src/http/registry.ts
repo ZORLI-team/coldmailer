@@ -1,0 +1,167 @@
+/**
+ * The HTTP route registry (AC-F007-1, CL-SEC-01). Every route is defined with
+ * `defineRoute`, naming a permission key or `public`, and mounted with
+ * `register(api, prefix, routes)` from `src/http/routes/index.ts`. `register`
+ * refuses a route without a valid permission, and a route registered twice,
+ * so the Worker fails at start-up instead of serving an unguarded route.
+ *
+ * Every non-public route runs the permission guard before its handler, and a
+ * sensitive route (`recentSignIn: true`, CL-SEC-01) also runs the recent
+ * sign-in guard. Both refuse every request (`auth.signed_out`) until the
+ * BuildBase facade installs its guards from `src/http/routes/index.ts`
+ * (T-014): a protected route is never open by default.
+ *
+ * The OpenAPI document names how a protected route may be called (T-061):
+ * with the session cookie, or with a workspace API key as the Bearer token
+ * (`securitySchemes`, and `security` on every non-public operation).
+ */
+import { OpenAPIHono, type RouteConfig, type RouteHandler } from "@hono/zod-openapi";
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { describeIssues } from "@ce/core/validation";
+import type { Context, MiddlewareHandler } from "hono";
+import { HTTP_ERRORS } from "./errors.ts";
+import type { Api, AppEnv } from "./types.ts";
+
+/** A permission key: dotted snake_case such as `mailboxes.connect` (listed in docs/permissions.md by T-015). */
+export const PERMISSION_KEY_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+export const PUBLIC = "public";
+
+export type Permission = typeof PUBLIC | `${string}.${string}`;
+
+export function isPermission(value: unknown): value is Permission {
+  return value === PUBLIC || (typeof value === "string" && PERMISSION_KEY_PATTERN.test(value));
+}
+
+/** Decides whether the caller holds `permission`; throws an AppError when not. */
+export type PermissionGuard = (c: Context<AppEnv>, permission: Permission) => Promise<void>;
+
+/** The guard until T-014: nobody is signed in yet. */
+export const refuseUnauthenticated: PermissionGuard = () =>
+  Promise.reject(new AppError(CORE_ERRORS.signedOut));
+
+let permissionGuard: PermissionGuard = refuseUnauthenticated;
+
+/** Replaces the permission guard. Used by tests and by the BuildBase facade (T-014). */
+export function setPermissionGuard(guard: PermissionGuard): PermissionGuard {
+  const previous = permissionGuard;
+  permissionGuard = guard;
+  return previous;
+}
+
+/** Decides whether the caller signed in recently enough for a sensitive route (AC-F011-4). */
+export type RecentSignInGuard = (c: Context<AppEnv>) => Promise<void>;
+
+/** The recent sign-in guard until T-014: nobody is signed in yet. */
+export const refuseRecentSignIn: RecentSignInGuard = () =>
+  Promise.reject(new AppError(CORE_ERRORS.signedOut));
+
+let recentSignInGuard: RecentSignInGuard = refuseRecentSignIn;
+
+/** Replaces the recent sign-in guard. Used by tests and by the BuildBase facade (T-014). */
+export function setRecentSignInGuard(guard: RecentSignInGuard): RecentSignInGuard {
+  const previous = recentSignInGuard;
+  recentSignInGuard = guard;
+  return previous;
+}
+
+function guardFor(permission: Permission, recentSignIn: boolean): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    if (permission !== PUBLIC) await permissionGuard(c, permission);
+    if (recentSignIn) await recentSignInGuard(c);
+    await next();
+  };
+}
+
+export interface RouteDefinition<R extends RouteConfig> {
+  route: R;
+  permission: Permission;
+  /** A sensitive route (connect mailbox, export, sending rules): needs a recent sign-in. */
+  recentSignIn?: boolean;
+  handler: RouteHandler<R, AppEnv>;
+}
+
+/** A route ready to register: its OpenAPI config and permission, with the typed handler kept inside. */
+export interface ApiRoute {
+  readonly method: string;
+  readonly path: string;
+  readonly permission: unknown;
+  /** True for a sensitive route, which also needs a recent sign-in. */
+  readonly recentSignIn?: boolean;
+  mount(app: Api): void;
+}
+
+export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R>): ApiRoute {
+  const { route, permission, handler } = definition;
+  const recentSignIn = definition.recentSignIn === true;
+  return {
+    method: route.method,
+    path: route.path,
+    permission,
+    recentSignIn,
+    mount: (app) => {
+      const guarded = {
+        ...route,
+        middleware: [guardFor(permission, recentSignIn)],
+        "x-permission": permission,
+        ...(permission === PUBLIC ? {} : { security: ROUTE_SECURITY }),
+        ...(recentSignIn ? { "x-recent-sign-in": true } : {}),
+      };
+      app.openapi(guarded, handler);
+    },
+  };
+}
+
+/** Validation failures in request params, query or body become `validation.invalid_input`. */
+export function newApi(): Api {
+  return new OpenAPIHono<AppEnv>({
+    defaultHook: (result) => {
+      if (!result.success)
+        throw new AppError(CORE_ERRORS.invalidInput, {
+          details: { source: result.target, issues: describeIssues(result.error) },
+        });
+    },
+  });
+}
+
+/** Either way of calling a protected route: the session cookie, or an API key (T-061). */
+const ROUTE_SECURITY = [{ session: [] }, { apiKey: [] }];
+const SECURITY_SCHEMES = {
+  session: {
+    type: "apiKey",
+    in: "cookie",
+    name: "__Host-ce_session",
+    description: "The signed-in person's session, with `X-Workspace-Id` naming the workspace.",
+  },
+  apiKey: {
+    type: "http",
+    scheme: "bearer",
+    description:
+      "A workspace API key (`cmk.…`, Settings: developers): it acts in its own workspace with its role's permissions; routes that need a recent sign-in refuse it.",
+  },
+} as const;
+
+const registered = new WeakMap<Api, Set<string>>();
+
+function joinPath(prefix: string, path: string): string {
+  const joined = `${prefix.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+  return joined.length > 1 ? joined.replace(/\/+$/, "") : joined;
+}
+
+/** Mounts `routes` under `prefix`, refusing any route without a permission (AC-F007-1). */
+export function register(api: Api, prefix: string, routes: readonly ApiRoute[]): void {
+  if (!registered.has(api))
+    for (const [name, scheme] of Object.entries(SECURITY_SCHEMES))
+      api.openAPIRegistry.registerComponent("securitySchemes", name, scheme);
+  const seen = registered.get(api) ?? new Set<string>();
+  const group = newApi();
+  for (const route of routes) {
+    const key = `${route.method.toUpperCase()} ${joinPath(prefix, route.path)}`;
+    if (!isPermission(route.permission))
+      throw new AppError(HTTP_ERRORS.routeWithoutPermission, { details: { route: key } });
+    if (seen.has(key)) throw new AppError(HTTP_ERRORS.duplicateRoute, { details: { route: key } });
+    seen.add(key);
+    route.mount(group);
+  }
+  registered.set(api, seen);
+  api.route(prefix, group);
+}

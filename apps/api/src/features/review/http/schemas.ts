@@ -1,0 +1,208 @@
+/** Request and answer schemas of `/v1/review` and a persona's calibration (F-041). */
+import { ANGLE_SLOT_MAX_CHARACTERS, ANGLE_SLOTS_MAX, FIT_SCORE_MAX } from "@ce/core/constants";
+import { z } from "@hono/zod-openapi";
+import { isTimeZone } from "../../sequences/window.ts";
+import { CALIBRATION_MARKS, REJECT_REASONS } from "../events.ts";
+import { PROPOSAL_KINDS } from "../proposals/propose.ts";
+
+const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
+const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
+const KEY_CHARACTERS = 300;
+
+export const contactParamsSchema = z.object({ contactId: id("ct") });
+export const personaParamsSchema = z.object({ id: id("prs") });
+export const markParamsSchema = z.object({ id: id("prs"), companyId: id("co") });
+export const queueQuerySchema = z.object({
+  offset: z.coerce.number().int().min(0).optional().openapi({
+    description: "The `next` of the previous page.",
+  }),
+});
+
+const addressSchema = z
+  .object({
+    address: z.string(),
+    status: z.enum(["valid", "risky", "invalid", "unchecked"]),
+    source: z.enum(["page", "pattern", "finder", "import"]),
+    checkedAt: z.number().int(),
+  })
+  .nullable()
+  .openapi({
+    description: "The contact's address and its last check, or null when none is known.",
+  });
+
+const angleStatus = z.enum(["ready", "flagged"]).openapi({
+  description: "`ready`: every check passed. `flagged`: a check failed; edit it before approving.",
+});
+
+export const queueItemSchema = z
+  .object({
+    contactId: z.string(),
+    companyId: z.string(),
+    runId: z.string(),
+    personaId: z.string(),
+    personaName: z.string().nullable(),
+    companyName: z.string(),
+    contactName: z.string().nullable(),
+    title: z.string().nullable(),
+    email: addressSchema,
+    score: z.number().int().min(0).max(FIT_SCORE_MAX).nullable(),
+    status: angleStatus,
+  })
+  .openapi("ReviewQueueItem");
+
+export const queuePageSchema = z
+  .object({ items: z.array(queueItemSchema), next: z.number().int().nullable() })
+  .openapi("ReviewQueue");
+
+export const decisionSchema = z
+  .object({
+    decision: z.enum(["approved", "rejected"]),
+    reason: z.enum(REJECT_REASONS).nullable(),
+    edited: z.boolean(),
+    sequenceId: z.string().nullable(),
+    enrollmentId: z.string().nullable(),
+    reviewedBy: z.string(),
+    reviewedAt: z.number().int(),
+  })
+  .openapi("ReviewDecision");
+
+const sourceSchema = z.object({
+  quote: z.string().openapi({ description: "The stored words, exactly as saved." }),
+  kind: z.enum(["evidence", "offer"]),
+  pageTitle: z.string().nullable(),
+  url: z.string().nullable(),
+});
+
+export const reviewItemSchema = z
+  .object({
+    contactId: z.string(),
+    companyId: z.string(),
+    runId: z.string(),
+    personaId: z.string(),
+    personaVersion: z.number().int(),
+    personaName: z.string().nullable(),
+    status: angleStatus,
+    flagReason: z.string().nullable(),
+    failedChecks: z.array(z.object({ check: z.string(), detail: z.string() })),
+    company: z.object({
+      name: z.string(),
+      domain: z.string().nullable(),
+      brief: z.string().nullable(),
+    }),
+    fit: z
+      .object({
+        score: z.number().int().nullable(),
+        threshold: z.number().int(),
+        reason: z.string(),
+        status: z.enum(["accepted", "rejected", "unscored"]),
+      })
+      .nullable(),
+    contact: z.object({
+      name: z.string().nullable(),
+      title: z.string().nullable(),
+      timeZone: z.string().nullable(),
+      email: addressSchema,
+    }),
+    useCase: z.string().nullable(),
+    pain: z.string().nullable(),
+    aiSlots: z.array(z.string()).openapi({ description: "The first email's AI slots, in order." }),
+    slots: z.record(z.string(), z.string()),
+    email: z.object({ subject: z.string(), body: z.string() }).nullable(),
+    claims: z.array(
+      z.object({
+        number: z.number().int(),
+        text: z.string(),
+        about: z.enum(["prospect", "product"]),
+        sources: z.array(sourceSchema),
+      }),
+    ),
+    review: decisionSchema.nullable(),
+  })
+  .openapi("ReviewItem");
+
+export const approveSchema = z
+  .strictObject({
+    runId: id("cor").openapi({ description: "The research run of the angle shown." }),
+    campaignId: id("cmp").optional().openapi({
+      description:
+        "The campaign to enrol in (its sequence, from its mailbox pool); left out with no sequence named, the campaign that targets the angle's persona.",
+    }),
+    sequenceId: id("seq").optional().openapi({
+      description: "A sequence to enrol in outside any campaign, with `mailboxId`.",
+    }),
+    mailboxId: id("mbx").optional(),
+    timeZone: z
+      .string()
+      .refine(isTimeZone, "an IANA time zone, such as Europe/London")
+      .optional()
+      .openapi({ description: "The contact's time zone, when it is not stored." }),
+    slots: z
+      .record(z.string(), z.string().max(ANGLE_SLOT_MAX_CHARACTERS))
+      .refine((slots) => Object.keys(slots).length <= ANGLE_SLOTS_MAX, "too many slots")
+      .optional()
+      .openapi({ description: "Edited AI slot texts, by slot name; an edit is recorded." }),
+  })
+  .refine((input) => (input.sequenceId === undefined) === (input.mailboxId === undefined), {
+    message: "name a sequence and a mailbox together, or neither (the campaign's)",
+    path: ["mailboxId"],
+  })
+  .refine((input) => input.campaignId === undefined || input.sequenceId === undefined, {
+    message: "name a campaign or a sequence, not both",
+    path: ["sequenceId"],
+  })
+  .openapi("ApproveAngleInput");
+
+export const rejectSchema = z
+  .strictObject({ runId: id("cor"), reason: z.enum(REJECT_REASONS) })
+  .openapi("RejectAngleInput");
+
+export const markSchema = z
+  .strictObject({ mark: z.enum(CALIBRATION_MARKS) })
+  .openapi("CalibrationMarkInput");
+
+export const proposalKeySchema = z
+  .strictObject({ key: z.string().min(1).max(KEY_CHARACTERS) })
+  .openapi("PersonaProposalKey");
+
+export const calibrationSchema = z
+  .object({
+    personaId: z.string(),
+    personaVersion: z.number().int().openapi({ description: "The persona's current version." }),
+    calibration: z
+      .object({
+        personaVersion: z.number().int(),
+        startedAt: z.number().int(),
+        rated: z.number().int(),
+        sample: z.array(
+          z.object({
+            companyId: z.string(),
+            name: z.string(),
+            domain: z.string().nullable(),
+            research: z.enum(["running", "completed", "thin", "failed", "stopped"]).nullable(),
+            brief: z.string().nullable(),
+            fit: z
+              .object({
+                status: z.enum(["accepted", "rejected", "unscored"]),
+                score: z.number().int().nullable(),
+                reason: z.string(),
+              })
+              .nullable(),
+            mark: z.enum(CALIBRATION_MARKS).nullable(),
+          }),
+        ),
+      })
+      .nullable(),
+    proposals: z.array(
+      z.object({
+        key: z.string(),
+        kind: z.enum(PROPOSAL_KINDS),
+        value: z.union([z.string(), z.number()]),
+        signals: z.number().int(),
+      }),
+    ),
+  })
+  .openapi("Calibration");
+
+export const appliedSchema = z
+  .object({ version: z.number().int().openapi({ description: "The persona's new version." }) })
+  .openapi("PersonaProposalApplied");

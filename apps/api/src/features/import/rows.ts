@@ -1,0 +1,219 @@
+/**
+ * Turns an import's rows into candidate companies and people, before
+ * anything is compared with the workspace (AC-F036-1). Each row is one
+ * company, found by its domain (normalised; or, without a domain column,
+ * the domain of a work address, never a webmail one), with at most one
+ * person. Within one file a domain is one company, so later rows at the
+ * same domain only add their people. Rows that cannot be used are reported
+ * with the reason; a row whose company is fine but whose person is not
+ * keeps the company and reports the person.
+ */
+import { IMPORT_FIELD_MAX_CHARACTERS, IMPORT_ROWS_MAX } from "@ce/core/constants";
+import { AppError } from "@ce/core/errors";
+import { normalizeDomain } from "@ce/adapters/discovery";
+import type { ImportSkip } from "@ce/db";
+import { companyDomainOf } from "../sequences/index.ts";
+import { isTimeZone } from "../sequences/window.ts";
+import type { CsvTable } from "./csv.ts";
+import { IMPORT_ERRORS } from "./errors.ts";
+import type { ColumnMapping, ImportField } from "./fields.ts";
+
+export const SKIP_REASONS = [
+  "missing_domain",
+  "invalid_domain",
+  "personal_email_domain",
+  "value_too_long",
+  "invalid_email",
+  "invalid_time_zone",
+  "duplicate_in_file",
+  "already_in_workspace",
+  "suppressed",
+  "do_not_contact",
+] as const;
+export type SkipReason = (typeof SKIP_REASONS)[number];
+
+export interface CompanyCandidate {
+  readonly row: number;
+  readonly domain: string;
+  readonly name: string | null;
+  readonly employees: number | null;
+  readonly industry: string | null;
+  readonly location: string | null;
+}
+
+export interface ContactCandidate {
+  readonly row: number;
+  readonly domain: string;
+  readonly email: string | null;
+  readonly name: string | null;
+  readonly firstName: string | null;
+  readonly title: string | null;
+  readonly timeZone: string | null;
+}
+
+export interface Candidates {
+  /** One per domain, in file order. */
+  readonly companies: readonly CompanyCandidate[];
+  readonly contacts: readonly ContactCandidate[];
+  readonly skipped: readonly ImportSkip[];
+}
+
+const EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[^@\s]+$/;
+const FIRST_NUMBER = /\d[\d,.\s]*/;
+
+export function skip(row: number, part: ImportSkip["part"], reason: SkipReason): ImportSkip {
+  return { row, part, reason };
+}
+
+/** The address lower case, or null when it is not one. */
+export function normalizeEmail(value: string): string | null {
+  const email = value.trim().toLowerCase();
+  if (!EMAIL.test(email)) return null;
+  return normalizeDomain(email.slice(email.lastIndexOf("@") + 1)) === null ? null : email;
+}
+
+/** "About 40", "1,200" or "11-50" as the first whole number, or null. */
+export function employeesOf(value: string): number | null {
+  const match = FIRST_NUMBER.exec(value);
+  if (match === null) return null;
+  const number = Number.parseInt(match[0].replace(/[,.\s]/g, ""), 10);
+  return Number.isSafeInteger(number) ? number : null;
+}
+
+function refuseLong(count: number): void {
+  if (count > IMPORT_ROWS_MAX)
+    throw new AppError(IMPORT_ERRORS.tooManyRows, {
+      details: { rows: count, max: IMPORT_ROWS_MAX },
+    });
+}
+
+class Collector {
+  readonly companies = new Map<string, CompanyCandidate>();
+  readonly contacts: ContactCandidate[] = [];
+  readonly emails = new Set<string>();
+  readonly skipped: ImportSkip[] = [];
+
+  addCompany(candidate: CompanyCandidate, hasPerson: boolean): void {
+    if (!this.companies.has(candidate.domain)) this.companies.set(candidate.domain, candidate);
+    else if (!hasPerson) this.skipped.push(skip(candidate.row, "company", "duplicate_in_file"));
+  }
+
+  addContact(candidate: ContactCandidate): void {
+    if (candidate.email !== null && this.emails.has(candidate.email)) {
+      this.skipped.push(skip(candidate.row, "contact", "duplicate_in_file"));
+      return;
+    }
+    if (candidate.email !== null) this.emails.add(candidate.email);
+    this.contacts.push(candidate);
+  }
+
+  result(): Candidates {
+    return {
+      companies: [...this.companies.values()],
+      contacts: this.contacts,
+      skipped: this.skipped,
+    };
+  }
+}
+
+type Values = Partial<Record<ImportField, string>>;
+
+function valuesOf(row: readonly string[], mapping: ColumnMapping): Values {
+  const values: Values = {};
+  for (const [field, column] of Object.entries(mapping) as [ImportField, number][]) {
+    const value = row[column]?.trim() ?? "";
+    if (value !== "") values[field] = value;
+  }
+  return values;
+}
+
+function personName(values: Values): string | null {
+  if (values.name !== undefined) return values.name;
+  const parts = [values.first_name, values.last_name].filter((part) => part !== undefined);
+  return parts.length === 0 ? null : parts.join(" ");
+}
+
+/** The row's domain, or why it has none. */
+function domainOf(
+  values: Values,
+  email: string | null,
+): { domain: string } | { reason: SkipReason } {
+  if (values.domain !== undefined) {
+    const domain = normalizeDomain(values.domain);
+    return domain === null ? { reason: "invalid_domain" } : { domain };
+  }
+  if (email === null) return { reason: "missing_domain" };
+  const domain = companyDomainOf(email);
+  return domain === null ? { reason: "personal_email_domain" } : { domain };
+}
+
+function readRow(collector: Collector, row: number, values: Values): void {
+  if (Object.values(values).some((value) => value.length > IMPORT_FIELD_MAX_CHARACTERS)) {
+    collector.skipped.push(skip(row, "company", "value_too_long"));
+    return;
+  }
+  const email = values.email === undefined ? null : normalizeEmail(values.email);
+  const found = domainOf(values, email);
+  if ("reason" in found) {
+    collector.skipped.push(skip(row, "company", found.reason));
+    return;
+  }
+  const { domain } = found;
+  const name = personName(values);
+  const hasPerson = values.email !== undefined || name !== null;
+  collector.addCompany(
+    {
+      row,
+      domain,
+      name: values.company_name ?? null,
+      employees: values.employees === undefined ? null : employeesOf(values.employees),
+      industry: values.industry ?? null,
+      location: values.location ?? null,
+    },
+    hasPerson,
+  );
+  if (!hasPerson) return;
+  if (values.email !== undefined && email === null)
+    collector.skipped.push(skip(row, "contact", "invalid_email"));
+  else if (values.time_zone !== undefined && !isTimeZone(values.time_zone))
+    collector.skipped.push(skip(row, "contact", "invalid_time_zone"));
+  else
+    collector.addContact({
+      row,
+      domain,
+      email,
+      name,
+      firstName: values.first_name ?? null,
+      title: values.title ?? null,
+      timeZone: values.time_zone ?? null,
+    });
+}
+
+/** The candidates of a CSV under a checked mapping. */
+export function candidatesOfCsv(table: CsvTable, mapping: ColumnMapping): Candidates {
+  refuseLong(table.rows.length);
+  const collector = new Collector();
+  table.rows.forEach((values, at) => {
+    readRow(collector, at + 1, valuesOf(values, mapping));
+  });
+  return collector.result();
+}
+
+/** The entries of a pasted list: one per line, or split by commas, semicolons or spaces. */
+export function listEntries(text: string): string[] {
+  return text
+    .split(/[\s,;]+/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+}
+
+/** The candidates of a pasted domain list (domains or website addresses). */
+export function candidatesOfDomains(text: string): Candidates {
+  const entries = listEntries(text);
+  refuseLong(entries.length);
+  const collector = new Collector();
+  entries.forEach((entry, at) => {
+    readRow(collector, at + 1, { domain: entry });
+  });
+  return collector.result();
+}

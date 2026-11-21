@@ -1,0 +1,61 @@
+/* Layout of the development-only UI gallery. Tokens only. */
+.ce-ui-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-5);
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-ui-gallery__themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.ce-ui-gallery__panel {
+  display: flex;
+  flex: 1 1 560px;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+  color: var(--ink);
+}
+.ce-ui-gallery__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ce-ui-gallery__section h3 {
+  margin: 0;
+}
+.ce-ui-gallery__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ce-ui-gallery__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ce-ui-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+.ce-ui-gallery__nav {
+  max-width: var(--nav-width);
+  padding: var(--space-2);
+  background: var(--surface-page);
+}
+.ce-ui-gallery h1,
+.ce-ui-gallery h2,
+.ce-ui-gallery p {
+  margin: 0;
+}

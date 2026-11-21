@@ -1,0 +1,14 @@
+<!-- @dsCard group="Website" height=160 subtitle="Self-hosting commands" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>body{margin:0;background:var(--surface-panel);color:var(--ink);font:400 14px/20px var(--font-sans)}.demo{padding:20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}</style>
+</head>
+<body>
+<div class="demo" style="display:block"><pre class="ce-code"><code><span class="ce-code__comment"># Deploy to your own Cloudflare account</span>
+<span class="ce-code__prompt">$ </span>git clone https://github.com/[your-org]/footnote.git
+<span class="ce-code__prompt">$ </span>cd footnote &amp;&amp; node scripts/setup-cloudflare.mjs
+<span class="ce-code__prompt">$ </span>pnpm deploy</code></pre></div>
+</body>
+</html>

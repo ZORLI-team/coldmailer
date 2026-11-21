@@ -1,0 +1,204 @@
+/**
+ * `GET /v1/results` (F-043): the counters of one campaign (or every one)
+ * over the last N UTC days, summed per group, with names for the groups:
+ * personas and mailboxes by their current names, angles by the use case
+ * kept with the count, steps by position, models by provider and model.
+ * Only `result_counts` is read, so the answer costs at most
+ * RESULTS_COUNT_ROWS_MAX rows whatever was sent; a longer period is
+ * answered partly (`partial`). Opens and clicks are not in it (AC-F043-1).
+ */
+import { RESULTS_COUNT_ROWS_MAX } from "@ce/core/constants";
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inJsonList,
+  mailboxes,
+  ne,
+  personas,
+  resultCounts,
+  type Row,
+  type ScopedRepository,
+} from "@ce/db";
+import { busyDomains } from "./domains.ts";
+import { ALL_CAMPAIGNS, dayOf, type ResultDimension } from "./keys.ts";
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export interface ResultsQuery {
+  /** A `cmp_` id, or null for every campaign. */
+  campaignId: string | null;
+  days: number;
+  now: number;
+}
+
+export interface Rates {
+  sent: number;
+  replied: number;
+  positive: number;
+  unsubscribed: number;
+}
+
+export interface RateGroup extends Rates {
+  key: string;
+  label: string;
+}
+
+export interface ModelGroup {
+  key: string;
+  kind: "reply" | "first_email";
+  model: string;
+  drafts: number;
+  unedited: number;
+}
+
+export interface ResultsView {
+  campaignId: string | null;
+  days: number;
+  from: string;
+  to: string;
+  partial: boolean;
+  totals: Rates;
+  byPersona: RateGroup[];
+  byAngle: RateGroup[];
+  byStep: RateGroup[];
+  byMailbox: RateGroup[];
+  byModel: ModelGroup[];
+  busyDomains: { domain: string; sent: number; limit: number }[];
+}
+
+type CountRow = Row<typeof resultCounts>;
+
+/** The first day of a period of `days` UTC days ending today. */
+export function periodStart(now: number, days: number): string {
+  return dayOf(now - (days - 1) * MS_PER_DAY);
+}
+
+async function countRows(
+  workspace: ScopedRepository,
+  query: ResultsQuery,
+): Promise<{ rows: CountRow[]; partial: boolean }> {
+  const rows = await workspace.select(resultCounts, {
+    where: and(
+      eq(resultCounts.campaign, query.campaignId ?? ALL_CAMPAIGNS),
+      gte(resultCounts.day, periodStart(query.now, query.days)),
+      ne(resultCounts.dimension, "domain"),
+    ),
+    orderBy: [asc(resultCounts.day)],
+    limit: RESULTS_COUNT_ROWS_MAX + 1,
+  });
+  return {
+    rows: rows.slice(0, RESULTS_COUNT_ROWS_MAX),
+    partial: rows.length > RESULTS_COUNT_ROWS_MAX,
+  };
+}
+
+interface Summed extends Rates {
+  key: string;
+  label: string | null;
+  drafts: number;
+  unedited: number;
+}
+
+function sum(rows: readonly CountRow[]): Map<ResultDimension, Map<string, Summed>> {
+  const byDimension = new Map<ResultDimension, Map<string, Summed>>();
+  for (const row of rows) {
+    const dimension = row.dimension as ResultDimension;
+    const groups = byDimension.get(dimension) ?? new Map<string, Summed>();
+    byDimension.set(dimension, groups);
+    const group = groups.get(row.key) ?? {
+      key: row.key,
+      label: null,
+      sent: 0,
+      replied: 0,
+      positive: 0,
+      unsubscribed: 0,
+      drafts: 0,
+      unedited: 0,
+    };
+    groups.set(row.key, {
+      key: row.key,
+      label: group.label ?? row.label,
+      sent: group.sent + row.sent,
+      replied: group.replied + row.replied,
+      positive: group.positive + row.positive,
+      unsubscribed: group.unsubscribed + row.unsubscribed,
+      drafts: group.drafts + row.drafts,
+      unedited: group.unedited + row.unedited,
+    });
+  }
+  return byDimension;
+}
+
+const rates = (group: Summed): Rates => ({
+  sent: group.sent,
+  replied: group.replied,
+  positive: group.positive,
+  unsubscribed: group.unsubscribed,
+});
+
+async function namesOf(
+  workspace: ScopedRepository,
+  personaIds: string[],
+  mailboxIds: string[],
+): Promise<Map<string, string>> {
+  const [personaRows, mailboxRows] = await Promise.all([
+    personaIds.length === 0
+      ? []
+      : workspace.select(personas, { where: inJsonList(personas.id, personaIds) }),
+    mailboxIds.length === 0
+      ? []
+      : workspace.select(mailboxes, { where: inJsonList(mailboxes.id, mailboxIds) }),
+  ]);
+  return new Map([
+    ...personaRows.map((row): [string, string] => [row.id, row.name]),
+    ...mailboxRows.map((row): [string, string] => [row.id, row.address]),
+  ]);
+}
+
+const bySent = (a: RateGroup, b: RateGroup) => b.sent - a.sent || a.label.localeCompare(b.label);
+
+export async function resultsView(
+  workspace: ScopedRepository,
+  query: ResultsQuery,
+): Promise<ResultsView> {
+  const { rows, partial } = await countRows(workspace, query);
+  const summed = sum(rows);
+  const groupsOf = (dimension: ResultDimension) => [...(summed.get(dimension)?.values() ?? [])];
+  const names = await namesOf(
+    workspace,
+    groupsOf("persona").map((group) => group.key),
+    groupsOf("mailbox").map((group) => group.key),
+  );
+  const named = (dimension: ResultDimension, label: (group: Summed) => string) =>
+    groupsOf(dimension).map((group) => ({ key: group.key, label: label(group), ...rates(group) }));
+  const total = groupsOf("total")[0];
+  return {
+    campaignId: query.campaignId,
+    days: query.days,
+    from: periodStart(query.now, query.days),
+    to: dayOf(query.now),
+    partial,
+    totals:
+      total === undefined ? { sent: 0, replied: 0, positive: 0, unsubscribed: 0 } : rates(total),
+    byPersona: named("persona", (group) => names.get(group.key) ?? group.key).sort(bySent),
+    byAngle: named("angle", (group) => group.label ?? group.key).sort(bySent),
+    byStep: named("step", (group) => group.key).sort((a, b) => Number(a.key) - Number(b.key)),
+    byMailbox: named("mailbox", (group) => names.get(group.key) ?? group.key).sort(bySent),
+    byModel: groupsOf("model")
+      .map((group) => {
+        const split = group.key.indexOf(":");
+        const kind = group.key.slice(0, split) === "reply" ? "reply" : "first_email";
+        return {
+          key: group.key,
+          kind,
+          model: group.key.slice(split + 1),
+          drafts: group.drafts,
+          unedited: group.unedited,
+        } satisfies ModelGroup;
+      })
+      .sort((a, b) => b.drafts - a.drafts || a.key.localeCompare(b.key)),
+    busyDomains: await busyDomains(workspace, dayOf(query.now)),
+  };
+}

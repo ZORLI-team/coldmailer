@@ -1,0 +1,99 @@
+/** Request and answer schemas of `/v1/results` (F-043). */
+import { z } from "@hono/zod-openapi";
+import {
+  ANGLE_TEXT_MAX_CHARACTERS,
+  RESULTS_PERIOD_DAYS_DEFAULT,
+  RESULTS_PERIOD_DAYS_MAX,
+} from "@ce/core/constants";
+import { RESULT_MEASURES } from "../threads.ts";
+
+const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
+
+const periodFields = {
+  campaignId: z
+    .string()
+    .regex(new RegExp(`^cmp_${ULID}$`))
+    .optional()
+    .openapi({ description: "One campaign; every campaign when left out." }),
+  days: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(RESULTS_PERIOD_DAYS_MAX)
+    .default(RESULTS_PERIOD_DAYS_DEFAULT)
+    .openapi({ description: "UTC days counted back from today, today included." }),
+};
+
+export const resultsQuerySchema = z.object(periodFields);
+
+export const resultThreadsQuerySchema = z.object({
+  ...periodFields,
+  dimension: z.enum(["total", "persona", "angle", "step", "mailbox", "model"]),
+  key: z
+    .string()
+    .min(1)
+    .max(ANGLE_TEXT_MAX_CHARACTERS)
+    .openapi({ description: "The group's `key`." }),
+  measure: z.enum(RESULT_MEASURES),
+  offset: z.coerce.number().int().nonnegative().default(0).openapi({
+    description: "The `next` of the previous page.",
+  }),
+});
+
+const count = z.number().int();
+const ratesFields = { sent: count, replied: count, positive: count, unsubscribed: count };
+
+const rateGroupSchema = z
+  .object({ key: z.string(), label: z.string(), ...ratesFields })
+  .openapi("ResultGroup");
+
+const modelGroupSchema = z
+  .object({
+    key: z.string(),
+    kind: z.enum(["reply", "first_email"]),
+    model: z.string().openapi({ description: "`<provider>/<model>`." }),
+    drafts: count,
+    unedited: count,
+  })
+  .openapi("ResultModelGroup");
+
+export const resultsSchema = z
+  .object({
+    campaignId: z.string().nullable(),
+    days: count,
+    from: z.string().openapi({ description: "The first UTC day counted, `YYYY-MM-DD`." }),
+    to: z.string(),
+    partial: z.boolean().openapi({
+      description: "True when more than RESULTS_COUNT_ROWS_MAX counter rows matched.",
+    }),
+    totals: z.object(ratesFields),
+    byPersona: z.array(rateGroupSchema),
+    byAngle: z.array(rateGroupSchema),
+    byStep: z.array(rateGroupSchema),
+    byMailbox: z.array(rateGroupSchema),
+    byModel: z.array(modelGroupSchema),
+    busyDomains: z
+      .array(z.object({ domain: z.string(), sent: count, limit: count }))
+      .openapi({ description: "Sending domains at or over DOMAIN_WARN_DAILY_VOLUME today." }),
+  })
+  .openapi("Results");
+
+export const resultThreadsSchema = z
+  .object({
+    items: z.array(
+      z
+        .object({
+          enrollmentId: z.string().nullable(),
+          threadId: z.string().nullable(),
+          contactId: z.string().nullable(),
+          companyId: z.string().nullable(),
+          mailboxId: z.string().nullable(),
+          intent: z.string().nullable(),
+          at: count,
+          readable: z.boolean(),
+        })
+        .openapi("ResultThread"),
+    ),
+    next: count.nullable(),
+  })
+  .openapi("ResultThreadPage");

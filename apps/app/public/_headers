@@ -1,0 +1,9 @@
+# Response headers for the app's static files and its single-page-app
+# fallback (Workers static assets, T-069 launch review): no other site may
+# frame the app (clickjacking on approve and send), browsers must not guess
+# content types, and links to other sites carry only the origin.
+/*
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

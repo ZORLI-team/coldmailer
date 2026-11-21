@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Footnote home on a phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/coldemail/tokens.css">
+<link rel="stylesheet" href="ds/coldemail/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; background: var(--surface-page)">
+<dc-import name="Home" hint-size="390px,11000px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":11000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

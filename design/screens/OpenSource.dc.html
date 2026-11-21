@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Self-host Footnote</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/coldemail/tokens.css">
+<link rel="stylesheet" href="ds/coldemail/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ce-site">
+<header class="ce-site-header"><div class="ce-site-header__inner">
+<a class="ce-wordmark" href="Home.dc.html">Footnote<sup>1</sup></a>
+<nav class="ce-site-nav" aria-label="Main"><a href="Home.dc.html">Product</a><a href="Pricing.dc.html">Pricing</a><a href="OpenSource.dc.html" aria-current="page">Open source</a><a href="#">Docs</a></nav>
+<div class="ce-site-header__actions"><a class="ce-btn" href="#">Sign in</a><a class="ce-btn ce-btn--primary" href="#">Start free</a><button type="button" class="ce-btn ce-site-menu-btn" aria-label="Open menu"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 5h12M3 9h12M3 13h12"></path></svg></button></div>
+</div></header>
+
+<main>
+<section class="ce-section" style="padding-top: 72px">
+<div class="ce-section__inner" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 64px; align-items: center">
+<div class="ce-section__intro">
+<h1 class="site-display" style="font-size: 56px; line-height: 60px">Run Footnote in your own Cloudflare account</h1>
+<p class="site-lead" style="color: var(--ink-secondary)">The whole product is open source and runs on Cloudflare: your data, your mailboxes and your model keys stay in accounts you control. About an hour from a fresh account to your first send.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px"><a class="ce-btn ce-btn--primary ce-btn--lg" href="#">Deploy to Cloudflare</a><a class="ce-btn ce-btn--lg" href="#">Read the guide</a></div>
+<p class="ui-small" style="margin: 0; color: var(--ink-secondary)">Licence: [LICENCE]. Source on GitHub: [REPOSITORY URL].</p>
+</div>
+<pre class="ce-code"><code><span class="ce-code__comment"># 1. Get the code and create the Cloudflare resources</span>
+<span class="ce-code__prompt">$ </span>git clone https://github.com/[your-org]/footnote.git
+<span class="ce-code__prompt">$ </span>cd footnote &amp;&amp; pnpm install
+<span class="ce-code__prompt">$ </span>node scripts/setup-cloudflare.mjs
+
+<span class="ce-code__comment"># 2. Set the two secrets and deploy</span>
+<span class="ce-code__prompt">$ </span>npx wrangler secret put MASTER_KEY
+<span class="ce-code__prompt">$ </span>npx wrangler secret put SETUP_TOKEN
+<span class="ce-code__prompt">$ </span>pnpm deploy</code></pre>
+</div>
+</section>
+
+<section class="ce-section ce-section--panel" aria-labelledby="need">
+<div class="ce-section__inner">
+<div class="ce-section__intro"><h2 id="need" class="site-heading">What you need</h2><p class="site-lead" style="color: var(--ink-secondary)">Four accounts. Everything else is configured in the browser after the first deploy, not in environment files.</p></div>
+<div class="ce-table-wrap"><table class="ce-table" style="font-size: 16px; line-height: 24px">
+<thead><tr><th scope="col">Account</th><th scope="col">Why</th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 600">Cloudflare, Workers Paid plan</td><td>Runs the app, the API, the database, queues and sequences</td></tr>
+<tr><td style="font-weight: 600">BuildBase organization</td><td>Sign-in, workspaces, members and roles</td></tr>
+<tr><td style="font-weight: 600">Google Cloud or Microsoft Entra app</td><td>Lets your team connect Google Workspace or Microsoft 365 mailboxes; any SMTP mailbox works without one</td></tr>
+<tr><td style="font-weight: 600">A sending domain with mailboxes</td><td>A separate domain from your main one, with SPF, DKIM and DMARC</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="ce-section" aria-labelledby="steps">
+<div class="ce-section__inner">
+<div class="ce-section__intro"><h2 id="steps" class="site-heading">Three steps to a working instance</h2></div>
+<ol class="ce-steps ce-steps--row">
+<li class="ce-step"><span class="ce-step__rail"><span class="ce-step__num">1</span><span class="ce-step__line"></span></span><span class="ce-step__body"><span class="ce-step__title">Deploy</span><span class="ce-step__note">Use the Deploy to Cloudflare button or the commands above. The setup script creates every resource and prints what it made.</span></span></li>
+<li class="ce-step"><span class="ce-step__rail"><span class="ce-step__num">2</span><span class="ce-step__line"></span></span><span class="ce-step__body"><span class="ce-step__title">Finish setup in the browser</span><span class="ce-step__note">Open your instance, enter the setup token, paste your BuildBase details, and sign in as the first admin.</span></span></li>
+<li class="ce-step"><span class="ce-step__rail"><span class="ce-step__num">3</span></span><span class="ce-step__body"><span class="ce-step__title">Connect your mail apps</span><span class="ce-step__note">Add your Google or Microsoft app in Settings, as many as you need, then connect mailboxes.</span></span></li>
+</ol>
+</div>
+</section>
+
+<section class="ce-section ce-section--panel" aria-labelledby="where">
+<div class="ce-section__inner">
+<div class="ce-section__intro"><h2 id="where" class="site-heading">What runs where</h2><p class="site-lead" style="color: var(--ink-secondary)">Everything runs on Cloudflare. The only outside services are BuildBase for sign-in, your mail providers, and any AI model you choose to plug in.</p></div>
+<div class="ce-table-wrap"><table class="ce-table" style="font-size: 16px; line-height: 24px">
+<thead><tr><th scope="col">Part</th><th scope="col">Cloudflare service</th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 600">The app</td><td>Workers static assets: plain HTML you can also serve from elsewhere</td></tr>
+<tr><td style="font-weight: 600">The API, webhooks and tracking links</td><td>Workers</td></tr>
+<tr><td style="font-weight: 600">Data and stored email</td><td>D1, R2 and KV</td></tr>
+<tr><td style="font-weight: 600">Sequences and research</td><td>Workflows and Queues</td></tr>
+<tr><td style="font-weight: 600">One coordinator per mailbox</td><td>Durable Objects</td></tr>
+<tr><td style="font-weight: 600">AI</td><td>Workers AI by default, any other model through AI Gateway</td></tr>
+<tr><td style="font-weight: 600">Reading prospect websites</td><td>Browser Run</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="ce-section ce-section--inverse" aria-labelledby="hosted">
+<div class="ce-section__inner" style="flex-direction: row; flex-wrap: wrap; gap: 32px; align-items: center; justify-content: space-between">
+<div class="ce-section__intro" style="max-width: 640px"><h2 id="hosted" class="site-heading">Rather not run it?</h2><p class="site-body" style="opacity: 0.85">The hosted version is the same code, kept up to date for you, with research credits included.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><a class="ce-btn ce-btn--primary ce-btn--lg" href="#">Start free</a><a class="ce-btn ce-btn--lg" href="Pricing.dc.html">See pricing</a></div>
+</div>
+</section>
+</main>
+
+<footer class="ce-site-footer"><div class="ce-site-footer__inner">
+<div class="ce-site-footer__col" style="flex: 1 1 240px"><a class="ce-wordmark" href="Home.dc.html" style="color: var(--ink)">Footnote<sup>1</sup></a><span class="ui-small" style="color: var(--ink-secondary)">Cold email that cites its sources.</span></div>
+<nav class="ce-site-footer__col" aria-label="Product"><h2>Product</h2><a href="Home.dc.html">Overview</a><a href="Pricing.dc.html">Pricing</a><a href="#">Changelog</a></nav>
+<nav class="ce-site-footer__col" aria-label="Open source"><h2>Open source</h2><a href="OpenSource.dc.html">Self-hosting</a><a href="#">GitHub</a><a href="#">Licence</a></nav>
+<nav class="ce-site-footer__col" aria-label="Legal"><h2>Legal</h2><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Acceptable use</a></nav>
+</div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

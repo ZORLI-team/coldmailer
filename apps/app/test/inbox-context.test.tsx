@@ -1,0 +1,103 @@
+// T-053 (CR-057, CR-049): the inbox names its rows from contacts and
+// companies, its context pane shows the company with the campaign holding
+// it, and a reply stuck in sending in the open thread needs a look.
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { API, installNetwork, json } from "./fixtures/fake-api.ts";
+import {
+  DANIEL_THREAD,
+  inboxRoutes,
+  installSockets,
+  LIST,
+  PRIYA,
+  THREAD,
+  thread,
+  threadView,
+} from "./fixtures/inbox.ts";
+import { renderAppAt } from "./fixtures/render-app.tsx";
+import { resetSdk } from "./fixtures/sdk.ts";
+
+vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
+
+for (const name of ["setPointerCapture", "releasePointerCapture", "hasPointerCapture"] as const)
+  if (!(name in Element.prototype))
+    Object.defineProperty(Element.prototype, name, { value: () => false });
+
+beforeEach(() => {
+  resetSdk();
+  installSockets();
+});
+
+const CONTACT = "ct_01JD0000000000000000000001";
+const COMPANY = "co_01JD0000000000000000000001";
+const CAMPAIGN = "cmp_01JD0000000000000000000001";
+const MESSAGE = "msg_01JD0000000000000000000009";
+const KNOWN = thread({ contactId: CONTACT, companyId: COMPANY });
+const DIRECTORY = `GET ${API}/v1/campaigns/directory?contactIds=${CONTACT}&companyIds=${COMPANY}`;
+const STUCK = `GET ${API}/v1/sends/stuck?threadId=${PRIYA}`;
+const SETTLE = `POST ${API}/v1/sends/${MESSAGE}/settle`;
+
+function routes() {
+  return inboxRoutes({
+    [LIST]: () => json(200, { items: [KNOWN, DANIEL_THREAD], next: null }),
+    [THREAD]: () => json(200, threadView({ thread: KNOWN })),
+    [DIRECTORY]: () =>
+      json(200, {
+        contacts: [
+          { id: CONTACT, companyId: COMPANY, name: "Priya Raman", title: "Head of Finance" },
+        ],
+        companies: [
+          {
+            id: COMPANY,
+            name: "Copperleaf Digital",
+            domain: "copperleafdigital.example",
+            employees: 42,
+            location: "London",
+            campaign: { id: CAMPAIGN, name: "Agency finance leads", status: "active" },
+          },
+        ],
+      }),
+    [STUCK]: () =>
+      json(200, {
+        items: [
+          {
+            id: MESSAGE,
+            mailboxId: "mbx_01JD0000000000000000000001",
+            threadId: PRIYA,
+            purpose: "reply",
+            idempotencyKey: "drf_01JD0000000000000000000001:2",
+            status: "sending",
+            createdAt: 1,
+          },
+        ],
+      }),
+    [SETTLE]: () => json(200, { id: MESSAGE, status: "failed" }),
+  });
+}
+
+describe("the inbox with contacts, companies and campaigns", () => {
+  it("CR-057 names rows by contact and company, and shows the company with its campaign", async () => {
+    installNetwork(routes());
+    renderAppAt(`/inbox?thread=${PRIYA}`);
+    await screen.findByText("Priya Raman, Copperleaf Digital");
+    expect(screen.getByText("daniel@northwind.example")).toBeTruthy();
+    const pane = within(await screen.findByRole("complementary", { name: "Company" }));
+    await pane.findByRole("heading", { name: "Copperleaf Digital" });
+    expect(pane.getByText("Priya Raman, Head of Finance")).toBeTruthy();
+    expect(pane.getByText("42")).toBeTruthy();
+    expect(pane.getByText("London")).toBeTruthy();
+    expect(pane.getByRole("link", { name: "Agency finance leads" }).getAttribute("href")).toBe(
+      `/campaigns/${CAMPAIGN}`,
+    );
+  });
+
+  it("CR-049 a message of the thread stuck in sending needs a look, and is marked not sent", async () => {
+    const network = installNetwork(routes());
+    renderAppAt(`/inbox?thread=${PRIYA}`);
+    await screen.findByText("Needs a look: this email may not have gone");
+    await userEvent.click(screen.getByRole("button", { name: "Mark as not sent" }));
+    await screen.findByText("Marked as not sent");
+    expect(network.sent(SETTLE)[0]?.body).toEqual({ outcome: "failed" });
+  });
+});

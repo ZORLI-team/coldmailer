@@ -1,0 +1,87 @@
+/**
+ * Turns a repository Markdown file into a site page: its title from the first
+ * `# ` heading, a description from the first paragraph, and relative links to
+ * other Markdown files rewritten to their site paths (AC-F054-2).
+ */
+import { posix } from "node:path";
+import { pathOf, publishedFor } from "./published-docs.ts";
+
+/** A page's parts, ready for the docs collection. */
+export interface PageParts {
+  title: string;
+  description: string;
+  body: string;
+}
+
+const FENCE = /^(```|~~~)/;
+const LINK = /(!?)\[([^\]]*)\]\(([^)\s]+)\)/g;
+const OUTSIDE = /^([a-z][a-z0-9+.-]*:|#|\/)/i;
+
+/** Splits a Markdown file into its title, description and the body under the title. */
+export function pageParts(markdown: string, fallbackTitle: string): PageParts {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const titleAt = lines.findIndex((line) => line.startsWith("# "));
+  const title = titleAt === -1 ? fallbackTitle : (lines[titleAt] ?? "").slice(2).trim();
+  const rest = titleAt === -1 ? lines : lines.slice(titleAt + 1);
+  return { title, description: firstParagraph(rest), body: rest.join("\n").trim() + "\n" };
+}
+
+/** The first paragraph of plain text, without Markdown marks. */
+function firstParagraph(lines: string[]): string {
+  const start = lines.findIndex((line) => /^[A-Za-z`*_[]/.test(line));
+  if (start === -1) return "";
+  const end = lines.findIndex((line, index) => index > start && line.trim() === "");
+  return lines
+    .slice(start, end === -1 ? undefined : end)
+    .join(" ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[`*]/g, "")
+    .trim();
+}
+
+/**
+ * Rewrites relative links in `markdown` (read from `source`, a repository path)
+ * so links to published files point at their pages, and links to files the site
+ * does not publish become plain text. Code blocks are left alone.
+ */
+export function rewriteLinks(markdown: string, source: string): string {
+  let inFence = false;
+  return markdown
+    .split("\n")
+    .map((line) => {
+      if (FENCE.test(line.trimStart())) {
+        inFence = !inFence;
+        return line;
+      }
+      return inFence
+        ? line
+        : line.replace(LINK, (match, bang, text, target) =>
+            rewriteOne(match, bang === "!", String(text), String(target), source),
+          );
+    })
+    .join("\n");
+}
+
+function rewriteOne(
+  match: string,
+  isImage: boolean,
+  text: string,
+  target: string,
+  source: string,
+): string {
+  if (isImage || OUTSIDE.test(target)) return match;
+  const [file = "", hash] = target.split("#");
+  const resolved = posix.normalize(posix.join(posix.dirname(source), file));
+  const doc = publishedFor(resolved);
+  if (!doc) return text;
+  return `[${text}](${pathOf(doc.slug)}${hash ? `#${hash}` : ""})`;
+}
+
+/**
+ * Rendered HTML with every code block and table focusable, so keyboard users
+ * can scroll the ones wider than the page (axe scrollable-region-focusable,
+ * CL-UI-05).
+ */
+export function focusableScrollRegions(html: string): string {
+  return html.replace(/<(pre|table)(?=[\s>])(?![^>]*\stabindex=)/g, '<$1 tabindex="0"');
+}

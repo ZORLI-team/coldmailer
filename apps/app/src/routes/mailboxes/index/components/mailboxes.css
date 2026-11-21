@@ -1,0 +1,23 @@
+/* The Mailboxes screen (design/screens/Mailboxes.dc.html): a heading row
+   with the primary action, then the mailboxes and the sending domains.
+   Tokens only. */
+
+.ce-mailboxes__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ce-mailboxes__title {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-mailboxes__sent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: var(--space-24);
+}

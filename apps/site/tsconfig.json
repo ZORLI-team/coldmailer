@@ -1,0 +1,10 @@
+{
+  "extends": "@ce/config/tsconfig/react.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["node", "astro/client"]
+  },
+  "include": ["src/**/*.ts", "test", "e2e", "scripts", "*.ts", ".astro/types.d.ts"],
+  "exclude": ["dist"]
+}
