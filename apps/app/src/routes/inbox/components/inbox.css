@@ -249,6 +249,18 @@
   min-height: var(--control-lg);
   padding: 0;
 }
+/* The view switch fills its row, the choices sharing the room (CR-118): no
+   empty strip after the last one. */
+.ce-inbox .ce-segmented label,
+.ce-inbox__filter-sheet .ce-segmented label {
+  flex: 1 1 auto;
+}
+.ce-inbox .ce-segmented span,
+.ce-inbox__filter-sheet .ce-segmented span {
+  flex: 1 1 auto;
+  justify-content: center;
+  white-space: nowrap;
+}
 /* The Filters sheet is for touch screens: every choice in it is 44px tall. */
 .ce-inbox__filter-sheet .ce-segmented {
   align-self: stretch;
