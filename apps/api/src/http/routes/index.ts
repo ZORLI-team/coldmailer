@@ -265,6 +265,7 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/contacts", contactRoutes);
   // Review queue and calibration (T-052): approve or reject angles, a persona's sample and proposals.
   register(api, "/v1/review", reviewRoutes);
+  // The calibration routes also research the rest of a persona's companies (CR-121).
   register(api, "/v1/personas", calibrationRoutes);
   // Campaigns and company ownership (T-053): campaigns, launch and pause, do-not-contact domains,
   // and stuck sends (Needs a look), which a person marks sent or failed.

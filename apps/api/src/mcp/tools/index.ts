@@ -65,6 +65,7 @@ import {
   startSequenceFromTemplateTool,
   updateSequenceTool,
 } from "./sequences.ts";
+import { getPersonaResearchTool, researchCompaniesTool } from "./research.ts";
 import { getThreadTool, listThreadsTool, searchThreadsTool } from "./threads.ts";
 import { getInboxCountsTool, listMailboxesTool, listReviewQueueTool } from "./workspace.ts";
 
@@ -115,6 +116,9 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   importCompaniesTool,
   listDiscoveryProvidersTool,
   searchDiscoveryTool,
+  // CR-121: research the rest of the companies for a persona (credits in hosted mode).
+  getPersonaResearchTool,
+  researchCompaniesTool,
   listCampaignsTool,
   getCampaignTool,
   createCampaignTool,

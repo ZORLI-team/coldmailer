@@ -179,6 +179,7 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
         count={companyPage?.items.length ?? 0}
         more={(companyPage?.next ?? null) !== null}
         personaName={draft.persona.name}
+        personaId={draft.persona.id}
         onContinue={() => {
           open("review");
         }}

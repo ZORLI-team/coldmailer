@@ -4,7 +4,8 @@
  * sees it (AC-F034-4), and every part with its why note (AC-F034-1), edited
  * into a new version; earlier versions read only (AC-F034-2). The agent's
  * chat beside it is T-045's, the calibration sample and suggested changes
- * below it T-052's and "Start from a template" T-046's.
+ * below it T-052's, "Research the rest" under those CR-121's and "Start from a
+ * template" T-046's.
  */
 import {
   Button,
@@ -31,6 +32,7 @@ import { Problem } from "../components/problem.tsx";
 import { Sharing } from "../components/sharing.tsx";
 import { usePersona, usePersonaChanges, type Persona } from "../queries.ts";
 import { CalibrationPanel } from "../../review/components/calibration/calibration-panel.tsx";
+import { ResearchPanel } from "../../review/components/research/research-body.tsx";
 
 export const Route = createFileRoute("/personas/$id/")({
   component: PersonaScreen,
@@ -138,6 +140,7 @@ function PersonaScreen() {
               />
             </AgentLayout>
             <CalibrationPanel personaId={id} />
+            <ResearchPanel personaId={id} />
           </>
         ) : (
           <>

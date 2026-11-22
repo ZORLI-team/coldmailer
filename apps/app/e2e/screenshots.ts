@@ -17,6 +17,7 @@ import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootModels } from "./models-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
 import { shootPersonas } from "./personas-shots.ts";
+import { RESEARCH_WIDTHS, shootResearch } from "./research-shots.ts";
 import { RESPONSIVE_WIDTHS } from "./responsive-shots.ts";
 import { shootResults } from "./results-shots.ts";
 import { shootReview } from "./review-shots.ts";
@@ -258,6 +259,10 @@ try {
   // The new campaign wizard (T-093): every step at 375, 834 and 1280 px.
   await shootCampaignWizard(stack, wizardPage, (state, widths, open) =>
     shoot(asAdmin, "campaign-wizard", state, open, widths),
+  );
+  // Research the rest (CR-121): the persona screen's research section at 375, 834 and 1280 px.
+  await shootResearch(stack, wizardPage, (state, open) =>
+    shoot(asAdmin, "persona-research", state, open, RESEARCH_WIDTHS),
   );
   await wizardPage.close();
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));

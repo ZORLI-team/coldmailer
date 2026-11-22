@@ -4536,6 +4536,102 @@
         "required": ["key"],
         "additionalProperties": false
       },
+      "PersonaResearch": {
+        "type": "object",
+        "properties": {
+          "personaId": { "type": "string" },
+          "personaVersion": { "type": "integer", "description": "The persona's current version." },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Companies that still wait for research for this version (at most 100)."
+          },
+          "waitingMore": {
+            "type": "boolean",
+            "description": "More companies wait than `waiting` says."
+          },
+          "perRequest": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Most companies one request researches."
+          },
+          "batch": { "$ref": "#/components/schemas/ResearchBatch" }
+        },
+        "required": ["personaId", "personaVersion", "waiting", "waitingMore", "perRequest", "batch"]
+      },
+      "ResearchBatch": {
+        "type": ["object", "null"],
+        "properties": {
+          "id": { "type": "string" },
+          "personaVersion": { "type": "integer" },
+          "status": {
+            "type": "string",
+            "enum": ["running", "finished", "stopped"],
+            "description": "`running` until every queued company is researched; `stopped` early, with `stopReason`."
+          },
+          "stopReason": {
+            "type": ["string", "null"],
+            "enum": ["no_credits", "workspace_archived", "stopped_by_person", "persona_gone", null]
+          },
+          "requestedAt": { "type": "integer" },
+          "finishedAt": { "type": ["integer", "null"] },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "queued": { "type": "integer", "minimum": 0 },
+              "running": { "type": "integer", "minimum": 0 },
+              "researched": { "type": "integer", "minimum": 0 },
+              "failed": { "type": "integer", "minimum": 0 },
+              "skipped": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["queued", "running", "researched", "failed", "skipped"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "companyId": { "type": "string" },
+                "name": { "type": ["string", "null"] },
+                "domain": { "type": ["string", "null"] },
+                "outcome": {
+                  "type": "string",
+                  "enum": ["queued", "running", "researched", "failed", "skipped"]
+                },
+                "reason": {
+                  "type": ["string", "null"],
+                  "description": "Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, or the batch's stop reason), why its run failed, or why its research is thin."
+                }
+              },
+              "required": ["companyId", "name", "domain", "outcome", "reason"]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "personaVersion",
+          "status",
+          "stopReason",
+          "requestedAt",
+          "finishedAt",
+          "counts",
+          "items"
+        ],
+        "description": "The persona's latest research request, or null before the first."
+      },
+      "ResearchCompaniesInput": {
+        "type": "object",
+        "properties": {
+          "companyIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "The companies to research (at most 100). Left out: every company that still waits for research for the persona's current version, newest first, up to 100."
+          }
+        },
+        "additionalProperties": false
+      },
       "CampaignPage": {
         "type": "object",
         "properties": {
@@ -12745,6 +12841,160 @@
           },
           "404": {
             "description": "No such persona, or no open proposal with this key.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/research": {
+      "get": {
+        "operationId": "getPersonaResearch",
+        "tags": ["review"],
+        "summary": "How many companies wait for research for the persona, and its latest research request",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The companies waiting and the latest request (null before the first).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PersonaResearch" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see (`persona.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "researchCompanies",
+        "tags": ["review"],
+        "summary": "Research companies for the persona's current version, a few at a time",
+        "description": "Queues the companies named, or every company that still waits for research for the persona's current version (newest first), at most RESEARCH_BATCH_MAX_COMPANIES. Companies not in the workspace, on the do-not-contact list, with a run going or researched for this version already are skipped with the reason. The runs start from the research queue, RESEARCH_BATCH_CONCURRENCY at a time; in hosted mode each costs credits, and the request stops (`no_credits`) when they run out.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResearchCompaniesInput" }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The request: each company queued or skipped, with why.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PersonaResearch" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see (`persona.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The workspace is archived (`research.workspace_inactive`), or the persona's companies are being researched already (`research_batch.running`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No company waits for research (`research_batch.nothing_to_research`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/research/stop": {
+      "post": {
+        "operationId": "stopPersonaResearch",
+        "tags": ["review"],
+        "summary": "Stop researching the persona's companies; runs already going finish",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stopped request.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PersonaResearch" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona, or nothing is being researched for it (`research_batch.not_running`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

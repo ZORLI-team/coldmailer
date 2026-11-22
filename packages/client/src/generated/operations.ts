@@ -563,6 +563,17 @@ export interface Operations {
     output: Schemas.PersonaAgentConversation;
     errorStatus: 401 | 403 | 404;
   };
+  /** How many companies wait for research for the persona, and its latest research request: `GET /v1/personas/{id}/research`, needs `resources.read`. */
+  getPersonaResearch: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PersonaResearch;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
   getProspectDirectory: {
     input: {
@@ -1448,6 +1459,18 @@ export interface Operations {
     output: Schemas.DataExport;
     errorStatus: 401 | 403;
   };
+  /** Research companies for the persona's current version, a few at a time: `POST /v1/personas/{id}/research`, needs `offers.update`. */
+  researchCompanies: {
+    input: {
+      path: {
+        id: string;
+      };
+      body?: Schemas.ResearchCompaniesInput;
+    };
+    inputRequired: true;
+    output: Schemas.PersonaResearch;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
   /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
   resetPersonaAgent: {
     input: {
@@ -1912,6 +1935,17 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.Enrolment;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Stop researching the persona's companies; runs already going finish: `POST /v1/personas/{id}/research/stop`, needs `offers.update`. */
+  stopPersonaResearch: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PersonaResearch;
     errorStatus: 401 | 403 | 404;
   };
   /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
@@ -2611,6 +2645,16 @@ export const operations = {
   getPersonaAgent: {
     method: "GET",
     path: "/v1/personas/{id}/agent",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getPersonaResearch: {
+    method: "GET",
+    path: "/v1/personas/{id}/research",
     pathParams: ["id"],
     queryParams: [],
     body: false,
@@ -3398,6 +3442,16 @@ export const operations = {
     permission: "data.export",
     recentSignIn: true,
   },
+  researchCompanies: {
+    method: "POST",
+    path: "/v1/personas/{id}/research",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 202,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   resetPersonaAgent: {
     method: "DELETE",
     path: "/v1/personas/{id}/agent",
@@ -3786,6 +3840,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  stopPersonaResearch: {
+    method: "POST",
+    path: "/v1/personas/{id}/research/stop",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
     recentSignIn: false,
   },
   testWebhookEndpoint: {

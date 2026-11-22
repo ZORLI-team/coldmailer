@@ -1,0 +1,93 @@
+/**
+ * A persona's research beyond calibration as its screen shows it (CR-121):
+ * how many companies still wait for research for its current version (up
+ * to RESEARCH_BATCH_MAX_COMPANIES, with whether there are more), and its
+ * latest batch: each company with where it stands (queued, running,
+ * researched, failed or skipped, with why) and the counts.
+ */
+import { RESEARCH_BATCH_MAX_COMPANIES } from "@ce/core/constants";
+import type { Id } from "@ce/core/ids";
+import type { Database } from "@ce/db";
+import { personaDefinition } from "../../personas/index.ts";
+import type { PersonaViewer } from "../../personas/visible.ts";
+import type { BriefRow } from "../store.ts";
+import { waitingCompanies } from "./request.ts";
+import type { BatchStopReason, ItemOutcome } from "./outcomes.ts";
+import { briefsFor, companiesOf, latestBatch, type BatchItem, type BatchRow } from "./store.ts";
+
+function outcomeOf(
+  batch: BatchRow,
+  item: BatchItem,
+  brief: BriefRow | undefined,
+): { outcome: ItemOutcome; reason: string | null } {
+  if (item.state === "queued") return { outcome: "queued", reason: null };
+  if (item.state === "skipped") return { outcome: "skipped", reason: item.reason };
+  if (brief === undefined || brief.runId !== item.runId)
+    return batch.status === "running"
+      ? { outcome: "running", reason: null }
+      : { outcome: "failed", reason: "not_started" };
+  if (brief.status === "running") return { outcome: "running", reason: null };
+  if (brief.status === "completed") return { outcome: "researched", reason: null };
+  if (brief.status === "thin") return { outcome: "researched", reason: brief.thinReason };
+  return { outcome: "failed", reason: brief.failureReason };
+}
+
+export async function batchView(db: Database, workspaceId: Id<"ws">, batch: BatchRow) {
+  const workspace = db.forWorkspace(workspaceId);
+  const ids = batch.items.map((item) => item.companyId);
+  const [rows, briefs] = await Promise.all([
+    companiesOf(workspace, ids),
+    briefsFor(workspace, ids),
+  ]);
+  const company = new Map(rows.map((row) => [row.id, row]));
+  const brief = new Map(briefs.map((row) => [row.companyId, row]));
+  const counts: Record<ItemOutcome, number> = {
+    queued: 0,
+    running: 0,
+    researched: 0,
+    failed: 0,
+    skipped: 0,
+  };
+  const items = batch.items.map((item) => {
+    const found = company.get(item.companyId);
+    const { outcome, reason } = outcomeOf(batch, item, brief.get(item.companyId));
+    counts[outcome] += 1;
+    return {
+      companyId: item.companyId,
+      name: found?.name ?? found?.domain ?? null,
+      domain: found?.domain ?? null,
+      outcome,
+      reason,
+    };
+  });
+  return {
+    id: batch.id,
+    personaVersion: batch.personaVersion,
+    status: batch.status,
+    stopReason: batch.stopReason as BatchStopReason | null,
+    requestedAt: batch.createdAt,
+    finishedAt: batch.finishedAt,
+    counts,
+    items,
+  };
+}
+
+export async function researchView(db: Database, member: PersonaViewer, personaId: string) {
+  const definition = await personaDefinition(db, member, personaId);
+  const version = definition.persona.version;
+  const workspace = db.forWorkspace(member.workspaceId);
+  const [waiting, batch] = await Promise.all([
+    waitingCompanies(workspace, personaId, version, RESEARCH_BATCH_MAX_COMPANIES + 1),
+    latestBatch(workspace, personaId),
+  ]);
+  return {
+    personaId,
+    personaVersion: version,
+    waiting: Math.min(waiting.length, RESEARCH_BATCH_MAX_COMPANIES),
+    waitingMore: waiting.length > RESEARCH_BATCH_MAX_COMPANIES,
+    perRequest: RESEARCH_BATCH_MAX_COMPANIES,
+    batch: batch === null ? null : await batchView(db, member.workspaceId, batch),
+  };
+}
+
+export type ResearchView = Awaited<ReturnType<typeof researchView>>;

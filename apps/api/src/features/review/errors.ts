@@ -60,4 +60,21 @@ export const REVIEW_ERRORS = Object.freeze({
     status: 409,
     description: "The persona already says this; the proposal was closed.",
   }),
+  researchRunning: defineErrorCode("research_batch.running", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "This persona's companies are being researched already; wait for that to finish, or stop it.",
+  }),
+  nothingToResearch: defineErrorCode("research_batch.nothing_to_research", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "No company waits for research for this persona: each is researched for its current version, being researched, on the do-not-contact list, or not in the workspace.",
+  }),
+  researchNotRunning: defineErrorCode("research_batch.not_running", {
+    kind: "permanent",
+    status: 404,
+    description: "Nothing is being researched for this persona just now.",
+  }),
 });

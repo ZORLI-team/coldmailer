@@ -35,6 +35,7 @@ const WRITES = [
   "start_sequence_from_template",
   "import_companies",
   "search_discovery",
+  "research_companies",
   "create_campaign",
   "update_campaign",
   "pause_campaign",
@@ -103,7 +104,12 @@ describe("what an agent may do", () => {
       expect(tool.description, tool.name).toMatch(
         /nothing is sent|sends no email|only then is it sent|stops|sending stops/i,
       );
-    for (const name of ["draft_offer_from_url", "message_persona_builder", "search_discovery"])
+    for (const name of [
+      "draft_offer_from_url",
+      "message_persona_builder",
+      "search_discovery",
+      "research_companies",
+    ])
       expect(tools.find((tool) => tool.name === name)?.description, name).toMatch(/credits/);
   });
 

@@ -13,7 +13,11 @@ import {
 } from "../../features/inbound/handlers.ts";
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { draftingSources } from "../../features/drafting/index.ts";
-import { proposalsFromMarks, proposalsFromRejections } from "../../features/review/index.ts";
+import {
+  proposalsFromMarks,
+  proposalsFromRejections,
+  researchBatchAdvancer,
+} from "../../features/review/index.ts";
 import { enrollmentsStopper, enrollmentWaker } from "../../features/campaigns/handlers.ts";
 import {
   angleCounter,
@@ -121,6 +125,10 @@ export const handlers = createHandlerRegistry()
   // Review and calibration (T-052): marks and rejections become proposed persona changes.
   .on("calibration.marked", proposalsFromMarks())
   .on("angle.rejected", proposalsFromRejections())
+  // Research beyond calibration (CR-121): a batch starts a few runs, and the next as each ends.
+  .on("research.batch_requested", researchBatchAdvancer())
+  .on("research.completed", researchBatchAdvancer())
+  .on("research.failed", researchBatchAdvancer())
   // Campaigns (T-053, T-080): launching or resuming wakes the enrolments; archiving stops them.
   .on("campaign.launched", enrollmentWaker())
   .on("campaign.resumed", enrollmentWaker())

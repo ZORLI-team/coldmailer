@@ -1,10 +1,14 @@
-// T-052: the review queue's events are registered with a version and a
+// T-052 (and CR-121, research batches): the review queue's events are registered with a version and a
 // strict payload of ids and choices (CL-EVENT-01, CL-EVENT-02), and the
 // feature's lists match the catalog's.
 import { CONTENT_FIELD_NAMES, findEvent, getEvent } from "@ce/core/events";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
+// The registry first, as the Worker loads it.
+import { handlers } from "../../events/handlers/index.ts";
 import { CALIBRATION_MARKS, REJECT_REASONS } from "./events.ts";
+import { RESEARCH_BATCH_HANDLER } from "./research/handler.ts";
+import { BATCH_STOP_REASONS } from "./research/outcomes.ts";
 
 const angle = {
   contactId: newId("ct"),
@@ -62,5 +66,39 @@ describe("the review events", () => {
       approved.safeParse({ ...angle, sequenceId: newId("seq"), enrollmentId: newId("enr") })
         .success,
     ).toBe(false);
+  });
+
+  it("CL-EVENT-01 CL-EVENT-02 CR-121 research.batch_requested and research.batch_finished carry ids, counts and the stop reasons batches use", () => {
+    for (const type of ["research.batch_requested", "research.batch_finished"]) {
+      const definition = findEvent(type, 1);
+      expect(definition?.topic, type).toBe("research");
+      for (const field of Object.keys(definition?.schema.shape ?? {}))
+        expect(CONTENT_FIELD_NAMES).not.toContain(field);
+    }
+    const persona = { personaId: angle.personaId, personaVersion: 2 };
+    expect(
+      getEvent("research.batch_requested", 1).schema.safeParse({
+        ...persona,
+        queued: 3,
+        skipped: 1,
+      }).success,
+    ).toBe(true);
+    const finished = getEvent("research.batch_finished", 1).schema;
+    const ended = { ...persona, batchId: newId("evt"), started: 3, skipped: 1 };
+    expect(finished.safeParse({ ...ended, outcome: "finished", reason: null }).success).toBe(true);
+    for (const reason of BATCH_STOP_REASONS)
+      expect(finished.safeParse({ ...ended, outcome: "stopped", reason }).success).toBe(true);
+    expect(finished.safeParse({ ...ended, outcome: "stopped", reason: "bored" }).success).toBe(
+      false,
+    );
+  });
+
+  it("CL-EVENT-03 CR-121 the batch handler is registered for the batch request and each run's end", () => {
+    expect(handlers.list().filter((entry) => entry.handler === RESEARCH_BATCH_HANDLER)).toEqual(
+      ["research.completed", "research.batch_requested", "research.failed"].map((type) => ({
+        type,
+        handler: RESEARCH_BATCH_HANDLER,
+      })),
+    );
   });
 });

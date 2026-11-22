@@ -4,6 +4,13 @@
  * company's pages for one persona version; its `runId` is the run's own
  * `cor_` id (its Workflow instance). Payloads carry ids, counts and reasons,
  * never a page's words. Subject: `company:<id>`. Topic: `research`.
+ *
+ * Research batches (CR-121): a person asked to research a persona's
+ * companies beyond calibration (`research.batch_requested`, its id the
+ * batch's); the batch starts a few runs at a time and ends
+ * (`research.batch_finished`) when every company it queued is done, or
+ * stops early (no credits, the workspace archived, a person stopped it).
+ * Subject: `persona:<id>`.
  */
 import { z } from "zod";
 import { idSchema } from "../ids/index.ts";
@@ -39,6 +46,18 @@ export const RESEARCH_FAILURE_REASONS = Object.freeze([
   "no_credits",
 ] as const);
 
+/** Why a research batch stopped before every company it queued was researched. */
+export const RESEARCH_BATCH_STOP_REASONS = Object.freeze([
+  /** Hosted mode: a run found no credits left (F-050). */
+  "no_credits",
+  /** The workspace was archived (AC-F012-2). */
+  "workspace_archived",
+  /** A person stopped it. */
+  "stopped_by_person",
+  /** The persona version it researched for is gone. */
+  "persona_gone",
+] as const);
+
 const run = {
   companyId: idSchema("co"),
   personaId: idSchema("prs"),
@@ -72,6 +91,33 @@ export const RESEARCH_EVENTS = Object.freeze({
     "research.failed",
     1,
     z.strictObject({ ...run, reason: z.enum(RESEARCH_FAILURE_REASONS) }),
+    { topic: "research" },
+  ),
+  /** A person asked to research a persona's companies; `queued` will be started, `skipped` not. */
+  researchBatchRequested: defineEvent(
+    "research.batch_requested",
+    1,
+    z.strictObject({
+      personaId: idSchema("prs"),
+      personaVersion: z.number().int().positive(),
+      queued: count,
+      skipped: count,
+    }),
+    { topic: "research" },
+  ),
+  /** A research batch ended: every queued company started and finished, or it stopped (`reason`). */
+  researchBatchFinished: defineEvent(
+    "research.batch_finished",
+    1,
+    z.strictObject({
+      batchId: idSchema("evt"),
+      personaId: idSchema("prs"),
+      personaVersion: z.number().int().positive(),
+      outcome: z.enum(["finished", "stopped"]),
+      reason: z.enum(RESEARCH_BATCH_STOP_REASONS).nullable(),
+      started: count,
+      skipped: count,
+    }),
     { topic: "research" },
   ),
 });
