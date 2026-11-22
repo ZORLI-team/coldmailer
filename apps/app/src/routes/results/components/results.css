@@ -1,7 +1,8 @@
 /* The results screens (design/screens/Results.dc.html): the head with its
    filters, the totals in one bordered row, the persona chart, then the
    tables, two side by side where they fit. Panes wrap as flex children so
-   nothing scrolls sideways at 375 px. Tokens only. */
+   nothing scrolls sideways at 375 px; a pair stacks at 834 px, where two
+   tables side by side would cut columns off (UI-24). Tokens only. */
 
 .ce-results__filters {
   display: flex;
@@ -104,7 +105,7 @@
   gap: var(--space-6);
 }
 .ce-results__pair > .ce-results__section {
-  flex: 1 1 340px;
+  flex: 1 1 460px;
 }
 .ce-results__table td {
   overflow-wrap: break-word;
