@@ -14,6 +14,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- Branding comes from one place (CR-120): the product's name, wordmark, tagline, description, links, machine name and logo are `packages/brand/src/config.ts` and `packages/brand/assets/icon.svg`, read by the app, the site and the API, and every colour and size comes from the design tokens. A self-hoster rebrands by editing those and redeploying; docs/self-hosting/branding.md explains how, and what must never change (key-derivation strings, webhook headers, Cloudflare resource names). Visible changes with today's brand: the agent prompts say "In Footnote, …" (the name the Connect an agent screen tells people to give the connector) instead of "In coldmailer, …"; the instance alert's title and Slack's link read "Footnote needs a look" and "Open in Footnote"; links to other sites tell screen readers they open in a new tab; the setup wizard's What next cards, step list and progress bar, and the wizards' card links, use the shared @ce/ui components, so they look the same in every wizard. Nothing to do on upgrade.
 - Results names each drafting model for people, such as "Workers AI, large (first emails)", instead of its raw id; `GET /v1/results` gives each model group a `label` (CR-119).
 - A burst of requests with the same session (such as Test all on Deployment) no longer fails with a server error when Cloudflare KV refuses to rewrite the cached session check (CR-119).
 
