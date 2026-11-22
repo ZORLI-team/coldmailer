@@ -6,6 +6,8 @@
  *   first-run setup (F-009). Every other key is a workspace permission: the
  *   request names its BuildBase workspace in `X-Workspace-Id`, and BuildBase
  *   says what the person may do there (cached for SESSION_CACHE_SECONDS).
+ *   A member whose role holds none of our keys is refused with the reason
+ *   `no_permission_keys`, so the app can say what an admin must do.
  * - `requireRecentSignIn`: sensitive routes need a sign-in younger than
  *   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES (AC-F011-4).
  * - `sessionCaller`: the shared caller resolver (CR-022, CR-024): the
@@ -31,6 +33,9 @@ import type { Caller, CallerResolver } from "../events/caller.ts";
 import { currentSession, facadeFor } from "./current.ts";
 
 const INSTANCE_PERMISSION_PREFIX = "instance_";
+
+/** The `reason` of a refusal to a member whose role holds none of our permission keys. */
+export const NO_PERMISSION_KEYS = "no_permission_keys";
 
 export function isInstancePermission(permission: string): boolean {
   return permission.startsWith(INSTANCE_PERMISSION_PREFIX);
@@ -65,8 +70,11 @@ export const requirePermission: PermissionGuard = async (c, permission) => {
   // The workspace's creator holds every workspace key, even before the organisation has
   // defined its permission keys in the BuildBase console, so a new owner can start at once.
   if (access.isOwner) return;
-  if (!access.permissions.includes(permission))
-    throw new AppError(CORE_ERRORS.forbidden, { details: { permission } });
+  if (access.permissions.includes(permission)) return;
+  // Holding none of our keys at all means the organisation has not added them in
+  // BuildBase yet (or this role was granted none): the answer says so (CR-123, FLOW-7).
+  const reason = access.permissions.length === 0 ? { reason: NO_PERMISSION_KEYS } : {};
+  throw new AppError(CORE_ERRORS.forbidden, { details: { permission, ...reason } });
 };
 
 export const requireRecentSignIn: RecentSignInGuard = async (c) => {

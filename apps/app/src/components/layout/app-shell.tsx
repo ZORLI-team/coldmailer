@@ -14,6 +14,7 @@ import { AppNav } from "./app-nav.tsx";
 import { CommandMenu, useCommandShortcut } from "./command-menu.tsx";
 import { isFocusScreen } from "./focus-screen.ts";
 import { MenuSheet } from "./menu-sheet.tsx";
+import { PermissionKeysNotice } from "./permission-keys-notice.tsx";
 import { PhoneTabBar, PhoneTopBar } from "./phone-bars.tsx";
 import { MAIN_ID, SkipToMain } from "./skip-to-main.tsx";
 import { useViewport } from "./viewport.ts";
@@ -52,6 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <AppHeader onOpenCommand={openCommand} />
         )}
         <main id={MAIN_ID} tabIndex={-1} className="ce-app__main">
+          <PermissionKeysNotice />
           {children}
         </main>
       </div>

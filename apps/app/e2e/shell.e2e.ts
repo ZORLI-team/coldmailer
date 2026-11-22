@@ -4,8 +4,8 @@
  * 1280 px the 232 px navigation, at 834 px the 72 px icon rail, at 375 px
  * the top bar, five bottom tabs and the menu sheet with Pause all sending
  * first; page padding and titles follow the redesign's rules; every shape
- * passes axe with no sideways scroll in both themes; Pause all sending pauses
- * the demo's running campaign. Nothing outside localhost is reached.
+ * passes axe with no sideways scroll in both themes; Pause all sending stops
+ * the workspace's sending and resumes it. Nothing outside localhost is reached.
  */
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -160,22 +160,24 @@ describe("the shell's three shapes", () => {
 });
 
 describe("Pause all sending", () => {
-  it("T-090 pauses the demo's running campaign after a confirmation", async () => {
+  it("T-090 CR-123 FLOW-3 pauses all of the workspace's sending after a confirmation, then resumes it", async () => {
     const page = await open(375, "/campaigns", "Campaigns");
-    // On a phone the campaigns are stacked rows (T-094), not a table.
-    const table = page.getByRole("list", { name: "Campaigns", exact: true });
-    await table.getByText("Running").first().waitFor();
+    const menu = page.getByRole("dialog", { name: "Menu" });
     await page.getByRole("button", { name: "Menu" }).click();
-    await page
-      .getByRole("dialog", { name: "Menu" })
-      .getByRole("button", { name: "Pause all sending" })
-      .click();
+    await menu.getByRole("button", { name: "Pause all sending" }).click();
     const confirm = page.getByRole("dialog", { name: "Pause all sending?" });
     await confirm.getByRole("button", { name: "Pause all" }).click();
-    await page.getByText(/^Paused \d+ running campaigns\.$/).waitFor();
-    await page.keyboard.press("Escape");
-    await table.getByText("Paused").first().waitFor();
-    expect(await table.getByText("Running").count()).toBe(0);
+    await page.getByText("All sending is paused. Nothing leaves until you resume.").waitFor();
+    // The server holds the stop: a fresh load still offers to resume.
+    await page.reload();
+    await page.getByRole("button", { name: "Menu" }).click();
+    await menu.getByRole("button", { name: "Resume sending" }).click();
+    await page
+      .getByRole("dialog", { name: "Resume sending?" })
+      .getByRole("button", { name: "Resume" })
+      .click();
+    await page.getByText("Sending resumed.").waitFor();
+    await menu.getByRole("button", { name: "Pause all sending" }).waitFor();
     await page.close();
   });
 });

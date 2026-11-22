@@ -54,6 +54,7 @@ describe("the handler registry", () => {
   it("the Worker's registry holds what features added, one line each", () => {
     expect(handlers.list()).toEqual([
       { type: "setting.changed", handler: "settings.cache_invalidator" },
+      { type: "setting.changed", handler: "sequences.sending_unblocked" },
       { type: "member.role_changed", handler: "ownership.member_departures" },
       { type: "workspace.archived", handler: "mailbox_coordinator.workspace_archived" },
       { type: "workspace.archived", handler: "sequences.workspace_archived" },

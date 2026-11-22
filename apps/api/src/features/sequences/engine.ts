@@ -195,11 +195,7 @@ async function sendStep(
     case "deferred":
       return waitUntil(now, outcome.retryAt);
     case "blocked":
-      if (RECOVERABLE_BLOCKS.has(outcome.reason)) {
-        const resumeAt = now + SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR;
-        await pauseEnrollment(change, row, "sending_blocked", { resumeAt });
-        return waitUntil(now, resumeAt);
-      }
+      if (RECOVERABLE_BLOCKS.has(outcome.reason)) return await held(change, row, now);
       return await stopped(change, row, BLOCK_STOPS[outcome.reason]);
     case "failed":
       if (!outcome.retryable) {
@@ -210,6 +206,13 @@ async function sendStep(
     case "in_progress":
       return await retryLater(change, row, now);
   }
+}
+
+/** Holds the run (`sending_blocked`) until SEQUENCE_BLOCKED_RETRY_HOURS, or until woken. */
+async function held(change: ChangeContext, row: EnrollmentRow, now: number) {
+  const resumeAt = now + SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR;
+  await pauseEnrollment(change, row, "sending_blocked", { resumeAt });
+  return waitUntil(now, resumeAt);
 }
 
 async function stopped(change: ChangeContext, row: EnrollmentRow, reason: StopReason) {
@@ -283,6 +286,7 @@ export async function checkEnrollment(
   const due = dueAt(row, step);
   if (due > now) return waitUntil(now, due);
   const policy = await stepPolicy(runtime, logger, params.workspaceId, row.mailboxId as Id<"mbx">);
+  if (policy.paused) return await held(change, row, now);
   if (!policy.testMailbox) {
     const opens = nextWindowOpening(now, row.timeZone, policy.window);
     if (opens !== null && opens > now) return waitUntil(now, opens);
