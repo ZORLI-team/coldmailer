@@ -4,11 +4,11 @@
  */
 import { isApiError } from "@ce/client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { RECENT_SIGN_IN_CODE, requestReauth } from "./reauth.ts";
+import { requestReauth, SIGN_IN_AGAIN_CODES } from "./reauth.ts";
 
-/** A sensitive action refused for an old sign-in starts a fresh one (lib/reauth.ts). */
+/** An old sign-in, or an ended session, starts a fresh one (lib/reauth.ts). */
 function onError(error: unknown): void {
-  if (isApiError(error) && error.code === RECENT_SIGN_IN_CODE) requestReauth();
+  if (isApiError(error) && SIGN_IN_AGAIN_CODES.has(error.code)) requestReauth();
 }
 
 export function createQueryClient(): QueryClient {
