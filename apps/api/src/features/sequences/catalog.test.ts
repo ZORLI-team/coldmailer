@@ -59,7 +59,7 @@ describe("enrolment events", () => {
 
   it("CL-EVENT-03 registers each handler under a stable name for the events it reacts to", () => {
     const registered = handlers.list().filter((entry) => entry.handler.startsWith("sequences."));
-    expect(registered).toHaveLength(10);
+    expect(registered).toHaveLength(11);
     expect(registered).toEqual(
       expect.arrayContaining([
         { type: "message.received", handler: SEQUENCE_HANDLERS.replyHeld },
@@ -72,6 +72,7 @@ describe("enrolment events", () => {
         { type: "mailbox.resumed", handler: SEQUENCE_HANDLERS.sendingUnblocked },
         { type: "mailbox.health_changed", handler: SEQUENCE_HANDLERS.sendingUnblocked },
         { type: "domain.checked", handler: SEQUENCE_HANDLERS.sendingUnblocked },
+        { type: "setting.changed", handler: SEQUENCE_HANDLERS.sendingUnblocked },
       ]),
     );
   });

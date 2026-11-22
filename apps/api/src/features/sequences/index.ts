@@ -18,11 +18,6 @@ export { bounceStopper, replyHolder, SEQUENCE_HANDLERS, triageApplier } from "./
 export { mailboxRemover, suppressionStopper, workspaceArchiver } from "./stop-handlers.ts";
 export { enrollmentRoutes, sequenceRoutes, setSequenceRunsFactory } from "./http/index.ts";
 export { sequenceRunParamsSchema, WAKE_EVENT, workflowRuns, type SequenceRuns } from "./runs.ts";
-export {
-  complianceFooterSection,
-  sendWindowSection,
-  testModeSection,
-  workspaceFooter,
-} from "./settings.ts";
+export { SEQUENCE_SETTINGS_SECTIONS, workspaceFooter } from "./settings.ts";
 export { nextWindowOpening, type SendWindow } from "./window.ts";
 export { assertFooterFor } from "./campaign.ts";

@@ -12,6 +12,10 @@
  *   every cold email ends with when it is not sent for a campaign (a
  *   campaign's own footer wins); manual enrolment needs one or the other
  *   (CR-123, FLOW-2).
+ * - `sending_pause` (workspace): the safety stop, "Pause all sending": while
+ *   on, no sequence step leaves; each enrolment it reaches is held
+ *   (`sending_blocked`) and wakes when it is turned off (CR-123, FLOW-3).
+ *   Replies a person approves still go.
  *
  * All are registered for the settings API in `src/http/routes/index.ts`;
  * the engine reads them through its own registry, straight from D1.
@@ -84,10 +88,28 @@ export const complianceFooterSection = defineSettingsSection({
   defaults: { postalAddress: "", optOutLine: "" },
 });
 
+export const sendingPauseSection = defineSettingsSection({
+  key: "sending_pause",
+  scope: "workspace",
+  description:
+    "Pause all sending: while paused, no sequence step is sent in this workspace; approved replies still go.",
+  schema: z.strictObject({ paused: z.boolean() }),
+  defaults: { paused: false },
+});
+
 const SECTIONS = createSettingsRegistry()
   .define(sendWindowSection)
   .define(testModeSection)
-  .define(complianceFooterSection);
+  .define(complianceFooterSection)
+  .define(sendingPauseSection);
+
+/** The sections the settings API serves for the engine (registered in `src/http/routes/index.ts`). */
+export const SEQUENCE_SETTINGS_SECTIONS = Object.freeze([
+  sendWindowSection,
+  complianceFooterSection,
+  sendingPauseSection,
+  testModeSection,
+]);
 
 /** Reads straight from D1 (no KV), so a changed value applies to the next step. */
 const UNCACHED: SettingsCache = Object.freeze({
@@ -102,6 +124,8 @@ export interface StepPolicy {
   readonly testMailbox: boolean;
   /** The workspace's compliance footer, or null when either line is empty. */
   readonly footer: CampaignFooter | null;
+  /** True while the workspace has paused all sending (CR-123, FLOW-3). */
+  readonly paused: boolean;
 }
 
 /** A footer with both lines, or null. */
@@ -119,6 +143,16 @@ export async function workspaceFooter(
   return completeFooter(await settings.forWorkspace(workspaceId).value(complianceFooterSection));
 }
 
+/** Whether the workspace has paused all sending, read straight from D1. */
+export async function sendingPaused(
+  runtime: EventRuntime,
+  logger: Logger,
+  workspaceId: Id<"ws">,
+): Promise<boolean> {
+  const settings = createSettings({ runtime, cache: UNCACHED, logger, sections: SECTIONS });
+  return (await settings.forWorkspace(workspaceId).value(sendingPauseSection)).paused;
+}
+
 export async function stepPolicy(
   runtime: EventRuntime,
   logger: Logger,
@@ -129,9 +163,11 @@ export async function stepPolicy(
   const window = await settings.forWorkspace(workspaceId).value(sendWindowSection);
   const testMode = await settings.forInstance().value(testModeSection);
   const footer = await settings.forWorkspace(workspaceId).value(complianceFooterSection);
+  const pause = await settings.forWorkspace(workspaceId).value(sendingPauseSection);
   return {
     window,
     testMailbox: testMode.enabled && testMode.mailboxIds.includes(mailboxId),
     footer: completeFooter(footer),
+    paused: pause.paused,
   };
 }

@@ -112,6 +112,7 @@ export const handlers = createHandlerRegistry()
   .on("mailbox.resumed", sendingUnblocker())
   .on("mailbox.health_changed", sendingUnblocker())
   .on("domain.checked", sendingUnblocker())
+  .on("setting.changed", sendingUnblocker())
   // Research (T-048): an archived workspace's runs stop; a finished run tells who started it.
   .on("workspace.archived", researchStopper())
   .on("research.completed", researchNotifier())

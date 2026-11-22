@@ -16,7 +16,8 @@
  * - `credential.connected`, `mailbox.resumed`, `mailbox.health_changed` to
  *   healthy and `domain.checked` passing: enrolments paused because their
  *   mailbox or domain could not send (`sending_blocked`) go on at once
- *   (CR-123); they pause again if it still cannot;
+ *   (CR-123); they pause again if it still cannot; so do they when the
+ *   workspace turns "Pause all sending" off (`setting.changed`, FLOW-3);
  * - and in `stop-handlers.ts`: `contact.suppressed`, `credential.removed`
  *   and `workspace.archived`.
  *
@@ -35,6 +36,7 @@ import { companyDomainOf, normalizedAddress } from "./company.ts";
 import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
 import { outOfOfficeResumeAt, settledThrough } from "./replies.ts";
+import { sendingPauseSection, sendingPaused } from "./settings.ts";
 import { findEnrollment } from "./store.ts";
 import {
   changeEach,
@@ -243,6 +245,7 @@ export function bounceStopper(deps: SequenceDeps = workerDeps): EventHandler {
 const mailboxPayload = z.object({ mailboxId: idSchema("mbx") });
 const healthPayload = mailboxPayload.extend({ health: z.string() });
 const domainPayload = z.object({ status: z.string() });
+const settingPayload = z.object({ section: z.string() });
 
 /**
  * Which enrolments an event frees, or null when it frees none: a mailbox's
@@ -264,6 +267,10 @@ function unblockedBy(event: EventEnvelope): SQL | undefined | null {
       return parseWith(domainPayload, event.payload, source).status === "passing"
         ? undefined
         : null;
+    case "setting.changed":
+      return parseWith(settingPayload, event.payload, source).section === sendingPauseSection.key
+        ? undefined
+        : null;
     default:
       return null;
   }
@@ -276,6 +283,8 @@ export function sendingUnblocker(deps: SequenceDeps = workerDeps): EventHandler 
       const where = unblockedBy(event);
       if (where === null) return;
       const runtime = await deps.runtime();
+      // Turned back on, the pause holds everyone it held (CR-123, FLOW-3).
+      if (await sendingPaused(runtime, context.logger, workspaceOf(event))) return;
       const change = changeContext(runtime, event, context);
       const resumed = await changeEach(
         runtime,
