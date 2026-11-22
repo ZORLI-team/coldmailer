@@ -41,6 +41,8 @@
   "command.placeholder": "Go to a section or change the theme",
   "command.empty": "Nothing matches that.",
   "command.goTo": "Go to",
+  "command.offers": "Offers",
+  "command.sequences": "Sequences",
   "command.open": "Search",
   "command.shortcut": "Ctrl K",
   "command.tooltip": "Open the command palette",

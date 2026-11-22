@@ -73,6 +73,23 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
               {t(entry.label)}
             </CommandItem>
           ))}
+          {/* Not in the design's navigation, so reachable here too (CR-123, UI-12). */}
+          <CommandItem
+            onSelect={() => {
+              run(() => navigate({ to: "/offers" }));
+            }}
+          >
+            <Icon name="draft" />
+            {t("command.offers")}
+          </CommandItem>
+          <CommandItem
+            onSelect={() => {
+              run(() => navigate({ to: "/sequences" }));
+            }}
+          >
+            <Icon name="sequenceSteps" />
+            {t("command.sequences")}
+          </CommandItem>
           <CommandItem
             onSelect={() => {
               run(() => navigate({ to: "/settings" }));
