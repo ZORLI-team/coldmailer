@@ -1192,7 +1192,7 @@
                 "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$",
                 "example": "smtp.fastmail.com"
               },
-              "port": { "type": "integer", "exclusiveMinimum": 0, "example": 465 }
+              "port": { "type": "integer", "exclusiveMinimum": 0, "maximum": 65535, "example": 465 }
             },
             "required": ["host", "port"],
             "additionalProperties": false,
@@ -1208,7 +1208,7 @@
                 "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$",
                 "example": "smtp.fastmail.com"
               },
-              "port": { "type": "integer", "exclusiveMinimum": 0, "example": 465 }
+              "port": { "type": "integer", "exclusiveMinimum": 0, "maximum": 65535, "example": 465 }
             },
             "required": ["host", "port"],
             "additionalProperties": false,
@@ -9036,6 +9036,7 @@
             "schema": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 500,
               "description": "Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter.",
               "example": "pricing from:priya@copperleaf.co"
             },
