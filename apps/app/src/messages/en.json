@@ -697,6 +697,7 @@
   "mailboxes.sentOf": "{sent} of {cap}",
   "mailboxes.sentLabel": "Sent today from {address}",
   "mailboxes.bouncesOf": "{bounced} of {sent} sends",
+  "mailboxes.noSends": "No sends yet",
   "mailboxes.warmUp.complete": "Complete",
   "mailboxes.warmUp.ramp": "{cap} a day, adds {step} a day",
   "mailboxes.shared": "{provider}, shared",

@@ -100,13 +100,17 @@ export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProp
               </TableCell>
               <TableCell>{warmUpOf(mailbox)}</TableCell>
               <TableCell>
-                <TableStack
-                  primary={percent(bounces.rate)}
-                  secondary={t("mailboxes.bouncesOf", {
-                    bounced: bounces.bounced,
-                    sent: bounces.sent,
-                  })}
-                />
+                {bounces.sent === 0 ? (
+                  t("mailboxes.noSends")
+                ) : (
+                  <TableStack
+                    primary={percent(bounces.rate)}
+                    secondary={t("mailboxes.bouncesOf", {
+                      bounced: bounces.bounced,
+                      sent: bounces.sent,
+                    })}
+                  />
+                )}
               </TableCell>
               <TableCell>
                 <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
