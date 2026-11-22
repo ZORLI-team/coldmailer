@@ -142,10 +142,6 @@
   color: var(--ink);
   text-decoration: none;
 }
-.ce-wz-way__title {
-  color: var(--accent-ink);
-  font-weight: 600;
-}
 
 /* The review: what the wizard will save, each with Change. */
 .ce-wz-review {
