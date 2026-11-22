@@ -45,6 +45,16 @@ export type RowChanges<T extends ScopedTable> = {
 };
 export type Row<T extends ScopedTable> = InferSelectModel<T>;
 
+/** The value an aggregate field reads: a column's type, or the type given to `sql<T>`. */
+export type AggregateValue<Field> =
+  Field extends SQL<infer Value>
+    ? Value
+    : Field extends SQLiteColumn
+      ? Field["_"]["notNull"] extends true
+        ? Field["_"]["data"]
+        : Field["_"]["data"] | null
+      : never;
+
 export interface SelectOptions {
   where?: SQL | undefined;
   orderBy?: readonly (SQL | SQLiteColumn)[];
@@ -98,6 +108,27 @@ export class ScopedRepository {
     if (options.limit !== undefined) query = query.limit(options.limit);
     if (options.offset !== undefined) query = query.offset(options.offset);
     return registry.track(query);
+  }
+
+  /**
+   * Grouped values of `table` in this scope, worked out by the database:
+   * `select <fields> from table where <scope> and where group by ...`. Each
+   * field is a column or an SQL expression typed with `sql<T>` (`sum`,
+   * `min`), so a summary reads one row per group rather than every row.
+   */
+  aggregate<Fields extends Record<string, SQL | SQLiteColumn>>(
+    table: ScopedTable,
+    fields: Fields,
+    options: { where?: SQL | undefined; groupBy: readonly (SQL | SQLiteColumn)[]; limit?: number },
+  ): ScopedQuery<{ [Key in keyof Fields]: AggregateValue<Fields[Key]> }[]> {
+    const { db, registry } = this.#context;
+    const selected: Record<string, SQL | SQLiteColumn> = fields;
+    const grouped = db
+      .select(selected)
+      .from(table)
+      .where(this.#filter(table, options.where))
+      .groupBy(...options.groupBy);
+    return registry.track(options.limit === undefined ? grouped : grouped.limit(options.limit));
   }
 
   insert<T extends ScopedTable>(

@@ -5,7 +5,15 @@ export {
   type DatabaseOptions,
 } from "./database.ts";
 export { DB_ERRORS } from "./errors.ts";
-export { containsAny, increment, inJsonList, matchesFullText, rowOrder } from "./expressions.ts";
+export {
+  containsAny,
+  increment,
+  inJsonList,
+  matchesFullText,
+  minOf,
+  rowOrder,
+  sumOf,
+} from "./expressions.ts";
 export { outboxEventSchema, type OutboxEvent } from "./outbox-event.ts";
 export {
   createHealthReader,
