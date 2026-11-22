@@ -20,7 +20,7 @@ import { commitAndDispatch } from "../../../events/publish.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/index.ts";
 import { RESEARCH_ERRORS } from "../../../workflows/research/index.ts";
-import { doNotContactLists } from "../../import/index.ts";
+import { doNotContactLists } from "../../import/dnc.ts";
 import { personaDefinition } from "../../personas/index.ts";
 import type { PersonaViewer } from "../../personas/visible.ts";
 import { REVIEW_ERRORS } from "../errors.ts";

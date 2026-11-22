@@ -26,7 +26,7 @@ import {
   startResearch,
   type ResearchRuns,
 } from "../../../workflows/research/index.ts";
-import { doNotContactLists } from "../../import/index.ts";
+import { doNotContactLists } from "../../import/dnc.ts";
 import type { BatchStopReason } from "./outcomes.ts";
 
 import {
