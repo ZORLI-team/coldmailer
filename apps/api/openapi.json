@@ -14332,6 +14332,7 @@
         "operationId": "updateWebhookEndpoint",
         "tags": ["webhooks"],
         "summary": "Change a webhook endpoint, or turn it off or on",
+        "description": "Changing `url` needs a recent sign-in, as adding an endpoint does: the delivery log can be replayed to the new address.",
         "x-permission": "settings.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [

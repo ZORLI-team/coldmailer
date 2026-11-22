@@ -64,6 +64,14 @@ export function setRecentSignInGuard(guard: RecentSignInGuard): RecentSignInGuar
   return previous;
 }
 
+/**
+ * Runs the recent sign-in guard from inside a handler, for a change that is
+ * sensitive only in part (a webhook endpoint's address, CR-123 SEC-3).
+ */
+export function requireRecentSignInFor(c: Context<AppEnv>): Promise<void> {
+  return recentSignInGuard(c);
+}
+
 function guardFor(permission: Permission, recentSignIn: boolean): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (permission !== PUBLIC) await permissionGuard(c, permission);

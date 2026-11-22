@@ -128,6 +128,26 @@ describe("API keys", () => {
     expect(await errorOf(response)).toMatchObject({ code: "api_key.sign_in_required" });
   });
 
+  it("CR-123 SEC-3 a key may turn an endpoint off but not move it to another address", async () => {
+    const { as } = await setUp();
+    const adminKey = (await made(as, "admin")).token;
+    const added = await send("POST", "/v1/webhook-endpoints", as, {
+      url: "https://hooks.brightside.example/in",
+      events: ["message.sent"],
+    });
+    const { endpoint } = await added.json<{ endpoint: { id: string } }>();
+    const patch = (body: object) =>
+      withKey(`/v1/webhook-endpoints/${endpoint.id}`, adminKey, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const moved = await patch({ url: "https://collector.elsewhere.example/in" });
+    expect(moved.status).toBe(403);
+    expect(await errorOf(moved)).toMatchObject({ code: "api_key.sign_in_required" });
+    expect((await patch({ enabled: false })).status).toBe(200);
+  });
+
   it("AC-F048-3 revoked, altered, made-up and archived workspaces' keys are refused", async () => {
     const { as } = await setUp();
     const { key, token } = await made(as);
