@@ -179,6 +179,7 @@ describe("the alert check", () => {
       "webhook_retention",
       "export_retention",
       "event_retention",
+      "archived_workspace_purge",
     ]);
     const test = runtimeOnDay(4);
     await deadLetter(test);

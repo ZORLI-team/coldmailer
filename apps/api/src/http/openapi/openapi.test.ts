@@ -131,6 +131,7 @@ describe("the OpenAPI document", () => {
       "/v1/review/{contactId}",
       "/v1/review/{contactId}/approve",
       "/v1/review/{contactId}/reject",
+      "/v1/review/{contactId}/reject/undo",
       "/v1/saved-views",
       "/v1/saved-views/{name}",
       "/v1/search",
