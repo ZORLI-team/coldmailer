@@ -189,7 +189,7 @@ async function main(): Promise<void> {
           }
       };
     seedDemoDatabase(stack);
-    await shootPersonas(stack, shootTo("personas", [375, 1280]));
+    await shootPersonas(stack, shootTo("personas", RESEARCH_WIDTHS));
     const wizardPage = await context.newPage();
     const byWizard: ShootAt = (state, widths, open) =>
       shootTo("campaign-wizard", widths)(state, open);
