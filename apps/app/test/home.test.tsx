@@ -159,6 +159,44 @@ describe("Home", () => {
     expect(within(next).getByText("Check this step")).toBeTruthy();
   });
 
+  it("CR-123 UI-3 the main domain does not count, and a signed-out mailbox or failing domain needs you", async () => {
+    installNetwork(
+      readyWorkspace({
+        [HOME.mailboxes]: () =>
+          json(200, {
+            items: [
+              mailbox(),
+              mailbox({
+                id: "mbx_2",
+                address: "alex@brightside.example",
+                status: "reconnect_needed",
+              }),
+            ],
+          }),
+        [HOME.domains]: () =>
+          json(200, {
+            items: [
+              sendingDomain({ main: true }),
+              sendingDomain({ domain: "trybright.example", status: "failing" }),
+            ],
+            suggestions: [],
+            mainDomain: "brightside.example",
+            cloudflare: { connected: false },
+          }),
+      }),
+    );
+    renderAppAt("/");
+    await screen.findAllByText("trybright.example is waiting for its DNS records to pass.");
+    const notice = screen.getByText("Needs you").closest("[role]") ?? document.body;
+    expect(
+      within(notice as HTMLElement).getByText(/alex@brightside.example is signed out/),
+    ).toBeTruthy();
+    expect(
+      within(notice as HTMLElement).getByText(/trybright.example fails its DNS checks/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Your workspace is ready to send" })).toBeNull();
+  });
+
   it("T-092 every step done: ready to send, with the inbox and Review, and Pause all sending while a campaign on any page sends", async () => {
     const network = installNetwork(
       readyWorkspace({

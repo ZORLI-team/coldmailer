@@ -37,6 +37,7 @@
   "step.domain.todo": "The domain your mailboxes send from, with its SPF, DKIM and DMARC records set.",
   "step.domain.done": "{domain} passes its DNS checks",
   "step.domain.pending": "{domain} is waiting for its DNS records to pass.",
+  "step.domain.main": "{domain} is your main domain, which never sends cold email. Add a separate sending domain.",
   "step.domain.action": "Add a sending domain",
   "step.offer": "Describe your offer",
   "step.offer.todo": "What you sell and the proof behind it. Drafts claim only what it says about your product.",
@@ -93,5 +94,10 @@
   "guides.agent": "Connect an agent",
   "guides.domains": "Set up a sending domain",
   "guides.google": "Google mailboxes: the provider app",
-  "guides.microsoft": "Microsoft mailboxes: the provider app"
+  "guides.microsoft": "Microsoft mailboxes: the provider app",
+  "attention.heading": "Needs you",
+  "attention.text": "Sending is held until these are fixed.",
+  "attention.mailbox": "{address} is signed out. Reconnect it.",
+  "attention.domain": "{domain} fails its DNS checks. Fix its records.",
+  "attention.open": "Fix it"
 }

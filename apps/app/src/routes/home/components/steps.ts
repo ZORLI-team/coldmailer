@@ -109,12 +109,17 @@ function mailboxStep(list: Schemas.MailboxList): Outcome {
 }
 
 function domainStep(list: Schemas.SendingDomainList): Outcome {
-  const passing = list.items.find((domain) => domain.status === "passing");
+  // The main domain never sends cold email, so it does not count (CR-123, UI-3).
+  const cold = list.items.filter((domain) => !domain.main);
+  const passing = cold.find((domain) => domain.status === "passing");
   if (passing !== undefined)
     return { status: "done", detail: ht("step.domain.done", { domain: passing.domain }) };
-  const added = list.items[0];
-  if (added === undefined) return { status: "todo", detail: ht("step.domain.todo") };
-  return { status: "waiting", detail: ht("step.domain.pending", { domain: added.domain }) };
+  const added = cold[0];
+  if (added !== undefined)
+    return { status: "waiting", detail: ht("step.domain.pending", { domain: added.domain }) };
+  const main = list.items[0];
+  if (main === undefined) return { status: "todo", detail: ht("step.domain.todo") };
+  return { status: "waiting", detail: ht("step.domain.main", { domain: main.domain }) };
 }
 
 function namedStep(page: { items: readonly { name: string }[] }, todo: HomeKey): Outcome {
