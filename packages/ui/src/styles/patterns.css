@@ -12,6 +12,25 @@
   white-space: nowrap;
 }
 
+/* Wordmark as a link: a 44px target and the focus ring, its look unchanged. */
+a.ce-wordmark {
+  position: relative;
+}
+a.ce-wordmark::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--control-lg));
+  height: max(100%, var(--control-lg));
+  transform: translate(-50%, -50%);
+}
+a.ce-wordmark:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-width);
+}
+
 /* TextLink: accent marks links; inside a sentence they are underlined too. */
 .ce-link {
   color: var(--accent-ink);
@@ -119,9 +138,13 @@
   border-color: var(--accent);
   background: var(--accent-tint);
 }
+/* The card draws the ring; the radio or checkbox inside it does not draw a second one. */
 .ce-choice-card:has(input:focus-visible) {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-width);
+}
+.ce-choice-card > input:focus-visible {
+  outline: none;
 }
 .ce-choice-card[data-disabled] {
   border-style: dashed;
@@ -265,4 +288,9 @@ button.ce-wizard-steps__step:focus-visible {
   color: var(--accent-ink);
   font-weight: 600;
   cursor: pointer;
+}
+.ce-wizard-progress__all > summary:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-width);
 }

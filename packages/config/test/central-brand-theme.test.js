@@ -110,6 +110,11 @@ describe("CR-120 one central place for colours and the brand", () => {
     expect(SHIPPED.flatMap((file) => offending(file, slugAsName))).toEqual([]);
   });
 
+  it("CR-120 the repository and docs links come from @ce/brand", () => {
+    const repository = /github\.com\/ZORLI-team/i;
+    expect(SHIPPED.flatMap((file) => offending(file, (line) => repository.test(line)))).toEqual([]);
+  });
+
   it("CR-120 the checks catch what they are for", () => {
     expect(hasRawValue("color: #2350c8;")).toBe(true);
     expect(hasRawValue("background: rgba(24, 33, 43, 0.45);")).toBe(true);
