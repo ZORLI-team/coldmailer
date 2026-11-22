@@ -19,6 +19,22 @@ export const RESET = `DELETE ${API}/v1/personas/${PERSONA_ID}/agent`;
 /** The persona's calibration (T-052): none yet, and nothing suggested, by default. */
 export const CALIBRATION = `GET ${API}/v1/personas/${PERSONA_ID}/calibration`;
 export const EMPTY_CONVERSATION = { messages: [], draft: null };
+/** Research beyond calibration (CR-121): nothing waiting and no request yet, by default. */
+export const RESEARCH = `GET ${API}/v1/personas/${PERSONA_ID}/research`;
+export const RESEARCH_START = `POST ${API}/v1/personas/${PERSONA_ID}/research`;
+export const RESEARCH_STOP = `POST ${API}/v1/personas/${PERSONA_ID}/research/stop`;
+
+export function personaResearch(overrides: Record<string, unknown> = {}) {
+  return {
+    personaId: PERSONA_ID,
+    personaVersion: 3,
+    waiting: 0,
+    waitingMore: false,
+    perRequest: 100,
+    batch: null,
+    ...overrides,
+  };
+}
 
 const NOW = Date.UTC(2026, 10, 16);
 const DAY = 24 * 60 * 60 * 1000;
@@ -95,6 +111,7 @@ export function personaRoutes(extra: Routes = {}): Routes {
     [AGENT_NEW]: () => json(200, EMPTY_CONVERSATION),
     [CALIBRATION]: () =>
       json(200, { personaId: PERSONA_ID, personaVersion: 3, calibration: null, proposals: [] }),
+    [RESEARCH]: () => json(200, personaResearch()),
     ...extra,
   };
 }

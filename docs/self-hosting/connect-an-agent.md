@@ -52,6 +52,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `list_personas`, `get_persona`, `get_persona_builder`, `list_persona_templates` | Personas, the persona builder's conversation, and the template library's personas |
 | `list_sequences`, `get_sequence`, `list_sequence_templates` | Sequences and the template library's sequences |
 | `list_companies`, `get_company`, `list_imports`, `preview_import`, `list_discovery_providers` | Companies, imports (a preview saves nothing) and discovery providers |
+| `get_persona_research` | How many companies wait for research for a persona, and how its latest research request is going |
 | `list_campaigns`, `get_campaign`, `get_results` | Campaigns with their launch checks, and results |
 
 ### Write (none sends email)
@@ -70,6 +71,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `create_sequence`, `update_sequence`, `start_sequence_from_template` | Create a sequence, save a new version, or copy a template |
 | `import_companies` | Import companies and people from CSV text or a domain list |
 | `search_discovery` | Ask a discovery provider for companies (spends the provider's credits on the workspace's own key; saves nothing) |
+| `research_companies` | Research companies for a persona: the ones named, or every one still waiting, a few runs at a time (credits in hosted mode; what research finds waits in Review) |
 | `create_campaign`, `update_campaign` | Create a draft campaign, or change one |
 | `pause_campaign` | Pause a running campaign: sending stops |
 | `archive_campaign` | Archive a campaign for good: its enrolments stop, its companies are released |

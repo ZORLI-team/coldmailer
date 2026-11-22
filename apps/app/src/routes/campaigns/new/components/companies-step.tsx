@@ -4,11 +4,14 @@
  * scored against the persona and wait in Review, where a person approves who
  * a campaign enrols (and the first campaign to reach a company holds it).
  * So this step says how many there are and offers to import or find more;
- * it can be passed, and it is done once the workspace has companies.
+ * it can be passed, and it is done once the workspace has companies. With
+ * companies there, it offers to research them with the persona (CR-121).
  */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
+import { rw } from "../../../review/components/messages.ts";
+import { ResearchBody } from "../../../review/components/research/research-body.tsx";
 import { ct } from "./messages.ts";
 import type { StepProps } from "./step-props.ts";
 
@@ -18,6 +21,8 @@ export interface CompaniesStepProps extends StepProps {
   /** There are more pages. */
   more: boolean;
   personaName: string | null;
+  /** The draft's persona, whose companies the step offers to research. */
+  personaId?: string | null;
   onContinue: () => void;
 }
 
@@ -25,6 +30,7 @@ export function CompaniesStep({
   count,
   more,
   personaName,
+  personaId = null,
   onContinue,
   ...step
 }: CompaniesStepProps) {
@@ -64,6 +70,15 @@ export function CompaniesStep({
           </Link>
         </li>
       </ul>
+      {count === 0 || personaId === null ? null : (
+        <section className="ce-wz-research" aria-labelledby="wizard-research-title">
+          <h2 id="wizard-research-title" className="ui-heading">
+            {rw("research.wizard", { persona })}
+          </h2>
+          <p className="ui-small ce-wz__muted">{rw("research.wizardText")}</p>
+          <ResearchBody personaId={personaId} />
+        </section>
+      )}
     </WizardQuestion>
   );
 }

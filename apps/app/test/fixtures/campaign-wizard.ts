@@ -7,7 +7,7 @@
  */
 import { CAMPAIGN_ID, campaign, CAMPAIGNS, OFFERS, PERSONAS } from "./campaigns.ts";
 import { API, json, type FakeNetwork, type Routes } from "./fake-api.ts";
-import { OFFER_ID, PERSONA_ID, summary } from "./personas.ts";
+import { OFFER_ID, PERSONA_ID, personaResearch, RESEARCH, summary } from "./personas.ts";
 import { MAILBOX_ID, sequenceRoutes, SEQUENCE_ID } from "./sequences.ts";
 
 export const DRAFT = `GET ${API}/v1/campaigns/${CAMPAIGN_ID}`;
@@ -99,6 +99,7 @@ export function wizardRoutes(
   const routes: Routes = {
     ...sequenceRoutes(),
     [CAMPAIGNS]: () => json(200, { items: [], next: null }),
+    [RESEARCH]: () => json(200, personaResearch({ waiting: companies })),
     [OFFERS]: () =>
       json(200, {
         items: [
