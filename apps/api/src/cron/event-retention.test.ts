@@ -1,0 +1,80 @@
+// CR-123 PERF-7/DATA-3: the event log keeps EVENT_RETENTION_DAYS. In the
+// purge hour, old dispatched events and processed marks go; an undispatched
+// event (the sweep still owes it), a recent one, and one a dead letter waits
+// on are kept. Outside the purge hour nothing is looked at.
+import { EVENT_PURGE_HOUR_UTC, EVENT_RETENTION_DAYS } from "@ce/core/constants";
+import { createLogger } from "@ce/core/logger";
+import { newId } from "@ce/core/ids";
+import { deadLetters, outboxEvents, processedEvents } from "@ce/db";
+import { env } from "cloudflare:workers";
+import { beforeAll, describe, expect, it } from "vitest";
+import { migrate } from "../events/fixtures/database.ts";
+import { testRuntime } from "../events/fixtures/runtime.ts";
+import { purgeOldEvents } from "./event-retention.ts";
+
+beforeAll(() => migrate(env.DB));
+
+const MS_PER_DAY = 86_400_000;
+const MS_PER_HOUR = 3_600_000;
+const logger = createLogger({ correlationId: newId("cor"), sink: () => undefined });
+
+describe("event retention", () => {
+  it("CR-123 PERF-7 deletes old dispatched events and marks, keeping what is still owed", async () => {
+    const test = testRuntime();
+    const { db } = test.runtime;
+    const instance = db.forInstance();
+    const event = (dispatched: boolean) => ({
+      id: newId("evt"),
+      type: "test.happened",
+      version: 1,
+      occurredAt: test.runtime.now(),
+      subject: null,
+      actor: null,
+      correlationId: newId("cor"),
+      causationId: null,
+      payload: {},
+      dispatchedAt: dispatched ? test.runtime.now() : null,
+    });
+    const old = event(true);
+    const owed = event(false);
+    const failed = event(true);
+    await db.batch([
+      instance.insert(outboxEvents, old),
+      instance.insert(outboxEvents, owed),
+      instance.insert(outboxEvents, failed),
+      instance.insert(processedEvents, { eventId: old.id, handler: "h" }),
+      instance.insert(deadLetters, {
+        eventId: failed.id,
+        handler: "h",
+        eventType: failed.type,
+        errorCode: "x",
+        errorMessage: "x",
+        attempts: 3,
+        firstFailedAt: test.runtime.now(),
+        lastFailedAt: test.runtime.now(),
+        message: null,
+      }),
+    ]);
+    test.clock.advance((EVENT_RETENTION_DAYS + 1) * MS_PER_DAY);
+    const recent = event(true);
+    await db.batch([instance.insert(outboxEvents, recent)]);
+
+    // Move to minute 0 of the purge hour, first an hour before it.
+    const now = new Date(test.runtime.now());
+    const target = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + 1,
+      EVENT_PURGE_HOUR_UTC,
+    );
+    test.clock.advance(target - MS_PER_HOUR - test.runtime.now());
+    expect(await purgeOldEvents(test.runtime, logger)).toMatchObject({ ran: false });
+    test.clock.advance(MS_PER_HOUR);
+    const result = await purgeOldEvents(test.runtime, logger);
+    expect(result).toMatchObject({ ran: true, events: 1 });
+
+    const left = (await instance.select(outboxEvents)).map((row) => row.id).sort();
+    expect(left).toEqual([owed.id, failed.id, recent.id].sort());
+    expect(await instance.select(processedEvents)).toEqual([]);
+  });
+});

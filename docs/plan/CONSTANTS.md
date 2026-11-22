@@ -190,6 +190,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | --------------------------------- | -------- | ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `VISIBLE_MAILBOX_CACHE_SECONDS`   | `60`     | seconds       | fixed     | Cache lifetime of a member's visible mailbox list.                                                                               |
 | `INBOX_PAGE_SIZE`                 | `50`     | threads       | fixed     | Threads per inbox page.                                                                                                          |
+| `EVENT_PURGE_HOUR_UTC`            | `3`      | hour          | fixed     | The UTC hour the event retention job spreads its workspaces over (CR-123).                                                       |
 | `LIVE_REFRESH_COALESCE_MS`        | `1000`   | ms            | fixed     | Live inbox changes arriving within this time refresh the inbox once (CR-123).                                                    |
 | `THREAD_READ_CONCURRENCY`         | `6`      | messages      | fixed     | Raw copies an open thread reads and parses at once (CR-123).                                                                     |
 | `THREAD_RAW_READ_MAX_BYTES`       | `524288` | bytes         | fixed     | How much of each raw copy an open thread reads; the text comes before attachments, so large attachments are not parsed (CR-123). |
@@ -231,14 +232,14 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Events
 
-| Name                      | Value                            | Unit    | Scope     | Meaning                                                         |
-| ------------------------- | -------------------------------- | ------- | --------- | --------------------------------------------------------------- |
-| `RETRY_DELAYS_SECONDS`    | `[10, 30, 120, 600, 1800, 7200]` | seconds | fixed     | Retry schedule for retryable failures.                          |
-| `OUTBOX_SWEEP_SECONDS`    | `60`                             | seconds | fixed     | Re-send outbox rows unsent for this long.                       |
-| `DLQ_ALERT_MINUTES`       | `15`                             | minutes | instance  | Alert when a dead letter is older than this.                    |
-| `QUEUE_LAG_ALERT_MINUTES` | `10`                             | minutes | instance  | Alert when a queue is this far behind.                          |
-| `EVENT_RETENTION_DAYS`    | `365`                            | days    | workspace | How long events are kept.                                       |
-| `EVENTS_PAGE_SIZE`        | `50`                             | rows    | fixed     | Most events or dead letters per page of the event explorer API. |
+| Name                      | Value                            | Unit    | Scope     | Meaning                                                                                                                                             |
+| ------------------------- | -------------------------------- | ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RETRY_DELAYS_SECONDS`    | `[10, 30, 120, 600, 1800, 7200]` | seconds | fixed     | Retry schedule for retryable failures.                                                                                                              |
+| `OUTBOX_SWEEP_SECONDS`    | `60`                             | seconds | fixed     | Re-send outbox rows unsent for this long.                                                                                                           |
+| `DLQ_ALERT_MINUTES`       | `15`                             | minutes | instance  | Alert when a dead letter is older than this.                                                                                                        |
+| `QUEUE_LAG_ALERT_MINUTES` | `10`                             | minutes | instance  | Alert when a queue is this far behind.                                                                                                              |
+| `EVENT_RETENTION_DAYS`    | `365`                            | days    | workspace | How long events are kept: dispatched events and processed marks older than this are deleted daily, except an event a dead letter waits on (CR-123). |
+| `EVENTS_PAGE_SIZE`        | `50`                             | rows    | fixed     | Most events or dead letters per page of the event explorer API.                                                                                     |
 
 ## Integrations
 

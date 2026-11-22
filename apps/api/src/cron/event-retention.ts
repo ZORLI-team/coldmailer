@@ -1,0 +1,106 @@
+/**
+ * Retention of the event log (CR-123, PERF-7/DATA-3): the `event_retention`
+ * job of the every-minute Cron Trigger runs through hour
+ * EVENT_PURGE_HOUR_UTC each day. Each minute it takes the workspaces whose
+ * place in the directory falls on that minute (so a large instance is spread
+ * over the hour; the instance's own events go at minute 0) and deletes their
+ * dispatched events and processed marks older than EVENT_RETENTION_DAYS.
+ * An event a dead letter still waits on is kept, so it can be replayed.
+ * Undispatched events are never deleted: the outbox sweep still owes them.
+ */
+import { EVENT_PURGE_HOUR_UTC, EVENT_RETENTION_DAYS } from "@ce/core/constants";
+import { toAppError } from "@ce/core/errors";
+import { idSchema, type Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import {
+  and,
+  deadLetters,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  notInArray,
+  outboxEvents,
+  processedEvents,
+  settings,
+  type ScopedRepository,
+} from "@ce/db";
+import type { EventRuntime } from "../events/runtime.ts";
+import { DIRECTORY_SECTION_PREFIX } from "../platform/provisioning/records.ts";
+
+const MS_PER_DAY = 86_400_000;
+const MINUTES_PER_HOUR = 60;
+/** Sorts after every character a BuildBase id holds, to end the prefix range. */
+const PREFIX_END = "~";
+const entrySchema = idSchema("ws");
+
+export interface EventPurge {
+  /** False outside the purge hour. */
+  readonly ran: boolean;
+  readonly accounts: number;
+  readonly events: number;
+}
+
+/** Every provisioned workspace, in directory order. */
+async function workspaceIds(runtime: EventRuntime): Promise<Id<"ws">[]> {
+  const rows = await runtime.db.forInstance().select(settings, {
+    where: and(
+      gte(settings.section, DIRECTORY_SECTION_PREFIX),
+      lte(settings.section, `${DIRECTORY_SECTION_PREFIX}${PREFIX_END}`),
+    ),
+    orderBy: [settings.section],
+  });
+  return rows.flatMap((row) => {
+    const value = row.value as { workspaceId?: unknown };
+    const parsed = entrySchema.safeParse(value.workspaceId);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+async function purgeAccount(
+  runtime: EventRuntime,
+  repository: ScopedRepository,
+  cutoff: number,
+): Promise<number> {
+  const waiting = await repository.select(deadLetters, { where: isNull(deadLetters.replayedAt) });
+  const kept = waiting.map((letter) => letter.eventId);
+  const [events] = await runtime.db.batch([
+    repository.delete(
+      outboxEvents,
+      and(
+        isNotNull(outboxEvents.dispatchedAt),
+        lt(outboxEvents.createdAt, cutoff),
+        kept.length === 0 ? undefined : notInArray(outboxEvents.id, kept),
+      ),
+    ),
+    repository.delete(
+      processedEvents,
+      and(
+        lt(processedEvents.createdAt, cutoff),
+        kept.length === 0 ? undefined : notInArray(processedEvents.eventId, kept),
+      ),
+    ),
+  ]);
+  return events.length;
+}
+
+export async function purgeOldEvents(runtime: EventRuntime, logger: Logger): Promise<EventPurge> {
+  const now = new Date(runtime.now());
+  if (now.getUTCHours() !== EVENT_PURGE_HOUR_UTC) return { ran: false, accounts: 0, events: 0 };
+  const minute = now.getUTCMinutes();
+  const cutoff = runtime.now() - EVENT_RETENTION_DAYS * MS_PER_DAY;
+  const due = (await workspaceIds(runtime)).filter((_, at) => at % MINUTES_PER_HOUR === minute);
+  const accounts: ScopedRepository[] = due.map((id) => runtime.db.forWorkspace(id));
+  if (minute === 0) accounts.push(runtime.db.forInstance());
+  let events = 0;
+  for (const repository of accounts) {
+    try {
+      events += await purgeAccount(runtime, repository, cutoff);
+    } catch (error) {
+      logger.warn("event retention skipped an account", { code: toAppError(error).code });
+    }
+  }
+  if (events > 0) logger.info("old events deleted", { accounts: accounts.length, events });
+  return { ran: true, accounts: accounts.length, events };
+}

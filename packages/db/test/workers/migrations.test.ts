@@ -153,6 +153,7 @@ describe("migrations on local D1", () => {
       "0034_enrollments_live_address.sql",
       "0035_mailbox_health.sql",
       "0036_campaigns_live_sequence.sql",
+      "0037_events_type_index.sql",
     ]);
   });
 

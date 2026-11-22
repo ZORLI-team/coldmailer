@@ -27,6 +27,12 @@ export const outboxEvents = sqliteTable(
   (table) => [
     index("outbox_events_workspace_created").on(table.workspaceId, table.createdAt),
     index("outbox_events_workspace_correlation").on(table.workspaceId, table.correlationId),
+    // The event explorer filters by type, newest first (CR-123, PERF-7).
+    index("outbox_events_workspace_type_created").on(
+      table.workspaceId,
+      table.type,
+      table.createdAt,
+    ),
     index("outbox_events_unsent")
       .on(table.createdAt)
       .where(sql`${table.dispatchedAt} is null`),
