@@ -22,6 +22,8 @@ import { AgentCard } from "./agent-card.tsx";
 import { Checklist } from "./checklist.tsx";
 import { GuidesList, HomeGuide } from "./guides.tsx";
 import { ht } from "./messages.ts";
+import { needsAttention } from "./attention.ts";
+import { NeedsYou } from "./needs-you.tsx";
 import { NextStep } from "./next-step.tsx";
 import {
   allAnswered,
@@ -91,7 +93,8 @@ export function HomeScreen() {
   const answered = allAnswered(reads);
   const steps = answered ? homeSteps(reads) : [];
   const next = answered ? nextStep(steps) : null;
-  const ready = answered && next === null;
+  const attention = answered ? needsAttention(reads) : [];
+  const ready = answered && next === null && attention.length === 0;
   const sending = anySending(reads.campaigns.data);
   const { title, text } = headline(steps, ready);
   return (
@@ -111,6 +114,7 @@ export function HomeScreen() {
       <PageWithHelp id="home" help={<Help />}>
         {answered ? (
           <>
+            <NeedsYou items={attention} />
             <NextStep step={next} total={steps.length} />
             <Checklist steps={steps} next={next} />
           </>

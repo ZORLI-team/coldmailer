@@ -5,6 +5,7 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { OfferEditor } from "../components/offer-editor.tsx";
@@ -23,10 +24,7 @@ function NewOfferScreen() {
       <Link to="/offers" className="ui-small">
         {t("offers.back")}
       </Link>
-      <div className="ce-offer__title">
-        <h1 className="ui-display">{t("offers.newTitle")}</h1>
-        <p className="ui-body">{t("offers.newText")}</p>
-      </div>
+      <PageHeader title={t("offers.newTitle")} text={t("offers.newText")} />
       <OfferEditor
         initial={EMPTY_DRAFT}
         isNew
