@@ -18,6 +18,7 @@
  *   enrolment by its address hash, so a suppression, which holds in every
  *   workspace, finds the enrolments to stop (AC-F023-3).
  */
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
@@ -120,6 +121,10 @@ export const enrollments = sqliteTable(
   (table) => [
     index("enrollments_workspace_sequence").on(table.workspaceId, table.sequenceId, table.id),
     index("enrollments_workspace_address").on(table.workspaceId, table.address),
+    // One running or waiting enrolment per address, whatever races (CR-123, DATA-1).
+    uniqueIndex("enrollments_workspace_live_address")
+      .on(table.workspaceId, table.address)
+      .where(sql`${table.status} in ('active', 'paused')`),
     index("enrollments_workspace_company").on(table.workspaceId, table.companyDomain),
     index("enrollments_workspace_first_message").on(table.workspaceId, table.firstMessageId),
     index("enrollments_workspace_mailbox").on(table.workspaceId, table.mailboxId, table.status),

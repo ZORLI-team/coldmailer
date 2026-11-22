@@ -1,0 +1,4 @@
+-- CR-123, DATA-1: before one running or waiting enrolment per address is
+-- enforced, stop the later copies a race left behind (the earliest keeps going).
+UPDATE `enrollments` SET `status` = 'stopped', `stop_reason` = 'not_started', `pause_reason` = NULL, `resume_at` = NULL, `ended_at` = (unixepoch() * 1000) WHERE `status` IN ('active', 'paused') AND EXISTS (SELECT 1 FROM `enrollments` AS `earlier` WHERE `earlier`.`workspace_id` = `enrollments`.`workspace_id` AND `earlier`.`address` = `enrollments`.`address` AND `earlier`.`status` IN ('active', 'paused') AND (`earlier`.`created_at` < `enrollments`.`created_at` OR (`earlier`.`created_at` = `enrollments`.`created_at` AND `earlier`.`id` < `enrollments`.`id`)));--> statement-breakpoint
+CREATE UNIQUE INDEX `enrollments_workspace_live_address` ON `enrollments` (`workspace_id`,`address`) WHERE "enrollments"."status" in ('active', 'paused');

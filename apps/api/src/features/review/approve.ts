@@ -11,10 +11,10 @@
  * and a flagged angle must have been edited. The decision and
  * `angle.approved` (with `edited`) commit together.
  */
-import { AppError } from "@ce/core/errors";
+import { AppError, isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { slotsOf } from "@ce/core/templates";
-import type { EnrollmentRow } from "../sequences/store.ts";
+import { findEnrollment, type EnrollmentRow } from "../sequences/store.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { angleFor, dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { enrollableAddress, type GateContext } from "../contacts/index.ts";
@@ -23,6 +23,7 @@ import { campaignForPersona, enrolInCampaign, type CampaignRow } from "../campai
 import {
   assertFooterFor,
   enrol,
+  SEQUENCE_ERRORS,
   sequenceDefinition,
   type EnrolContext,
 } from "../sequences/index.ts";
@@ -127,6 +128,28 @@ async function targetOf(
   return { kind: "campaign", campaign };
 }
 
+/**
+ * Enrols, or, when this contact already has the running enrolment (a retry
+ * after the decision failed to save, or a second click), answers that one, so
+ * the decision is recorded once and nobody is enrolled twice (CR-123, DATA-1).
+ */
+async function enrolledOrRetried(
+  enrolling: EnrolContext,
+  workspaceId: Id<"ws">,
+  contactId: string,
+  start: () => Promise<EnrollmentRow>,
+): Promise<EnrollmentRow> {
+  try {
+    return await start();
+  } catch (error) {
+    if (!isAppError(error) || error.code !== SEQUENCE_ERRORS.alreadyEnrolled.code) throw error;
+    const id = String(error.details["enrollmentId"] ?? "") as Id<"enr">;
+    const running = await findEnrollment(enrolling.runtime.db, workspaceId, id);
+    if (running?.contactId !== contactId) throw error;
+    return running;
+  }
+}
+
 export async function approveAngle(
   context: ApproveContext,
   member: PersonaViewer,
@@ -169,14 +192,15 @@ export async function approveAngle(
     contactId: angle.contactId as Id<"ct">,
     companyId: angle.companyId as Id<"co">,
   };
-  const enrollment: EnrollmentRow =
+  const enrollment = await enrolledOrRetried(enrolling, workspaceId, angle.contactId, () =>
     target.kind === "campaign"
-      ? await enrolInCampaign(enrolling, workspaceId, target.campaign, request)
-      : await enrol(enrolling, workspaceId, {
+      ? enrolInCampaign(enrolling, workspaceId, target.campaign, request)
+      : enrol(enrolling, workspaceId, {
           ...request,
           sequenceId: target.sequenceId,
           mailboxId: target.mailboxId,
-        });
+        }),
+  );
   const fields = {
     contactId: angle.contactId,
     runId: angle.runId,

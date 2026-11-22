@@ -108,6 +108,30 @@ describe("sequences", () => {
 });
 
 describe("manual enrolment", () => {
+  it("CR-123 DATA-1 two enrolments of one address at once leave one running; the other is told it is already enrolled", async () => {
+    const team = await teamWithMailboxes(api, ["shared"]);
+    const sequence = await created(team);
+    const [box] = team.boxes;
+    if (box === undefined) throw new Error("no mailbox");
+    const email = prospect();
+    const body = {
+      email,
+      mailboxId: box.id,
+      timeZone: "Europe/Berlin",
+      values: { data: { first_name: "Priya", company: "Northwind" } },
+    };
+    const path = `/v1/sequences/${sequence.id}/enrollments`;
+    const answers = await Promise.all([1, 2, 3].map(() => post(team, team.admin, path, body)));
+    const statuses = answers.map((answer) => answer.status).sort();
+    expect(statuses).toEqual([201, 409, 409]);
+    const listed = await (
+      await team.as(team.admin, path)
+    ).json<{ items: { email: string; status: string }[] }>();
+    expect(
+      listed.items.filter((item) => item.email === email && item.status === "active"),
+    ).toHaveLength(1);
+  });
+
   it("AC-F032-1 enrols a contact by address in the current version and starts its Workflow with the API origin", async () => {
     const team = await teamWithMailboxes(api, ["shared"]);
     const sequence = await created(team);

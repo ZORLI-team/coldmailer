@@ -13,7 +13,7 @@
  * commit in the enrolment's batch. A colleague of people held for a reply
  * that waits for triage is held by it too (CR-061).
  */
-import { AppError, isAppError, toAppError } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import {
@@ -183,12 +183,20 @@ export async function enrol(
     causationId: null,
     actor: context.userId,
   };
-  await commitAndDispatch(
-    runtime,
-    uow,
-    [enrollmentStarted(runtime, row, cause), ...guarded.events],
-    logger,
-  );
+  try {
+    await commitAndDispatch(
+      runtime,
+      uow,
+      [enrollmentStarted(runtime, row, cause), ...guarded.events],
+      logger,
+    );
+  } catch (error) {
+    // Two enrolments of one address at once: the database keeps one (CR-123, DATA-1).
+    const raced = isAppError(error) && error.code === CORE_ERRORS.conflict.code;
+    const winner = raced ? await liveEnrollmentOf(runtime.db, workspaceId, address) : null;
+    if (winner === null) throw error;
+    throw new AppError(SEQUENCE_ERRORS.alreadyEnrolled, { details: { enrollmentId: winner.id } });
+  }
   logger.info("contact enrolled", { enrollmentId: id, sequenceId: sequence.id });
 
   try {
