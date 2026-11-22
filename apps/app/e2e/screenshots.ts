@@ -263,8 +263,7 @@ try {
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);
-  // Saving keys and secrets asks for a sign-in within RECENT_SIGNIN_FOR_SENSITIVE_MINUTES;
-  // by now the run is older than that, so the admin signs in again (AC-F011-4).
+  // Saving a key or a secret needs a recent sign-in (AC-F011-4), and the run is older by now.
   await signInAgain(admin);
   await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
