@@ -25,7 +25,7 @@ import { SavedViews } from "./components/saved-views.tsx";
 import { SearchBox } from "./components/search-box.tsx";
 import { ThreadList } from "./components/thread-list.tsx";
 import { ThreadPane } from "./components/thread-pane.tsx";
-import { useLiveUpdates } from "./components/use-live-updates.ts";
+import { useCoalesced, useLiveUpdates } from "./components/use-live-updates.ts";
 import "./components/inbox.css";
 import {
   DEFAULT_FILTER,
@@ -59,11 +59,8 @@ function InboxScreen() {
   const filters = filtersOf(search);
   const refresh = useInboxRefresh();
   const workspace = useSaaSWorkspaces().currentWorkspace;
-  useLiveUpdates(
-    workspace?._id ?? null,
-    () => void refresh(),
-    () => void refresh(),
-  );
+  const liveRefresh = useCoalesced(() => void refresh());
+  useLiveUpdates(workspace?._id ?? null, liveRefresh, liveRefresh);
 
   const compact = useViewport() !== "desktop";
 
