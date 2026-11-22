@@ -141,6 +141,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SETUP_TOKEN_MIN_CHARACTERS: policy(32, "characters", "fixed"),
   OUTBOUND_HTTP_TIMEOUT_SECONDS: policy(30, "seconds", "fixed"),
   SESSION_STALE_GRACE_SECONDS: policy(600, "seconds", "fixed"),
+  PRIVATE_READ_AUDIT_MINUTES: policy(60, "minutes", "fixed"),
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES: policy(15, "minutes", "instance"),
   REAUTH_QUIET_SECONDS: policy(60, "seconds", "fixed"),
   // Platform
