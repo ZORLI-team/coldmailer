@@ -21,6 +21,7 @@ import {
   MARK,
   QUEUE,
   REJECT,
+  UNDO_REJECT,
   reviewItem,
   reviewRoutes,
   RUN,
@@ -161,9 +162,10 @@ describe("the review queue", () => {
     });
   });
 
-  it("AC-F041-1 rejecting picks a reason from the fixed list", async () => {
+  it("AC-F041-1 CR-123 UI-11 Reject opens a menu of the fixed reasons, and the toast's Undo returns the contact to the queue", async () => {
     const network = installNetwork(
       reviewRoutes({
+        [UNDO_REJECT]: () => json(200, { contactId: DANIEL, runId: RUN }),
         [REJECT]: () =>
           json(200, {
             decision: "rejected",
@@ -178,16 +180,19 @@ describe("the review queue", () => {
     );
     renderAppAt(`/review?contact=${DANIEL}`);
     const pane = await prospect();
-    await userEvent.click(await pane.findByRole("combobox", { name: "Reason for rejecting" }));
-    const options = await screen.findAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual([
-      "Reject: not a fit",
-      "Reject: wrong person",
-      "Reject: already a customer",
-    ]);
-    await userEvent.click(screen.getByRole("option", { name: "Reject: wrong person" }));
+    await userEvent.click(await pane.findByRole("button", { name: "Reject" }));
+    const menu = await screen.findByRole("menu", { name: "Reject" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((option) => option.textContent),
+    ).toEqual(["Not a fit", "Wrong person", "Already a customer"]);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Wrong person" }));
     await screen.findByText("Rejected Northwind Studio");
     expect(network.sent(REJECT)[0]?.body).toEqual({ runId: RUN, reason: "wrong_person" });
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByText("Northwind Studio is back in the queue");
+    expect(network.sent(UNDO_REJECT)[0]?.body).toEqual({ runId: RUN });
   });
 
   it("AC-F041-1 a flagged angle says what failed and shows no check line", async () => {

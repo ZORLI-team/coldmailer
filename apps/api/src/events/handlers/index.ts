@@ -126,6 +126,7 @@ export const handlers = createHandlerRegistry()
   // Review and calibration (T-052): marks and rejections become proposed persona changes.
   .on("calibration.marked", proposalsFromMarks())
   .on("angle.rejected", proposalsFromRejections())
+  .on("angle.rejection_undone", proposalsFromRejections())
   // Research beyond calibration (CR-121): a batch starts a few runs, and the next as each ends.
   .on("research.batch_requested", researchBatchAdvancer())
   .on("research.completed", researchBatchAdvancer())

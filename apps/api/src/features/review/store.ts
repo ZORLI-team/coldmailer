@@ -124,6 +124,17 @@ export async function reviewOf(
   return row ?? null;
 }
 
+export function deleteReviewQuery(
+  workspace: ScopedRepository,
+  contactId: string,
+  runId: string,
+): ScopedQuery<unknown> {
+  return workspace.delete(
+    angleReviews,
+    and(eq(angleReviews.contactId, contactId), eq(angleReviews.runId, runId)),
+  );
+}
+
 export function insertReviewQuery(
   workspace: ScopedRepository,
   fields: ReviewFields,

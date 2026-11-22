@@ -532,6 +532,9 @@ export const useTransferItems = createMutationHook("transferItems");
 /** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
 export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
 
+/** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
+export const useUndoRejection = createMutationHook("undoRejection");
+
 /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
 export const useUpdateCampaign = createMutationHook("updateCampaign");
 

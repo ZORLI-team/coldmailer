@@ -112,6 +112,7 @@ describe("the handler registry", () => {
       { type: "research.completed", handler: "webhooks.deliver" },
       { type: "calibration.marked", handler: "review.proposals_from_marks" },
       { type: "angle.rejected", handler: "review.proposals_from_rejections" },
+      { type: "angle.rejection_undone", handler: "review.proposals_from_rejections" },
       { type: "research.batch_requested", handler: "review.research_batch" },
       { type: "research.failed", handler: "review.research_batch" },
       { type: "campaign.launched", handler: "campaigns.enrollments_woken" },

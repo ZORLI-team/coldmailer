@@ -81,7 +81,7 @@ describe("the sequence screens", () => {
       .click();
     // Campaigns has its own screen (T-053); its sequences are one link away.
     await page.getByRole("heading", { level: 1, name: "Campaigns" }).waitFor();
-    await page.getByRole("link", { name: "Sequences", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "Sequences", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Sequences" }).waitFor();
     await openSequence(page);
     const enrolments = page.getByRole("table", { name: "Contacts enrolled in this sequence" });

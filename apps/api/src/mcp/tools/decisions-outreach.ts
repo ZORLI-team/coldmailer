@@ -66,6 +66,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   getReviewItem: read({ name: "get_review_item" }),
   approveAngle: tool("link", "get_handoff_link"),
   rejectAngle: link(REVIEW, WHY.review),
+  undoRejection: link(REVIEW, WHY.review),
   // Calibration and research (T-052, CR-121).
   getCalibration: read(),
   startCalibration: write(PERSONA, { credits: true }),

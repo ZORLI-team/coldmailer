@@ -11,7 +11,13 @@ import {
   startCalibrationRoute,
 } from "./calibration-routes.ts";
 import { getResearchRoute, researchCompaniesRoute, stopResearchRoute } from "./research-routes.ts";
-import { approveRoute, getItemRoute, listQueueRoute, rejectRoute } from "./review-routes.ts";
+import {
+  approveRoute,
+  getItemRoute,
+  listQueueRoute,
+  rejectRoute,
+  undoRejectRoute,
+} from "./review-routes.ts";
 
 export { setReviewResearchRuns } from "./context.ts";
 
@@ -20,6 +26,7 @@ export const reviewRoutes: readonly ApiRoute[] = [
   getItemRoute,
   approveRoute,
   rejectRoute,
+  undoRejectRoute,
 ];
 
 export const calibrationRoutes: readonly ApiRoute[] = [
