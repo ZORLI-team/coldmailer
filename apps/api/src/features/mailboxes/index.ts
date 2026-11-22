@@ -13,6 +13,7 @@
  */
 export { MAILBOXES_ARCHIVED_HANDLER, mailboxesRetirer } from "./retire.ts";
 export { MAILBOX_ERRORS } from "./errors.ts";
+export { HEALTH_RECORDER, healthRecorder } from "./health.ts";
 export { usableMailbox } from "./guard.ts";
 export { mailboxRoutes, MAILBOXES_CONNECT, setMailboxesClock } from "./http/index.ts";
 export { MAILBOX_STATUSES, type MailboxStatus, type MailboxView } from "./list.ts";

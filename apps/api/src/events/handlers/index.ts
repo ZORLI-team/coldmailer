@@ -56,7 +56,7 @@ import { crmSyncer } from "../../features/crm/index.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
-import { mailboxesRetirer } from "../../features/mailboxes/index.ts";
+import { healthRecorder, mailboxesRetirer } from "../../features/mailboxes/index.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
 import { memberDepartures } from "../../platform/ownership/departures.ts";
 import { settingsCacheInvalidator } from "../../platform/settings/handler.ts";
@@ -116,6 +116,7 @@ export const handlers = createHandlerRegistry()
   // A mailbox or domain back to sending frees the enrolments it held (CR-123, FLOW-1).
   .on("credential.connected", sendingUnblocker())
   .on("mailbox.resumed", sendingUnblocker())
+  .on("mailbox.health_changed", healthRecorder())
   .on("mailbox.health_changed", sendingUnblocker())
   .on("domain.checked", sendingUnblocker())
   .on("setting.changed", sendingUnblocker())

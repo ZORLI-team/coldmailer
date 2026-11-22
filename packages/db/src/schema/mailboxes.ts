@@ -45,6 +45,12 @@ export const mailboxes = sqliteTable(
     connectedAt: integer("connected_at").notNull(),
     /** Set when the mailbox is removed; its address may then be connected again anywhere. */
     removedAt: integer("removed_at"),
+    /**
+     * The coordinator's last health, written on `mailbox.health_changed`, so
+     * listing mailboxes need not wake each coordinator (CR-123, PERF-6); null
+     * until the first change.
+     */
+    health: text("health", { enum: ["healthy", "degraded", "reconnect_needed", "stopped"] }),
   },
   (table) => [
     uniqueIndex("mailboxes_connected_address")

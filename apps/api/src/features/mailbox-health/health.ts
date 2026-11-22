@@ -102,7 +102,10 @@ async function viewOf(
   const id = row.id as Id<"mbx">;
   const stub = coordinatorFor(context.coordinators, id);
   const [status, pacing] = await Promise.all([
-    row.provider === "smtp" ? Promise.resolve(null) : stub.status(),
+    // Health is kept on the row since CR-123 (PERF-6); pacing still comes live.
+    row.provider === "smtp" || row.health !== null
+      ? Promise.resolve(row.health === null ? null : { health: row.health })
+      : stub.status(),
     stub.pacing(policy),
   ]);
   return {

@@ -104,6 +104,7 @@ describe("the handler registry", () => {
       { type: "credential.removed", handler: "sequences.mailbox_removed" },
       { type: "credential.connected", handler: "sequences.sending_unblocked" },
       { type: "mailbox.resumed", handler: "sequences.sending_unblocked" },
+      { type: "mailbox.health_changed", handler: "mailboxes.health_recorded" },
       { type: "mailbox.health_changed", handler: "sequences.sending_unblocked" },
       { type: "domain.checked", handler: "sequences.sending_unblocked" },
       { type: "research.completed", handler: "notifications.research_finished" },
