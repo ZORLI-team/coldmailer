@@ -177,6 +177,30 @@ export class ScopedRepository {
   }
 
   /**
+   * Deletes at most `limit` matching rows, in the order they were written:
+   * for purging a large table a part at a time. Answers one entry per row.
+   */
+  deleteSome<T extends ScopedTable>(
+    table: T,
+    limit: number,
+    where?: SQL,
+  ): ScopedQuery<{ createdAt: unknown }[]> {
+    const { db, registry } = this.#context;
+    const some = db
+      .select({ row: sql`rowid` })
+      .from(table)
+      .where(this.#filter(table, where))
+      .orderBy(sql`rowid`)
+      .limit(limit);
+    return registry.track(
+      db
+        .delete(table)
+        .where(sql`rowid in (${some})`)
+        .returning({ createdAt: table.createdAt }),
+    );
+  }
+
+  /**
    * The first value of `column` in the rows of `table` that match, as an SQL
    * expression for an update or a filter of the same batch: `(select column
    * from table where <workspace> and where order by ... limit 1)`.

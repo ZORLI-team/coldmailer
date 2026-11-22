@@ -95,6 +95,7 @@ describe("the outbox sweeper", () => {
       "webhook_retention",
       "export_retention",
       "event_retention",
+      "archived_workspace_purge",
     ]);
     const test = testRuntime();
     await commitOnly(test, [orderPlaced()]);

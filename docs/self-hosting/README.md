@@ -173,6 +173,10 @@ Turn **non-production branch builds** off: the API's deploy command migrates you
 
 Cloudflare's one-click button deploys one Worker from one folder that holds everything it needs. coldmailer is two Workers built from shared packages in one repository, which the button does not support yet, so `node scripts/setup-cloudflare.mjs --deploy` is the one command that does the same job.
 
+## Archived workspaces
+
+When BuildBase deletes a workspace, coldmailer archives it: nobody can act in it, its background work stops and its mailbox credentials are revoked and wiped at once. Everything else (contacts, threads, campaigns, the audit log, raw messages and exports in R2) is kept untouched for `ARCHIVED_WORKSPACE_RETENTION_DAYS` (90 days), so an archive made by mistake can still be undone from a database restore without losing data. After that, the `archived_workspace_purge` job of the every-minute Cron Trigger deletes the workspace's rows (up to `ARCHIVED_WORKSPACE_PURGE_ROWS` per table per run, each workspace visited once an hour), its objects under `raw/<ws_id>/` and `exports/<ws_id>/` in R2, and finally its record, writing an instance audit entry `workspace.purged`. The do-not-contact list keeps the addresses that opted out. Nothing needs setting up: the job runs with the existing Cron Trigger. To keep data longer, take a copy first ([operations/restore.md](../operations/restore.md)).
+
 ## When something goes wrong
 
 | What you see                                                       | What to do                                                                                                                                               |

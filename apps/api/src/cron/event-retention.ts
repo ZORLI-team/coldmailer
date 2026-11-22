@@ -43,7 +43,7 @@ export interface EventPurge {
 }
 
 /** Every provisioned workspace, in directory order. */
-async function workspaceIds(runtime: EventRuntime): Promise<Id<"ws">[]> {
+export async function workspaceIds(runtime: EventRuntime): Promise<Id<"ws">[]> {
   const rows = await runtime.db.forInstance().select(settings, {
     where: and(
       gte(settings.section, DIRECTORY_SECTION_PREFIX),
