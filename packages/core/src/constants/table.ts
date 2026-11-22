@@ -139,6 +139,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   CORS_PREFLIGHT_CACHE_SECONDS: policy(7200, "seconds", "fixed"),
   SEARCH_QUERY_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   SETUP_TOKEN_MIN_CHARACTERS: policy(32, "characters", "fixed"),
+  OUTBOUND_HTTP_TIMEOUT_SECONDS: policy(30, "seconds", "fixed"),
+  SESSION_STALE_GRACE_SECONDS: policy(600, "seconds", "fixed"),
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES: policy(15, "minutes", "instance"),
   REAUTH_QUIET_SECONDS: policy(60, "seconds", "fixed"),
   // Platform

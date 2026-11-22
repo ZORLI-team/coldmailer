@@ -144,15 +144,17 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Auth
 
-| Name                                  | Value  | Unit       | Scope    | Meaning                                                                                                                                                         |
-| ------------------------------------- | ------ | ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OAUTH_STATE_TTL_SECONDS`             | `600`  | seconds    | fixed    | Lifetime of an OAuth state value.                                                                                                                               |
-| `SESSION_CACHE_SECONDS`               | `60`   | seconds    | fixed    | How long a validated BuildBase session is cached.                                                                                                               |
-| `CORS_PREFLIGHT_CACHE_SECONDS`        | `7200` | seconds    | fixed    | How long a browser may reuse the API's answer to a cross-origin preflight (`Access-Control-Max-Age`), so the app's calls are not each preceded by one (CR-123). |
-| `SEARCH_QUERY_MAX_CHARACTERS`         | `500`  | characters | fixed    | The longest inbox search query; a longer one is refused as invalid rather than failing in the database (CR-123).                                                |
-| `SETUP_TOKEN_MIN_CHARACTERS`          | `32`   | characters | fixed    | The shortest SETUP_TOKEN that may reopen setup after the first admin (break-glass recovery); a shorter one is refused (CR-123).                                 |
-| `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES` | `15`   | minutes    | instance | Sign-in age required for sensitive actions.                                                                                                                     |
-| `REAUTH_QUIET_SECONDS`                | `60`   | seconds    | fixed    | After the app starts a fresh sign-in for a sensitive action, how long before it may start another, so a refusal never loops.                                    |
+| Name                                  | Value  | Unit       | Scope    | Meaning                                                                                                                                                                             |
+| ------------------------------------- | ------ | ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OAUTH_STATE_TTL_SECONDS`             | `600`  | seconds    | fixed    | Lifetime of an OAuth state value.                                                                                                                                                   |
+| `SESSION_CACHE_SECONDS`               | `60`   | seconds    | fixed    | How long a validated BuildBase session is cached.                                                                                                                                   |
+| `CORS_PREFLIGHT_CACHE_SECONDS`        | `7200` | seconds    | fixed    | How long a browser may reuse the API's answer to a cross-origin preflight (`Access-Control-Max-Age`), so the app's calls are not each preceded by one (CR-123).                     |
+| `SEARCH_QUERY_MAX_CHARACTERS`         | `500`  | characters | fixed    | The longest inbox search query; a longer one is refused as invalid rather than failing in the database (CR-123).                                                                    |
+| `SETUP_TOKEN_MIN_CHARACTERS`          | `32`   | characters | fixed    | The shortest SETUP_TOKEN that may reopen setup after the first admin (break-glass recovery); a shorter one is refused (CR-123).                                                     |
+| `OUTBOUND_HTTP_TIMEOUT_SECONDS`       | `30`   | seconds    | fixed    | The longest an outbound HTTP call to BuildBase, Gmail, Microsoft Graph or a token endpoint may take before it is abandoned (a call with its own shorter timeout keeps it) (CR-123). |
+| `SESSION_STALE_GRACE_SECONDS`         | `600`  | seconds    | fixed    | How long after its last check a session keeps working when BuildBase cannot be reached (it answers `dependency.unavailable`); a refusal still signs the person out (CR-123).        |
+| `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES` | `15`   | minutes    | instance | Sign-in age required for sensitive actions.                                                                                                                                         |
+| `REAUTH_QUIET_SECONDS`                | `60`   | seconds    | fixed    | After the app starts a fresh sign-in for a sensitive action, how long before it may start another, so a refusal never loops.                                                        |
 
 ## Platform
 

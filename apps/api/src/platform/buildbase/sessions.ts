@@ -5,13 +5,17 @@
  * signs the person out here too (AC-F011-2); sign-ins younger than
  * RECENT_SIGNIN_FOR_SENSITIVE_MINUTES count as recent (AC-F011-4).
  */
-import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES } from "@ce/core/constants";
+import {
+  RECENT_SIGNIN_FOR_SENSITIVE_MINUTES,
+  SESSION_STALE_GRACE_SECONDS,
+} from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { BuildBaseHttp, BuildBaseProfile } from "./http.ts";
 import { memberAccess, type MemberAccess } from "./permissions.ts";
 import type { SessionCache, SessionUser } from "./session-cache.ts";
 
 const MS_PER_MINUTE = 60_000;
+const MS_PER_SECOND = 1000;
 
 export interface Session {
   /** BuildBase's session id: the cookie's value. Never logged. */
@@ -47,12 +51,20 @@ function userOf(profile: BuildBaseProfile): SessionUser {
   };
 }
 
+function isUnavailable(error: unknown): boolean {
+  return error instanceof AppError && error.code === CORE_ERRORS.unavailable.code;
+}
+
 function isSignedOut(error: unknown): boolean {
   return error instanceof AppError && error.code === CORE_ERRORS.signedOut.code;
 }
 
 export function createSessions(options: SessionsOptions): Sessions {
   const { http, cache, now } = options;
+  const withinGrace = (checkedAt: number) => {
+    const age = now() - checkedAt;
+    return age >= 0 && age < SESSION_STALE_GRACE_SECONDS * MS_PER_SECOND;
+  };
 
   /**
    * Refreshing a cached check is best effort: requests that arrive together
@@ -85,7 +97,17 @@ export function createSessions(options: SessionsOptions): Sessions {
       const cached = await cache.read(sessionId);
       if (cached !== null && cache.isFresh(cached.checkedAt))
         return { sessionId, user: cached.user, signedInAt: cached.signedInAt };
-      const user = userOf(await asking(sessionId, () => http.profile(sessionId)));
+      let profile: BuildBaseProfile;
+      try {
+        profile = await asking(sessionId, () => http.profile(sessionId));
+      } catch (error) {
+        // BuildBase cannot be reached: a session it confirmed lately keeps working for a while,
+        // so an outage does not sign everyone out at once (CR-123, API-2). A refusal still does.
+        if (cached !== null && isUnavailable(error) && withinGrace(cached.checkedAt))
+          return { sessionId, user: cached.user, signedInAt: cached.signedInAt };
+        throw error;
+      }
+      const user = userOf(profile);
       const signedInAt = cached?.user.id === user.id ? cached.signedInAt : null;
       await refreshed(cache.write(sessionId, { user, signedInAt, checkedAt: now() }));
       return { sessionId, user, signedInAt };
