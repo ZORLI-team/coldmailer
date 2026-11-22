@@ -15,8 +15,26 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- Whole-app review (CR-123; every finding and its status in docs/reviews/2026-11-22-audit.md):
+  - Pause all sending is now a server-side switch for the whole workspace, inside a campaign or not, with Resume sending; replies you approve still go.
+  - Enrolling a contact by hand outside a campaign needs the workspace's compliance footer (postal address and opt-out line), set beside a sequence's sending rules.
+  - A mailbox or domain that cannot send holds an enrolment and retries, instead of stopping it; it carries on as soon as the mailbox or domain is back.
+  - Approving into a campaign may send from a teammate's private mailbox that they put in the campaign's pool; the pool pickers say so.
+  - Home says the workspace is ready only when it can send (the main domain no longer counts), lists signed-out mailboxes and failing domains under Needs you, and shows a member only their own step. Invite your team opens Members.
+  - A member whose role holds none of the app's permission keys sees one notice that explains how an admin sets them up in BuildBase.
+  - When a session ends, the app signs you in again and brings you back to the page.
+  - Opening a thread reads less of each stored message, a few at a time; the app no longer refetches every screen when you return to the tab.
+
 - Branding comes from one place (CR-120): the product's name, wordmark, tagline, description, links, machine name and logo are `packages/brand/src/config.ts` and `packages/brand/assets/icon.svg`, read by the app, the site and the API, and every colour and size comes from the design tokens. A self-hoster rebrands by editing those and redeploying; docs/self-hosting/branding.md explains how, and what must never change (key-derivation strings, webhook headers, Cloudflare resource names). Visible changes with today's brand: the agent prompts say "In Footnote, …" (the name the Connect an agent screen tells people to give the connector) instead of "In coldmailer, …"; the instance alert's title and Slack's link read "Footnote needs a look" and "Open in Footnote"; links to other sites tell screen readers they open in a new tab; the setup wizard's What next cards, step list and progress bar, and the wizards' card links, use the shared @ce/ui components, so they look the same in every wizard. Nothing to do on upgrade.
 - Results names each drafting model for people, such as "Workers AI, large (first emails)", instead of its raw id; `GET /v1/results` gives each model group a `label` (CR-119).
 - A burst of requests with the same session (such as Test all on Deployment) no longer fails with a server error when Cloudflare KV refuses to rewrite the cached session check (CR-119).
 
 - Security and performance pass (T-069): workspace export zips are now deleted from R2 7 days after they are written (EXPORT_RETENTION_DAYS, by a new hourly step of the existing Cron Trigger; the export row stays, and a download after that answers `data_rights.export_not_ready`, so ask for a new export). The app's pages now forbid being framed by other sites and send `X-Content-Type-Options: nosniff`. Reading large IMAP answers is now linear in their size. The Developers screen says "1 attempt" for a single delivery attempt. docs/deploy.md now states that `MASTER_KEY` must never change once set: it wraps the stored secrets and signs every unsubscribe and tracking link already sent.
+
+### Security
+
+- CR-123: API keys a member made are revoked when they leave or change role; changing a webhook's address needs a recent sign-in; a mailbox sign-in that returns in another person's browser connects nothing; SETUP_TOKEN must be at least 32 characters and its recovery may not change BuildBase's address or organisation; outgoing requests time out after OUTBOUND_HTTP_TIMEOUT_SECONDS; Gmail pushes are accepted only from a service account of the topic's own project (self-hosters: create the push subscription with such an account, as docs/self-hosting/google.md says); an archived workspace's mailboxes are retired (tokens revoked, secrets wiped).
+
+### Fixed
+
+- CR-123: one address can no longer get two running enrolments from a double click or two reviewers at once (migration 0034 also stops any duplicates already there).
