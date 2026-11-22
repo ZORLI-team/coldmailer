@@ -12,6 +12,7 @@ const KNOWN: Readonly<Record<string, MessageKey>> = {
   "mailbox.connected_by_another_member": "mailboxConnect.problem.connected_by_another_member",
   "mailbox.oauth_denied": "mailboxConnect.problem.oauth_denied",
   "mailbox.oauth_state_invalid": "mailboxConnect.problem.oauth_state_invalid",
+  "mailbox.oauth_other_person": "mailboxConnect.problem.oauth_other_person",
   "mailbox.provider_app_unusable": "mailboxConnect.problem.provider_app_unusable",
   "mailbox.provider_failed": "mailboxConnect.problem.provider_failed",
   "mailbox.provider_unavailable": "mailboxConnect.problem.provider_unavailable",

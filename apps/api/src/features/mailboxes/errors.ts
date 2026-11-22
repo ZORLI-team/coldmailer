@@ -26,6 +26,12 @@ export const MAILBOX_ERRORS = Object.freeze({
     description:
       "That provider app is disabled, Broken or its secret has expired. Pick another app, or ask an admin to fix it in Settings.",
   }),
+  otherPerson: defineErrorCode("mailbox.oauth_other_person", {
+    kind: "permanent",
+    status: 403,
+    description:
+      "The sign-in finished in a browser that is not signed in as the person who started connecting, so nothing was connected. Sign in to the app in this browser as that person and connect again.",
+  }),
   stateInvalid: defineErrorCode("mailbox.oauth_state_invalid", {
     kind: "permanent",
     status: 400,

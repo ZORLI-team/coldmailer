@@ -12,6 +12,7 @@ import {
   checked,
   connectOAuth,
   coordinatorLogs,
+  landing,
   logs,
   member,
   providerApp,
@@ -57,6 +58,20 @@ describe("mailbox security", () => {
     const removal = await send("DELETE", `/v1/mailboxes/${id}`, { ...as, stale: true });
     expect(removal.status).toBe(403);
     expect((await rowsOf(workspaceId)).mailboxes[0]?.removedAt).toBeNull();
+  });
+
+  it("CR-123 SEC-2 a sign-in that comes back in another person's browser, or none, connects nothing", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const starter = member(workspaceId);
+    const app = await providerApp(workspaceId);
+    for (const browser of [member(workspaceId), null]) {
+      provider.answers.push(exchanged(provider.address));
+      const { state } = await start(starter, app.id);
+      const landed = landing(await callback({ state: state ?? "", code: "fake-code" }, browser));
+      expect(landed.get("problem")).toBe("mailbox.oauth_other_person");
+      expect(landed.get("connected")).toBeNull();
+    }
+    expect((await rowsOf(workspaceId)).mailboxes).toEqual([]);
   });
 
   it("CL-SEC-02 no token or password reaches an answer, a log line, the audit log or an event", async () => {
