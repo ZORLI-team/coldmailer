@@ -8,7 +8,7 @@ import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { Button, Skeleton } from "@ce/ui";
 import { t } from "../../../../messages/index.ts";
 import { useCalibration, useCalibrationChanges } from "../../queries.ts";
-import { Problem } from "../problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { Proposals } from "./proposals.tsx";
 import { SampleTable } from "./sample-table.tsx";
 import "./calibration.css";
@@ -22,7 +22,7 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
   let body;
   if (calibration.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("calibration.loading")} />;
-  else if (calibration.isError) body = <Problem error={calibration.error} />;
+  else if (calibration.isError) body = <ApiProblem area="review" error={calibration.error} />;
   else {
     const sample = calibration.data.calibration;
     body = (
@@ -46,7 +46,7 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
           </Button>
           <span className="ce-calibration__muted ui-small">{t("calibration.cost")}</span>
         </div>
-        <Problem error={changes.start.error ?? changes.mark.error} />
+        <ApiProblem area="review" error={changes.start.error ?? changes.mark.error} />
         <Proposals personaId={personaId} proposals={calibration.data.proposals} changes={changes} />
       </>
     );

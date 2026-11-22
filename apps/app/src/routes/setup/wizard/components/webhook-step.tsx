@@ -9,8 +9,9 @@
 import { useBackfillProvisioning, useSaveBuildBaseWebhookSecret, type ApiError } from "@ce/client";
 import { Button, Field, Icon, Input } from "@ce/ui";
 import { useEffect, useState, type SyntheticEvent } from "react";
+import { problemText } from "../../../../components/problem/api-problem.tsx";
 import { formatStamp } from "../../../../lib/format.ts";
-import { SetupProblem } from "../../components/setup-problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useChecks, type CheckState } from "../../../settings/deployment/queries.ts";
 import { CopyValue } from "./copy-value.tsx";
 import { StepBody, StuckPanel } from "./frame.tsx";
@@ -32,7 +33,9 @@ function Delivery({ state }: { state: CheckState | undefined }) {
   if (state === undefined) return null;
   if (state.running) return <Line ok={false}>{wt("webhook.checkBusy")}</Line>;
   if (state.error !== null)
-    return <Line ok={false}>{`${wt("webhook.checkFailed")} ${state.error.message}`}</Line>;
+    return (
+      <Line ok={false}>{`${wt("webhook.checkFailed")} ${problemText(state.error, "setup")}`}</Line>
+    );
   const result = state.result;
   if (result === null) return null;
   if (result.problem !== null)
@@ -56,7 +59,7 @@ function Workspaces({
   return (
     <li>
       <span className="ce-wizard__section">
-        <SetupProblem error={backfill.error} />
+        <ApiProblem area="setup" error={backfill.error} />
         <span>
           <Button onClick={onAgain}>{wt("webhook.backfillAgain")}</Button>
         </span>
@@ -146,7 +149,7 @@ export function WebhookStep({ apiBaseUrl, savedMasked, onSaved }: WebhookStepPro
             }}
           />
         </Field>
-        <SetupProblem error={problem} />
+        <ApiProblem area="setup" error={problem} />
         <div className="ce-app-form__actions">
           <Button type="submit" disabled={save.isPending || secret.trim() === ""}>
             {save.isPending ? wt("webhook.busy") : wt("webhook.action")}

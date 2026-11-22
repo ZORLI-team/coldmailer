@@ -5,29 +5,14 @@
  * masked; saving and removing it need a recent sign-in, which the API asks
  * for when it is too old.
  */
-import type { ApiError } from "@ce/client";
-import { Button, Field, Input, Notice, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
+import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { t } from "../../../../messages/index.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 import { useSlack, useSlackChanges } from "../queries.ts";
 
 const FORM_ID = "slack-webhook-form";
-
-function Problem({ error }: { error: ApiError | null }) {
-  if (error === null) return null;
-  const message =
-    error.code === "auth.forbidden"
-      ? t("slack.forbidden")
-      : error.code === "auth.recent_sign_in_required"
-        ? t("slack.recentSignIn")
-        : error.message;
-  return (
-    <Notice tone="caution" title={t("slack.problemTitle")} role="alert">
-      {message}
-    </Notice>
-  );
-}
 
 function WebhookSheet({
   save,
@@ -89,7 +74,7 @@ function WebhookSheet({
               }}
             />
           </Field>
-          <Problem error={save.error} />
+          <ApiProblem area="slack" error={save.error} />
         </form>
       </SheetContent>
     </Sheet>
@@ -138,7 +123,7 @@ export function SlackSettings() {
           }
         />
       </ul>
-      <Problem error={changes.remove.error} />
+      <ApiProblem area="slack" error={changes.remove.error} />
       {editing ? (
         <WebhookSheet
           save={changes.save}

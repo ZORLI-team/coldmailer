@@ -19,7 +19,7 @@ import {
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import type { Mailbox, Sequence, SequenceChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { slotLabel, slotsOf, type Slot } from "./slots.ts";
 
 export interface EnrolFormProps {
@@ -159,7 +159,7 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
           {t("sequences.enrol.submit")}
         </Button>
       </div>
-      <Problem error={enrol.error} />
+      <ApiProblem area="sequences" error={enrol.error} />
     </form>
   );
 }

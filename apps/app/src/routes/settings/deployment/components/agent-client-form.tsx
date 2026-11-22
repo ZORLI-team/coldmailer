@@ -10,7 +10,7 @@ import { useRemoveDeploymentAgentClient, useSaveDeploymentAgentClient } from "@c
 import { Button, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { dt } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { Deployment } from "../queries.ts";
 
 type Saved = Deployment["agentClient"];
@@ -121,7 +121,7 @@ export function AgentClientForm({ saved, apiBaseUrl, onChanged }: AgentClientFor
             }}
           />
         </Field>
-        <Problem title={dt("notSaved")} error={save.error ?? remove.error} />
+        <ApiProblem area="deployment" title={dt("notSaved")} error={save.error ?? remove.error} />
         <div className="ce-app-form__actions">
           <Button type="submit" disabled={save.isPending || !complete}>
             {save.isPending ? dt("agent.busy") : dt("agent.save")}

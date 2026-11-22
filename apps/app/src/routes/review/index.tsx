@@ -10,7 +10,7 @@ import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../messages/index.ts";
 import { AnglePane } from "./components/angle-pane.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { rw } from "./components/messages.ts";
 import { QueueList } from "./components/queue-list.tsx";
 import "./components/review.css";
@@ -33,7 +33,7 @@ function ReviewScreen() {
   let list;
   if (first.isPending)
     list = <Skeleton className="ce-app-skeleton--row" aria-label={t("review.loading")} />;
-  else if (first.isError) list = <Problem error={first.error} />;
+  else if (first.isError) list = <ApiProblem area="review" error={first.error} />;
   else if (first.data.items.length === 0)
     list = (
       <EmptyState

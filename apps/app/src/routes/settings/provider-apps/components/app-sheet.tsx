@@ -18,7 +18,7 @@ import {
   newAppOf,
   type AppForm,
 } from "./form-state.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ProviderFields, TextField } from "./provider-fields.tsx";
 
 const FORM_ID = "provider-app-form";
@@ -165,7 +165,7 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
             }}
           />
           <ProviderFields form={form} change={change} />
-          <Problem error={error} />
+          <ApiProblem area="providerApps" error={error} />
         </form>
       </SheetContent>
     </Sheet>

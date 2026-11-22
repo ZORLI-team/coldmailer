@@ -8,7 +8,7 @@ import { Button, Field, Input, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import { GATEWAY_SECTION, useGatewaySetting, type ModelChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 interface Draft {
   readonly accountId: string;
@@ -22,7 +22,7 @@ export function GatewaySettings({ save }: { save: ModelChanges["saveGateway"] })
   const [draft, setDraft] = useState<Draft | null>(null);
   if (setting.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
-  if (setting.isError) return <Problem error={setting.error} />;
+  if (setting.isError) return <ApiProblem area="models" error={setting.error} />;
   const { value, version } = setting.data.setting;
   const current = draft ?? {
     accountId: text(value["accountId"]),
@@ -82,7 +82,7 @@ export function GatewaySettings({ save }: { save: ModelChanges["saveGateway"] })
           </Button>
         </div>
       </form>
-      <Problem error={save.error} />
+      <ApiProblem area="models" error={save.error} />
     </section>
   );
 }

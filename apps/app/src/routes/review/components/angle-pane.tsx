@@ -14,7 +14,7 @@ import { useDecisions, useReviewItem, type ReviewItem } from "../queries.ts";
 import { ApproveDialog } from "./approve-dialog.tsx";
 import { FirstEmail } from "./first-email.tsx";
 import { REASON_KEYS } from "./labels.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { RejectPicker } from "./reject-picker.tsx";
 import { SlotEditor } from "./slot-editor.tsx";
 import { Sources } from "./sources.tsx";
@@ -91,7 +91,7 @@ function Body({ item }: { item: ReviewItem }) {
         ) : null}
       </div>
       <Decided item={item} />
-      <Problem error={decisions.reject.error} />
+      <ApiProblem area="review" error={decisions.reject.error} />
       <div className="ce-review__columns">
         <div className="ce-review__main">
           <section className="ce-review__email" aria-label={t("review.email.title")}>
@@ -150,7 +150,7 @@ export function AnglePane({ contactId }: { contactId: string }) {
       {item.isPending ? (
         <Skeleton className="ce-app-skeleton--title" aria-label={t("review.loadingOne")} />
       ) : item.isError ? (
-        <Problem error={item.error} />
+        <ApiProblem area="review" error={item.error} />
       ) : (
         <Body key={`${item.data.contactId}:${item.data.runId}`} item={item.data} />
       )}

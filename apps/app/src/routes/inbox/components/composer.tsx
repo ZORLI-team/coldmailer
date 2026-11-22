@@ -15,7 +15,7 @@ import { DraftEditor } from "./draft-editor.tsx";
 import { DraftHeld } from "./draft-held.tsx";
 import { clockTime, messageTime } from "./format.ts";
 import { LetterText } from "./letter-text.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface ComposerProps {
   threadId: string;
@@ -27,7 +27,7 @@ export function Composer({ threadId, messages }: ComposerProps) {
   const mailboxes = useMailboxes();
   if (answer.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("inbox.composer.loading")} />;
-  if (answer.isError) return <Problem error={answer.error} />;
+  if (answer.isError) return <ApiProblem area="inbox" error={answer.error} />;
   const { draft } = answer.data;
   if (draft === null) return <Notice>{t("inbox.composer.none")}</Notice>;
   const from = mailboxes.data?.items.find((mailbox) => mailbox.id === draft.mailboxId)?.address;

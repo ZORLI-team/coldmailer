@@ -11,7 +11,7 @@ import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import type { PersonaDraft } from "../draft.ts";
 import type { PersonaInput } from "../../queries.ts";
-import { AgentProblem } from "./agent-problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ChatMessageItem } from "./chat-message.tsx";
 import { draftOfAgent } from "./convert.ts";
 import { useAgentChanges, useAgentConversation, type Conversation } from "./queries.ts";
@@ -61,7 +61,8 @@ export function AgentChat({ personaKey, draftNow, onDraft }: AgentChatProps) {
   let body;
   if (conversation.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.agent.loading")} />;
-  else if (conversation.isError) body = <AgentProblem error={conversation.error} />;
+  else if (conversation.isError)
+    body = <ApiProblem area="personaAgent" error={conversation.error} />;
   else body = <Messages conversation={conversation.data} />;
   const started = (conversation.data?.messages.length ?? 0) > 0;
   return (
@@ -77,7 +78,7 @@ export function AgentChat({ personaKey, draftNow, onDraft }: AgentChatProps) {
             {t("personas.agent.thinking")}
           </p>
         ) : null}
-        <AgentProblem error={changes.send.error ?? changes.reset.error} />
+        <ApiProblem area="personaAgent" error={changes.send.error ?? changes.reset.error} />
       </div>
       <form
         className="ce-agent-chat__form"

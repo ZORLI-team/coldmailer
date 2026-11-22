@@ -20,7 +20,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
 import "../components/companies.css";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useCompany, type Company } from "../queries.ts";
 
 export const Route = createFileRoute("/companies/$id/")({
@@ -83,7 +83,7 @@ function CompanyScreen() {
   let body;
   if (company.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.loadingOne")} />;
-  else if (company.isError) body = <Problem error={company.error} />;
+  else if (company.isError) body = <ApiProblem area="companies" error={company.error} />;
   else
     body = (
       <>

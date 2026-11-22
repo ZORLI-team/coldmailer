@@ -23,7 +23,7 @@
   "unknown": "Could not check",
   "open": "Open",
   "start": "Start",
-  "problem": "Could not check: {message}",
+  "problem": "Could not check this just now. Reload the page to try again.",
   "ready.heading": "Where to go next",
   "ready.inbox": "Open the inbox",
   "ready.review": "Open Review",

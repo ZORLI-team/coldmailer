@@ -25,7 +25,7 @@ import { t } from "../../../messages/index.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import "../../sequences/components/sequences.css";
 import "../components/campaigns.css";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useDoNotContact, useDoNotContactChanges } from "../queries.ts";
 
 export const Route = createFileRoute("/campaigns/do-not-contact/")({
@@ -59,7 +59,7 @@ function DoNotContactScreen() {
   let body;
   if (list.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.dnc.loading")} />;
-  else if (list.isError) body = <Problem error={list.error} />;
+  else if (list.isError) body = <ApiProblem area="campaigns" error={list.error} />;
   else if (list.data.items.length === 0)
     body = <EmptyState title={t("campaigns.dnc.emptyTitle")} text={t("campaigns.dnc.emptyText")} />;
   else
@@ -124,7 +124,7 @@ function DoNotContactScreen() {
             }}
           />
         </Field>
-        <Problem error={changes.add.error} />
+        <ApiProblem area="campaigns" error={changes.add.error} />
         <div>
           <Button
             type="submit"

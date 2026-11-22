@@ -7,7 +7,7 @@ import { Button, toast } from "@ce/ui";
 import { t } from "../../../../messages/index.ts";
 import type { CalibrationChanges, Proposal } from "../../queries.ts";
 import { proposalKey } from "../labels.ts";
-import { Problem } from "../problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 export function Proposals({
   personaId,
@@ -66,7 +66,7 @@ export function Proposals({
           ))}
         </ul>
       )}
-      <Problem error={changes.apply.error ?? changes.dismiss.error} />
+      <ApiProblem area="review" error={changes.apply.error ?? changes.dismiss.error} />
     </div>
   );
 }

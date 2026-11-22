@@ -9,7 +9,7 @@ import { useState, type SyntheticEvent } from "react";
 import { t, type MessageKey } from "../../../../messages/index.ts";
 import { refusedFields } from "../../../setup/components/access.ts";
 import { dt } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { Deployment, DeploymentChanges } from "../queries.ts";
 
 type FieldName = "serverUrl" | "orgId" | "clientId" | "clientSecret" | "apiToken";
@@ -101,7 +101,7 @@ export function BuildBaseForm({ saved, save }: BuildBaseFormProps) {
           />
         </Field>
       ))}
-      <Problem title={dt("notSaved")} error={save.error} />
+      <ApiProblem area="deployment" title={dt("notSaved")} error={save.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" disabled={save.isPending || !complete}>
           {save.isPending ? t("setup.buildbase.busy") : t("setup.buildbase.action")}

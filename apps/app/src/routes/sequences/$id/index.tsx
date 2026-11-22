@@ -21,7 +21,7 @@ import { useState } from "react";
 import { t } from "../../../messages/index.ts";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { Enrolments } from "../components/enrolments.tsx";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SendingRules } from "../components/sending-rules.tsx";
 import { SequenceEditor } from "../components/sequence-editor.tsx";
 import "../components/sequences.css";
@@ -74,7 +74,7 @@ function SequenceScreen() {
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("sequences.loading")} />;
-  else if (current.isError) body = <Problem error={current.error} />;
+  else if (current.isError) body = <ApiProblem area="sequences" error={current.error} />;
   else {
     const sequence = current.data;
     const shown = viewing === undefined ? sequence : older.data;
@@ -138,7 +138,7 @@ function SequenceScreen() {
             {older.isPending ? (
               <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.loading")} />
             ) : older.isError ? (
-              <Problem error={older.error} />
+              <ApiProblem area="sequences" error={older.error} />
             ) : (
               <StepsView steps={older.data.steps} />
             )}

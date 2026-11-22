@@ -31,7 +31,7 @@ function Connection() {
   if (connection.isError)
     return (
       <Notice tone="caution" title={ht("unknown")}>
-        {ht("problem", { message: connection.error.message })}
+        {ht("problem")}
         {connection.error.correlationId === null ? null : (
           <span className="ce-app-reference">
             {t("errors.reference", { id: connection.error.correlationId })}

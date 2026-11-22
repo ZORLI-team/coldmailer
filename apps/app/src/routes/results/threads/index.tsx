@@ -10,7 +10,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatDay } from "../../../lib/format.ts";
 import { t } from "../../../messages/index.ts";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import "../components/results.css";
 import {
   useNames,
@@ -59,7 +59,7 @@ function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
   const names = useNames(page.data?.items);
   if (page.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("results.threads.loading")} />;
-  if (page.isError) return <Problem error={page.error} />;
+  if (page.isError) return <ApiProblem area="results" error={page.error} />;
   if (page.data.items.length === 0 && offset === 0)
     return (
       <EmptyState title={t("results.threads.emptyTitle")} text={t("results.threads.emptyText")} />

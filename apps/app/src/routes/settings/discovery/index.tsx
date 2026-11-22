@@ -12,7 +12,7 @@ import { useState } from "react";
 import { t } from "../../../messages/index.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "./components/key-sheet.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ProviderRow } from "./components/provider-row.tsx";
 import {
   DISCOVERY_SECTION,
@@ -39,7 +39,7 @@ function DiscoveryScreen() {
   if (providers.isPending || setting.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("discovery.loading")} />;
   else if (providers.isError || setting.isError)
-    body = <Problem error={providers.error ?? setting.error} />;
+    body = <ApiProblem area="outsideProviders" error={providers.error ?? setting.error} />;
   else {
     const stored = setting.data.setting;
     const toggle = (provider: DiscoveryProvider, on: boolean) => {
@@ -93,7 +93,10 @@ function DiscoveryScreen() {
             />
           ))}
         </ul>
-        <Problem error={changes.saveSetting.error ?? changes.forgetKey.error} />
+        <ApiProblem
+          area="outsideProviders"
+          error={changes.saveSetting.error ?? changes.forgetKey.error}
+        />
       </section>
     );
   }

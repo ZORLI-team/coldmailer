@@ -11,7 +11,7 @@ import { Button, CheckboxField, Field, Input, Notice, Skeleton, StatusChip } fro
 import { Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useDiscoveryProviders, useDiscoverySearch, type Suggestion } from "./discovery-queries.ts";
 
 export interface FindCompaniesProps {
@@ -80,7 +80,7 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
   let body;
   if (providers.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.find.loading")} />;
-  else if (providers.isError) body = <Problem error={providers.error} />;
+  else if (providers.isError) body = <ApiProblem area="companies" error={providers.error} />;
   else {
     const provider = providers.data.items.find((each) => each.ready);
     if (provider === undefined)
@@ -117,7 +117,7 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
               </Button>
             </div>
           </form>
-          <Problem error={search.error} />
+          <ApiProblem area="companies" error={search.error} />
           {search.data === undefined ? null : (
             <Suggestions
               key={search.submittedAt}

@@ -14,7 +14,7 @@ import { t, type MessageKey } from "../../../../messages/index.ts";
 import { useConnectSmtp, type ConnectOptions, type Visibility } from "../queries.ts";
 import { Choice } from "./choice.tsx";
 import { mt } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { StepId } from "./steps.ts";
 
 interface Draft {
@@ -163,7 +163,7 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
         <Field label={t("mailboxConnect.smtp.imapHost")} hint={t("mailboxConnect.smtp.imapHint")}>
           <Input required spellCheck={false} {...field("imapHost")} />
         </Field>
-        <Problem error={connect.error} />
+        <ApiProblem area="mailboxConnect" error={connect.error} />
       </form>
     </WizardQuestion>
   );

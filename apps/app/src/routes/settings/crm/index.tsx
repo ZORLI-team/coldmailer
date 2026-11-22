@@ -13,7 +13,7 @@ import { useState } from "react";
 import { t } from "../../../messages/index.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "../discovery/components/key-sheet.tsx";
-import { Problem } from "../discovery/components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ProviderRow } from "../discovery/components/provider-row.tsx";
 import { ImportDnc } from "./components/import-dnc.tsx";
 import {
@@ -40,7 +40,8 @@ function CrmScreen() {
   let body;
   if (crms.isPending || setting.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("crm.loading")} />;
-  else if (crms.isError || setting.isError) body = <Problem error={crms.error ?? setting.error} />;
+  else if (crms.isError || setting.isError)
+    body = <ApiProblem area="outsideProviders" error={crms.error ?? setting.error} />;
   else {
     const stored = setting.data.setting;
     const toggle = (crm: CrmProvider, on: boolean) => {
@@ -90,7 +91,10 @@ function CrmScreen() {
               />
             ))}
           </ul>
-          <Problem error={changes.saveSetting.error ?? changes.removeKey.error} />
+          <ApiProblem
+            area="outsideProviders"
+            error={changes.saveSetting.error ?? changes.removeKey.error}
+          />
         </section>
         {items.map((crm) => (
           <ImportDnc

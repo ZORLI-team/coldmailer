@@ -15,7 +15,7 @@
   "notReady.adminText": "Until then, agents cannot sign in.",
   "notReady.open": "Open deployment",
   "problem.title": "Could not check agent sign-in",
-  "problem": "{message} The address is still the one to add; try again in a moment.",
+  "problem": "The address is still the one to add; try again in a moment.",
   "clients.heading": "Pick your agent",
   "clients.label": "Agent",
   "client.claude": "Claude",

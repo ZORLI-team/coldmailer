@@ -12,7 +12,7 @@ import { Button, CheckboxField, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface CampaignRulesProps {
   campaign: Campaign;
@@ -127,7 +127,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
             : campaign.models.map((model) => `${model.provider} ${model.model}`).join(", ")}
         </span>
       </div>
-      <Problem error={update.error} />
+      <ApiProblem area="campaigns" error={update.error} />
       {archived ? (
         <span className="ui-small">{t("campaigns.rules.archived")}</span>
       ) : (

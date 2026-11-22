@@ -19,7 +19,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../messages/index.ts";
 import "./components/personas.css";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { usePersonas, type PersonaSummary } from "./queries.ts";
 import { formatDate } from "../../lib/format.ts";
 
@@ -41,7 +41,7 @@ function PersonasScreen() {
   let body;
   if (personas.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.loading")} />;
-  else if (personas.isError) body = <Problem error={personas.error} />;
+  else if (personas.isError) body = <ApiProblem area="personas" error={personas.error} />;
   else if (personas.data.items.length === 0)
     body = <EmptyState title={t("personas.emptyTitle")} text={t("personas.emptyText")} />;
   else

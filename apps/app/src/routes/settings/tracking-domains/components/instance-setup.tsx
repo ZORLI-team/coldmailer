@@ -9,7 +9,7 @@ import { Button, Field, Input, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import { useTrackingSetup, type TrackingChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 interface Draft {
   readonly zoneId: string;
@@ -26,7 +26,7 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
   let body;
   if (setup.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
-  else if (setup.isError) body = <Problem error={setup.error} />;
+  else if (setup.isError) body = <ApiProblem area="trackingDomains" error={setup.error} />;
   else if (setup.data.configured)
     body = (
       <div className="ce-app-settings__row">
@@ -118,7 +118,7 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
       <h2 className="ui-title">{t("trackingDomains.setup.heading")}</h2>
       <p className="ui-body">{t("trackingDomains.setup.text")}</p>
       {body}
-      <Problem error={saveSetup.error ?? forgetSetup.error} />
+      <ApiProblem area="trackingDomains" error={saveSetup.error ?? forgetSetup.error} />
     </section>
   );
 }

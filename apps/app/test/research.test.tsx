@@ -193,18 +193,13 @@ describe("research the rest on the persona screen", () => {
       personaRoutes({
         [RESEARCH]: () => json(200, personaResearch({ waiting: 2 })),
         [RESEARCH_START]: () =>
-          apiError(
-            409,
-            "research_batch.running",
-            {},
-            "This persona's companies are being researched already.",
-          ),
+          apiError(409, "research_batch.running", {}, "Server words the app does not show."),
       }),
     );
     renderAppAt(`/personas/${PERSONA_ID}`);
     const section = await panel();
     await userEvent.click(await section.findByRole("button", { name: "Research 2 companies" }));
-    await section.findByText("This persona's companies are being researched already.");
+    await section.findByText(/This persona's companies are being researched already/);
     expect(await violations()).toEqual([]);
   });
 });

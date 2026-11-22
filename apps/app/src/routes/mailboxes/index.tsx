@@ -13,7 +13,7 @@ import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
 import "./index/components/mailboxes.css";
-import { Problem } from "./index/components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useMailboxHealth, useResume, type MailboxHealth } from "./index/queries.ts";
 
 export const Route = createFileRoute("/mailboxes/")({
@@ -37,14 +37,14 @@ function MailboxesScreen() {
   let body;
   if (health.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("mailboxes.loading")} />;
-  else if (health.isError) body = <Problem error={health.error} />;
+  else if (health.isError) body = <ApiProblem area="mailboxes" error={health.error} />;
   else if (health.data.items.length === 0)
     body = <EmptyState title={t("mailboxes.emptyTitle")} text={t("mailboxes.emptyText")} />;
   else
     body = (
       <>
         <Attention mailboxes={health.data.items} busy={resume.isPending} onResume={onResume} />
-        <Problem error={resume.error} />
+        <ApiProblem area="mailboxes" error={resume.error} />
         <section className="ce-app-settings" aria-label={t("mailboxes.heading")}>
           <h2 className="ui-title">{t("mailboxes.heading")}</h2>
           <MailboxesTable

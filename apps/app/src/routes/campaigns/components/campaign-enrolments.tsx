@@ -25,7 +25,7 @@ import { t } from "../../../messages/index.ts";
 import { dateOf, stateOf } from "../../sequences/components/labels.ts";
 import { useCampaignEnrolments, type Campaign } from "../queries.ts";
 import { lw } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import "./campaigns.css";
 import { StuckSends } from "./stuck-send.tsx";
 
@@ -42,7 +42,7 @@ export function CampaignEnrolments({
     body = (
       <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.enrolments.loading")} />
     );
-  else if (enrolments.isError) body = <Problem error={enrolments.error} />;
+  else if (enrolments.isError) body = <ApiProblem area="campaigns" error={enrolments.error} />;
   else if (enrolments.data.items.length === 0)
     body = (
       <EmptyState

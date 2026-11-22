@@ -154,7 +154,9 @@ describe("Home", () => {
     renderAppAt("/");
     const setup = await screen.findByRole("region", { name: "Setup" });
     expect(within(setup).getByText("6 of 7 done")).toBeTruthy();
-    expect(within(setup).getByText("Could not check: You may not read settings.")).toBeTruthy();
+    expect(
+      within(setup).getByText("Could not check this just now. Reload the page to try again."),
+    ).toBeTruthy();
     const next = screen.getByRole("region", { name: "Next step · 2 of 7" });
     expect(within(next).getByText("Check this step")).toBeTruthy();
   });

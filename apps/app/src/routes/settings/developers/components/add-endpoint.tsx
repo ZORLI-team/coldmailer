@@ -7,7 +7,7 @@ import { Button, CheckboxField, Field, Icon, Input } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import type { DeveloperChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ShownOnce } from "./shown-once.tsx";
 
 export interface AddEndpointProps {
@@ -83,7 +83,7 @@ export function AddEndpoint({ add, events }: AddEndpointProps) {
           </Button>
         </div>
       </form>
-      <Problem error={add.error} />
+      <ApiProblem area="developers" error={add.error} />
     </section>
   );
 }

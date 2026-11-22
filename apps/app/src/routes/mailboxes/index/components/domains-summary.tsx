@@ -19,7 +19,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { t, type MessageKey } from "../../../../messages/index.ts";
 import { useSendingDomains, type SendingDomain } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 const KINDS = ["mx", "spf", "dkim", "dmarc"] as const;
 const KIND_LABEL: Readonly<Record<(typeof KINDS)[number], MessageKey>> = {
@@ -51,7 +51,7 @@ export function DomainsSummary() {
   let body;
   if (domains.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
-  else if (domains.isError) body = <Problem error={domains.error} />;
+  else if (domains.isError) body = <ApiProblem area="mailboxes" error={domains.error} />;
   else if (domains.data.items.length === 0)
     body = (
       <EmptyState

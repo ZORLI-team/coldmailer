@@ -19,7 +19,7 @@ import "../sequences/components/sequences.css";
 import { CampaignList } from "./components/campaign-list.tsx";
 import "./components/campaigns.css";
 import { lw } from "./components/messages.ts";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { ct } from "./new/components/messages.ts";
 import { useCampaigns, type CampaignSummary } from "./queries.ts";
 
@@ -52,7 +52,7 @@ function CampaignsScreen() {
   let body;
   if (campaigns.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.loading")} />;
-  else if (campaigns.isError) body = <Problem error={campaigns.error} />;
+  else if (campaigns.isError) body = <ApiProblem area="campaigns" error={campaigns.error} />;
   else if (campaigns.data.items.length === 0)
     body = (
       <TwoWays

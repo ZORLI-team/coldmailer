@@ -8,7 +8,7 @@
  * resumes sending, which wakes the held enrolments. Changing it needs
  * `settings.update` (Owners and Admins).
  */
-import { isApiError, useGetSetting, useUpdateSetting } from "@ce/client";
+import { useGetSetting, useUpdateSetting } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { Button, Icon, cn, toast } from "@ce/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,8 +39,8 @@ function useSendingPause(enabled: boolean) {
           onSuccess: () => {
             toast(st(paused ? "pauseAll.done" : "pauseAll.resumed"));
           },
-          onError: (error) => {
-            toast(st("pauseAll.failed", { reason: isApiError(error) ? error.message : "" }));
+          onError: () => {
+            toast(st("pauseAll.failed"));
           },
           onSettled,
         },

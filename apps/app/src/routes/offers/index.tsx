@@ -20,7 +20,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../messages/index.ts";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/offers.css";
 import { useOffers } from "./queries.ts";
 import { formatDate } from "../../lib/format.ts";
@@ -34,7 +34,7 @@ function OffersScreen() {
   let body;
   if (offers.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("offers.loading")} />;
-  else if (offers.isError) body = <Problem error={offers.error} />;
+  else if (offers.isError) body = <ApiProblem area="offers" error={offers.error} />;
   else if (offers.data.items.length === 0)
     body = <EmptyState title={t("offers.emptyTitle")} text={t("offers.emptyText")} />;
   else

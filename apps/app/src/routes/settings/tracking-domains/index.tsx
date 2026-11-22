@@ -20,7 +20,7 @@ import { AddDomain } from "./components/add-domain.tsx";
 import { CnameRecords } from "./components/cname-records.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
 import { InstanceSetup } from "./components/instance-setup.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useTrackingChanges, useTrackingDomains, type TrackingDomain } from "./queries.ts";
 
 export const Route = createFileRoute("/settings/tracking-domains/")({
@@ -37,7 +37,7 @@ function TrackingDomainsScreen() {
   let body;
   if (domains.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("trackingDomains.loading")} />;
-  else if (domains.isError) body = <Problem error={domains.error} />;
+  else if (domains.isError) body = <ApiProblem area="trackingDomains" error={domains.error} />;
   else {
     const { items, setup } = domains.data;
     body = (
@@ -57,7 +57,10 @@ function TrackingDomainsScreen() {
           />
         ) : (
           <>
-            <Problem error={changes.check.error ?? changes.remove.error} />
+            <ApiProblem
+              area="trackingDomains"
+              error={changes.check.error ?? changes.remove.error}
+            />
             <DomainsTable
               domains={items}
               busy={changes.check.isPending}

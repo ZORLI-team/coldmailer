@@ -18,7 +18,7 @@ import {
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export function ArchiveCampaign({
   campaign,
@@ -57,7 +57,7 @@ export function ArchiveCampaign({
           <DialogBody>
             <DialogTitle>{t("campaigns.archiveDialog.title", { name: campaign.name })}</DialogTitle>
             <DialogDescription>{t("campaigns.archiveDialog.text")}</DialogDescription>
-            <Problem error={archive.error} />
+            <ApiProblem area="campaigns" error={archive.error} />
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>

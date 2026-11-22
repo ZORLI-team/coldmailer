@@ -9,6 +9,7 @@ import { Button, Icon, Notice, StatusChip } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
+import { problemText } from "../../../../components/problem/api-problem.tsx";
 import { HOME_SECTION } from "../../../../config/public-paths.ts";
 import { useChecks, type Check, type CheckState } from "../../../settings/deployment/queries.ts";
 import { WorkerName } from "./code-step.tsx";
@@ -187,7 +188,7 @@ function ProblemLines({ states }: { states: Partial<Record<Check, CheckState>> }
     const state = states[check];
     if (state === undefined || state.running) return [];
     const message =
-      state.error?.message ??
+      (state.error === null ? undefined : problemText(state.error, "setup")) ??
       (state.result?.status === "fail" ? state.result.problem?.message : undefined);
     return message === undefined ? [] : [{ check, text: `${wt(label)}: ${message}` }];
   });

@@ -14,7 +14,7 @@ import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
 import { LaunchChecks } from "../../components/launch-checks.tsx";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { CampaignChanges } from "../../queries.ts";
 import { ct } from "./messages.ts";
 import type { StepId } from "./step-ids.ts";
@@ -147,7 +147,7 @@ export function ReviewStep({
         ))}
       </ul>
       <LaunchChecks campaign={draft} addressOf={addressOf} />
-      <Problem error={changes.launch.error} />
+      <ApiProblem area="campaigns" error={changes.launch.error} />
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}

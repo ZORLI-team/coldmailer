@@ -7,7 +7,7 @@ import { useSaveBuildBaseWebhookSecret } from "@ce/client";
 import { Button, Field, Input, Notice } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
-import { SetupProblem } from "./setup-problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface WebhookStepProps {
   apiBaseUrl: string;
@@ -56,7 +56,7 @@ export function WebhookStep({ apiBaseUrl, onSaved }: WebhookStepProps) {
           {t("setup.webhook.savedText", { masked: save.data.secret.masked })}
         </Notice>
       )}
-      <SetupProblem error={save.error} />
+      <ApiProblem area="setup" error={save.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" variant="primary" disabled={save.isPending || secret.trim() === ""}>
           {save.isPending ? t("setup.webhook.busy") : t("setup.webhook.action")}

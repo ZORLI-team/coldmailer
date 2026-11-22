@@ -17,7 +17,7 @@ import {
 } from "@ce/ui";
 import { t, type MessageKey } from "../../../messages/index.ts";
 import { useCompanyPage, type CompanySummary } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatDate } from "../../../lib/format.ts";
 
 interface Page {
@@ -103,7 +103,7 @@ export function CompanyRows({ first }: { first: Page }) {
           ))}
         </TableBody>
       </Table>
-      <Problem error={later.error} />
+      <ApiProblem area="companies" error={later.error} />
       {next === null ? null : (
         <div className="ce-companies__more">
           <Button

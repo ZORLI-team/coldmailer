@@ -225,7 +225,7 @@ describe("the provider apps screen", () => {
     const network = installNetwork(
       routes(APPS, {
         [path]: () =>
-          apiError(409, "provider_app.name_taken", {}, "Another provider app here has this name."),
+          apiError(409, "provider_app.name_taken", {}, "Server words the app does not show."),
       }),
     );
     renderAppAt("/settings/provider-apps");
@@ -244,7 +244,7 @@ describe("the provider apps screen", () => {
     await userEvent.clear(name);
     await userEvent.type(name, "Client X Google");
     await userEvent.click(within(sheet).getByRole("button", { name: "Save app" }));
-    expect(await within(sheet).findByText("Another provider app here has this name.")).toBeTruthy();
+    expect(await within(sheet).findByText(/Another provider app here has this name/)).toBeTruthy();
     expect(network.sent(path)[0]?.body).toEqual({
       name: "Client X Google",
       clientId: APPS[0]?.clientId,

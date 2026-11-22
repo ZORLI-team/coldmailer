@@ -23,7 +23,7 @@ import { bodyOf, draftOf } from "../components/draft.ts";
 import { OfferEditor } from "../components/offer-editor.tsx";
 import { OfferView } from "../components/offer-view.tsx";
 import "../components/offers.css";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useOffer, useOfferChanges, type Offer } from "../queries.ts";
 
 export const Route = createFileRoute("/offers/$id/")({
@@ -72,7 +72,7 @@ function OfferScreen() {
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("offers.loading")} />;
-  else if (current.isError) body = <Problem error={current.error} />;
+  else if (current.isError) body = <ApiProblem area="offers" error={current.error} />;
   else {
     const offer = current.data;
     const shown = viewing === undefined ? offer : older.data;
@@ -129,7 +129,7 @@ function OfferScreen() {
             {older.isPending ? (
               <Skeleton className="ce-app-skeleton--row" aria-label={t("offers.loading")} />
             ) : older.isError ? (
-              <Problem error={older.error} />
+              <ApiProblem area="offers" error={older.error} />
             ) : (
               <div className="ce-offer__layout">
                 <OfferView offer={older.data} />

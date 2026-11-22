@@ -14,7 +14,7 @@ import { ConnectHelp, connectPrompt } from "./help.tsx";
 import { MailboxList } from "./mailbox-list.tsx";
 import { mt } from "./messages.ts";
 import { OAuthStep } from "./oauth-step.tsx";
-import { problemText } from "./problem.tsx";
+import { ApiProblem, knownProblem } from "../../../../components/problem/api-problem.tsx";
 import { ProviderStep } from "./provider-step.tsx";
 import { ReadyStep } from "./ready-step.tsx";
 import { SmtpStep } from "./smtp-step.tsx";
@@ -29,7 +29,8 @@ function Returned({ problem }: { problem: string | undefined }) {
   if (problem === undefined) return null;
   return (
     <Notice tone="caution" title={t("mailboxConnect.problemTitle")} role="alert">
-      {problemText(problem)}
+      {knownProblem(problem, "mailboxConnect") ??
+        t("mailboxConnect.problem.other", { code: problem })}
     </Notice>
   );
 }
@@ -49,12 +50,7 @@ export function ConnectWizard({ search, go }: ConnectWizardProps) {
   let body;
   if (options.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("mailboxConnect.loading")} />;
-  else if (options.isError)
-    body = (
-      <Notice tone="caution" title={t("mailboxConnect.problemTitle")} role="alert">
-        {problemText(options.error.code, options.error.message)}
-      </Notice>
-    );
+  else if (options.isError) body = <ApiProblem area="mailboxConnect" error={options.error} />;
   else if (current === "provider")
     body = (
       <ProviderStep

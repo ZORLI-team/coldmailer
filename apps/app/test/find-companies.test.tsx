@@ -127,7 +127,9 @@ describe("Find companies on the import screen", () => {
     await userEvent.type(await within(panel).findByLabelText("Companies like"), "agencies");
     await userEvent.click(within(panel).getByRole("button", { name: "Search Exa" }));
     expect(
-      await within(panel).findByText("This discovery provider is off for the workspace."),
+      await within(panel).findByText(
+        "This provider is turned off for the workspace. An admin can turn it on in Settings.",
+      ),
     ).toBeTruthy();
   });
 });

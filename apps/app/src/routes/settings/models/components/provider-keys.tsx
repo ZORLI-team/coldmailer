@@ -7,7 +7,7 @@ import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@c
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import type { ModelChanges, ModelProvider } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 const FORM_ID = "model-key-form";
 
@@ -77,7 +77,7 @@ function KeySheet({
               }}
             />
           </Field>
-          <Problem error={save.error} />
+          <ApiProblem area="models" error={save.error} />
         </form>
       </SheetContent>
     </Sheet>
@@ -136,7 +136,7 @@ export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
           );
         })}
       </ul>
-      <Problem error={changes.forgetKey.error} />
+      <ApiProblem area="models" error={changes.forgetKey.error} />
       {editing === null ? null : (
         <KeySheet
           provider={editing}

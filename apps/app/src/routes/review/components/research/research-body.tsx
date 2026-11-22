@@ -16,7 +16,7 @@ import {
   type ResearchBatch,
 } from "../../queries.ts";
 import { rw, type ReviewWord } from "../messages.ts";
-import { Problem } from "../problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ResearchItems } from "./research-items.tsx";
 import "./research.css";
 
@@ -105,7 +105,7 @@ export function ResearchBody({ personaId }: { personaId: string }) {
   const changes = useResearchChanges();
   if (research.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={rw("research.loading")} />;
-  if (research.isError) return <Problem error={research.error} />;
+  if (research.isError) return <ApiProblem area="review" error={research.error} />;
   const { batch } = research.data;
   const running = batch?.status === "running";
   const count = research.data.waitingMore ? research.data.perRequest : research.data.waiting;
@@ -156,7 +156,7 @@ export function ResearchBody({ personaId }: { personaId: string }) {
           </span>
         </div>
       )}
-      <Problem error={changes.start.error ?? changes.stop.error} />
+      <ApiProblem area="review" error={changes.start.error ?? changes.stop.error} />
     </div>
   );
 }

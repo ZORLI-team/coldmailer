@@ -9,7 +9,7 @@ import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import type { OfferChanges, OfferInput } from "../queries.ts";
 import { isProductAddress } from "./draft.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface AgentDraftProps {
   draft: OfferChanges["draft"];
@@ -69,7 +69,7 @@ export function AgentDraft({ draft, initialAddress, onDrafted }: AgentDraftProps
           {t("offers.agent.doneText")}
         </Notice>
       )}
-      <Problem error={draft.error} />
+      <ApiProblem area="offers" error={draft.error} />
     </form>
   );
 }

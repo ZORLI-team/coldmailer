@@ -15,7 +15,7 @@ import { Composer } from "./composer.tsx";
 import { ContextDetails, ContextPane } from "./context-pane.tsx";
 import { IntentPicker } from "./intent-picker.tsx";
 import { MessageList } from "./message-list.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TriageSummary } from "./triage-summary.tsx";
 
 export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId: string }) {
@@ -38,7 +38,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
     return (
       <section className="ce-inbox__thread" aria-label={t("inbox.thread.problem")}>
         {back}
-        <Problem error={view.error} />
+        <ApiProblem area="inbox" error={view.error} />
       </section>
     );
   const { thread, messages, triage } = view.data;

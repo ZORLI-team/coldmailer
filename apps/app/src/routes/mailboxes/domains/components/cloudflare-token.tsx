@@ -7,7 +7,7 @@ import { Button, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import type { DomainChanges, DomainList } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 interface CloudflareTokenProps {
   connection: DomainList["cloudflare"];
@@ -79,7 +79,7 @@ export function CloudflareToken({ connection, save, forget }: CloudflareTokenPro
           </div>
         </form>
       )}
-      <Problem error={save.error ?? forget.error} />
+      <ApiProblem area="sendingDomains" error={save.error ?? forget.error} />
     </section>
   );
 }

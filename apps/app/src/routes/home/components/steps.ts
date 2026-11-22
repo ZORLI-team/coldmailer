@@ -153,7 +153,7 @@ function outcomeOf<T>(read: Read<T>, decide: (data: T) => Outcome): Outcome {
   if (read.data !== undefined) return decide(read.data);
   return {
     status: "unknown",
-    detail: ht("problem", { message: read.error?.message ?? "" }),
+    detail: ht("problem"),
   };
 }
 

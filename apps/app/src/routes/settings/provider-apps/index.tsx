@@ -14,7 +14,7 @@ import { SettingsHeader } from "../components/settings-header.tsx";
 import { AppNotices } from "./components/app-notices.tsx";
 import { AppSheet } from "./components/app-sheet.tsx";
 import { AppsTable } from "./components/apps-table.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { isInstanceApp, useProviderApps, useUpdateApp, type ProviderApp } from "./queries.ts";
 
 export const Route = createFileRoute("/settings/provider-apps/")({
@@ -65,7 +65,7 @@ function ProviderAppsScreen() {
       {apps.isPending ? (
         <Skeleton className="ce-app-skeleton--row" aria-label={t("providerApps.loading")} />
       ) : apps.isError ? (
-        <Problem error={apps.error} />
+        <ApiProblem area="providerApps" error={apps.error} />
       ) : apps.data.items.length === 0 ? (
         <EmptyState
           title={t("providerApps.emptyTitle")}
@@ -75,7 +75,7 @@ function ProviderAppsScreen() {
       ) : (
         <>
           <AppNotices apps={apps.data.items} />
-          <Problem error={update.workspace.error ?? update.instance.error} />
+          <ApiProblem area="providerApps" error={update.workspace.error ?? update.instance.error} />
           <AppsTable
             apps={apps.data.items}
             canChange={canChange}

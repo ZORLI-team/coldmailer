@@ -20,7 +20,7 @@ import { AgentClientForm } from "./components/agent-client-form.tsx";
 import { BillingForm, modeLabel } from "./components/billing-form.tsx";
 import { BuildBaseForm } from "./components/buildbase-form.tsx";
 import { CheckLine } from "./components/check-line.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { Backfill } from "./components/provisioning.tsx";
 import { useReauthReturn } from "./components/reauth-return.tsx";
 import { Section } from "./components/section.tsx";
@@ -62,7 +62,8 @@ function DeploymentScreen() {
         {dt("notAdmin.text")}
       </Notice>
     );
-  else if (overview.isError) body = <Problem title={dt("loadFailed")} error={overview.error} />;
+  else if (overview.isError)
+    body = <ApiProblem area="deployment" title={dt("loadFailed")} error={overview.error} />;
   else if (overview.data === undefined)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={dt("loading")} />;
   else {

@@ -16,7 +16,7 @@ import { t } from "../../../messages/index.ts";
 import "../components/companies.css";
 import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SourceStep, type SourceKind } from "../components/source-step.tsx";
 import { useImportSteps, type ImportInput, type ImportMapping } from "../queries.ts";
 import { FindCompanies } from "./components/find-companies.tsx";
@@ -106,7 +106,7 @@ function ImportScreen() {
             check({ source: "discovery", domains });
           }}
         />
-        <Problem error={steps.preview.error ?? steps.run.error} />
+        <ApiProblem area="companies" error={steps.preview.error ?? steps.run.error} />
         {input?.source === "csv" && input.fileName !== null && input.fileName !== undefined ? (
           <p className="ui-small">{t("companies.import.file", { name: input.fileName })}</p>
         ) : null}

@@ -9,7 +9,7 @@ import { t } from "../../../messages/index.ts";
 import type { Draft } from "../queries.ts";
 import { clockTime } from "./format.ts";
 import { LetterText } from "./letter-text.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useDraftActions } from "./use-draft-actions.ts";
 
 export function DraftHeld({ draft, from }: { draft: Draft; from: string | null }) {
@@ -44,7 +44,7 @@ export function DraftHeld({ draft, from }: { draft: Draft; from: string | null }
           ? t(from === null ? "inbox.held.text" : "inbox.held.textFrom", values)
           : t("inbox.sending.text")}
       </Notice>
-      <Problem error={changes.undo.error} />
+      <ApiProblem area="inbox" error={changes.undo.error} />
       <LetterText text={draft.body ?? ""} />
     </section>
   );

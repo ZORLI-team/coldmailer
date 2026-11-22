@@ -17,7 +17,7 @@ import {
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import type { DeveloperChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ShownOnce } from "./shown-once.tsx";
 
 export interface MakeKeyProps {
@@ -90,7 +90,7 @@ export function MakeKey({ create, roles }: MakeKeyProps) {
           </Button>
         </div>
       </form>
-      <Problem error={create.error} />
+      <ApiProblem area="developers" error={create.error} />
     </section>
   );
 }

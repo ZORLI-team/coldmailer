@@ -13,7 +13,7 @@ import { useState } from "react";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { CampaignChanges } from "../../queries.ts";
 import { mailboxLine } from "./labels.ts";
 import { ct } from "./messages.ts";
@@ -87,7 +87,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
         />
       }
     >
-      <Problem error={changes.update.error} />
+      <ApiProblem area="campaigns" error={changes.update.error} />
       {shown.length === 0 ? (
         <TwoWays
           title={ct("mailboxes.emptyTitle")}

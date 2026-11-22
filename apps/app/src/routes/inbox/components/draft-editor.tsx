@@ -29,7 +29,7 @@ import type { Draft, InboxMessage } from "../queries.ts";
 import { DraftSources } from "./draft-sources.tsx";
 import { checkKey } from "./labels.ts";
 import { iw } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TextDialog } from "./text-dialog.tsx";
 import { useDraftActions } from "./use-draft-actions.ts";
 
@@ -228,7 +228,7 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
           }}
         />
         {bar ? null : actions}
-        <Problem error={error} />
+        <ApiProblem area="inbox" error={error} />
         <DraftSources draft={draft} messages={messages} />
         <TextDialog
           open={rewriting}

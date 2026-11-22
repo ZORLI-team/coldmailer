@@ -9,7 +9,7 @@ import { Button, EmptyState, Field, Input, Textarea, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import type { Offer, OfferChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface AnswersProps {
   offer: Offer;
@@ -114,7 +114,7 @@ export function Answers({ offer, changes, readOnly }: AnswersProps) {
         </ul>
       )}
       {readOnly ? null : <AddAnswer offer={offer} changes={changes} />}
-      <Problem error={changes.addAnswer.error ?? changes.removeAnswer.error} />
+      <ApiProblem area="offers" error={changes.addAnswer.error ?? changes.removeAnswer.error} />
     </section>
   );
 }

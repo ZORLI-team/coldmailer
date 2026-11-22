@@ -9,7 +9,7 @@ import { DEFAULT_RESOURCE_PREFIX } from "@ce/brand";
 import { useVerifySetup, type Schemas } from "@ce/client";
 import { Button, Field, Input, TextLink } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { SetupProblem } from "../../components/setup-problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { SetupStatus } from "../../components/access.ts";
 import { Check, StepBody, StuckPanel, withNode } from "./frame.tsx";
 import { CLOUDFLARE_DASHBOARD } from "./links.ts";
@@ -59,7 +59,7 @@ export function CodeForm({ kind, onAccepted }: CodeFormProps) {
           }}
         />
       </Field>
-      <SetupProblem error={verify.error} />
+      <ApiProblem area="setup" error={verify.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" disabled={verify.isPending || token.trim() === ""}>
           {verify.isPending ? wt("code.busy") : wt("code.action")}

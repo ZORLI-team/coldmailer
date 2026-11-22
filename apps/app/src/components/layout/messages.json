@@ -6,7 +6,7 @@
   "pauseAll.text": "Nothing more is sent from this workspace, in a campaign or not, until you resume. Each contact waits where they are. Replies you approve still go.",
   "pauseAll.confirm": "Pause all",
   "pauseAll.done": "All sending is paused. Nothing leaves until you resume.",
-  "pauseAll.failed": "Sending could not be changed: {reason} Try again.",
+  "pauseAll.failed": "Sending could not be changed. Try again in a moment.",
   "pauseAll.resume": "Resume sending",
   "pauseAll.resumeTitle": "Resume sending?",
   "pauseAll.resumeText": "Contacts pick up where they stopped, in each prospect's send window.",

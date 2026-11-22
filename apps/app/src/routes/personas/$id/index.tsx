@@ -28,7 +28,7 @@ import { bodyOf, draftOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import { PersonaView } from "../components/persona-view.tsx";
 import "../components/personas.css";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { Sharing } from "../components/sharing.tsx";
 import { usePersona, usePersonaChanges, type Persona } from "../queries.ts";
 import { CalibrationPanel } from "../../review/components/calibration/calibration-panel.tsx";
@@ -96,7 +96,7 @@ function PersonaScreen() {
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("personas.loading")} />;
-  else if (current.isError) body = <Problem error={current.error} />;
+  else if (current.isError) body = <ApiProblem area="personas" error={current.error} />;
   else {
     const persona = current.data;
     const shown = viewing === undefined ? persona : older.data;
@@ -161,7 +161,7 @@ function PersonaScreen() {
             {older.isPending ? (
               <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.loading")} />
             ) : older.isError ? (
-              <Problem error={older.error} />
+              <ApiProblem area="personas" error={older.error} />
             ) : (
               <PersonaView persona={older.data} />
             )}

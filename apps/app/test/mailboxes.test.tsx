@@ -259,6 +259,12 @@ describe("the Mailboxes screen", () => {
     network.routes[HEALTH] = () =>
       apiError(503, "dependency.unavailable", {}, "BuildBase did not answer.");
     renderAppAt("/mailboxes");
-    expect((await screen.findAllByText("BuildBase did not answer.")).length).toBeGreaterThan(0);
+    expect(
+      (
+        await screen.findAllByText(
+          "A service the app relies on is not answering. Try again in a few minutes.",
+        )
+      ).length,
+    ).toBeGreaterThan(0);
   });
 });

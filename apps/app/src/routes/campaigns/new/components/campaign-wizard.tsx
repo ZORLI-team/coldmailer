@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { AgentPrompt } from "../../../../components/guide/agent-prompt.tsx";
 import { canOpen, resumeAt, stepBefore } from "../../../../components/wizard/steps.ts";
 import { WizardFrame } from "../../../../components/wizard/wizard-frame.tsx";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useCampaignChanges, useCampaignParts, useCampaigns } from "../../queries.ts";
 import { useCompanies, useDraft } from "../queries.ts";
 import { CompaniesStep } from "./companies-step.tsx";
@@ -71,7 +71,7 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
   if (failed !== null)
     return (
       <Shell>
-        <Problem error={failed} />
+        <ApiProblem area="campaigns" error={failed} />
       </Shell>
     );
 

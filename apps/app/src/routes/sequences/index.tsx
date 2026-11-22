@@ -19,7 +19,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "../../messages/index.ts";
 import { dateOf } from "./components/labels.ts";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/sequences.css";
 import { useSequences } from "./queries.ts";
 
@@ -32,7 +32,7 @@ function SequencesScreen() {
   let body;
   if (sequences.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.loading")} />;
-  else if (sequences.isError) body = <Problem error={sequences.error} />;
+  else if (sequences.isError) body = <ApiProblem area="sequences" error={sequences.error} />;
   else if (sequences.data.items.length === 0)
     body = <EmptyState title={t("sequences.emptyTitle")} text={t("sequences.emptyText")} />;
   else

@@ -7,7 +7,7 @@ import { Button, CheckboxField, Field, Input, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t, type MessageKey } from "../../../messages/index.ts";
 import { SEND_WINDOW_SECTION, useSendWindow, type SequenceChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 type Day = (typeof DAYS)[number];
@@ -54,7 +54,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
   const [editing, setEditing] = useState<Window | null>(null);
   if (setting.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
-  if (setting.isError) return <Problem error={setting.error} />;
+  if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = windowOf(setting.data.setting.value);
   const summary = t("sequences.window.text", {
     days: daysText(current.days),
@@ -150,7 +150,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
           {t("app.cancel")}
         </Button>
       </div>
-      <Problem error={save.error} />
+      <ApiProblem area="sequences" error={save.error} />
     </form>
   );
 }

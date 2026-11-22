@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, toast } 
 import { t } from "../../../messages/index.ts";
 import { useIntentPick, type Triage } from "../queries.ts";
 import { intentKey, isIntent, PICKABLE_INTENTS } from "./labels.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export function IntentPicker({ threadId, triage }: { threadId: string; triage: Triage }) {
   const pick = useIntentPick();
@@ -37,7 +37,7 @@ export function IntentPicker({ threadId, triage }: { threadId: string; triage: T
           ))}
         </SelectContent>
       </Select>
-      <Problem error={pick.error} />
+      <ApiProblem area="inbox" error={pick.error} />
     </div>
   );
 }

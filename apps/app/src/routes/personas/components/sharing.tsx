@@ -6,7 +6,7 @@
 import { Button, StatusChip, toast } from "@ce/ui";
 import { t } from "../../../messages/index.ts";
 import type { Persona, PersonaChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export function Sharing({ persona, share }: { persona: Persona; share: PersonaChanges["share"] }) {
   const shared = persona.scope === "shared";
@@ -37,7 +37,7 @@ export function Sharing({ persona, share }: { persona: Persona; share: PersonaCh
           {t(shared ? "personas.share.unshare" : "personas.share.share")}
         </Button>
       ) : null}
-      <Problem error={share.error} />
+      <ApiProblem area="personas" error={share.error} />
     </div>
   );
 }
