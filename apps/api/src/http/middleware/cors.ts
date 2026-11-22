@@ -53,8 +53,8 @@ export function corsMiddleware(): MiddlewareHandler<AppEnv> {
         allowMethods: [...CORS_ALLOWED_METHODS],
         allowHeaders: [...CORS_ALLOWED_HEADERS],
         exposeHeaders: [CORRELATION_HEADER],
-        // The app sends X-Workspace-Id on nearly every call, so each would need a preflight;
-        // browsers cap this (Chromium at 7200 s), and an allowed origin's answer never varies.
+        // The app sends its workspace header on nearly every call, so without this each call
+        // would wait for a preflight first. An allowed origin always gets the same answer.
         maxAge: CORS_PREFLIGHT_CACHE_SECONDS,
       });
       return allow(c, next);
