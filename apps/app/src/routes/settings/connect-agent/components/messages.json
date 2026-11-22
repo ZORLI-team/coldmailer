@@ -59,11 +59,12 @@
   "can.import": "Import companies, search discovery and check sending domains.",
   "can.mailbox": "Start connecting a Google or Microsoft mailbox: you finish on the provider's page.",
   "can.run": "Pause or archive a campaign, and read results. Tools that cost credits say so.",
+  "can.more": "Most other things you can do in the app too, each with a tool named after it: answers for an offer, calibration, do-not-contact lists, tracking and more.",
   "never.heading": "Always you, here",
   "never.send": "Approving and sending a reply.",
   "never.launch": "Launching or resuming a campaign, and approving researched contacts into one.",
   "never.password": "Typing an SMTP and IMAP mailbox's password.",
-  "never.admin": "Every admin setting: deployment, provider apps, API keys, webhooks, tracking domains, billing, members and roles.",
+  "never.admin": "Every admin setting: deployment, models, provider apps, API keys, webhooks, tracking domains, billing, members and roles.",
   "never.link": "The agent hands you a link to the exact screen.",
   "never.see": "It sees only the mailboxes and threads you see, and does only what your role allows."
 }

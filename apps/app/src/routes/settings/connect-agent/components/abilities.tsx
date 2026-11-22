@@ -16,6 +16,7 @@ export const CAN: readonly AgentKey[] = [
   "can.import",
   "can.mailbox",
   "can.run",
+  "can.more",
 ];
 
 export const NEVER: readonly AgentKey[] = [

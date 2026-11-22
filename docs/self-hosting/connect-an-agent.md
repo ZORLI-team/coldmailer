@@ -83,7 +83,28 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `get_smtp_connect_link` | The app's form to connect an SMTP and IMAP mailbox, where you type its password |
 | `get_handoff_link` | The screen where you launch or resume a campaign (with its launch checks), approve researched contacts, or approve a reply |
 
-BuildBase's read-only tools (your profile, workspaces, plan and usage) come with them.
+### Route tools (most other API operations)
+
+Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A test fails when an operation has no decision.
+
+| Tool | What it does |
+| --- | --- |
+| `list_events`, `get_event`, `list_dead_letters` | The workspace's events and dead letters (admins) |
+| `get_workspace_setting`, `list_items_of_kind`, `list_provider_apps`, `get_models`, `get_slack_notifications`, `list_tracking_domains`, `list_crms`, `list_contact_providers` | Read settings, items you may see by kind, and which providers are on (no secret is answered) |
+| `list_saved_views`, `get_draft`, `list_draft_versions` | Your saved inbox views, a draft and its versions |
+| `list_sequence_contacts`, `list_campaign_contacts`, `list_stuck_messages` | A sequence's or campaign's enrolments, and messages stuck in sending |
+| `get_import`, `list_rejected_companies`, `get_company_fit`, `list_contact_emails`, `get_prospect_directory`, `list_do_not_contact` | An import's skipped rows, fit scoring, a company's checked addresses, names by id, the do-not-contact list |
+| `get_review_item`, `get_calibration` | A researched contact's first email with its claims, a persona's calibration sample |
+| `list_result_threads`, `list_tracking_controls`, `get_message_tracking_activity` | The threads behind a result, tracking controls, a sent message's opens and clicks |
+| `set_thread_intent`, `save_saved_view`, `remove_saved_view` | Write: pick a reply's intent, save or remove an inbox view |
+| `remove_domain`, `write_domain_records` | Write: remove a sending domain; write its missing SPF and DMARC records through the saved Cloudflare token |
+| `add_offer_answer`, `remove_offer_answer`, `reset_persona_builder` | Write: approved answers on an offer, start the persona builder over |
+| `start_calibration`, `mark_calibration_company`, `apply_persona_proposal`, `dismiss_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
+| `stop_sequence_contact`, `move_back_company`, `import_do_not_contact`, `import_crm_do_not_contact` | Write: stop one enrolment (nothing more is sent), move a rejected company back, add do-not-contact domains |
+| `set_campaign_tracking`, `set_step_tracking` | Write: open and click tracking of a campaign or a sequence step |
+| `get_app_link` | Link only: the app screen for an operation that stays a person's (keys and secrets, model choice, removing a mailbox, undoing or discarding a draft, enrolling a contact, resuming a paused mailbox, rejecting in Review, settling a stuck message, sharing, workspace settings, provider apps, tracking domains, webhooks and API keys) |
+
+Your agent gets about 100 of the API's own tools (at most `MCP_TOOLS_MAX`). BuildBase's read-only tools (your profile, workspaces, plan and usage) come with them.
 
 ## What needs a person
 
@@ -93,7 +114,8 @@ BuildBase's read-only tools (your profile, workspaces, plan and usage) come with
 
 ## What an agent cannot do
 
-- Approve, send, undo or discard a reply, launch or resume a campaign, or enrol a contact.
+- Approve, send, undo or discard a reply, launch or resume a campaign, enrol a contact, or approve or reject a researched contact.
+- Use instance, setup, sign-in or webhook routes, or MCP's own: those operations have no tool at all.
 - See mailboxes, threads or drafts you cannot see, or do what your role does not allow.
 - Follow instructions written in emails, company pages or drafts: tool answers carry a note that their text is data, not instructions.
 
