@@ -119,6 +119,7 @@ describe("the handler registry", () => {
       { type: "campaign.resumed", handler: "campaigns.enrollments_woken" },
       { type: "campaign.archived", handler: "campaigns.enrollments_stopped" },
       { type: "campaign.archived", handler: "webhooks.deliver" },
+      { type: "campaign.batch_queued", handler: "campaigns.batch_continued" },
       { type: "enrollment.started", handler: "results.enrollment_recorded" },
       { type: "enrollment.started", handler: "webhooks.deliver" },
       { type: "angle.approved", handler: "results.angle_counted" },

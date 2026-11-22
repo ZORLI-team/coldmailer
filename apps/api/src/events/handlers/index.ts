@@ -18,7 +18,11 @@ import {
   proposalsFromRejections,
   researchBatchAdvancer,
 } from "../../features/review/index.ts";
-import { enrollmentsStopper, enrollmentWaker } from "../../features/campaigns/handlers.ts";
+import {
+  batchContinuer,
+  enrollmentsStopper,
+  enrollmentWaker,
+} from "../../features/campaigns/handlers.ts";
 import {
   angleCounter,
   enrollmentRecorder,
@@ -134,6 +138,7 @@ export const handlers = createHandlerRegistry()
   .on("campaign.launched", enrollmentWaker())
   .on("campaign.resumed", enrollmentWaker())
   .on("campaign.archived", enrollmentsStopper())
+  .on("campaign.batch_queued", batchContinuer())
   // Results (T-054): sends, replies, unsubscribes and approvals counted per group and day.
   .on("enrollment.started", enrollmentRecorder())
   .on("angle.approved", angleCounter())

@@ -11,6 +11,9 @@
  *   and held enrolments stop, and its company claims were released in the
  *   same batch, so another campaign may enrol at those companies. Subject
  *   `campaign:<id>`.
+ * - `campaign.batch_queued` (CR-123, PERF-9): a launch, resume or archive
+ *   handled its first CAMPAIGN_FANOUT_BATCH_SIZE enrolments; the next batch
+ *   (`wake` or `stop`) starts after enrolment `after`. Subject `campaign:<id>`.
  * - `company.claimed`: the first campaign to enrol someone at a company now
  *   holds it (AC-F042-2). Subject `campaign:<id>`.
  * - `enrollment.moved`: a removed mailbox's enrolment goes on from another
@@ -69,6 +72,13 @@ export const CAMPAIGN_EVENTS = Object.freeze({
   campaignArchived: defineEvent("campaign.archived", 1, z.strictObject(campaign), {
     topic: "send",
   }),
+  /** The next batch of a campaign's enrolments to wake or stop, after enrolment `after`. */
+  campaignBatchQueued: defineEvent(
+    "campaign.batch_queued",
+    1,
+    z.strictObject({ ...campaign, action: z.enum(["wake", "stop"]), after: idSchema("enr") }),
+    { topic: "send" },
+  ),
   /** The campaign now holds the company of the enrolment. */
   companyClaimed: defineEvent(
     "company.claimed",
