@@ -3,7 +3,9 @@
    design system's website classes (ce-site, ce-site-header, ce-site-footer). */
 import "../styles/theme.css";
 import "../styles/site.css";
+import { BRAND } from "@ce/brand";
 import ThemeScript from "./theme-script.astro";
+import Wordmark from "./wordmark.astro";
 
 interface Props {
   title: string;
@@ -34,7 +36,7 @@ const nav = [
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="ce-site-header">
       <div class="ce-site-header__inner">
-        <a class="ce-wordmark" href="/">Footnote<sup>1</sup></a>
+        <Wordmark />
         <nav class="ce-site-nav" aria-label="Main">
           {nav.map((item) => <a href={item.href}>{item.label}</a>)}
         </nav>
@@ -66,8 +68,8 @@ const nav = [
     <footer class="ce-site-footer">
       <div class="ce-site-footer__inner">
         <div class="ce-site-footer__col site-footer__brand">
-          <a class="ce-wordmark" href="/">Footnote<sup>1</sup></a>
-          <span class="ui-small site-muted">Cold email that cites its sources.</span>
+          <Wordmark />
+          <span class="ui-small site-muted">{BRAND.tagline}</span>
         </div>
         <nav class="ce-site-footer__col" aria-label="Docs">
           <h2>Docs</h2>

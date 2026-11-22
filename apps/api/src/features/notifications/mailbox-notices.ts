@@ -8,6 +8,7 @@
  * workspace, or the instance's for an instance app), and the instance's
  * alerts (dead letters, queue lag) for its admins.
  */
+import { BRAND } from "@ce/brand";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
@@ -128,7 +129,7 @@ export function systemAlert(event: EventEnvelope): Notification {
   return {
     kind: "system_alert",
     audience: { kind: "instance_admins" },
-    data: { title: "coldmailer needs a look", message, link: null, alert: payload.alert },
+    data: { title: `${BRAND.name} needs a look`, message, link: null, alert: payload.alert },
     slack: null,
   };
 }

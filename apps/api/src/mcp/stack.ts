@@ -6,6 +6,7 @@
  * isolate. Built per request, because a Worker sees its bindings only
  * inside one (the SDK documents `createAgentStack` as cheap and stateless).
  */
+import { BRAND } from "@ce/brand";
 import { toAppError } from "@ce/core/errors";
 import type { Context } from "hono";
 import { facadeFor } from "../http/routes/auth/current.ts";
@@ -25,12 +26,13 @@ import type { OutreachContext } from "./workspace-api.ts";
 /** Where the MCP endpoint is served, on the API's origin (F-049). */
 export const MCP_PATH = "/mcp";
 
+/** The MCP server's card and name: the brand's machine name (@ce/brand, CR-120). */
 const SITE = Object.freeze({
-  name: "coldmailer",
+  name: BRAND.slug,
   description:
     "Cold email outreach with AI research: a unified inbox, reply drafts that wait for approval, and campaigns.",
 });
-const SERVER_INFO = Object.freeze({ name: "coldmailer", version: "1.0.0" });
+const SERVER_INFO = Object.freeze({ name: BRAND.slug, version: "1.0.0" });
 const INSTRUCTIONS =
   "You act as the person who connected you, with their permissions, in the workspace you name " +
   "(or their only one). Inbox: list_mailboxes, get_inbox_counts, search_threads, list_threads, " +

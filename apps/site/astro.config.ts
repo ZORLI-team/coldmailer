@@ -8,6 +8,8 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import starlight from "@astrojs/starlight";
+import { BRAND } from "@ce/brand";
+import { brandAstro } from "@ce/brand/build";
 import { defineConfig } from "astro/config";
 import { DOC_GROUPS, DOCS_HOME_SLUG, PUBLISHED_DOCS } from "./src/lib/published-docs.ts";
 
@@ -30,13 +32,15 @@ const sidebar = DOC_GROUPS.map((group) => ({
 
 export default defineConfig({
   output: "static",
+  ...(BRAND.siteUrl === null ? {} : { site: BRAND.siteUrl }),
   trailingSlash: "always",
   markdown: { syntaxHighlight: false },
   vite: { resolve: { alias: { "ce-ui-src": UI_SRC, "repo-docs": DOCS_DIR } } },
   integrations: [
+    brandAstro(),
     starlight({
-      title: "Footnote",
-      description: "Open-source cold email that cites its sources, on your own Cloudflare account.",
+      title: BRAND.name,
+      description: BRAND.description,
       favicon: "/favicon.svg",
       expressiveCode: false,
       pagefind: true,

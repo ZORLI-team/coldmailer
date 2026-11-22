@@ -55,8 +55,13 @@ describe("brand", () => {
     expect(docsUrl("/README.md")).toBe(`${BRAND.repositoryUrl}/blob/${BRAND.docsBranch}/README.md`);
   });
 
-  it("CR-120 keeps the resource prefix fixed whatever the brand", () => {
+  it("CR-120 keeps the resource prefix fixed whatever the brand, and the setup script agrees", () => {
     expect(DEFAULT_RESOURCE_PREFIX).toBe("coldmailer");
+    const script = readFileSync(
+      new URL("../../../scripts/setup-cloudflare/run.mjs", import.meta.url),
+      "utf8",
+    );
+    expect(script).toContain(`export const DEFAULT_PREFIX = "${DEFAULT_RESOURCE_PREFIX}";`);
   });
 
   it("CR-120 hands one logo to the builds and names the product in HTML", () => {

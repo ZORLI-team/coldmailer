@@ -16,6 +16,7 @@ import { idSchema, type Id } from "@ce/core/ids";
 import { fromBase64, KEY_BYTES } from "../../platform/vault/crypto.ts";
 import { VAULT_ERRORS } from "../../platform/vault/index.ts";
 
+// An identifier, not the brand: it must not follow a rebrand (CR-120).
 const KEY_INFO = "coldmailer:tracking-token:1";
 const SEPARATOR = ".";
 /** 128 bits of the HMAC: plenty against guessing, and a short link. */

@@ -4,13 +4,13 @@
  * test fails `pnpm verify` when the two differ. Regenerate with
  * `node apps/api/src/http/openapi/write-openapi.js` from the repository root.
  */
+import { BRAND } from "@ce/brand";
 import type { Api } from "../types.ts";
 
 export const OPENAPI_INFO = Object.freeze({
-  title: "coldmailer API",
+  title: `${BRAND.slug} API`,
   version: "0.1.0",
-  description:
-    "The coldmailer API Worker. Every operation names its permission in `x-permission` (`public` or a permission key).",
+  description: `The ${BRAND.slug} API Worker. Every operation names its permission in \`x-permission\` (\`public\` or a permission key).`,
 });
 
 export type OpenApiDocument = ReturnType<Api["getOpenAPI31Document"]>;

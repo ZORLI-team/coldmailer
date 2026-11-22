@@ -25,6 +25,13 @@ import {
   selfHostAppConfig,
 } from "./config.mjs";
 
+/**
+ * The default start of every resource name: DEFAULT_RESOURCE_PREFIX in
+ * @ce/brand (packages/brand/src/identifiers.ts), written out so this script
+ * runs on plain Node. An identifier, not the brand: instances already made
+ * keep their names, so it never follows a rebrand (CR-120). The brand's
+ * tests check the two match.
+ */
 export const DEFAULT_PREFIX = "coldmailer";
 export const USAGE = `Usage: node scripts/setup-cloudflare.mjs [--prefix <name>] [--account-id <id>] [--location <hint>] [--dry-run] [--deploy]
 

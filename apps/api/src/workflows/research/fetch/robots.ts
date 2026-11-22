@@ -6,9 +6,10 @@
  * that cannot be read (5xx, no answer) disallows everything, as the RFC
  * asks. Comments, blank lines and unknown lines are skipped.
  */
+import { BRAND } from "@ce/brand";
 
-/** The product token research names in its user agent and looks for in robots.txt. */
-export const RESEARCH_AGENT_TOKEN = "coldmailer-research";
+/** The product token research names in its user agent and looks for in robots.txt (the brand's machine name). */
+export const RESEARCH_AGENT_TOKEN = `${BRAND.slug}-research`;
 export const RESEARCH_USER_AGENT = `Mozilla/5.0 (compatible; ${RESEARCH_AGENT_TOKEN}/1.0)`;
 
 interface Rule {

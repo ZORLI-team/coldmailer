@@ -90,6 +90,7 @@ export type BuildBaseCredentialTest = (
 ) => Promise<void>;
 
 /** A sign-in code no sign-in issued: BuildBase refuses it, after checking the client secret. */
+// An identifier, not the brand: it must not follow a rebrand (CR-120).
 const SECRET_PROBE_CODE = "coldmailer-setup-check";
 const SECRET = /secret/i;
 const ORGANISATION = /organi[sz]ation/i;
