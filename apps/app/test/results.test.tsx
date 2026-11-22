@@ -1,0 +1,124 @@
+// T-054: the results screens (F-043). Totals, the reply rate by persona,
+// and the tables by angle, step, mailbox and model, measured by replies and
+// never opens (AC-F043-1, AC-F043-2); every number opens the threads it
+// counts, and each thread opens in the inbox (AC-F043-3). From a scripted
+// network.
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CAMPAIGN_ID } from "./fixtures/campaigns.ts";
+import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
+import { PERSONA_ID } from "./fixtures/personas.ts";
+import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
+import { results, RESULTS, resultRoutes, THREAD_ID } from "./fixtures/results.ts";
+import { resetSdk } from "./fixtures/sdk.ts";
+
+vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
+
+beforeEach(() => {
+  resetSdk();
+});
+
+async function violations(): Promise<string[]> {
+  const result = await axe.run(document.body, {
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    rules: { "color-contrast": { enabled: false } },
+  });
+  return result.violations.map((violation) => violation.id);
+}
+
+describe("results", () => {
+  it("AC-F043-1 shows sends, replies and rates by persona, angle, step, mailbox and model, never opens", async () => {
+    installNetwork(resultRoutes());
+    renderAppAt("/results");
+    await screen.findByRole("heading", { level: 1, name: "Results" });
+    const summary = await screen.findByText("Positive replies");
+    expect(summary).toBeTruthy();
+    expect(screen.getByRole("link", { name: "1,240 sent: show the threads" }).textContent).toBe(
+      "1,240",
+    );
+    expect(screen.getAllByText("7.7% of sent")).toHaveLength(1);
+    const chart = screen.getByRole("list", { name: "Reply rate and positive rate by persona" });
+    expect(within(chart).getByText("Agency finance lead")).toBeTruthy();
+    expect(within(chart).getByText("7.7% replied")).toBeTruthy();
+    expect(within(chart).getByText("2.5% positive")).toBeTruthy();
+    const angles = screen.getByRole("table", {
+      name: "Sends, replies and positive replies by angle",
+    });
+    const angle = within(angles).getByRole("row", { name: /Hiring a billing role/ });
+    expect(within(angle).getByText("4.1%")).toBeTruthy();
+    const steps = screen.getByRole("table", { name: "Sends and replies by step" });
+    expect(within(steps).getByText("1, first email")).toBeTruthy();
+    expect(within(steps).getByText("53.1%")).toBeTruthy();
+    expect(screen.getByRole("table", { name: "Sends and replies by mailbox" })).toBeTruthy();
+    const models = screen.getByRole("table", {
+      name: "Drafts and the share sent without edits, by drafting model",
+    });
+    expect(within(models).getByText(/replies$/)).toBeTruthy();
+    expect(within(models).getByText("52.1%")).toBeTruthy();
+    expect(screen.queryByText(/open rate|opened/i)).toBeNull();
+    expect(screen.getByText("Measured by replies. Opens are never counted.")).toBeTruthy();
+    expect(await violations()).toEqual([]);
+  });
+
+  it("AC-F043-2 the screen offers no opens or clicks to include", async () => {
+    installNetwork(resultRoutes());
+    renderAppAt("/results");
+    await screen.findByRole("table", { name: "Sends and replies by step" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByText(/click/i)).toBeNull();
+  });
+
+  it("AC-F043-3 every number opens the threads it counts, and a thread opens in the inbox", async () => {
+    installNetwork(resultRoutes());
+    renderAppAt("/results");
+    await screen.findByRole("table", { name: "Sends and replies by step" });
+    const links = screen.getAllByRole("link", { name: /show the threads$/i });
+    // 4 totals, 2 per persona, 3 for each angle, step and mailbox row, 2 per model.
+    expect(links).toHaveLength(4 + 2 + 3 * 5 + 2 * 2);
+    await userEvent.click(
+      screen.getByRole("link", { name: "Agency finance lead: 2.5% positive. Show the threads" }),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Positive replies" });
+    expect(currentPath()).toContain("/results/threads");
+    expect(currentPath()).toContain(`key=${PERSONA_ID}`);
+    const list = await screen.findByRole("region", { name: "Threads" });
+    const thread = await within(list).findByRole("link", { name: /Priya Raman/ });
+    expect(thread.textContent).toContain("Northwind Studio · Interested");
+    expect(await violations()).toEqual([]);
+    await userEvent.click(thread);
+    expect(currentPath()).toBe(`/inbox?thread=${THREAD_ID}`);
+  });
+
+  it("AC-F043-1 the address bar picks the campaign and the period", async () => {
+    const network = installNetwork(resultRoutes());
+    renderAppAt(`/results?campaign=${CAMPAIGN_ID}&days=90`);
+    await screen.findByRole("table", { name: "Sends and replies by step" });
+    expect(network.sent(`${RESULTS}?campaignId=${CAMPAIGN_ID}&days=90`)).toHaveLength(1);
+    expect(screen.getByRole("combobox", { name: "Period" }).textContent).toBe("Last 90 days");
+  });
+
+  it("CL-UI-04 shows the loading, empty and problem states, and a busy sending domain", async () => {
+    installNetwork(
+      resultRoutes({
+        [RESULTS]: () =>
+          json(200, {
+            ...results({ byPersona: [], byAngle: [], byStep: [], byMailbox: [], byModel: [] }),
+            totals: { sent: 0, replied: 0, positive: 0, unsubscribed: 0 },
+            busyDomains: [{ domain: "trybrightside.co", sent: 2000, limit: 2000 }],
+          }),
+      }),
+    );
+    renderAppAt("/results");
+    expect(await screen.findByText("No results yet")).toBeTruthy();
+    expect(screen.getByText("trybrightside.co reached its daily volume")).toBeTruthy();
+    // CR-118: the empty state's way on.
+    expect(screen.getByRole("link", { name: "See your campaigns" }).getAttribute("href")).toBe(
+      "/campaigns",
+    );
+    installNetwork(resultRoutes({ [RESULTS]: () => apiError(500, "internal.error") }));
+    renderAppAt("/results");
+    expect(await screen.findByText("That did not work")).toBeTruthy();
+  });
+});

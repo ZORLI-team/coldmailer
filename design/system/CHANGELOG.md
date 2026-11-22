@@ -2,6 +2,14 @@
 
 The system follows semantic versioning. **Major:** a class, token or component is renamed or removed (the old name stays as an alias for one minor version first). **Minor:** something is added. **Patch:** a value is corrected without changing its meaning.
 
+## 3.1.2 (17 November 2026)
+
+- `z-popover` raised from `40` to `55`, between `z-dialog` (50) and `z-toast` (60). At 40, a menu, select, popover, combobox or tooltip opened from inside a Dialog or Drawer drew under the scrim and could not be used. The stacking order is now sticky, dialog, popover, toast; the token keeps its name and meaning.
+
+## 3.1.1 (15 November 2026)
+
+- `control-border` (light) darkened from `#8a94a3` to `#828c9a`, so control edges meet 3:1 on every surface (page, panel, sunken, muted), not only on `surface-panel`. Dark is unchanged.
+
 ## 3.1 (15 November 2026)
 
 - Brand assets: outlined wordmark (light and dark) and app icon in the Logos group.

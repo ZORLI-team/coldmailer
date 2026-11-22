@@ -1,0 +1,60 @@
+name: Bug report
+description: Something does not work as the docs say it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. Do not report a vulnerability here: follow SECURITY.md instead. Never paste secrets, API tokens, `MASTER_KEY` or email content.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any error code and the reference id the app shows.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Press ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happened
+      options:
+        - Self-hosted instance
+        - Local development (pnpm dev)
+        - Setup script or another script in scripts/
+        - Agent over MCP
+        - Project site or docs
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit or date of the code you run.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: For interface problems.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines, with secrets and personal data removed.
+      render: text

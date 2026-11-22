@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a change or a new feature.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The project is built from a written plan in docs/plan/. A maintainer decides whether a suggestion fits and records it as a change request; see CONTRIBUTING.md. Check the non-goals in docs/PRD.md first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you suggest
+      description: How it could work, as a user would see it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you considered
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Principles
+      description: The product keeps these; say in the proposal if yours changes one.
+      options:
+        - label: Claims about prospects still need a saved source.
+        - label: Mail still goes out only after a person approves, unless they turn on autopilot.
+        - label: It needs no outside service beyond Cloudflare, BuildBase, mail providers and opt-in adapters.

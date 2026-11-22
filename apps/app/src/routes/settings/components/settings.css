@@ -1,0 +1,148 @@
+/* The settings screens in the redesign (T-095, CR-114; boards Deployment,
+   ConnectAgent, MobileAgent and Review): the way back, settings rows as
+   cards, 44 px targets, forms in one column and tables as stacked rows below
+   834 px. Tokens only; media queries name the canvas's breakpoints (834 and
+   1200 px), as shell.css does. */
+
+.ce-settings__back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--control-lg);
+  margin-bottom: calc(-1 * var(--space-4));
+  color: var(--accent-ink);
+}
+
+/* The settings page: each group a heading over a card of rows. */
+.ce-settings .ce-app-settings__list {
+  background: var(--surface-panel);
+}
+.ce-settings .ce-app-settings__row {
+  min-height: var(--control-lg);
+  padding: var(--space-4) var(--space-5);
+}
+.ce-settings .ce-app-settings > h2 {
+  margin: 0;
+}
+
+/* Buttons, fields and choices 44 px tall at every width, small buttons in
+   table rows too (board Responsive: 44 px buttons on a desktop). */
+.ce-settings .ce-btn,
+.ce-settings .ce-input,
+.ce-settings .ce-select {
+  min-height: var(--control-lg);
+}
+.ce-settings label.ce-check {
+  align-items: center;
+  min-height: var(--control-lg);
+}
+
+/* Long values (addresses, ids, masked secrets) wrap inside their box. */
+.ce-settings code,
+.ce-settings dd {
+  overflow-wrap: anywhere;
+}
+
+/* Two columns of fields from 834 px; notices and actions span both. */
+.ce-settings .ce-settings__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.ce-settings .ce-settings__fields > :not(.ce-field) {
+  grid-column: 1 / -1;
+}
+
+.ce-settings summary {
+  min-height: var(--control-lg);
+}
+
+/* Below 834 px: forms in one column, rows' actions under their words, and
+   tables as stacked rows: each row a block, its cells one under another,
+   the column heads kept for screen readers only. */
+@media (max-width: 833.98px) {
+  .ce-settings .ce-app-settings__row {
+    padding: var(--space-4);
+  }
+  .ce-settings .ce-app-settings__row > .ce-btn,
+  .ce-settings .ce-app-settings__row > a.ce-btn {
+    width: 100%;
+  }
+  .ce-settings .ce-settings__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-settings .ce-table-wrap {
+    overflow-x: visible;
+  }
+  .ce-settings .ce-table,
+  .ce-settings .ce-table tbody,
+  .ce-settings .ce-table tr,
+  .ce-settings .ce-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .ce-settings .ce-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ce-settings .ce-table tr {
+    padding: var(--space-3) var(--space-4);
+  }
+  .ce-settings .ce-table tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .ce-settings .ce-table td {
+    padding: var(--space-1) 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+  .ce-settings .ce-table td:empty {
+    display: none;
+  }
+}
+
+/* A long value to copy (copy-value.tsx): the middle gives way to an
+   ellipsis, the end and Copy always show. */
+.ce-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-copy__box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  padding: 0 0 0 var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.ce-copy__value {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-code);
+  white-space: nowrap;
+}
+.ce-settings .ce-copy__value {
+  overflow-wrap: normal;
+}
+.ce-copy__head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ce-copy__tail {
+  flex: none;
+}
+.ce-copy__button {
+  flex: none;
+  margin: -1px -1px -1px 0;
+}

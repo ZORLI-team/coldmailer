@@ -1,0 +1,260 @@
+// T-052: the review screens (F-041 screens: Review queue) in jsdom: Review in
+// the navigation opens the queue, best fit first, with the open contact's
+// first email footnoted to its evidence (AC-F015-5); loading, empty and
+// error states (CL-UI-04); approve and enrol, edited or not, and reject with
+// a reason from the fixed list (AC-F041-1, AC-F041-3); and calibration on
+// the persona screen (AC-F041-2).
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
+import { PERSONA_ID } from "./fixtures/personas.ts";
+import { renderAppAt } from "./fixtures/render-app.tsx";
+import {
+  APPLY,
+  APPROVE,
+  calibration,
+  CALIBRATION,
+  DANIEL,
+  ITEM,
+  MARK,
+  QUEUE,
+  REJECT,
+  reviewItem,
+  reviewRoutes,
+  RUN,
+  SLOTS,
+  START,
+} from "./fixtures/review.ts";
+import { resetSdk } from "./fixtures/sdk.ts";
+import { CAMPAIGN_ID } from "./fixtures/campaigns.ts";
+import { SEQUENCE_ID } from "./fixtures/sequences.ts";
+
+vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
+
+for (const name of ["setPointerCapture", "releasePointerCapture", "hasPointerCapture"] as const)
+  if (!(name in Element.prototype))
+    Object.defineProperty(Element.prototype, name, { value: () => false });
+if (!("scrollIntoView" in Element.prototype))
+  Object.defineProperty(Element.prototype, "scrollIntoView", { value: () => undefined });
+
+beforeEach(() => {
+  resetSdk();
+});
+
+async function violations(): Promise<string[]> {
+  const result = await axe.run(document.body, {
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    rules: { "color-contrast": { enabled: false } },
+  });
+  return result.violations.map((violation) => violation.id);
+}
+
+async function prospect() {
+  return within(await screen.findByRole("region", { name: "Prospect" }));
+}
+
+describe("the review queue", () => {
+  it("AC-F015-5 AC-F041-1 Review opens the queue best fit first, with the first email footnoted to its evidence", async () => {
+    installNetwork(reviewRoutes());
+    renderAppAt("/inbox");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await userEvent.click(within(nav).getByRole("link", { name: /Review/ }));
+    await screen.findByRole("heading", { level: 1, name: "Review" });
+    const list = within(await screen.findByRole("region", { name: "Waiting for review" }));
+    const rows = await list.findAllByRole("link");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Northwind Studio"),
+      expect.stringContaining("Blue Kettle Marketing"),
+    ]);
+    expect(rows[0]?.textContent).toContain("Daniel Okafor, Operations Director");
+    expect(rows[0]?.textContent).toContain("82");
+    const pane = await prospect();
+    await pane.findByRole("heading", { level: 2, name: "Northwind Studio" });
+    pane.getByText("Fit 82 of 100. Retainer agency of about 60 people, hiring billing help.");
+    pane.getByText("Subject: Reminders for 120+ retainers");
+    const ref = pane.getByRole("link", { name: "Evidence 1" });
+    expect(ref.getAttribute("href")).toBe("#evidence-1");
+    expect(document.getElementById("evidence-1")?.textContent).toContain(
+      "monthly retainers for 120+ brands",
+    );
+    pane.getByText("Every claim about Northwind Studio matches a saved source");
+    expect(pane.getAllByText("Quote matches the saved page")).toHaveLength(2);
+    pane.getByText("Verified");
+    expect(await violations()).toEqual([]);
+  });
+
+  it("CL-UI-04 CR-118 an empty queue says what fills it and links to both ways of filling it", async () => {
+    installNetwork(reviewRoutes({ [QUEUE]: () => json(200, { items: [], next: null }) }));
+    renderAppAt("/review");
+    await screen.findByText("Nothing to review");
+    expect(screen.getByRole("link", { name: "Import companies" }).getAttribute("href")).toBe(
+      "/companies/import",
+    );
+    expect(screen.getByRole("link", { name: "Open personas" }).getAttribute("href")).toBe(
+      "/personas",
+    );
+    expect(await violations()).toEqual([]);
+  });
+
+  it("CL-UI-04 a queue that cannot be read says so", async () => {
+    installNetwork(reviewRoutes({ [QUEUE]: () => apiError(403, "auth.forbidden") }));
+    renderAppAt("/review");
+    await screen.findByText(/Your role cannot do this/);
+  });
+
+  it("AC-F041-1 AC-F042-2 approve and enrol sends the angle's run and its persona's campaign", async () => {
+    const network = installNetwork(
+      reviewRoutes({
+        [APPROVE]: () =>
+          json(200, {
+            decision: "approved",
+            reason: null,
+            edited: false,
+            sequenceId: SEQUENCE_ID,
+            enrollmentId: "enr_01JD0000000000000000000009",
+            reviewedBy: "u1",
+            reviewedAt: 1,
+          }),
+      }),
+    );
+    renderAppAt(`/review?contact=${DANIEL}`);
+    const pane = await prospect();
+    await userEvent.click(await pane.findByRole("button", { name: "Approve and enrol" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Approve and enrol Daniel Okafor" }),
+    );
+    const picked = await dialog.findByRole("radio", { name: "Agency finance leads" });
+    expect(picked.getAttribute("aria-checked")).toBe("true");
+    expect(dialog.getByRole<HTMLInputElement>("textbox", { name: /time zone/ }).value).toBe(
+      "America/New_York",
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
+    await screen.findByText("Enrolled Daniel Okafor");
+    expect(network.sent(APPROVE)[0]?.body).toEqual({
+      runId: RUN,
+      campaignId: CAMPAIGN_ID,
+      timeZone: "America/New_York",
+    });
+  });
+
+  it("AC-F041-3 an edited draft is approved with its changed slot texts", async () => {
+    const network = installNetwork(
+      reviewRoutes({
+        [APPROVE]: () => apiError(422, "review.sequence_slots_missing", { missing: ["ai:x"] }),
+      }),
+    );
+    renderAppAt(`/review?contact=${DANIEL}`);
+    const pane = await prospect();
+    await userEvent.click(await pane.findByRole("button", { name: "Edit draft" }));
+    const opener = pane.getByRole("textbox", { name: "Opener" });
+    await userEvent.clear(opener);
+    await userEvent.type(opener, "Saw Northwind is hiring billing help.");
+    await userEvent.click(pane.getByRole("button", { name: "Approve and enrol" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await dialog.findByRole("radio", { name: "Agency finance leads" });
+    await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
+    await dialog.findByText(/Pick a sequence whose first email uses the angle's parts/);
+    expect(network.sent(APPROVE)[0]?.body).toMatchObject({
+      slots: { ...SLOTS, opener: "Saw Northwind is hiring billing help." },
+    });
+  });
+
+  it("AC-F041-1 rejecting picks a reason from the fixed list", async () => {
+    const network = installNetwork(
+      reviewRoutes({
+        [REJECT]: () =>
+          json(200, {
+            decision: "rejected",
+            reason: "wrong_person",
+            edited: false,
+            sequenceId: null,
+            enrollmentId: null,
+            reviewedBy: "u1",
+            reviewedAt: 1,
+          }),
+      }),
+    );
+    renderAppAt(`/review?contact=${DANIEL}`);
+    const pane = await prospect();
+    await userEvent.click(await pane.findByRole("combobox", { name: "Reason for rejecting" }));
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Reject: not a fit",
+      "Reject: wrong person",
+      "Reject: already a customer",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "Reject: wrong person" }));
+    await screen.findByText("Rejected Northwind Studio");
+    expect(network.sent(REJECT)[0]?.body).toEqual({ runId: RUN, reason: "wrong_person" });
+  });
+
+  it("AC-F041-1 a flagged angle says what failed and shows no check line", async () => {
+    installNetwork(
+      reviewRoutes({
+        [ITEM]: () =>
+          json(
+            200,
+            reviewItem({
+              status: "flagged",
+              flagReason: "check_failed",
+              failedChecks: [{ check: "quote_not_found", detail: "A quote is not on its page." }],
+            }),
+          ),
+      }),
+    );
+    renderAppAt(`/review?contact=${DANIEL}`);
+    const pane = await prospect();
+    await pane.findByText("Needs a look");
+    pane.getByText("A quote is not on its page.");
+    expect(pane.queryByText("Quote matches the saved page")).toBeNull();
+  });
+});
+
+describe("calibration on the persona screen", () => {
+  it("AC-F041-2 lists the sample with marks, marks a company, and applies a suggested change", async () => {
+    const network = installNetwork(
+      reviewRoutes({
+        [MARK]: () => json(200, calibration()),
+        [APPLY]: () => json(200, { version: 4 }),
+      }),
+    );
+    renderAppAt(`/personas/${PERSONA_ID}`);
+    const panel = within(await screen.findByRole("region", { name: "Check 3 sample companies" }));
+    await panel.findByText("1 of 3 rated");
+    const lumen = within(panel.getByRole("group", { name: "Your call on Lumen Works" }));
+    expect(lumen.getByRole("button", { name: "Not a fit" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    const kiln = within(panel.getByRole("group", { name: "Your call on Kiln and Co" }));
+    expect(kiln.getByRole("button", { name: "Fit" })).toHaveProperty("disabled", true);
+    const northwind = within(panel.getByRole("group", { name: "Your call on Northwind Studio" }));
+    await userEvent.click(northwind.getByRole("button", { name: "Fit" }));
+    await waitFor(() => {
+      expect(network.sent(MARK)[0]?.body).toEqual({ mark: "fit" });
+    });
+    panel.getByText("Raise the fit threshold to 67");
+    await userEvent.click(panel.getByRole("button", { name: "Apply" }));
+    await screen.findByText("Saved version 4");
+    expect(network.sent(APPLY)[0]?.body).toEqual({ key: "raise_threshold:67" });
+    expect(await violations()).toEqual([]);
+  });
+
+  it("AC-F041-2 before a calibration, research of the sample can be started", async () => {
+    const network = installNetwork(
+      reviewRoutes({
+        [CALIBRATION]: () => json(200, calibration({ calibration: null, proposals: [] })),
+        [START]: () => json(201, calibration()),
+      }),
+    );
+    renderAppAt(`/personas/${PERSONA_ID}`);
+    const panel = within(await screen.findByRole("region", { name: "Check 10 sample companies" }));
+    await userEvent.click(
+      await panel.findByRole("button", { name: "Research 10 sample companies" }),
+    );
+    await waitFor(() => {
+      expect(network.sent(START)).toHaveLength(1);
+    });
+  });
+});

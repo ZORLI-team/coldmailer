@@ -1,0 +1,70 @@
+/**
+ * Calibration on the persona screen (AC-F041-2; design/screens/Persona.dc.html,
+ * "Check 10 sample companies"): research CALIBRATION_SAMPLE_SIZE of the
+ * workspace's companies for the persona, mark each a fit or not, and act on
+ * the changes the marks (and review rejections) suggest.
+ */
+import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
+import { Button, Skeleton } from "@ce/ui";
+import { t } from "../../../../messages/index.ts";
+import { useCalibration, useCalibrationChanges } from "../../queries.ts";
+import { Problem } from "../problem.tsx";
+import { Proposals } from "./proposals.tsx";
+import { SampleTable } from "./sample-table.tsx";
+import "./calibration.css";
+
+export function CalibrationPanel({ personaId }: { personaId: string }) {
+  const calibration = useCalibration(personaId);
+  const changes = useCalibrationChanges();
+  const start = () => {
+    changes.start.mutate({ path: { id: personaId } });
+  };
+  let body;
+  if (calibration.isPending)
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("calibration.loading")} />;
+  else if (calibration.isError) body = <Problem error={calibration.error} />;
+  else {
+    const sample = calibration.data.calibration;
+    body = (
+      <>
+        {sample === null ? (
+          <p className="ce-calibration__muted">
+            {t("calibration.text", { size: CALIBRATION_SAMPLE_SIZE })}
+          </p>
+        ) : (
+          <SampleTable personaId={personaId} sample={sample.sample} mark={changes.mark} />
+        )}
+        <div className="ce-calibration__start">
+          <Button
+            variant={sample === null ? "primary" : "secondary"}
+            disabled={changes.start.isPending}
+            onClick={start}
+          >
+            {sample === null
+              ? t("calibration.start", { size: CALIBRATION_SAMPLE_SIZE })
+              : t("calibration.again")}
+          </Button>
+          <span className="ce-calibration__muted ui-small">{t("calibration.cost")}</span>
+        </div>
+        <Problem error={changes.start.error ?? changes.mark.error} />
+        <Proposals personaId={personaId} proposals={calibration.data.proposals} changes={changes} />
+      </>
+    );
+  }
+  const sample = calibration.data?.calibration;
+  return (
+    <section className="ce-calibration" aria-labelledby="calibration-title">
+      <div className="ce-calibration__head">
+        <h2 id="calibration-title" className="ui-title">
+          {t("calibration.title", { size: sample?.sample.length ?? CALIBRATION_SAMPLE_SIZE })}
+        </h2>
+        {sample === undefined || sample === null ? null : (
+          <span className="ce-calibration__muted">
+            {t("calibration.rated", { rated: sample.rated, size: sample.sample.length })}
+          </span>
+        )}
+      </div>
+      {body}
+    </section>
+  );
+}

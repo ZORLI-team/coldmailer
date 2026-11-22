@@ -5,8 +5,16 @@ node_modules/
 dist/
 .turbo/
 .wrangler/
+.mf/
+.astro/
 coverage/
 *.tsbuildinfo
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+*.log
 
 # Local secrets: .dev.vars files hold fake values only and stay local
 .dev.vars
@@ -21,3 +29,7 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Agent worktrees used by Claude Code sessions
+.claude/worktrees/
+packages/ui/e2e/snapshot-mismatches/

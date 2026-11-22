@@ -1,0 +1,44 @@
+/**
+ * `/settings` (F-015 screens: Settings; redesign T-095, CR-114): account and
+ * workspace settings open BuildBase's pre-built screens (AC-F015-4); then
+ * sending and tracking, finding prospects, agents and API keys, AI, the
+ * theme and, for instance admins, the deployment and first-run setup. Each
+ * group is a heading over a card of rows, under T-090's page header.
+ * Feature settings add their own folders here.
+ */
+import { createFileRoute } from "@tanstack/react-router";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { t } from "../../messages/index.ts";
+import { AgentSettings } from "./components/agent-row.tsx";
+import { AppearanceSettings } from "./components/appearance-settings.tsx";
+import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
+import { InstanceSettings } from "./components/instance-settings.tsx";
+import "./components/settings.css";
+import { CrmSettings } from "./crm/components/crm-row.tsx";
+import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx";
+import { ModelsSettings } from "./models/components/models-row.tsx";
+import { SlackSettings } from "./notifications/components/slack-row.tsx";
+import { ProviderAppsSettings } from "./provider-apps/components/provider-apps-row.tsx";
+import { TrackingSettings } from "./tracking-domains/components/tracking-domains-row.tsx";
+
+export const Route = createFileRoute("/settings/")({
+  component: SettingsScreen,
+});
+
+function SettingsScreen() {
+  return (
+    <div className="ce-app-page ce-settings ce-settings--index">
+      <PageHeader title={t("settings.title")} text={t("settings.text")} />
+      <BuildBaseSettings />
+      <ProviderAppsSettings />
+      <TrackingSettings />
+      <SlackSettings />
+      <ProspectingSettings />
+      <CrmSettings />
+      <AgentSettings />
+      <ModelsSettings />
+      <AppearanceSettings />
+      <InstanceSettings />
+    </div>
+  );
+}

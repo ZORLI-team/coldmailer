@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.zip binary
+
+# Generated files
+pnpm-lock.yaml linguist-generated=true
+apps/app/src/route-tree.gen.ts linguist-generated=true
+packages/client/src/generated/** linguist-generated=true

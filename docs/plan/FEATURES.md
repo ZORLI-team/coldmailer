@@ -230,7 +230,7 @@ Testing: Integration with fake BuildBase; Playwright sign-in flow.
 
 ### F-012 Workspace provisioning, roles and permissions
 
-Phase P0, priority must. Depends on: F-011. Built by: T-015.
+Phase P0, priority must. Depends on: F-011. Built by: T-015, T-078.
 
 Workspaces and members come from BuildBase; our D1 mirrors ids through verified webhooks; routes check custom permissions.
 

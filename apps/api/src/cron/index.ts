@@ -1,0 +1,97 @@
+/**
+ * Cron Triggers (docs/ARCHITECTURE.md, Schedules). Each schedule in
+ * apps/api/wrangler.jsonc `triggers.crons` maps to its jobs here; a job is an
+ * entry point, so it starts a new correlation id (AC-F006-1).
+ */
+import { OUTBOX_SWEEP_SECONDS } from "@ce/core/constants";
+import { toAppError } from "@ce/core/errors";
+import type { Logger } from "@ce/core/logger";
+import type { WorkerBindings } from "../config/env.ts";
+import {
+  createEventRuntime,
+  loggerFor,
+  type EventRuntime,
+  type EventRuntimeOverrides,
+} from "../events/runtime.ts";
+import { remindApprovers } from "../features/approval/index.ts";
+import { exportExpirer } from "../features/data-rights/index.ts";
+import { recheckSendingDomains } from "../features/domains/index.ts";
+import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
+import { purgeExpiredTracking } from "../features/tracking/index.ts";
+import { purgeExpiredDeliveries, retryWebhooksJob } from "../features/webhooks-out/index.ts";
+import { keepGraphSubscriptionsJob } from "../http/routes/webhooks/graph/index.ts";
+import { checkAlerts } from "../observability/alerts.ts";
+import { sweepOutbox } from "./outbox-sweep.ts";
+
+const SECONDS_PER_MINUTE = 60;
+
+/** The cron expression that runs every `seconds` (a whole number of minutes). */
+export function cronEvery(seconds: number): string {
+  const minutes = Math.max(Math.round(seconds / SECONDS_PER_MINUTE), 1);
+  return minutes === 1 ? "* * * * *" : `*/${String(minutes)} * * * *`;
+}
+
+export type CronJob = (runtime: EventRuntime, logger: Logger) => Promise<unknown>;
+
+/** Every job with the interval it runs at, in seconds. */
+const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
+  { name: "outbox_sweep", everySeconds: OUTBOX_SWEEP_SECONDS, job: sweepOutbox },
+  // The alert check (AC-F006-4) runs every minute, the smallest Cron interval.
+  { name: "alert_check", everySeconds: SECONDS_PER_MINUTE, job: checkAlerts },
+  // The daily DNS recheck of sending domains (AC-F022-2) takes the due ones each minute.
+  { name: "domain_recheck", everySeconds: SECONDS_PER_MINUTE, job: recheckSendingDomains },
+  // Approval reminders and escalations (AC-F030-4) take the due drafts each minute.
+  { name: "approval_reminders", everySeconds: SECONDS_PER_MINUTE, job: remindApprovers },
+  // Microsoft 365 subscriptions (AC-F044-2): made, renewed and recovered when due, each minute.
+  { name: "graph_subscriptions", everySeconds: SECONDS_PER_MINUTE, job: keepGraphSubscriptionsJob },
+  // Tracking domains (AC-F045-3): pending ones until active, the others daily, the due ones each minute.
+  { name: "tracking_domains", everySeconds: SECONDS_PER_MINUTE, job: checkTrackingDomains },
+  // Opens and clicks past their retention (AC-F046-3): the due workspaces' expired ones, each minute.
+  { name: "tracking_retention", everySeconds: SECONDS_PER_MINUTE, job: purgeExpiredTracking },
+  // Outgoing webhooks (AC-F048-1): failed deliveries due for another attempt, each minute.
+  { name: "webhook_retries", everySeconds: SECONDS_PER_MINUTE, job: retryWebhooksJob },
+  // The delivery log past WEBHOOK_DELIVERY_RETENTION_DAYS (T-082): the due workspaces' old ones, each minute.
+  { name: "webhook_retention", everySeconds: SECONDS_PER_MINUTE, job: purgeExpiredDeliveries },
+  // Workspace export zips past EXPORT_RETENTION_DAYS (T-069): deleted at the top of each hour.
+  { name: "export_retention", everySeconds: SECONDS_PER_MINUTE, job: exportExpirer() },
+];
+
+/** Schedule to jobs; jobs that share a schedule run together, in order. */
+function bySchedule(
+  jobs: typeof JOBS,
+): Readonly<Record<string, Readonly<Record<string, CronJob>>>> {
+  const schedules: Record<string, Record<string, CronJob>> = {};
+  for (const { name, everySeconds, job } of jobs) {
+    const cron = cronEvery(everySeconds);
+    schedules[cron] = { ...schedules[cron], [name]: job };
+  }
+  return Object.freeze(schedules);
+}
+
+/** Schedule to jobs. Every key must be in `triggers.crons` of wrangler.jsonc. */
+export const CRON_JOBS = bySchedule(JOBS);
+
+/** Runs the jobs of one schedule; one failing job does not stop the others, and fails the run. */
+export async function runCron(runtime: EventRuntime, cron: string): Promise<void> {
+  const logger = loggerFor(runtime, runtime.newId("cor"), { cron });
+  const failures: unknown[] = [];
+  for (const [name, job] of Object.entries(CRON_JOBS[cron] ?? {})) {
+    try {
+      await job(runtime, logger.child({ job: name }));
+    } catch (error) {
+      const { code, kind } = toAppError(error);
+      logger.error("cron job failed", { job: name, code, kind });
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) throw toAppError(failures[0]);
+}
+
+/** The Worker's `scheduled()` handler. */
+export async function handleScheduled(
+  controller: Pick<ScheduledController, "cron">,
+  env: WorkerBindings,
+  overrides: EventRuntimeOverrides = {},
+): Promise<void> {
+  await runCron(createEventRuntime(env, overrides), controller.cron);
+}

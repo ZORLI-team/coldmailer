@@ -1,0 +1,138 @@
+/**
+ * Approval reminders (AC-F030-4): a draft that waits for approval is
+ * scheduled in `draft_reminders` when it starts waiting (`draft.created`
+ * with `needs_approval`, an undo, a send that could not go out). A job of
+ * the every-minute Cron Trigger takes the due rows, earliest first, at most
+ * APPROVAL_REMINDERS_PER_SWEEP a run: after APPROVAL_REMINDER_WORKING_HOURS
+ * working hours it emits `draft.approval_reminded` (for the approver), after
+ * APPROVAL_ESCALATE_HOURS `draft.approval_escalated` (for the workspace's
+ * admins); notifications (T-038) deliver them. A draft that no longer waits,
+ * or whose workspace is archived, leaves the schedule.
+ */
+import {
+  APPROVAL_ESCALATE_HOURS,
+  APPROVAL_REMINDER_WORKING_HOURS,
+  APPROVAL_REMINDERS_PER_SWEEP,
+} from "@ce/core/constants";
+import { toAppError } from "@ce/core/errors";
+import { parseId, type Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import { asc, draftReminders, eq, lte, type Row, type ScopedQuery } from "@ce/db";
+import { commitAndDispatch } from "../../events/publish.ts";
+import type { EventRuntime } from "../../events/runtime.ts";
+import { isWorkspaceActive } from "../../platform/provisioning/directory.ts";
+import { ownershipOf } from "./access.ts";
+import { draftEvent } from "./events.ts";
+import { findDraft, type DraftRow } from "./store.ts";
+import { addWorkingHours } from "./working-hours.ts";
+
+const MS_PER_HOUR = 3_600_000;
+export const SYSTEM_ACTOR = "system";
+
+type ReminderRow = Row<typeof draftReminders>;
+
+/** When a draft waiting since `since` is reminded and escalated. */
+export function reminderTimes(since: number) {
+  const remindAt = addWorkingHours(since, APPROVAL_REMINDER_WORKING_HOURS);
+  const escalateAt = since + APPROVAL_ESCALATE_HOURS * MS_PER_HOUR;
+  return { remindAt, escalateAt, dueAt: Math.min(remindAt, escalateAt) };
+}
+
+/** The statements that (re)start the draft's reminders from `since`. */
+export function waitingAgain(
+  runtime: Pick<EventRuntime, "db">,
+  draft: Pick<DraftRow, "id" | "workspaceId">,
+  since: number,
+): ScopedQuery<unknown>[] {
+  const instance = runtime.db.forInstance();
+  return [
+    instance.delete(draftReminders, eq(draftReminders.draftId, draft.id)),
+    instance.insert(draftReminders, {
+      draftId: draft.id,
+      draftWorkspaceId: draft.workspaceId ?? "",
+      waitingSince: since,
+      ...reminderTimes(since),
+    }),
+  ];
+}
+
+/** The rows due at `now`, earliest first. */
+async function dueReminders(runtime: EventRuntime, now: number): Promise<ReminderRow[]> {
+  return await runtime.db.forInstance().select(draftReminders, {
+    where: lte(draftReminders.dueAt, now),
+    orderBy: [asc(draftReminders.dueAt)],
+    limit: APPROVAL_REMINDERS_PER_SWEEP,
+  });
+}
+
+async function waitingDraft(runtime: EventRuntime, row: ReminderRow): Promise<DraftRow | null> {
+  const workspaceId = parseId(row.draftWorkspaceId, "ws");
+  if (!(await isWorkspaceActive(runtime.db, workspaceId))) return null;
+  try {
+    const draft = await findDraft(runtime.db.forWorkspace(workspaceId), row.draftId);
+    return draft.status === "needs_approval" ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
+async function remindOne(
+  runtime: EventRuntime,
+  logger: Logger,
+  row: ReminderRow,
+  now: number,
+): Promise<number> {
+  const instance = runtime.db.forInstance();
+  const forget = eq(draftReminders.draftId, row.draftId);
+  const draft = await waitingDraft(runtime, row);
+  if (draft === null) {
+    await runtime.db.batch([instance.delete(draftReminders, forget)]);
+    return 0;
+  }
+  const workspaceId = draft.workspaceId as Id<"ws">;
+  const owner = await ownershipOf(runtime.db.forWorkspace(workspaceId), draft.mailboxId);
+  const scope = {
+    runtime,
+    workspaceId,
+    actor: SYSTEM_ACTOR,
+    correlationId: runtime.newId("cor"),
+  };
+  const payload = {
+    version: draft.version,
+    approverId: owner?.ownerId ?? null,
+    waitingSince: row.waitingSince,
+  };
+  const remind = row.remindAt !== null && row.remindAt <= now;
+  const escalate = row.escalateAt !== null && row.escalateAt <= now;
+  const events = [
+    ...(remind ? [draftEvent(scope, "draft.approval_reminded", draft, payload)] : []),
+    ...(escalate ? [draftEvent(scope, "draft.approval_escalated", draft, payload)] : []),
+  ];
+  const remindAt = remind ? null : row.remindAt;
+  const escalateAt = escalate ? null : row.escalateAt;
+  const next = [remindAt, escalateAt].filter((at): at is number => at !== null);
+  const uow = runtime.db.forWorkspace(workspaceId).unitOfWork();
+  uow.add(
+    next.length === 0
+      ? instance.delete(draftReminders, forget)
+      : instance.update(draftReminders, { remindAt, escalateAt, dueAt: Math.min(...next) }, forget),
+  );
+  await commitAndDispatch(runtime, uow, events, logger);
+  return events.length;
+}
+
+/** The cron job: reminds and escalates the drafts due now; answers how many events it emitted. */
+export async function remindApprovers(runtime: EventRuntime, logger: Logger): Promise<number> {
+  const now = runtime.now();
+  let emitted = 0;
+  for (const row of await dueReminders(runtime, now)) {
+    try {
+      emitted += await remindOne(runtime, logger, row, now);
+    } catch (error) {
+      const { code, kind } = toAppError(error);
+      logger.error("approval reminder failed", { draftId: row.draftId, code, kind });
+    }
+  }
+  if (emitted > 0) logger.info("approval.reminded", { events: emitted });
+  return emitted;
+}

@@ -1,0 +1,45 @@
+/** Answer schemas of the Mailboxes screen's routes (T-040). */
+import { z } from "@hono/zod-openapi";
+import { HEALTH_STATUSES } from "../health.ts";
+
+export const mailboxHealthSchema = z
+  .object({
+    id: z.string(),
+    address: z.string(),
+    displayName: z.string().nullable(),
+    provider: z.enum(["google", "microsoft", "smtp"]),
+    visibility: z.enum(["personal", "shared"]),
+    mine: z.boolean().openapi({ description: "The viewer connected it." }),
+    access: z.enum(["full", "metadata"]).openapi({
+      description:
+        "`full` for your own and shared mailboxes; `metadata` for a member's private mailbox an Owner or Admin may only know of (its health and counts).",
+    }),
+    status: z.enum(HEALTH_STATUSES).openapi({
+      description:
+        "`connected`; `degraded` (token refreshes keep failing); `reconnect_needed` (its owner must reconnect it, its sends are paused); `awaiting_transfer` (its owner left); `stopped`.",
+    }),
+    sending: z.object({
+      paused: z.boolean().openapi({
+        description: "The bounce rate paused its sends until a person resumes them.",
+      }),
+      pausedAt: z.number().int().nullable(),
+      slotsToday: z.number().int().nonnegative(),
+      dailyCap: z.number().int().nonnegative().openapi({ description: "Today's cap on the ramp." }),
+      warmedCap: z.number().int().nonnegative(),
+      rampStepPerDay: z.number().int().nonnegative(),
+      warming: z.boolean().openapi({ description: "Today's cap is still below the warmed cap." }),
+      bounces: z.object({
+        sent: z.number().int().nonnegative(),
+        bounced: z.number().int().nonnegative(),
+        rate: z.number().min(0),
+      }),
+      pauseRate: z.number().min(0).max(1),
+    }),
+  })
+  .openapi("MailboxHealth");
+
+export const mailboxHealthListSchema = z
+  .object({ items: z.array(mailboxHealthSchema) })
+  .openapi("MailboxHealthList");
+
+export const resumedSchema = z.object({ mailbox: mailboxHealthSchema }).openapi("ResumedMailbox");

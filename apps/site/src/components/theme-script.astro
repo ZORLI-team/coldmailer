@@ -1,0 +1,19 @@
+---
+/* Sets data-theme on <html> before the page paints: the theme the visitor
+   chose in the docs (Starlight keeps it under "starlight-theme"), otherwise
+   the system's. Inline, so nothing loads from elsewhere. */
+---
+
+<script is:inline>
+  (() => {
+    let stored = null;
+    try {
+      stored = localStorage.getItem("starlight-theme");
+    } catch {
+      stored = null;
+    }
+    const system = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme =
+      stored === "light" || stored === "dark" ? stored : system;
+  })();
+</script>

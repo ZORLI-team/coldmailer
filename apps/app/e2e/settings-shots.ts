@@ -1,0 +1,144 @@
+/**
+ * The settings screens' screenshots in the redesign (T-095, CR-114, D-024),
+ * light and dark at 375, 834 and 1280 px: Connect an agent with agent
+ * sign-in ready (``) and with Cursor's steps open (`cursor`), to
+ * docs/screenshots/connect-agent/; the settings page (``) and each settings
+ * screen (`provider-apps`, `models`, `discovery`, `contact-finding`,
+ * `tracking-domains`, `crm`, `developers`), to docs/screenshots/settings/;
+ * Settings: deployment (``, `tested`, `agent-client`), to
+ * docs/screenshots/deployment/. Also the openers the browser checks share.
+ * `pnpm screenshots` saves them with every screen; `node e2e/settings-shots.ts`
+ * (from apps/app) saves only these, on a stack of its own. Fake values only.
+ */
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, type Page } from "playwright";
+import { openDeployment, saveAgentClient, sectionOf, shootDeployment } from "./deployment-shots.ts";
+import { finishSetup } from "./setup-flow.ts";
+import { startStack, type Stack } from "./stack.ts";
+
+export const SETTINGS_WIDTHS = [375, 834, 1280] as const;
+export const AGENT_PATH = "/settings/connect-agent";
+const SHOTS_AGENT_CLIENT = "shots-agent-client";
+const SHOTS_AGENT_SECRET = "fake-agent-secret-shots-5e0d";
+
+/** Every settings screen: its path, its title and its screenshot's name. */
+export const SETTINGS_SCREENS = [
+  { path: "/settings", heading: "Settings", state: "" },
+  { path: "/settings/provider-apps", heading: "Provider apps", state: "provider-apps" },
+  { path: "/settings/models", heading: "AI models", state: "models" },
+  { path: "/settings/discovery", heading: "Discovery", state: "discovery" },
+  { path: "/settings/contact-finding", heading: "Contact finding", state: "contact-finding" },
+  { path: "/settings/tracking-domains", heading: "Tracking domains", state: "tracking-domains" },
+  { path: "/settings/crm", heading: "CRM", state: "crm" },
+  { path: "/settings/developers", heading: "Developers", state: "developers" },
+] as const;
+
+export type ShootIn = (
+  screen: string,
+  state: string,
+  widths: readonly number[],
+  open: (page: Page) => Promise<void>,
+) => Promise<void>;
+type OpenPage = () => Promise<Page>;
+
+/** A settings screen once its title, its first read and the shell are on the page. */
+export async function openSettingsScreen(
+  stack: Stack,
+  page: Page,
+  path: string,
+  heading: string,
+): Promise<void> {
+  await page.goto(`${stack.appOrigin}${path}`);
+  await page.getByRole("heading", { level: 1, name: heading }).waitFor();
+  await page
+    .getByRole("button", { name: /^Menu$|Switch workspace/ })
+    .first()
+    .waitFor();
+  await page.locator(".ce-skeleton").first().waitFor({ state: "detached" });
+}
+
+/** Connect an agent, once the server has said where agents connect. */
+export async function openConnectAgent(stack: Stack, page: Page): Promise<void> {
+  await openSettingsScreen(stack, page, AGENT_PATH, "Connect an agent");
+  await page.getByRole("group", { name: "MCP address" }).waitFor();
+}
+
+/** Saves a BuildBase agent client on Settings: deployment unless one is saved (CR-111). */
+export async function ensureAgentClient(stack: Stack, page: Page): Promise<void> {
+  await openDeployment(stack, page);
+  const section = sectionOf(page, "mcp");
+  if ((await section.getByText("No agent client is saved.", { exact: false }).count()) > 0)
+    await saveAgentClient(page, SHOTS_AGENT_CLIENT, SHOTS_AGENT_SECRET);
+}
+
+/** Saves docs/screenshots/connect-agent/, settings/ and deployment/. */
+export async function shootSettings(
+  stack: Stack,
+  newPage: OpenPage,
+  shootIn: ShootIn,
+): Promise<void> {
+  for (const { path, heading, state } of SETTINGS_SCREENS)
+    await shootIn("settings", state, SETTINGS_WIDTHS, (page) =>
+      openSettingsScreen(stack, page, path, heading),
+    );
+  await shootDeployment(stack, newPage, (screen, state, open) =>
+    shootIn(screen, state, SETTINGS_WIDTHS, open),
+  );
+  const setup = await newPage();
+  await ensureAgentClient(stack, setup);
+  await setup.close();
+  await shootIn("connect-agent", "", SETTINGS_WIDTHS, async (page) => {
+    await openConnectAgent(stack, page);
+    await page.getByText("Agent sign-in ready").waitFor();
+  });
+  await shootIn("connect-agent", "cursor", SETTINGS_WIDTHS, async (page) => {
+    await openConnectAgent(stack, page);
+    await page.getByRole("tab", { name: "Cursor" }).click();
+    await page.getByRole("button", { name: "Copy the mcp.json settings" }).waitFor();
+  });
+}
+
+const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
+const THEMES = ["light", "dark"] as const;
+const HEIGHT = 900;
+
+/** Run on its own: a fresh stack, setup, then only these screenshots. */
+async function main(): Promise<void> {
+  const stack = await startStack();
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext();
+    const setup = await context.newPage();
+    await finishSetup(stack, setup);
+    await setup.close();
+    const saved: string[] = [];
+    const shootIn: ShootIn = async (screen, state, widths, open) => {
+      mkdirSync(join(OUT, screen), { recursive: true });
+      for (const theme of THEMES)
+        for (const width of widths) {
+          const page = await context.newPage();
+          await page.setViewportSize({ width, height: HEIGHT });
+          await page.addInitScript((choice) => {
+            window.localStorage.setItem("ce-theme", choice);
+          }, theme);
+          await open(page);
+          await page.waitForFunction(() =>
+            document.getAnimations().every((animation) => animation.playState !== "running"),
+          );
+          const name = `${state === "" ? "" : `${state}-`}${String(width)}-${theme}.png`;
+          await page.screenshot({ path: join(OUT, screen, name), fullPage: true });
+          saved.push(`docs/screenshots/${screen}/${name}`);
+          await page.close();
+        }
+    };
+    await shootSettings(stack, () => context.newPage(), shootIn);
+    process.stdout.write(`${saved.join("\n")}\nsaved ${String(saved.length)} screenshots\n`);
+  } finally {
+    await browser.close();
+    await stack.close();
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

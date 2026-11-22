@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "updated": "2026-11-19",
+  "relayNetworks": [
+    {
+      "name": "Apple Mail Privacy Protection",
+      "asns": [714, 6185],
+      "userAgents": ["^Mozilla/5\\.0$"]
+    }
+  ],
+  "imageProxies": [
+    {
+      "name": "Google image proxy",
+      "asns": [],
+      "userAgents": ["GoogleImageProxy", "via ggpht\\.com"]
+    }
+  ],
+  "vendorNetworks": [
+    { "name": "Microsoft", "asns": [8075], "userAgents": [] },
+    { "name": "Google", "asns": [15169, 396982], "userAgents": [] },
+    { "name": "Mimecast", "asns": [30031], "userAgents": ["Mimecast"] },
+    { "name": "Proofpoint", "asns": [22843, 26211], "userAgents": ["Proofpoint", "urldefense"] },
+    { "name": "Barracuda", "asns": [15324], "userAgents": ["Barracuda"] },
+    { "name": "Trend Micro", "asns": [16880], "userAgents": ["TrendMicro"] }
+  ],
+  "scannerUserAgents": [
+    "bot(?:[-/;\\s)_]|$)",
+    "crawl",
+    "spider",
+    "^curl/",
+    "^Wget/",
+    "python-requests",
+    "python-urllib",
+    "aiohttp",
+    "Go-http-client",
+    "^Java/",
+    "okhttp",
+    "Apache-HttpClient",
+    "libwww-perl",
+    "node-fetch",
+    "^axios/",
+    "^undici",
+    "HeadlessChrome",
+    "PhantomJS",
+    "facebookexternalhit",
+    "SkypeUriPreview",
+    "BingPreview",
+    "WhatsApp/",
+    "urlscan",
+    "SafeLinks"
+  ],
+  "browserUserAgents": ["^Mozilla/5\\.0 \\(.+\\) (?:AppleWebKit|Gecko)/"]
+}

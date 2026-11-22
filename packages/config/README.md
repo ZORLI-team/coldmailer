@@ -18,7 +18,7 @@ Each package's `tsconfig.json` extends one preset; Worker packages add `@cloudfl
 
 | Rule | Checklist | What it stops |
 | --- | --- | --- |
-| `ce/import-boundaries` | CL-ARCH-01, CL-ARCH-04, CL-ARCH-05 | Imports across a forbidden edge of the package graph in `docs/ARCHITECTURE.md`, imports from `apps/*`, relative paths into another package, `@ce/testing` in shipped code, provider SDKs outside `packages/adapters`, Drizzle outside `packages/db`, the BuildBase server SDK outside its facade, `lucide-react` outside `@ce/ui`, packages removed by D-023, analytics and error trackers |
+| `ce/import-boundaries` | CL-ARCH-01, CL-ARCH-04, CL-ARCH-05 | Imports across a forbidden edge of the package graph in `docs/ARCHITECTURE.md`, imports from `apps/*`, relative paths into another package, `@ce/testing` in shipped code, provider SDKs outside `packages/adapters`, Drizzle outside `packages/db`, the BuildBase server SDK or root entry outside its facade (`@buildbase/sdk/react` anywhere in the API), `lucide-react` outside `@ce/ui`, packages removed by D-023, analytics and error trackers |
 | `ce/no-magic-policy` | CL-CODE-03 | Redefining a constant from `docs/plan/CONSTANTS.md`; number literals in policy-like names (cap, limit, ttl, delay, retries, window, seconds...); literal durations in timers and `step.sleep` |
 | `max-lines` | CL-CODE-07 | Files longer than `FILE_MAX_LINES`, read from `docs/plan/CONSTANTS.md` |
 | `ce/filename-case` | CL-CODE-07 | Names that are not kebab-case (TanStack Router marks allowed under `apps/app/src/routes/`) |

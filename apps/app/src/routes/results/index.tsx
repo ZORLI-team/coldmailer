@@ -1,0 +1,163 @@
+/**
+ * `/results` (F-043; design/screens/Results.dc.html): what the sends of one
+ * campaign (or every one) got over the last 30 or 90 days, measured by
+ * replies, never opens: the totals, the reply rate by persona, then by
+ * angle, by step (which step got the reply), by mailbox, and the share of
+ * drafts each model wrote that people sent without edits. Every number
+ * opens the threads it counts (AC-F043-3). The address bar holds the
+ * campaign and the period, so a view can be linked.
+ */
+import { Button, EmptyState, Notice, Skeleton } from "@ce/ui";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { t } from "../../messages/index.ts";
+import { Filters } from "./components/filters.tsx";
+import { ModelTable } from "./components/model-table.tsx";
+import { PersonaChart } from "./components/persona-chart.tsx";
+import { Problem } from "./components/problem.tsx";
+import { RateTable } from "./components/rate-table.tsx";
+import "./components/results.css";
+import { Summary } from "./components/summary.tsx";
+import { countOf } from "./components/format.ts";
+import { rsw } from "./components/messages.ts";
+import { useResults, type Period, type Results } from "./queries.ts";
+
+export const Route = createFileRoute("/results/")({
+  validateSearch: (search: Record<string, unknown>): Period => ({
+    campaign: typeof search["campaign"] === "string" ? search["campaign"] : undefined,
+    days: typeof search["days"] === "number" ? search["days"] : undefined,
+  }),
+  component: ResultsScreen,
+});
+
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className="ce-results__section">
+      <h2 id={id} className="ui-heading">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Breakdown({ results, period }: { results: Results; period: Period }) {
+  const stepName = (key: string) =>
+    key === "1" ? t("results.step.first") : t("results.step.later", { position: key });
+  return (
+    <>
+      <Summary results={results} period={period} />
+      {results.byPersona.length === 0 ? null : (
+        <Section id="results-persona" title={t("results.persona.title")}>
+          <div className="ce-results__panel">
+            <PersonaChart groups={results.byPersona} period={period} />
+          </div>
+        </Section>
+      )}
+      {results.byAngle.length === 0 ? null : (
+        <Section id="results-angle" title={t("results.angle.title")}>
+          <RateTable
+            caption={t("results.angle.caption")}
+            nameHeader={t("results.column.angle")}
+            dimension="angle"
+            groups={results.byAngle}
+            period={period}
+          />
+        </Section>
+      )}
+      <div className="ce-results__pair">
+        {results.byStep.length === 0 ? null : (
+          <Section id="results-step" title={t("results.step.title")}>
+            <RateTable
+              caption={t("results.step.caption")}
+              nameHeader={t("results.column.step")}
+              dimension="step"
+              groups={results.byStep}
+              period={period}
+              nameOf={(group) => stepName(group.key)}
+              kind="steps"
+            />
+          </Section>
+        )}
+        {results.byMailbox.length === 0 ? null : (
+          <Section id="results-mailbox" title={t("results.mailbox.title")}>
+            <RateTable
+              caption={t("results.mailbox.caption")}
+              nameHeader={t("results.column.mailbox")}
+              dimension="mailbox"
+              groups={results.byMailbox}
+              period={period}
+            />
+          </Section>
+        )}
+      </div>
+      {results.byModel.length === 0 ? null : (
+        <Section id="results-model" title={t("results.model.title")}>
+          <ModelTable groups={results.byModel} period={period} />
+          <p className="ce-results__muted ui-small">{t("results.model.note")}</p>
+        </Section>
+      )}
+    </>
+  );
+}
+
+function ResultsScreen() {
+  const period = Route.useSearch();
+  const navigate = useNavigate({ from: "/results/" });
+  const results = useResults(period);
+  let body;
+  if (results.isPending)
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("results.loading")} />;
+  else if (results.isError) body = <Problem error={results.error} />;
+  else if (results.data.totals.sent === 0 && results.data.byModel.length === 0)
+    body = (
+      <EmptyState
+        title={t("results.emptyTitle")}
+        text={t("results.emptyText")}
+        action={
+          <Button asChild variant="secondary">
+            <Link to="/campaigns">{rsw("empty.campaigns")}</Link>
+          </Button>
+        }
+      />
+    );
+  else body = <Breakdown results={results.data} period={period} />;
+  return (
+    <div className="ce-app-page ce-results">
+      <div className="ce-results__head">
+        <div className="ce-results__title">
+          <h1 className="ui-display">{t("results.title")}</h1>
+          <p className="ce-results__muted ui-small">{t("results.text")}</p>
+        </div>
+        <Filters
+          period={period}
+          onChange={(next) => {
+            void navigate({ search: next });
+          }}
+        />
+      </div>
+      {(results.data?.busyDomains ?? []).map((busy) => (
+        <Notice
+          key={busy.domain}
+          tone="caution"
+          title={t("results.busy.title", { domain: busy.domain })}
+        >
+          {t("results.busy.text", { sent: countOf(busy.sent), limit: countOf(busy.limit) })}
+        </Notice>
+      ))}
+      {results.data?.partial === true ? (
+        <Notice tone="neutral" title={t("results.partial.title")}>
+          {t("results.partial.text")}
+        </Notice>
+      ) : null}
+      {body}
+    </div>
+  );
+}

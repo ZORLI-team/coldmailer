@@ -1,0 +1,206 @@
+/* Home (T-092, CR-114; boards Main and MobileHome). Tokens only. */
+.ce-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.ce-home h2,
+.ce-home p {
+  margin: 0;
+}
+.ce-home-muted {
+  color: var(--ink-secondary);
+}
+.ce-home-panel {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+
+/* The next step: the button here and the agent prompt. */
+.ce-home-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.ce-home-next .ce-empty {
+  align-items: flex-start;
+  padding: 0;
+  text-align: left;
+}
+.ce-home-next__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The checklist. */
+.ce-home-steps__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+}
+.ce-home-progress {
+  height: var(--space-1);
+  background: var(--surface-sunken);
+}
+.ce-home-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.ce-home-steps__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-home-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.ce-home-step[data-next] {
+  background: var(--surface-muted);
+}
+.ce-home-step__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--space-7);
+  height: var(--space-7);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  font-weight: 700;
+}
+.ce-home-step[data-status="done"] .ce-home-step__mark {
+  border-color: transparent;
+  background: var(--positive-tint);
+  color: var(--positive);
+}
+.ce-home-step[data-next] .ce-home-step__mark {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ce-home-step__text {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ce-home-step__detail {
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.ce-home-step__action {
+  min-height: var(--control-lg);
+}
+.ce-home-steps__more {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: var(--control-lg);
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+/* The help column: the agent card and the guides. */
+.ce-home-agent,
+.ce-home-guides {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+}
+.ce-home-agent__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--accent-ink);
+}
+.ce-home-agent__head h2 {
+  color: var(--ink);
+}
+.ce-home-agent__url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: 100%;
+}
+.ce-home-agent__url > :first-child {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.ce-home-agent__url input {
+  min-height: var(--control-lg);
+  font-family: var(--font-code);
+}
+/* The help column's own Hide help keeps a 44px target here too. */
+.ce-home .ce-app-help > .ce-btn {
+  min-height: var(--control-lg);
+}
+.ce-home-agent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.ce-home-link,
+.ce-home-guides a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-lg);
+  color: var(--accent-ink);
+}
+.ce-home-guides ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-home-guides li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* Below 1200px: Connect an agent as one row, as on the phone board. */
+.ce-home-agent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-12);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 833.98px) {
+  .ce-home-steps__head,
+  .ce-home-step {
+    padding: var(--space-4);
+  }
+  .ce-home-next {
+    padding: var(--space-4);
+  }
+  .ce-home-next .ce-btn {
+    width: 100%;
+  }
+  .ce-home-step__action {
+    flex: 1 1 100%;
+  }
+}

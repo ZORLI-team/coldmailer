@@ -1,0 +1,13 @@
+{
+  "search.open": "Search conversations",
+  "filters.open": "Filters",
+  "filters.openCount": "Filters, {count} on",
+  "filters.title": "Filters",
+  "filters.text": "Whose mail you see, from which mailbox, and your saved views. The pills under the title pick the label.",
+  "filters.done": "Show conversations",
+  "actions.more": "More actions",
+  "actions.bar": "Reply actions",
+  "empty.showAll": "Show all conversations",
+  "empty.connect": "Connect a mailbox",
+  "empty.noMailboxText": "Replies land here once you connect a mailbox and its first emails go out."
+}
