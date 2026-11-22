@@ -156,6 +156,14 @@ export const rejectSchema = z
   .strictObject({ runId: id("cor"), reason: z.enum(REJECT_REASONS) })
   .openapi("RejectAngleInput");
 
+export const undoSchema = z
+  .strictObject({ runId: id("cor").openapi({ description: "The run of the rejected angle." }) })
+  .openapi("UndoRejectionInput");
+
+export const undoneSchema = z
+  .object({ contactId: z.string(), runId: z.string() })
+  .openapi("UndoneRejection");
+
 export const markSchema = z
   .strictObject({ mark: z.enum(CALIBRATION_MARKS) })
   .openapi("CalibrationMarkInput");

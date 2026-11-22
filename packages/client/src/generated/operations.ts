@@ -2084,6 +2084,18 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
+  undoRejection: {
+    input: {
+      path: {
+        contactId: string;
+      };
+      body: Schemas.UndoRejectionInput;
+    };
+    inputRequired: true;
+    output: Schemas.UndoneRejection;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
   updateCampaign: {
     input: {
@@ -4054,6 +4066,16 @@ export const operations = {
     pathParams: ["id"],
     queryParams: [],
     body: false,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  undoRejection: {
+    method: "POST",
+    path: "/v1/review/{contactId}/reject/undo",
+    pathParams: ["contactId"],
+    queryParams: [],
+    body: true,
     successStatus: 200,
     permission: "drafts.approve",
     recentSignIn: false,

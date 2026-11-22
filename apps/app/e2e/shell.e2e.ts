@@ -132,7 +132,7 @@ describe("the shell's three shapes", () => {
     await sheet.getByRole("link", { name: "Mailboxes" }).click();
     await page.getByRole("heading", { level: 1, name: "Mailboxes and domains" }).waitFor();
     await sheet.waitFor({ state: "detached" });
-    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("button", { name: "More" }).click();
     await sheet.getByRole("link", { name: "Connect an agent" }).click();
     await page.getByRole("heading", { level: 1, name: "Connect an agent" }).waitFor();
     await page.close();
@@ -150,7 +150,7 @@ describe("the shell's three shapes", () => {
           expect(await axeViolations(page), path).toEqual([]);
           expect(await scrollsSideways(page), path).toBe(false);
           if (width < 834) {
-            await page.getByRole("button", { name: "Menu" }).click();
+            await page.getByRole("button", { name: "More" }).click();
             await page.getByRole("dialog", { name: "Menu" }).waitFor();
             expect(await axeViolations(page), `${path} menu`).toEqual([]);
           }
@@ -163,14 +163,14 @@ describe("Pause all sending", () => {
   it("T-090 CR-123 FLOW-3 pauses all of the workspace's sending after a confirmation, then resumes it", async () => {
     const page = await open(375, "/campaigns", "Campaigns");
     const menu = page.getByRole("dialog", { name: "Menu" });
-    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("button", { name: "More" }).click();
     await menu.getByRole("button", { name: "Pause all sending" }).click();
     const confirm = page.getByRole("dialog", { name: "Pause all sending?" });
     await confirm.getByRole("button", { name: "Pause all" }).click();
     await page.getByText("All sending is paused. Nothing leaves until you resume.").waitFor();
     // The server holds the stop: a fresh load still offers to resume.
     await page.reload();
-    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("button", { name: "More" }).click();
     await menu.getByRole("button", { name: "Resume sending" }).click();
     await page
       .getByRole("dialog", { name: "Resume sending?" })

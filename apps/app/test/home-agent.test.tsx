@@ -1,4 +1,4 @@
-// T-092: Home's agent card, Set up with your agent and the phone's shape
+// T-092: Home's agent card, with its prompt for the whole set-up, and the phone's shape
 // (CR-114) in jsdom against a scripted network. Fake values only.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -59,11 +59,13 @@ describe("Home's agent card", () => {
     ).toBeTruthy();
   });
 
-  it("T-092 Set up with your agent gives the exact prompt with Copy, and an agent never sends, launches or approves", async () => {
+  it("T-092 CR-123 UI-18 the agent card gives the set-up prompt with Copy, the one agent entry on Home; an agent never sends, launches or approves", async () => {
     installNetwork(emptyWorkspace());
     await openHome();
-    await userEvent.click(screen.getByRole("button", { name: "Set up with your agent" }));
-    const sheet = await screen.findByRole("dialog", { name: "Set up with your agent" });
+    expect(screen.queryByRole("button", { name: "Set up with your agent" })).toBeNull();
+    const main = screen.getByRole("main");
+    expect(within(main).getAllByRole("link", { name: "Connect an agent" })).toHaveLength(1);
+    const sheet = screen.getByRole("region", { name: "Work with your AI agent" });
     expect(within(sheet).getByRole("heading", { name: "Do it with your agent" })).toBeTruthy();
     const writeText = copySpy();
     await userEvent.click(within(sheet).getByRole("button", { name: "Copy prompt" }));
@@ -76,7 +78,7 @@ describe("Home's agent card", () => {
 });
 
 describe("Home on a phone", () => {
-  it("T-092 Home is the first tab; the steps after the next fold away; Connect an agent is a row and help one Help row", async () => {
+  it("T-092 CR-123 UI-18 Home is the first tab; the steps after the next fold away; the agent is in the one Help row", async () => {
     useWidth(375);
     installNetwork(emptyWorkspace({ [HOME.mailboxes]: () => json(200, { items: [mailbox()] }) }));
     await openHome();
@@ -102,13 +104,14 @@ describe("Home on a phone", () => {
     expect(within(setup).getAllByRole("listitem")).toHaveLength(7);
     expect(within(setup).getByRole("button", { name: "Show fewer steps" })).toBeTruthy();
     const main = screen.getByRole("main");
-    expect(within(main).getByRole("link", { name: "Connect an agent" }).getAttribute("href")).toBe(
-      "/settings/connect-agent",
-    );
+    expect(within(main).queryByRole("link", { name: "Connect an agent" })).toBeNull();
     expect(within(main).queryByRole("region", { name: "Work with your AI agent" })).toBeNull();
     await userEvent.click(within(main).getByRole("button", { name: "Help" }));
     const help = await screen.findByRole("dialog", { name: "Help" });
-    expect(within(help).getByRole("region", { name: "Work with your AI agent" })).toBeTruthy();
+    const agent = within(help).getByRole("region", { name: "Work with your AI agent" });
+    expect(within(agent).getByRole("link", { name: "Connect an agent" }).getAttribute("href")).toBe(
+      "/settings/connect-agent",
+    );
     expect(within(help).getByRole("region", { name: "How sending works" })).toBeTruthy();
     expect(await violations()).toEqual([]);
   });

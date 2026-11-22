@@ -14,6 +14,13 @@ export const REASON_KEYS: Readonly<Record<RejectReason, MessageKey>> = {
   already_customer: "review.reject.already_customer",
 };
 
+/** The reasons as the Reject menu lists them (CR-123, UI-11). */
+export const MENU_KEYS: Readonly<Record<RejectReason, MessageKey>> = {
+  not_a_fit: "review.reject.menu.not_a_fit",
+  wrong_person: "review.reject.menu.wrong_person",
+  already_customer: "review.reject.menu.already_customer",
+};
+
 const STATUS_KEYS: Readonly<Record<string, MessageKey>> = {
   valid: "review.address.valid",
   risky: "review.address.risky",

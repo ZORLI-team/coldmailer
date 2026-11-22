@@ -5,7 +5,8 @@
  * its launch checks, its sequence's steps (written on the sequence's own
  * screen), its sending rules (pool, A/B subjects, footer, model) and its
  * enrolments. An archived campaign says so instead of its checks, and its
- * rules are read only. A draft opens the new campaign wizard at its first
+ * rules are read only. A campaign made before its persona was edited says
+ * so and offers the current version (CR-123, FLOW-5). A draft opens the new campaign wizard at its first
  * unfinished step (T-093). The page header (T-094, CR-114) puts the
  * actions full width under the title on a phone.
  */
@@ -21,6 +22,7 @@ import { CampaignEnrolments } from "../components/campaign-enrolments.tsx";
 import { CampaignRules } from "../components/campaign-rules.tsx";
 import { STATUS, targetLine } from "../components/labels.ts";
 import { LaunchChecks } from "../components/launch-checks.tsx";
+import { PersonaVersionNotice } from "../components/persona-version.tsx";
 import { Problem } from "../components/problem.tsx";
 import { StateActions } from "../components/state-actions.tsx";
 import { useCampaign, useCampaignChanges, type Campaign } from "../queries.ts";
@@ -93,6 +95,7 @@ function CampaignScreen() {
           </span>
         ) : null}
         <Problem error={changes.launch.error ?? changes.pause.error ?? changes.resume.error} />
+        <PersonaVersionNotice campaign={shown} update={changes.update} />
         {shown.status === "archived" ? (
           <Notice
             title={t("campaigns.archivedNotice.title", {

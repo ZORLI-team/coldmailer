@@ -106,6 +106,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   ANGLE_CHECK_EVAL_MIN_CASES: policy(40, "cases", "fixed"),
   REVIEW_PAGE_SIZE: policy(50, "companies", "fixed"),
   REVIEW_FEEDBACK_MAX: policy(200, "rows", "fixed"),
+  REVIEW_UNDO_SECONDS: policy(30, "seconds", "fixed"),
   PERSONA_PROPOSAL_MIN_SIGNALS: policy(2, "marks", "fixed"),
   CAMPAIGNS_PAGE_SIZE: policy(50, "rows", "fixed"),
   CAMPAIGN_MAILBOXES_MAX: policy(20, "mailboxes", "fixed"),

@@ -16,6 +16,7 @@ import {
   useListReviewQueue,
   useMarkCalibrationCompany,
   useRejectAngle,
+  useUndoRejection,
   useResearchCompanies,
   useStartCalibration,
   useStopPersonaResearch,
@@ -74,6 +75,7 @@ export function useDecisions() {
   return {
     approve: useApproveAngle({ onSuccess: refresh }),
     reject: useRejectAngle({ onSuccess: refresh }),
+    undoReject: useUndoRejection({ onSuccess: refresh }),
   };
 }
 

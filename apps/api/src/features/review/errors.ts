@@ -12,6 +12,12 @@ export const REVIEW_ERRORS = Object.freeze({
     status: 409,
     description: "This angle was already approved or rejected.",
   }),
+  undoExpired: defineErrorCode("review.undo_expired", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "This rejection can no longer be undone: only its reviewer may undo it, within REVIEW_UNDO_SECONDS.",
+  }),
   flagged: defineErrorCode("review.angle_flagged", {
     kind: "permanent",
     status: 422,

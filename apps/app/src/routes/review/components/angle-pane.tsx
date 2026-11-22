@@ -70,7 +70,7 @@ function Body({ item }: { item: ReviewItem }) {
         </div>
         {open ? (
           <div className="ce-review__actions">
-            <RejectPicker item={item} reject={decisions.reject} />
+            <RejectPicker item={item} reject={decisions.reject} undo={decisions.undoReject} />
             <Button
               aria-pressed={editing}
               onClick={() => {

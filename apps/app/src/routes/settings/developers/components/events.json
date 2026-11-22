@@ -1,0 +1,18 @@
+{
+  "triage.completed": "A reply was read and sorted",
+  "message.sent": "An email was sent",
+  "bounce.detected": "An email bounced",
+  "unsubscribe.received": "Someone unsubscribed",
+  "contact.suppressed": "An address joined the do-not-contact list",
+  "draft.created": "A reply draft was written",
+  "draft.approved": "A reply draft was approved",
+  "enrollment.started": "A contact started a sequence",
+  "enrollment.completed": "A contact finished a sequence",
+  "enrollment.stopped": "A contact's sequence stopped",
+  "campaign.launched": "A campaign was launched",
+  "campaign.paused": "A campaign was paused",
+  "campaign.archived": "A campaign was archived",
+  "research.completed": "Research on a company finished",
+  "mailbox.paused": "A mailbox was paused",
+  "tracking.classified": "A person opened an email or clicked a link"
+}

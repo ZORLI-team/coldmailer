@@ -1069,7 +1069,7 @@ Acceptance criteria:
 - [ ] `AC-F015-2` The app reads /config.json at startup and has no deployment values baked into the build.
 - [ ] `AC-F015-3` Unauthenticated routes redirect to BuildBase sign-in and return to the original page.
 - [ ] `AC-F015-4` Account, security, members, plan and notification preferences open BuildBase's pre-built screens.
-- [ ] `AC-F015-5` Navigation matches the design: Inbox, Review, Companies, Campaigns, Personas, Mailboxes, Results.
+- [ ] `AC-F015-5` Navigation matches the design: Inbox, Review, Companies, Campaigns, Personas, Mailboxes, Results (CR-123: Home first, Sequences after Campaigns and Offers after Personas, approved by the owner).
 
 - BuildBase: React SDK, Pre-built UI
 - Cloudflare: Workers static assets

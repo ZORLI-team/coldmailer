@@ -4486,6 +4486,23 @@
         "required": ["runId", "reason"],
         "additionalProperties": false
       },
+      "UndoneRejection": {
+        "type": "object",
+        "properties": { "contactId": { "type": "string" }, "runId": { "type": "string" } },
+        "required": ["contactId", "runId"]
+      },
+      "UndoRejectionInput": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The run of the rejected angle."
+          }
+        },
+        "required": ["runId"],
+        "additionalProperties": false
+      },
       "Calibration": {
         "type": "object",
         "properties": {
@@ -13054,6 +13071,67 @@
           },
           "409": {
             "description": "Already decided (`review.already_reviewed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/{contactId}/reject/undo": {
+      "post": {
+        "operationId": "undoRejection",
+        "tags": ["review"],
+        "summary": "Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "contactId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/UndoRejectionInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Undone; the contact waits for review again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/UndoneRejection" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "This contact's angle from that run is not rejected (`review.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Too late, or someone else rejected it: only the reviewer may undo, within REVIEW_UNDO_SECONDS (`review.undo_expired`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

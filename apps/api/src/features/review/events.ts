@@ -1,6 +1,7 @@
 /**
  * The review queue's events (F-041), made as the catalog defines them:
- * `angle.approved` and `angle.rejected` (subject `contact:<id>`) and
+ * `angle.approved`, `angle.rejected` and `angle.rejection_undone`
+ * (subject `contact:<id>`) and
  * `calibration.marked` (subject `company:<id>`). Ids and choices only;
  * the email's words stay in the rows.
  */
@@ -89,6 +90,18 @@ export function angleRejected(
   reason: RejectReason,
 ): EventInput {
   return eventOf(context, workspaceId, "angle.rejected", `contact:${angle.contactId}`, {
+    ...refOf(angle),
+    reason,
+  });
+}
+
+export function angleRejectionUndone(
+  context: ReviewEventContext,
+  workspaceId: Id<"ws">,
+  angle: AngleRef,
+  reason: RejectReason,
+): EventInput {
+  return eventOf(context, workspaceId, "angle.rejection_undone", `contact:${angle.contactId}`, {
     ...refOf(angle),
     reason,
   });

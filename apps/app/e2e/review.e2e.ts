@@ -92,13 +92,20 @@ describe("the review queue", () => {
         await page.close();
       });
 
-  it("AC-F041-1 a prospect rejected with a reason leaves the queue", async () => {
+  it("AC-F041-1 CR-123 UI-11 a prospect rejected with a reason leaves the queue; Undo brings it back first", async () => {
     const page = await founder.newPage();
     await openReview(stack, page);
     await openProspect(page, "Ana Silva");
-    await prospect(page).getByRole("combobox", { name: "Reason for rejecting" }).click();
-    await page.getByRole("option", { name: "Reject: wrong person" }).click();
-    await page.getByText("Rejected Copperleaf Digital").waitFor();
+    const reject = async () => {
+      await prospect(page).getByRole("button", { name: "Reject" }).click();
+      await page.getByRole("menuitem", { name: "Wrong person" }).click();
+      await page.getByText("Rejected Copperleaf Digital").waitFor();
+    };
+    await reject();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByText("Copperleaf Digital is back in the queue").waitFor();
+    await prospect(page).getByRole("button", { name: "Reject" }).waitFor();
+    await reject();
     await page.reload();
     await queue(page).getByRole("link").first().waitFor();
     expect(await queue(page).getByRole("link").filter({ hasText: "Ana Silva" }).count()).toBe(0);

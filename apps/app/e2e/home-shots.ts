@@ -1,7 +1,7 @@
 /**
  * Home's screenshots (T-092, CR-114, D-024), light and dark, to
- * docs/screenshots/home/: a fresh workspace at 375, 834 and 1280 px, with
- * Set up with your agent open, and its Help sheet below 1200 px; then, with
+ * docs/screenshots/home/: a fresh workspace at 375, 834 and 1280 px, and
+ * its Help sheet (the agent card and its set-up prompt) below 1200 px; then, with
  * the demo seeded, Home part way through. On a phone, also every step
  * unfolded. `pnpm screenshots` saves them with every screen (the fresh ones
  * before the demo is seeded); `node e2e/home-shots.ts` (from apps/app) saves
@@ -31,14 +31,6 @@ async function openHelp(stack: Stack, page: Page): Promise<void> {
 /** A fresh workspace's Home: nothing set up yet. Run before the demo is seeded. */
 export async function shootHomeStart(stack: Stack, shootAt: ShootAt): Promise<void> {
   await shootAt("start", HOME_WIDTHS, (page) => openHome(stack, page));
-  await shootAt("with-agent", HOME_WIDTHS, async (page) => {
-    await openHome(stack, page);
-    await page.getByRole("button", { name: "Set up with your agent" }).click();
-    await page
-      .getByRole("dialog", { name: "Set up with your agent" })
-      .getByRole("button", { name: "Copy prompt" })
-      .waitFor();
-  });
   await shootAt("help", BELOW_DESKTOP, (page) => openHelp(stack, page));
   await shootAt("start-steps", [375], async (page) => {
     await openHome(stack, page);
@@ -47,7 +39,7 @@ export async function shootHomeStart(stack: Stack, shootAt: ShootAt): Promise<vo
   });
 }
 
-/** Home with the demo seeded: steps done from the server, and Pause all sending. */
+/** Home with the demo seeded: steps done from the server. */
 export async function shootHomeDemo(stack: Stack, shootAt: ShootAt): Promise<void> {
   seedDemoDatabase(stack);
   await shootAt("demo", HOME_WIDTHS, (page) => openHome(stack, page));

@@ -2,14 +2,17 @@
  * Calibration on the persona screen (AC-F041-2; design/screens/Persona.dc.html,
  * "Check 10 sample companies"): research CALIBRATION_SAMPLE_SIZE of the
  * workspace's companies for the persona, mark each a fit or not, and act on
- * the changes the marks (and review rejections) suggest.
+ * the changes the marks (and review rejections) suggest. A sample checked
+ * for an earlier version of the persona says so (CR-123, FLOW-5).
  */
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
-import { Button, Skeleton } from "@ce/ui";
+import { Button, Notice, Skeleton } from "@ce/ui";
+import { fillMessage } from "../../../../messages/fill.ts";
 import { t } from "../../../../messages/index.ts";
 import { useCalibration, useCalibrationChanges } from "../../queries.ts";
 import { Problem } from "../problem.tsx";
 import { Proposals } from "./proposals.tsx";
+import stale from "./stale.json";
 import { SampleTable } from "./sample-table.tsx";
 import "./calibration.css";
 
@@ -25,8 +28,17 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
   else if (calibration.isError) body = <Problem error={calibration.error} />;
   else {
     const sample = calibration.data.calibration;
+    const current = calibration.data.personaVersion;
     body = (
       <>
+        {sample !== null && sample.personaVersion < current ? (
+          <Notice
+            tone="caution"
+            title={fillMessage(stale.title, { version: sample.personaVersion })}
+          >
+            {fillMessage(stale.text, { current })}
+          </Notice>
+        ) : null}
         {sample === null ? (
           <p className="ce-calibration__muted">
             {t("calibration.text", { size: CALIBRATION_SAMPLE_SIZE })}

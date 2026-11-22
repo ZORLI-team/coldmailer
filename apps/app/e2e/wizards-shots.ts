@@ -39,7 +39,7 @@ export const TITLES = {
 export async function onStep(page: Page, title: string | RegExp): Promise<void> {
   await page.getByRole("heading", { level: 1, name: title }).waitFor();
   await page
-    .getByRole("button", { name: /^Menu$|Switch workspace/ })
+    .getByRole("button", { name: /^(More|Menu)$|Switch workspace/ })
     .first()
     .waitFor();
 }
