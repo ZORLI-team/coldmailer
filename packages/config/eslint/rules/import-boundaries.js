@@ -124,7 +124,13 @@ const rule = {
         return context.report({ node, messageId: "forbiddenEdge", data: { from, to } });
       if (edge === "any" || typeOnly) return;
       if (edge === "types+constants" && subpath === "constants") return;
-      const extra = edge === "types+constants" ? ` (and values from ${to}/constants)` : "";
+      if (edge === "token-values" && subpath === "token-values") return;
+      const extra =
+        edge === "types+constants"
+          ? ` (and values from ${to}/constants)`
+          : edge === "token-values"
+            ? ` (and values from ${to}/token-values)`
+            : "";
       context.report({ node, messageId: "typesOnly", data: { from, to, extra } });
     }
 
