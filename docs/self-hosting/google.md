@@ -4,11 +4,11 @@ Mailboxes at Google sign in through an OAuth app you register in Google Cloud: a
 
 coldmailer asks Google for these scopes:
 
-| Scope | Why |
-| --- | --- |
-| `https://www.googleapis.com/auth/gmail.readonly` | Read replies and sync threads |
-| `https://www.googleapis.com/auth/gmail.send` | Send from the mailbox |
-| `openid`, `email`, `profile` | The mailbox's address and name |
+| Scope                                            | Why                            |
+| ------------------------------------------------ | ------------------------------ |
+| `https://www.googleapis.com/auth/gmail.readonly` | Read replies and sync threads  |
+| `https://www.googleapis.com/auth/gmail.send`     | Send from the mailbox          |
+| `openid`, `email`, `profile`                     | The mailbox's address and name |
 
 `gmail.readonly` is a **restricted** scope. An app whose user type is **Internal** (people in one Google Workspace organisation) can use it without Google's verification, which is why self-hosters should register an Internal app in the Google Workspace that owns the mailboxes. An **External** app works too, but until Google has verified it (a security assessment for restricted scopes) it stays in Testing, and Google ends its sign-ins after 7 days, so its mailboxes need reconnecting every week. Personal `@gmail.com` mailboxes can only use an External app.
 
@@ -38,7 +38,7 @@ Without more setup, coldmailer checks Google mailboxes for new mail on a schedul
 1. In the same Google Cloud project, enable the **Cloud Pub/Sub API** and create a topic, for example `gmail-push`.
 2. On the topic, grant `gmail-api-push@system.gserviceaccount.com` the **Pub/Sub Publisher** role, so Gmail may publish to it.
 3. Edit the provider app in coldmailer and set **Pub/Sub topic** to `projects/<project id>/topics/<topic>`. Once saved, the provider app shows its **push endpoint**.
-4. Create a **push** subscription on the topic with that push endpoint as its URL and **Enable authentication** turned on, with a service account of your project. The API accepts only pushes signed by Google for that exact URL.
+4. Create a **push** subscription on the topic with that push endpoint as its URL and **Enable authentication** turned on, with a service account of the topic's own project (`…@<project-id>.iam.gserviceaccount.com`). The API accepts only pushes signed by Google for that exact URL, by a service account of the project named in the app's topic.
 
 Mailboxes connected through the app start watching their inbox at their next sync.
 
