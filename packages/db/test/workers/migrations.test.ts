@@ -28,6 +28,7 @@ const TABLES = [
   "enrollments",
   "evidence",
   "fit_scores",
+  "idempotency_keys",
   "imports",
   "inbox_search_documents",
   "inbox_threads",
@@ -154,6 +155,8 @@ describe("migrations on local D1", () => {
       "0035_mailbox_health.sql",
       "0036_campaigns_live_sequence.sql",
       "0037_events_type_index.sql",
+      "0038_idempotency_keys.sql",
+      "0039_archived_items.sql",
     ]);
   });
 

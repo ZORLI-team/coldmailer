@@ -69,6 +69,7 @@ export const listCampaignsRoute = defineRoute({
 });
 
 export const createCampaignRoute = defineRoute({
+  idempotent: true,
   permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "post",

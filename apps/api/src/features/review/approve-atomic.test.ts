@@ -36,7 +36,7 @@ describe("approving a researched contact", () => {
     const answers = await Promise.all([approve(), approve()]);
     expect(answers.some((answer) => answer.status === 200)).toBe(true);
     for (const refused of answers.filter((answer) => answer.status !== 200))
-      expect(await refused.json()).toMatchObject({ code: "review.already_reviewed" });
+      expect(await refused.json()).toMatchObject({ error: { code: "review.already_reviewed" } });
     const workspace = db().forWorkspace(setUp.workspaceId);
     const live = await workspace.select(enrollments, {
       where: eq(enrollments.contactId, setUp.contactId),

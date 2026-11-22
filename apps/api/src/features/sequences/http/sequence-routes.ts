@@ -53,6 +53,7 @@ export const listSequencesRoute = defineRoute({
 });
 
 export const createSequenceRoute = defineRoute({
+  idempotent: true,
   permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "post",

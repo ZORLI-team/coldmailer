@@ -31,6 +31,8 @@ export const offers = sqliteTable(
     /** BuildBase user ids of who created it and who saved the current version. */
     createdBy: text("created_by").notNull(),
     updatedBy: text("updated_by").notNull(),
+    /** When a person archived it (CR-123, FLOW-9): hidden from lists; null while in use. */
+    archivedAt: integer("archived_at"),
   },
   (table) => [index("offers_workspace_id").on(table.workspaceId, table.id)],
 );

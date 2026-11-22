@@ -69,6 +69,7 @@ export const listPersonasRoute = defineRoute({
 });
 
 export const createPersonaRoute = defineRoute({
+  idempotent: true,
   permission: PERSONAS_UPDATE,
   route: createRoute({
     method: "post",

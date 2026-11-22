@@ -47,6 +47,7 @@ const json = <Schema>(description: string, schema: Schema) => ({
 const signedOut = errorResponse("Not signed in.");
 
 export const enrolRoute = defineRoute({
+  idempotent: true,
   permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "post",

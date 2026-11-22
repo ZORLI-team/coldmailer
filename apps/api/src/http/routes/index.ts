@@ -115,7 +115,8 @@ import { privateMailboxesSection } from "../../platform/ownership/index.ts";
 import { provisionedWorkspaces } from "../../platform/provisioning/index.ts";
 import { settingsSections } from "../../platform/settings/index.ts";
 import { setupConfigSource } from "../../platform/setup/index.ts";
-import { register, setPermissionGuard, setRecentSignInGuard } from "../registry.ts";
+import { register, setIdempotency, setPermissionGuard, setRecentSignInGuard } from "../registry.ts";
+import { IDEMPOTENCY_PARAMETER, idempotencyMiddleware } from "../middleware/idempotency.ts";
 import type { Api } from "../types.ts";
 import { authRoutes, requirePermission, requireRecentSignIn, sessionCaller } from "./auth/index.ts";
 import { deploymentRoutes } from "./deployment/index.ts";
@@ -139,6 +140,7 @@ export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
 // Sign-in and sessions (T-014): BuildBase decides who may call each route.
 // Public API keys (T-061): a request with `Authorization: Bearer cmk.…` is the key's, else the session's.
 setPermissionGuard(withApiKeys(requirePermission));
+setIdempotency({ middleware: idempotencyMiddleware, parameter: IDEMPOTENCY_PARAMETER });
 setRecentSignInGuard(withApiKeysRecentSignIn(requireRecentSignIn));
 export const sessionOrKeyCaller = withApiKeysCaller(sessionCaller);
 setCallerResolver(sessionOrKeyCaller);

@@ -68,11 +68,9 @@ async function leftOf(test: TestRuntime, workspaceId: Id<"ws">) {
   const { db } = test.runtime;
   const [rows, addresses, raw, exported] = await Promise.all([
     db.forWorkspace(workspaceId).select(offers),
-    db
-      .forInstance()
-      .select(sequenceAddresses, {
-        where: eq(sequenceAddresses.enrollmentWorkspaceId, workspaceId),
-      }),
+    db.forInstance().select(sequenceAddresses, {
+      where: eq(sequenceAddresses.enrollmentWorkspaceId, workspaceId),
+    }),
     env.BLOBS.list({ prefix: `raw/${workspaceId}/` }),
     env.BLOBS.list({ prefix: `exports/${workspaceId}/` }),
   ]);

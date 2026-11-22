@@ -45,6 +45,8 @@ export const companies = sqliteTable(
     importId: text("import_id"),
     /** BuildBase user id of who added it. */
     addedBy: text("added_by").notNull(),
+    /** When a person archived it (CR-123, FLOW-9): hidden from lists; null while in use. */
+    archivedAt: integer("archived_at"),
   },
   (table) => [
     uniqueIndex("companies_workspace_domain").on(table.workspaceId, table.domain),

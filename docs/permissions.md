@@ -32,6 +32,11 @@ Routes marked `public` check no key: sign-in (`/v1/auth/*`), first-run setup (`/
 
 The workspace's creator (Owner) holds every key the organisation defines, whatever the role maps say.
 
+## Calling the API: paging and retries
+
+- **Paging.** Every list answers `{ items, next }`, one page at a time of a size the route fixes (the `*_PAGE_SIZE` constants). Send `next` back unchanged as the query parameter the route names: `after` or `before` where the page is found by a cursor (`before` on lists read newest first, such as offers, a draft's versions and the drafts waiting for approval), and `offset` where pages are numbered (the review queue, results threads). `next: null` means there is no further page. A cursor stays valid while rows are added; a numbered page may shift when rows are added before it.
+- **Retries.** `POST /v1/offers`, `POST /v1/personas`, `POST /v1/sequences`, `POST /v1/sequences/{id}/enrollments`, `POST /v1/campaigns` and `POST /v1/imports` accept an `Idempotency-Key` header (at most `IDEMPOTENCY_KEY_MAX_CHARACTERS`). The same key and the same body within `IDEMPOTENCY_KEY_TTL_SECONDS` answer the first answer again, with `Idempotent-Replayed: true`, and create nothing more. The same key with another route or body answers 422 `idempotency.key_reused`; a repeat while the first is still running answers 409 `idempotency.in_progress`. A request that fails gives its key back. Keys are kept per workspace.
+
 ## Keys still to come
 
 These rows of the permission table in `docs/REFERENCE.md` get their keys when the feature that needs them adds its routes; the names below are proposals that feature confirms by moving the row into the table above.

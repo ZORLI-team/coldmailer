@@ -90,6 +90,19 @@ export function requireRecentSignInFor(c: Context<AppEnv>): Promise<void> {
   return recentSignInGuard(c);
 }
 
+/** Makes the `Idempotency-Key` middleware of a create route (CR-123, API-3), with its OpenAPI parameter. */
+export interface IdempotencySupport {
+  middleware(): MiddlewareHandler<AppEnv>;
+  readonly parameter: Record<string, unknown>;
+}
+
+let idempotency: IdempotencySupport | null = null;
+
+/** Installs `Idempotency-Key` support, from `src/http/routes/index.ts`. */
+export function setIdempotency(support: IdempotencySupport): void {
+  idempotency = support;
+}
+
 function guardFor(permission: Permission, recentSignIn: boolean): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (permission !== PUBLIC) await permissionGuard(c, permission);
@@ -103,6 +116,8 @@ export interface RouteDefinition<R extends RouteConfig> {
   permission: Permission;
   /** A sensitive route (connect mailbox, export, sending rules): needs a recent sign-in. */
   recentSignIn?: boolean;
+  /** A create route that honours `Idempotency-Key` (CR-123, API-3). */
+  idempotent?: boolean;
   handler: RouteHandler<R, AppEnv>;
 }
 
@@ -137,9 +152,14 @@ export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R
     recentSignIn,
     config: route,
     mount: (app) => {
+      const keyed = definition.idempotent === true ? idempotency : null;
       const guarded = {
         ...route,
-        middleware: [guardFor(permission, recentSignIn)],
+        middleware: [
+          guardFor(permission, recentSignIn),
+          ...(keyed === null ? [] : [keyed.middleware()]),
+        ],
+        ...(keyed === null ? {} : { parameters: [...(route.parameters ?? []), keyed.parameter] }),
         "x-permission": permission,
         ...(permission === PUBLIC ? {} : { security: ROUTE_SECURITY }),
         ...(recentSignIn ? { "x-recent-sign-in": true } : {}),

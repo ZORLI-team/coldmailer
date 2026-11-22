@@ -7,8 +7,13 @@
  * dispatched events and processed marks older than EVENT_RETENTION_DAYS.
  * An event a dead letter still waits on is kept, so it can be replayed.
  * Undispatched events are never deleted: the outbox sweep still owes them.
+ * Expired idempotency keys of create requests go in the same pass.
  */
-import { EVENT_PURGE_HOUR_UTC, EVENT_RETENTION_DAYS } from "@ce/core/constants";
+import {
+  EVENT_PURGE_HOUR_UTC,
+  EVENT_RETENTION_DAYS,
+  IDEMPOTENCY_KEY_TTL_SECONDS,
+} from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import { idSchema, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -16,6 +21,7 @@ import {
   and,
   deadLetters,
   gte,
+  idempotencyKeys,
   isNotNull,
   isNull,
   lt,
@@ -30,6 +36,7 @@ import type { EventRuntime } from "../events/runtime.ts";
 import { DIRECTORY_SECTION_PREFIX } from "../platform/provisioning/records.ts";
 
 const MS_PER_DAY = 86_400_000;
+const MS_PER_SECOND = 1000;
 const MINUTES_PER_HOUR = 60;
 /** Sorts after every character a BuildBase id holds, to end the prefix range. */
 const PREFIX_END = "~";
@@ -80,6 +87,11 @@ async function purgeAccount(
         lt(processedEvents.createdAt, cutoff),
         kept.length === 0 ? undefined : notInArray(processedEvents.eventId, kept),
       ),
+    ),
+    // Idempotency keys past IDEMPOTENCY_KEY_TTL_SECONDS (CR-123, API-3); a create clears its own too.
+    repository.delete(
+      idempotencyKeys,
+      lt(idempotencyKeys.createdAt, runtime.now() - IDEMPOTENCY_KEY_TTL_SECONDS * MS_PER_SECOND),
     ),
   ]);
   return events.length;

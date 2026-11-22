@@ -60,6 +60,7 @@ export const listOffersRoute = defineRoute({
 });
 
 export const createOfferRoute = defineRoute({
+  idempotent: true,
   permission: OFFERS_UPDATE,
   route: createRoute({
     method: "post",
