@@ -28,10 +28,7 @@ export const calibrationRoutes: readonly ApiRoute[] = [
   markRoute,
   applyProposalRoute,
   dismissProposalRoute,
-];
-
-/** Researching a persona's companies beyond calibration (CR-121), also under `/v1/personas`. */
-export const researchBatchRoutes: readonly ApiRoute[] = [
+  // Researching a persona's companies beyond calibration (CR-121).
   getResearchRoute,
   researchCompaniesRoute,
   stopResearchRoute,

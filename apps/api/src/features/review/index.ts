@@ -28,12 +28,7 @@ export {
   type CalibrationMark,
   type RejectReason,
 } from "./events.ts";
-export {
-  calibrationRoutes,
-  researchBatchRoutes,
-  reviewRoutes,
-  setReviewResearchRuns,
-} from "./http/index.ts";
+export { calibrationRoutes, reviewRoutes, setReviewResearchRuns } from "./http/index.ts";
 export { researchBatchAdvancer, RESEARCH_BATCH_HANDLER } from "./research/handler.ts";
 export {
   proposalsFromMarks,
