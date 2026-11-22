@@ -5,7 +5,7 @@
  * the first step has a subject.
  */
 import { SEQUENCE_STEP_DELAY_MAX_DAYS, SEQUENCE_STEPS_MAX } from "@ce/core/constants";
-import type { MessageKey } from "../../../messages/index.ts";
+import type { SequencesWord } from "./messages.ts";
 
 export interface StepDraft {
   readonly delayDays: number;
@@ -38,8 +38,8 @@ export function draftOf(sequence: {
 }
 
 /** What stops the draft being saved, by field, or an empty object. */
-export function problemsOf(draft: SequenceDraft): Record<string, MessageKey> {
-  const problems: Record<string, MessageKey> = {};
+export function problemsOf(draft: SequenceDraft): Record<string, SequencesWord> {
+  const problems: Record<string, SequencesWord> = {};
   if (draft.name.trim() === "") problems["name"] = "sequences.check.name";
   draft.steps.forEach((step, index) => {
     if (index === 0 && step.subject.trim() === "")

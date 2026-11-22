@@ -14,7 +14,6 @@ import { Button, Field, Input, toast } from "@ce/ui";
 import { useEffect, useRef, useState } from "react";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
-import { t } from "../../../../messages/index.ts";
 import {
   useMailboxes,
   useStartOAuth,
@@ -40,10 +39,10 @@ const ACTION = {
 function copy(text: string): void {
   void navigator.clipboard.writeText(text).then(
     () => {
-      toast(t("mailboxConnect.link.copied"));
+      toast(mt("mailboxConnect.link.copied"));
     },
     () => {
-      toast(t("mailboxConnect.link.copyFailed"));
+      toast(mt("mailboxConnect.link.copyFailed"));
     },
   );
 }
@@ -91,7 +90,7 @@ export function OAuthStep({
   const share = useStartOAuth();
   const mailboxes = useNewMailbox(link !== null, onConnected);
   const appId = chosen ?? apps[0]?.id ?? null;
-  const name = t(NAME[provider]);
+  const name = mt(NAME[provider]);
   const ready = options.available[provider] && appId !== null;
 
   return (
@@ -112,29 +111,29 @@ export function OAuthStep({
       }
     >
       <Choice
-        label={t("mailboxConnect.visibility")}
+        label={mt("mailboxConnect.visibility")}
         value={visibility}
         options={[
-          { value: "personal", label: t("mailboxConnect.visibility.personal") },
-          { value: "shared", label: t("mailboxConnect.visibility.shared") },
+          { value: "personal", label: mt("mailboxConnect.visibility.personal") },
+          { value: "shared", label: mt("mailboxConnect.visibility.shared") },
         ]}
         onChange={setVisibility}
       />
       {apps.length > 1 ? (
         <Choice
-          label={t("mailboxConnect.app")}
+          label={mt("mailboxConnect.app")}
           value={appId ?? ""}
           options={apps.map((app) => ({
             value: app.id,
             label:
               app.scope === "instance"
-                ? t("mailboxConnect.app.instance", { name: app.name })
+                ? mt("mailboxConnect.app.instance", { name: app.name })
                 : app.name,
           }))}
           onChange={setChosen}
         />
       ) : null}
-      {ready ? null : <p className="ui-body">{t("mailboxConnect.noApp", { provider: name })}</p>}
+      {ready ? null : <p className="ui-body">{mt("mailboxConnect.noApp", { provider: name })}</p>}
       <ApiProblem area="mailboxConnect" error={start.error ?? share.error} />
       <ul className="ce-wz-ways">
         <li className="ce-wz-way">
@@ -156,8 +155,8 @@ export function OAuthStep({
             }}
           >
             {start.isPending || start.isSuccess
-              ? t("mailboxConnect.redirecting")
-              : t(ACTION[provider])}
+              ? mt("mailboxConnect.redirecting")
+              : mt(ACTION[provider])}
           </Button>
         </li>
         <li className="ce-wz-way">
@@ -178,15 +177,15 @@ export function OAuthStep({
               );
             }}
           >
-            {link === null ? t("mailboxConnect.link.action") : t("mailboxConnect.link.again")}
+            {link === null ? mt("mailboxConnect.link.action") : mt("mailboxConnect.link.again")}
           </Button>
         </li>
       </ul>
       {link === null ? null : (
         <div className="ce-wz__section">
           <Field
-            label={t("mailboxConnect.link.label")}
-            hint={t("mailboxConnect.link.hint", { provider: name })}
+            label={mt("mailboxConnect.link.label")}
+            hint={mt("mailboxConnect.link.hint", { provider: name })}
           >
             <Input
               readOnly
@@ -202,7 +201,7 @@ export function OAuthStep({
                 copy(link);
               }}
             >
-              {t("mailboxConnect.link.copy")}
+              {mt("mailboxConnect.link.copy")}
             </Button>
             <Button
               variant="quiet"

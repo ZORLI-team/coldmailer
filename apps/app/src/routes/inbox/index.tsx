@@ -18,7 +18,7 @@ import { EmptyState } from "@ce/ui";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useViewport } from "../../components/layout/viewport.ts";
-import { t } from "../../messages/index.ts";
+import { iw } from "./components/messages.ts";
 import { CompactFilters } from "./components/compact-filters.tsx";
 import { ListFilters } from "./components/list-filters.tsx";
 import { SavedViews } from "./components/saved-views.tsx";
@@ -74,13 +74,13 @@ function InboxScreen() {
 
   return (
     <div className="ce-inbox" data-thread-open={search.thread === undefined ? "false" : "true"}>
-      <section className="ce-inbox__list" aria-label={t("inbox.list.label")}>
+      <section className="ce-inbox__list" aria-label={iw("inbox.list.label")}>
         <div className="ce-inbox__list-head">
           {compact ? (
             <CompactFilters filters={filters} onSearch={onSearch} show={show} />
           ) : (
             <>
-              <h1 className="ui-display">{t("inbox.title")}</h1>
+              <h1 className="ui-display">{iw("inbox.title")}</h1>
               <SearchBox key={filters.query ?? ""} query={filters.query} onSearch={onSearch} />
               <ListFilters
                 filters={filters}
@@ -97,9 +97,9 @@ function InboxScreen() {
       {search.thread === undefined ? (
         <section
           className="ce-inbox__thread ce-inbox__thread--none"
-          aria-label={t("inbox.thread.noneLabel")}
+          aria-label={iw("inbox.thread.noneLabel")}
         >
-          <EmptyState title={t("inbox.thread.noneTitle")} text={t("inbox.thread.noneText")} />
+          <EmptyState title={iw("inbox.thread.noneTitle")} text={iw("inbox.thread.noneText")} />
         </section>
       ) : (
         <ThreadPane key={search.thread} search={search} threadId={search.thread} />

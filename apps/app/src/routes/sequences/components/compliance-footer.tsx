@@ -8,6 +8,8 @@
 import { Button, Field, Input, Notice, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
+import { sqw } from "./messages.ts";
+import { lw } from "../../campaigns/components/messages.ts";
 import {
   COMPLIANCE_FOOTER_SECTION,
   useComplianceFooter,
@@ -39,7 +41,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
   if (editing === null)
     return (
       <div className="ce-sequence__rule">
-        <span className="ce-step__title">{t("sequences.footer.heading")}</span>
+        <span className="ce-step__title">{sqw("sequences.footer.heading")}</span>
         {complete(current) ? (
           <span className="ui-small">
             {current.optOutLine}
@@ -48,10 +50,10 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
           </span>
         ) : (
           <Notice tone="caution" title={t("sequences.footer.missingTitle")}>
-            {t("sequences.footer.missingText")}
+            {sqw("sequences.footer.missingText")}
           </Notice>
         )}
-        <span className="ui-small">{t("sequences.rules.footerText")}</span>
+        <span className="ui-small">{sqw("sequences.rules.footerText")}</span>
         <div>
           <Button
             variant="quiet"
@@ -59,11 +61,11 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
               save.reset();
               setEditing({
                 postalAddress: current.postalAddress,
-                optOutLine: current.optOutLine || t("campaigns.rules.optOutDefault"),
+                optOutLine: current.optOutLine || lw("campaigns.rules.optOutDefault"),
               });
             }}
           >
-            {t(complete(current) ? "sequences.footer.change" : "sequences.footer.add")}
+            {sqw(complete(current) ? "sequences.footer.change" : "sequences.footer.add")}
           </Button>
         </div>
       </div>
@@ -84,7 +86,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
       {
         onSuccess: () => {
           setEditing(null);
-          toast(t("sequences.footer.saved"));
+          toast(sqw("sequences.footer.saved"));
         },
       },
     );
@@ -92,10 +94,10 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
   return (
     <form
       className="ce-app-form ce-sequence__rule"
-      aria-label={t("sequences.footer.heading")}
+      aria-label={sqw("sequences.footer.heading")}
       onSubmit={onSubmit}
     >
-      <Field label={t("campaigns.rules.postalAddress")} hint={t("sequences.footer.postalHint")}>
+      <Field label={lw("campaigns.rules.postalAddress")} hint={sqw("sequences.footer.postalHint")}>
         <Input
           value={editing.postalAddress}
           autoComplete="street-address"
@@ -104,7 +106,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
           }}
         />
       </Field>
-      <Field label={t("campaigns.rules.optOut")}>
+      <Field label={lw("campaigns.rules.optOut")}>
         <Input
           value={editing.optOutLine}
           onChange={(event) => {
@@ -114,7 +116,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
       </Field>
       <div className="ce-app-form__actions">
         <Button type="submit" variant="primary" disabled={save.isPending || !complete(editing)}>
-          {t("sequences.footer.save")}
+          {sqw("sequences.footer.save")}
         </Button>
         <Button
           onClick={() => {

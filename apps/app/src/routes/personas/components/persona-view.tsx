@@ -3,7 +3,7 @@
  * was saved, with its why note (AC-F034-1).
  */
 import type { ReactNode } from "react";
-import { t, type MessageKey } from "../../../messages/index.ts";
+import { pew, type PersonasWord } from "./messages.ts";
 import type { Persona } from "../queries.ts";
 import { LINE_PARTS, SENIORITY, type LinePart } from "./draft.ts";
 
@@ -12,16 +12,16 @@ function Shown({
   why,
   children,
 }: {
-  legend: MessageKey;
+  legend: PersonasWord;
   why: string | null;
   children: ReactNode;
 }) {
   return (
-    <section className="ce-persona__part" aria-label={t(legend)}>
-      <h2 className="ui-title">{t(legend)}</h2>
+    <section className="ce-persona__part" aria-label={pew(legend)}>
+      <h2 className="ui-title">{pew(legend)}</h2>
       {children}
       {why === null ? null : (
-        <p className="ui-small ce-persona__why">{t("personas.view.why", { why })}</p>
+        <p className="ui-small ce-persona__why">{pew("personas.view.why", { why })}</p>
       )}
     </section>
   );
@@ -29,7 +29,7 @@ function Shown({
 
 function Values({ values }: { values: readonly string[] }) {
   if (values.length === 0)
-    return <p className="ui-body ce-persona__muted">{t("personas.view.none")}</p>;
+    return <p className="ui-body ce-persona__muted">{pew("personas.view.none")}</p>;
   return (
     <ul className="ce-persona__values">
       {values.map((value) => (
@@ -40,10 +40,10 @@ function Values({ values }: { values: readonly string[] }) {
 }
 
 function staffOf({ employeesMin: min, employeesMax: max }: Persona["companies"]): string {
-  if (min !== null && max !== null) return t("personas.view.staffRange", { min, max });
-  if (min !== null) return t("personas.view.staffFrom", { min });
-  if (max !== null) return t("personas.view.staffUpTo", { max });
-  return t("personas.view.anySize");
+  if (min !== null && max !== null) return pew("personas.view.staffRange", { min, max });
+  if (min !== null) return pew("personas.view.staffFrom", { min });
+  if (max !== null) return pew("personas.view.staffUpTo", { max });
+  return pew("personas.view.anySize");
 }
 
 export function PersonaView({ persona }: { persona: Persona }) {
@@ -57,7 +57,7 @@ export function PersonaView({ persona }: { persona: Persona }) {
     <div className="ce-persona__parts">
       {lines(LINE_PARTS[0])}
       <Shown legend="personas.seniority.legend" why={persona.seniority.why}>
-        <Values values={persona.seniority.values.map((level) => t(SENIORITY[level]))} />
+        <Values values={persona.seniority.values.map((level) => pew(SENIORITY[level]))} />
       </Shown>
       <Shown legend="personas.companies.legend" why={companies.why}>
         <Values values={companies.industries} />
@@ -68,7 +68,7 @@ export function PersonaView({ persona }: { persona: Persona }) {
       <Shown legend="personas.research.legend" why={research.why}>
         <Values values={research.pages} />
         <p className="ui-body">
-          {t("personas.view.research", {
+          {pew("personas.view.research", {
             pages: research.maxPages,
             score: research.fitThreshold,
           })}

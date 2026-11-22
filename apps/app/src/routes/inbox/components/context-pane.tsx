@@ -7,7 +7,7 @@
  */
 import { EmptyState, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import { useProspects, type InboxThread, type Mailbox } from "../queries.ts";
 import { domainOf, messageTime } from "./format.ts";
 
@@ -23,24 +23,24 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
   const company = prospects.data?.companies.find(
     (each) => each.id === (thread.companyId ?? contact?.companyId),
   );
-  const domain = first === undefined ? t("inbox.context.unknown") : domainOf(first);
+  const domain = first === undefined ? iw("inbox.context.unknown") : domainOf(first);
   return (
     <>
       <div>
         <h2 className="ui-heading">{company?.name ?? company?.domain ?? domain}</h2>
         <p className="ui-small ce-inbox__muted">
-          {company === undefined ? t("inbox.context.from") : company.domain}
+          {company === undefined ? iw("inbox.context.from") : company.domain}
         </p>
       </div>
       <dl className="ce-inbox__facts">
         {contact === undefined ? null : (
           <div>
-            <dt>{t("inbox.context.contact")}</dt>
+            <dt>{iw("inbox.context.contact")}</dt>
             <dd>
               {contact.title === null
-                ? (contact.name ?? t("inbox.context.unknown"))
-                : t("inbox.context.contactTitle", {
-                    name: contact.name ?? t("inbox.context.unknown"),
+                ? (contact.name ?? iw("inbox.context.unknown"))
+                : iw("inbox.context.contactTitle", {
+                    name: contact.name ?? iw("inbox.context.unknown"),
                     title: contact.title,
                   })}
             </dd>
@@ -48,22 +48,22 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
         )}
         {company?.employees == null ? null : (
           <div>
-            <dt>{t("inbox.context.teamSize")}</dt>
+            <dt>{iw("inbox.context.teamSize")}</dt>
             <dd>{company.employees}</dd>
           </div>
         )}
         {company?.location == null ? null : (
           <div>
-            <dt>{t("inbox.context.location")}</dt>
+            <dt>{iw("inbox.context.location")}</dt>
             <dd>{company.location}</dd>
           </div>
         )}
         {company === undefined ? null : (
           <div>
-            <dt>{t("inbox.context.campaign")}</dt>
+            <dt>{iw("inbox.context.campaign")}</dt>
             <dd>
               {company.campaign === null ? (
-                t("inbox.context.noCampaign")
+                iw("inbox.context.noCampaign")
               ) : (
                 <TextLink asChild>
                   <Link to="/campaigns/$id" params={{ id: company.campaign.id }}>
@@ -75,35 +75,35 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
           </div>
         )}
         <div>
-          <dt>{t("inbox.context.people")}</dt>
+          <dt>{iw("inbox.context.people")}</dt>
           <dd>
             {thread.participants.length === 0
-              ? t("inbox.row.nobody")
+              ? iw("inbox.row.nobody")
               : thread.participants.join(", ")}
           </dd>
         </div>
         <div>
-          <dt>{t("inbox.context.mailbox")}</dt>
-          <dd>{mailbox?.address ?? t("inbox.context.unknown")}</dd>
+          <dt>{iw("inbox.context.mailbox")}</dt>
+          <dd>{mailbox?.address ?? iw("inbox.context.unknown")}</dd>
         </div>
         <div>
-          <dt>{t("inbox.context.messages")}</dt>
+          <dt>{iw("inbox.context.messages")}</dt>
           <dd>{thread.messageCount}</dd>
         </div>
         <div>
-          <dt>{t("inbox.context.lastActivity")}</dt>
+          <dt>{iw("inbox.context.lastActivity")}</dt>
           <dd>{messageTime(thread.lastActivityAt)}</dd>
         </div>
       </dl>
       {company === undefined ? (
         <EmptyState
-          title={t("inbox.context.researchTitle")}
-          text={t("inbox.context.researchText")}
+          title={iw("inbox.context.researchTitle")}
+          text={iw("inbox.context.researchText")}
         />
       ) : (
         <TextLink asChild standalone size="small">
           <Link to="/companies/$id" params={{ id: company.id }}>
-            {t("inbox.context.openCompany", { company: company.name ?? company.domain })}
+            {iw("inbox.context.openCompany", { company: company.name ?? company.domain })}
           </Link>
         </TextLink>
       )}
@@ -113,7 +113,7 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
 
 export function ContextPane(props: ContextPaneProps) {
   return (
-    <aside className="ce-inbox__context" aria-label={t("inbox.context.label")}>
+    <aside className="ce-inbox__context" aria-label={iw("inbox.context.label")}>
       <ContextDetails {...props} />
     </aside>
   );

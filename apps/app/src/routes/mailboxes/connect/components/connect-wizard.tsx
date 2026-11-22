@@ -30,7 +30,7 @@ function Returned({ problem }: { problem: string | undefined }) {
   return (
     <Notice tone="caution" title={t("mailboxConnect.problemTitle")} role="alert">
       {knownProblem(problem, "mailboxConnect") ??
-        t("mailboxConnect.problem.other", { code: problem })}
+        mt("mailboxConnect.problem.other", { code: problem })}
     </Notice>
   );
 }
@@ -49,7 +49,7 @@ export function ConnectWizard({ search, go }: ConnectWizardProps) {
 
   let body;
   if (options.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("mailboxConnect.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={mt("mailboxConnect.loading")} />;
   else if (options.isError) body = <ApiProblem area="mailboxConnect" error={options.error} />;
   else if (current === "provider")
     body = (

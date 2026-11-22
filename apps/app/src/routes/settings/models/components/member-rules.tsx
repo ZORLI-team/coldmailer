@@ -7,6 +7,7 @@
 import { Button, CheckboxField, Field, Input, Skeleton, Switch, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
+import { mow } from "./messages.ts";
 import {
   MODELS_SECTION,
   useModelRules,
@@ -55,25 +56,25 @@ export function MemberRules({ providers, save }: MemberRulesProps) {
       {
         onSuccess: () => {
           setDraft(null);
-          toast(t("models.rules.saved"));
+          toast(mow("models.rules.saved"));
         },
       },
     );
   };
 
   return (
-    <section className="ce-app-settings" aria-label={t("models.rules.heading")}>
-      <h2 className="ui-title">{t("models.rules.heading")}</h2>
-      <form className="ce-app-form" aria-label={t("models.rules.heading")} onSubmit={onSubmit}>
+    <section className="ce-app-settings" aria-label={mow("models.rules.heading")}>
+      <h2 className="ui-title">{mow("models.rules.heading")}</h2>
+      <form className="ce-app-form" aria-label={mow("models.rules.heading")} onSubmit={onSubmit}>
         <Switch
-          label={t("models.rules.membersMayChoose")}
+          label={mow("models.rules.membersMayChoose")}
           checked={rules.membersMayChoose}
           onCheckedChange={(membersMayChoose) => {
             change({ membersMayChoose });
           }}
         />
         <fieldset className="ce-app-form">
-          <legend className="ui-label">{t("models.rules.allowed")}</legend>
+          <legend className="ui-label">{mow("models.rules.allowed")}</legend>
           {providers.map((provider) => (
             <CheckboxField
               key={provider.id}
@@ -87,9 +88,9 @@ export function MemberRules({ providers, save }: MemberRulesProps) {
           ))}
         </fieldset>
         <Field
-          label={t("models.rules.cap")}
-          hint={t("models.rules.capHint")}
-          {...(capValid ? {} : { error: t("models.rules.capError") })}
+          label={mow("models.rules.cap")}
+          hint={mow("models.rules.capHint")}
+          {...(capValid ? {} : { error: mow("models.rules.capError") })}
         >
           <Input
             inputMode="decimal"
@@ -101,7 +102,7 @@ export function MemberRules({ providers, save }: MemberRulesProps) {
         </Field>
         <div className="ce-app-form__actions">
           <Button type="submit" disabled={save.isPending || draft === null || !capValid}>
-            {t("models.rules.save")}
+            {mow("models.rules.save")}
           </Button>
         </div>
       </form>

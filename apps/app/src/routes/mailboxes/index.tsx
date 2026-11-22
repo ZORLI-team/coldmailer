@@ -9,7 +9,7 @@
 import { Button, EmptyState, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { t } from "../../messages/index.ts";
+import { mxw } from "./components/messages.ts";
 import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
@@ -29,7 +29,7 @@ function MailboxesScreen() {
       { path: { id: mailbox.id } },
       {
         onSuccess: () => {
-          toast(t("mailboxes.resumed", { address: mailbox.address }));
+          toast(mxw("mailboxes.resumed", { address: mailbox.address }));
         },
       },
     );
@@ -37,17 +37,17 @@ function MailboxesScreen() {
 
   let body;
   if (health.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("mailboxes.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={mxw("mailboxes.loading")} />;
   else if (health.isError) body = <ApiProblem area="mailboxes" error={health.error} />;
   else if (health.data.items.length === 0)
-    body = <EmptyState title={t("mailboxes.emptyTitle")} text={t("mailboxes.emptyText")} />;
+    body = <EmptyState title={mxw("mailboxes.emptyTitle")} text={mxw("mailboxes.emptyText")} />;
   else
     body = (
       <>
         <Attention mailboxes={health.data.items} busy={resume.isPending} onResume={onResume} />
         <ApiProblem area="mailboxes" error={resume.error} />
-        <section className="ce-app-settings" aria-label={t("mailboxes.heading")}>
-          <h2 className="ui-title">{t("mailboxes.heading")}</h2>
+        <section className="ce-app-settings" aria-label={mxw("mailboxes.heading")}>
+          <h2 className="ui-title">{mxw("mailboxes.heading")}</h2>
           <MailboxesTable
             mailboxes={health.data.items}
             busy={resume.isPending}
@@ -60,11 +60,11 @@ function MailboxesScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        title={t("mailboxes.title")}
-        text={t("mailboxes.text")}
+        title={mxw("mailboxes.title")}
+        text={mxw("mailboxes.text")}
         actions={
           <Button asChild variant="primary">
-            <Link to="/mailboxes/connect">{t("mailboxes.connect")}</Link>
+            <Link to="/mailboxes/connect">{mxw("mailboxes.connect")}</Link>
           </Button>
         }
       />

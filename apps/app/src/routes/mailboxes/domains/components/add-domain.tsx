@@ -5,7 +5,7 @@
  */
 import { Button, Field, Icon, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../../messages/index.ts";
+import { mxw } from "../../components/messages.ts";
 import type { DomainChanges } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
@@ -22,7 +22,7 @@ export function AddDomain({
       { body: { domain: name } },
       {
         onSuccess: (answer) => {
-          toast(t("sendingDomains.added", { domain: answer.domain.domain }));
+          toast(mxw("sendingDomains.added", { domain: answer.domain.domain }));
           setDomain("");
         },
       },
@@ -33,13 +33,13 @@ export function AddDomain({
     if (domain.trim() !== "") submit(domain.trim());
   };
   return (
-    <section className="ce-app-settings" aria-label={t("sendingDomains.add.heading")}>
+    <section className="ce-app-settings" aria-label={mxw("sendingDomains.add.heading")}>
       <form
         className="ce-app-form"
-        aria-label={t("sendingDomains.add.heading")}
+        aria-label={mxw("sendingDomains.add.heading")}
         onSubmit={onSubmit}
       >
-        <Field label={t("sendingDomains.add.label")} hint={t("sendingDomains.add.hint")}>
+        <Field label={mxw("sendingDomains.add.label")} hint={mxw("sendingDomains.add.hint")}>
           <Input
             value={domain}
             spellCheck={false}
@@ -52,7 +52,7 @@ export function AddDomain({
         <div className="ce-app-form__actions">
           <Button type="submit" variant="primary" disabled={add.isPending || domain.trim() === ""}>
             <Icon name="add" />
-            {add.isPending ? t("sendingDomains.add.checking") : t("sendingDomains.add.submit")}
+            {add.isPending ? mxw("sendingDomains.add.checking") : mxw("sendingDomains.add.submit")}
           </Button>
           {suggestions.map((name) => (
             <Button
@@ -64,7 +64,7 @@ export function AddDomain({
                 submit(name);
               }}
             >
-              {t("sendingDomains.add.suggestion", { domain: name })}
+              {mxw("sendingDomains.add.suggestion", { domain: name })}
             </Button>
           ))}
         </div>

@@ -24,6 +24,7 @@ import {
 import type { ReactNode } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { t } from "../../../../messages/index.ts";
+import { pew } from "../messages.ts";
 
 export interface LibraryTemplate {
   readonly id: string;
@@ -62,7 +63,7 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
   let body;
   if (templates.error !== null) body = <ApiProblem area="templates" error={templates.error} />;
   else if (templates.isPending || templates.data === undefined)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("templates.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={pew("templates.loading")} />;
   else if (templates.data.items.length === 0)
     body = <EmptyState title={props.emptyTitle} text={props.emptyText} />;
   else
@@ -88,7 +89,7 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
                 props.onStart(item);
               }}
             >
-              {t("templates.start", { name: item.name })}
+              {pew("templates.start", { name: item.name })}
             </Button>
           </li>
         ))}
@@ -113,7 +114,7 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
       >
         <div className="ce-app-form">
           {industries.length === 0 ? null : (
-            <Field label={t("templates.industry")}>
+            <Field label={pew("templates.industry")}>
               {(wiring) => (
                 <Select
                   value={industry ?? EVERY_INDUSTRY}
@@ -125,7 +126,7 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={EVERY_INDUSTRY}>{t("templates.everyIndustry")}</SelectItem>
+                    <SelectItem value={EVERY_INDUSTRY}>{pew("templates.everyIndustry")}</SelectItem>
                     {industries.map((each) => (
                       <SelectItem key={each} value={each}>
                         {each}

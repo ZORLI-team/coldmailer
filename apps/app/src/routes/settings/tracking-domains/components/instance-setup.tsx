@@ -8,6 +8,7 @@
 import { Button, Field, Input, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
+import { tdw } from "./messages.ts";
 import { useTrackingSetup, type TrackingChanges } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
@@ -32,13 +33,13 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
       <div className="ce-app-settings__row">
         <span className="ce-app-settings__text">
           <span className="ui-small">
-            {t("trackingDomains.setup.connected", {
+            {tdw("trackingDomains.setup.connected", {
               zone: setup.data.zoneName ?? "",
               target: setup.data.cnameTarget ?? "",
             })}
           </span>
           <span className="ui-small">
-            {t("trackingDomains.setup.token", { masked: setup.data.masked ?? "" })}
+            {tdw("trackingDomains.setup.token", { masked: setup.data.masked ?? "" })}
           </span>
         </span>
         <Button
@@ -46,11 +47,11 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
           onClick={() => {
             forgetSetup.mutate(
               {},
-              { onSuccess: () => toast(t("trackingDomains.setup.forgotten")) },
+              { onSuccess: () => toast(tdw("trackingDomains.setup.forgotten")) },
             );
           }}
         >
-          {t("trackingDomains.setup.forget")}
+          {tdw("trackingDomains.setup.forget")}
         </Button>
       </div>
     );
@@ -72,7 +73,7 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
         {
           onSuccess: () => {
             setDraft(EMPTY);
-            toast(t("trackingDomains.setup.saved"));
+            toast(tdw("trackingDomains.setup.saved"));
           },
         },
       );
@@ -80,21 +81,24 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
     body = (
       <form
         className="ce-app-form"
-        aria-label={t("trackingDomains.setup.heading")}
+        aria-label={tdw("trackingDomains.setup.heading")}
         onSubmit={onSubmit}
       >
-        <Field label={t("trackingDomains.setup.zone")} hint={t("trackingDomains.setup.zoneHint")}>
+        <Field
+          label={tdw("trackingDomains.setup.zone")}
+          hint={tdw("trackingDomains.setup.zoneHint")}
+        >
           <Input value={draft.zoneId} spellCheck={false} onChange={set("zoneId")} />
         </Field>
         <Field
-          label={t("trackingDomains.setup.tokenLabel")}
-          hint={t("trackingDomains.setup.tokenHint")}
+          label={tdw("trackingDomains.setup.tokenLabel")}
+          hint={tdw("trackingDomains.setup.tokenHint")}
         >
           <Input type="password" autoComplete="off" value={draft.token} onChange={set("token")} />
         </Field>
         <Field
-          label={t("trackingDomains.setup.target")}
-          hint={t("trackingDomains.setup.targetHint")}
+          label={tdw("trackingDomains.setup.target")}
+          hint={tdw("trackingDomains.setup.targetHint")}
         >
           <Input value={draft.cnameTarget} spellCheck={false} onChange={set("cnameTarget")} />
         </Field>
@@ -106,17 +110,17 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
             }
           >
             {saveSetup.isPending
-              ? t("trackingDomains.setup.testing")
-              : t("trackingDomains.setup.save")}
+              ? tdw("trackingDomains.setup.testing")
+              : tdw("trackingDomains.setup.save")}
           </Button>
         </div>
       </form>
     );
   }
   return (
-    <section className="ce-app-settings" aria-label={t("trackingDomains.setup.heading")}>
-      <h2 className="ui-title">{t("trackingDomains.setup.heading")}</h2>
-      <p className="ui-body">{t("trackingDomains.setup.text")}</p>
+    <section className="ce-app-settings" aria-label={tdw("trackingDomains.setup.heading")}>
+      <h2 className="ui-title">{tdw("trackingDomains.setup.heading")}</h2>
+      <p className="ui-body">{tdw("trackingDomains.setup.text")}</p>
       {body}
       <ApiProblem area="trackingDomains" error={saveSetup.error ?? forgetSetup.error} />
     </section>

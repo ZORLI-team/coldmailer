@@ -8,7 +8,7 @@
 import { Button, Notice, toast } from "@ce/ui";
 import { useState } from "react";
 import { fillMessage } from "../../../messages/fill.ts";
-import { t } from "../../../messages/index.ts";
+import { lw } from "./messages.ts";
 import { usePersona } from "../../personas/queries.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
 import words from "./persona-version.json";
@@ -26,7 +26,7 @@ export function PersonaVersionNotice({ campaign, update }: PersonaVersionNoticeP
   if (campaign.status === "archived" || current === undefined) return null;
   if (current <= campaign.persona.version) return null;
   const values = {
-    persona: campaign.persona.name ?? t("campaigns.unnamed"),
+    persona: campaign.persona.name ?? lw("campaigns.unnamed"),
     version: campaign.persona.version,
     current,
   };

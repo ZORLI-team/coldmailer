@@ -18,7 +18,7 @@ import {
   TableStack,
   toast,
 } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { dvw } from "./messages.ts";
 import { useDeliveries, type DeveloperChanges, type WebhookEndpoint } from "../queries.ts";
 import { DELIVERY_STATUS, when } from "./labels.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -30,16 +30,16 @@ export interface DeliveriesProps {
 
 export function Deliveries({ endpoint, replay }: DeliveriesProps) {
   const deliveries = useDeliveries(endpoint.id);
-  const heading = t("developers.deliveries.heading", { url: endpoint.url });
+  const heading = dvw("developers.deliveries.heading", { url: endpoint.url });
   let body;
   if (deliveries.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("developers.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={dvw("developers.loading")} />;
   else if (deliveries.isError) body = <ApiProblem area="developers" error={deliveries.error} />;
   else if (deliveries.data.items.length === 0)
     body = (
       <EmptyState
-        title={t("developers.deliveries.emptyTitle")}
-        text={t("developers.deliveries.emptyText")}
+        title={dvw("developers.deliveries.emptyTitle")}
+        text={dvw("developers.deliveries.emptyText")}
       />
     );
   else
@@ -48,9 +48,9 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
         <TableCaption>{heading}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("developers.deliveries.event")}</TableHead>
-            <TableHead>{t("developers.deliveries.outcome")}</TableHead>
-            <TableHead aria-label={t("developers.actions")} />
+            <TableHead>{dvw("developers.deliveries.event")}</TableHead>
+            <TableHead>{dvw("developers.deliveries.outcome")}</TableHead>
+            <TableHead aria-label={dvw("developers.actions")} />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -59,13 +59,13 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
             const answer =
               delivery.responseStatus === null
                 ? (delivery.error ?? "")
-                : t("developers.deliveries.answer", { status: delivery.responseStatus });
+                : dvw("developers.deliveries.answer", { status: delivery.responseStatus });
             return (
               <TableRow key={delivery.id}>
                 <TableCell>
                   <TableStack
                     primary={delivery.eventType}
-                    secondary={t("developers.deliveries.when", {
+                    secondary={dvw("developers.deliveries.when", {
                       at: when(delivery.createdAt),
                       id: delivery.eventId,
                     })}
@@ -73,8 +73,8 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
                 </TableCell>
                 <TableCell>
                   <TableStack
-                    primary={<StatusChip tone={status.tone}>{t(status.label)}</StatusChip>}
-                    secondary={t(
+                    primary={<StatusChip tone={status.tone}>{dvw(status.label)}</StatusChip>}
+                    secondary={dvw(
                       delivery.attempts === 1
                         ? "developers.deliveries.attemptOne"
                         : "developers.deliveries.attempts",
@@ -87,19 +87,21 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
                     variant="secondary"
                     size="sm"
                     disabled={replay.isPending || !endpoint.enabled}
-                    aria-label={t("developers.deliveries.replayOne", { event: delivery.eventType })}
+                    aria-label={dvw("developers.deliveries.replayOne", {
+                      event: delivery.eventType,
+                    })}
                     onClick={() => {
                       replay.mutate(
                         { path: { id: endpoint.id, deliveryId: delivery.id } },
                         {
                           onSuccess: () => {
-                            toast(t("developers.deliveries.replayed"));
+                            toast(dvw("developers.deliveries.replayed"));
                           },
                         },
                       );
                     }}
                   >
-                    {t("developers.deliveries.replay")}
+                    {dvw("developers.deliveries.replay")}
                   </Button>
                 </TableCell>
               </TableRow>

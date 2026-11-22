@@ -1,0 +1,20 @@
+{
+  "setup.webhook.title": "Add BuildBase's webhook secret",
+  "setup.webhook.text": "In the BuildBase console, add a webhook to {url} for workspace and member events, then paste its signing secret here.",
+  "setup.webhook.label": "Webhook signing secret",
+  "setup.webhook.hint": "Kept encrypted. Saving it again replaces it.",
+  "setup.webhook.action": "Save secret",
+  "setup.webhook.busy": "Saving",
+  "setup.webhook.savedTitle": "Webhook secret saved.",
+  "setup.webhook.savedText": "Stored as {masked}.",
+  "setup.origins.title": "Confirm the app's address",
+  "setup.origins.derived": "The API answers only browsers on the app's address. Right now it accepts any https address on {site}, which includes this one. Save this address to allow only it.",
+  "setup.origins.settings": "The API answers only browsers on the addresses saved here.",
+  "setup.origins.variable": "The APP_ORIGINS variable on the API's Worker decides which addresses the API answers, and overrides what you save here.",
+  "setup.origins.label": "App addresses",
+  "setup.origins.hint": "Comma-separated, scheme and host only, for example {origin}. Leave it empty to go back to the default.",
+  "setup.origins.action": "Save addresses",
+  "setup.origins.busy": "Saving",
+  "setup.origins.savedTitle": "Addresses saved.",
+  "setup.origins.savedText": "They apply from the next request."
+}

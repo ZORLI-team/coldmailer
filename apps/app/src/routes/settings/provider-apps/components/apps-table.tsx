@@ -22,7 +22,7 @@ import {
   TableStack,
 } from "@ce/ui";
 import { PROVIDER_APP_FAILURE_WINDOW_HOURS } from "@ce/core/constants";
-import { t } from "../../../../messages/index.ts";
+import { paw } from "./messages.ts";
 import type { ProviderApp } from "../queries.ts";
 import { failuresOf, statusOf, summaryOf } from "./labels.ts";
 
@@ -37,17 +37,17 @@ export interface AppsTableProps {
 export function AppsTable({ apps, canChange, onEdit, onToggle }: AppsTableProps) {
   return (
     <Table>
-      <TableCaption>{t("providerApps.caption")}</TableCaption>
+      <TableCaption>{paw("providerApps.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("providerApps.column.app")}</TableHead>
-          <TableHead>{t("providerApps.column.sharedBy")}</TableHead>
-          <TableHead>{t("providerApps.column.mailboxes")}</TableHead>
+          <TableHead>{paw("providerApps.column.app")}</TableHead>
+          <TableHead>{paw("providerApps.column.sharedBy")}</TableHead>
+          <TableHead>{paw("providerApps.column.mailboxes")}</TableHead>
           <TableHead>
-            {t("providerApps.column.failures", { hours: PROVIDER_APP_FAILURE_WINDOW_HOURS })}
+            {paw("providerApps.column.failures", { hours: PROVIDER_APP_FAILURE_WINDOW_HOURS })}
           </TableHead>
-          <TableHead>{t("providerApps.column.status")}</TableHead>
-          <TableHead aria-label={t("providerApps.column.actions")} />
+          <TableHead>{paw("providerApps.column.status")}</TableHead>
+          <TableHead aria-label={paw("providerApps.column.actions")} />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -58,7 +58,7 @@ export function AppsTable({ apps, canChange, onEdit, onToggle }: AppsTableProps)
               <TableCell>
                 <TableStack primary={app.name} secondary={summaryOf(app)} />
               </TableCell>
-              <TableCell>{t(`providerApps.scope.${app.scope}`)}</TableCell>
+              <TableCell>{paw(`providerApps.scope.${app.scope}`)}</TableCell>
               <TableCell>{app.health.mailboxes}</TableCell>
               <TableCell>{failuresOf(app)}</TableCell>
               <TableCell>
@@ -73,7 +73,7 @@ export function AppsTable({ apps, canChange, onEdit, onToggle }: AppsTableProps)
                       <Button
                         variant="quiet"
                         size="sm"
-                        aria-label={t("providerApps.actionsFor", { name: app.name })}
+                        aria-label={paw("providerApps.actionsFor", { name: app.name })}
                       >
                         <Icon name="moreActions" />
                       </Button>
@@ -84,14 +84,14 @@ export function AppsTable({ apps, canChange, onEdit, onToggle }: AppsTableProps)
                           onEdit(app);
                         }}
                       >
-                        {t("providerApps.edit")}
+                        {paw("providerApps.edit")}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onSelect={() => {
                           onToggle(app);
                         }}
                       >
-                        {app.disabled ? t("providerApps.enable") : t("providerApps.disable")}
+                        {app.disabled ? paw("providerApps.enable") : paw("providerApps.disable")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

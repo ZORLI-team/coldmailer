@@ -9,7 +9,7 @@
 import { Button, Field, Input, LetterSlot, LetterTextarea } from "@ce/ui";
 import { SlotPicker, withSlot } from "./slot-picker.tsx";
 import { slotWords } from "./slot-text.tsx";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "./messages.ts";
 import { canAddStep, newStep, type SequenceDraft, type StepDraft } from "./draft.ts";
 import { stepDays } from "./labels.ts";
 import { slotsOf } from "./slots.ts";
@@ -23,10 +23,10 @@ export interface StepsEditorProps {
 
 function SlotChips({ step }: { step: StepDraft }) {
   const slots = slotsOf(step.subject, step.body);
-  if (slots.length === 0) return <p className="ui-small">{t("sequences.slot.none")}</p>;
+  if (slots.length === 0) return <p className="ui-small">{sqw("sequences.slot.none")}</p>;
   return (
     <p className="ce-sequence__slots ui-small">
-      <span>{t("sequences.slot.uses")}</span>
+      <span>{sqw("sequences.slot.uses")}</span>
       {slots.map((slot) => (
         <LetterSlot key={`${slot.kind}:${slot.name}`}>{slotWords(slot)}</LetterSlot>
       ))}
@@ -41,14 +41,18 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
     onChange(draft.steps.map((step, at) => (at === index ? { ...step, ...next } : step)));
   };
   return (
-    <section className="ce-sequence__steps" aria-label={t("sequences.steps.heading")}>
-      <h2 className="ui-title">{t("sequences.steps.heading")}</h2>
+    <section className="ce-sequence__steps" aria-label={sqw("sequences.steps.heading")}>
+      <h2 className="ui-title">{sqw("sequences.steps.heading")}</h2>
       <ol className="ce-steps">
         {draft.steps.map((step, index) => {
           const number = index + 1;
           const first = index === 0;
           return (
-            <li key={index} className="ce-step" aria-label={t("sequences.steps.step", { number })}>
+            <li
+              key={index}
+              className="ce-step"
+              aria-label={sqw("sequences.steps.step", { number })}
+            >
               <span className="ce-step__rail" aria-hidden="true">
                 <span className="ce-step__num">{number}</span>
                 {index === draft.steps.length - 1 ? null : <span className="ce-step__line" />}
@@ -56,11 +60,11 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
               <div className="ce-step__body ce-sequence__step">
                 <span className="ce-step__title">
                   {first
-                    ? t("sequences.steps.first", { day: days[index] ?? 0 })
-                    : t("sequences.steps.followUp", { day: days[index] ?? 0 })}
+                    ? sqw("sequences.steps.first", { day: days[index] ?? 0 })
+                    : sqw("sequences.steps.followUp", { day: days[index] ?? 0 })}
                 </span>
                 <Field
-                  label={first ? t("sequences.steps.waitFirst") : t("sequences.steps.wait")}
+                  label={first ? sqw("sequences.steps.waitFirst") : sqw("sequences.steps.wait")}
                   error={problem(`${String(index)}.delay`)}
                 >
                   <Input
@@ -76,8 +80,8 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
                 </Field>
                 {first ? (
                   <Field
-                    label={t("sequences.steps.subject")}
-                    hint={t("sequences.steps.subjectHint")}
+                    label={sqw("sequences.steps.subject")}
+                    hint={sqw("sequences.steps.subjectHint")}
                     error={problem("0.subject")}
                   >
                     <Input
@@ -90,15 +94,15 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
                 ) : null}
                 {first ? (
                   <SlotPicker
-                    field={t("sequences.slot.toSubject")}
+                    field={sqw("sequences.slot.toSubject")}
                     onPick={(token) => {
                       change(index, { subject: withSlot(step.subject, token) });
                     }}
                   />
                 ) : null}
                 <Field
-                  label={t("sequences.steps.body")}
-                  hint={t("sequences.steps.bodyHint")}
+                  label={sqw("sequences.steps.body")}
+                  hint={sqw("sequences.steps.bodyHint")}
                   error={problem(`${String(index)}.body`)}
                 >
                   <LetterTextarea
@@ -110,7 +114,7 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
                   />
                 </Field>
                 <SlotPicker
-                  field={t("sequences.slot.toBody", { number })}
+                  field={sqw("sequences.slot.toBody", { number })}
                   onPick={(token) => {
                     change(index, { body: withSlot(step.body, token) });
                   }}
@@ -124,7 +128,7 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
                         onChange(draft.steps.filter((_, at) => at !== index));
                       }}
                     >
-                      {t("sequences.steps.remove", { number })}
+                      {sqw("sequences.steps.remove", { number })}
                     </Button>
                   </div>
                 )}
@@ -141,7 +145,7 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
               onChange([...draft.steps, newStep(draft)]);
             }}
           >
-            {t("sequences.steps.add")}
+            {sqw("sequences.steps.add")}
           </Button>
         </div>
       ) : null}

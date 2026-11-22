@@ -9,9 +9,8 @@
 import { useBackfillProvisioning, useSaveBuildBaseWebhookSecret, type ApiError } from "@ce/client";
 import { Button, Field, Icon, Input } from "@ce/ui";
 import { useEffect, useState, type SyntheticEvent } from "react";
-import { problemText } from "../../../../components/problem/api-problem.tsx";
+import { problemText, ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { formatStamp } from "../../../../lib/format.ts";
-import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useChecks, type CheckState } from "../../../settings/deployment/queries.ts";
 import { CopyValue } from "./copy-value.tsx";
 import { StepBody, StuckPanel } from "./frame.tsx";

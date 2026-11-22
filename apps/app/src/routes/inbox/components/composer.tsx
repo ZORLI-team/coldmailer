@@ -6,7 +6,7 @@
  * an offer's approved answer (AC-F033-3, `composer-actions.tsx`).
  */
 import { Notice, Skeleton } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import { useMailboxes, useThreadDraft, type InboxMessage } from "../queries.ts";
 import { SaveAnswer } from "./composer-actions.tsx";
 import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
@@ -26,17 +26,17 @@ export function Composer({ threadId, messages }: ComposerProps) {
   const answer = useThreadDraft(threadId);
   const mailboxes = useMailboxes();
   if (answer.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("inbox.composer.loading")} />;
+    return <Skeleton className="ce-app-skeleton--row" aria-label={iw("inbox.composer.loading")} />;
   if (answer.isError) return <ApiProblem area="inbox" error={answer.error} />;
   const { draft } = answer.data;
-  if (draft === null) return <Notice>{t("inbox.composer.none")}</Notice>;
+  if (draft === null) return <Notice>{iw("inbox.composer.none")}</Notice>;
   const from = mailboxes.data?.items.find((mailbox) => mailbox.id === draft.mailboxId)?.address;
   const address = from ?? null;
   switch (draft.status) {
     case "drafting":
       return (
-        <Notice tone="agent" title={t("inbox.drafting.title")}>
-          {t("inbox.drafting.text")}
+        <Notice tone="agent" title={iw("inbox.drafting.title")}>
+          {iw("inbox.drafting.text")}
         </Notice>
       );
     case "needs_input":
@@ -61,11 +61,11 @@ export function Composer({ threadId, messages }: ComposerProps) {
     case "sent": {
       const { approval } = draft;
       return (
-        <section className="ce-inbox__composer" aria-label={t("inbox.composer.label")}>
-          <Notice title={t("inbox.sent.title")}>
+        <section className="ce-inbox__composer" aria-label={iw("inbox.composer.label")}>
+          <Notice title={iw("inbox.sent.title")}>
             {approval?.sentAt === null || approval === null
-              ? t("inbox.sent.text")
-              : t("inbox.sent.textAt", {
+              ? iw("inbox.sent.text")
+              : iw("inbox.sent.textAt", {
                   sent: messageTime(approval.sentAt),
                   approved: clockTime(approval.approvedAt),
                 })}
@@ -77,6 +77,6 @@ export function Composer({ threadId, messages }: ComposerProps) {
       );
     }
     case "discarded":
-      return <Notice>{t("inbox.discarded.text")}</Notice>;
+      return <Notice>{iw("inbox.discarded.text")}</Notice>;
   }
 }

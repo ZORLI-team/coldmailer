@@ -3,13 +3,13 @@
  * their first line; the newest open, set as a letter. Message text is the
  * newest part of each message (quotes and signatures cut by the API).
  */
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import type { InboxMessage } from "../queries.ts";
 import { messageTime } from "./format.ts";
 import { LetterText } from "./letter-text.tsx";
 
 function senderOf(message: InboxMessage): string {
-  return message.direction === "outbound" ? t("inbox.message.you") : message.from;
+  return message.direction === "outbound" ? iw("inbox.message.you") : message.from;
 }
 
 function Meta({ message }: { message: InboxMessage }) {
@@ -17,7 +17,7 @@ function Meta({ message }: { message: InboxMessage }) {
     <>
       <span className="ce-inbox__sender">{senderOf(message)}</span>
       <span className="ui-small ce-inbox__muted">
-        {message.sentAt === null ? t("inbox.message.noDate") : messageTime(message.sentAt)}
+        {message.sentAt === null ? iw("inbox.message.noDate") : messageTime(message.sentAt)}
       </span>
     </>
   );
@@ -25,7 +25,7 @@ function Meta({ message }: { message: InboxMessage }) {
 
 function Body({ message }: { message: InboxMessage }) {
   if (message.text === null)
-    return <p className="ui-small ce-inbox__muted">{t("inbox.message.noText")}</p>;
+    return <p className="ui-small ce-inbox__muted">{iw("inbox.message.noText")}</p>;
   return <LetterText text={message.text} />;
 }
 
@@ -45,7 +45,7 @@ export function MessageList({ messages }: { messages: readonly InboxMessage[] })
       ))}
       <article
         className="ce-inbox__message"
-        aria-label={t("inbox.message.label", { sender: senderOf(newest) })}
+        aria-label={iw("inbox.message.label", { sender: senderOf(newest) })}
       >
         <div className="ce-inbox__message-head">
           <Meta message={newest} />

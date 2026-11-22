@@ -5,7 +5,7 @@
  */
 import { FIT_SCORE_MAX, RESEARCH_MAX_PAGES } from "@ce/core/constants";
 import { Field, Input } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { pew } from "./messages.ts";
 import type { PersonaDraft } from "./draft.ts";
 import { LinesField } from "./lines-field.tsx";
 import { Part } from "./part.tsx";
@@ -39,8 +39,8 @@ export function ResearchField({
       />
       <div className="ce-persona__pair">
         <Field
-          label={t("personas.research.maxPages")}
-          hint={t("personas.research.maxPagesHint", { max: RESEARCH_MAX_PAGES })}
+          label={pew("personas.research.maxPages")}
+          hint={pew("personas.research.maxPagesHint", { max: RESEARCH_MAX_PAGES })}
           error={problems.maxPages}
         >
           <Input
@@ -52,8 +52,8 @@ export function ResearchField({
           />
         </Field>
         <Field
-          label={t("personas.research.fitThreshold")}
-          hint={t("personas.research.fitThresholdHint", { max: FIT_SCORE_MAX })}
+          label={pew("personas.research.fitThreshold")}
+          hint={pew("personas.research.fitThresholdHint", { max: FIT_SCORE_MAX })}
           error={problems.fitThreshold}
         >
           <Input

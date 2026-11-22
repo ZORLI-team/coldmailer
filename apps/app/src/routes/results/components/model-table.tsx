@@ -13,13 +13,13 @@ import {
   TableHeader,
   TableRow,
 } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { rsw } from "./messages.ts";
 import type { Period, ResultModelGroup } from "../queries.ts";
 import { countOf, shareOf } from "./format.ts";
 import { ThreadLink } from "./thread-link.tsx";
 
 export function modelName(group: ResultModelGroup): string {
-  return t(group.kind === "reply" ? "results.model.reply" : "results.model.firstEmail", {
+  return rsw(group.kind === "reply" ? "results.model.reply" : "results.model.firstEmail", {
     model: group.label,
   });
 }
@@ -27,12 +27,12 @@ export function modelName(group: ResultModelGroup): string {
 export function ModelTable({ groups, period }: { groups: ResultModelGroup[]; period: Period }) {
   return (
     <Table className="ce-results__table">
-      <TableCaption>{t("results.model.caption")}</TableCaption>
+      <TableCaption>{rsw("results.model.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("results.column.model")}</TableHead>
-          <TableHead>{t("results.column.drafts")}</TableHead>
-          <TableHead>{t("results.column.unedited")}</TableHead>
+          <TableHead>{rsw("results.column.model")}</TableHead>
+          <TableHead>{rsw("results.column.drafts")}</TableHead>
+          <TableHead>{rsw("results.column.unedited")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -47,7 +47,7 @@ export function ModelTable({ groups, period }: { groups: ResultModelGroup[]; per
                   period={period}
                   target={target}
                   measure="drafts"
-                  label={t("results.open.drafts", { name, count: countOf(group.drafts) })}
+                  label={rsw("results.open.drafts", { name, count: countOf(group.drafts) })}
                 >
                   {countOf(group.drafts)}
                 </ThreadLink>
@@ -57,7 +57,7 @@ export function ModelTable({ groups, period }: { groups: ResultModelGroup[]; per
                   period={period}
                   target={target}
                   measure="unedited"
-                  label={t("results.open.unedited", {
+                  label={rsw("results.open.unedited", {
                     name,
                     share: shareOf(group.unedited, group.drafts),
                   })}

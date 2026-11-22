@@ -10,7 +10,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
-import { t } from "../../../messages/index.ts";
+import { mxw } from "../components/messages.ts";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CloudflareToken } from "./components/cloudflare-token.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
@@ -30,14 +30,17 @@ function SendingDomainsScreen() {
 
   let body;
   if (domains.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("sendingDomains.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={mxw("sendingDomains.loading")} />;
   else if (domains.isError) body = <ApiProblem area="sendingDomains" error={domains.error} />;
   else
     body = (
       <>
         <AddDomain suggestions={domains.data.suggestions} add={changes.add} />
         {domains.data.items.length === 0 ? (
-          <EmptyState title={t("sendingDomains.emptyTitle")} text={t("sendingDomains.emptyText")} />
+          <EmptyState
+            title={mxw("sendingDomains.emptyTitle")}
+            text={mxw("sendingDomains.emptyText")}
+          />
         ) : (
           <>
             <ApiProblem
@@ -51,7 +54,8 @@ function SendingDomainsScreen() {
                 changes.check.mutate(
                   { path: { id: domain.id } },
                   {
-                    onSuccess: () => toast(t("sendingDomains.checked", { domain: domain.domain })),
+                    onSuccess: () =>
+                      toast(mxw("sendingDomains.checked", { domain: domain.domain })),
                   },
                 );
               }}
@@ -76,9 +80,9 @@ function SendingDomainsScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        back={<Link to="/mailboxes/connect">{t("sendingDomains.back")}</Link>}
-        title={t("sendingDomains.title")}
-        text={t("sendingDomains.text")}
+        back={<Link to="/mailboxes/connect">{mxw("sendingDomains.back")}</Link>}
+        title={mxw("sendingDomains.title")}
+        text={mxw("sendingDomains.text")}
       />
       {body}
       <ConfirmDialog
@@ -86,9 +90,9 @@ function SendingDomainsScreen() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null);
         }}
-        title={t("sendingDomains.removeTitle", { domain: removing?.domain ?? "" })}
-        text={t("sendingDomains.removeText")}
-        confirmLabel={t("sendingDomains.remove")}
+        title={mxw("sendingDomains.removeTitle", { domain: removing?.domain ?? "" })}
+        text={mxw("sendingDomains.removeText")}
+        confirmLabel={mxw("sendingDomains.remove")}
         caution
         busy={changes.remove.isPending}
         onConfirm={() => {
@@ -101,7 +105,7 @@ function SendingDomainsScreen() {
                 setRemoving(null);
               },
               onSuccess: () => {
-                toast(t("sendingDomains.removed", { domain }));
+                toast(mxw("sendingDomains.removed", { domain }));
               },
             },
           );

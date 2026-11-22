@@ -7,7 +7,7 @@
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "../components/messages.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { SendingRules } from "../components/sending-rules.tsx";
 import { SequenceEditor } from "../components/sequence-editor.tsx";
@@ -25,15 +25,15 @@ function NewSequenceScreen() {
   return (
     <div className="ce-app-page ce-sequence">
       <PageHeader
-        back={<Link to="/sequences">{t("sequences.back")}</Link>}
-        title={t("sequences.newTitle")}
-        text={t("sequences.newText")}
+        back={<Link to="/sequences">{sqw("sequences.back")}</Link>}
+        title={sqw("sequences.newTitle")}
+        text={sqw("sequences.newText")}
         actions={<SequenceTemplatePicker />}
       />
       <SequenceEditor
         initial={EMPTY_DRAFT}
         isNew
-        saveLabel={t("sequences.editor.create")}
+        saveLabel={sqw("sequences.editor.create")}
         saving={changes.create.isPending}
         error={changes.create.error}
         onSave={(draft) => {
@@ -41,7 +41,7 @@ function NewSequenceScreen() {
             { body: bodyOf(draft) },
             {
               onSuccess: (sequence) => {
-                toast(t("sequences.editor.created", { name: sequence.name }));
+                toast(sqw("sequences.editor.created", { name: sequence.name }));
                 void navigate({ to: "/sequences/$id", params: { id: sequence.id } });
               },
             },

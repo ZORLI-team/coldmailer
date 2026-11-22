@@ -38,7 +38,7 @@ export function CompactFilters({ filters, onSearch, show }: CompactFiltersProps)
   return (
     <>
       <div className="ce-inbox__title-row">
-        <h1 className="ui-display">{t("inbox.title")}</h1>
+        <h1 className="ui-display">{iw("inbox.title")}</h1>
         <div className="ce-inbox__title-actions">
           <Button
             variant="quiet"

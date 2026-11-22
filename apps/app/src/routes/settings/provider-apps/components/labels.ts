@@ -1,7 +1,7 @@
 /** How a provider app reads in the table: its summary line, status chip and failures. */
 import type { StatusChipProps } from "@ce/ui";
 import { formatDateUtc } from "../../../../lib/format.ts";
-import { t } from "../../../../messages/index.ts";
+import { paw } from "./messages.ts";
 import type { ProviderApp } from "../queries.ts";
 
 type Tone = NonNullable<StatusChipProps["tone"]>;
@@ -16,22 +16,22 @@ const TONES: Record<ProviderApp["health"]["status"], Tone> = {
 };
 
 export function providerName(app: Pick<ProviderApp, "provider">): string {
-  return t(`providerApps.provider.${app.provider}`);
+  return paw(`providerApps.provider.${app.provider}`);
 }
 
 /** "Google, Internal, secret ending 4f2a", or the Microsoft secret's expiry. */
 export function summaryOf(app: ProviderApp): string {
   const values = {
     provider: providerName(app),
-    audience: t(`providerApps.audience.${app.audience}`),
+    audience: paw(`providerApps.audience.${app.audience}`),
     last4: app.secretMasked.slice(-4),
   };
   if (app.secretExpiresOn !== null)
-    return t("providerApps.summaryExpiry", {
+    return paw("providerApps.summaryExpiry", {
       ...values,
       date: formatDateUtc(new Date(`${app.secretExpiresOn}T00:00:00Z`)),
     });
-  return t(
+  return paw(
     app.secretMasked === "" ? "providerApps.summaryNoSecret" : "providerApps.summary",
     values,
   );
@@ -40,13 +40,15 @@ export function summaryOf(app: ProviderApp): string {
 export function statusOf(app: ProviderApp): { label: string; tone: Tone } {
   const { status, secretExpiresInDays } = app.health;
   return {
-    label: t(`providerApps.status.${status}`, { days: secretExpiresInDays ?? 0 }),
+    label: paw(`providerApps.status.${status}`, { days: secretExpiresInDays ?? 0 }),
     tone: TONES[status],
   };
 }
 
 export function failuresOf(app: ProviderApp): string {
   const count = app.health.refreshFailures;
-  if (count === 0) return t("providerApps.failures.none");
-  return count === 1 ? t("providerApps.failures.one") : t("providerApps.failures.some", { count });
+  if (count === 0) return paw("providerApps.failures.none");
+  return count === 1
+    ? paw("providerApps.failures.one")
+    : paw("providerApps.failures.some", { count });
 }

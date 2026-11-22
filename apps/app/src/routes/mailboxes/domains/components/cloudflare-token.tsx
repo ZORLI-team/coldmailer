@@ -5,7 +5,7 @@
  */
 import { Button, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../../messages/index.ts";
+import { mxw } from "../../components/messages.ts";
 import type { DomainChanges, DomainList } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
@@ -25,41 +25,41 @@ export function CloudflareToken({ connection, save, forget }: CloudflareTokenPro
       {
         onSuccess: () => {
           setToken("");
-          toast(t("sendingDomains.cloudflare.saved"));
+          toast(mxw("sendingDomains.cloudflare.saved"));
         },
       },
     );
   };
   return (
-    <section className="ce-app-settings" aria-label={t("sendingDomains.cloudflare.heading")}>
-      <h2 className="ui-title">{t("sendingDomains.cloudflare.heading")}</h2>
-      <p className="ui-body">{t("sendingDomains.cloudflare.text")}</p>
+    <section className="ce-app-settings" aria-label={mxw("sendingDomains.cloudflare.heading")}>
+      <h2 className="ui-title">{mxw("sendingDomains.cloudflare.heading")}</h2>
+      <p className="ui-body">{mxw("sendingDomains.cloudflare.text")}</p>
       {connection.connected ? (
         <div className="ce-app-settings__row">
           <span className="ui-small">
-            {t("sendingDomains.cloudflare.connected", { masked: connection.masked ?? "" })}
+            {mxw("sendingDomains.cloudflare.connected", { masked: connection.masked ?? "" })}
           </span>
           <Button
             disabled={forget.isPending}
             onClick={() => {
               forget.mutate(
                 {},
-                { onSuccess: () => toast(t("sendingDomains.cloudflare.forgotten")) },
+                { onSuccess: () => toast(mxw("sendingDomains.cloudflare.forgotten")) },
               );
             }}
           >
-            {t("sendingDomains.cloudflare.forget")}
+            {mxw("sendingDomains.cloudflare.forget")}
           </Button>
         </div>
       ) : (
         <form
           className="ce-app-form"
-          aria-label={t("sendingDomains.cloudflare.heading")}
+          aria-label={mxw("sendingDomains.cloudflare.heading")}
           onSubmit={onSubmit}
         >
           <Field
-            label={t("sendingDomains.cloudflare.label")}
-            hint={t("sendingDomains.cloudflare.hint")}
+            label={mxw("sendingDomains.cloudflare.label")}
+            hint={mxw("sendingDomains.cloudflare.hint")}
           >
             <Input
               type="password"
@@ -73,8 +73,8 @@ export function CloudflareToken({ connection, save, forget }: CloudflareTokenPro
           <div className="ce-app-form__actions">
             <Button type="submit" disabled={save.isPending || token.trim() === ""}>
               {save.isPending
-                ? t("sendingDomains.cloudflare.testing")
-                : t("sendingDomains.cloudflare.save")}
+                ? mxw("sendingDomains.cloudflare.testing")
+                : mxw("sendingDomains.cloudflare.save")}
             </Button>
           </div>
         </form>

@@ -4,8 +4,8 @@
  * with their title, address and time zone. Research, fit and campaigns join
  * it with the tasks that bring them (T-048 to T-053).
  */
-import { TextLink } from "@ce/ui";
 import {
+  TextLink,
   EmptyState,
   Skeleton,
   StatusChip,
@@ -20,7 +20,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
-import { t } from "../../../messages/index.ts";
+import { cow } from "../components/messages.ts";
 import "../components/companies.css";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useCompany, type Company } from "../queries.ts";
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/companies/$id/")({
 function facts(company: Company): string {
   return [
     company.domain,
-    company.employees === null ? null : t("companies.size", { employees: company.employees }),
+    company.employees === null ? null : cow("companies.size", { employees: company.employees }),
     company.industry,
     company.location,
   ]
@@ -43,35 +43,38 @@ function facts(company: Company): string {
 function People({ company }: { company: Company }) {
   if (company.people.length === 0)
     return (
-      <EmptyState title={t("companies.people.emptyTitle")} text={t("companies.people.emptyText")} />
+      <EmptyState
+        title={cow("companies.people.emptyTitle")}
+        text={cow("companies.people.emptyText")}
+      />
     );
   return (
     <Table>
-      <TableCaption>{t("companies.people.caption")}</TableCaption>
+      <TableCaption>{cow("companies.people.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("companies.people.name")}</TableHead>
-          <TableHead>{t("companies.people.email")}</TableHead>
-          <TableHead>{t("companies.people.timeZone")}</TableHead>
+          <TableHead>{cow("companies.people.name")}</TableHead>
+          <TableHead>{cow("companies.people.email")}</TableHead>
+          <TableHead>{cow("companies.people.timeZone")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {company.people.map((person) => (
           <TableRow key={person.id}>
             <TableCell>
-              <span className="ui-label">{person.name ?? t("companies.people.noName")}</span>
+              <span className="ui-label">{person.name ?? cow("companies.people.noName")}</span>
               {person.title === null ? null : (
                 <span className="ce-companies__secondary ui-small">{person.title}</span>
               )}
             </TableCell>
             <TableCell>
               {person.email === null ? (
-                t("companies.people.noEmail")
+                cow("companies.people.noEmail")
               ) : (
                 <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
               )}
             </TableCell>
-            <TableCell>{person.timeZone ?? t("companies.people.noTimeZone")}</TableCell>
+            <TableCell>{person.timeZone ?? cow("companies.people.noTimeZone")}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -82,10 +85,10 @@ function People({ company }: { company: Company }) {
 function CompanyScreen() {
   const { id } = Route.useParams();
   const company = useCompany(id);
-  const back = <Link to="/companies">{t("companies.back")}</Link>;
+  const back = <Link to="/companies">{cow("companies.back")}</Link>;
   let body;
   if (company.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.loadingOne")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={cow("companies.loadingOne")} />;
   else if (company.isError) body = <ApiProblem area="companies" error={company.error} />;
   else
     body = (
@@ -97,7 +100,7 @@ function CompanyScreen() {
           actions={
             <>
               <StatusChip>
-                {company.data.status === "new" ? t("companies.status.new") : company.data.status}
+                {company.data.status === "new" ? cow("companies.status.new") : company.data.status}
               </StatusChip>
               <ArchiveControl
                 kind="company"
@@ -108,7 +111,7 @@ function CompanyScreen() {
             </>
           }
         />
-        <h2 className="ui-heading">{t("companies.people.title")}</h2>
+        <h2 className="ui-heading">{cow("companies.people.title")}</h2>
         <People company={company.data} />
       </>
     );

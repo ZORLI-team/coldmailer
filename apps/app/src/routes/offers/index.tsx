@@ -23,7 +23,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
-import { t } from "../../messages/index.ts";
+import { ofw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/offers.css";
 import { useOffers } from "./queries.ts";
@@ -38,20 +38,20 @@ function OffersScreen() {
   const offers = useOffers(archived);
   let body;
   if (offers.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("offers.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={ofw("offers.loading")} />;
   else if (offers.isError) body = <ApiProblem area="offers" error={offers.error} />;
   else if (offers.data.items.length === 0)
-    body = <EmptyState title={t("offers.emptyTitle")} text={t("offers.emptyText")} />;
+    body = <EmptyState title={ofw("offers.emptyTitle")} text={ofw("offers.emptyText")} />;
   else
     body = (
       <Table>
-        <TableCaption>{t("offers.caption")}</TableCaption>
+        <TableCaption>{ofw("offers.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("offers.column.name")}</TableHead>
-            <TableHead>{t("offers.column.version")}</TableHead>
-            <TableHead>{t("offers.column.drafts")}</TableHead>
-            <TableHead>{t("offers.column.updated")}</TableHead>
+            <TableHead>{ofw("offers.column.name")}</TableHead>
+            <TableHead>{ofw("offers.column.version")}</TableHead>
+            <TableHead>{ofw("offers.column.drafts")}</TableHead>
+            <TableHead>{ofw("offers.column.updated")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -64,12 +64,12 @@ function OffersScreen() {
                   </Link>
                 </TextLink>
               </TableCell>
-              <TableCell>{t("offers.versionNumber", { version: offer.version })}</TableCell>
+              <TableCell>{ofw("offers.versionNumber", { version: offer.version })}</TableCell>
               <TableCell>
                 {offer.usedForDrafts ? (
-                  <StatusChip tone="positive">{t("offers.usedForDrafts")}</StatusChip>
+                  <StatusChip tone="positive">{ofw("offers.usedForDrafts")}</StatusChip>
                 ) : (
-                  <StatusChip quiet>{t("offers.notUsedForDrafts")}</StatusChip>
+                  <StatusChip quiet>{ofw("offers.notUsedForDrafts")}</StatusChip>
                 )}
               </TableCell>
               <TableCell>{formatDate(offer.updatedAt)}</TableCell>
@@ -81,11 +81,11 @@ function OffersScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        title={t("offers.title")}
-        text={t("offers.text")}
+        title={ofw("offers.title")}
+        text={ofw("offers.text")}
         actions={
           <Button asChild variant="primary">
-            <Link to="/offers/new">{t("offers.new")}</Link>
+            <Link to="/offers/new">{ofw("offers.new")}</Link>
           </Button>
         }
       />

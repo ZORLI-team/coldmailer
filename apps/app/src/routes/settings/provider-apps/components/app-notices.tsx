@@ -4,7 +4,7 @@
  * secret that expires soon or has expired.
  */
 import { Notice } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { paw } from "./messages.ts";
 import type { ProviderApp } from "../queries.ts";
 import { providerName } from "./labels.ts";
 
@@ -14,23 +14,23 @@ function noticeOf(app: ProviderApp) {
   switch (app.health.status) {
     case "testing":
       return {
-        title: t("providerApps.notice.testingTitle", { name }),
-        text: t("providerApps.notice.testingText"),
+        title: paw("providerApps.notice.testingTitle", { name }),
+        text: paw("providerApps.notice.testingText"),
       };
     case "broken":
       return {
-        title: t("providerApps.notice.brokenTitle", { name }),
-        text: t("providerApps.notice.brokenText", { provider: providerName(app) }),
+        title: paw("providerApps.notice.brokenTitle", { name }),
+        text: paw("providerApps.notice.brokenText", { provider: providerName(app) }),
       };
     case "secret_expiring":
       return {
-        title: t("providerApps.notice.expiringTitle", { name, days }),
-        text: t("providerApps.notice.expiringText"),
+        title: paw("providerApps.notice.expiringTitle", { name, days }),
+        text: paw("providerApps.notice.expiringText"),
       };
     case "secret_expired":
       return {
-        title: t("providerApps.notice.expiredTitle", { name }),
-        text: t("providerApps.notice.expiredText"),
+        title: paw("providerApps.notice.expiredTitle", { name }),
+        text: paw("providerApps.notice.expiredText"),
       };
     default:
       return null;

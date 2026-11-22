@@ -8,7 +8,7 @@
  */
 import { Button, Field, Input, Skeleton } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../../messages/index.ts";
+import { pew } from "../messages.ts";
 import type { PersonaDraft } from "../draft.ts";
 import type { PersonaInput } from "../../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -28,9 +28,9 @@ export interface AgentChatProps {
 
 function Messages({ conversation }: { conversation: Conversation }) {
   if (conversation.messages.length === 0)
-    return <p className="ui-body ce-agent-chat__empty">{t("personas.agent.empty")}</p>;
+    return <p className="ui-body ce-agent-chat__empty">{pew("personas.agent.empty")}</p>;
   return (
-    <ol className="ce-agent-chat__messages" aria-label={t("personas.agent.messages")}>
+    <ol className="ce-agent-chat__messages" aria-label={pew("personas.agent.messages")}>
       {conversation.messages.map((message) => (
         <ChatMessageItem key={message.number} message={message} />
       ))}
@@ -60,36 +60,36 @@ export function AgentChat({ personaKey, draftNow, onDraft }: AgentChatProps) {
   };
   let body;
   if (conversation.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.agent.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={pew("personas.agent.loading")} />;
   else if (conversation.isError)
     body = <ApiProblem area="personaAgent" error={conversation.error} />;
   else body = <Messages conversation={conversation.data} />;
   const started = (conversation.data?.messages.length ?? 0) > 0;
   return (
-    <section className="ce-agent-chat" aria-label={t("personas.agent.label")}>
+    <section className="ce-agent-chat" aria-label={pew("personas.agent.label")}>
       <div className="ce-agent-chat__head">
-        <h2 className="ui-title">{t("personas.agent.heading")}</h2>
-        <p className="ui-small ce-agent-chat__muted">{t("personas.agent.text")}</p>
+        <h2 className="ui-title">{pew("personas.agent.heading")}</h2>
+        <p className="ui-small ce-agent-chat__muted">{pew("personas.agent.text")}</p>
       </div>
       <div className="ce-agent-chat__body">
         {body}
         {sending ? (
           <p className="ui-small ce-agent-chat__muted" role="status">
-            {t("personas.agent.thinking")}
+            {pew("personas.agent.thinking")}
           </p>
         ) : null}
         <ApiProblem area="personaAgent" error={changes.send.error ?? changes.reset.error} />
       </div>
       <form
         className="ce-agent-chat__form"
-        aria-label={t("personas.agent.formLabel")}
+        aria-label={pew("personas.agent.formLabel")}
         onSubmit={submit}
         noValidate
       >
-        <Field label={t("personas.agent.message")}>
+        <Field label={pew("personas.agent.message")}>
           <Input
             value={text}
-            placeholder={t("personas.agent.placeholder")}
+            placeholder={pew("personas.agent.placeholder")}
             onChange={(event) => {
               setText(event.target.value);
             }}
@@ -97,7 +97,7 @@ export function AgentChat({ personaKey, draftNow, onDraft }: AgentChatProps) {
         </Field>
         <div className="ce-agent-chat__actions">
           <Button type="submit" variant="primary" disabled={sending || text.trim() === ""}>
-            {t("personas.agent.send")}
+            {pew("personas.agent.send")}
           </Button>
           {started ? (
             <Button
@@ -106,7 +106,7 @@ export function AgentChat({ personaKey, draftNow, onDraft }: AgentChatProps) {
                 changes.reset.mutate({ path: { id: personaKey } });
               }}
             >
-              {t("personas.agent.reset")}
+              {pew("personas.agent.reset")}
             </Button>
           ) : null}
         </div>

@@ -5,7 +5,7 @@
  */
 import { PROVIDER_APP_SECRET_WARN_DAYS } from "@ce/core/constants";
 import { Field, Input } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { paw } from "./messages.ts";
 import { Choice } from "./choice.tsx";
 import type { AppForm } from "./form-state.ts";
 
@@ -45,11 +45,11 @@ function GoogleFields({ form, change }: FieldsProps) {
   return (
     <>
       <Choice
-        label={t("providerApps.form.googleAudience")}
+        label={paw("providerApps.form.googleAudience")}
         value={form.audience}
         options={[
-          { value: "internal", label: t("providerApps.form.googleAudience.internal") },
-          { value: "external", label: t("providerApps.form.googleAudience.external") },
+          { value: "internal", label: paw("providerApps.form.googleAudience.internal") },
+          { value: "external", label: paw("providerApps.form.googleAudience.external") },
         ]}
         onChange={(audience) => {
           change({ audience });
@@ -57,11 +57,11 @@ function GoogleFields({ form, change }: FieldsProps) {
       />
       {form.audience === "external" ? (
         <Choice
-          label={t("providerApps.form.publishing")}
+          label={paw("providerApps.form.publishing")}
           value={form.publishingStatus}
           options={[
-            { value: "production", label: t("providerApps.form.publishing.production") },
-            { value: "testing", label: t("providerApps.form.publishing.testing") },
+            { value: "production", label: paw("providerApps.form.publishing.production") },
+            { value: "testing", label: paw("providerApps.form.publishing.testing") },
           ]}
           onChange={(publishingStatus) => {
             change({ publishingStatus });
@@ -69,8 +69,8 @@ function GoogleFields({ form, change }: FieldsProps) {
         />
       ) : null}
       <TextField
-        label={t("providerApps.form.pubsub")}
-        hint={t("providerApps.form.pubsubHint")}
+        label={paw("providerApps.form.pubsub")}
+        hint={paw("providerApps.form.pubsubHint")}
         value={form.pubsubTopic}
         onChange={(pubsubTopic) => {
           change({ pubsubTopic });
@@ -84,16 +84,16 @@ function MicrosoftFields({ form, change }: FieldsProps) {
   return (
     <>
       <Choice
-        label={t("providerApps.form.microsoftAudience")}
+        label={paw("providerApps.form.microsoftAudience")}
         value={form.audience}
         options={[
           {
             value: "multi_tenant",
-            label: t("providerApps.form.microsoftAudience.multi_tenant"),
+            label: paw("providerApps.form.microsoftAudience.multi_tenant"),
           },
           {
             value: "single_tenant",
-            label: t("providerApps.form.microsoftAudience.single_tenant"),
+            label: paw("providerApps.form.microsoftAudience.single_tenant"),
           },
         ]}
         onChange={(audience) => {
@@ -102,8 +102,8 @@ function MicrosoftFields({ form, change }: FieldsProps) {
       />
       {form.audience === "single_tenant" ? (
         <TextField
-          label={t("providerApps.form.tenantId")}
-          hint={t("providerApps.form.tenantIdHint")}
+          label={paw("providerApps.form.tenantId")}
+          hint={paw("providerApps.form.tenantIdHint")}
           value={form.tenantId}
           onChange={(tenantId) => {
             change({ tenantId });
@@ -112,8 +112,8 @@ function MicrosoftFields({ form, change }: FieldsProps) {
       ) : null}
       <TextField
         type="date"
-        label={t("providerApps.form.secretExpiresOn")}
-        hint={t("providerApps.form.secretExpiresOnHint", { days: PROVIDER_APP_SECRET_WARN_DAYS })}
+        label={paw("providerApps.form.secretExpiresOn")}
+        hint={paw("providerApps.form.secretExpiresOnHint", { days: PROVIDER_APP_SECRET_WARN_DAYS })}
         value={form.secretExpiresOn}
         onChange={(secretExpiresOn) => {
           change({ secretExpiresOn });

@@ -6,7 +6,7 @@
  */
 import { Button, Field, Input, Notice } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../messages/index.ts";
+import { ofw } from "./messages.ts";
 import type { OfferChanges, OfferInput } from "../queries.ts";
 import { isProductAddress } from "./draft.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -39,16 +39,16 @@ export function AgentDraft({ draft, initialAddress, onDrafted }: AgentDraftProps
   return (
     <form
       className="ce-offer__agent"
-      aria-label={t("offers.agent.label")}
+      aria-label={ofw("offers.agent.label")}
       onSubmit={submit}
       noValidate
     >
-      <h2 className="ui-title">{t("offers.agent.heading")}</h2>
-      <p className="ui-body">{t("offers.agent.text")}</p>
+      <h2 className="ui-title">{ofw("offers.agent.heading")}</h2>
+      <p className="ui-body">{ofw("offers.agent.text")}</p>
       <Field
-        label={t("offers.agent.address")}
-        hint={t("offers.agent.addressHint")}
-        error={invalid ? t("offers.check.address") : undefined}
+        label={ofw("offers.agent.address")}
+        hint={ofw("offers.agent.addressHint")}
+        error={invalid ? ofw("offers.check.address") : undefined}
       >
         <Input
           type="url"
@@ -61,12 +61,12 @@ export function AgentDraft({ draft, initialAddress, onDrafted }: AgentDraftProps
       </Field>
       <div>
         <Button type="submit" disabled={draft.isPending}>
-          {t(draft.isPending ? "offers.agent.reading" : "offers.agent.action")}
+          {ofw(draft.isPending ? "offers.agent.reading" : "offers.agent.action")}
         </Button>
       </div>
       {read === null || draft.isPending ? null : (
-        <Notice tone="agent" title={t("offers.agent.doneTitle", { page: read })}>
-          {t("offers.agent.doneText")}
+        <Notice tone="agent" title={ofw("offers.agent.doneTitle", { page: read })}>
+          {ofw("offers.agent.doneText")}
         </Notice>
       )}
       <ApiProblem area="offers" error={draft.error} />

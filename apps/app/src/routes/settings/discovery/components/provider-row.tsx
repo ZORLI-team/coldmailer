@@ -6,7 +6,7 @@
  */
 import { Button, StatusChip, Switch } from "@ce/ui";
 import type { ReactNode } from "react";
-import { t } from "../../../../messages/index.ts";
+import { diw } from "./messages.ts";
 
 export interface OutsideProvider {
   readonly name: string;
@@ -27,10 +27,10 @@ export interface ProviderRowProps {
 }
 
 function statusOf({ enabled, key }: OutsideProvider): string {
-  if (enabled && key !== null) return t("outsideProviders.status.ready", { masked: key });
-  if (enabled) return t("outsideProviders.status.noKey");
-  if (key !== null) return t("outsideProviders.status.offWithKey", { masked: key });
-  return t("outsideProviders.status.off");
+  if (enabled && key !== null) return diw("outsideProviders.status.ready", { masked: key });
+  if (enabled) return diw("outsideProviders.status.noKey");
+  if (key !== null) return diw("outsideProviders.status.offWithKey", { masked: key });
+  return diw("outsideProviders.status.off");
 }
 
 export function ProviderRow({
@@ -48,11 +48,11 @@ export function ProviderRow({
         <span className="ce-app-settings__title">
           {name}{" "}
           {provider.ready ? (
-            <StatusChip tone="positive">{t("outsideProviders.chip.running")}</StatusChip>
+            <StatusChip tone="positive">{diw("outsideProviders.chip.running")}</StatusChip>
           ) : provider.enabled ? (
-            <StatusChip tone="caution">{t("outsideProviders.chip.needsKey")}</StatusChip>
+            <StatusChip tone="caution">{diw("outsideProviders.chip.needsKey")}</StatusChip>
           ) : (
-            <StatusChip>{t("outsideProviders.chip.off")}</StatusChip>
+            <StatusChip>{diw("outsideProviders.chip.off")}</StatusChip>
           )}
         </span>
         <span className="ui-small">{role}</span>
@@ -60,22 +60,22 @@ export function ProviderRow({
       </span>
       <span className="ce-app-form__actions">
         <Switch
-          label={t("outsideProviders.use", { name })}
+          label={diw("outsideProviders.use", { name })}
           checked={provider.enabled}
           disabled={busy}
           onCheckedChange={onToggle}
         />
         {provider.key === null ? (
           <Button disabled={busy} onClick={onAddKey}>
-            {t("outsideProviders.addKey", { name })}
+            {diw("outsideProviders.addKey", { name })}
           </Button>
         ) : (
           <>
             <Button variant="quiet" disabled={busy} onClick={onForgetKey}>
-              {t("outsideProviders.forgetKey", { name })}
+              {diw("outsideProviders.forgetKey", { name })}
             </Button>
             <Button disabled={busy} onClick={onAddKey}>
-              {t("outsideProviders.replaceKey", { name })}
+              {diw("outsideProviders.replaceKey", { name })}
             </Button>
           </>
         )}

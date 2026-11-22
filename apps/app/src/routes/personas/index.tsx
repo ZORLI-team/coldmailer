@@ -21,7 +21,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
-import { t } from "../../messages/index.ts";
+import { pew } from "./components/messages.ts";
 import "./components/personas.css";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { usePersonas, type PersonaSummary } from "./queries.ts";
@@ -32,11 +32,11 @@ export const Route = createFileRoute("/personas/")({
 });
 
 function offerOf(persona: PersonaSummary) {
-  if (persona.offer === null) return t("personas.noOffer");
+  if (persona.offer === null) return pew("personas.noOffer");
   return (
     <TextLink asChild>
       <Link to="/offers/$id" params={{ id: persona.offer.id }}>
-        {persona.offer.name ?? t("personas.offerGone")}
+        {persona.offer.name ?? pew("personas.offerGone")}
       </Link>
     </TextLink>
   );
@@ -47,21 +47,21 @@ function PersonasScreen() {
   const personas = usePersonas(archived);
   let body;
   if (personas.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={pew("personas.loading")} />;
   else if (personas.isError) body = <ApiProblem area="personas" error={personas.error} />;
   else if (personas.data.items.length === 0)
-    body = <EmptyState title={t("personas.emptyTitle")} text={t("personas.emptyText")} />;
+    body = <EmptyState title={pew("personas.emptyTitle")} text={pew("personas.emptyText")} />;
   else
     body = (
       <Table>
-        <TableCaption>{t("personas.caption")}</TableCaption>
+        <TableCaption>{pew("personas.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("personas.column.name")}</TableHead>
-            <TableHead>{t("personas.column.offer")}</TableHead>
-            <TableHead>{t("personas.column.version")}</TableHead>
-            <TableHead>{t("personas.column.sharing")}</TableHead>
-            <TableHead>{t("personas.column.updated")}</TableHead>
+            <TableHead>{pew("personas.column.name")}</TableHead>
+            <TableHead>{pew("personas.column.offer")}</TableHead>
+            <TableHead>{pew("personas.column.version")}</TableHead>
+            <TableHead>{pew("personas.column.sharing")}</TableHead>
+            <TableHead>{pew("personas.column.updated")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -75,12 +75,12 @@ function PersonasScreen() {
                 </TextLink>
               </TableCell>
               <TableCell>{offerOf(persona)}</TableCell>
-              <TableCell>{t("personas.versionNumber", { version: persona.version })}</TableCell>
+              <TableCell>{pew("personas.versionNumber", { version: persona.version })}</TableCell>
               <TableCell>
                 {persona.scope === "shared" ? (
-                  <StatusChip tone="positive">{t("personas.shared")}</StatusChip>
+                  <StatusChip tone="positive">{pew("personas.shared")}</StatusChip>
                 ) : (
-                  <StatusChip>{t("personas.personal")}</StatusChip>
+                  <StatusChip>{pew("personas.personal")}</StatusChip>
                 )}
               </TableCell>
               <TableCell>{formatDate(persona.updatedAt)}</TableCell>
@@ -92,15 +92,15 @@ function PersonasScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        title={t("personas.title")}
-        text={t("personas.text")}
+        title={pew("personas.title")}
+        text={pew("personas.text")}
         actions={
           <>
             <Button asChild>
-              <Link to="/offers">{t("personas.offers")}</Link>
+              <Link to="/offers">{pew("personas.offers")}</Link>
             </Button>
             <Button asChild variant="primary">
-              <Link to="/personas/new">{t("personas.new")}</Link>
+              <Link to="/personas/new">{pew("personas.new")}</Link>
             </Button>
           </>
         }

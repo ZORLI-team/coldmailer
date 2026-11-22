@@ -5,7 +5,7 @@
  * (AC-F022-4).
  */
 import { Button, Field, Input, Notice, toast } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { mxw } from "../../components/messages.ts";
 import type { DomainChanges, RecordCheck, SendingDomain } from "../queries.ts";
 import { adviceOf, RECORD_LABEL } from "./labels.ts";
 
@@ -19,33 +19,33 @@ interface FixProps {
 function copy(text: string): void {
   void navigator.clipboard.writeText(text).then(
     () => {
-      toast(t("sendingDomains.fix.copied"));
+      toast(mxw("sendingDomains.fix.copied"));
     },
     () => {
-      toast(t("sendingDomains.fix.copyFailed"));
+      toast(mxw("sendingDomains.fix.copyFailed"));
     },
   );
 }
 
 function RecordFix({ domain, record, cloudflare, write }: FixProps) {
   const { fix } = record;
-  const label = t(RECORD_LABEL[record.kind]);
+  const label = mxw(RECORD_LABEL[record.kind]);
   const kind = record.kind === "spf" || record.kind === "dmarc" ? record.kind : null;
   const writable = cloudflare && fix?.writable === true && kind !== null;
   return (
     <li className="ce-app-settings__row">
       <div className="ce-app-settings__text">
         <span className="ce-app-settings__title">
-          {t("sendingDomains.fix.title", { record: label, domain: domain.domain })}
+          {mxw("sendingDomains.fix.title", { record: label, domain: domain.domain })}
         </span>
-        <span className="ui-small">{t(adviceOf(record))}</span>
+        <span className="ui-small">{mxw(adviceOf(record))}</span>
         {fix === null ? null : (
           <>
-            <Field label={t("sendingDomains.fix.host", { type: fix.type })}>
+            <Field label={mxw("sendingDomains.fix.host", { type: fix.type })}>
               <Input readOnly value={fix.host} spellCheck={false} />
             </Field>
             {fix.value === null ? null : (
-              <Field label={t("sendingDomains.fix.value")}>
+              <Field label={mxw("sendingDomains.fix.value")}>
                 <Input readOnly value={fix.value} spellCheck={false} />
               </Field>
             )}
@@ -58,9 +58,12 @@ function RecordFix({ domain, record, cloudflare, write }: FixProps) {
             onClick={() => {
               copy(fix.value ?? "");
             }}
-            aria-label={t("sendingDomains.fix.copyNamed", { record: label, domain: domain.domain })}
+            aria-label={mxw("sendingDomains.fix.copyNamed", {
+              record: label,
+              domain: domain.domain,
+            })}
           >
-            {t("sendingDomains.fix.copy")}
+            {mxw("sendingDomains.fix.copy")}
           </Button>
         )}
         {writable ? (
@@ -73,14 +76,14 @@ function RecordFix({ domain, record, cloudflare, write }: FixProps) {
                 {
                   onSuccess: () => {
                     toast(
-                      t("sendingDomains.fix.written", { record: label, domain: domain.domain }),
+                      mxw("sendingDomains.fix.written", { record: label, domain: domain.domain }),
                     );
                   },
                 },
               );
             }}
           >
-            {t("sendingDomains.fix.write")}
+            {mxw("sendingDomains.fix.write")}
           </Button>
         ) : null}
       </div>
@@ -99,10 +102,10 @@ export function RecordFixes(props: {
     <section
       id="records-to-fix"
       className="ce-app-settings"
-      aria-label={t("sendingDomains.fix.heading")}
+      aria-label={mxw("sendingDomains.fix.heading")}
     >
-      <h2 className="ui-title">{t("sendingDomains.fix.heading")}</h2>
-      <Notice tone="caution">{t("sendingDomains.fix.paused")}</Notice>
+      <h2 className="ui-title">{mxw("sendingDomains.fix.heading")}</h2>
+      <Notice tone="caution">{mxw("sendingDomains.fix.paused")}</Notice>
       <ul className="ce-app-settings__list">
         {failing.flatMap((domain) =>
           domain.records

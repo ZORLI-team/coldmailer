@@ -6,6 +6,7 @@
 import { Button, Field, Input, Notice, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
+import { mxw } from "../../components/messages.ts";
 import { MAIN_DOMAIN_SECTION, useMainDomainSetting, type DomainChanges } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
@@ -29,7 +30,7 @@ export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) 
       {
         onSuccess: () => {
           setDraft(null);
-          toast(t("sendingDomains.main.saved"));
+          toast(mxw("sendingDomains.main.saved"));
         },
       },
     );
@@ -38,20 +39,20 @@ export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) 
     <section
       id="main-domain"
       className="ce-app-settings"
-      aria-label={t("sendingDomains.main.heading")}
+      aria-label={mxw("sendingDomains.main.heading")}
     >
-      <h2 className="ui-title">{t("sendingDomains.main.heading")}</h2>
+      <h2 className="ui-title">{mxw("sendingDomains.main.heading")}</h2>
       <Notice role="status">
         {current === null
-          ? t("sendingDomains.main.unset")
-          : t("sendingDomains.main.blocked", { domain: current })}
+          ? mxw("sendingDomains.main.unset")
+          : mxw("sendingDomains.main.blocked", { domain: current })}
       </Notice>
       <form
         className="ce-app-form"
-        aria-label={t("sendingDomains.main.heading")}
+        aria-label={mxw("sendingDomains.main.heading")}
         onSubmit={onSubmit}
       >
-        <Field label={t("sendingDomains.main.label")} hint={t("sendingDomains.main.hint")}>
+        <Field label={mxw("sendingDomains.main.label")} hint={mxw("sendingDomains.main.hint")}>
           <Input
             value={value}
             spellCheck={false}
@@ -63,7 +64,7 @@ export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) 
         </Field>
         <div className="ce-app-form__actions">
           <Button type="submit" disabled={save.isPending || draft === null}>
-            {t("sendingDomains.main.save")}
+            {mxw("sendingDomains.main.save")}
           </Button>
         </div>
       </form>

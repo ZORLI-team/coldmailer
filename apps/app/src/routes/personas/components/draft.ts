@@ -10,7 +10,7 @@ import {
   PERSONA_LIST_ITEMS_MAX,
   RESEARCH_MAX_PAGES,
 } from "@ce/core/constants";
-import type { MessageKey } from "../../../messages/index.ts";
+import type { PersonasWord } from "./messages.ts";
 import type { Persona, PersonaInput, SeniorityLevel } from "../queries.ts";
 
 /** The parts that are lines of text with a why note, in the order the editor shows them. */
@@ -25,7 +25,7 @@ export const LINE_PARTS = [
 export type LinePart = (typeof LINE_PARTS)[number];
 
 /** Every seniority level, in the order the editor offers them, with its words. */
-export const SENIORITY: Readonly<Record<SeniorityLevel, MessageKey>> = {
+export const SENIORITY: Readonly<Record<SeniorityLevel, PersonasWord>> = {
   founder: "personas.seniority.founder",
   c_level: "personas.seniority.c_level",
   vice_president: "personas.seniority.vice_president",
@@ -168,8 +168,8 @@ function inRange(text: string, low: number, high: number, blankAllowed: boolean)
 }
 
 /** What stops the draft being saved, by field, or an empty object. */
-export function problemsOf(draft: PersonaDraft): Record<string, MessageKey> {
-  const problems: Record<string, MessageKey> = {};
+export function problemsOf(draft: PersonaDraft): Record<string, PersonasWord> {
+  const problems: Record<string, PersonasWord> = {};
   if (draft.name.trim() === "") problems["name"] = "personas.check.name";
   const { employeesMin, employeesMax } = draft.companies;
   const low = wholeNumber(employeesMin);

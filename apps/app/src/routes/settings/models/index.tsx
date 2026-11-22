@@ -8,7 +8,7 @@
 import { useReadSession } from "@ce/client";
 import { Notice, Skeleton } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
+import { mow } from "./components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { GatewaySettings } from "./components/gateway-settings.tsx";
 import { MemberRules } from "./components/member-rules.tsx";
@@ -31,16 +31,16 @@ function ModelsScreen() {
 
   return (
     <div className="ce-app-page ce-settings">
-      <SettingsHeader title={t("models.title")} text={t("models.text")} />
+      <SettingsHeader title={mow("models.title")} text={mow("models.text")} />
       {models.isPending ? (
-        <Skeleton className="ce-app-skeleton--row" aria-label={t("models.loading")} />
+        <Skeleton className="ce-app-skeleton--row" aria-label={mow("models.loading")} />
       ) : models.isError ? (
         <ApiProblem area="models" error={models.error} />
       ) : (
         <>
           {models.data.transport.binding || models.data.transport.gateway ? null : (
-            <Notice tone="caution" role="status" title={t("models.transport.title")}>
-              {t("models.transport.text")}
+            <Notice tone="caution" role="status" title={mow("models.transport.title")}>
+              {mow("models.transport.text")}
             </Notice>
           )}
           <ApiProblem area="models" error={changeError} />

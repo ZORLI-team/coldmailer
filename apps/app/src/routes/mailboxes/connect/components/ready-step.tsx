@@ -34,7 +34,7 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
       title={
         mailbox === undefined ? mt("ready.title") : mt("ready.named", { address: mailbox.address })
       }
-      text={t(reconnected ? "mailboxConnect.reconnected" : "mailboxConnect.done")}
+      text={mt(reconnected ? "mailboxConnect.reconnected" : "mailboxConnect.done")}
       footer={
         <WizardFooter
           later={<Button onClick={onAnother}>{mt("ready.another")}</Button>}
@@ -52,7 +52,7 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
         <p className="ce-wz__row">
           <span className="ui-heading">{mailbox.address}</span>
           <StatusChip tone={mailbox.status === "connected" ? "positive" : "caution"}>
-            {t(`mailboxConnect.status.${mailbox.status}`)}
+            {mt(`mailboxConnect.status.${mailbox.status}`)}
           </StatusChip>
         </p>
       )}

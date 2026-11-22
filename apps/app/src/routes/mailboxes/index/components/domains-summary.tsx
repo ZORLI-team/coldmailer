@@ -5,8 +5,12 @@
  * domain whose checks fail pauses its mailboxes (AC-F022-1, AC-F022-2); the
  * main domain is kept out of cold campaigns (AC-F022-3).
  */
-import { Button, EmptyState, Skeleton, StatusChip, TextLink } from "@ce/ui";
 import {
+  Button,
+  EmptyState,
+  Skeleton,
+  StatusChip,
+  TextLink,
   Table,
   TableBody,
   TableCaption,
@@ -17,12 +21,13 @@ import {
   TableStack,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t, type MessageKey } from "../../../../messages/index.ts";
+import { t } from "../../../../messages/index.ts";
+import { mxw, type MailboxScreensWord } from "../../components/messages.ts";
 import { useSendingDomains, type SendingDomain } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 const KINDS = ["mx", "spf", "dkim", "dmarc"] as const;
-const KIND_LABEL: Readonly<Record<(typeof KINDS)[number], MessageKey>> = {
+const KIND_LABEL: Readonly<Record<(typeof KINDS)[number], MailboxScreensWord>> = {
   mx: "sendingDomains.record.mx",
   spf: "sendingDomains.record.spf",
   dkim: "sendingDomains.record.dkim",
@@ -32,18 +37,18 @@ const KIND_LABEL: Readonly<Record<(typeof KINDS)[number], MessageKey>> = {
 function Result({ domain, kind }: { domain: SendingDomain; kind: (typeof KINDS)[number] }) {
   const record = domain.records.find((each) => each.kind === kind);
   if (record === undefined)
-    return <StatusChip quiet>{t("sendingDomains.result.unchecked")}</StatusChip>;
+    return <StatusChip quiet>{mxw("sendingDomains.result.unchecked")}</StatusChip>;
   if (record.status === "pass")
-    return <StatusChip tone="positive">{t("sendingDomains.result.pass")}</StatusChip>;
+    return <StatusChip tone="positive">{mxw("sendingDomains.result.pass")}</StatusChip>;
   if (record.status === "lookup_failed")
-    return <StatusChip tone="waiting">{t("sendingDomains.result.lookup_failed")}</StatusChip>;
-  return <StatusChip tone="caution">{t(`sendingDomains.result.${record.status}`)}</StatusChip>;
+    return <StatusChip tone="waiting">{mxw("sendingDomains.result.lookup_failed")}</StatusChip>;
+  return <StatusChip tone="caution">{mxw(`sendingDomains.result.${record.status}`)}</StatusChip>;
 }
 
 function sendsOf(domain: SendingDomain): string {
-  if (domain.main) return t("mailboxes.domains.main");
-  if (domain.sendsPaused) return t("mailboxes.domains.paused");
-  return t("mailboxes.domains.sending");
+  if (domain.main) return mxw("mailboxes.domains.main");
+  if (domain.sendsPaused) return mxw("mailboxes.domains.paused");
+  return mxw("mailboxes.domains.sending");
 }
 
 export function DomainsSummary() {
@@ -55,11 +60,11 @@ export function DomainsSummary() {
   else if (domains.data.items.length === 0)
     body = (
       <EmptyState
-        title={t("mailboxes.domains.emptyTitle")}
-        text={t("mailboxes.domains.emptyText")}
+        title={mxw("mailboxes.domains.emptyTitle")}
+        text={mxw("mailboxes.domains.emptyText")}
         action={
           <Button asChild variant="secondary">
-            <Link to="/mailboxes/domains">{t("sendingDomains.add.heading")}</Link>
+            <Link to="/mailboxes/domains">{mxw("sendingDomains.add.heading")}</Link>
           </Button>
         }
       />
@@ -67,12 +72,12 @@ export function DomainsSummary() {
   else
     body = (
       <Table>
-        <TableCaption>{t("mailboxes.domains.caption")}</TableCaption>
+        <TableCaption>{mxw("mailboxes.domains.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("sendingDomains.column.domain")}</TableHead>
+            <TableHead>{mxw("sendingDomains.column.domain")}</TableHead>
             {KINDS.map((kind) => (
-              <TableHead key={kind}>{t(KIND_LABEL[kind])}</TableHead>
+              <TableHead key={kind}>{mxw(KIND_LABEL[kind])}</TableHead>
             ))}
           </TableRow>
         </TableHeader>
@@ -85,7 +90,7 @@ export function DomainsSummary() {
                     <TextLink asChild>
                       <Link
                         to="/mailboxes/domains"
-                        aria-label={t("mailboxes.domains.open", { domain: domain.domain })}
+                        aria-label={mxw("mailboxes.domains.open", { domain: domain.domain })}
                       >
                         {domain.domain}
                       </Link>
@@ -106,11 +111,11 @@ export function DomainsSummary() {
     );
   const main = domains.data?.mainDomain ?? null;
   return (
-    <section className="ce-app-settings" aria-label={t("mailboxes.domains.heading")}>
+    <section className="ce-app-settings" aria-label={mxw("mailboxes.domains.heading")}>
       <div className="ce-mailboxes__head">
-        <h2 className="ui-title">{t("mailboxes.domains.heading")}</h2>
+        <h2 className="ui-title">{mxw("mailboxes.domains.heading")}</h2>
         <TextLink asChild standalone size="small">
-          <Link to="/mailboxes/domains">{t("mailboxes.domains.manage")}</Link>
+          <Link to="/mailboxes/domains">{mxw("mailboxes.domains.manage")}</Link>
         </TextLink>
       </div>
       {body}
@@ -118,11 +123,11 @@ export function DomainsSummary() {
         {main === null ? (
           <TextLink asChild standalone size="small">
             <Link to="/mailboxes/domains" hash="main-domain">
-              {t("mailboxes.domains.noMain")}
+              {mxw("mailboxes.domains.noMain")}
             </Link>
           </TextLink>
         ) : (
-          t("mailboxes.domains.mainBlocked", { domain: main })
+          mxw("mailboxes.domains.mainBlocked", { domain: main })
         )}
       </p>
     </section>

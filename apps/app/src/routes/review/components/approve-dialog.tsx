@@ -23,6 +23,7 @@ import {
 } from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
+import { rw } from "./messages.ts";
 import { useEnrolChoices, type Decisions, type ReviewItem } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
@@ -93,7 +94,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
       },
       {
         onSuccess: () => {
-          toast(t("review.approve.done", { name }));
+          toast(rw("review.approve.done", { name }));
           onOpenChange(false);
         },
       },
@@ -103,26 +104,26 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={submit} aria-label={t("review.approve.title", { name })}>
+        <form onSubmit={submit} aria-label={rw("review.approve.title", { name })}>
           <DialogBody>
-            <DialogTitle>{t("review.approve.title", { name })}</DialogTitle>
-            <DialogDescription>{t("review.approve.text")}</DialogDescription>
+            <DialogTitle>{rw("review.approve.title", { name })}</DialogTitle>
+            <DialogDescription>{rw("review.approve.text")}</DialogDescription>
             <Choice
-              label={t("review.approve.campaign")}
+              label={rw("review.approve.campaign")}
               value={campaign}
               onChange={setCampaignId}
               options={campaigns}
-              empty={t("review.approve.noCampaign")}
+              empty={rw("review.approve.noCampaign")}
             />
             {holder !== null && holder.id !== campaign ? (
-              <Notice tone="caution" title={t("review.approve.heldTitle")}>
-                {t("review.approve.heldText", {
+              <Notice tone="caution" title={rw("review.approve.heldTitle")}>
+                {rw("review.approve.heldText", {
                   company: item.company.name,
                   campaign: holder.name,
                 })}
               </Notice>
             ) : null}
-            <Field label={t("review.approve.timeZone")} hint={t("review.approve.timeZoneHint")}>
+            <Field label={rw("review.approve.timeZone")} hint={rw("review.approve.timeZoneHint")}>
               <Input
                 value={timeZone}
                 spellCheck={false}
@@ -140,7 +141,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
               </Button>
             </DialogClose>
             <Button type="submit" variant="primary" disabled={approve.isPending || campaign === ""}>
-              {t("review.approve.action")}
+              {rw("review.approve.action")}
             </Button>
           </DialogFooter>
         </form>

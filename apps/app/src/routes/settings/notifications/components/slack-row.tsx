@@ -9,6 +9,7 @@ import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@c
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { t } from "../../../../messages/index.ts";
+import { ntw } from "./messages.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 import { useSlack, useSlackChanges } from "../queries.ts";
 
@@ -29,7 +30,7 @@ function WebhookSheet({
       { body: { url: url.trim() } },
       {
         onSuccess: () => {
-          toast(t("slack.saved"));
+          toast(ntw("slack.saved"));
           onClose();
         },
       },
@@ -43,8 +44,8 @@ function WebhookSheet({
       }}
     >
       <SheetContent
-        title={t("slack.dialogTitle")}
-        description={t("slack.dialogText")}
+        title={ntw("slack.dialogTitle")}
+        description={ntw("slack.dialogText")}
         closeLabel={t("app.close")}
         footer={
           <>
@@ -57,13 +58,13 @@ function WebhookSheet({
               variant="primary"
               disabled={save.isPending || url.trim() === ""}
             >
-              {t("slack.save")}
+              {ntw("slack.save")}
             </Button>
           </>
         }
       >
         <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
-          <Field label={t("slack.label")} hint={t("slack.hint")}>
+          <Field label={ntw("slack.label")} hint={ntw("slack.hint")}>
             <Input
               type="password"
               autoComplete="off"
@@ -87,16 +88,16 @@ export function SlackSettings() {
   const [editing, setEditing] = useState(false);
   const masked = slack.data?.masked ?? null;
   const text = slack.isError
-    ? t("slack.unavailable")
+    ? ntw("slack.unavailable")
     : masked === null
-      ? t("slack.off")
-      : t("slack.on", { masked });
+      ? ntw("slack.off")
+      : ntw("slack.on", { masked });
   return (
-    <section className="ce-app-settings" aria-label={t("settings.notify.heading")}>
-      <h2 className="ui-title">{t("settings.notify.heading")}</h2>
+    <section className="ce-app-settings" aria-label={ntw("settings.notify.heading")}>
+      <h2 className="ui-title">{ntw("settings.notify.heading")}</h2>
       <ul className="ce-app-settings__list">
         <SettingsRow
-          title={t("slack.title")}
+          title={ntw("slack.title")}
           text={text}
           action={
             <span className="ce-app-form__actions">
@@ -105,10 +106,10 @@ export function SlackSettings() {
                   variant="quiet"
                   disabled={changes.remove.isPending}
                   onClick={() => {
-                    changes.remove.mutate({}, { onSuccess: () => toast(t("slack.removed")) });
+                    changes.remove.mutate({}, { onSuccess: () => toast(ntw("slack.removed")) });
                   }}
                 >
-                  {t("slack.remove")}
+                  {ntw("slack.remove")}
                 </Button>
               )}
               <Button
@@ -117,7 +118,7 @@ export function SlackSettings() {
                   setEditing(true);
                 }}
               >
-                {masked === null ? t("slack.add") : t("slack.change")}
+                {masked === null ? ntw("slack.add") : ntw("slack.change")}
               </Button>
             </span>
           }

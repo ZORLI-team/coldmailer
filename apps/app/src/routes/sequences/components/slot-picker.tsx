@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
   Icon,
 } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "./messages.ts";
 import { AI_SLOTS, DATA_SLOTS, slotToken } from "./slots.ts";
 import { slotWords } from "./slot-text.tsx";
 
@@ -46,19 +46,19 @@ export function SlotPicker({ field, onPick }: SlotPickerProps) {
     <div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="quiet" aria-label={t("sequences.slot.addTo", { field })}>
+          <Button variant="quiet" aria-label={sqw("sequences.slot.addTo", { field })}>
             <Icon name="add" />
-            {t("sequences.slot.add")}
+            {sqw("sequences.slot.add")}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>{t("sequences.slot.contact")}</DropdownMenuLabel>
+            <DropdownMenuLabel>{sqw("sequences.slot.contact")}</DropdownMenuLabel>
             {group("data", DATA_SLOTS)}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuLabel>{t("sequences.slot.byAi")}</DropdownMenuLabel>
+            <DropdownMenuLabel>{sqw("sequences.slot.byAi")}</DropdownMenuLabel>
             {group("ai", AI_SLOTS)}
           </DropdownMenuGroup>
         </DropdownMenuContent>

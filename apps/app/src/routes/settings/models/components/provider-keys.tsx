@@ -6,6 +6,7 @@
 import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
+import { mow } from "./messages.ts";
 import type { ModelChanges, ModelProvider } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
@@ -33,7 +34,7 @@ function KeySheet({
       { path: { provider: provider.id }, body: { key: key.trim() } },
       {
         onSuccess: () => {
-          toast(t("models.keys.saved", { provider: provider.name }));
+          toast(mow("models.keys.saved", { provider: provider.name }));
           onClose();
         },
       },
@@ -47,8 +48,8 @@ function KeySheet({
       }}
     >
       <SheetContent
-        title={t("models.keys.dialogTitle", { provider: provider.name })}
-        description={t("models.keys.dialogText")}
+        title={mow("models.keys.dialogTitle", { provider: provider.name })}
+        description={mow("models.keys.dialogText")}
         closeLabel={t("app.close")}
         footer={
           <>
@@ -61,13 +62,13 @@ function KeySheet({
               variant="primary"
               disabled={save.isPending || key.trim() === ""}
             >
-              {t("models.keys.save")}
+              {mow("models.keys.save")}
             </Button>
           </>
         }
       >
         <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
-          <Field label={t("models.keys.label")} hint={t("models.keys.hint")}>
+          <Field label={mow("models.keys.label")} hint={mow("models.keys.hint")}>
             <Input
               type="password"
               autoComplete="off"
@@ -88,20 +89,20 @@ export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
   const [editing, setEditing] = useState<ModelProvider | null>(null);
   const keyed = providers.filter((provider) => provider.key !== "none");
   return (
-    <section className="ce-app-settings" aria-label={t("models.keys.heading")}>
-      <h2 className="ui-title">{t("models.keys.heading")}</h2>
-      <p className="ui-body">{t("models.keys.text")}</p>
+    <section className="ce-app-settings" aria-label={mow("models.keys.heading")}>
+      <h2 className="ui-title">{mow("models.keys.heading")}</h2>
+      <p className="ui-body">{mow("models.keys.text")}</p>
       <ul className="ce-app-settings__list">
         {keyed.map((provider) => {
           const saved = provider.keys.workspace;
           const status =
             saved !== null
-              ? t("models.keys.workspace", { masked: saved })
+              ? mow("models.keys.workspace", { masked: saved })
               : provider.keys.instance !== null
-                ? t("models.keys.instance")
+                ? mow("models.keys.instance")
                 : provider.key === "optional"
-                  ? t("models.keys.optional")
-                  : t("models.keys.missing");
+                  ? mow("models.keys.optional")
+                  : mow("models.keys.missing");
           return (
             <li key={provider.id} className="ce-app-settings__row">
               <span className="ce-app-settings__text">
@@ -114,7 +115,7 @@ export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
                     setEditing(provider);
                   }}
                 >
-                  {t("models.keys.add", { provider: provider.name })}
+                  {mow("models.keys.add", { provider: provider.name })}
                 </Button>
               ) : (
                 <Button
@@ -124,12 +125,12 @@ export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
                       { path: { provider: provider.id } },
                       {
                         onSuccess: () =>
-                          toast(t("models.keys.forgotten", { provider: provider.name })),
+                          toast(mow("models.keys.forgotten", { provider: provider.name })),
                       },
                     );
                   }}
                 >
-                  {t("models.keys.forget", { provider: provider.name })}
+                  {mow("models.keys.forget", { provider: provider.name })}
                 </Button>
               )}
             </li>

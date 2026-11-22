@@ -6,7 +6,7 @@
 import type { ApiError } from "@ce/client";
 import { Button, Notice } from "@ce/ui";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { t } from "../../../../messages/index.ts";
+import { crw } from "./messages.ts";
 import type { CrmImportResult } from "../queries.ts";
 
 export interface ImportDncProps {
@@ -22,20 +22,20 @@ function Outcome({ result, error }: Pick<ImportDncProps, "result" | "error">) {
   if (error !== null) return <ApiProblem area="crmDnc" error={error} />;
   if (result === undefined) return null;
   return (
-    <Notice title={t("crm.dnc.done")} role="status">
-      {t("crm.dnc.result", { ...result })}
+    <Notice title={crw("crm.dnc.done")} role="status">
+      {crw("crm.dnc.result", { ...result })}
     </Notice>
   );
 }
 
 export function ImportDnc({ name, running, result, error, onImport }: ImportDncProps) {
   return (
-    <section className="ce-app-settings" aria-label={t("crm.dnc.heading")}>
-      <h2 className="ui-title">{t("crm.dnc.heading")}</h2>
-      <p className="ui-body">{t("crm.dnc.text", { name })}</p>
+    <section className="ce-app-settings" aria-label={crw("crm.dnc.heading")}>
+      <h2 className="ui-title">{crw("crm.dnc.heading")}</h2>
+      <p className="ui-body">{crw("crm.dnc.text", { name })}</p>
       <span className="ce-app-form__actions">
         <Button disabled={running} onClick={onImport}>
-          {t("crm.dnc.import")}
+          {crw("crm.dnc.import")}
         </Button>
       </span>
       <Outcome result={result} error={error} />

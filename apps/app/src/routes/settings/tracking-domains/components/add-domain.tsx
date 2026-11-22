@@ -6,7 +6,7 @@
  */
 import { Button, Field, Icon, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../../messages/index.ts";
+import { tdw } from "./messages.ts";
 import type { TrackingChanges } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
@@ -25,7 +25,7 @@ export function AddDomain({ add, ready }: { add: TrackingChanges["add"]; ready: 
       },
       {
         onSuccess: (answer) => {
-          toast(t("trackingDomains.added", { hostname: answer.domain.hostname }));
+          toast(tdw("trackingDomains.added", { hostname: answer.domain.hostname }));
           setHostname("");
           setWebsite("");
         },
@@ -33,16 +33,16 @@ export function AddDomain({ add, ready }: { add: TrackingChanges["add"]; ready: 
     );
   };
   return (
-    <section className="ce-app-settings" aria-label={t("trackingDomains.add.heading")}>
-      <h2 className="ui-title">{t("trackingDomains.add.heading")}</h2>
+    <section className="ce-app-settings" aria-label={tdw("trackingDomains.add.heading")}>
+      <h2 className="ui-title">{tdw("trackingDomains.add.heading")}</h2>
       <form
         className="ce-app-form"
-        aria-label={t("trackingDomains.add.heading")}
+        aria-label={tdw("trackingDomains.add.heading")}
         onSubmit={onSubmit}
       >
         <Field
-          label={t("trackingDomains.add.hostname")}
-          hint={t("trackingDomains.add.hostnameHint")}
+          label={tdw("trackingDomains.add.hostname")}
+          hint={tdw("trackingDomains.add.hostnameHint")}
         >
           <Input
             value={hostname}
@@ -54,7 +54,10 @@ export function AddDomain({ add, ready }: { add: TrackingChanges["add"]; ready: 
             }}
           />
         </Field>
-        <Field label={t("trackingDomains.add.website")} hint={t("trackingDomains.add.websiteHint")}>
+        <Field
+          label={tdw("trackingDomains.add.website")}
+          hint={tdw("trackingDomains.add.websiteHint")}
+        >
           <Input
             type="url"
             value={website}
@@ -73,7 +76,7 @@ export function AddDomain({ add, ready }: { add: TrackingChanges["add"]; ready: 
             disabled={!ready || add.isPending || hostname.trim() === ""}
           >
             <Icon name="add" />
-            {add.isPending ? t("trackingDomains.add.adding") : t("trackingDomains.add.submit")}
+            {add.isPending ? tdw("trackingDomains.add.adding") : tdw("trackingDomains.add.submit")}
           </Button>
         </div>
       </form>

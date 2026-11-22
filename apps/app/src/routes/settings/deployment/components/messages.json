@@ -89,5 +89,18 @@
   "agent.removed": "Agent client removed.",
   "reauth.leaving": "This change needs a recent sign-in. BuildBase asks you to sign in again, then you come back to this section.",
   "reauth.title": "You signed in again.",
-  "reauth.text": "This section's change needs a recent sign-in, so BuildBase asked you to sign in once more. Press the same button again to finish it."
+  "reauth.text": "This section's change needs a recent sign-in, so BuildBase asked you to sign in once more. Press the same button again to finish it.",
+  "setup.buildbase.serverUrl.label": "BuildBase API address",
+  "setup.buildbase.serverUrl.hint": "Leave it as it is unless your organisation uses another BuildBase region or host.",
+  "setup.buildbase.orgId.label": "Organisation id",
+  "setup.buildbase.orgId.hint": "Settings, General: 24 letters and digits.",
+  "setup.buildbase.clientId.label": "Auth client id",
+  "setup.buildbase.clientId.hint": "User management, Authentication: the client for this app.",
+  "setup.buildbase.clientSecret.label": "Auth client secret",
+  "setup.buildbase.clientSecret.hint": "Shown with the client. Kept encrypted and never shown again.",
+  "setup.buildbase.apiToken.label": "Organisation API token",
+  "setup.buildbase.apiToken.hint": "Starts with your organisation id and a colon. Kept encrypted and never shown again.",
+  "setup.buildbase.refused": "BuildBase refused this value. Copy it again from the console.",
+  "setup.buildbase.action": "Test and save",
+  "setup.buildbase.busy": "Testing with BuildBase"
 }

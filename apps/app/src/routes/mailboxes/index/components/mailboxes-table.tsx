@@ -21,7 +21,7 @@ import {
   TextLink,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t } from "../../../../messages/index.ts";
+import { mxw } from "../../components/messages.ts";
 import type { MailboxHealth } from "../queries.ts";
 import { percent, PROVIDER, statusOf } from "./labels.ts";
 
@@ -32,27 +32,27 @@ export interface MailboxesTableProps {
 }
 
 function connectionOf(mailbox: MailboxHealth): string {
-  const provider = t(PROVIDER[mailbox.provider]);
-  if (mailbox.access === "metadata") return t("mailboxes.private", { provider });
+  const provider = mxw(PROVIDER[mailbox.provider]);
+  if (mailbox.access === "metadata") return mxw("mailboxes.private", { provider });
   return mailbox.visibility === "shared"
-    ? t("mailboxes.shared", { provider })
-    : t("mailboxes.personal", { provider });
+    ? mxw("mailboxes.shared", { provider })
+    : mxw("mailboxes.personal", { provider });
 }
 
 function warmUpOf({ sending }: MailboxHealth): string {
-  if (!sending.warming) return t("mailboxes.warmUp.complete");
-  return t("mailboxes.warmUp.ramp", { cap: sending.dailyCap, step: sending.rampStepPerDay });
+  if (!sending.warming) return mxw("mailboxes.warmUp.complete");
+  return mxw("mailboxes.warmUp.ramp", { cap: sending.dailyCap, step: sending.rampStepPerDay });
 }
 
 function SentToday({ mailbox }: { mailbox: MailboxHealth }) {
   const { slotsToday, dailyCap } = mailbox.sending;
   return (
     <span className="ce-mailboxes__sent">
-      <span>{t("mailboxes.sentOf", { sent: slotsToday, cap: dailyCap })}</span>
+      <span>{mxw("mailboxes.sentOf", { sent: slotsToday, cap: dailyCap })}</span>
       <Meter
         value={slotsToday}
         max={dailyCap}
-        label={t("mailboxes.sentLabel", { address: mailbox.address })}
+        label={mxw("mailboxes.sentLabel", { address: mailbox.address })}
       />
     </span>
   );
@@ -61,15 +61,17 @@ function SentToday({ mailbox }: { mailbox: MailboxHealth }) {
 export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProps) {
   return (
     <Table>
-      <TableCaption>{t("mailboxes.caption")}</TableCaption>
+      <TableCaption>{mxw("mailboxes.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("mailboxes.column.mailbox")}</TableHead>
-          <TableHead>{t("mailboxes.column.sent")}</TableHead>
-          <TableHead>{t("mailboxes.column.warmUp")}</TableHead>
-          <TableHead>{t("mailboxes.column.bounces", { days: BOUNCE_PAUSE_WINDOW_DAYS })}</TableHead>
-          <TableHead>{t("mailboxes.column.status")}</TableHead>
-          <TableHead aria-label={t("mailboxes.column.actions")} />
+          <TableHead>{mxw("mailboxes.column.mailbox")}</TableHead>
+          <TableHead>{mxw("mailboxes.column.sent")}</TableHead>
+          <TableHead>{mxw("mailboxes.column.warmUp")}</TableHead>
+          <TableHead>
+            {mxw("mailboxes.column.bounces", { days: BOUNCE_PAUSE_WINDOW_DAYS })}
+          </TableHead>
+          <TableHead>{mxw("mailboxes.column.status")}</TableHead>
+          <TableHead aria-label={mxw("mailboxes.column.actions")} />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -86,7 +88,7 @@ export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProp
                         <Link
                           to="/inbox"
                           search={{ mailbox: mailbox.id }}
-                          aria-label={t("mailboxes.openInbox", { address: mailbox.address })}
+                          aria-label={mxw("mailboxes.openInbox", { address: mailbox.address })}
                         >
                           {mailbox.address}
                         </Link>
@@ -104,11 +106,11 @@ export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProp
               <TableCell>{warmUpOf(mailbox)}</TableCell>
               <TableCell>
                 {bounces.sent === 0 ? (
-                  t("mailboxes.noSends")
+                  mxw("mailboxes.noSends")
                 ) : (
                   <TableStack
                     primary={percent(bounces.rate)}
-                    secondary={t("mailboxes.bouncesOf", {
+                    secondary={mxw("mailboxes.bouncesOf", {
                       bounced: bounces.bounced,
                       sent: bounces.sent,
                     })}
@@ -116,7 +118,7 @@ export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProp
                 )}
               </TableCell>
               <TableCell>
-                <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
+                <StatusChip tone={status.tone}>{mxw(status.label)}</StatusChip>
               </TableCell>
               <TableCell>
                 {mailbox.sending.paused && mailbox.access === "full" ? (
@@ -125,9 +127,9 @@ export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProp
                     onClick={() => {
                       onResume(mailbox);
                     }}
-                    aria-label={t("mailboxes.resumeFor", { address: mailbox.address })}
+                    aria-label={mxw("mailboxes.resumeFor", { address: mailbox.address })}
                   >
-                    {t("mailboxes.resume")}
+                    {mxw("mailboxes.resume")}
                   </Button>
                 ) : null}
               </TableCell>

@@ -13,7 +13,8 @@
 import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
-import { t } from "../../../messages/index.ts";
+import { lw } from "../components/messages.ts";
+import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
 import "../../sequences/components/sequences.css";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/campaigns/$id/")({
 function Steps({ campaign }: { campaign: Campaign }) {
   const sequence = useSequence(campaign.sequence.id, undefined);
   if (sequence.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.loading")} />;
+    return <Skeleton className="ce-app-skeleton--row" aria-label={lw("campaigns.loading")} />;
   if (sequence.isError) return <ApiProblem area="campaigns" error={sequence.error} />;
   return (
     <>
@@ -42,7 +43,7 @@ function Steps({ campaign }: { campaign: Campaign }) {
       <div>
         <Button asChild>
           <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
-            {t("campaigns.editSequence", { name: sequence.data.name })}
+            {lw("campaigns.editSequence", { name: sequence.data.name })}
           </Link>
         </Button>
       </div>
@@ -61,12 +62,12 @@ function CampaignScreen() {
     visibility: each.visibility,
   }));
   const addressOf = (mailboxId: string) =>
-    known.find((each) => each.id === mailboxId)?.address ?? t("sequences.enrolments.mailboxGone");
+    known.find((each) => each.id === mailboxId)?.address ?? sqw("sequences.enrolments.mailboxGone");
 
-  const back = <Link to="/campaigns">{t("campaigns.back")}</Link>;
+  const back = <Link to="/campaigns">{lw("campaigns.back")}</Link>;
   let body;
   if (campaign.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={t("campaigns.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--title" aria-label={lw("campaigns.loading")} />;
   else if (campaign.isError) body = <ApiProblem area="campaigns" error={campaign.error} />;
   else {
     const shown = campaign.data;
@@ -78,7 +79,7 @@ function CampaignScreen() {
           title={shown.name}
           text={
             <>
-              {targetLine(shown)} <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
+              {targetLine(shown)} <StatusChip tone={status.tone}>{lw(status.label)}</StatusChip>
             </>
           }
           actions={
@@ -91,7 +92,7 @@ function CampaignScreen() {
           <span>
             <Button asChild>
               <Link to="/campaigns/new" search={{ draft: shown.id }}>
-                {t("campaigns.continueSetup")}
+                {lw("campaigns.continueSetup")}
               </Link>
             </Button>
           </span>
@@ -103,11 +104,11 @@ function CampaignScreen() {
         <PersonaVersionNotice campaign={shown} update={changes.update} />
         {shown.status === "archived" ? (
           <Notice
-            title={t("campaigns.archivedNotice.title", {
+            title={lw("campaigns.archivedNotice.title", {
               date: shown.archivedAt === null ? "" : dateOf(shown.archivedAt),
             })}
           >
-            {t("campaigns.archivedNotice.text")}
+            {lw("campaigns.archivedNotice.text")}
           </Notice>
         ) : (
           <LaunchChecks campaign={shown} addressOf={addressOf} />

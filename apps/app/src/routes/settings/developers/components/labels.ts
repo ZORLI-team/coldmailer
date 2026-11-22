@@ -1,13 +1,13 @@
 /** How deliveries and dates read on Settings: developers. */
 import { formatMoment } from "../../../../lib/format.ts";
-import type { MessageKey } from "../../../../messages/index.ts";
+import type { DevelopersWord } from "./messages.ts";
 import type { WebhookDelivery } from "../queries.ts";
 import events from "./events.json";
 
 type Tone = "positive" | "caution" | "waiting" | "critical";
 
 export const DELIVERY_STATUS: Readonly<
-  Record<WebhookDelivery["status"], { label: MessageKey; tone: Tone }>
+  Record<WebhookDelivery["status"], { label: DevelopersWord; tone: Tone }>
 > = {
   pending: { label: "developers.delivery.pending", tone: "waiting" },
   retrying: { label: "developers.delivery.retrying", tone: "caution" },

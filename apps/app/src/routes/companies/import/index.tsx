@@ -13,7 +13,7 @@ import { Button, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
-import { t } from "../../../messages/index.ts";
+import { cow } from "../components/messages.ts";
 import "../components/companies.css";
 import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
@@ -45,14 +45,14 @@ function ImportScreen() {
     steps.run.reset();
   };
   const mapping: ImportMapping | null = preview?.mapping ?? null;
-  const back = <Link to="/companies">{t("companies.back")}</Link>;
+  const back = <Link to="/companies">{cow("companies.back")}</Link>;
 
   if (result !== undefined)
     return (
       <div className="ce-app-page">
-        <PageHeader back={back} title={t("companies.import.title")} />
-        <Notice title={t("companies.done.title")} role="status">
-          {t("companies.done.text", {
+        <PageHeader back={back} title={cow("companies.import.title")} />
+        <Notice title={cow("companies.done.title")} role="status">
+          {cow("companies.done.text", {
             companies: result.companiesAdded,
             contacts: result.contactsAdded,
           })}
@@ -67,9 +67,9 @@ function ImportScreen() {
           }}
         />
         <div className="ce-app-form__actions">
-          <Button onClick={restart}>{t("companies.done.again")}</Button>
+          <Button onClick={restart}>{cow("companies.done.again")}</Button>
           <Button asChild variant="primary">
-            <Link to="/companies">{t("companies.done.view")}</Link>
+            <Link to="/companies">{cow("companies.done.view")}</Link>
           </Button>
         </div>
       </div>
@@ -79,8 +79,8 @@ function ImportScreen() {
     <div className="ce-app-page">
       <PageHeader
         back={back}
-        title={t("companies.import.title")}
-        text={t("companies.import.text")}
+        title={cow("companies.import.title")}
+        text={cow("companies.import.text")}
       />
       <div className="ce-import">
         <SourceStep
@@ -105,7 +105,7 @@ function ImportScreen() {
         />
         <ApiProblem area="companies" error={steps.preview.error ?? steps.run.error} />
         {input?.source === "csv" && input.fileName !== null && input.fileName !== undefined ? (
-          <p className="ui-small">{t("companies.import.file", { name: input.fileName })}</p>
+          <p className="ui-small">{cow("companies.import.file", { name: input.fileName })}</p>
         ) : null}
         {input?.source === "csv" && preview !== undefined && mapping !== null ? (
           <MappingFields
@@ -122,7 +122,7 @@ function ImportScreen() {
             <ImportSummary done={false} counts={preview} />
             <div className="ce-app-form__actions">
               <Button onClick={restart} disabled={busy}>
-                {t("companies.import.cancel")}
+                {cow("companies.import.cancel")}
               </Button>
               <Button
                 variant="primary"
@@ -133,7 +133,7 @@ function ImportScreen() {
                   });
                 }}
               >
-                {t("companies.import.run", { count: preview.companies })}
+                {cow("companies.import.run", { count: preview.companies })}
               </Button>
             </div>
           </>

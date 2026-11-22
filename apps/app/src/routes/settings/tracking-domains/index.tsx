@@ -14,7 +14,7 @@ import { EmptyState, Notice, Skeleton, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
-import { t } from "../../../messages/index.ts";
+import { tdw } from "./components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CnameRecords } from "./components/cname-records.tsx";
@@ -36,15 +36,17 @@ function TrackingDomainsScreen() {
 
   let body;
   if (domains.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("trackingDomains.loading")} />;
+    body = (
+      <Skeleton className="ce-app-skeleton--row" aria-label={tdw("trackingDomains.loading")} />
+    );
   else if (domains.isError) body = <ApiProblem area="trackingDomains" error={domains.error} />;
   else {
     const { items, setup } = domains.data;
     body = (
       <>
         {setup.configured ? null : (
-          <Notice title={t("trackingDomains.notSetUp.title")}>
-            {t(
+          <Notice title={tdw("trackingDomains.notSetUp.title")}>
+            {tdw(
               instanceAdmin ? "trackingDomains.notSetUp.admin" : "trackingDomains.notSetUp.member",
             )}
           </Notice>
@@ -52,8 +54,8 @@ function TrackingDomainsScreen() {
         <AddDomain add={changes.add} ready={setup.configured} />
         {items.length === 0 ? (
           <EmptyState
-            title={t("trackingDomains.emptyTitle")}
-            text={t("trackingDomains.emptyText")}
+            title={tdw("trackingDomains.emptyTitle")}
+            text={tdw("trackingDomains.emptyText")}
           />
         ) : (
           <>
@@ -69,7 +71,7 @@ function TrackingDomainsScreen() {
                   { path: { id: domain.id } },
                   {
                     onSuccess: () =>
-                      toast(t("trackingDomains.checked", { hostname: domain.hostname })),
+                      toast(tdw("trackingDomains.checked", { hostname: domain.hostname })),
                   },
                 );
               }}
@@ -84,7 +86,7 @@ function TrackingDomainsScreen() {
 
   return (
     <div className="ce-app-page ce-settings">
-      <SettingsHeader title={t("trackingDomains.title")} text={t("trackingDomains.text")} />
+      <SettingsHeader title={tdw("trackingDomains.title")} text={tdw("trackingDomains.text")} />
       {body}
       {instanceAdmin ? <InstanceSetup changes={changes} /> : null}
       <ConfirmDialog
@@ -92,9 +94,9 @@ function TrackingDomainsScreen() {
         onOpenChange={(open) => {
           if (!open) setRemoving(null);
         }}
-        title={t("trackingDomains.removeTitle", { hostname: removing?.hostname ?? "" })}
-        text={t("trackingDomains.removeText", { days: TRACKING_DOMAIN_REMOVED_KEEP_DAYS })}
-        confirmLabel={t("trackingDomains.remove")}
+        title={tdw("trackingDomains.removeTitle", { hostname: removing?.hostname ?? "" })}
+        text={tdw("trackingDomains.removeText", { days: TRACKING_DOMAIN_REMOVED_KEEP_DAYS })}
+        confirmLabel={tdw("trackingDomains.remove")}
         caution
         busy={changes.remove.isPending}
         onConfirm={() => {
@@ -107,7 +109,7 @@ function TrackingDomainsScreen() {
                 setRemoving(null);
               },
               onSuccess: () => {
-                toast(t("trackingDomains.removed", { hostname }));
+                toast(tdw("trackingDomains.removed", { hostname }));
               },
             },
           );

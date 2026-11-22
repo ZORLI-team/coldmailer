@@ -21,7 +21,7 @@ import {
   TableStack,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf, stateOf } from "../../sequences/components/labels.ts";
 import { useCampaignEnrolments, type Campaign } from "../queries.ts";
 import { lw } from "./messages.ts";
@@ -40,14 +40,14 @@ export function CampaignEnrolments({
   let body;
   if (enrolments.isPending)
     body = (
-      <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.enrolments.loading")} />
+      <Skeleton className="ce-app-skeleton--row" aria-label={lw("campaigns.enrolments.loading")} />
     );
   else if (enrolments.isError) body = <ApiProblem area="campaigns" error={enrolments.error} />;
   else if (enrolments.data.items.length === 0)
     body = (
       <EmptyState
-        title={t("campaigns.enrolments.emptyTitle")}
-        text={t("campaigns.enrolments.emptyText")}
+        title={lw("campaigns.enrolments.emptyTitle")}
+        text={lw("campaigns.enrolments.emptyText")}
         action={
           <Button asChild variant="secondary">
             <Link to="/review">{lw("enrolments.review")}</Link>
@@ -64,12 +64,12 @@ export function CampaignEnrolments({
       <>
         <StuckSends keys={stuck} />
         <Table className="ce-campaign__table ce-campaign__table--stack">
-          <TableCaption>{t("campaigns.enrolments.caption")}</TableCaption>
+          <TableCaption>{lw("campaigns.enrolments.caption")}</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("sequences.enrolments.column.contact")}</TableHead>
-              <TableHead>{t("sequences.enrolments.column.status")}</TableHead>
-              <TableHead>{t("sequences.enrolments.column.steps")}</TableHead>
+              <TableHead>{sqw("sequences.enrolments.column.contact")}</TableHead>
+              <TableHead>{sqw("sequences.enrolments.column.status")}</TableHead>
+              <TableHead>{sqw("sequences.enrolments.column.steps")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -88,33 +88,33 @@ export function CampaignEnrolments({
                     <TableStack
                       primary={
                         enrolment.needsALook ? (
-                          <StatusChip tone="caution">{t("campaigns.stuck.chip")}</StatusChip>
+                          <StatusChip tone="caution">{lw("campaigns.stuck.chip")}</StatusChip>
                         ) : (
-                          <StatusChip tone={state.tone}>{t(state.label)}</StatusChip>
+                          <StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>
                         )
                       }
                       secondary={
                         held && live
-                          ? t(
+                          ? lw(
                               campaign.status === "draft"
                                 ? "campaigns.enrolments.waitsLaunch"
                                 : "campaigns.enrolments.waitsResume",
                             )
                           : state.reason === null
                             ? undefined
-                            : t(state.reason)
+                            : sqw(state.reason)
                       }
                     />
                   </TableCell>
                   <TableCell>
                     <TableStack
-                      primary={t("sequences.enrolments.sent", { sent: enrolment.stepsSent })}
+                      primary={sqw("sequences.enrolments.sent", { sent: enrolment.stepsSent })}
                       secondary={
                         enrolment.lastSentAt === null
-                          ? t("campaigns.enrolments.fromNone", {
+                          ? lw("campaigns.enrolments.fromNone", {
                               mailbox: addressOf(enrolment.mailboxId),
                             })
-                          : t("campaigns.enrolments.from", {
+                          : lw("campaigns.enrolments.from", {
                               mailbox: addressOf(enrolment.mailboxId),
                               last: dateOf(enrolment.lastSentAt),
                             })
@@ -130,8 +130,8 @@ export function CampaignEnrolments({
     );
   }
   return (
-    <section className="ce-sequence__steps" aria-label={t("campaigns.enrolments.heading")}>
-      <h2 className="ui-title">{t("campaigns.enrolments.heading")}</h2>
+    <section className="ce-sequence__steps" aria-label={lw("campaigns.enrolments.heading")}>
+      <h2 className="ui-title">{lw("campaigns.enrolments.heading")}</h2>
       {body}
     </section>
   );

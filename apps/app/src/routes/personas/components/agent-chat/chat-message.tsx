@@ -5,10 +5,11 @@
  * Everything the agent wrote is shown as text.
  */
 import { TextLink } from "@ce/ui";
-import { t, type MessageKey } from "../../../../messages/index.ts";
+import { t } from "../../../../messages/index.ts";
+import { pew, type PersonasWord } from "../messages.ts";
 import type { ChatMessage } from "./queries.ts";
 
-const PART_NAMES: Readonly<Record<ChatMessage["changed"][number], MessageKey>> = {
+const PART_NAMES: Readonly<Record<ChatMessage["changed"][number], PersonasWord>> = {
   name: "personas.editor.name",
   titles: "personas.titles.legend",
   seniority: "personas.seniority.legend",
@@ -25,17 +26,17 @@ export function ChatMessageItem({ message }: { message: ChatMessage }) {
   if (message.from === "person")
     return (
       <li className="ce-agent-chat__said">
-        <span className="sr-only">{t("personas.agent.you")}</span>
+        <span className="sr-only">{pew("personas.agent.you")}</span>
         {message.text}
       </li>
     );
   return (
     <li className="ce-agent-chat__answer">
-      <span className="sr-only">{t("personas.agent.name")}</span>
+      <span className="sr-only">{pew("personas.agent.name")}</span>
       <p className="ui-body">{message.text}</p>
       {message.pages.length === 0 ? null : (
         <div className="ce-agent-chat__meta">
-          <p className="ui-small">{t("personas.agent.read", { count: message.pages.length })}</p>
+          <p className="ui-small">{pew("personas.agent.read", { count: message.pages.length })}</p>
           <ul className="ce-agent-chat__pages">
             {message.pages.map((page) => (
               <li key={page.url} className="ui-small">
@@ -49,8 +50,8 @@ export function ChatMessageItem({ message }: { message: ChatMessage }) {
       )}
       {message.changed.length === 0 ? null : (
         <p className="ui-small ce-agent-chat__meta">
-          {t("personas.agent.changed", {
-            parts: message.changed.map((part) => t(PART_NAMES[part])).join(", "),
+          {pew("personas.agent.changed", {
+            parts: message.changed.map((part) => pew(PART_NAMES[part])).join(", "),
           })}
         </p>
       )}

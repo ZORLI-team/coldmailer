@@ -16,7 +16,7 @@ import {
   TableRow,
   TextLink,
 } from "@ce/ui";
-import { t, type MessageKey } from "../../../messages/index.ts";
+import { cow, type CompaniesWord } from "./messages.ts";
 import { useCompanyPage, type CompanySummary } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatDate } from "../../../lib/format.ts";
@@ -26,7 +26,7 @@ interface Page {
   readonly next: string | null;
 }
 
-const SOURCES: Readonly<Record<CompanySummary["source"], MessageKey>> = {
+const SOURCES: Readonly<Record<CompanySummary["source"], CompaniesWord>> = {
   csv: "companies.source.csvImport",
   domains: "companies.source.domainList",
   discovery: "companies.source.discovery",
@@ -35,7 +35,7 @@ const SOURCES: Readonly<Record<CompanySummary["source"], MessageKey>> = {
 function secondary(company: CompanySummary): string {
   return company.employees === null
     ? company.domain
-    : t("companies.domainAndSize", { domain: company.domain, employees: company.employees });
+    : cow("companies.domainAndSize", { domain: company.domain, employees: company.employees });
 }
 
 function Rows({ items }: { items: readonly CompanySummary[] }) {
@@ -53,13 +53,13 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
           </TableCell>
           <TableCell>
             {company.status === "new" ? (
-              <StatusChip>{t("companies.status.new")}</StatusChip>
+              <StatusChip>{cow("companies.status.new")}</StatusChip>
             ) : (
               <StatusChip>{company.status}</StatusChip>
             )}
           </TableCell>
           <TableCell>{company.people}</TableCell>
-          <TableCell>{t(SOURCES[company.source])}</TableCell>
+          <TableCell>{cow(SOURCES[company.source])}</TableCell>
           <TableCell>{formatDate(company.addedAt)}</TableCell>
         </TableRow>
       ))}
@@ -89,14 +89,14 @@ export function CompanyRows({ first, archived }: { first: Page; archived: boolea
   return (
     <>
       <Table>
-        <TableCaption>{t("companies.caption")}</TableCaption>
+        <TableCaption>{cow("companies.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("companies.column.company")}</TableHead>
-            <TableHead>{t("companies.column.status")}</TableHead>
-            <TableHead>{t("companies.column.people")}</TableHead>
-            <TableHead>{t("companies.column.source")}</TableHead>
-            <TableHead>{t("companies.column.added")}</TableHead>
+            <TableHead>{cow("companies.column.company")}</TableHead>
+            <TableHead>{cow("companies.column.status")}</TableHead>
+            <TableHead>{cow("companies.column.people")}</TableHead>
+            <TableHead>{cow("companies.column.source")}</TableHead>
+            <TableHead>{cow("companies.column.added")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -115,7 +115,7 @@ export function CompanyRows({ first, archived }: { first: Page; archived: boolea
               later.load(next);
             }}
           >
-            {t("companies.more")}
+            {cow("companies.more")}
           </Button>
         </div>
       )}

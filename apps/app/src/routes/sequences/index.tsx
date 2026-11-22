@@ -21,7 +21,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
-import { t } from "../../messages/index.ts";
+import { sqw } from "./components/messages.ts";
 import { dateOf } from "./components/labels.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/sequences.css";
@@ -36,19 +36,19 @@ function SequencesScreen() {
   const sequences = useSequences(archived);
   let body;
   if (sequences.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={sqw("sequences.loading")} />;
   else if (sequences.isError) body = <ApiProblem area="sequences" error={sequences.error} />;
   else if (sequences.data.items.length === 0)
-    body = <EmptyState title={t("sequences.emptyTitle")} text={t("sequences.emptyText")} />;
+    body = <EmptyState title={sqw("sequences.emptyTitle")} text={sqw("sequences.emptyText")} />;
   else
     body = (
       <Table>
-        <TableCaption>{t("sequences.caption")}</TableCaption>
+        <TableCaption>{sqw("sequences.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("sequences.column.name")}</TableHead>
-            <TableHead>{t("sequences.column.version")}</TableHead>
-            <TableHead>{t("sequences.column.updated")}</TableHead>
+            <TableHead>{sqw("sequences.column.name")}</TableHead>
+            <TableHead>{sqw("sequences.column.version")}</TableHead>
+            <TableHead>{sqw("sequences.column.updated")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -61,7 +61,7 @@ function SequencesScreen() {
                   </Link>
                 </TextLink>
               </TableCell>
-              <TableCell>{t("sequences.versionNumber", { version: sequence.version })}</TableCell>
+              <TableCell>{sqw("sequences.versionNumber", { version: sequence.version })}</TableCell>
               <TableCell>{dateOf(sequence.updatedAt)}</TableCell>
             </TableRow>
           ))}
@@ -71,11 +71,11 @@ function SequencesScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        title={t("sequences.title")}
-        text={t("sequences.text")}
+        title={sqw("sequences.title")}
+        text={sqw("sequences.text")}
         actions={
           <Button asChild variant="primary">
-            <Link to="/sequences/new">{t("sequences.new")}</Link>
+            <Link to="/sequences/new">{sqw("sequences.new")}</Link>
           </Button>
         }
       />

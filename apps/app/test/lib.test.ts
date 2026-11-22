@@ -13,7 +13,7 @@ import { guardRoute } from "../src/lib/guard.ts";
 import { pendingRedirect, safePath } from "../src/lib/pending-redirect.ts";
 import { createSessionStore, type SessionStore } from "../src/lib/session.ts";
 import { initialsOf } from "../src/lib/workspace.ts";
-import { t } from "../src/messages/index.ts";
+import { sw } from "../src/routes/settings/components/messages.ts";
 import { apiError, json, SESSION } from "./fixtures/fake-api.ts";
 
 const READY = {
@@ -194,8 +194,8 @@ describe("BuildBase's screens in the design system's colours", () => {
 
 describe("words", () => {
   it("CL-UI-07 fills placeholders and leaves unknown ones visible", () => {
-    expect(t("settings.openNamed", { name: "Client X" })).toBe("Open Client X");
-    expect(t("settings.openNamed")).toBe("Open {name}");
+    expect(sw("settings.openNamed", { name: "Client X" })).toBe("Open Client X");
+    expect(sw("settings.openNamed")).toBe("Open {name}");
     expect(initialsOf("Fran Founder")).toBe("FF");
     expect(initialsOf("founder@example.com")).toBe("FE");
     expect(initialsOf("")).toBe("?");

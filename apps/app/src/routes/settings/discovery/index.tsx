@@ -9,7 +9,8 @@
 import { Skeleton, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { diw } from "./components/messages.ts";
+import { sw } from "../components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "./components/key-sheet.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -37,7 +38,7 @@ function DiscoveryScreen() {
 
   let body;
   if (providers.isPending || setting.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("discovery.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={diw("discovery.loading")} />;
   else if (providers.isError || setting.isError)
     body = <ApiProblem area="outsideProviders" error={providers.error ?? setting.error} />;
   else {
@@ -55,7 +56,7 @@ function DiscoveryScreen() {
         {
           onSuccess: () => {
             toast(
-              t(on ? "outsideProviders.turnedOn" : "outsideProviders.turnedOff", {
+              sw(on ? "outsideProviders.turnedOn" : "outsideProviders.turnedOff", {
                 name: provider.name,
               }),
             );
@@ -64,15 +65,15 @@ function DiscoveryScreen() {
       );
     };
     body = (
-      <section className="ce-app-settings" aria-label={t("discovery.providers")}>
-        <h2 className="ui-title">{t("discovery.providers")}</h2>
-        <p className="ui-body">{t("discovery.providersText")}</p>
+      <section className="ce-app-settings" aria-label={diw("discovery.providers")}>
+        <h2 className="ui-title">{diw("discovery.providers")}</h2>
+        <p className="ui-body">{diw("discovery.providersText")}</p>
         <ul className="ce-app-settings__list">
           {providers.data.items.map((provider) => (
             <ProviderRow
               key={provider.provider}
               provider={provider}
-              role={t("discovery.role")}
+              role={diw("discovery.role")}
               busy={busy}
               onToggle={(on) => {
                 toggle(provider, on);
@@ -86,7 +87,7 @@ function DiscoveryScreen() {
                   { path: { provider: provider.provider } },
                   {
                     onSuccess: () =>
-                      toast(t("outsideProviders.forgotten", { name: provider.name })),
+                      toast(sw("outsideProviders.forgotten", { name: provider.name })),
                   },
                 );
               }}
@@ -103,7 +104,7 @@ function DiscoveryScreen() {
 
   return (
     <div className="ce-app-page ce-settings">
-      <SettingsHeader title={t("discovery.title")} text={t("discovery.text")} />
+      <SettingsHeader title={diw("discovery.title")} text={diw("discovery.text")} />
       {body}
       {editing === null ? null : (
         <KeySheet
@@ -118,7 +119,7 @@ function DiscoveryScreen() {
               { path: { provider: editing.provider }, body: { key } },
               {
                 onSuccess: () => {
-                  toast(t("outsideProviders.saved", { name: editing.name }));
+                  toast(sw("outsideProviders.saved", { name: editing.name }));
                   setEditing(null);
                 },
               },

@@ -11,7 +11,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
-import { t } from "../../messages/index.ts";
+import { cow } from "./components/messages.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
 import "./components/companies.css";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/companies/")({
 function ImportButton() {
   return (
     <Button asChild variant="primary">
-      <Link to="/companies/import">{t("companies.importAction")}</Link>
+      <Link to="/companies/import">{cow("companies.importAction")}</Link>
     </Button>
   );
 }
@@ -34,13 +34,13 @@ function CompaniesScreen() {
   const first = useCompanyPage(null, true, archived);
   let body;
   if (first.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={cow("companies.loading")} />;
   else if (first.isError) body = <ApiProblem area="companies" error={first.error} />;
   else if (first.data.items.length === 0)
     body = (
       <EmptyState
-        title={t("companies.emptyTitle")}
-        text={t("companies.emptyText")}
+        title={cow("companies.emptyTitle")}
+        text={cow("companies.emptyText")}
         action={<ImportButton />}
       />
     );
@@ -48,8 +48,8 @@ function CompaniesScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        title={t("companies.title")}
-        text={t("companies.text")}
+        title={cow("companies.title")}
+        text={cow("companies.text")}
         actions={<ImportButton />}
       />
       <ShowArchived archived={archived} onChange={setArchived} />

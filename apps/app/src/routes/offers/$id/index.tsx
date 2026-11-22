@@ -19,7 +19,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
-import { t } from "../../../messages/index.ts";
+import { ofw } from "../components/messages.ts";
 import { Answers } from "../components/answers.tsx";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { OfferEditor } from "../components/offer-editor.tsx";
@@ -48,15 +48,15 @@ function VersionPicker({
         onPick(version === offer.version ? undefined : version);
       }}
     >
-      <SelectTrigger aria-label={t("offers.versionPick")} className="ce-offer__version">
+      <SelectTrigger aria-label={ofw("offers.versionPick")} className="ce-offer__version">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {versions.map((version) => (
           <SelectItem key={version} value={String(version)}>
             {version === offer.version
-              ? t("offers.versionCurrent", { version })
-              : t("offers.versionNumber", { version })}
+              ? ofw("offers.versionCurrent", { version })
+              : ofw("offers.versionNumber", { version })}
           </SelectItem>
         ))}
       </SelectContent>
@@ -71,10 +71,10 @@ function OfferScreen() {
   const older = useOffer(id, viewing, viewing !== undefined);
   const changes = useOfferChanges();
 
-  const back = <Link to="/offers">{t("offers.back")}</Link>;
+  const back = <Link to="/offers">{ofw("offers.back")}</Link>;
   let body;
   if (current.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={t("offers.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--title" aria-label={ofw("offers.loading")} />;
   else if (current.isError) body = <ApiProblem area="offers" error={current.error} />;
   else {
     const offer = current.data;
@@ -85,7 +85,7 @@ function OfferScreen() {
         <PageHeader
           back={back}
           title={offer.name}
-          text={t(offer.usedForDrafts ? "offers.subtitleUsed" : "offers.subtitle", {
+          text={ofw(offer.usedForDrafts ? "offers.subtitleUsed" : "offers.subtitle", {
             version: offer.version,
           })}
           actions={
@@ -104,7 +104,7 @@ function OfferScreen() {
           <OfferEditor
             key={offer.version}
             initial={draftOf(offer)}
-            saveLabel={t("offers.editor.save", { version: offer.version + 1 })}
+            saveLabel={ofw("offers.editor.save", { version: offer.version + 1 })}
             saving={changes.save.isPending}
             error={changes.save.error}
             agent={changes.draft}
@@ -113,7 +113,7 @@ function OfferScreen() {
                 { path: { id }, body: { ...bodyOf(draft), version: offer.version } },
                 {
                   onSuccess: (next) => {
-                    toast(t("offers.editor.saved", { version: next.version }));
+                    toast(ofw("offers.editor.saved", { version: next.version }));
                   },
                 },
               );
@@ -123,21 +123,21 @@ function OfferScreen() {
         ) : (
           <>
             <Notice
-              title={t("offers.olderTitle", { version: viewing })}
+              title={ofw("offers.olderTitle", { version: viewing })}
               actions={
                 <Button
                   onClick={() => {
                     setViewing(undefined);
                   }}
                 >
-                  {t("offers.olderBack", { version: offer.version })}
+                  {ofw("offers.olderBack", { version: offer.version })}
                 </Button>
               }
             >
-              {t("offers.olderText", { version: offer.version })}
+              {ofw("offers.olderText", { version: offer.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton className="ce-app-skeleton--row" aria-label={t("offers.loading")} />
+              <Skeleton className="ce-app-skeleton--row" aria-label={ofw("offers.loading")} />
             ) : older.isError ? (
               <ApiProblem area="offers" error={older.error} />
             ) : (

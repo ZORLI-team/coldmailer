@@ -1,0 +1,17 @@
+{
+  "settings.notify.heading": "Notifications",
+  "slack.title": "Slack",
+  "slack.off": "Off. Post interested replies in shared mailboxes to a Slack channel.",
+  "slack.on": "Posting interested replies in shared mailboxes to {masked}.",
+  "slack.unavailable": "The Slack setting could not be read.",
+  "slack.add": "Add Slack webhook",
+  "slack.change": "Change webhook",
+  "slack.remove": "Remove",
+  "slack.removed": "Slack webhook removed. Nothing more is posted.",
+  "slack.saved": "Slack webhook saved.",
+  "slack.dialogTitle": "Post to Slack",
+  "slack.dialogText": "Create an incoming webhook for one channel in Slack, then paste its address. It is kept encrypted and only ever shown masked.",
+  "slack.label": "Incoming webhook URL",
+  "slack.hint": "Starts with https://hooks.slack.com/services/",
+  "slack.save": "Save webhook"
+}

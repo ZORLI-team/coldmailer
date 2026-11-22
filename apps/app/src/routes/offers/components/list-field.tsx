@@ -6,16 +6,16 @@
 import { OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { Button, Icon, Input } from "@ce/ui";
 import { useId } from "react";
-import { t, type MessageKey } from "../../../messages/index.ts";
+import { ofw, type OffersWord } from "./messages.ts";
 import { canAddLine } from "./draft.ts";
 
 export interface ListFieldProps {
-  legend: MessageKey;
-  hint: MessageKey;
+  legend: OffersWord;
+  hint: OffersWord;
   /** The label of one line: "Value prop {number}". */
-  item: MessageKey;
-  add: MessageKey;
-  remove: MessageKey;
+  item: OffersWord;
+  add: OffersWord;
+  remove: OffersWord;
   values: readonly string[];
   onChange: (values: readonly string[]) => void;
 }
@@ -24,16 +24,16 @@ export function ListField({ legend, hint, item, add, remove, values, onChange }:
   const hintId = useId();
   return (
     <fieldset className="ce-offer__list" aria-describedby={hintId}>
-      <legend className="ui-label">{t(legend)}</legend>
+      <legend className="ui-label">{ofw(legend)}</legend>
       <span id={hintId} className="ce-field__hint">
-        {t(hint)}
+        {ofw(hint)}
       </span>
       {values.map((value, index) => {
         const number = index + 1;
         return (
           <div key={index} className="ce-offer__line">
             <Input
-              aria-label={t(item, { number })}
+              aria-label={ofw(item, { number })}
               value={value}
               maxLength={OFFER_TEXT_MAX_CHARACTERS}
               onChange={(event) => {
@@ -42,7 +42,7 @@ export function ListField({ legend, hint, item, add, remove, values, onChange }:
             />
             <Button
               variant="quiet"
-              aria-label={t(remove, { number })}
+              aria-label={ofw(remove, { number })}
               onClick={() => {
                 onChange(values.filter((_, at) => at !== index));
               }}
@@ -60,7 +60,7 @@ export function ListField({ legend, hint, item, add, remove, values, onChange }:
               onChange([...values, ""]);
             }}
           >
-            {t(add)}
+            {ofw(add)}
           </Button>
         </div>
       ) : null}

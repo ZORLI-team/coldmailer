@@ -4,7 +4,7 @@
  * persona's next version with it, Dismiss keeps it from being suggested again.
  */
 import { Button, toast } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { rw } from "../messages.ts";
 import type { CalibrationChanges, Proposal } from "../../queries.ts";
 import { proposalKey } from "../labels.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -21,17 +21,17 @@ export function Proposals({
   const busy = changes.apply.isPending || changes.dismiss.isPending;
   return (
     <div className="ce-calibration__proposals">
-      <h3 className="ui-label">{t("calibration.proposals")}</h3>
+      <h3 className="ui-label">{rw("calibration.proposals")}</h3>
       {proposals.length === 0 ? (
-        <p className="ce-calibration__muted">{t("calibration.noProposals")}</p>
+        <p className="ce-calibration__muted">{rw("calibration.noProposals")}</p>
       ) : (
         <ul className="ce-calibration__list">
           {proposals.map((proposal) => (
             <li key={proposal.key} className="ce-calibration__proposal">
               <span className="ce-calibration__change">
-                {t(proposalKey(proposal.kind), { value: proposal.value })}
+                {rw(proposalKey(proposal.kind), { value: proposal.value })}
                 <span className="ce-calibration__muted ui-small">
-                  {t("calibration.signals", { count: proposal.signals })}
+                  {rw("calibration.signals", { count: proposal.signals })}
                 </span>
               </span>
               <span className="ce-calibration__call">
@@ -42,12 +42,12 @@ export function Proposals({
                       { path: { id: personaId }, body: { key: proposal.key } },
                       {
                         onSuccess: (saved) =>
-                          toast(t("calibration.applied", { version: saved.version })),
+                          toast(rw("calibration.applied", { version: saved.version })),
                       },
                     );
                   }}
                 >
-                  {t("calibration.apply")}
+                  {rw("calibration.apply")}
                 </Button>
                 <Button
                   variant="quiet"
@@ -59,7 +59,7 @@ export function Proposals({
                     });
                   }}
                 >
-                  {t("calibration.dismiss")}
+                  {rw("calibration.dismiss")}
                 </Button>
               </span>
             </li>

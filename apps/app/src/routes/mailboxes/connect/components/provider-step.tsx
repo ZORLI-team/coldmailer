@@ -11,7 +11,6 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
-import { t } from "../../../../messages/index.ts";
 import type { ConnectOptions } from "../queries.ts";
 import { mt } from "./messages.ts";
 import type { Provider, StepId } from "./steps.ts";
@@ -31,17 +30,17 @@ const OAUTH = {
 
 function oauthOption(provider: "google" | "microsoft", options: ConnectOptions) {
   const words = OAUTH[provider];
-  const name = t(words.name);
+  const name = mt(words.name);
   const available = options.available[provider];
   const apps = options.apps.filter((app) => app.provider === provider);
   const detail = !available
-    ? t("mailboxConnect.unavailable", { provider: name })
+    ? mt("mailboxConnect.unavailable", { provider: name })
     : apps.length === 0
-      ? t("mailboxConnect.noApp", { provider: name })
-      : t(words.text);
+      ? mt("mailboxConnect.noApp", { provider: name })
+      : mt(words.text);
   return {
     value: provider,
-    title: t(words.title),
+    title: mt(words.title),
     detail,
     disabled: !available || apps.length === 0,
   } satisfies CardOption<Provider>;
@@ -63,8 +62,8 @@ export function ProviderStep({ steps, current, options, chosen, onContinue }: Pr
       value: "smtp",
       title: mt("provider.smtp"),
       detail: options.available.smtp
-        ? t("mailboxConnect.smtp.text")
-        : t("mailboxConnect.unavailable", { provider: t("mailboxConnect.provider.smtp") }),
+        ? mt("mailboxConnect.smtp.text")
+        : mt("mailboxConnect.unavailable", { provider: mt("mailboxConnect.provider.smtp") }),
       disabled: !options.available.smtp,
     },
   ];
@@ -80,7 +79,7 @@ export function ProviderStep({ steps, current, options, chosen, onContinue }: Pr
       steps={steps}
       current={current}
       title={mt("provider.title")}
-      text={t("mailboxConnect.text")}
+      text={mt("mailboxConnect.text")}
       footer={
         <WizardFooter
           primary={
@@ -106,7 +105,7 @@ export function ProviderStep({ steps, current, options, chosen, onContinue }: Pr
       />
       {missingApp ? (
         <TextLink asChild standalone>
-          <Link to="/settings/provider-apps">{t("mailboxConnect.noAppLink")}</Link>
+          <Link to="/settings/provider-apps">{mt("mailboxConnect.noAppLink")}</Link>
         </TextLink>
       ) : null}
     </WizardQuestion>

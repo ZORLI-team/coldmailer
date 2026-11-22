@@ -11,7 +11,7 @@
 import { CAMPAIGN_SUBJECTS_MAX } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../messages/index.ts";
+import { lw } from "./messages.ts";
 import { SlotPicker, withSlot } from "../../sequences/components/slot-picker.tsx";
 import { SlotText } from "../../sequences/components/slot-text.tsx";
 import { slotsOf } from "../../sequences/components/slots.ts";
@@ -34,7 +34,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
   );
   const [postalAddress, setPostalAddress] = useState(campaign.footer?.postalAddress ?? "");
   const [optOutLine, setOptOutLine] = useState(
-    campaign.footer?.optOutLine ?? t("campaigns.rules.optOutDefault"),
+    campaign.footer?.optOutLine ?? lw("campaigns.rules.optOutDefault"),
   );
 
   const submit = (event: SyntheticEvent) => {
@@ -52,7 +52,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           footer,
         },
       },
-      { onSuccess: () => toast(t("campaigns.rules.saved")) },
+      { onSuccess: () => toast(lw("campaigns.rules.saved")) },
     );
   };
 
@@ -60,14 +60,14 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
     <form
       id="campaign-rules"
       className="ce-sequence__rules"
-      aria-label={t("campaigns.rules.heading")}
+      aria-label={lw("campaigns.rules.heading")}
       onSubmit={submit}
     >
-      <h2 className="ui-title">{t("campaigns.rules.heading")}</h2>
+      <h2 className="ui-title">{lw("campaigns.rules.heading")}</h2>
       <fieldset className="ce-sequence__days-set">
-        <legend className="ce-step__title">{t("campaigns.rules.sendFrom")}</legend>
+        <legend className="ce-step__title">{lw("campaigns.rules.sendFrom")}</legend>
         {mailboxes.length === 0 ? (
-          <span className="ui-small">{t("campaigns.rules.noMailboxes")}</span>
+          <span className="ui-small">{lw("campaigns.rules.noMailboxes")}</span>
         ) : (
           mailboxes.map((mailbox) => (
             <CheckboxField
@@ -86,7 +86,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           ))
         )}
         {mailboxes.some((each) => pool.includes(each.id) && each.visibility !== "shared") ? (
-          <span className="ui-small">{t("campaigns.rules.personalHint")}</span>
+          <span className="ui-small">{lw("campaigns.rules.personalHint")}</span>
         ) : null}
       </fieldset>
       {SUBJECT_KEYS.map((key, index) => {
@@ -97,8 +97,8 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
         return (
           <div key={key} className="ce-sequence__subject">
             <Field
-              label={t(key === "a" ? "campaigns.rules.subjectA" : "campaigns.rules.subjectB")}
-              hint={index === 0 ? t("campaigns.rules.subjectHint") : undefined}
+              label={lw(key === "a" ? "campaigns.rules.subjectA" : "campaigns.rules.subjectB")}
+              hint={index === 0 ? lw("campaigns.rules.subjectHint") : undefined}
             >
               <Input
                 disabled={archived}
@@ -110,7 +110,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
             </Field>
             {slotsOf(subject).length === 0 ? null : (
               <p className="ui-small ce-sequence__slots">
-                <span>{t("sequences.slot.reads")}</span>
+                <span>{lw("sequences.slot.reads")}</span>
                 <span>
                   <SlotText text={subject} />
                 </span>
@@ -118,7 +118,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
             )}
             {archived ? null : (
               <SlotPicker
-                field={t("sequences.slot.toCampaignSubject", { key: key.toUpperCase() })}
+                field={lw("sequences.slot.toCampaignSubject", { key: key.toUpperCase() })}
                 onPick={(token) => {
                   set(withSlot(subject, token));
                 }}
@@ -127,7 +127,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           </div>
         );
       })}
-      <Field label={t("campaigns.rules.postalAddress")} hint={t("campaigns.rules.postalHint")}>
+      <Field label={lw("campaigns.rules.postalAddress")} hint={lw("campaigns.rules.postalHint")}>
         <Input
           disabled={archived}
           value={postalAddress}
@@ -136,7 +136,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           }}
         />
       </Field>
-      <Field label={t("campaigns.rules.optOut")}>
+      <Field label={lw("campaigns.rules.optOut")}>
         <Input
           disabled={archived}
           value={optOutLine}
@@ -146,20 +146,20 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
         />
       </Field>
       <div className="ce-sequence__rule">
-        <span className="ce-step__title">{t("campaigns.rules.model")}</span>
+        <span className="ce-step__title">{lw("campaigns.rules.model")}</span>
         <span className="ui-small">
           {campaign.models.length === 0
-            ? t("campaigns.rules.modelDefault")
+            ? lw("campaigns.rules.modelDefault")
             : campaign.models.map((model) => `${model.provider} ${model.model}`).join(", ")}
         </span>
       </div>
       <ApiProblem area="campaigns" error={update.error} />
       {archived ? (
-        <span className="ui-small">{t("campaigns.rules.archived")}</span>
+        <span className="ui-small">{lw("campaigns.rules.archived")}</span>
       ) : (
         <div>
           <Button type="submit" disabled={update.isPending}>
-            {t("campaigns.rules.save")}
+            {lw("campaigns.rules.save")}
           </Button>
         </div>
       )}

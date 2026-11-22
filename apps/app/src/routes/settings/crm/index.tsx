@@ -10,7 +10,8 @@
 import { Skeleton, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { crw } from "./components/messages.ts";
+import { sw } from "../components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "../discovery/components/key-sheet.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -39,7 +40,7 @@ function CrmScreen() {
 
   let body;
   if (crms.isPending || setting.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("crm.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={crw("crm.loading")} />;
   else if (crms.isError || setting.isError)
     body = <ApiProblem area="outsideProviders" error={crms.error ?? setting.error} />;
   else {
@@ -53,7 +54,7 @@ function CrmScreen() {
         {
           onSuccess: () => {
             toast(
-              t(on ? "outsideProviders.turnedOn" : "outsideProviders.turnedOff", {
+              sw(on ? "outsideProviders.turnedOn" : "outsideProviders.turnedOff", {
                 name: crm.name,
               }),
             );
@@ -64,14 +65,14 @@ function CrmScreen() {
     const { items } = crms.data;
     body = (
       <>
-        <section className="ce-app-settings" aria-label={t("crm.providers")}>
-          <h2 className="ui-title">{t("crm.providers")}</h2>
+        <section className="ce-app-settings" aria-label={crw("crm.providers")}>
+          <h2 className="ui-title">{crw("crm.providers")}</h2>
           <ul className="ce-app-settings__list">
             {items.map((crm) => (
               <ProviderRow
                 key={crm.provider}
                 provider={crm}
-                role={t("crm.role", { name: crm.name })}
+                role={crw("crm.role", { name: crm.name })}
                 busy={busy}
                 onToggle={(on) => {
                   toggle(crm, on);
@@ -84,7 +85,7 @@ function CrmScreen() {
                   changes.removeKey.mutate(
                     { path: { provider: crm.provider } },
                     {
-                      onSuccess: () => toast(t("outsideProviders.forgotten", { name: crm.name })),
+                      onSuccess: () => toast(sw("outsideProviders.forgotten", { name: crm.name })),
                     },
                   );
                 }}
@@ -114,7 +115,7 @@ function CrmScreen() {
 
   return (
     <div className="ce-app-page ce-settings">
-      <SettingsHeader title={t("crm.title")} text={t("crm.text")} />
+      <SettingsHeader title={crw("crm.title")} text={crw("crm.text")} />
       {body}
       {editing === null ? null : (
         <KeySheet
@@ -129,7 +130,7 @@ function CrmScreen() {
               { path: { provider: editing.provider }, body: { key } },
               {
                 onSuccess: () => {
-                  toast(t("outsideProviders.saved", { name: editing.name }));
+                  toast(sw("outsideProviders.saved", { name: editing.name }));
                   setEditing(null);
                 },
               },

@@ -10,7 +10,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatDay } from "../../../lib/format.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
-import { t } from "../../../messages/index.ts";
+import { rsw } from "../components/messages.ts";
+import { iw } from "../../inbox/components/messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import "../components/results.css";
 import {
@@ -59,26 +60,31 @@ function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
   const page = useResultThreads(search, search, offset);
   const names = useNames(page.data?.items);
   if (page.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("results.threads.loading")} />;
+    return (
+      <Skeleton className="ce-app-skeleton--row" aria-label={rsw("results.threads.loading")} />
+    );
   if (page.isError) return <ApiProblem area="results" error={page.error} />;
   if (page.data.items.length === 0 && offset === 0)
     return (
-      <EmptyState title={t("results.threads.emptyTitle")} text={t("results.threads.emptyText")} />
+      <EmptyState
+        title={rsw("results.threads.emptyTitle")}
+        text={rsw("results.threads.emptyText")}
+      />
     );
   const contact = (thread: ResultThread) =>
     names.data?.contacts.find((each) => each.id === thread.contactId);
   const company = (thread: ResultThread) =>
     names.data?.companies.find((each) => each.id === thread.companyId);
   return (
-    <List role="region" aria-label={t("results.threads.list")}>
+    <List role="region" aria-label={rsw("results.threads.list")}>
       {page.data.items.map((thread) => {
-        const who = contact(thread)?.name ?? t("results.threads.someone");
+        const who = contact(thread)?.name ?? rsw("results.threads.someone");
         const where = company(thread)?.name ?? company(thread)?.domain ?? "";
         const when = formatDay(thread.at);
         const intent =
           thread.intent === null
             ? ""
-            : t(`inbox.intent.${thread.intent}` as "inbox.intent.interested");
+            : iw(`inbox.intent.${thread.intent}` as "inbox.intent.interested");
         const sub = [where, intent].filter((part) => part !== "").join(" · ");
         return (
           <ListRow
@@ -109,11 +115,11 @@ function ResultThreadsScreen() {
       <PageHeader
         back={
           <Link to="/results" search={period}>
-            {t("results.threads.back")}
+            {rsw("results.threads.back")}
           </Link>
         }
-        title={t(`results.threads.title.${search.measure}`)}
-        text={search.label === "" ? t("results.threads.everything") : search.label}
+        title={rsw(`results.threads.title.${search.measure}`)}
+        text={search.label === "" ? rsw("results.threads.everything") : search.label}
       />
       {pages.map((offset) => (
         <Page key={offset} search={search} offset={offset} />
@@ -142,7 +148,7 @@ function MorePages({
         onMore([...pages, next]);
       }}
     >
-      {t("results.threads.more")}
+      {rsw("results.threads.more")}
     </Button>
   );
 }

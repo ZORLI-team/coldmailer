@@ -15,7 +15,7 @@ import {
   Icon,
   toast,
 } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { rw } from "./messages.ts";
 import type { Decisions, RejectReason, ReviewItem } from "../queries.ts";
 import { MENU_KEYS, REJECT_REASONS } from "./labels.ts";
 
@@ -32,8 +32,8 @@ export function RejectPicker({ item, reject, undo }: RejectPickerProps) {
     undo.mutate(
       { path, body: { runId: item.runId } },
       {
-        onSuccess: () => toast(t("review.reject.undone", { company })),
-        onError: () => toast(t("review.reject.undoFailed", { company })),
+        onSuccess: () => toast(rw("review.reject.undone", { company })),
+        onError: () => toast(rw("review.reject.undoFailed", { company })),
       },
     );
   };
@@ -42,9 +42,9 @@ export function RejectPicker({ item, reject, undo }: RejectPickerProps) {
       { path, body: { runId: item.runId, reason } },
       {
         onSuccess: () =>
-          toast(t("review.reject.done", { company }), {
+          toast(rw("review.reject.done", { company }), {
             duration: REVIEW_UNDO_SECONDS * 1000,
-            action: { label: t("review.reject.undo"), onClick: undoIt },
+            action: { label: rw("review.reject.undo"), onClick: undoIt },
           }),
       },
     );
@@ -53,7 +53,7 @@ export function RejectPicker({ item, reject, undo }: RejectPickerProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={reject.isPending}>
         <Button>
-          {t("review.reject.placeholder")}
+          {rw("review.reject.placeholder")}
           <Icon name="openMenu" />
         </Button>
       </DropdownMenuTrigger>
@@ -65,7 +65,7 @@ export function RejectPicker({ item, reject, undo }: RejectPickerProps) {
               choose(reason);
             }}
           >
-            {t(MENU_KEYS[reason])}
+            {rw(MENU_KEYS[reason])}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

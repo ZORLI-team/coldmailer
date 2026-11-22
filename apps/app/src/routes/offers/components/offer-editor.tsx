@@ -9,7 +9,7 @@ import type { ApiError } from "@ce/client";
 import { OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, Textarea } from "@ce/ui";
 import { useState, type ReactNode, type SyntheticEvent } from "react";
-import { t } from "../../../messages/index.ts";
+import { ofw } from "./messages.ts";
 import type { OfferChanges } from "../queries.ts";
 import { AgentDraft } from "./agent-draft.tsx";
 import { draftOf, problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
@@ -42,7 +42,7 @@ export function OfferEditor(props: OfferEditorProps) {
   const changed = JSON.stringify(draft) !== JSON.stringify(initial);
   const problem = (key: string) => {
     const found = tried ? problems[key] : undefined;
-    return found === undefined ? undefined : t(found);
+    return found === undefined ? undefined : ofw(found);
   };
   const change = (next: Partial<OfferDraft>) => {
     setDraft({ ...draft, ...next });
@@ -57,11 +57,11 @@ export function OfferEditor(props: OfferEditorProps) {
     <div className="ce-offer__layout">
       <form
         className="ce-offer__main"
-        aria-label={t("offers.editor.label")}
+        aria-label={ofw("offers.editor.label")}
         onSubmit={onSubmit}
         noValidate
       >
-        <Field label={t("offers.editor.name")} error={problem("name")}>
+        <Field label={ofw("offers.editor.name")} error={problem("name")}>
           <Input
             value={draft.name}
             onChange={(event) => {
@@ -70,8 +70,8 @@ export function OfferEditor(props: OfferEditorProps) {
           />
         </Field>
         <Field
-          label={t("offers.editor.oneLiner")}
-          hint={t("offers.editor.oneLinerHint")}
+          label={ofw("offers.editor.oneLiner")}
+          hint={ofw("offers.editor.oneLinerHint")}
           error={problem("oneLiner")}
         >
           <Textarea
@@ -84,8 +84,8 @@ export function OfferEditor(props: OfferEditorProps) {
           />
         </Field>
         <Field
-          label={t("offers.editor.productUrl")}
-          hint={t("offers.editor.productUrlHint")}
+          label={ofw("offers.editor.productUrl")}
+          hint={ofw("offers.editor.productUrlHint")}
           error={problem("productUrl")}
         >
           <Input
@@ -112,8 +112,8 @@ export function OfferEditor(props: OfferEditorProps) {
           />
         ))}
         <Field
-          label={t("offers.editor.pricing")}
-          hint={t("offers.editor.pricingHint")}
+          label={ofw("offers.editor.pricing")}
+          hint={ofw("offers.editor.pricingHint")}
           error={problem("pricingText")}
         >
           <Textarea
@@ -126,7 +126,7 @@ export function OfferEditor(props: OfferEditorProps) {
           />
         </Field>
         <CheckboxField
-          label={t("offers.editor.published")}
+          label={ofw("offers.editor.published")}
           checked={draft.pricingPublished}
           onCheckedChange={(checked) => {
             change({ pricingPublished: checked === true });
@@ -145,7 +145,7 @@ export function OfferEditor(props: OfferEditorProps) {
                 setTried(false);
               }}
             >
-              {t("offers.editor.discard")}
+              {ofw("offers.editor.discard")}
             </Button>
           ) : null}
         </div>

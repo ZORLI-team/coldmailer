@@ -20,7 +20,7 @@ import {
   TableStack,
   toast,
 } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { mow } from "./messages.ts";
 import type { ModelChanges, ModelsOverview, TaskUse } from "../queries.ts";
 import {
   choiceOf,
@@ -38,9 +38,9 @@ interface TasksTableProps {
 
 function defaultLabel(overview: ModelsOverview, task: TaskUse): string {
   const uses = task.uses;
-  if (uses === null) return t("models.none");
-  if (uses.source === "workspace") return t("models.instanceDefault");
-  return t("models.instanceDefaultNamed", {
+  if (uses === null) return mow("models.none");
+  if (uses.source === "workspace") return mow("models.instanceDefault");
+  return mow("models.instanceDefaultNamed", {
     model: modelLabel(overview, uses.provider, uses.model),
   });
 }
@@ -49,9 +49,9 @@ export function TasksTable({ overview, changes }: TasksTableProps) {
   const busy = changes.saveProfile.isPending || changes.removeProfile.isPending;
 
   const choose = (task: TaskUse, value: string, options: readonly ModelOption[]) => {
-    const name = t(`models.task.${task.task}.title`);
+    const name = mow(`models.task.${task.task}.title`);
     const onSuccess = () => {
-      toast(t("models.saved", { task: name }));
+      toast(mow("models.saved", { task: name }));
     };
     if (value === DEFAULT_CHOICE) {
       changes.removeProfile.mutate(
@@ -80,17 +80,17 @@ export function TasksTable({ overview, changes }: TasksTableProps) {
 
   return (
     <Table>
-      <TableCaption>{t("models.caption")}</TableCaption>
+      <TableCaption>{mow("models.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("models.column.task")}</TableHead>
-          <TableHead>{t("models.column.model")}</TableHead>
-          <TableHead>{t("models.column.month")}</TableHead>
+          <TableHead>{mow("models.column.task")}</TableHead>
+          <TableHead>{mow("models.column.model")}</TableHead>
+          <TableHead>{mow("models.column.month")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {overview.tasks.map((task) => {
-          const title = t(`models.task.${task.task}.title`);
+          const title = mow(`models.task.${task.task}.title`);
           const own = workspaceProfileOf(overview, task.task);
           const options = optionsFor(overview, task);
           const current = own === null ? DEFAULT_CHOICE : choiceOf(own);
@@ -111,7 +111,7 @@ export function TasksTable({ overview, changes }: TasksTableProps) {
           return (
             <TableRow key={task.task}>
               <TableCell>
-                <TableStack primary={title} secondary={t(`models.task.${task.task}.text`)} />
+                <TableStack primary={title} secondary={mow(`models.task.${task.task}.text`)} />
               </TableCell>
               <TableCell>
                 <Select
@@ -121,7 +121,7 @@ export function TasksTable({ overview, changes }: TasksTableProps) {
                     choose(task, value, listed);
                   }}
                 >
-                  <SelectTrigger aria-label={t("models.chooseFor", { task: title })}>
+                  <SelectTrigger aria-label={mow("models.chooseFor", { task: title })}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -134,7 +134,7 @@ export function TasksTable({ overview, changes }: TasksTableProps) {
                   </SelectContent>
                 </Select>
               </TableCell>
-              <TableCell>{t("models.calls", { count: task.calls })}</TableCell>
+              <TableCell>{mow("models.calls", { count: task.calls })}</TableCell>
             </TableRow>
           );
         })}

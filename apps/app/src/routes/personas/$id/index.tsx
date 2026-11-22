@@ -23,7 +23,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
-import { t } from "../../../messages/index.ts";
+import { pew } from "../components/messages.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
 import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
 import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
@@ -57,15 +57,15 @@ function VersionPicker({
         onPick(version === persona.version ? undefined : version);
       }}
     >
-      <SelectTrigger aria-label={t("personas.versionPick")} className="ce-persona__version">
+      <SelectTrigger aria-label={pew("personas.versionPick")} className="ce-persona__version">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {versions.map((version) => (
           <SelectItem key={version} value={String(version)}>
             {version === persona.version
-              ? t("personas.versionCurrent", { version })
-              : t("personas.versionNumber", { version })}
+              ? pew("personas.versionCurrent", { version })
+              : pew("personas.versionNumber", { version })}
           </SelectItem>
         ))}
       </SelectContent>
@@ -75,16 +75,16 @@ function VersionPicker({
 
 function Subtitle({ persona }: { persona: Persona }) {
   const { offer, contentVersion: version } = persona;
-  if (offer === null) return t("personas.subtitleNoOffer", { version });
+  if (offer === null) return pew("personas.subtitleNoOffer", { version });
   return (
     <>
-      {t("personas.subtitleOffer")}{" "}
+      {pew("personas.subtitleOffer")}{" "}
       <TextLink asChild>
         <Link to="/offers/$id" params={{ id: offer.id }}>
-          {offer.name ?? t("personas.offerGone")}
+          {offer.name ?? pew("personas.offerGone")}
         </Link>
       </TextLink>
-      {t("personas.subtitleVersion", { version })}
+      {pew("personas.subtitleVersion", { version })}
     </>
   );
 }
@@ -97,10 +97,10 @@ function PersonaScreen() {
   const changes = usePersonaChanges();
   const agent = usePersonaAgent(EMPTY_DRAFT);
 
-  const back = <Link to="/personas">{t("personas.back")}</Link>;
+  const back = <Link to="/personas">{pew("personas.back")}</Link>;
   let body;
   if (current.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={t("personas.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--title" aria-label={pew("personas.loading")} />;
   else if (current.isError) body = <ApiProblem area="personas" error={current.error} />;
   else {
     const persona = current.data;
@@ -137,7 +137,7 @@ function PersonaScreen() {
                 proposal={agent.proposal}
                 onDraftChange={agent.onDraftChange}
                 offer={persona.offer}
-                saveLabel={t("personas.editor.save", { version: persona.version + 1 })}
+                saveLabel={pew("personas.editor.save", { version: persona.version + 1 })}
                 saving={changes.save.isPending}
                 error={changes.save.error}
                 onSave={(draft) => {
@@ -146,7 +146,7 @@ function PersonaScreen() {
                     {
                       onSuccess: (next) => {
                         agent.setProposal(null);
-                        toast(t("personas.editor.saved", { version: next.version }));
+                        toast(pew("personas.editor.saved", { version: next.version }));
                       },
                     },
                   );
@@ -159,21 +159,21 @@ function PersonaScreen() {
         ) : (
           <>
             <Notice
-              title={t("personas.olderTitle", { version: viewing })}
+              title={pew("personas.olderTitle", { version: viewing })}
               actions={
                 <Button
                   onClick={() => {
                     setViewing(undefined);
                   }}
                 >
-                  {t("personas.olderBack", { version: persona.version })}
+                  {pew("personas.olderBack", { version: persona.version })}
                 </Button>
               }
             >
-              {t("personas.olderText", { version: persona.version })}
+              {pew("personas.olderText", { version: persona.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.loading")} />
+              <Skeleton className="ce-app-skeleton--row" aria-label={pew("personas.loading")} />
             ) : older.isError ? (
               <ApiProblem area="personas" error={older.error} />
             ) : (

@@ -7,6 +7,7 @@
 import { Button, Field, Input, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
+import { mow } from "./messages.ts";
 import { GATEWAY_SECTION, useGatewaySetting, type ModelChanges } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
@@ -46,17 +47,17 @@ export function GatewaySettings({ save }: { save: ModelChanges["saveGateway"] })
       {
         onSuccess: () => {
           setDraft(null);
-          toast(t("models.gateway.saved"));
+          toast(mow("models.gateway.saved"));
         },
       },
     );
   };
   return (
-    <section className="ce-app-settings" aria-label={t("models.gateway.heading")}>
-      <h2 className="ui-title">{t("models.gateway.heading")}</h2>
-      <p className="ui-body">{t("models.gateway.text")}</p>
-      <form className="ce-app-form" aria-label={t("models.gateway.heading")} onSubmit={onSubmit}>
-        <Field label={t("models.gateway.account")} hint={t("models.gateway.accountHint")}>
+    <section className="ce-app-settings" aria-label={mow("models.gateway.heading")}>
+      <h2 className="ui-title">{mow("models.gateway.heading")}</h2>
+      <p className="ui-body">{mow("models.gateway.text")}</p>
+      <form className="ce-app-form" aria-label={mow("models.gateway.heading")} onSubmit={onSubmit}>
+        <Field label={mow("models.gateway.account")} hint={mow("models.gateway.accountHint")}>
           <Input
             value={current.accountId}
             spellCheck={false}
@@ -66,7 +67,7 @@ export function GatewaySettings({ save }: { save: ModelChanges["saveGateway"] })
             }}
           />
         </Field>
-        <Field label={t("models.gateway.gateway")} hint={t("models.gateway.gatewayHint")}>
+        <Field label={mow("models.gateway.gateway")} hint={mow("models.gateway.gatewayHint")}>
           <Input
             value={current.gatewayId}
             spellCheck={false}
@@ -78,7 +79,7 @@ export function GatewaySettings({ save }: { save: ModelChanges["saveGateway"] })
         </Field>
         <div className="ce-app-form__actions">
           <Button type="submit" disabled={save.isPending || draft === null}>
-            {t("models.gateway.save")}
+            {mow("models.gateway.save")}
           </Button>
         </div>
       </form>

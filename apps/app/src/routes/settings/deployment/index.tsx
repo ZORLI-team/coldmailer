@@ -12,7 +12,7 @@
 import { useReadSession } from "@ce/client";
 import { Button, Notice, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
+import { suw } from "../../setup/components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { OriginsStep } from "../../setup/components/origins-step.tsx";
 import { WebhookStep } from "../../setup/components/webhook-step.tsx";
@@ -153,9 +153,9 @@ function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
       <Section
         back={back}
         id="deployment-origins"
-        title={t("setup.origins.label")}
+        title={suw("setup.origins.label")}
         text={dt("origins.text")}
-        check={test("app_origins", t("setup.origins.label"), (details) =>
+        check={test("app_origins", suw("setup.origins.label"), (details) =>
           dt("origins.pass", { origin: text(details["origin"]) }),
         )}
       >
@@ -188,7 +188,7 @@ function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
         id="deployment-provisioning"
         title={dt("provisioning.title")}
         text={dt("provisioning.text")}
-        check={test("api_token", t("setup.buildbase.apiToken.label"), (details) =>
+        check={test("api_token", dt("setup.buildbase.apiToken.label"), (details) =>
           dt("provisioning.pass", { workspaces: text(details["workspaces"]) }),
         )}
       >

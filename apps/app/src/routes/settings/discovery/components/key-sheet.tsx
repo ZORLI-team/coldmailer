@@ -8,6 +8,7 @@ import type { ApiError } from "@ce/client";
 import { Button, Field, Input, Sheet, SheetClose, SheetContent } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
+import { diw } from "./messages.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 const FORM_ID = "outside-provider-key-form";
@@ -35,8 +36,8 @@ export function KeySheet({ name, saving, error, onSave, onClose }: KeySheetProps
       }}
     >
       <SheetContent
-        title={t("outsideProviders.keyTitle", { name })}
-        description={t("outsideProviders.keyText", { name })}
+        title={diw("outsideProviders.keyTitle", { name })}
+        description={diw("outsideProviders.keyText", { name })}
         closeLabel={t("app.close")}
         footer={
           <>
@@ -49,13 +50,13 @@ export function KeySheet({ name, saving, error, onSave, onClose }: KeySheetProps
               variant="primary"
               disabled={saving || key.trim() === ""}
             >
-              {t("outsideProviders.keySave")}
+              {diw("outsideProviders.keySave")}
             </Button>
           </>
         }
       >
         <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
-          <Field label={t("outsideProviders.keyLabel")} hint={t("outsideProviders.keyHint")}>
+          <Field label={diw("outsideProviders.keyLabel")} hint={diw("outsideProviders.keyHint")}>
             <Input
               type="password"
               autoComplete="off"

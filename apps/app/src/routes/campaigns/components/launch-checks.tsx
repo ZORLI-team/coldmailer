@@ -7,7 +7,6 @@
  */
 import { Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
 import type { Campaign, LaunchCheck } from "../queries.ts";
 import { lw } from "./messages.ts";
 import "./campaigns.css";
@@ -125,14 +124,14 @@ export function LaunchChecks({
   const failing = campaign.checks.filter((check) => !check.ok);
   if (failing.length === 0)
     return (
-      <Notice title={t("campaigns.checks.readyTitle")}>
+      <Notice title={lw("campaigns.checks.readyTitle")}>
         {campaign.status === "draft"
-          ? t("campaigns.checks.readyText")
-          : t("campaigns.checks.runningText")}
+          ? lw("campaigns.checks.readyText")
+          : lw("campaigns.checks.runningText")}
       </Notice>
     );
   return (
-    <Notice tone="caution" title={t("campaigns.checks.failingTitle")}>
+    <Notice tone="caution" title={lw("campaigns.checks.failingTitle")}>
       <ul className="ce-launch-checks">
         {grouped(failing, addressOf).map(({ check, mailboxes }, index) => {
           const mailbox = mailboxes[0] ?? "";

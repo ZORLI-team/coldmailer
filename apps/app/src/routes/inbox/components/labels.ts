@@ -4,7 +4,7 @@
  * Colour only sorts; every chip shows its word.
  */
 import type { StatusChipProps } from "@ce/ui";
-import type { MessageKey } from "../../../messages/index.ts";
+import type { InboxWord } from "./messages.ts";
 import type { InboxFilter, InboxView } from "../queries.ts";
 
 type Tone = NonNullable<StatusChipProps["tone"]>;
@@ -48,7 +48,7 @@ export function isIntent(value: string | null | undefined): value is Intent {
   return INTENTS.some((intent) => intent === value);
 }
 
-export function intentKey(intent: Intent): MessageKey {
+export function intentKey(intent: Intent): InboxWord {
   return `inbox.intent.${intent}`;
 }
 
@@ -58,14 +58,14 @@ export function intentTone(intent: Intent): Tone {
 
 export const VIEWS: readonly InboxView[] = ["mine", "team", "all"];
 
-export function viewKey(view: InboxView): MessageKey {
+export function viewKey(view: InboxView): InboxWord {
   return `inbox.view.${view}`;
 }
 
 /** The pills always shown, in order; intents with threads show between them. */
 export const LEADING_FILTERS: readonly InboxFilter[] = ["needs_reply", "needs_review"];
 
-export function filterKey(filter: InboxFilter): MessageKey {
+export function filterKey(filter: InboxFilter): InboxWord {
   if (filter === "all" || filter === "needs_reply" || filter === "needs_review")
     return `inbox.filter.${filter}`;
   return intentKey(filter);
@@ -92,6 +92,6 @@ function isDraftCheck(value: string): value is DraftCheck {
 }
 
 /** What a failed check means, in words; an unknown one gets a general line. */
-export function checkKey(check: string): MessageKey {
+export function checkKey(check: string): InboxWord {
   return isDraftCheck(check) ? `inbox.check.${check}` : "inbox.check.other";
 }

@@ -20,7 +20,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "../components/messages.ts";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { Enrolments } from "../components/enrolments.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -50,15 +50,15 @@ function VersionPicker({
         onPick(version === sequence.version ? undefined : version);
       }}
     >
-      <SelectTrigger aria-label={t("sequences.versionPick")} className="ce-sequence__version">
+      <SelectTrigger aria-label={sqw("sequences.versionPick")} className="ce-sequence__version">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {versions.map((version) => (
           <SelectItem key={version} value={String(version)}>
             {version === sequence.version
-              ? t("sequences.versionCurrent", { version })
-              : t("sequences.versionNumber", { version })}
+              ? sqw("sequences.versionCurrent", { version })
+              : sqw("sequences.versionNumber", { version })}
           </SelectItem>
         ))}
       </SelectContent>
@@ -73,10 +73,10 @@ function SequenceScreen() {
   const older = useSequence(id, viewing, viewing !== undefined);
   const changes = useSequenceChanges();
 
-  const back = <Link to="/sequences">{t("sequences.back")}</Link>;
+  const back = <Link to="/sequences">{sqw("sequences.back")}</Link>;
   let body;
   if (current.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={t("sequences.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--title" aria-label={sqw("sequences.loading")} />;
   else if (current.isError) body = <ApiProblem area="sequences" error={current.error} />;
   else {
     const sequence = current.data;
@@ -86,7 +86,7 @@ function SequenceScreen() {
         <PageHeader
           back={back}
           title={sequence.name}
-          text={t("sequences.subtitle", {
+          text={sqw("sequences.subtitle", {
             version: sequence.version,
             steps: sequence.steps.length,
           })}
@@ -106,7 +106,7 @@ function SequenceScreen() {
           <SequenceEditor
             key={sequence.version}
             initial={draftOf(sequence)}
-            saveLabel={t("sequences.editor.save", { version: sequence.version + 1 })}
+            saveLabel={sqw("sequences.editor.save", { version: sequence.version + 1 })}
             saving={changes.save.isPending}
             error={changes.save.error}
             onSave={(draft, saved) => {
@@ -116,7 +116,7 @@ function SequenceScreen() {
                   onSuccess: (next) => {
                     saved();
                     toast(
-                      t("sequences.editor.saved", {
+                      sqw("sequences.editor.saved", {
                         version: next.version,
                         previous: sequence.version,
                       }),
@@ -132,21 +132,21 @@ function SequenceScreen() {
         ) : (
           <>
             <Notice
-              title={t("sequences.olderTitle", { version: viewing })}
+              title={sqw("sequences.olderTitle", { version: viewing })}
               actions={
                 <Button
                   onClick={() => {
                     setViewing(undefined);
                   }}
                 >
-                  {t("sequences.olderBack", { version: sequence.version })}
+                  {sqw("sequences.olderBack", { version: sequence.version })}
                 </Button>
               }
             >
-              {t("sequences.olderText", { version: sequence.version })}
+              {sqw("sequences.olderText", { version: sequence.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.loading")} />
+              <Skeleton className="ce-app-skeleton--row" aria-label={sqw("sequences.loading")} />
             ) : older.isError ? (
               <ApiProblem area="sequences" error={older.error} />
             ) : (

@@ -8,7 +8,7 @@ import type { ApiError } from "@ce/client";
 import { Button, Field, Input } from "@ce/ui";
 import { useState, type ReactNode, type SyntheticEvent } from "react";
 import { SEQUENCE_STEP_DELAY_MAX_DAYS } from "@ce/core/constants";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "./messages.ts";
 import { problemsOf, type SequenceDraft } from "./draft.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { StepsEditor } from "./steps-editor.tsx";
@@ -51,13 +51,13 @@ export function SequenceEditor({
     <div className="ce-sequence__layout">
       <form
         className="ce-sequence__main"
-        aria-label={t("sequences.editor.label")}
+        aria-label={sqw("sequences.editor.label")}
         onSubmit={onSubmit}
         noValidate
       >
         <Field
-          label={t("sequences.editor.name")}
-          error={nameProblem === undefined ? undefined : t(nameProblem)}
+          label={sqw("sequences.editor.name")}
+          error={nameProblem === undefined ? undefined : sqw(nameProblem)}
         >
           <Input
             value={draft.name}
@@ -71,7 +71,7 @@ export function SequenceEditor({
           problems={Object.fromEntries(
             Object.entries(problems).map(([key, value]) => [
               key,
-              t(value, { max: SEQUENCE_STEP_DELAY_MAX_DAYS }),
+              sqw(value, { max: SEQUENCE_STEP_DELAY_MAX_DAYS }),
             ]),
           )}
           showProblems={tried}
@@ -92,7 +92,7 @@ export function SequenceEditor({
                 setTried(false);
               }}
             >
-              {t("sequences.editor.discard")}
+              {sqw("sequences.editor.discard")}
             </Button>
           ) : null}
         </div>

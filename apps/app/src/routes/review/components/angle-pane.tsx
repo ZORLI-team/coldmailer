@@ -9,7 +9,7 @@
 import { Button, Icon, Notice, Skeleton, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { rw } from "./messages.ts";
 import { useDecisions, useReviewItem, type ReviewItem } from "../queries.ts";
 import { ApproveDialog } from "./approve-dialog.tsx";
 import { FirstEmail } from "./first-email.tsx";
@@ -22,7 +22,7 @@ import { Sources } from "./sources.tsx";
 function fitLine(item: ReviewItem): string {
   const brief = item.company.brief ?? "";
   const score = item.fit?.score ?? null;
-  return score === null ? brief : t("review.fit", { score, brief }).trim();
+  return score === null ? brief : rw("review.fit", { score, brief }).trim();
 }
 
 function Decided({ item }: { item: ReviewItem }) {
@@ -30,11 +30,11 @@ function Decided({ item }: { item: ReviewItem }) {
   if (review === null) return null;
   const text =
     review.decision === "approved"
-      ? t(review.edited ? "review.decided.approvedEdited" : "review.decided.approved")
-      : t("review.decided.rejected", {
-          reason: review.reason === null ? "" : t(REASON_KEYS[review.reason]),
+      ? rw(review.edited ? "review.decided.approvedEdited" : "review.decided.approved")
+      : rw("review.decided.rejected", {
+          reason: review.reason === null ? "" : rw(REASON_KEYS[review.reason]),
         });
-  return <Notice title={text}>{t("review.decided.text")}</Notice>;
+  return <Notice title={text}>{rw("review.decided.text")}</Notice>;
 }
 
 function Checks({ item }: { item: ReviewItem }) {
@@ -42,13 +42,13 @@ function Checks({ item }: { item: ReviewItem }) {
     return (
       <p className="ce-review__check">
         <Icon name="verified" />
-        {t("review.checked", { company: item.company.name })}
+        {rw("review.checked", { company: item.company.name })}
       </p>
     );
   return (
-    <Notice tone="caution" title={t("review.flagged.title")}>
+    <Notice tone="caution" title={rw("review.flagged.title")}>
       {item.failedChecks.length === 0
-        ? t("review.flagged.noText")
+        ? rw("review.flagged.noText")
         : item.failedChecks.map((each) => each.detail).join(" ")}
     </Notice>
   );
@@ -77,7 +77,7 @@ function Body({ item }: { item: ReviewItem }) {
                 setEditing(!editing);
               }}
             >
-              {editing ? t("review.edit.done") : t("review.edit.action")}
+              {editing ? rw("review.edit.done") : rw("review.edit.action")}
             </Button>
             <Button
               variant="primary"
@@ -85,7 +85,7 @@ function Body({ item }: { item: ReviewItem }) {
                 setApproving(true);
               }}
             >
-              {t("review.approve.action")}
+              {rw("review.approve.action")}
             </Button>
           </div>
         ) : null}
@@ -94,12 +94,12 @@ function Body({ item }: { item: ReviewItem }) {
       <ApiProblem area="review" error={decisions.reject.error} />
       <div className="ce-review__columns">
         <div className="ce-review__main">
-          <section className="ce-review__email" aria-label={t("review.email.title")}>
+          <section className="ce-review__email" aria-label={rw("review.email.title")}>
             <div className="ce-review__email-head">
-              <span className="ui-label">{t("review.email.title")}</span>
+              <span className="ui-label">{rw("review.email.title")}</span>
               {item.contact.email === null ? null : (
                 <span className="ce-review__muted ui-small">
-                  {t("review.email.to", { address: item.contact.email.address })}
+                  {rw("review.email.to", { address: item.contact.email.address })}
                 </span>
               )}
             </div>
@@ -107,7 +107,7 @@ function Body({ item }: { item: ReviewItem }) {
               {editing ? (
                 <SlotEditor names={item.aiSlots} values={slots} onChange={setSlots} />
               ) : item.email === null ? (
-                <p className="ce-review__muted">{t("review.email.none")}</p>
+                <p className="ce-review__muted">{rw("review.email.none")}</p>
               ) : (
                 <FirstEmail email={item.email} claims={item.claims} />
               )}
@@ -115,12 +115,12 @@ function Body({ item }: { item: ReviewItem }) {
           </section>
           <div className="ce-review__angle">
             <div>
-              <h3 className="ui-label">{t("review.useCase")}</h3>
-              <p>{item.useCase ?? t("review.none")}</p>
+              <h3 className="ui-label">{rw("review.useCase")}</h3>
+              <p>{item.useCase ?? rw("review.none")}</p>
             </div>
             <div>
-              <h3 className="ui-label">{t("review.pain")}</h3>
-              <p>{item.pain ?? t("review.none")}</p>
+              <h3 className="ui-label">{rw("review.pain")}</h3>
+              <p>{item.pain ?? rw("review.none")}</p>
             </div>
           </div>
           <Checks item={item} />
@@ -143,12 +143,12 @@ function Body({ item }: { item: ReviewItem }) {
 export function AnglePane({ contactId }: { contactId: string }) {
   const item = useReviewItem(contactId);
   return (
-    <section className="ce-review__detail" aria-label={t("review.detail.label")}>
+    <section className="ce-review__detail" aria-label={rw("review.detail.label")}>
       <TextLink asChild standalone size="small" className="ce-review__back">
-        <Link to="/review">{t("review.back")}</Link>
+        <Link to="/review">{rw("review.back")}</Link>
       </TextLink>
       {item.isPending ? (
-        <Skeleton className="ce-app-skeleton--title" aria-label={t("review.loadingOne")} />
+        <Skeleton className="ce-app-skeleton--title" aria-label={rw("review.loadingOne")} />
       ) : item.isError ? (
         <ApiProblem area="review" error={item.error} />
       ) : (
