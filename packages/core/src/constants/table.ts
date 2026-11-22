@@ -167,6 +167,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),
+  THREAD_READ_CONCURRENCY: policy(6, "messages", "fixed"),
+  THREAD_RAW_READ_MAX_BYTES: policy(524288, "bytes", "fixed"),
   APPROVAL_REMINDER_WORKING_HOURS: policy(4, "working hours", "workspace"),
   APPROVAL_ESCALATE_HOURS: policy(24, "hours", "workspace"),
   APPROVAL_REMINDERS_PER_SWEEP: policy(50, "drafts", "fixed"),

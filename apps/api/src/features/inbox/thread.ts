@@ -4,13 +4,20 @@
  * may not know the mailbox exists, 403 for an admin who may see only that a
  * private mailbox exists, and an audited read when the workspace lets admins
  * read private mailboxes. Message text is read from R2 (the newest text of
- * each message, quotes and signatures cut), never kept in D1.
+ * each message, quotes and signatures cut), never kept in D1 or copied
+ * anywhere else. Only the first THREAD_RAW_READ_MAX_BYTES of each raw copy
+ * are read (the text comes before attachments), THREAD_READ_CONCURRENCY at a
+ * time (CR-123, PERF-3).
  */
-import { INBOX_PAGE_SIZE } from "@ce/core/constants";
+import {
+  INBOX_PAGE_SIZE,
+  THREAD_RAW_READ_MAX_BYTES,
+  THREAD_READ_CONCURRENCY,
+} from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { and, desc, eq, inArray, inboxThreads, messages, triageResults, type Row } from "@ce/db";
 import { authorizeContentRead } from "../../platform/ownership/index.ts";
-import { readStored, type BlobReader } from "../triage/read.ts";
+import { readRaw, type BlobReader } from "../triage/read.ts";
 import type { InboxThreadRow, ReadContext } from "./list.ts";
 
 export interface ThreadMessage {
@@ -48,10 +55,25 @@ export async function readableThread(
 async function textOf(blobs: BlobReader, rawKey: string | null): Promise<string | null> {
   if (rawKey === null) return null;
   try {
-    return (await readStored(blobs, rawKey)).text;
+    const object = await blobs.get(rawKey, {
+      range: { offset: 0, length: THREAD_RAW_READ_MAX_BYTES },
+    });
+    return object === null ? null : (await readRaw(await object.arrayBuffer())).text;
   } catch {
     return null;
   }
+}
+
+/** Each key's text, THREAD_READ_CONCURRENCY reads at a time, in order. */
+export async function textsOf(blobs: BlobReader, keys: readonly (string | null)[]) {
+  const texts: (string | null)[] = [];
+  for (let at = 0; at < keys.length; at += THREAD_READ_CONCURRENCY)
+    texts.push(
+      ...(await Promise.all(
+        keys.slice(at, at + THREAD_READ_CONCURRENCY).map((key) => textOf(blobs, key)),
+      )),
+    );
+  return texts;
 }
 
 /** The thread, its newest INBOX_PAGE_SIZE messages (oldest first) and its newest triage label. */
@@ -78,7 +100,10 @@ export async function readThread(
     }),
   ]);
   const ordered = [...rows].reverse();
-  const texts = await Promise.all(ordered.map((row) => textOf(blobs, row.rawKey)));
+  const texts = await textsOf(
+    blobs,
+    ordered.map((row) => row.rawKey),
+  );
   return {
     thread,
     messages: ordered.map((row, at) => ({ row, text: texts[at] ?? null })),

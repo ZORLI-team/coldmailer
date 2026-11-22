@@ -183,14 +183,16 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Inbox
 
-| Name                              | Value | Unit          | Scope     | Meaning                                                                                                                 |
-| --------------------------------- | ----- | ------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `VISIBLE_MAILBOX_CACHE_SECONDS`   | `60`  | seconds       | fixed     | Cache lifetime of a member's visible mailbox list.                                                                      |
-| `INBOX_PAGE_SIZE`                 | `50`  | threads       | fixed     | Threads per inbox page.                                                                                                 |
-| `APPROVAL_REMINDER_WORKING_HOURS` | `4`   | working hours | workspace | Remind the approver after this long.                                                                                    |
-| `APPROVAL_ESCALATE_HOURS`         | `24`  | hours         | workspace | Tell admins after this long.                                                                                            |
-| `APPROVAL_REMINDERS_PER_SWEEP`    | `50`  | drafts        | fixed     | Most waiting drafts one run of the approval reminder job reminds or escalates; the rest wait for the next minute's run. |
-| `DRAFT_REFRESH_SECONDS`           | `5`   | seconds       | fixed     | How often the inbox reads an open draft again while it is being written, waits out its undo window or is being sent.    |
+| Name                              | Value    | Unit          | Scope     | Meaning                                                                                                                          |
+| --------------------------------- | -------- | ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `VISIBLE_MAILBOX_CACHE_SECONDS`   | `60`     | seconds       | fixed     | Cache lifetime of a member's visible mailbox list.                                                                               |
+| `INBOX_PAGE_SIZE`                 | `50`     | threads       | fixed     | Threads per inbox page.                                                                                                          |
+| `THREAD_READ_CONCURRENCY`         | `6`      | messages      | fixed     | Raw copies an open thread reads and parses at once (CR-123).                                                                     |
+| `THREAD_RAW_READ_MAX_BYTES`       | `524288` | bytes         | fixed     | How much of each raw copy an open thread reads; the text comes before attachments, so large attachments are not parsed (CR-123). |
+| `APPROVAL_REMINDER_WORKING_HOURS` | `4`      | working hours | workspace | Remind the approver after this long.                                                                                             |
+| `APPROVAL_ESCALATE_HOURS`         | `24`     | hours         | workspace | Tell admins after this long.                                                                                                     |
+| `APPROVAL_REMINDERS_PER_SWEEP`    | `50`     | drafts        | fixed     | Most waiting drafts one run of the approval reminder job reminds or escalates; the rest wait for the next minute's run.          |
+| `DRAFT_REFRESH_SECONDS`           | `5`      | seconds       | fixed     | How often the inbox reads an open draft again while it is being written, waits out its undo window or is being sent.             |
 
 ## Ai
 
