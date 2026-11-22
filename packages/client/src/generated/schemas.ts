@@ -2108,6 +2108,50 @@ export type PersonaProposalKey = {
   key: string;
 };
 
+export type PersonaResearch = {
+  personaId: string;
+  /** The persona's current version. */
+  personaVersion: number;
+  /** Companies that still wait for research for this version (at most 100). */
+  waiting: number;
+  /** More companies wait than `waiting` says. */
+  waitingMore: boolean;
+  /** Most companies one request researches. */
+  perRequest: number;
+  batch: ResearchBatch;
+};
+
+/** The persona's latest research request, or null before the first. */
+export type ResearchBatch = {
+  id: string;
+  personaVersion: number;
+  /** `running` until every queued company is researched; `stopped` early, with `stopReason`. */
+  status: "running" | "finished" | "stopped";
+  stopReason: "no_credits" | "workspace_archived" | "stopped_by_person" | "persona_gone" | null;
+  requestedAt: number;
+  finishedAt: number | null;
+  counts: {
+    queued: number;
+    running: number;
+    researched: number;
+    failed: number;
+    skipped: number;
+  };
+  items: {
+    companyId: string;
+    name: string | null;
+    domain: string | null;
+    outcome: "queued" | "running" | "researched" | "failed" | "skipped";
+    /** Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, or the batch's stop reason), why its run failed, or why its research is thin. */
+    reason: string | null;
+  }[];
+} | null;
+
+export type ResearchCompaniesInput = {
+  /** The companies to research (at most 100). Left out: every company that still waits for research for the persona's current version, newest first, up to 100. */
+  companyIds?: string[];
+};
+
 export type CampaignPage = {
   items: CampaignSummary[];
   next: string | null;

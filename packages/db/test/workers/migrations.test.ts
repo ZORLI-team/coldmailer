@@ -49,6 +49,7 @@ const TABLES = [
   "processed_events",
   "provider_app_refresh_failures",
   "provider_apps",
+  "research_batches",
   "research_briefs",
   "resource_scopes",
   "result_counts",
@@ -148,6 +149,7 @@ describe("migrations on local D1", () => {
       "0030_data_rights.sql",
       "0031_webhook_retention.sql",
       "0032_tracking_removed_hostnames.sql",
+      "0033_research_batches.sql",
     ]);
   });
 

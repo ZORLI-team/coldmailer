@@ -53,7 +53,11 @@ import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
-import { calibrationRoutes, reviewRoutes } from "../../features/review/index.ts";
+import {
+  calibrationRoutes,
+  researchBatchRoutes,
+  reviewRoutes,
+} from "../../features/review/index.ts";
 import { resultRoutes } from "../../features/results/index.ts";
 import {
   trackingDomainRoutes,
@@ -267,6 +271,8 @@ export function registerRoutes(api: Api): void {
   // Review queue and calibration (T-052): approve or reject angles, a persona's sample and proposals.
   register(api, "/v1/review", reviewRoutes);
   register(api, "/v1/personas", calibrationRoutes);
+  // Research beyond calibration (CR-121): a persona's companies, a few runs at a time.
+  register(api, "/v1/personas", researchBatchRoutes);
   // Campaigns and company ownership (T-053): campaigns, launch and pause, do-not-contact domains,
   // and stuck sends (Needs a look), which a person marks sent or failed.
   register(api, "/v1/campaigns", campaignRoutes);
