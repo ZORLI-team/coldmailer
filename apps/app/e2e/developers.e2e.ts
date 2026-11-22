@@ -49,7 +49,12 @@ describe("developers in the browser", () => {
     await page.getByText("No endpoints yet").waitFor();
     const form = page.getByRole("form", { name: "Add an endpoint" });
     await form.getByLabel("Endpoint address", { exact: true }).fill(receiver.url);
-    await form.locator("label").filter({ hasText: "triage.completed" }).click();
+    // CR-123 UI-22: each event reads plainly, with its id beside it.
+    await form
+      .locator("label")
+      .filter({ hasText: "A reply was read and sorted" })
+      .filter({ hasText: "triage.completed" })
+      .click();
     await form.getByRole("button", { name: "Add endpoint" }).click();
     const secret = await page.getByLabel("Signing secret", { exact: true }).inputValue();
     expect(secret).toMatch(/^whsec_/);
