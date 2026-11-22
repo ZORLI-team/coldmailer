@@ -225,6 +225,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   CRM_PAGE_SIZE: policy(100, "records", "fixed"),
   MCP_RATE_LIMIT_REQUESTS: policy(120, "requests", "fixed"),
   MCP_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
+  MCP_TOOLS_MAX: policy(120, "tools", "fixed"),
   // Tracking
   TRACKING_BLOCKED_COUNTRIES: policy(["FR"], "ISO country codes", "instance"),
   TRACKING_SUGGESTED_OFF_REGIONS: policy(["EU", "UK"], "regions", "instance"),

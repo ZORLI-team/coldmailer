@@ -10,7 +10,7 @@ import { consume, labelled, storedThread } from "../features/inbox/fixtures/thre
 import { useWebhooksApi } from "../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { AGENT_UNTRUSTED_DATA_NOTE } from "../platform/buildbase/index.ts";
 import { agentToken, callTool, mcpTeam, rpc, type RpcAnswer } from "./fixtures/mcp.ts";
-import { OUTREACH_TOOLS, WORKSPACE_AUTONOMY } from "./tools/index.ts";
+import { agentToolsOf, WORKSPACE_AUTONOMY } from "./tools/index.ts";
 
 const api = useWebhooksApi();
 
@@ -144,7 +144,7 @@ describe("replies wait for approval", () => {
 
   it("AC-F049-3 no tool approves, undoes, discards or sends; a stale version is a conflict to read again", async () => {
     const t = await mcpTeam(api);
-    const names = OUTREACH_TOOLS.map((tool) => tool.name);
+    const names = agentToolsOf(api.app).map((tool) => tool.name);
     for (const name of names) expect(name).not.toMatch(/approve|undo|send|discard|schedule|launch/);
     const member = await agentToken(api, t.member);
     const call = await rpc(api, member, "tools/call", { name: "approve_draft", arguments: {} });

@@ -22,7 +22,12 @@ import {
   type AgentToolAnnotations,
   type AgentToolResult,
 } from "../../platform/buildbase/index.ts";
-import { workspaceApi, type OutreachContext, type WorkspaceApi } from "../workspace-api.ts";
+import {
+  workspaceApi,
+  type OutreachContext,
+  type OutreachToolContext,
+  type WorkspaceApi,
+} from "../workspace-api.ts";
 import { chosenWorkspace } from "./workspace-choice.ts";
 
 /** The workspace a tool acts in: BuildBase's id, as `list_workspaces` names it. */
@@ -77,6 +82,33 @@ async function requireWritesInPlan(workspace: string): Promise<void> {
   );
 }
 
+type ToolTraits = Pick<
+  OutreachToolDefinition<z.ZodType<{ workspaceId?: string }>>,
+  "title" | "access" | "destructive" | "openWorld"
+>;
+
+function annotationsOf(definition: ToolTraits): AgentToolAnnotations {
+  return {
+    title: definition.title,
+    ...ANNOTATIONS[definition.access],
+    ...(definition.destructive === true ? { destructiveHint: true } : {}),
+    ...(definition.openWorld === true ? { openWorldHint: true } : {}),
+  };
+}
+
+/** Acts in the chosen workspace as the person, with a write held to the plan, and marks the answer as data. */
+async function runAs(
+  ctx: OutreachToolContext,
+  workspaceId: string | undefined,
+  access: ToolAccess,
+  run: (api: WorkspaceApi) => Promise<Record<string, unknown>>,
+): Promise<AgentToolResult> {
+  const workspace = await chosenWorkspace(ctx, workspaceId);
+  const api = workspaceApi(ctx, workspace);
+  if (access === "write") await requireWritesInPlan(workspace);
+  return untrusted(await run(api));
+}
+
 export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | undefined }>>(
   definition: OutreachToolDefinition<S>,
 ): AgentTool {
@@ -85,17 +117,36 @@ export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | 
     title: definition.title,
     description: definition.description,
     inputSchema: definition.input,
-    annotations: {
-      title: definition.title,
-      ...ANNOTATIONS[definition.access],
-      ...(definition.destructive === true ? { destructiveHint: true } : {}),
-      ...(definition.openWorld === true ? { openWorldHint: true } : {}),
-    },
-    execute: async (input, ctx) => {
-      const workspace = await chosenWorkspace(ctx, input.workspaceId);
-      const api = workspaceApi(ctx, workspace);
-      if (definition.access === "write") await requireWritesInPlan(workspace);
-      return untrusted(await definition.run(input, api));
+    annotations: annotationsOf(definition),
+    execute: (input, ctx) =>
+      runAs(ctx, input.workspaceId, definition.access, (api) => definition.run(input, api)),
+  });
+}
+
+/**
+ * A tool whose input is published as a raw JSON Schema and checked by the
+ * route it calls, not here (the MCP route tools, CR-122): the same
+ * annotations, plan gate and untrusted-data note as `defineOutreachTool`.
+ */
+export interface RawOutreachToolDefinition extends ToolTraits {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  run(input: Record<string, unknown>, api: WorkspaceApi): Promise<Record<string, unknown>>;
+}
+
+export function defineRawOutreachTool(definition: RawOutreachToolDefinition): AgentTool {
+  return defineAgentTool<z.ZodType, OutreachContext>({
+    name: definition.name,
+    title: definition.title,
+    description: definition.description,
+    inputSchema: definition.inputSchema,
+    annotations: annotationsOf(definition),
+    execute: (raw, ctx) => {
+      const input = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+      const workspaceId =
+        typeof input["workspaceId"] === "string" ? input["workspaceId"] : undefined;
+      return runAs(ctx, workspaceId, definition.access, (api) => definition.run(input, api));
     },
   });
 }

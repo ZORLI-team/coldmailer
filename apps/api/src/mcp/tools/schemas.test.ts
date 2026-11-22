@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { rpc, type RpcAnswer } from "../fixtures/mcp.ts";
 import { outreachTeam } from "../fixtures/outreach.ts";
-import { OUTREACH_TOOLS } from "./index.ts";
+import { agentToolsOf } from "./index.ts";
 
 const api = useWebhooksApi();
 
@@ -15,14 +15,14 @@ interface ListedTool {
 }
 
 describe("published input schemas", () => {
-  it("CR-113 every outreach tool lists its input's properties", async () => {
+  it("CR-113 CR-122 every tool of the API, route tools too, lists its input's properties", async () => {
     const t = await outreachTeam(api);
     const body = await (await rpc(api, t.memberToken, "tools/list")).json<RpcAnswer>();
-    const names = new Set(OUTREACH_TOOLS.map((tool) => tool.name));
+    const names = new Set(agentToolsOf(api.app).map((tool) => tool.name));
     const tools = ((body.result?.tools ?? []) as ListedTool[]).filter((tool) =>
       names.has(tool.name),
     );
-    expect(tools).toHaveLength(OUTREACH_TOOLS.length);
+    expect(tools).toHaveLength(agentToolsOf(api.app).length);
     for (const tool of tools) expect(tool.inputSchema?.properties, tool.name).toBeDefined();
   });
 
