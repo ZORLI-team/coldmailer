@@ -150,6 +150,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `SESSION_CACHE_SECONDS`               | `60`   | seconds    | fixed    | How long a validated BuildBase session is cached.                                                                                                               |
 | `CORS_PREFLIGHT_CACHE_SECONDS`        | `7200` | seconds    | fixed    | How long a browser may reuse the API's answer to a cross-origin preflight (`Access-Control-Max-Age`), so the app's calls are not each preceded by one (CR-123). |
 | `SEARCH_QUERY_MAX_CHARACTERS`         | `500`  | characters | fixed    | The longest inbox search query; a longer one is refused as invalid rather than failing in the database (CR-123).                                                |
+| `SETUP_TOKEN_MIN_CHARACTERS`          | `32`   | characters | fixed    | The shortest SETUP_TOKEN that may reopen setup after the first admin (break-glass recovery); a shorter one is refused (CR-123).                                 |
 | `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES` | `15`   | minutes    | instance | Sign-in age required for sensitive actions.                                                                                                                     |
 | `REAUTH_QUIET_SECONDS`                | `60`   | seconds    | fixed    | After the app starts a fresh sign-in for a sensitive action, how long before it may start another, so a refusal never loops.                                    |
 

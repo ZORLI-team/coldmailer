@@ -87,6 +87,24 @@ describe("replacing BuildBase's details with SETUP_TOKEN after the first admin",
     }
   });
 
+  it("CR-123 SEC-4 SETUP_TOKEN cannot move the instance to another BuildBase organisation or address", async () => {
+    const saved = api.fake.config.clientSecret;
+    try {
+      await lockedOut();
+      for (const overrides of [
+        { orgId: "fedcba9876543210fedcba98", clientSecret: "rotated-in-the-console" },
+        { serverUrl: "https://identity.elsewhere.example", clientSecret: "rotated-in-the-console" },
+      ]) {
+        const refused = await recover(api.setupToken, overrides);
+        expect(refused.status).toBe(403);
+        expect((await errorOf(refused)).code).toBe("setup.recovery_scope");
+      }
+      expect(await savedClientSecret()).toBe(saved);
+    } finally {
+      api.fake.config.clientSecret = saved;
+    }
+  });
+
   it("AC-F009-4 CR-117 without a SETUP_TOKEN secret the retired setup code opens nothing", async () => {
     const saved = api.fake.config.clientSecret;
     const token = api.workerEnv.SETUP_TOKEN;

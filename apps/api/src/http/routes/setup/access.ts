@@ -94,3 +94,18 @@ export async function statusOf(c: Context<AppEnv>, access: SetupAccess) {
   const policy = config.ok ? config.config.appOriginPolicy : (config.appOriginPolicy ?? null);
   return access.setup.status(access.stored, policy);
 }
+
+/**
+ * What SETUP_TOKEN may change when it reopens setup (CR-123, SEC-4): the
+ * sign-in client and the organisation API token, never the BuildBase address
+ * or organisation, which decide who signs in at all.
+ */
+export function assertRecoveryScope(
+  stored: StoredSetup,
+  given: { serverUrl: string; orgId: string },
+): void {
+  const saved = stored.state.buildbase;
+  if (saved === null) return;
+  if (saved.serverUrl.replace(/\/+$/, "") !== given.serverUrl || saved.orgId !== given.orgId)
+    throw new AppError(SETUP_ERRORS.recoveryScope);
+}
