@@ -135,6 +135,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),
+  CORS_PREFLIGHT_CACHE_SECONDS: policy(7200, "seconds", "fixed"),
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES: policy(15, "minutes", "instance"),
   REAUTH_QUIET_SECONDS: policy(60, "seconds", "fixed"),
   // Platform
