@@ -18,6 +18,7 @@ const TARGET_PX = 44;
 /** Share of pixels that may differ from the baseline (anti-aliasing). */
 const SNAPSHOT_TOLERANCE = 0.01;
 const snapshots = fileURLToPath(new URL("./snapshots/", import.meta.url));
+const mismatches = fileURLToPath(new URL("./snapshot-mismatches/", import.meta.url));
 
 let harness: Harness;
 
@@ -38,11 +39,19 @@ function compareSnapshot(name: string, actual: Buffer): number {
   }
   const expected = PNG.sync.read(readFileSync(file));
   const got = PNG.sync.read(actual);
-  if (expected.width !== got.width || expected.height !== got.height) return 1;
-  const diff = pixelmatch(expected.data, got.data, null, got.width, got.height, {
-    threshold: 0.1,
-  });
-  return diff / (got.width * got.height);
+  const sameSize = expected.width === got.width && expected.height === got.height;
+  const diff = sameSize ? new PNG({ width: got.width, height: got.height }) : null;
+  const changed = diff
+    ? pixelmatch(expected.data, got.data, diff.data, got.width, got.height, { threshold: 0.1 })
+    : 0;
+  const share = diff ? changed / (got.width * got.height) : 1;
+  if (share >= SNAPSHOT_TOLERANCE) {
+    // Kept for the person (or CI artifact) comparing a mismatch; ignored by git.
+    mkdirSync(mismatches, { recursive: true });
+    writeFileSync(`${mismatches}${name}.png`, actual);
+    if (diff) writeFileSync(`${mismatches}${name}-diff.png`, PNG.sync.write(diff));
+  }
+  return share;
 }
 
 describe.each(THEMES)("the gallery in the %s theme", (theme) => {

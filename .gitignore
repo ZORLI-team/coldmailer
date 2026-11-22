@@ -32,3 +32,4 @@ blob-report/
 
 # Agent worktrees used by Claude Code sessions
 .claude/worktrees/
+packages/ui/e2e/snapshot-mismatches/
