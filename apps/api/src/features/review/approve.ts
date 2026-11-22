@@ -9,9 +9,11 @@
  * contact's address must pass `enrollableAddress` (checked again when
  * stale, CR-074), every slot the sequence's emails need must be filled,
  * and a flagged angle must have been edited. The decision and
- * `angle.approved` (with `edited`) commit together.
+ * `angle.approved` (with `edited`) commit in the enrolment's batch, so an
+ * enrolment never stands without its decision (CR-123 FLOW-9); one whose
+ * Workflow did not start takes the decision back.
  */
-import { AppError, isAppError } from "@ce/core/errors";
+import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { slotsOf } from "@ce/core/templates";
 import { findEnrollment, type EnrollmentRow } from "../sequences/store.ts";
@@ -31,7 +33,13 @@ import { aiSlotsOf, decisionOf } from "./detail.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
 import { angleApproved } from "./events.ts";
 import { visiblePersonaIds } from "./queue.ts";
-import { companiesById, contactsById, insertReviewQuery, reviewOf } from "./store.ts";
+import {
+  companiesById,
+  contactsById,
+  deleteReviewQuery,
+  insertReviewQuery,
+  reviewOf,
+} from "./store.ts";
 
 export interface ApproveInput {
   readonly contactId: string;
@@ -132,22 +140,37 @@ async function targetOf(
  * Enrols, or, when this contact already has the running enrolment (a retry
  * after the decision failed to save, or a second click), answers that one, so
  * the decision is recorded once and nobody is enrolled twice (CR-123, DATA-1).
+ * A fresh enrolment commits the decision in its own batch (FLOW-9).
  */
 async function enrolledOrRetried(
   enrolling: EnrolContext,
   workspaceId: Id<"ws">,
   contactId: string,
   start: () => Promise<EnrollmentRow>,
-): Promise<EnrollmentRow> {
+): Promise<{ readonly enrollment: EnrollmentRow; readonly fresh: boolean }> {
   try {
-    return await start();
+    return { enrollment: await start(), fresh: true };
   } catch (error) {
     if (!isAppError(error) || error.code !== SEQUENCE_ERRORS.alreadyEnrolled.code) throw error;
     const id = String(error.details["enrollmentId"] ?? "") as Id<"enr">;
     const running = await findEnrollment(enrolling.runtime.db, workspaceId, id);
     if (running?.contactId !== contactId) throw error;
-    return running;
+    return { enrollment: running, fresh: false };
   }
+}
+
+/** Takes back a decision whose enrolment never started, so the person may approve again. */
+async function undoDecision(enrolling: EnrolContext, workspaceId: Id<"ws">, angle: AngleRow) {
+  const workspace = enrolling.runtime.db.forWorkspace(workspaceId);
+  await deleteReviewQuery(workspace, angle.contactId, angle.runId).then(
+    () => undefined,
+    (error: unknown) => {
+      enrolling.logger.error("approval not taken back", {
+        contactId: angle.contactId,
+        code: toAppError(error).code,
+      });
+    },
+  );
 }
 
 export async function approveAngle(
@@ -192,16 +215,8 @@ export async function approveAngle(
     contactId: angle.contactId as Id<"ct">,
     companyId: angle.companyId as Id<"co">,
   };
-  const enrollment = await enrolledOrRetried(enrolling, workspaceId, angle.contactId, () =>
-    target.kind === "campaign"
-      ? enrolInCampaign(enrolling, workspaceId, target.campaign, request)
-      : enrol(enrolling, workspaceId, {
-          ...request,
-          sequenceId: target.sequenceId,
-          mailboxId: target.mailboxId,
-        }),
-  );
-  const fields = {
+  const events = { ...runtime, actor: member.userId, correlationId: enrolling.correlationId };
+  const fieldsOf = (enrollment: EnrollmentRow) => ({
     contactId: angle.contactId,
     runId: angle.runId,
     companyId: angle.companyId,
@@ -216,20 +231,45 @@ export async function approveAngle(
     enrollmentId: enrollment.id,
     reviewedBy: member.userId,
     reviewedAt: runtime.now(),
-  };
-  const events = { ...runtime, actor: member.userId, correlationId: enrolling.correlationId };
-  await commitAndDispatch(
-    runtime,
-    workspace.unitOfWork().add(insertReviewQuery(workspace, fields)),
-    [
+  });
+  const decided = (enrollment: EnrollmentRow) => ({
+    queries: [insertReviewQuery(workspace, fieldsOf(enrollment))],
+    events: [
       angleApproved(events, workspaceId, angle, {
         edited,
         sequenceId: enrollment.sequenceId,
         enrollmentId: enrollment.id,
       }),
     ],
-    logger,
+  });
+  const withDecision = { ...request, alongside: decided };
+  const { enrollment, fresh } = await enrolledOrRetried(
+    enrolling,
+    workspaceId,
+    angle.contactId,
+    () =>
+      (target.kind === "campaign"
+        ? enrolInCampaign(enrolling, workspaceId, target.campaign, withDecision)
+        : enrol(enrolling, workspaceId, {
+            ...withDecision,
+            sequenceId: target.sequenceId,
+            mailboxId: target.mailboxId,
+          })
+      ).catch(async (error: unknown) => {
+        if (isAppError(error) && error.code === SEQUENCE_ERRORS.workflowUnavailable.code)
+          await undoDecision(enrolling, workspaceId, angle);
+        throw error;
+      }),
   );
+  const fields = fieldsOf(enrollment);
+  if (!fresh) {
+    const recorded = await reviewOf(workspace, angle.contactId, angle.runId);
+    if (recorded !== null) return decisionOf(recorded);
+    const { queries, events: emitted } = decided(enrollment);
+    const uow = workspace.unitOfWork();
+    for (const query of queries) uow.add(query);
+    await commitAndDispatch(runtime, uow, emitted, logger);
+  }
   logger.info("angle approved", { contactId: angle.contactId, edited });
   return decisionOf({
     ...fields,

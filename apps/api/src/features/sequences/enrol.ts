@@ -9,8 +9,8 @@
  * (`usableMailbox`), another member's private mailbox, an unknown sequence,
  * a suppressed address, an address already running in this workspace, or a
  * guard's refusal (`enrollmentGuards`: campaigns refuse do-not-contact
- * domains and companies another campaign holds, T-053); a guard's rows
- * commit in the enrolment's batch. A colleague of people held for a reply
+ * domains and companies another campaign holds, T-053); a guard's rows, and
+ * the caller's `alongside` rows, commit in the enrolment's batch. A colleague of people held for a reply
  * that waits for triage is held by it too (CR-061).
  */
 import { AppError, CORE_ERRORS, isAppError, toAppError } from "@ce/core/errors";
@@ -25,7 +25,9 @@ import {
   type Database,
   type EnrollmentValues,
   type NewRow,
+  type ScopedQuery,
 } from "@ce/db";
+import type { EventInput } from "@ce/core/events";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { findResource } from "../../platform/ownership/index.ts";
@@ -60,6 +62,11 @@ export interface EnrolRequest {
    * the campaign may send from it (CR-123, FLOW-6).
    */
   readonly poolOf?: string;
+  /** Rows and events that commit in the enrolment's own batch (a review decision, CR-123 FLOW-9). */
+  readonly alongside?: (row: EnrollmentRow) => {
+    readonly queries: readonly ScopedQuery<unknown>[];
+    readonly events: readonly EventInput[];
+  };
 }
 
 export interface EnrolContext {
@@ -177,7 +184,8 @@ export async function enrol(
         enrollmentId: id,
       }),
     );
-  for (const query of guarded.queries) uow.add(query);
+  const extra = request.alongside?.(row) ?? { queries: [], events: [] };
+  for (const query of [...guarded.queries, ...extra.queries]) uow.add(query);
   const cause: Cause = {
     correlationId: context.correlationId,
     causationId: null,
@@ -187,7 +195,7 @@ export async function enrol(
     await commitAndDispatch(
       runtime,
       uow,
-      [enrollmentStarted(runtime, row, cause), ...guarded.events],
+      [enrollmentStarted(runtime, row, cause), ...guarded.events, ...extra.events],
       logger,
     );
   } catch (error) {
