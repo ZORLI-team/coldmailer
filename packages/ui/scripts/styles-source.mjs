@@ -91,6 +91,13 @@ export function renderTokensCss(json) {
       .flatMap((group) => group.tokens)
       .map((token) => `  --${token.name}: ${themed(token, light)};`),
     ...json.breakpoint.tokens.map((token) => `  --${token.name}: ${themed(token, light)};`),
+    // Each type style as a `font` value, for CSS that cannot take the class (CR-120).
+    ...json.type.groups.flatMap((group) =>
+      group.styles.map(
+        (style) =>
+          `  --type-${style.name}: ${style.fontWeight} ${style.fontSize}/${style.lineHeight} var(--font-${group.family});`,
+      ),
+    ),
   ];
   const reduced = json.duration.tokens.map((token) => `    --${token.name}: 0.01ms;`);
   const types = json.type.groups.flatMap((group) =>

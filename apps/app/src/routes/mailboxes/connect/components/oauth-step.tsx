@@ -136,9 +136,9 @@ export function OAuthStep({
       ) : null}
       {ready ? null : <p className="ui-body">{t("mailboxConnect.noApp", { provider: name })}</p>}
       <Problem error={start.error ?? share.error} />
-      <ul className="ce-wz-links">
-        <li className="ce-wz-link">
-          <span className="ce-wz-card__title">{mt("signin.here")}</span>
+      <ul className="ce-wz-ways">
+        <li className="ce-wz-way">
+          <span className="ui-label">{mt("signin.here")}</span>
           <span className="ui-small ce-wz__muted">{mt("signin.hereText", { provider: name })}</span>
           <Button
             variant="primary"
@@ -160,8 +160,8 @@ export function OAuthStep({
               : t(ACTION[provider])}
           </Button>
         </li>
-        <li className="ce-wz-link">
-          <span className="ce-wz-card__title">{mt("signin.elsewhere")}</span>
+        <li className="ce-wz-way">
+          <span className="ui-label">{mt("signin.elsewhere")}</span>
           <span className="ui-small ce-wz__muted">{mt("signin.elsewhereText")}</span>
           <Button
             disabled={!ready || share.isPending}

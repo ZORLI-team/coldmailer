@@ -158,13 +158,6 @@
   align-items: center;
   gap: var(--space-2) var(--space-4);
 }
-.ce-home-link,
-.ce-home-guides a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-lg);
-  color: var(--accent-ink);
-}
 .ce-home-guides ul {
   width: 100%;
   margin: 0;

@@ -4,6 +4,7 @@
  * with their title, address and time zone. Research, fit and campaigns join
  * it with the tasks that bring them (T-048 to T-053).
  */
+import { TextLink } from "@ce/ui";
 import {
   EmptyState,
   Skeleton,
@@ -65,7 +66,7 @@ function People({ company }: { company: Company }) {
               {person.email === null ? (
                 t("companies.people.noEmail")
               ) : (
-                <a href={`mailto:${person.email}`}>{person.email}</a>
+                <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
               )}
             </TableCell>
             <TableCell>{person.timeZone ?? t("companies.people.noTimeZone")}</TableCell>

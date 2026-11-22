@@ -6,9 +6,9 @@
  * and IMAP.
  */
 import { Button } from "@ce/ui";
+import { ChoiceCards, type CardOption } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChoiceCards, type CardOption } from "../../../../components/wizard/choice-cards.tsx";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";

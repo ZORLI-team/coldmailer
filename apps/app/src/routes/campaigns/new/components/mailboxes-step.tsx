@@ -7,10 +7,10 @@
 import type { Schemas } from "@ce/client";
 import { DAILY_CAP_WARMED } from "@ce/core/constants";
 import { Button, Field, Input } from "@ce/ui";
+import { CheckCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
-import { CheckCards } from "../../../../components/wizard/choice-cards.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
 import { Problem } from "../../components/problem.tsx";

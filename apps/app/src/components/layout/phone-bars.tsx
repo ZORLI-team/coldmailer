@@ -64,15 +64,9 @@ export function PhoneTabBar({ onOpenMenu }: PhoneBarProps) {
             )}
           </NavItem>
         ))}
-      <button
-        type="button"
-        className="ce-nav-item ce-app-tabs__tab"
-        aria-haspopup="dialog"
-        onClick={onOpenMenu}
-      >
-        <Icon name="moreActions" />
-        <span className="ce-nav-item__label">{st("more")}</span>
-      </button>
+      <NavItem asChild icon="moreActions" label={st("more")} className="ce-app-tabs__tab">
+        <button type="button" aria-haspopup="dialog" onClick={onOpenMenu} />
+      </NavItem>
     </nav>
   );
 }

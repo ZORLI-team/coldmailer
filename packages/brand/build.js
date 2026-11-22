@@ -19,8 +19,7 @@ const ICON_FILE = fileURLToPath(new URL("./assets/icon.svg", import.meta.url));
 /** Stops a build whose brand config has a mistake, naming each one. */
 export function checkBrand() {
   const problems = brandProblems(BRAND);
-  if (problems.length > 0)
-    throw new Error(`packages/brand/src/config.ts: ${problems.join("; ")}`);
+  if (problems.length > 0) throw new Error(`packages/brand/src/config.ts: ${problems.join("; ")}`);
 }
 
 /** The logo's markup, read once per build. */
@@ -30,7 +29,11 @@ export function iconSvg() {
 
 /** @param {string} text */
 function escapeHtml(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /**

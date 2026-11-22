@@ -148,7 +148,9 @@ describe("Connect an agent", () => {
     expect(within(panel).getByText("Name it Footnote so you can find it.")).toBeTruthy();
     expect(within(panel).getByText("How many threads need a reply?")).toBeTruthy();
     expect(
-      within(panel).getByRole("link", { name: "Open Claude connectors" }).getAttribute("href"),
+      within(panel)
+        .getByRole("link", { name: "Open Claude connectors (opens in a new tab)" })
+        .getAttribute("href"),
     ).toBe("https://claude.ai/settings/connectors");
 
     await userEvent.click(within(tabs).getByRole("tab", { name: "ChatGPT" }));
@@ -182,7 +184,9 @@ describe("Connect an agent", () => {
     expect(document.activeElement?.textContent).toBe("Other");
     panel = within(clients).getByRole("tabpanel");
     expect(within(panel).getByText(/remote MCP servers over Streamable HTTP/)).toBeTruthy();
-    expect(within(panel).getByRole("link", { name: "Full guide" })).toBeTruthy();
+    expect(
+      within(panel).getByRole("link", { name: "Full guide (opens in a new tab)" }),
+    ).toBeTruthy();
     expect(await violations()).toEqual([]);
   });
 

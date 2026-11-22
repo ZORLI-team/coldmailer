@@ -40,8 +40,8 @@
   "other.google": "Google Workspace or Gmail",
   "other.microsoft": "Microsoft 365 or Outlook",
   "other.smtp": "Any mailbox with SMTP and IMAP",
-  "prompt.any": "In coldmailer, show me how I can connect a mailbox here, then start connecting my Google or Microsoft mailbox and give me the sign-in page to open.",
-  "prompt.google": "In coldmailer, start connecting my Google mailbox and give me the sign-in page to open.",
-  "prompt.microsoft": "In coldmailer, start connecting my Microsoft mailbox and give me the sign-in page to open.",
-  "prompt.smtp": "In coldmailer, give me the link where I type my SMTP and IMAP password to connect my mailbox."
+  "prompt.any": "In {product}, show me how I can connect a mailbox here, then start connecting my Google or Microsoft mailbox and give me the sign-in page to open.",
+  "prompt.google": "In {product}, start connecting my Google mailbox and give me the sign-in page to open.",
+  "prompt.microsoft": "In {product}, start connecting my Microsoft mailbox and give me the sign-in page to open.",
+  "prompt.smtp": "In {product}, give me the link where I type my SMTP and IMAP password to connect my mailbox."
 }

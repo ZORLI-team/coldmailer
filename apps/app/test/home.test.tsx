@@ -70,7 +70,7 @@ describe("Home", () => {
     const writeText = copySpy();
     await userEvent.click(within(next).getByRole("button", { name: "Copy prompt" }));
     expect(writeText).toHaveBeenCalledWith(
-      "In coldmailer, start connecting my Google or Microsoft mailbox and give me the sign-in page to open.",
+      "In Footnote, start connecting my Google or Microsoft mailbox and give me the sign-in page to open.",
     );
     expect(within(next).getByText(/never sends, launches or approves/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pause all sending" })).toBeTruthy();
@@ -130,7 +130,7 @@ describe("Home", () => {
     const next = screen.getByRole("region", { name: "Next step · 2 of 7" });
     expect(within(next).getByRole("heading", { name: "Add a sending domain" })).toBeTruthy();
     expect(
-      within(next).getByText(/In coldmailer, add brightside.example as a sending domain/),
+      within(next).getByText(/In Footnote, add brightside.example as a sending domain/),
     ).toBeTruthy();
   });
 

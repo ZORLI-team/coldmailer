@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { brandVite, FAVICON_PATH, iconSvg } from "../build.js";
-import { BRAND, brandProblems, DEFAULT_RESOURCE_PREFIX, docsUrl, type BrandConfig } from "../src/index.ts";
+import {
+  BRAND,
+  brandProblems,
+  DEFAULT_RESOURCE_PREFIX,
+  docsUrl,
+  type BrandConfig,
+} from "../src/index.ts";
 
 const valid: BrandConfig = {
   name: "Acme Mail",
@@ -67,6 +73,8 @@ describe("brand", () => {
         return file.fileName;
       },
     });
-    expect(emitted).toEqual([{ type: "asset", fileName: FAVICON_PATH.slice(1), source: iconSvg() }]);
+    expect(emitted).toEqual([
+      { type: "asset", fileName: FAVICON_PATH.slice(1), source: iconSvg() },
+    ]);
   });
 });

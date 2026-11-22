@@ -7,12 +7,13 @@
  * Radix Tabs would join the app's initial JavaScript, which is near its
  * budget (CR-114).
  */
-import { Button } from "@ce/ui";
+import { BRAND } from "@ce/brand";
+import { Button, TextLink } from "@ce/ui";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { GUIDES } from "../../../../components/guide/links.ts";
-import { t } from "../../../../messages/index.ts";
 import { copyText } from "../../components/copy-value.tsx";
 import { aw, type AgentKey } from "./messages.ts";
+import { t } from "../../../../messages/index.ts";
 
 /** Claude's connectors page, where a custom connector is added. */
 const CLAUDE_CONNECTORS = "https://claude.ai/settings/connectors";
@@ -22,7 +23,7 @@ type Client = (typeof CLIENTS)[number];
 
 /** The mcp.json entry Cursor reads, with this instance's address. */
 export function cursorSettings(endpoint: string): string {
-  const name = t("app.name").toLowerCase();
+  const name = BRAND.name.toLowerCase();
   return JSON.stringify({ mcpServers: { [name]: { url: endpoint } } }, null, 2);
 }
 
@@ -30,9 +31,7 @@ function Step({ title, hint }: { title: AgentKey; hint?: AgentKey }) {
   return (
     <li>
       <strong>{aw(title)}</strong>
-      {hint === undefined ? null : (
-        <span className="ui-small ce-agent__muted">{aw(hint, { app: t("app.name") })}</span>
-      )}
+      {hint === undefined ? null : <span className="ui-small ce-agent__muted">{aw(hint)}</span>}
     </li>
   );
 }
@@ -150,19 +149,21 @@ export function Clients({ endpoint }: { endpoint: string | null }) {
         <div className="ce-agent__links">
           {current === "claude" ? (
             <Button asChild variant="secondary">
-              <a href={CLAUDE_CONNECTORS} target="_blank" rel="noreferrer">
-                {aw("claude.open")}
+              <a href={CLAUDE_CONNECTORS} target="_blank" rel="noreferrer noopener">
+                {aw("claude.open")} <span className="ce-sr-only">{t("link.newTab")}</span>
               </a>
             </Button>
           ) : null}
-          <a
-            className="ui-label ce-agent__link"
+          <TextLink
+            standalone
+            size="label"
+            className="ce-agent__link"
             href={GUIDES.agent}
-            target="_blank"
-            rel="noreferrer"
+            external
+            externalHint={t("link.newTab")}
           >
             {aw("guide")}
-          </a>
+          </TextLink>
         </div>
       </div>
     </section>

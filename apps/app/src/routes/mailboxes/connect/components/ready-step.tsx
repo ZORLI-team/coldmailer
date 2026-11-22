@@ -7,6 +7,7 @@
  */
 import { DAILY_CAP_WARMED, RAMP_START_PER_DAY, RAMP_STEP_PER_DAY } from "@ce/core/constants";
 import { Button, Skeleton, StatusChip } from "@ce/ui";
+import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
@@ -67,20 +68,18 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
           })}
         </p>
       </section>
-      <ul className="ce-wz-links">
+      <ActionCardGrid>
         <li>
-          <Link to="/mailboxes/domains" className="ce-wz-link">
-            <span className="ce-wz-link__title">{mt("ready.domain")}</span>
-            <span className="ui-small ce-wz__muted">{mt("ready.domainText")}</span>
-          </Link>
+          <ActionCard asChild title={mt("ready.domain")} detail={mt("ready.domainText")}>
+            <Link to="/mailboxes/domains" />
+          </ActionCard>
         </li>
         <li>
-          <Link to="/mailboxes" className="ce-wz-link">
-            <span className="ce-wz-link__title">{mt("ready.all")}</span>
-            <span className="ui-small ce-wz__muted">{mt("ready.allText")}</span>
-          </Link>
+          <ActionCard asChild title={mt("ready.all")} detail={mt("ready.allText")}>
+            <Link to="/mailboxes" />
+          </ActionCard>
         </li>
-      </ul>
+      </ActionCardGrid>
     </WizardQuestion>
   );
 }

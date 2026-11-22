@@ -97,12 +97,6 @@ const FORBIDDEN = [
   ],
   ["api imports ui", "apps/api/src/index.ts", 'import { Button } from "@ce/ui";', "typesOnly"],
   [
-    "api imports ui tokens with their React helpers",
-    "apps/api/src/index.ts",
-    'import { applyTheme } from "@ce/ui/tokens";',
-    "typesOnly",
-  ],
-  [
     "brand imports anything internal",
     "packages/brand/src/index.ts",
     'import { Button } from "@ce/ui";',

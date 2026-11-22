@@ -1,0 +1,268 @@
+/* @ce/ui's shared patterns (CR-120): the pieces each screen used to draw for
+   itself, now one component each. Every value is a token. A phone is under
+   834px, as the app shell. */
+
+/* Hidden from sight only: screen readers still read it. */
+.ce-sr-only {
+  position: absolute;
+  width: var(--border-width);
+  height: var(--border-width);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* TextLink: accent marks links; inside a sentence they are underlined too. */
+.ce-link {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: var(--focus-width);
+}
+.ce-link:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-width);
+}
+.ce-link--standalone {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--control-lg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ce-link--standalone:hover {
+  text-decoration: underline;
+}
+
+/* ActionCard: a next step as a card; the whole card is the target. */
+.ce-action-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pane-min)), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-action-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: var(--control-lg);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ce-action-card:hover {
+  border-color: var(--accent);
+}
+.ce-action-card:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-width);
+}
+.ce-action-card__title {
+  font: var(--type-ui-label);
+}
+.ce-action-card__detail {
+  color: var(--ink-secondary);
+  font: var(--type-ui-small);
+}
+.ce-action-card[data-primary="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ce-action-card[data-primary="true"] .ce-action-card__detail {
+  color: var(--on-accent);
+}
+
+/* ChoiceCards and CheckCards: one question's options as large cards. */
+.ce-choice-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ce-choice-cards > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+.ce-choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-height: var(--control-lg);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  cursor: pointer;
+}
+.ce-choice-card:hover {
+  border-color: var(--accent);
+}
+.ce-choice-card:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.ce-choice-card:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-width);
+}
+.ce-choice-card[data-disabled] {
+  border-style: dashed;
+  background: var(--surface-muted);
+  cursor: not-allowed;
+}
+.ce-choice-card > input {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  accent-color: var(--accent);
+}
+.ce-choice-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ce-choice-card__title {
+  font-weight: 600;
+}
+.ce-choice-card__detail {
+  color: var(--ink-secondary);
+}
+
+/* WizardSteps: numbered steps down the side, or across the top with `row`. */
+.ce-wizard-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-wizard-steps--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ce-wizard-steps--row > li + li::before {
+  content: "";
+  display: inline-block;
+  width: var(--space-3);
+  height: var(--border-width);
+  margin-right: var(--space-1);
+  vertical-align: middle;
+  background: var(--line);
+}
+.ce-wizard-steps__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-lg);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: var(--type-ui-body);
+  text-align: left;
+}
+.ce-wizard-steps--row .ce-wizard-steps__step {
+  display: inline-flex;
+  gap: var(--space-2);
+  width: auto;
+  padding: 0 var(--space-2);
+}
+button.ce-wizard-steps__step {
+  cursor: pointer;
+}
+button.ce-wizard-steps__step:hover {
+  background: var(--surface-muted);
+}
+button.ce-wizard-steps__step:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-width);
+}
+.ce-wizard-steps__step[data-state="done"] {
+  color: var(--positive);
+  font-weight: 600;
+}
+.ce-wizard-steps__step[aria-current="step"] {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.ce-wizard-steps__mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: var(--border-width) solid var(--ink-tertiary);
+  border-radius: var(--radius-pill);
+  font: var(--type-ui-micro);
+}
+.ce-wizard-steps__step[data-optional="true"] .ce-wizard-steps__mark {
+  border-style: dashed;
+}
+.ce-wizard-steps__step[data-state="done"] .ce-wizard-steps__mark {
+  border-color: transparent;
+  background: var(--positive-tint);
+}
+.ce-wizard-steps__step[aria-current="step"] .ce-wizard-steps__mark {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ce-wizard-steps__mark svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+/* WizardProgress: "Step 2 of 5 · Persona", a bar, and every step under All steps. */
+.ce-wizard-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ce-wizard-progress__bar {
+  overflow: hidden;
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+}
+.ce-wizard-progress__fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+.ce-wizard-progress__all > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-lg);
+  color: var(--accent-ink);
+  font-weight: 600;
+  cursor: pointer;
+}

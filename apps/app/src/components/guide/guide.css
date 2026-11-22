@@ -46,13 +46,6 @@
 .ce-guide__steps li + li {
   margin-top: var(--space-1);
 }
-.ce-guide__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-lg);
-  color: var(--accent-ink);
-}
-
 .ce-prompt {
   display: flex;
   flex-direction: column;

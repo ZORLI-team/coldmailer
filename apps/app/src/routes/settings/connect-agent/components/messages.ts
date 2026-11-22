@@ -5,12 +5,10 @@
  * (CR-110, CR-114). `aw` fills `{name}` placeholders as `t` does.
  */
 import words from "./messages.json";
+import { fillMessage } from "../../../../messages/fill.ts";
 
 export type AgentKey = keyof typeof words;
 
 export function aw(key: AgentKey, values: Readonly<Record<string, string | number>> = {}): string {
-  return words[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => {
-    const value = values[name];
-    return value === undefined ? placeholder : String(value);
-  });
+  return fillMessage(words[key], values);
 }

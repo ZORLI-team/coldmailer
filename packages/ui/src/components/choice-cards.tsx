@@ -1,10 +1,13 @@
 /**
- * A wizard's choices as large cards (T-093, CR-114; board Patterns): one
- * question, its options each with a one-line why, never a long form. The
- * whole card is the target. One choice (radios) or several (checkboxes),
- * in a fieldset its legend names.
+ * ChoiceCards and CheckCards: one question's options as large cards (T-093,
+ * CR-114; board Patterns), each with a one-line why, never a long form. One
+ * choice (radios) or several (checkboxes), in a fieldset its legend names.
+ * The whole card is the target: each card is a native radio or checkbox
+ * inside its label, so a click anywhere on the card picks it and the
+ * browser's own keyboard handling applies (arrow keys move between radios).
+ * Moved here from the app's wizards (CR-120).
  */
-import { cn } from "@ce/ui";
+import { cn } from "../lib/cn.ts";
 import { useId, type ReactNode } from "react";
 
 export interface CardOption<Value extends string> {
@@ -40,7 +43,7 @@ function Card<Value extends string>({
   const titleId = useId();
   const detailId = useId();
   return (
-    <label className="ce-wz-card" data-disabled={option.disabled === true ? "" : undefined}>
+    <label className="ce-choice-card" data-disabled={option.disabled === true ? "" : undefined}>
       <input
         type={type}
         name={name}
@@ -53,12 +56,12 @@ function Card<Value extends string>({
           onToggle(event.target.checked);
         }}
       />
-      <span className="ce-wz-card__text">
-        <span id={titleId} className="ce-wz-card__title">
+      <span className="ce-choice-card__text">
+        <span id={titleId} className="ce-choice-card__title">
           {option.title}
         </span>
         {option.detail === undefined ? null : (
-          <span id={detailId} className="ui-small ce-wz-card__detail">
+          <span id={detailId} className="ui-small ce-choice-card__detail">
             {option.detail}
           </span>
         )}
@@ -68,7 +71,7 @@ function Card<Value extends string>({
 }
 
 function Legend({ legend, hide }: { legend: string; hide: boolean }) {
-  return <legend className={hide ? "ce-wz-sr" : "ui-label"}>{legend}</legend>;
+  return <legend className={hide ? "ce-sr-only" : "ui-label"}>{legend}</legend>;
 }
 
 export function ChoiceCards<Value extends string>({
@@ -81,7 +84,7 @@ export function ChoiceCards<Value extends string>({
 }: CardsProps<Value> & { value: Value | null; onChange: (value: Value) => void }) {
   const name = useId();
   return (
-    <fieldset className={cn("ce-wz-cards", className)}>
+    <fieldset className={cn("ce-choice-cards", className)}>
       <Legend legend={legend} hide={hideLegend} />
       {options.map((option) => (
         <Card
@@ -112,7 +115,7 @@ export function CheckCards<Value extends string>({
 }) {
   const name = useId();
   return (
-    <fieldset className={cn("ce-wz-cards", className)}>
+    <fieldset className={cn("ce-choice-cards", className)}>
       <Legend legend={legend} hide={hideLegend} />
       {options.map((option) => (
         <Card

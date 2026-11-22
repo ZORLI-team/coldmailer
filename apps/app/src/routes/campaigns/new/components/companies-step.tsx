@@ -7,6 +7,7 @@
  * it can be passed, and it is done once the workspace has companies.
  */
 import { Button } from "@ce/ui";
+import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { ct } from "./messages.ts";
@@ -50,20 +51,18 @@ export function CompaniesStep({
           ? ct("companies.none")
           : ct(more ? "companies.countMore" : "companies.count", { count })}
       </p>
-      <ul className="ce-wz-links">
+      <ActionCardGrid>
         <li>
-          <Link to="/companies/import" className="ce-wz-link">
-            <span className="ce-wz-link__title">{ct("companies.import")}</span>
-            <span className="ui-small ce-wz__muted">{ct("companies.importText")}</span>
-          </Link>
+          <ActionCard asChild title={ct("companies.import")} detail={ct("companies.importText")}>
+            <Link to="/companies/import" />
+          </ActionCard>
         </li>
         <li>
-          <Link to="/companies" className="ce-wz-link">
-            <span className="ce-wz-link__title">{ct("companies.find")}</span>
-            <span className="ui-small ce-wz__muted">{ct("companies.findText")}</span>
-          </Link>
+          <ActionCard asChild title={ct("companies.find")} detail={ct("companies.findText")}>
+            <Link to="/companies" />
+          </ActionCard>
         </li>
-      </ul>
+      </ActionCardGrid>
     </WizardQuestion>
   );
 }

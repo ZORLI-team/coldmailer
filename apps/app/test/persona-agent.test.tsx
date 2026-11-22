@@ -126,9 +126,11 @@ describe("the persona agent's chat", () => {
       },
     });
     expect(agent.getByText("Pages read: 1")).toBeTruthy();
-    expect(agent.getByRole("link", { name: "InvoiceBot for agencies" }).getAttribute("href")).toBe(
-      SITE,
-    );
+    expect(
+      agent
+        .getByRole("link", { name: "InvoiceBot for agencies (opens in a new tab)" })
+        .getAttribute("href"),
+    ).toBe(SITE);
     expect(agent.getByText("Changed in the persona: Skip when. Check it, then save.")).toBeTruthy();
     const form = within(screen.getByRole("form", { name: "Persona" }));
     const skip = within(form.getByRole("group", { name: "Skip when" }));

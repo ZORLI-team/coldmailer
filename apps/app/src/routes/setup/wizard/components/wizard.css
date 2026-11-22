@@ -37,7 +37,7 @@
   overflow-wrap: anywhere;
   font-family: var(--font-code);
 }
-.ce-wizard a:not(.ce-btn, .ce-wizard__card) {
+.ce-wizard a:not(.ce-btn, .ce-action-card) {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-lg);
@@ -78,77 +78,6 @@
   padding: var(--space-8) var(--space-6);
   border-right: 1px solid var(--line);
 }
-.ce-wizard__steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ce-wizard__step {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--control-lg);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-secondary);
-  font: 400 14px/20px var(--font-sans);
-  text-align: left;
-}
-button.ce-wizard__step {
-  cursor: pointer;
-}
-button.ce-wizard__step:hover {
-  background: var(--surface-muted);
-}
-button.ce-wizard__step:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.ce-wizard__step[data-state="done"] {
-  color: var(--positive);
-  font-weight: 600;
-}
-.ce-wizard__step[aria-current="step"] {
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-.ce-wizard__mark {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--ink-tertiary);
-  border-radius: var(--radius-pill);
-  font: 600 12px/16px var(--font-sans);
-}
-.ce-wizard__step[data-optional="true"] .ce-wizard__mark {
-  border-style: dashed;
-}
-.ce-wizard__step[data-state="done"] .ce-wizard__mark {
-  border-color: transparent;
-  background: var(--positive-tint);
-}
-.ce-wizard__step[aria-current="step"] .ce-wizard__mark {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.ce-wizard__mark svg {
-  width: 14px;
-  height: 14px;
-}
-
 /* Below a desktop: a progress bar and the steps in a disclosure. */
 .ce-wizard__progress {
   display: flex;
@@ -156,18 +85,6 @@ button.ce-wizard__step:focus-visible {
   gap: var(--space-2);
   padding: var(--space-4) var(--space-6) 0;
 }
-.ce-wizard__bar {
-  overflow: hidden;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-}
-.ce-wizard__bar-fill {
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-}
-
 /* The step itself, with its help beside it (below it under 1200px). */
 .ce-wizard__main {
   display: flex;
@@ -447,8 +364,7 @@ button.ce-wizard__step:focus-visible {
   padding: 0;
   list-style: none;
 }
-.ce-wizard__grid > li,
-.ce-wizard__card {
+.ce-wizard__grid > li {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -505,34 +421,7 @@ button.ce-wizard__step:focus-visible {
   border-right: 1px solid var(--line);
 }
 .ce-wizard__next {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-.ce-wizard__next .ce-wizard__card {
-  display: flex;
-  align-items: flex-start;
-  min-height: var(--control-lg);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.ce-wizard__next .ce-wizard__card:hover {
-  border-color: var(--accent);
-}
-.ce-wizard__next .ce-wizard__card:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.ce-wizard__next .ce-wizard__card[data-primary="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.ce-wizard__next .ce-wizard__card[data-primary="true"] .ce-wizard__muted {
-  color: var(--on-accent);
 }
 .ce-wizard__more {
   margin-top: var(--space-2);

@@ -6,7 +6,7 @@
  * details; the API checks them with BuildBase and replaces them, and nothing
  * else (audited as `setup_token`). Then people sign in again.
  */
-import { Field, Input } from "@ce/ui";
+import { Field, Input, TextLink } from "@ce/ui";
 import { useState } from "react";
 import { SIGN_IN_PATH } from "../../../../config/public-paths.ts";
 import { BuildBaseForm, redirectUrl } from "./buildbase-step.tsx";
@@ -25,9 +25,9 @@ export function RecoverPage() {
           {saved ? (
             <div className="ce-wizard__section">
               <Check>{wt("recover.saved")}</Check>
-              <a className="ui-body" href={SIGN_IN_PATH}>
+              <TextLink standalone size="body" href={SIGN_IN_PATH}>
                 {wt("recover.signIn")}
-              </a>
+              </TextLink>
             </div>
           ) : (
             <>

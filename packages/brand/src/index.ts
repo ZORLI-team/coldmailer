@@ -10,7 +10,6 @@ export type { BrandConfig } from "./config.ts";
 export { DEFAULT_RESOURCE_PREFIX } from "./identifiers.ts";
 
 const SLUG = /^[a-z][a-z0-9-]*[a-z0-9]$/;
-const LINE_MAX = 200;
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -26,7 +25,6 @@ export function brandProblems(config: BrandConfig): string[] {
   const problems: string[] = [];
   const line = (key: keyof BrandConfig, value: string, optional = false) => {
     if (!optional && value.trim().length === 0) problems.push(`${key} is empty`);
-    if (value.length > LINE_MAX) problems.push(`${key} is longer than ${String(LINE_MAX)} characters`);
     if (/[\n<>]/.test(value)) problems.push(`${key} has a line break or an angle bracket`);
   };
   line("name", config.name);

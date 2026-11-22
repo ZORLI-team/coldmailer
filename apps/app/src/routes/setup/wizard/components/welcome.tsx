@@ -3,12 +3,12 @@
  * steps and about how long, and what to have open. Shown until the setup
  * code is accepted, and only before anything is done.
  */
-import { Button, Icon, type IconName } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { Button, Icon, type IconName, TextLink } from "@ce/ui";
 import { WizardHeader } from "./frame.tsx";
 import { BUILDBASE_SITE, CLOUDFLARE_DASHBOARD } from "./links.ts";
 import { wt, type WizardKey } from "./messages.ts";
 import { STEPS } from "./steps.ts";
+import { t } from "../../../../messages/index.ts";
 
 interface NeedItem {
   icon: IconName;
@@ -40,7 +40,7 @@ export function Welcome({ onStart }: { onStart: () => void }) {
       <div className="ce-wizard__page">
         <div className="ce-wizard__intro">
           <span className="ui-label ce-wizard__kicker">{wt("welcome.kicker")}</span>
-          <h1 className="ui-display">{wt("welcome.title", { app: t("app.name") })}</h1>
+          <h1 className="ui-display">{wt("welcome.title")}</h1>
           <p className="ui-body ce-wizard__why">{wt("welcome.text")}</p>
         </div>
 
@@ -59,9 +59,15 @@ export function Welcome({ onStart }: { onStart: () => void }) {
                   <span className="ui-small ce-wizard__muted">{wt(need.text)}</span>
                 </span>
                 {need.link === undefined ? null : (
-                  <a className="ui-body" href={need.link.href} target="_blank" rel="noreferrer">
+                  <TextLink
+                    standalone
+                    size="body"
+                    href={need.link.href}
+                    external
+                    externalHint={t("link.newTab")}
+                  >
                     {wt(need.link.label)}
-                  </a>
+                  </TextLink>
                 )}
               </li>
             ))}

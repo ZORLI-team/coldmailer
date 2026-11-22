@@ -5,7 +5,7 @@
  * sends, launches or approves. The server keeps no record of which agents
  * connected, so the card shows whether they can.
  */
-import { Button, Field, Icon, Input, Notice, Skeleton, StatusChip, toast } from "@ce/ui";
+import { Button, Field, Icon, Input, Notice, Skeleton, StatusChip, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { GUIDES } from "../../../components/guide/links.ts";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
@@ -85,14 +85,15 @@ export function AgentCard() {
         <Button asChild variant="secondary">
           <Link to={AGENT_PATH}>{ht("agent.connect")}</Link>
         </Button>
-        <a
-          className="ui-label ce-home-link"
+        <TextLink
+          standalone
+          size="label"
           href={GUIDES.agentTools}
-          target="_blank"
-          rel="noreferrer"
+          external
+          externalHint={t("link.newTab")}
         >
           {ht("agent.can")}
-        </a>
+        </TextLink>
       </div>
     </section>
   );

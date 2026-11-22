@@ -5,6 +5,7 @@
  * fetch a sign-in link or the SMTP page, but SMTP passwords are typed here
  * only.
  */
+import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { AgentPrompt } from "../../../../components/guide/agent-prompt.tsx";
 import { GuidePanel } from "../../../../components/guide/guide-panel.tsx";
@@ -48,15 +49,15 @@ export function ConnectHelp({ provider, step }: { provider: Provider | undefined
           <h2 id="ce-wz-others" className="ui-heading">
             {mt("other.title")}
           </h2>
-          <ul className="ce-wz-links">
+          <ActionCardGrid>
             {OTHERS.filter((other) => other !== provider).map((other) => (
               <li key={other}>
-                <Link to="/mailboxes/connect" search={{ provider: other }} className="ce-wz-link">
-                  <span className="ce-wz-link__title">{mt(OTHER_WORDS[other])}</span>
-                </Link>
+                <ActionCard asChild title={mt(OTHER_WORDS[other])}>
+                  <Link to="/mailboxes/connect" search={{ provider: other }} />
+                </ActionCard>
               </li>
             ))}
-          </ul>
+          </ActionCardGrid>
         </section>
       ) : null}
       <AgentPrompt prompt={connectPrompt(provider)} headingLevel={2} />

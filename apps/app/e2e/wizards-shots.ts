@@ -53,7 +53,7 @@ export function smallTargets(page: Page): Promise<string[]> {
           `${scope} button:not([role="radio"])`,
           `${scope} a`,
           `${scope} summary`,
-          `${scope} label.ce-wz-card`,
+          `${scope} label.ce-choice-card`,
           `${scope} label.ce-check`,
           `${scope} input:not([type="radio"], [type="checkbox"])`,
         ])
