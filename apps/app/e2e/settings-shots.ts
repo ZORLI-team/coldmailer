@@ -53,7 +53,7 @@ export async function openSettingsScreen(
   await page.goto(`${stack.appOrigin}${path}`);
   await page.getByRole("heading", { level: 1, name: heading }).waitFor();
   await page
-    .getByRole("button", { name: /^Menu$|Switch workspace/ })
+    .getByRole("button", { name: /^(More|Menu)$|Switch workspace/ })
     .first()
     .waitFor();
   await page.locator(".ce-skeleton").first().waitFor({ state: "detached" });

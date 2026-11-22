@@ -1,7 +1,7 @@
 // T-092: Home (CR-114) in jsdom against a scripted network: the getting-
 // started steps worked out from the server, the next step with both ways,
-// Pause all sending while anything sends. Fake values only. The agent card,
-// Set up with your agent and the phone are in home-agent.test.tsx.
+// and each thing once (CR-123, UI-18). Fake values only. The agent card, its
+// set-up prompt and the phone are in home-agent.test.tsx.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -61,6 +61,11 @@ describe("Home", () => {
     );
     const list = within(setup).getByRole("list");
     expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    // CR-123 UI-18: the next step's button is on its card, not again in the list.
+    expect(within(list).queryByRole("link", { name: /Connect a mailbox/ })).toBeNull();
+    expect(
+      within(list).getByRole("link", { name: "Add a sending domain: Add a sending domain" }),
+    ).toBeTruthy();
     const next = screen.getByRole("region", { name: "Next step · 1 of 7" });
     expect(within(next).getByRole("heading", { name: "Connect a mailbox" })).toBeTruthy();
     expect(within(next).getByRole("link", { name: "Connect a mailbox" }).getAttribute("href")).toBe(
@@ -216,7 +221,7 @@ describe("Home", () => {
     expect(screen.queryByRole("heading", { name: "Your workspace is ready to send" })).toBeNull();
   });
 
-  it("T-092 every step done: ready to send, with the inbox and Review, and Pause all sending while a campaign on any page sends", async () => {
+  it("T-092 CR-123 UI-18 every step done: ready to send, with the inbox and Review, the checklist folded, and Pause all sending only in the navigation", async () => {
     const network = installNetwork(
       readyWorkspace({
         [HOME.campaigns]: () =>
@@ -235,9 +240,17 @@ describe("Home", () => {
       "/inbox",
     );
     expect(screen.getByRole("link", { name: "Open Review" }).getAttribute("href")).toBe("/review");
-    const header = screen.getByRole("main").querySelector("header") as HTMLElement;
-    expect(within(header).getByRole("button", { name: "Pause all sending" })).toBeTruthy();
-    expect(within(header).queryByRole("button", { name: "Set up with your agent" })).toBeNull();
+    const main = screen.getByRole("main");
+    expect(within(main).queryByRole("button", { name: "Pause all sending" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pause all sending" })).toBeTruthy();
+    expect(within(main).queryByRole("button", { name: "Set up with your agent" })).toBeNull();
+    const setup = screen.getByRole("region", { name: "Setup" });
+    expect(within(setup).queryByRole("listitem")).toBeNull();
+    const unfold = within(setup).getByRole("button", { name: "Show the 7 done steps" });
+    expect(unfold.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(unfold);
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(setup).getByRole("button", { name: "Hide the done steps" })).toBeTruthy();
     expect(network.sent(`${HOME.campaigns}?before=cmp_new`)).toHaveLength(1);
   });
 

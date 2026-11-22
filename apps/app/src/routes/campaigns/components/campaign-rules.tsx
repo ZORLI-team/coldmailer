@@ -2,7 +2,8 @@
  * A campaign's sending rules (design/screens/Sequence.dc.html, Sending
  * rules): which mailboxes it sends from (its pool; each new enrolment takes
  * the least busy one that can send), the first email's subject lines tested
- * against each other (A/B), the footer every email ends with (postal
+ * against each other (A/B; their slots read as chips and are added from a
+ * menu, CR-123 UI-13), the footer every email ends with (postal
  * address and opt-out line; needed to launch, AC-F042-1), and the model it
  * writes with. Saved together; an archived campaign's rules are read only
  * (T-080).
@@ -11,6 +12,9 @@ import { CAMPAIGN_SUBJECTS_MAX } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
+import { SlotPicker, withSlot } from "../../sequences/components/slot-picker.tsx";
+import { SlotText } from "../../sequences/components/slot-text.tsx";
+import { slotsOf } from "../../sequences/components/slots.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
@@ -85,22 +89,44 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           <span className="ui-small">{t("campaigns.rules.personalHint")}</span>
         ) : null}
       </fieldset>
-      {SUBJECT_KEYS.map((key, index) => (
-        <Field
-          key={key}
-          label={t(key === "a" ? "campaigns.rules.subjectA" : "campaigns.rules.subjectB")}
-          hint={index === 0 ? t("campaigns.rules.subjectHint") : undefined}
-        >
-          <Input
-            disabled={archived}
-            value={subjects[index] ?? ""}
-            onChange={(event) => {
-              const value = event.target.value;
-              setSubjects((current) => current.map((each, at) => (at === index ? value : each)));
-            }}
-          />
-        </Field>
-      ))}
+      {SUBJECT_KEYS.map((key, index) => {
+        const subject = subjects[index] ?? "";
+        const set = (value: string) => {
+          setSubjects((current) => current.map((each, at) => (at === index ? value : each)));
+        };
+        return (
+          <div key={key} className="ce-sequence__subject">
+            <Field
+              label={t(key === "a" ? "campaigns.rules.subjectA" : "campaigns.rules.subjectB")}
+              hint={index === 0 ? t("campaigns.rules.subjectHint") : undefined}
+            >
+              <Input
+                disabled={archived}
+                value={subject}
+                onChange={(event) => {
+                  set(event.target.value);
+                }}
+              />
+            </Field>
+            {slotsOf(subject).length === 0 ? null : (
+              <p className="ui-small ce-sequence__slots">
+                <span>{t("sequences.slot.reads")}</span>
+                <span>
+                  <SlotText text={subject} />
+                </span>
+              </p>
+            )}
+            {archived ? null : (
+              <SlotPicker
+                field={t("sequences.slot.toCampaignSubject", { key: key.toUpperCase() })}
+                onPick={(token) => {
+                  set(withSlot(subject, token));
+                }}
+              />
+            )}
+          </div>
+        );
+      })}
       <Field label={t("campaigns.rules.postalAddress")} hint={t("campaigns.rules.postalHint")}>
         <Input
           disabled={archived}

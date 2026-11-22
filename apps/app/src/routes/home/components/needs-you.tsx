@@ -17,7 +17,7 @@ export function NeedsYou({ items }: { items: readonly Attention[] }) {
         {items.map((item) => (
           <li key={item.key}>
             {item.text}{" "}
-            <TextLink asChild>
+            <TextLink asChild standalone>
               <StepAnchor link={item.link}>{ht("attention.open")}</StepAnchor>
             </TextLink>
           </li>

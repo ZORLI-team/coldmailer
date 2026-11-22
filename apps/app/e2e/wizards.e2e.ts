@@ -81,6 +81,11 @@ async function checkPage(page: Page, name: string): Promise<void> {
   expect(await axeViolations(page), name).toEqual([]);
   expect(await scrollsSideways(page), name).toBe(false);
   expect(await smallTargets(page), name).toEqual([]);
+  // CR-123 UI-8: the footer's buttons share one row at every width.
+  const tops = await page
+    .locator(".ce-wz__foot .ce-btn")
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
+  expect(new Set(tops).size, name).toBeLessThanOrEqual(1);
 }
 
 describe("connect a mailbox", () => {

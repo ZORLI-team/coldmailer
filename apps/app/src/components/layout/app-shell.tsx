@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <div className="ce-app__body">
         {phone ? (
-          <PhoneTopBar onOpenMenu={openMenu} onOpenCommand={openCommand} />
+          <PhoneTopBar onOpenMenu={openMenu} onOpenCommand={openCommand} tabs={tabs} />
         ) : (
           <AppHeader onOpenCommand={openCommand} />
         )}

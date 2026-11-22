@@ -1,8 +1,10 @@
 /**
  * Home's checklist (T-092; boards Main and MobileHome): the seven steps with
  * progress, each with what the workspace has or what the step asks for, and
- * a button to the screen that does it. On a phone the steps still to do
- * after the next one fold under "N more steps".
+ * a button to the screen that does it. The next step's button is on its
+ * card, so its row has none; once every step is done the list folds away
+ * (CR-123, UI-18). On a phone the steps still to do after the next one fold
+ * under "N more steps".
  */
 import { Button, Icon, StatusChip } from "@ce/ui";
 import { useState } from "react";
@@ -35,12 +37,14 @@ function Row({ step, next }: { step: HomeStep; next: boolean }) {
         <span className="ui-small ce-home-step__detail">{step.detail}</span>
       </span>
       <Chip step={step} />
-      <Button asChild variant="secondary" className="ce-home-step__action">
-        <StepAnchor link={step.action.link}>
-          {step.action.label}
-          <span className="sr-only">{`: ${step.title}`}</span>
-        </StepAnchor>
-      </Button>
+      {next ? null : (
+        <Button asChild variant="secondary" className="ce-home-step__action">
+          <StepAnchor link={step.action.link}>
+            {step.action.label}
+            <span className="sr-only">{`: ${step.title}`}</span>
+          </StepAnchor>
+        </Button>
+      )}
     </li>
   );
 }
@@ -55,8 +59,10 @@ export function Checklist({ steps, next }: ChecklistProps) {
   const [unfolded, setUnfolded] = useState(false);
   const done = steps.filter((step) => step.status === "done").length;
   const folded = steps.filter((step) => step.status !== "done" && step !== next);
-  const fold = phone && !unfolded && folded.length > 0;
-  const shown = fold ? steps.filter((step) => step.status === "done") : steps;
+  const finished = steps.length > 0 && done === steps.length;
+  const toggle = finished || (phone && folded.length > 0);
+  const fold = toggle && !unfolded;
+  const shown = fold ? steps.filter((step) => step.status === "done" && !finished) : steps;
   return (
     <section className="ce-home-panel ce-home-steps" aria-labelledby="home-steps">
       <div className="ce-home-steps__head">
@@ -85,7 +91,7 @@ export function Checklist({ steps, next }: ChecklistProps) {
           ))}
         </ol>
       )}
-      {phone && folded.length > 0 ? (
+      {toggle ? (
         <Button
           variant="quiet"
           className="ce-home-steps__more"
@@ -95,7 +101,9 @@ export function Checklist({ steps, next }: ChecklistProps) {
           }}
         >
           <Icon name="openMenu" />
-          {fold ? ht("more", { count: folded.length }) : ht("fewer")}
+          {finished
+            ? ht(fold ? "allDone" : "hideDone", { count: steps.length })
+            : ht(fold ? "more" : "fewer", { count: folded.length })}
         </Button>
       ) : null}
     </section>

@@ -182,9 +182,15 @@ describe("campaigns", () => {
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     const rules = within(await screen.findByRole("form", { name: "Sending rules" }));
+    // CR-123 UI-13: a subject's slots read as chips, and Add a slot puts one in.
+    expect(rules.getByText("subject, by AI")).toBeTruthy();
     const subjectB = rules.getByLabelText("Subject line B");
     await userEvent.clear(subjectB);
-    await userEvent.type(subjectB, "Late payers at {{{{company}}");
+    await userEvent.type(subjectB, "Late payers at");
+    await userEvent.click(rules.getByRole("button", { name: "Add a slot to subject line B" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "company" }));
+    expect(subjectB).toHaveProperty("value", "Late payers at {{company}}");
+    expect(rules.getByText("company")).toBeTruthy();
     await userEvent.click(rules.getByRole("button", { name: "Save sending rules" }));
     await screen.findByText("Sending rules saved");
     expect(network.sent(UPDATE_CAMPAIGN)[0]?.body).toEqual({

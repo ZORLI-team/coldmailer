@@ -1,6 +1,6 @@
-// CR-123 (UI-5, UI-7): every top-level screen starts with the shared page
-// header, so its title, actions and way back behave the same on a phone;
-// the way back is a TextLink with a 44px target. Fake values only.
+// CR-123 (UI-5, UI-7): every top-level screen starts with the shared page header.
+// Its title, actions and way back then behave the same on a phone. The way back
+// is a TextLink with a 44px target. Fake values only.
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installNetwork, readyRoutes } from "./fixtures/fake-api.ts";

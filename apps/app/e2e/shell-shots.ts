@@ -31,7 +31,7 @@ async function openAt(stack: Stack, page: Page, path: string, heading: string): 
 export async function openNavigationMenu(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/inbox`);
   await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
-  const menu = page.getByRole("button", { name: "Menu" });
+  const menu = page.getByRole("button", { name: "More" });
   if (await menu.isVisible()) {
     await menu.click();
     await page.getByRole("dialog", { name: "Menu" }).waitFor();
@@ -52,7 +52,7 @@ export async function shootShell(stack: Stack, shootAt: ShootAt): Promise<void> 
     await shootAt(state, SHELL_WIDTHS, (page) => openAt(stack, page, path, heading));
   await shootAt("menu", [375], async (page) => {
     await openAt(stack, page, "/inbox", "Inbox");
-    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("dialog", { name: "Menu" }).waitFor();
   });
   await shootAt("rail-label", [834], async (page) => {

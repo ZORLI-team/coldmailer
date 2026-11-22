@@ -2068,6 +2068,16 @@ export type RejectAngleInput = {
   reason: "not_a_fit" | "wrong_person" | "already_customer";
 };
 
+export type UndoneRejection = {
+  contactId: string;
+  runId: string;
+};
+
+export type UndoRejectionInput = {
+  /** The run of the rejected angle. */
+  runId: string;
+};
+
 export type Calibration = {
   personaId: string;
   /** The persona's current version. */

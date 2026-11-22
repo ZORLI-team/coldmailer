@@ -10,3 +10,11 @@
 .ce-developers__events legend {
   margin-bottom: var(--space-2);
 }
+/* Each event: its plain description, then its id (CR-123, UI-22). */
+.ce-developers__event {
+  display: inline-flex;
+  flex-direction: column;
+}
+.ce-developers__event-id {
+  color: var(--ink-secondary);
+}

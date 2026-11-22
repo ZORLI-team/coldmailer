@@ -38,6 +38,12 @@
 .ce-sequence__days {
   max-width: var(--space-24);
 }
+/* A campaign's subject line: the field, how it reads, and Add a slot (UI-13). */
+.ce-sequence__subject {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
 .ce-sequence__slots {
   display: flex;
   flex-wrap: wrap;
