@@ -1,5 +1,5 @@
-// T-089 (CR-112, the owner's decisions of 2026-11-21): what an agent may do
-// over MCP. No tool takes a password or other secret; no tool launches or
+// T-089 (CR-112, the owner's decisions of 2026-11-21; CR-122 adds the route
+// tools): what an agent may do over MCP. No tool takes a password or other secret; no tool launches or
 // resumes a campaign, approves a reviewed contact or a reply, or enrols a
 // contact (a link-only tool answers the app's screen); the write tools are
 // exactly the listed ones, each gated by the plan in hosted mode; and the
@@ -10,7 +10,7 @@ import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/we
 import { useHostedBilling } from "../../platform/billing/fixtures/hosted.ts";
 import { callTool, rpc, type RpcAnswer } from "../fixtures/mcp.ts";
 import { answered, outreachTeam, refusal, SEQUENCE } from "../fixtures/outreach.ts";
-import { OUTREACH_TOOLS } from "./index.ts";
+import { agentToolsOf } from "./index.ts";
 import { appOriginOf, siblingAppOrigin } from "./links.ts";
 
 const api = useWebhooksApi();
@@ -40,6 +40,26 @@ const WRITES = [
   "update_campaign",
   "pause_campaign",
   "archive_campaign",
+  // CR-122: route tools whose decision is `write` (decisions-*.ts).
+  "set_thread_intent",
+  "save_saved_view",
+  "remove_saved_view",
+  "remove_domain",
+  "write_domain_records",
+  "add_offer_answer",
+  "remove_offer_answer",
+  "reset_persona_builder",
+  "stop_sequence_contact",
+  "move_back_company",
+  "start_calibration",
+  "mark_calibration_company",
+  "apply_persona_proposal",
+  "dismiss_persona_proposal",
+  "stop_persona_research",
+  "import_do_not_contact",
+  "set_campaign_tracking",
+  "set_step_tracking",
+  "import_crm_do_not_contact",
 ];
 
 interface ListedTool {
@@ -65,14 +85,14 @@ async function listedTools(): Promise<ListedTool[]> {
   const t = await outreachTeam(api);
   const response = await rpc(api, t.memberToken, "tools/list");
   const body = await response.json<RpcAnswer>();
-  const names = new Set(OUTREACH_TOOLS.map((tool) => tool.name));
+  const names = new Set(agentToolsOf(api.app).map((tool) => tool.name));
   return ((body.result?.tools ?? []) as ListedTool[]).filter((tool) => names.has(tool.name));
 }
 
 describe("what an agent may do", () => {
   it("T-089 no tool takes a password, secret, token or key", async () => {
     const tools = await listedTools();
-    expect(tools).toHaveLength(OUTREACH_TOOLS.length);
+    expect(tools).toHaveLength(agentToolsOf(api.app).length);
     for (const tool of tools) {
       expect(tool.inputSchema, tool.name).toBeDefined();
       for (const name of propertyNames(tool.inputSchema))
@@ -109,11 +129,12 @@ describe("what an agent may do", () => {
       "message_persona_builder",
       "search_discovery",
       "research_companies",
+      "start_calibration",
     ])
       expect(tools.find((tool) => tool.name === name)?.description, name).toMatch(/credits/);
   });
 
-  it("AC-F050-3 T-089 a plan without agent writes refuses the new write tools and keeps reads and links", async () => {
+  it("AC-F050-3 T-089 CR-122 a plan without agent writes refuses write tools, route tools too, and keeps reads and links", async () => {
     const billing = hosted();
     const t = await outreachTeam(api);
     billing.fake.setPlan(t.buildBaseId, { planSlug: "free", features: {}, limits: {} });
@@ -122,8 +143,15 @@ describe("what an agent may do", () => {
       code: "forbidden",
       details: { code: "billing.feature_not_in_plan" },
     });
+    const routeWrite = await callTool(api, t.memberToken, "save_saved_view", {
+      name: "Mine",
+      body: { filters: { view: "mine", mailboxId: null, filter: "all", query: null } },
+    });
+    expect(refusal(routeWrite)).toMatchObject({ details: { code: "billing.feature_not_in_plan" } });
     await answered(api, t.memberToken, "list_sequences", {});
+    await answered(api, t.memberToken, "list_saved_views", {});
     await answered(api, t.memberToken, "get_smtp_connect_link", {});
+    await answered(api, t.memberToken, "get_app_link", { action: "save_crm_key" });
   });
 });
 

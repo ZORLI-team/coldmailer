@@ -257,6 +257,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `CRM_PAGE_SIZE`                      | `100` | records    | fixed | Most records one CRM search page asks for (HubSpot's own maximum).                                                                                                 |
 | `MCP_RATE_LIMIT_REQUESTS`            | `120` | requests   | fixed | Most MCP requests one person's agents may make in one MCP_RATE_LIMIT_PERIOD_SECONDS; the rest get 429.                                                             |
 | `MCP_RATE_LIMIT_PERIOD_SECONDS`      | `60`  | seconds    | fixed | The window of the MCP rate limit (Cloudflare's rate limiting binding takes 10 or 60).                                                                              |
+| `MCP_TOOLS_MAX`                      | `120` | tools      | fixed | Most tools of the API's own (hand-written and route tools, CR-122) the MCP endpoint lists; BuildBase's read-only built-ins come on top.                            |
 
 ## Tracking
 
