@@ -14,6 +14,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { DATA_RIGHTS_ERRORS } from "../errors.ts";
 import { exportOf, requestExport } from "../export-job.ts";
+import { workerBilling } from "../../../platform/billing/index.ts";
 import { deletePerson } from "../people.ts";
 import { DATA_EXPORT, dataRightsOf } from "./context.ts";
 import {
@@ -187,6 +188,7 @@ export const deletePersonRoute = defineRoute({
       contactId: (body.contactId ?? null) as Id<"ct"> | null,
       userId: body.userId ?? null,
       researchPages: body.researchPages,
+      suppressUnknown: (await workerBilling().mode()) === "self_host",
     });
     return c.json(deleted, 200);
   },
