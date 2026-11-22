@@ -9,6 +9,7 @@ import {
   check,
   enrolled,
   enrollmentEvents,
+  clock,
   enrollmentNow,
   eventOf,
   handle,
@@ -21,7 +22,7 @@ import {
   smtpMailbox,
   useSend,
 } from "./fixtures/sequences.ts";
-import { bounceStopper } from "./handlers.ts";
+import { bounceStopper, sendingUnblocker } from "./handlers.ts";
 import { mailboxRemover, suppressionStopper, workspaceArchiver } from "./stop-handlers.ts";
 
 useSend();
@@ -125,5 +126,48 @@ describe("bounces, suppressions, mailboxes and workspaces", () => {
     expect(new Set(deps.runs$.woken)).toEqual(new Set(rows.map((row) => row.id)));
     for (const row of rows) expect(await check(row)).toEqual({ done: true, status: "stopped" });
     expect(servers.submissions(mailbox.address)).toHaveLength(0);
+  });
+
+  it("CR-123 FLOW-1 a mailbox back to sending frees the enrolments it held, and only those", async () => {
+    const { workspaceId, sequenceId } = await setup();
+    const failing = await smtpMailbox(workspaceId, { domainStatus: "failing" });
+    const other = await smtpMailbox(workspaceId, { domainStatus: "failing" });
+    const held = await enrolled(failing, sequenceId, prospectAt());
+    const elsewhere = await enrolled(other, sequenceId, prospectAt());
+    await check(held);
+    await check(elsewhere);
+    expect(await enrollmentNow(held)).toMatchObject({
+      status: "paused",
+      pauseReason: "sending_blocked",
+    });
+    const deps = handlerDeps();
+    await handle(
+      sendingUnblocker(deps),
+      eventOf("mailbox.resumed", workspaceId, { mailboxId: failing.mailboxId, reason: "manual" }),
+    );
+    expect(await enrollmentNow(held)).toMatchObject({ status: "active", pauseReason: null });
+    expect(await enrollmentNow(elsewhere)).toMatchObject({ status: "paused" });
+    expect(deps.runs$.woken).toEqual([held.id]);
+  });
+
+  it("CR-123 FLOW-1 a domain passing frees blocked enrolments; a failing check frees none", async () => {
+    const { workspaceId, sequenceId } = await setup();
+    const failing = await smtpMailbox(workspaceId, { domainStatus: "failing" });
+    const held = await enrolled(failing, sequenceId, prospectAt());
+    await check(held);
+    const deps = handlerDeps();
+    const checked = (status: "passing" | "failing") =>
+      eventOf("domain.checked", workspaceId, {
+        domainId: newId("dom"),
+        status,
+        trigger: "daily",
+        failed: [],
+      });
+    await handle(sendingUnblocker(deps), checked("failing"));
+    expect(await enrollmentNow(held)).toMatchObject({ status: "paused" });
+    clock.advance(1);
+    await handle(sendingUnblocker(deps), checked("passing"));
+    expect(await enrollmentNow(held)).toMatchObject({ status: "active" });
+    expect(deps.runs$.woken).toEqual([held.id]);
   });
 });

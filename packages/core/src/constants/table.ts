@@ -35,6 +35,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   OUT_OF_OFFICE_PAUSE_DAYS: policy(7, "days", "fixed"),
   SEQUENCE_WAIT_MAX_DAYS: policy(30, "days", "fixed"),
   SEQUENCE_CHECKS_MAX: policy(500, "checks", "fixed"),
+  SEQUENCE_BLOCKED_RETRY_HOURS: policy(6, "hours", "fixed"),
   SEQUENCES_PAGE_SIZE: policy(50, "rows", "fixed"),
   SEND_STUCK_MINUTES: policy(15, "minutes", "fixed"),
   // Prospecting
@@ -138,6 +139,12 @@ export const POLICY_CONSTANTS = Object.freeze({
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),
+  CORS_PREFLIGHT_CACHE_SECONDS: policy(7200, "seconds", "fixed"),
+  SEARCH_QUERY_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  SETUP_TOKEN_MIN_CHARACTERS: policy(32, "characters", "fixed"),
+  OUTBOUND_HTTP_TIMEOUT_SECONDS: policy(30, "seconds", "fixed"),
+  SESSION_STALE_GRACE_SECONDS: policy(600, "seconds", "fixed"),
+  PRIVATE_READ_AUDIT_MINUTES: policy(60, "minutes", "fixed"),
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES: policy(15, "minutes", "instance"),
   REAUTH_QUIET_SECONDS: policy(60, "seconds", "fixed"),
   // Platform

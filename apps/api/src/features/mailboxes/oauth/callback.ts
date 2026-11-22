@@ -137,9 +137,16 @@ async function complete(
 export async function completeOAuth(
   context: MailboxesContext,
   query: CallbackQuery,
+  browserUserId: string | null,
 ): Promise<CallbackResult> {
   if (query.state === undefined) throw new AppError(MAILBOX_ERRORS.stateInvalid);
   const stored = await takeState(context.kv, query.state, context.runtime.now());
+  // Only the person who started may finish: a consent link sent to someone else must not
+  // connect their mailbox into the sender's workspace (CR-123, SEC-2).
+  if (browserUserId !== stored.userId) {
+    context.logger.warn("mailbox not connected", { code: MAILBOX_ERRORS.otherPerson.code });
+    return { returnTo: stored.returnTo, problem: MAILBOX_ERRORS.otherPerson.code };
+  }
   try {
     return { returnTo: stored.returnTo, ...(await complete(context, stored, query)) };
   } catch (error) {

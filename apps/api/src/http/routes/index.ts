@@ -96,6 +96,7 @@ import { sendingSection } from "../../features/send/index.ts";
 import { sendRoutes } from "../../features/send/http/index.ts";
 import {
   enrollmentRoutes,
+  complianceFooterSection,
   sendWindowSection,
   sequenceRoutes,
   testModeSection,
@@ -173,7 +174,7 @@ settingsSections.define(modelsSection).define(modelGatewaySection);
 // AI agents (CR-111): the BuildBase auth client agents sign in with; its secret is in the vault.
 settingsSections.define(agentClientSection);
 // Sequence engine (T-039): the workspace's send window, and the instance's test mode (staging only).
-settingsSections.define(sendWindowSection).define(testModeSection);
+settingsSections.define(sendWindowSection).define(testModeSection).define(complianceFooterSection);
 // Campaigns (T-053): a reply in a campaign's thread is drafted from the offer that campaign sells.
 draftingSources.define("offer", "campaigns", campaignOfferSource);
 // Offers (T-043): reply drafts read the workspace's offer and its approved answers (CR-054).

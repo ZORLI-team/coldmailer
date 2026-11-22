@@ -312,7 +312,7 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.Enrolment;
-    errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
   };
   /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
   forgetCloudflareToken: {

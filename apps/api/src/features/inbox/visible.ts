@@ -60,7 +60,12 @@ export async function visibleMailboxes(
   if (cached !== null)
     return parseWith(z.array(visibleMailboxSchema), cached, { source: "visible mailboxes cache" });
   const found = await readAll(db, viewer);
-  await cache.put(key, JSON.stringify(found), { expirationTtl: VISIBLE_MAILBOX_CACHE_SECONDS });
+  // Best effort: the inbox's requests arrive together (list, counts, thread, live ticket) and
+  // all miss when the entry expires; KV refuses a second write to a key within a second (429),
+  // and a missed write only means the next request reads D1 again.
+  await cache
+    .put(key, JSON.stringify(found), { expirationTtl: VISIBLE_MAILBOX_CACHE_SECONDS })
+    .catch(() => undefined);
   return found;
 }
 

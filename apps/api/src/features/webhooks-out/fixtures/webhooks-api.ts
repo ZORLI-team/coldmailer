@@ -59,7 +59,14 @@ export const receiver = createReceiver();
 
 /** The role maps every test workspace has: what the harness's maker may grant. */
 export const ROLES = {
-  admin: ["settings.read", "settings.update", "resources.read", "events.read"],
+  admin: [
+    "settings.read",
+    "settings.update",
+    "resources.read",
+    "events.read",
+    "threads.read_shared",
+    "drafts.approve_shared",
+  ],
   member: ["settings.read", "resources.read", "campaigns.launch"],
   reviewer: ["resources.read"],
 };

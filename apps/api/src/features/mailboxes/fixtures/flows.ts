@@ -8,6 +8,9 @@ import type { Id } from "@ce/core/ids";
 import { call, send, type As } from "./mailboxes-api.ts";
 import { provider } from "./scripted.ts";
 
+/** Who started each OAuth state: the browser that comes back is signed in as them (CR-123). */
+const starters = new Map<string, As>();
+
 /** Starts the OAuth flow as the app does; answers the authorization URL's state. */
 export async function start(as: As, providerAppId: string, visibility = "personal") {
   const response = await send("POST", "/v1/mailboxes/oauth/start", as, {
@@ -16,12 +19,19 @@ export async function start(as: As, providerAppId: string, visibility = "persona
   });
   if (response.status !== 200) return { response, state: null };
   const { authorizationUrl } = await response.clone().json<{ authorizationUrl: string }>();
-  return { response, state: new URL(authorizationUrl).searchParams.get("state") };
+  const state = new URL(authorizationUrl).searchParams.get("state");
+  if (state !== null) starters.set(state, as);
+  return { response, state };
 }
 
-/** The provider sending the browser back to the callback. */
-export function callback(query: Record<string, string>) {
-  return call(`/v1/mailboxes/oauth/callback?${new URLSearchParams(query).toString()}`, null);
+/**
+ * The provider sending the browser back to the callback: by default the
+ * browser of the member who started that state; `as` says otherwise (null:
+ * nobody signed in).
+ */
+export function callback(query: Record<string, string>, as?: As | null) {
+  const browser = as === undefined ? (starters.get(query["state"] ?? "") ?? null) : as;
+  return call(`/v1/mailboxes/oauth/callback?${new URLSearchParams(query).toString()}`, browser);
 }
 
 /** Where the callback sent the person: the connect screen's query. */

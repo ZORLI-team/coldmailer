@@ -38,7 +38,7 @@ function documentedKeys(): string[] {
   const [text] = Object.values(DOCS);
   if (text === undefined) throw new Error("docs/permissions.md is missing");
   const section = text.split("## Keys the API checks")[1]?.split("\n## ")[0] ?? "";
-  return [...section.matchAll(/^\| `([a-z_.]+)` \|/gm)].map((match) => match[1] ?? "");
+  return [...section.matchAll(/^\| `([a-z_.]+)` +\|/gm)].map((match) => match[1] ?? "");
 }
 
 const concrete = (path: string) => path.replace(/\{[^}]+\}/g, "unknown");

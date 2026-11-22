@@ -123,6 +123,14 @@ describe("GET /v1/threads", () => {
       `mailbox:${privateBox.id}`,
       `mailbox:${privateBox.id}`,
     ]);
+    // CR-123 PERF-8: refreshing the list within the audit period adds no row, but opening
+    // the thread again adds one.
+    await page(t, t.admin, "/v1/threads");
+    expect((await t.as(t.admin, `/v1/threads/${thread.threadId}`)).status).toBe(200);
+    const after = await database()
+      .forWorkspace(t.workspaceId)
+      .select(auditLog, { where: eq(auditLog.action, "private_content.read") });
+    expect(after).toHaveLength(3);
   });
 });
 

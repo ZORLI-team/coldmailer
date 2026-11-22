@@ -26,6 +26,7 @@ const PAUSE_REASON: Readonly<Record<NonNullable<Enrolment["pauseReason"]>, Messa
   reply: "sequences.pause.reply",
   out_of_office: "sequences.pause.out_of_office",
   mailbox_removed: "sequences.pause.mailbox_removed",
+  sending_blocked: "sequences.pause.sending_blocked",
 };
 
 export interface EnrolmentState {

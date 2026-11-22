@@ -81,6 +81,8 @@ export interface ReadContext {
   readonly viewer: Viewer;
   readonly correlationId: Id<"cor">;
   readonly logger: Logger;
+  /** The clock (the runtime's); the Worker's when left out. */
+  readonly now?: () => number;
 }
 
 /**
@@ -101,6 +103,7 @@ export async function listThreads(context: ReadContext, query: ThreadQuery): Pro
         viewer: context.viewer,
         resource: { resourceType: "mailbox", resourceId: mailboxId },
         correlationId: context.correlationId,
+        listing: { now: context.now?.() ?? Date.now() },
       });
   const last = items.at(-1);
   return {

@@ -8,12 +8,23 @@
  *   mailboxes skip the send window, so a person can run the real round trip
  *   (T-073) at any hour. Off by default; no real prospect is ever listed.
  *
- * Both are registered for the settings API in `src/http/routes/index.ts`;
+ * - `compliance_footer` (workspace): the postal address and opt-out line
+ *   every cold email ends with when it is not sent for a campaign (a
+ *   campaign's own footer wins); manual enrolment needs one or the other
+ *   (CR-123, FLOW-2).
+ *
+ * All are registered for the settings API in `src/http/routes/index.ts`;
  * the engine reads them through its own registry, straight from D1.
  */
-import { SEND_WINDOW_DAYS, SEND_WINDOW_END, SEND_WINDOW_START } from "@ce/core/constants";
+import {
+  CAMPAIGN_TEXT_MAX_CHARACTERS,
+  SEND_WINDOW_DAYS,
+  SEND_WINDOW_END,
+  SEND_WINDOW_START,
+} from "@ce/core/constants";
 import { idSchema, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import type { CampaignFooter } from "@ce/db";
 import { z } from "zod";
 import type { EventRuntime } from "../../events/runtime.ts";
 import {
@@ -61,7 +72,22 @@ export const testModeSection = defineSettingsSection({
   defaults: { enabled: false, mailboxIds: [] },
 });
 
-const SECTIONS = createSettingsRegistry().define(sendWindowSection).define(testModeSection);
+/** A footer line: as long as a campaign's footer lines may be. */
+const footerLine = z.string().trim().max(CAMPAIGN_TEXT_MAX_CHARACTERS);
+
+export const complianceFooterSection = defineSettingsSection({
+  key: "compliance_footer",
+  scope: "workspace",
+  description:
+    "The postal address and opt-out line cold email ends with when it is not sent for a campaign; a campaign's own footer is used for its emails.",
+  schema: z.strictObject({ postalAddress: footerLine, optOutLine: footerLine }),
+  defaults: { postalAddress: "", optOutLine: "" },
+});
+
+const SECTIONS = createSettingsRegistry()
+  .define(sendWindowSection)
+  .define(testModeSection)
+  .define(complianceFooterSection);
 
 /** Reads straight from D1 (no KV), so a changed value applies to the next step. */
 const UNCACHED: SettingsCache = Object.freeze({
@@ -74,6 +100,23 @@ export interface StepPolicy {
   readonly window: SendWindow;
   /** True when test mode is on and the mailbox is listed: the window is skipped. */
   readonly testMailbox: boolean;
+  /** The workspace's compliance footer, or null when either line is empty. */
+  readonly footer: CampaignFooter | null;
+}
+
+/** A footer with both lines, or null. */
+export function completeFooter(value: CampaignFooter): CampaignFooter | null {
+  return value.postalAddress.trim() !== "" && value.optOutLine.trim() !== "" ? value : null;
+}
+
+/** The workspace's compliance footer when both lines are set, read straight from D1. */
+export async function workspaceFooter(
+  runtime: EventRuntime,
+  logger: Logger,
+  workspaceId: Id<"ws">,
+): Promise<CampaignFooter | null> {
+  const settings = createSettings({ runtime, cache: UNCACHED, logger, sections: SECTIONS });
+  return completeFooter(await settings.forWorkspace(workspaceId).value(complianceFooterSection));
 }
 
 export async function stepPolicy(
@@ -85,8 +128,10 @@ export async function stepPolicy(
   const settings = createSettings({ runtime, cache: UNCACHED, logger, sections: SECTIONS });
   const window = await settings.forWorkspace(workspaceId).value(sendWindowSection);
   const testMode = await settings.forInstance().value(testModeSection);
+  const footer = await settings.forWorkspace(workspaceId).value(complianceFooterSection);
   return {
     window,
     testMailbox: testMode.enabled && testMode.mailboxIds.includes(mailboxId),
+    footer: completeFooter(footer),
   };
 }

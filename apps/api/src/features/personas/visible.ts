@@ -6,7 +6,7 @@
  */
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import type { Database } from "@ce/db";
+import { and, eq, inJsonList, resourceScopes, type Database } from "@ce/db";
 import {
   accessTo,
   findResource,
@@ -27,6 +27,24 @@ export interface PersonaViewer {
 
 function viewerOf(member: PersonaViewer): Viewer {
   return { ...member, isAdmin: false, adminsReadPrivateContent: false };
+}
+
+/** The personas among `ids` the member may see, read in one query (CR-123, PERF-10). */
+export async function visiblePersonaIdsIn(
+  db: Database,
+  member: PersonaViewer,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Set();
+  const rows = await db.forWorkspace(member.workspaceId).select(resourceScopes, {
+    where: and(
+      eq(resourceScopes.resourceType, PERSONA_RESOURCE),
+      inJsonList(resourceScopes.resourceId, unique),
+    ),
+  });
+  const viewer = viewerOf(member);
+  return new Set(rows.filter((row) => accessTo(row, viewer) !== null).map((row) => row.resourceId));
 }
 
 /** The persona's ownership row, when `member` may see it; else 404 `persona.not_found`. */

@@ -5,6 +5,7 @@
  * first admin signs in neither works again, and only an instance admin may
  * change setup (AC-F009-4).
  */
+import { SETUP_TOKEN_MIN_CHARACTERS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { z } from "zod";
 import { SETUP_ERRORS } from "./errors.ts";
@@ -77,5 +78,8 @@ export async function checkSetupToken(
 export async function checkRecoveryToken(secrets: SetupSecrets, given: string): Promise<void> {
   const expected = secrets.SETUP_TOKEN?.trim() ?? "";
   if (expected === "") throw new AppError(SETUP_ERRORS.tokenRetired);
+  // A standing break-glass secret must be one nobody can guess (CR-123, SEC-4).
+  if (expected.length < SETUP_TOKEN_MIN_CHARACTERS)
+    throw new AppError(SETUP_ERRORS.recoveryTokenWeak);
   if (!(await sameToken(expected, given.trim()))) throw new AppError(SETUP_ERRORS.invalidToken);
 }

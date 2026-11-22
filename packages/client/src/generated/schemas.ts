@@ -1084,7 +1084,7 @@ export type Enrolment = {
   name: string | null;
   timeZone: string;
   status: "active" | "paused" | "stopped" | "completed";
-  pauseReason: "reply" | "out_of_office" | "mailbox_removed" | null;
+  pauseReason: "reply" | "out_of_office" | "mailbox_removed" | "sending_blocked" | null;
   resumeAt: number | null;
   stopReason:
     | "replied"
