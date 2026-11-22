@@ -105,7 +105,7 @@ describe("live updates", () => {
     expect((await api.call("/v1/live/tickets", null, { method: "POST" })).status).toBe(401);
   });
 
-  it("AC-F028-4 a socket whose visible mailboxes are older than VISIBLE_MAILBOX_CACHE_SECONDS is asked to renew", async () => {
+  it("AC-F028-4 CR-123 a socket whose visible mailboxes are older than VISIBLE_MAILBOX_CACHE_SECONDS gets the change, then is asked to renew", async () => {
     const t = await team(api);
     const shared = await mailboxOf(t.workspaceId, t.member, "shared");
     setInboxClock(() => Date.now() - (VISIBLE_MAILBOX_CACHE_SECONDS + 1) * MS_PER_SECOND);
@@ -116,7 +116,8 @@ describe("live updates", () => {
     ]);
     await consume(thread.matched);
     await settled();
-    expect(stale.messages).toEqual([]);
+    // CR-123 PERF-14: the change that finds it stale is still sent before it is closed.
+    expect(stale.messages).toHaveLength(1);
     expect(stale.closed).toEqual([LIVE_RENEW_CLOSE_CODE]);
   });
 
