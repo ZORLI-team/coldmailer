@@ -93,6 +93,7 @@ export const sizeValues = {
   "border-width": "1px",
   "focus-width": "2px",
   "underline-offset": "2px",
+  "card-min": "220px",
   "pane-min": "320px",
   "main-min": "480px",
 } as const;

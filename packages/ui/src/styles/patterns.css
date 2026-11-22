@@ -57,7 +57,7 @@ a.ce-wordmark:focus-visible {
 /* ActionCard: a next step as a card; the whole card is the target. */
 .ce-action-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pane-min)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -90,6 +90,7 @@ a.ce-wordmark:focus-visible {
   outline-offset: var(--focus-width);
 }
 .ce-action-card__title {
+  color: var(--accent-ink);
   font: var(--type-ui-label);
 }
 .ce-action-card__detail {
@@ -101,6 +102,7 @@ a.ce-wordmark:focus-visible {
   background: var(--accent);
   color: var(--on-accent);
 }
+.ce-action-card[data-primary="true"] .ce-action-card__title,
 .ce-action-card[data-primary="true"] .ce-action-card__detail {
   color: var(--on-accent);
 }

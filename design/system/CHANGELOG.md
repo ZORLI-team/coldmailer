@@ -4,7 +4,7 @@ The system follows semantic versioning. **Major:** a class, token or component i
 
 ## 3.2 (22 November 2026)
 
-- Sizing: `border-width` (1px, every border and rule), `focus-width` (2px, the focus outline and its offset), `underline-offset` (2px), `pane-min` (320px, the narrowest side column) and `main-min` (480px, the narrowest main column beside it), so app CSS stops repeating these as literals.
+- Sizing: `border-width` (1px, every border and rule), `focus-width` (2px, the focus outline and its offset), `underline-offset` (2px), `card-min` (220px, the narrowest card in a grid), `pane-min` (320px, the narrowest side column) and `main-min` (480px, the narrowest main column beside it), so app CSS stops repeating these as literals.
 - Type: each type style is also a `--type-<name>` custom property holding its `font` value (`font: var(--type-ui-label)`), for CSS that cannot take the class.
 - Wordmark: the name and the mark now come from the product's brand config (`packages/brand`), so a self-hosted, rebranded instance draws its own name in the same style.
 
