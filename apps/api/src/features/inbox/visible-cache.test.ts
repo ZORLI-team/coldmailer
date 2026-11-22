@@ -10,7 +10,7 @@ beforeAll(() => migrate(env.DB));
 describe("the visible-mailbox cache when KV refuses a write", () => {
   it("CR-123 PERF-1 the inbox still answers from D1 when the cache write is refused (429)", async () => {
     const cache: MailboxCache = {
-      get: (() => Promise.resolve(null)) as MailboxCache["get"],
+      get: (() => Promise.resolve(null)) as unknown as MailboxCache["get"],
       put: () => Promise.reject(new Error("KV PUT failed: 429 Too Many Requests")),
     };
     const viewer = {
