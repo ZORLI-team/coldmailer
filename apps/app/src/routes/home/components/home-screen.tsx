@@ -5,7 +5,9 @@
  * with the MCP address; and the guides. While a campaign is sending, Pause
  * all sending sits in the header. On a desktop the agent card and guides are
  * the help column; below 1200 px one Help row opens them, and a phone gets a
- * Connect an agent row too.
+ * Connect an agent row too. A member who does not set the workspace up sees
+ * only their own step, connecting their mailbox, and where they will work
+ * (CR-123, UI-4).
  */
 import { Button, Icon, Sheet, SheetContent, Skeleton } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
@@ -17,7 +19,7 @@ import { PageWithHelp } from "../../../components/layout/page-with-help.tsx";
 import { PauseAllButton } from "../../../components/layout/pause-all.tsx";
 import { useViewport } from "../../../components/layout/viewport.ts";
 import { t } from "../../../messages/index.ts";
-import { useHomeReads } from "../queries.ts";
+import { useHomeReads, useSetsUp } from "../queries.ts";
 import { AgentCard } from "./agent-card.tsx";
 import { Checklist } from "./checklist.tsx";
 import { GuidesList, HomeGuide } from "./guides.tsx";
@@ -87,16 +89,24 @@ function headline(steps: readonly HomeStep[], ready: boolean): { title: string; 
   };
 }
 
+/** A member's own steps: their mailbox; the rest is the admins' (CR-123, UI-4). */
+const MEMBER_STEPS: ReadonlySet<string> = new Set(["mailbox"]);
+
 export function HomeScreen() {
   const reads = useHomeReads();
+  const setsUp = useSetsUp();
   const phoneOrTablet = useViewport() !== "desktop";
-  const answered = allAnswered(reads);
-  const steps = answered ? homeSteps(reads) : [];
+  const answered = allAnswered(reads) && setsUp !== null;
+  const all = answered ? homeSteps(reads) : [];
+  const steps = setsUp === false ? all.filter((step) => MEMBER_STEPS.has(step.id)) : all;
   const next = answered ? nextStep(steps) : null;
   const attention = answered ? needsAttention(reads) : [];
   const ready = answered && next === null && attention.length === 0;
   const sending = anySending(reads.campaigns.data);
-  const { title, text } = headline(steps, ready);
+  const { title, text } =
+    setsUp === false
+      ? { title: ht(ready ? "member.title.ready" : "member.title"), text: ht("member.text") }
+      : headline(steps, ready);
   return (
     <div className="ce-app-page ce-home">
       <PageHeader
@@ -106,7 +116,7 @@ export function HomeScreen() {
           sending || !ready ? (
             <>
               {sending ? <PauseAllButton inPage /> : null}
-              {ready ? null : <WithAgent />}
+              {ready || setsUp === false ? null : <WithAgent />}
             </>
           ) : undefined
         }

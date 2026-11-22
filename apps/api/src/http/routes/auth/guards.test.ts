@@ -143,6 +143,19 @@ describe("requirePermission", () => {
     });
   });
 
+  it("CR-123 UI-4 GET /v1/auth/access answers the person's own role and keys in the workspace", async () => {
+    const { buildBaseId, sessions } = await team();
+    const read = async (session: string) =>
+      (await api.call("/v1/auth/access", session, { workspace: buildBaseId })).json<{
+        access: { role: string | null; isOwner: boolean; permissions: string[] };
+      }>();
+    expect(await read(sessions.editor)).toEqual({
+      access: { role: "editor", isOwner: false, permissions: ["events.read", "mailboxes.connect"] },
+    });
+    expect((await read(sessions.owner)).access.isOwner).toBe(true);
+    expect((await api.call("/v1/auth/access", sessions.viewer)).status).toBe(400);
+  });
+
   it("CL-SEC-01 a workspace route needs the workspace named, in BuildBase's id format", async () => {
     const { sessions } = await team();
     const missing = await listEvents(sessions.editor);

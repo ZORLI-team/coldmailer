@@ -328,6 +328,9 @@ export const usePickThreadIntent = createMutationHook("pickThreadIntent");
 /** What an import would add and skip, with reasons; nothing is saved: `POST /v1/imports/preview`, needs `campaigns.launch`. */
 export const usePreviewImport = createMutationHook("previewImport");
 
+/** Read what you may do in this workspace: `GET /v1/auth/access`, public. */
+export const useReadAccess = createQueryHook("readAccess");
+
 /** Read the signed-in session: `GET /v1/auth/session`, public. */
 export const useReadSession = createQueryHook("readSession");
 

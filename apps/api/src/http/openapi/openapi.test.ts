@@ -22,6 +22,7 @@ describe("the OpenAPI document", () => {
       "/openapi.json",
       "/v1/api-keys",
       "/v1/api-keys/{id}",
+      "/v1/auth/access",
       "/v1/auth/session",
       "/v1/auth/signout",
       "/v1/auth/verify",

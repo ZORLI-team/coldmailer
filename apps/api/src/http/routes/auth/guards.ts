@@ -78,6 +78,14 @@ export const requirePermission: PermissionGuard = async (c, permission) => {
   throw new AppError(CORE_ERRORS.forbidden, { details });
 };
 
+/** What the signed-in person may do in the workspace the request names (CR-123, UI-4). */
+export async function accessHere(c: Context<AppEnv>) {
+  const session = await currentSession(c);
+  const workspace = requestedWorkspace(c);
+  if (workspace === null) throw new AppError(BUILDBASE_ERRORS.workspaceRequired);
+  return (await isMember(c, session, workspace)).access;
+}
+
 export const requireRecentSignIn: RecentSignInGuard = async (c) => {
   const session = await currentSession(c);
   if (!(await facadeFor(c).sessions()).isRecent(session))

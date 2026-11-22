@@ -6,6 +6,7 @@
  * sending.
  */
 import {
+  useReadAccess,
   useApiClient,
   useGetAgentConnection,
   useListCompanies,
@@ -43,6 +44,21 @@ function useAllCampaigns(enabled: boolean) {
     },
   });
 }
+
+/**
+ * Whether the person sets the workspace up (its owner, or a role that may
+ * change its settings) or works in it as a member (CR-123, UI-4); null until
+ * known. A failed read counts as setting up, so nobody loses the steps.
+ */
+export function useSetsUp(): boolean | null {
+  const access = useReadAccess({}, { enabled: useWorkspaceChosen() });
+  if (access.isPending) return null;
+  const held = access.data?.access;
+  return held === undefined || held.isOwner || held.permissions.includes(SETTINGS_UPDATE);
+}
+
+/** The permission that marks someone who sets the workspace up. */
+const SETTINGS_UPDATE = "settings.update";
 
 export function useHomeReads() {
   const enabled = useWorkspaceChosen();

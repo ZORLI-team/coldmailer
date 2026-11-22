@@ -159,6 +159,23 @@ describe("Home", () => {
     expect(within(next).getByText("Check this step")).toBeTruthy();
   });
 
+  it("CR-123 UI-4 a member sees their own step and where they will work, not the workspace set-up", async () => {
+    installNetwork(
+      emptyWorkspace({
+        [HOME.access]: () =>
+          json(200, {
+            access: { role: "member", isOwner: false, permissions: ["resources.read"] },
+          }),
+      }),
+    );
+    renderAppAt("/");
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Welcome. Connect your mailbox to start",
+    });
+    expect(screen.queryByText("Add a sending domain")).toBeNull();
+  });
+
   it("CR-123 UI-3 the main domain does not count, and a signed-out mailbox or failing domain needs you", async () => {
     installNetwork(
       readyWorkspace({

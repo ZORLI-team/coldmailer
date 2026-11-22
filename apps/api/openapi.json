@@ -549,6 +549,31 @@
         "required": ["code"],
         "additionalProperties": false
       },
+      "MemberAccess": {
+        "type": "object",
+        "properties": {
+          "access": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": ["string", "null"],
+                "description": "The role, or null when not a member."
+              },
+              "isOwner": {
+                "type": "boolean",
+                "description": "The workspace's owner holds every key."
+              },
+              "permissions": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Our permission keys held, sorted."
+              }
+            },
+            "required": ["role", "isOwner", "permissions"]
+          }
+        },
+        "required": ["access"]
+      },
       "SignOutAnswer": {
         "type": "object",
         "properties": { "signedOut": { "type": "boolean", "enum": [true] } },
@@ -6500,6 +6525,40 @@
             "description": "The signed-in person and their session.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/SessionAnswer" } }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in, or BuildBase ended the session.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/access": {
+      "get": {
+        "operationId": "readAccess",
+        "tags": ["auth"],
+        "summary": "Read what you may do in this workspace",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "Your role and permission keys in the workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MemberAccess" } }
+            }
+          },
+          "400": {
+            "description": "No workspace named, or not in BuildBase's id format.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "401": {

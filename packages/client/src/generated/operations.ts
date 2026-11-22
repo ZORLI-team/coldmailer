@@ -1199,6 +1199,13 @@ export interface Operations {
     output: Schemas.ImportPreview;
     errorStatus: 400 | 401 | 403 | 422;
   };
+  /** Read what you may do in this workspace: `GET /v1/auth/access`, public. */
+  readAccess: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.MemberAccess;
+    errorStatus: 400 | 401 | 503;
+  };
   /** Read the signed-in session: `GET /v1/auth/session`, public. */
   readSession: {
     input: Record<string, never>;
@@ -3159,6 +3166,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  readAccess: {
+    method: "GET",
+    path: "/v1/auth/access",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
     recentSignIn: false,
   },
   readSession: {

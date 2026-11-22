@@ -242,6 +242,17 @@ export type AuthVerify = {
   code: string;
 };
 
+export type MemberAccess = {
+  access: {
+    /** The role, or null when not a member. */
+    role: string | null;
+    /** The workspace's owner holds every key. */
+    isOwner: boolean;
+    /** Our permission keys held, sorted. */
+    permissions: string[];
+  };
+};
+
 export type SignOutAnswer = {
   signedOut: true;
 };

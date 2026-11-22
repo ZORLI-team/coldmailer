@@ -4,6 +4,7 @@
  * Test all again), what to do next, and the one thing this page cannot see:
  * whether MASTER_KEY is a secret or a plain-text variable in Cloudflare.
  */
+import { useSaaSAuth, useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { Button, Icon, Notice, StatusChip } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
@@ -47,6 +48,8 @@ export interface DonePageProps {
 }
 
 export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }: DonePageProps) {
+  const { openWorkspaceSettings } = useSaaSAuth();
+  const inWorkspace = useSaaSWorkspaces().currentWorkspace !== null;
   const { states, run } = useChecks();
   const runAll = useCallback(() => Promise.all(HEALTH.map(({ check }) => run(check))), [run]);
   // Everything on this page was checked just now.
@@ -118,13 +121,24 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
               </ActionCard>
             </li>
             <li>
-              <ActionCard
-                asChild
-                title={wt("done.next.team.title")}
-                detail={wt("done.next.team.text")}
-              >
-                <Link to="/settings" />
-              </ActionCard>
+              {/* Straight to Members when a workspace is chosen (CR-123, UI-4). */}
+              {inWorkspace ? (
+                <ActionCard
+                  title={wt("done.next.team.title")}
+                  detail={wt("done.next.team.text")}
+                  onClick={() => {
+                    openWorkspaceSettings("users");
+                  }}
+                />
+              ) : (
+                <ActionCard
+                  asChild
+                  title={wt("done.next.team.title")}
+                  detail={wt("done.next.team.text")}
+                >
+                  <Link to="/settings" />
+                </ActionCard>
+              )}
             </li>
             {agentsDone ? null : (
               <li>

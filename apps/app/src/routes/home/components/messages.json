@@ -99,5 +99,8 @@
   "attention.text": "Sending is held until these are fixed.",
   "attention.mailbox": "{address} is signed out. Reconnect it.",
   "attention.domain": "{domain} fails its DNS checks. Fix its records.",
-  "attention.open": "Fix it"
+  "attention.open": "Fix it",
+  "member.title": "Welcome. Connect your mailbox to start",
+  "member.title.ready": "You're set up",
+  "member.text": "Your workspace's owner and admins set up sending domains, offers, personas and campaigns. You approve first emails in Review and answer replies in the inbox."
 }
