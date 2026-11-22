@@ -168,20 +168,6 @@
   border-top: var(--border-width) solid var(--line);
 }
 
-/* Below 1200px: Connect an agent as one row, as on the phone board. */
-.ce-home-agent-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--space-12);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 @media (max-width: 833.98px) {
   .ce-home-steps__head,
   .ce-home-step {

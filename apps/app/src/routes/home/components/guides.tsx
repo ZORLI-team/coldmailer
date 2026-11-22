@@ -12,7 +12,6 @@ const LIST: readonly (readonly [HomeKey, string])[] = [
   ["guides.domains", GUIDES.domains],
   ["guides.google", GUIDES.google],
   ["guides.microsoft", GUIDES.microsoft],
-  ["guides.agent", GUIDES.agent],
 ];
 
 export function HomeGuide() {

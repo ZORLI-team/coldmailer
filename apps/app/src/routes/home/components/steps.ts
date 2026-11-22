@@ -271,8 +271,3 @@ export function nextStep(steps: readonly HomeStep[]): HomeStep | null {
     null
   );
 }
-
-/** Any campaign is sending now: Home offers Pause all sending. */
-export function anySending(campaigns: readonly Schemas.CampaignSummary[] | undefined): boolean {
-  return campaigns?.some((campaign) => campaign.status === "active") ?? false;
-}
