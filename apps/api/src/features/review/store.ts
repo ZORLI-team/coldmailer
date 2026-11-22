@@ -142,18 +142,6 @@ export function insertReviewQuery(
   return workspace.insert(angleReviews, fields);
 }
 
-/** Removes the decision on one contact's angle. */
-export function deleteReviewQuery(
-  workspace: ScopedRepository,
-  contactId: string,
-  runId: string,
-): ScopedQuery<unknown> {
-  return workspace.delete(
-    angleReviews,
-    and(eq(angleReviews.contactId, contactId), eq(angleReviews.runId, runId)),
-  );
-}
-
 async function byIds<T>(
   ids: readonly string[],
   read: (ids: string[]) => ScopedQuery<T[]>,
