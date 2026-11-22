@@ -92,6 +92,7 @@ export const sizeValues = {
   measure: "62ch",
   "border-width": "1px",
   "focus-width": "2px",
+  "underline-offset": "2px",
   "pane-min": "320px",
   "main-min": "480px",
 } as const;

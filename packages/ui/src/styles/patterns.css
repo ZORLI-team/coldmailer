@@ -5,8 +5,8 @@
 /* Hidden from sight only: screen readers still read it. */
 .ce-sr-only {
   position: absolute;
-  width: var(--border-width);
-  height: var(--border-width);
+  width: 1px;
+  height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -16,7 +16,7 @@
 .ce-link {
   color: var(--accent-ink);
   text-decoration: underline;
-  text-underline-offset: var(--focus-width);
+  text-underline-offset: var(--underline-offset);
 }
 .ce-link:focus-visible {
   border-radius: var(--radius-sm);

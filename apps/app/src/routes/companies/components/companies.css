@@ -11,7 +11,7 @@
 }
 .ce-companies__title {
   display: flex;
-  flex: 1 1 320px;
+  flex: 1 1 var(--pane-min);
   flex-direction: column;
   gap: var(--space-1);
 }
