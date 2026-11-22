@@ -2,14 +2,17 @@
  * The steps of a sequence being edited (design/screens/Sequence.dc.html,
  * Steps): each step on the rail with the day it leaves, its wait, the first
  * email's subject, the body in the Letter family, and the slots it uses as
- * chips (AI slots marked). Steps are added, up to SEQUENCE_STEPS_MAX, and
+ * chips (AI slots marked), each field with "Add a slot" so nobody types the
+ * braces (CR-123, UI-13). Steps are added, up to SEQUENCE_STEPS_MAX, and
  * removed; follow-ups reply in the same thread (AC-F032-4).
  */
 import { Button, Field, Input, LetterSlot, LetterTextarea } from "@ce/ui";
+import { SlotPicker, withSlot } from "./slot-picker.tsx";
+import { slotWords } from "./slot-text.tsx";
 import { t } from "../../../messages/index.ts";
 import { canAddStep, newStep, type SequenceDraft, type StepDraft } from "./draft.ts";
 import { stepDays } from "./labels.ts";
-import { slotLabel, slotsOf } from "./slots.ts";
+import { slotsOf } from "./slots.ts";
 
 export interface StepsEditorProps {
   draft: SequenceDraft;
@@ -24,14 +27,9 @@ function SlotChips({ step }: { step: StepDraft }) {
   return (
     <p className="ce-sequence__slots ui-small">
       <span>{t("sequences.slot.uses")}</span>
-      {slots.map((slot) => {
-        const name = slotLabel(slot);
-        return (
-          <LetterSlot key={`${slot.kind}:${slot.name}`}>
-            {slot.kind === "ai" ? t("sequences.slot.ai", { name }) : name}
-          </LetterSlot>
-        );
-      })}
+      {slots.map((slot) => (
+        <LetterSlot key={`${slot.kind}:${slot.name}`}>{slotWords(slot)}</LetterSlot>
+      ))}
     </p>
   );
 }
@@ -90,6 +88,14 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
                     />
                   </Field>
                 ) : null}
+                {first ? (
+                  <SlotPicker
+                    field={t("sequences.slot.toSubject")}
+                    onPick={(token) => {
+                      change(index, { subject: withSlot(step.subject, token) });
+                    }}
+                  />
+                ) : null}
                 <Field
                   label={t("sequences.steps.body")}
                   hint={t("sequences.steps.bodyHint")}
@@ -103,6 +109,12 @@ export function StepsEditor({ draft, problems, showProblems, onChange }: StepsEd
                     }}
                   />
                 </Field>
+                <SlotPicker
+                  field={t("sequences.slot.toBody", { number })}
+                  onPick={(token) => {
+                    change(index, { body: withSlot(step.body, token) });
+                  }}
+                />
                 <SlotChips step={step} />
                 {first ? null : (
                   <div>
