@@ -27,7 +27,12 @@ export async function startHarness(): Promise<Harness> {
   const address = server.httpServer?.address();
   if (address === null || address === undefined || typeof address === "string")
     throw new Error("the gallery server has no port");
-  const browser = await chromium.launch();
+  // Text is rasterised the same way on every machine: Chromium on Linux
+  // otherwise follows the host's fontconfig hinting, which moves glyph
+  // advances, line wraps and so the visual snapshots between machines.
+  const browser = await chromium.launch({
+    args: ["--font-render-hinting=none", "--disable-lcd-text"],
+  });
   return {
     origin: `http://127.0.0.1:${address.port}`,
     browser,
