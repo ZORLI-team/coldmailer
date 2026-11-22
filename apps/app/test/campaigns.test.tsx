@@ -148,7 +148,7 @@ describe("campaigns", () => {
       campaignRoutes({ [CAMPAIGN_ENROLMENTS]: () => json(200, { items: [], next: null }) }),
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
-    await screen.findByRole("heading", { name: "Nobody enrolled yet" });
+    await screen.findByRole("heading", { name: "No one is enrolled yet" });
     expect(screen.getByRole("link", { name: "Open Review" }).getAttribute("href")).toBe("/review");
   });
 
