@@ -16,7 +16,7 @@ import { Problem } from "./problem.tsx";
 
 export interface CampaignRulesProps {
   campaign: Campaign;
-  mailboxes: readonly { id: string; address: string }[];
+  mailboxes: readonly { id: string; address: string; visibility: string }[];
   update: CampaignChanges["update"];
 }
 
@@ -81,6 +81,9 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
             />
           ))
         )}
+        {mailboxes.some((each) => pool.includes(each.id) && each.visibility !== "shared") ? (
+          <span className="ui-small">{t("campaigns.rules.personalHint")}</span>
+        ) : null}
       </fieldset>
       {SUBJECT_KEYS.map((key, index) => (
         <Field

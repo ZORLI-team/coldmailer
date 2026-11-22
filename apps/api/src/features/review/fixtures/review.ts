@@ -93,7 +93,10 @@ export async function personaOf(as: As, content: Partial<typeof CONTENT> = {}, s
 }
 
 /** A shared mailbox `as` connected, which their enrolments may send from. */
-export async function mailboxFor(as: As): Promise<Id<"mbx">> {
+export async function mailboxFor(
+  as: As,
+  scope: "shared" | "personal" = "shared",
+): Promise<Id<"mbx">> {
   const id = newId("mbx");
   const data = db();
   await data.batch([
@@ -111,7 +114,7 @@ export async function mailboxFor(as: As): Promise<Id<"mbx">> {
       resourceType: "mailbox",
       resourceId: id,
       ownerId: as.userId,
-      scope: "shared",
+      scope,
     }),
   ]);
   return id;

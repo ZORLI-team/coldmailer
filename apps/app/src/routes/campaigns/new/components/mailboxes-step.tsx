@@ -111,6 +111,9 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
               detail: mailboxLine(each),
             }))}
           />
+          {shown.some((each) => pool.includes(each.id) && each.visibility !== "shared") ? (
+            <p className="ui-small">{t("campaigns.rules.personalHint")}</p>
+          ) : null}
           <Link to="/mailboxes/connect" className="ui-body">
             {ct("mailboxes.another")}
           </Link>
