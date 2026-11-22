@@ -59,7 +59,11 @@ function InboxScreen() {
   const filters = filtersOf(search);
   const refresh = useInboxRefresh();
   const workspace = useSaaSWorkspaces().currentWorkspace;
-  useLiveUpdates(workspace?._id ?? null, () => void refresh());
+  useLiveUpdates(
+    workspace?._id ?? null,
+    () => void refresh(),
+    () => void refresh(),
+  );
 
   const compact = useViewport() !== "desktop";
 

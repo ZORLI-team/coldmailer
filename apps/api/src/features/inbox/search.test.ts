@@ -1,6 +1,7 @@
 // T-034: search (AC-F028-3) through `GET /v1/search`: words over subject,
 // people and cleaned text, the from:, to:, mailbox: and company: operators
 // as filters, and nothing beyond the mailboxes the member may read.
+import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
@@ -102,6 +103,9 @@ describe("GET /v1/search", () => {
     // Typed syntax is searched as words: both "quickbooks" and "or" must appear.
     expect(await searched(t, t.member, 'quickbooks" OR "*')).toEqual([daniel.threadId]);
     expect((await t.as(t.member, "/v1/search?q=")).status).toBe(400);
+    // CR-123 API-3: a query too long for the database is refused, not a server error.
+    const long = "pricing ".repeat(SEARCH_QUERY_MAX_CHARACTERS / 4);
+    expect((await t.as(t.member, `/v1/search?q=${encodeURIComponent(long)}`)).status).toBe(400);
   });
 
   it("AC-F028-3 CL-SEC-05 never finds threads in mailboxes the member may not read", async () => {

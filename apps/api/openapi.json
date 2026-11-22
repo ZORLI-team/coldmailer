@@ -1192,7 +1192,7 @@
                 "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$",
                 "example": "smtp.fastmail.com"
               },
-              "port": { "type": "integer", "exclusiveMinimum": 0, "example": 465 }
+              "port": { "type": "integer", "exclusiveMinimum": 0, "maximum": 65535, "example": 465 }
             },
             "required": ["host", "port"],
             "additionalProperties": false,
@@ -1208,7 +1208,7 @@
                 "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$",
                 "example": "smtp.fastmail.com"
               },
-              "port": { "type": "integer", "exclusiveMinimum": 0, "example": 465 }
+              "port": { "type": "integer", "exclusiveMinimum": 0, "maximum": 65535, "example": 465 }
             },
             "required": ["host", "port"],
             "additionalProperties": false,
@@ -2285,7 +2285,7 @@
           "status": { "type": "string", "enum": ["active", "paused", "stopped", "completed"] },
           "pauseReason": {
             "type": ["string", "null"],
-            "enum": ["reply", "out_of_office", "mailbox_removed", null]
+            "enum": ["reply", "out_of_office", "mailbox_removed", "sending_blocked", null]
           },
           "resumeAt": { "type": ["integer", "null"] },
           "stopReason": {
@@ -9036,6 +9036,7 @@
             "schema": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 500,
               "description": "Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter.",
               "example": "pricing from:priya@copperleaf.co"
             },
@@ -10243,6 +10244,12 @@
           },
           "409": {
             "description": "The address is suppressed, or already in a running sequence here.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14332,6 +14339,7 @@
         "operationId": "updateWebhookEndpoint",
         "tags": ["webhooks"],
         "summary": "Change a webhook endpoint, or turn it off or on",
+        "description": "Changing `url` needs a recent sign-in, as adding an endpoint does: the delivery log can be replayed to the new address.",
         "x-permission": "settings.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [

@@ -3,7 +3,9 @@
  * workspace's WebSocket, which names each thread the member may read that
  * changed. Close code 4001 asks for a new ticket at once; any other loss
  * reconnects after RETRY_DELAYS_SECONDS. A message that is not a thread
- * change is ignored.
+ * change is ignored. After a loss, the socket that opens again calls
+ * `onReconnect`, since changes made while none was open were never sent
+ * (CR-123, PERF-14); a planned renewal does not.
  */
 import { useApiClient } from "@ce/client";
 import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
@@ -45,10 +47,13 @@ function socketUrl(path: string, baseUrl: string): string {
 export function useLiveUpdates(
   workspaceId: string | null,
   onChange: (change: ThreadChange) => void,
+  onReconnect: () => void = () => undefined,
 ): void {
   const client = useApiClient();
   const latest = useRef(onChange);
   latest.current = onChange;
+  const reconnected = useRef(onReconnect);
+  reconnected.current = onReconnect;
 
   useEffect(() => {
     if (workspaceId === null || typeof WebSocket === "undefined") return undefined;
@@ -56,6 +61,8 @@ export function useLiveUpdates(
     let socket: WebSocket | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let failures = 0;
+    /** A socket was lost (not renewed), so the next one to open may have missed changes. */
+    let lost = false;
 
     const retry = () => {
       if (stopped) return;
@@ -78,6 +85,8 @@ export function useLiveUpdates(
       socket = opened;
       opened.addEventListener("open", () => {
         failures = 0;
+        if (lost) reconnected.current();
+        lost = false;
       });
       opened.addEventListener("message", (event: MessageEvent) => {
         const change = readChange(event.data);
@@ -86,7 +95,10 @@ export function useLiveUpdates(
       opened.addEventListener("close", (event: CloseEvent) => {
         if (stopped || socket !== opened) return;
         if (event.code === RENEW_TICKET_CODE) void connect();
-        else retry();
+        else {
+          lost = true;
+          retry();
+        }
       });
     };
 

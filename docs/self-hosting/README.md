@@ -193,11 +193,11 @@ Cloudflare's one-click button deploys one Worker from one folder that holds ever
 Once the first admin has signed in, the setup code stops working, and changing BuildBase's details needs a signed-in instance admin. If the saved client secret goes stale (rotated in the BuildBase console), nobody can sign in, so nobody could change it. The sign-in page then says the sign-in client is refused instead of sending you back to BuildBase. To recover:
 
 1. In BuildBase's console, open the web auth client and copy its current client secret (make a new one on its edit sheet if you no longer have it).
-2. In the Cloudflare dashboard open Workers & Pages, the API Worker (`<prefix>-api`), Settings, Variables and Secrets, and add a secret named `SETUP_TOKEN` with a long random value (for example from `openssl rand -base64 32`). Deploy.
+2. In the Cloudflare dashboard open Workers & Pages, the API Worker (`<prefix>-api`), Settings, Variables and Secrets, and add a secret named `SETUP_TOKEN` with a long random value of at least 32 characters (for example from `openssl rand -hex 32`; a shorter one is refused). Deploy.
 3. Open `https://<your app>/setup?recover=1`, enter that `SETUP_TOKEN` and BuildBase's current details, and press **Test and save**. BuildBase checks them first (the client secret included); nothing is saved if it refuses them.
 4. Sign in again, then delete the `SETUP_TOKEN` secret.
 
-`SETUP_TOKEN` reopens only this one change: BuildBase's details. It cannot claim admin, change the app addresses or anything else, it needs `recover` asked for explicitly, and the change is audited with the actor `setup_token`. Only someone who can set secrets on the API Worker can use it.
+`SETUP_TOKEN` reopens only this one change: the sign-in client's id and secret and the organisation API token. It cannot change the BuildBase address or organisation (an instance admin may), claim admin, change the app addresses or anything else, it needs `recover` asked for explicitly, and the change is audited with the actor `setup_token`. Only someone who can set secrets on the API Worker can use it.
 
 ## Automated checks and recent sign-in
 

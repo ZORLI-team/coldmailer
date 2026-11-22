@@ -43,6 +43,12 @@ export const ENROLLMENT_PAUSE_REASONS = Object.freeze([
   "out_of_office",
   /** The mailbox was removed; the enrolment waits for another mailbox. */
   "mailbox_removed",
+  /**
+   * The mailbox or its domain could not send for now (paused, needs
+   * reconnecting, a failing DNS check, the domain removed): the step is tried
+   * again at `resumeAt`, or as soon as the mailbox or domain is back (CR-123).
+   */
+  "sending_blocked",
 ] as const);
 
 const enrollment = {

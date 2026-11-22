@@ -55,6 +55,6 @@ export async function checkSendable(
     mainDomain: await domainSettings(runtime, logger).mainDomain(message.workspaceId),
   });
   for (const recipient of [...message.to, ...message.cc])
-    await assertNotSuppressed(runtime.db, recipient.address);
+    await assertNotSuppressed(runtime.db, recipient.address, message.workspaceId);
   return mailbox;
 }

@@ -22,16 +22,17 @@
  */
 import {
   RETRY_DELAYS_SECONDS,
+  SEQUENCE_BLOCKED_RETRY_HOURS,
   SEQUENCE_CHECKS_MAX,
   SEQUENCE_STEP_DELAY_MAX_DAYS,
   SEQUENCE_WAIT_MAX_DAYS,
 } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { eq, threads } from "@ce/db";
+import { eq, threads, type CampaignFooter } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
-import type { OutboundMessage, SendBlockReason, SendOutcome } from "../send/index.ts";
+import type { OutboundMessage, SendOutcome } from "../send/index.ts";
 import { findMessage } from "../send/index.ts";
 import { workerAddressGate, type AddressGate } from "./address-gate.ts";
 import {
@@ -43,6 +44,7 @@ import {
   type CampaignRow,
 } from "./campaign.ts";
 import type { StopReason } from "./events.ts";
+import { BLOCK_STOPS, RECOVERABLE_BLOCKS } from "./blocks.ts";
 import { newReplyFor } from "./replies.ts";
 import { stepPolicy } from "./settings.ts";
 import {
@@ -62,7 +64,7 @@ import {
   stopEnrollment,
   type ChangeContext,
 } from "./transitions.ts";
-import { MS_PER_DAY } from "./timing.ts";
+import { MS_PER_DAY, MS_PER_HOUR } from "./timing.ts";
 import { nextWindowOpening } from "./window.ts";
 
 const MS_PER_SECOND = 1000;
@@ -85,21 +87,6 @@ export interface EngineContext {
 export type CheckResult =
   | { readonly done: true; readonly status: string }
   | { readonly done: false; readonly waitMs: number };
-
-const BLOCK_STOPS: Readonly<Record<SendBlockReason, StopReason>> = Object.freeze({
-  mailbox_unusable: "mailbox_unhealthy",
-  mailbox_paused: "mailbox_unhealthy",
-  reconnect_needed: "mailbox_unhealthy",
-  mailbox_stopped: "mailbox_unhealthy",
-  domain_not_added: "domain_not_ready",
-  domain_failing: "domain_not_ready",
-  main_domain: "domain_not_ready",
-  too_many_mailboxes: "domain_not_ready",
-  suppressed: "suppressed",
-  template_invalid: "content_invalid",
-  slot_empty: "content_invalid",
-  lint_failed: "content_invalid",
-});
 
 function waitUntil(now: number, at: number): CheckResult {
   return { done: false, waitMs: Math.min(Math.max(at - now, 0), WAIT_MAX_MS) };
@@ -131,10 +118,12 @@ async function messageOf(
   row: EnrollmentRow,
   step: StepRow,
   campaign: CampaignRow | null,
+  workspaceFooter: CampaignFooter | null,
 ): Promise<OutboundMessage> {
   const first = row.stepsSent === 0;
   const lastRfcId = row.rfcMessageIds.at(-1) ?? null;
-  const footed = withFooter(step.body, campaign?.footer ?? null);
+  // A campaign's footer, else the workspace's (CR-123, FLOW-2).
+  const footed = withFooter(step.body, campaign?.footer ?? workspaceFooter);
   return {
     workspaceId: workspaceOf(row),
     mailboxId: row.mailboxId,
@@ -181,9 +170,10 @@ async function sendStep(
   steps: readonly StepRow[],
   step: StepRow,
   campaign: CampaignRow | null,
+  footer: CampaignFooter | null,
 ): Promise<CheckResult> {
   const { runtime } = context;
-  const outcome = await context.send(await messageOf(context, row, step, campaign));
+  const outcome = await context.send(await messageOf(context, row, step, campaign, footer));
   const now = runtime.now();
   switch (outcome.outcome) {
     case "sent":
@@ -205,6 +195,11 @@ async function sendStep(
     case "deferred":
       return waitUntil(now, outcome.retryAt);
     case "blocked":
+      if (RECOVERABLE_BLOCKS.has(outcome.reason)) {
+        const resumeAt = now + SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR;
+        await pauseEnrollment(change, row, "sending_blocked", { resumeAt });
+        return waitUntil(now, resumeAt);
+      }
       return await stopped(change, row, BLOCK_STOPS[outcome.reason]);
     case "failed":
       if (!outcome.retryable) {
@@ -229,7 +224,9 @@ async function afterPause(
   now: number,
 ): Promise<EnrollmentRow | CheckResult> {
   if (row.status !== "paused") return row;
-  if (row.pauseReason === "out_of_office" && row.resumeAt !== null && row.resumeAt <= now)
+  const resumesItself =
+    row.pauseReason === "out_of_office" || row.pauseReason === "sending_blocked";
+  if (resumesItself && row.resumeAt !== null && row.resumeAt <= now)
     return (await resumeEnrollment(change, row)) ?? row;
   return row.resumeAt === null ? waitLong : waitUntil(now, row.resumeAt);
 }
@@ -295,5 +292,5 @@ export async function checkEnrollment(
     if (!(await gate(params.workspaceId, row.address)).allowed)
       return await stopped(change, row, "address_not_enrollable");
   }
-  return await sendStep(context, change, row, steps, step, campaign);
+  return await sendStep(context, change, row, steps, step, campaign, policy.footer);
 }

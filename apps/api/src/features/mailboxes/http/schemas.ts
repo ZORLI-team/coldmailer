@@ -7,7 +7,9 @@ const visibility = z.enum(VISIBILITIES).openapi({
   description:
     "`personal`: private, its content its owner's alone; `shared`: every member sees it.",
 });
-const port = z.number().int().positive().openapi({ example: 465 });
+/** The highest TCP port; anything above it is not a server to connect to (CR-123, SEC-7). */
+const HIGHEST_PORT = 65_535;
+const port = z.number().int().positive().max(HIGHEST_PORT).openapi({ example: 465 });
 /** A host name: letters, digits, dots and hyphens, as DNS allows. */
 const host = z
   .string()

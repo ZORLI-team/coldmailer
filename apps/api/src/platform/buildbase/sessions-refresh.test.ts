@@ -1,3 +1,5 @@
+import { SESSION_STALE_GRACE_SECONDS } from "@ce/core/constants";
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { describe, expect, it } from "vitest";
 import type { BuildBaseHttp } from "./http.ts";
 import type { SessionCache, SessionEntry } from "./session-cache.ts";
@@ -50,5 +52,42 @@ describe("refreshing the session cache when KV refuses a write", () => {
   it("AC-F011-4 signing in still fails when the sign-in time cannot be kept", async () => {
     const sessions = createSessions({ http, cache: refusingCache(null), now: () => NOW });
     await expect(sessions.start("code", "secret")).rejects.toThrow(/429/);
+  });
+});
+
+describe("a session while BuildBase cannot be reached", () => {
+  const down = (code: typeof CORE_ERRORS.unavailable | typeof CORE_ERRORS.signedOut) =>
+    ({
+      profile: () => Promise.reject(new AppError(code)),
+    }) as unknown as BuildBaseHttp;
+  const cacheWith = (checkedAt: number): SessionCache => ({
+    ...refusingCache({ user, signedInAt: null, checkedAt }),
+    write: () => Promise.resolve(),
+    clear: () => Promise.resolve(),
+  });
+  const graceMs = SESSION_STALE_GRACE_SECONDS * 1000;
+
+  it("CR-123 API-2 keeps working for a session BuildBase confirmed within the grace period", async () => {
+    const sessions = createSessions({
+      http: down(CORE_ERRORS.unavailable),
+      cache: cacheWith(NOW - graceMs + 1000),
+      now: () => NOW,
+    });
+    await expect(sessions.validate("ses_1")).resolves.toMatchObject({ user });
+  });
+
+  it("CR-123 API-2 refuses once the grace period passed, and at once when BuildBase signs the person out", async () => {
+    const stale = createSessions({
+      http: down(CORE_ERRORS.unavailable),
+      cache: cacheWith(NOW - graceMs - 1000),
+      now: () => NOW,
+    });
+    await expect(stale.validate("ses_1")).rejects.toMatchObject({ code: "dependency.unavailable" });
+    const refused = createSessions({
+      http: down(CORE_ERRORS.signedOut),
+      cache: cacheWith(NOW - 1000 * 120),
+      now: () => NOW,
+    });
+    await expect(refused.validate("ses_1")).rejects.toMatchObject({ code: "auth.signed_out" });
   });
 });

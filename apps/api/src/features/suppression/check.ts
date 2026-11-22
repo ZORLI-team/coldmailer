@@ -28,9 +28,19 @@ export async function isSuppressed(db: Database, address: string): Promise<boole
   return (await suppressionOf(db, await addressHashOf(address))) !== null;
 }
 
-/** Refuses with `suppression.suppressed` when `address` may not be emailed. */
-export async function assertNotSuppressed(db: Database, address: string): Promise<void> {
+/**
+ * Refuses with `suppression.suppressed` when `address` may not be emailed.
+ * The reason is told only to the workspace the suppression came from;
+ * another workspace learns only that it came from elsewhere (CR-123, SEC-5).
+ */
+export async function assertNotSuppressed(
+  db: Database,
+  address: string,
+  workspaceId: string,
+): Promise<void> {
   const row = await suppressionOf(db, await addressHashOf(address));
   if (row !== null)
-    throw new AppError(SUPPRESSION_ERRORS.suppressed, { details: { reason: row.reason } });
+    throw new AppError(SUPPRESSION_ERRORS.suppressed, {
+      details: { reason: row.sourceWorkspaceId === workspaceId ? row.reason : "other_workspace" },
+    });
 }

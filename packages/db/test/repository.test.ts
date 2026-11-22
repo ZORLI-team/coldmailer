@@ -38,6 +38,24 @@ describe("db.forWorkspace(id)", () => {
     expect(filtered.params).toEqual([WS_A, "mail", 5, 10]);
   });
 
+  it("AC-F004-1 CR-123 adds the workspace filter to every grouped read it builds", () => {
+    const grouped = scoped
+      .aggregate(
+        db.resultCounts,
+        { key: db.resultCounts.key, sent: db.sumOf(db.resultCounts.sent) },
+        {
+          where: eq(db.resultCounts.dimension, "persona"),
+          groupBy: [db.resultCounts.key],
+          limit: 3,
+        },
+      )
+      .toSQL();
+    expect(grouped.sql).toMatch(
+      /select "key", coalesce\(sum\("sent"\), 0\) from "result_counts" where \("result_counts"\."workspace_id" = \? and "result_counts"\."dimension" = \?\) group by "result_counts"\."key" limit \?$/,
+    );
+    expect(grouped.params).toEqual([WS_A, "persona", 3]);
+  });
+
   it("AC-F004-1 adds the workspace filter to every update it builds, and never moves a row", () => {
     const changes = { section: "mail", workspaceId: WS_B, createdAt: 1 } as { section: string };
     const update = scoped.update(settings, changes, eq(settings.section, "old")).toSQL();

@@ -13,6 +13,10 @@
  *   holding it waits for triage; held enrolments that nothing stopped or
  *   paused go on;
  * - `bounce.detected` (hard): stops the enrolment whose step bounced;
+ * - `credential.connected`, `mailbox.resumed`, `mailbox.health_changed` to
+ *   healthy and `domain.checked` passing: enrolments paused because their
+ *   mailbox or domain could not send (`sending_blocked`) go on at once
+ *   (CR-123); they pause again if it still cannot;
  * - and in `stop-handlers.ts`: `contact.suppressed`, `credential.removed`
  *   and `workspace.archived`.
  *
@@ -22,7 +26,7 @@
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
-import { enrollments, eq, or, threads, type SelectOptions } from "@ce/db";
+import { and, enrollments, eq, or, threads, type SelectOptions } from "@ce/db";
 import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
@@ -49,6 +53,7 @@ export const SEQUENCE_HANDLERS = Object.freeze({
   suppressionStopped: "sequences.suppression_stopped",
   mailboxRemoved: "sequences.mailbox_removed",
   workspaceArchived: "sequences.workspace_archived",
+  sendingUnblocked: "sequences.sending_unblocked",
 });
 
 export const workspaceOf = (event: EventEnvelope): Id<"ws"> =>
@@ -231,6 +236,54 @@ export function bounceStopper(deps: SequenceDeps = workerDeps): EventHandler {
       const change = changeContext(runtime, event, context);
       const stopped = await stopEnrollment(change, row, "bounced", payload.bouncedMessageId);
       if (stopped !== null) await wakeAll(deps, context, [row.id as Id<"enr">]);
+    },
+  } satisfies EventHandler);
+}
+
+const mailboxPayload = z.object({ mailboxId: idSchema("mbx") });
+const healthPayload = mailboxPayload.extend({ health: z.string() });
+const domainPayload = z.object({ status: z.string() });
+
+/**
+ * Which enrolments an event frees, or null when it frees none: a mailbox's
+ * when it reconnects, resumes or turns healthy; every blocked one in the
+ * workspace when a domain passes (a domain's mailboxes are found by address,
+ * and a step that still cannot go simply pauses again).
+ */
+function unblockedBy(event: EventEnvelope): SQL | undefined | null {
+  const source = { source: `${event.type} payload` };
+  switch (event.type) {
+    case "credential.connected":
+    case "mailbox.resumed":
+      return eq(enrollments.mailboxId, parseWith(mailboxPayload, event.payload, source).mailboxId);
+    case "mailbox.health_changed": {
+      const payload = parseWith(healthPayload, event.payload, source);
+      return payload.health === "healthy" ? eq(enrollments.mailboxId, payload.mailboxId) : null;
+    }
+    case "domain.checked":
+      return parseWith(domainPayload, event.payload, source).status === "passing"
+        ? undefined
+        : null;
+    default:
+      return null;
+  }
+}
+
+export function sendingUnblocker(deps: SequenceDeps = workerDeps): EventHandler {
+  return Object.freeze({
+    name: SEQUENCE_HANDLERS.sendingUnblocked,
+    async handle(event: EventEnvelope, context: HandlerContext) {
+      const where = unblockedBy(event);
+      if (where === null) return;
+      const runtime = await deps.runtime();
+      const change = changeContext(runtime, event, context);
+      const resumed = await changeEach(
+        runtime,
+        workspaceOf(event),
+        and(where, eq(enrollments.pauseReason, "sending_blocked")),
+        (row) => resumeEnrollment(change, row),
+      );
+      await wakeAll(deps, context, resumed);
     },
   } satisfies EventHandler);
 }

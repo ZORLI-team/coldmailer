@@ -18,6 +18,12 @@ export const SEQUENCE_ERRORS = Object.freeze({
     status: 404,
     description: "There is no such enrolment in this workspace.",
   }),
+  footerRequired: defineErrorCode("sequence.footer_required", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "Cold email needs a postal address and an opt-out line. Enrol through a campaign, which has its own footer, or save the workspace's compliance footer (settings section compliance_footer) first.",
+  }),
   alreadyEnrolled: defineErrorCode("sequence.already_enrolled", {
     kind: "permanent",
     status: 409,

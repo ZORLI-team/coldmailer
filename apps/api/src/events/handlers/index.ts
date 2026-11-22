@@ -38,6 +38,7 @@ import {
 import {
   bounceStopper,
   replyHolder as sequenceReplyHolder,
+  sendingUnblocker,
   triageApplier,
 } from "../../features/sequences/handlers.ts";
 import {
@@ -106,6 +107,11 @@ export const handlers = createHandlerRegistry()
   .on("contact.suppressed", suppressionStopper())
   .on("credential.removed", mailboxRemover())
   .on("workspace.archived", workspaceArchiver())
+  // A mailbox or domain back to sending frees the enrolments it held (CR-123, FLOW-1).
+  .on("credential.connected", sendingUnblocker())
+  .on("mailbox.resumed", sendingUnblocker())
+  .on("mailbox.health_changed", sendingUnblocker())
+  .on("domain.checked", sendingUnblocker())
   // Research (T-048): an archived workspace's runs stop; a finished run tells who started it.
   .on("workspace.archived", researchStopper())
   .on("research.completed", researchNotifier())

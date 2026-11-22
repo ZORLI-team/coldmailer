@@ -20,7 +20,12 @@ import { angleFor, dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { enrollableAddress, type GateContext } from "../contacts/index.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
 import { campaignForPersona, enrolInCampaign, type CampaignRow } from "../campaigns/index.ts";
-import { enrol, sequenceDefinition, type EnrolContext } from "../sequences/index.ts";
+import {
+  assertFooterFor,
+  enrol,
+  sequenceDefinition,
+  type EnrolContext,
+} from "../sequences/index.ts";
 import { aiSlotsOf, decisionOf } from "./detail.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
 import { angleApproved } from "./events.ts";
@@ -109,12 +114,14 @@ async function targetOf(
   | { readonly kind: "campaign"; readonly campaign: CampaignRow }
   | { readonly kind: "sequence"; readonly sequenceId: string; readonly mailboxId: Id<"mbx"> }
 > {
-  if (input.sequenceId !== undefined && input.mailboxId !== undefined)
+  if (input.sequenceId !== undefined && input.mailboxId !== undefined) {
+    await assertFooterFor(enrolling.runtime, enrolling.logger, workspaceId, input.sequenceId);
     return {
       kind: "sequence",
       sequenceId: input.sequenceId,
       mailboxId: input.mailboxId as Id<"mbx">,
     };
+  }
   const { db } = enrolling.runtime;
   const campaign = await campaignForPersona(db, workspaceId, personaId, input.campaignId);
   return { kind: "campaign", campaign };

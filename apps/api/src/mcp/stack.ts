@@ -54,10 +54,14 @@ const KV_SHORTEST_LIFETIME = 60;
 export function kvDiscoveryCache(kv: KVNamespace): AgentDiscoveryCache {
   return {
     get: async (key) => (await kv.get(`${DISCOVERY_PREFIX}${key}`)) ?? undefined,
+    // Best effort: a refused write (KV allows one per key per second) only means the next
+    // request fetches the document again (CR-123, PERF-11).
     set: (key, value, ttlSeconds) =>
-      kv.put(`${DISCOVERY_PREFIX}${key}`, value, {
-        expirationTtl: Math.max(ttlSeconds, KV_SHORTEST_LIFETIME),
-      }),
+      kv
+        .put(`${DISCOVERY_PREFIX}${key}`, value, {
+          expirationTtl: Math.max(ttlSeconds, KV_SHORTEST_LIFETIME),
+        })
+        .catch(() => undefined),
   };
 }
 

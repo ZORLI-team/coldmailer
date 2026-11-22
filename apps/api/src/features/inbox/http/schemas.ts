@@ -1,5 +1,6 @@
 /** Request and answer schemas of the inbox API (F-028). */
 import { z } from "@hono/zod-openapi";
+import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 import type { Row, SavedViewFilters, triageResults } from "@ce/db";
 import { TRIAGE_INTENTS } from "../../triage/intents.ts";
 import { INBOX_FILTERS } from "../counters.ts";
@@ -28,7 +29,7 @@ const before = z.string().regex(CURSOR_PATTERN).optional().openapi({
 export const threadQuerySchema = z.object({ view, mailboxId, filter, before });
 export const countsQuerySchema = z.object({ view, mailboxId });
 export const searchQuerySchema = z.object({
-  q: z.string().trim().min(1).openapi({
+  q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).openapi({
     description:
       "Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter.",
     example: "pricing from:priya@copperleaf.co",

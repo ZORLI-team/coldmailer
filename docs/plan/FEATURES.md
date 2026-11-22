@@ -601,7 +601,7 @@ Acceptance criteria:
 
 - [ ] `AC-F032-1` Each step waits until the next send window in the prospect's time zone (SEND_WINDOW_START to SEND_WINDOW_END, SEND_WINDOW_DAYS).
 - [ ] `AC-F032-2` Between steps the Workflow waits for reply, bounce or unsubscribe events with the step delay as timeout.
-- [ ] `AC-F032-3` Pre-send checks stop the run on reply, suppression, company stop or an unhealthy mailbox and record the reason.
+- [ ] `AC-F032-3` Pre-send checks stop the run on reply, suppression or company stop and record the reason; an unhealthy mailbox or a failing or removed domain holds the run (paused, with its reason) and it tries again later or as soon as the mailbox or domain is back (reworded by CR-123).
 - [ ] `AC-F032-4` Follow-ups reply in the same thread; edits to a sequence create a new version used by new enrolments.
 - [ ] `AC-F032-5` Across 500 simulated enrolments with replies injected at random times, no step is sent after a reply was stored.
 

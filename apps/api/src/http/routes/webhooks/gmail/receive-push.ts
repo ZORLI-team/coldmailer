@@ -102,8 +102,10 @@ export async function receivePush(request: PushRequest): Promise<GmailPushOutcom
   const target = await targetOf(request, push);
   if (target !== null) await wake(request, target);
   const left = Math.ceil(claims.expiresAt - overrides.now() / MS_PER_SECOND);
-  await request.kv.put(key, "1", {
-    expirationTtl: Math.max(left, WEBHOOK_REPLAY_WINDOW_SECONDS),
-  });
+  // Best effort: without the mark a redelivery wakes one more sync, which reads Gmail and
+  // changes nothing; failing here would make Google redeliver anyway (CR-123, PERF-11).
+  await request.kv
+    .put(key, "1", { expirationTtl: Math.max(left, WEBHOOK_REPLAY_WINDOW_SECONDS) })
+    .catch(() => undefined);
   return target === null ? "ignored" : "woken";
 }
