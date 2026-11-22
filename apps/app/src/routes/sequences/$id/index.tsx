@@ -115,7 +115,9 @@ function SequenceScreen() {
                 },
               );
             }}
-            aside={<SendingRules saveWindow={changes.saveWindow} />}
+            aside={
+              <SendingRules saveWindow={changes.saveWindow} saveSetting={changes.saveSetting} />
+            }
           />
         ) : (
           <>

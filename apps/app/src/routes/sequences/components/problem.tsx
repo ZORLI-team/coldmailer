@@ -10,7 +10,9 @@ export function Problem({ error }: { error: ApiError | null | undefined }) {
       ? t("sequences.forbidden")
       : error.code === "sequence.version_changed"
         ? t("sequences.versionChanged")
-        : error.message;
+        : error.code === "sequence.footer_required"
+          ? t("sequences.footer.missingTitle")
+          : error.message;
   return (
     <Notice tone="caution" title={t("sequences.problemTitle")} role="alert">
       {message}
