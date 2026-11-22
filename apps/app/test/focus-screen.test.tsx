@@ -55,7 +55,13 @@ describe("focus screens on a phone", () => {
     expect(container.querySelector(".ce-app")?.hasAttribute("data-tabs")).toBe(true);
   });
 
-  it("CR-118 only an open thread is a focus screen", () => {
+  it("CR-123 UI-8 the wizards are focus screens too; their lists are not", () => {
+    expect(isFocusScreen({ pathname: "/campaigns/new", search: {} })).toBe(true);
+    expect(isFocusScreen({ pathname: "/mailboxes/connect/", search: {} })).toBe(true);
+    expect(isFocusScreen({ pathname: "/campaigns", search: {} })).toBe(false);
+  });
+
+  it("CR-118 in the inbox, only an open thread is a focus screen", () => {
     expect(isFocusScreen({ pathname: "/inbox", search: { thread: "thr_1" } })).toBe(true);
     expect(isFocusScreen({ pathname: "/inbox", search: {} })).toBe(false);
     expect(isFocusScreen({ pathname: "/inbox", search: { thread: "" } })).toBe(false);
