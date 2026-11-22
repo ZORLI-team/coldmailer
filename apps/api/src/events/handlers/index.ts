@@ -56,6 +56,7 @@ import { crmSyncer } from "../../features/crm/index.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
+import { mailboxesRetirer } from "../../features/mailboxes/index.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
 import { memberDepartures } from "../../platform/ownership/departures.ts";
 import { settingsCacheInvalidator } from "../../platform/settings/handler.ts";
@@ -75,6 +76,7 @@ export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())
   .on("member.role_changed", memberDepartures())
   .on("workspace.archived", coordinatorArchiver())
+  .on("workspace.archived", mailboxesRetirer())
   .on("mail.notification_received", pushReader())
   .on("mailbox.connected", syncStarter())
   .on("message.sent", sentThreader())

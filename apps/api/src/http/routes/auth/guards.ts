@@ -73,8 +73,9 @@ export const requirePermission: PermissionGuard = async (c, permission) => {
   if (access.permissions.includes(permission)) return;
   // Holding none of our keys at all means the organisation has not added them in
   // BuildBase yet (or this role was granted none): the answer says so (CR-123, FLOW-7).
-  const reason = access.permissions.length === 0 ? { reason: NO_PERMISSION_KEYS } : {};
-  throw new AppError(CORE_ERRORS.forbidden, { details: { permission, ...reason } });
+  const details: Record<string, string> = { permission };
+  if (access.permissions.length === 0) details["reason"] = NO_PERMISSION_KEYS;
+  throw new AppError(CORE_ERRORS.forbidden, { details });
 };
 
 export const requireRecentSignIn: RecentSignInGuard = async (c) => {
