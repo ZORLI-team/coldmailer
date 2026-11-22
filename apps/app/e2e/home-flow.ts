@@ -10,7 +10,7 @@ export const HOME_WIDTHS = [375, 834, 1280] as const;
 export const HOME_THEMES = ["light", "dark"] as const;
 export const MIN_TARGET_PX = 44;
 export const HOME_TITLE =
-  /Get ready to send your first campaign|Finish setting up your workspace|Your workspace is ready to send/;
+  /Get ready to send your first campaign|Finish setting up your workspace|Your workspace is ready to send|Sending is held/;
 
 export async function themedPage(
   context: BrowserContext,

@@ -425,8 +425,14 @@
   }
   .ce-table[data-stack] td::before {
     content: attr(data-label);
+    grid-row: 1 / span 9;
     font: var(--type-ui-label);
     color: var(--ink-secondary);
+  }
+  .ce-table[data-stack] td > * {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
   }
   .ce-table[data-stack] td[data-label=""] {
     display: block;
