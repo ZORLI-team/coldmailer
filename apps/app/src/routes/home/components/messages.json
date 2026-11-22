@@ -102,5 +102,7 @@
   "attention.open": "Fix it",
   "member.title": "Welcome. Connect your mailbox to start",
   "member.title.ready": "You're set up",
-  "member.text": "Your workspace's owner and admins set up sending domains, offers, personas and campaigns. You approve first emails in Review and answer replies in the inbox."
+  "member.text": "Your workspace's owner and admins set up sending domains, offers, personas and campaigns. You approve first emails in Review and answer replies in the inbox.",
+  "title.held": "Sending is held",
+  "text.held": "Every step is done, but something below stops emails going out. Fix it and sending carries on."
 }

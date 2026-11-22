@@ -2,6 +2,10 @@
 
 The system follows semantic versioning. **Major:** a class, token or component is renamed or removed (the old name stays as an alias for one minor version first). **Minor:** something is added. **Patch:** a value is corrected without changing its meaning.
 
+## 3.3 (22 November 2026)
+
+- DataTable on a phone (768px and under): each row shows as label and value pairs, the labels taken from the column headers, so no column is cut off at the right edge. `stack={false}` on `Table` keeps the columns and scrolls sideways.
+
 ## 3.2 (22 November 2026)
 
 - Sizing: `border-width` (1px, every border and rule), `focus-width` (2px, the focus outline and its offset), `underline-offset` (2px), `card-min` (220px, the narrowest card in a grid), `pane-min` (320px, the narrowest side column) and `main-min` (480px, the narrowest main column beside it), so app CSS stops repeating these as literals.

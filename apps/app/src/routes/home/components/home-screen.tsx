@@ -106,7 +106,9 @@ export function HomeScreen() {
   const { title, text } =
     setsUp === false
       ? { title: ht(ready ? "member.title.ready" : "member.title"), text: ht("member.text") }
-      : headline(steps, ready);
+      : answered && next === null && attention.length > 0
+        ? { title: ht("title.held"), text: ht("text.held") }
+        : headline(steps, ready);
   return (
     <div className="ce-app-page ce-home">
       <PageHeader
