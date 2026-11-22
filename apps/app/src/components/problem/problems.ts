@@ -2,17 +2,32 @@
  * What each screen calls a failed request, and the error codes it explains
  * in its own words (CR-123, UI-9). Codes no screen names fall back to the
  * app-wide words in COMMON, then to a general line with the reference
- * (api-problem.tsx). The API's own English never reaches people.
+ * (api-problem.tsx). The API's own English never reaches people. Words
+ * only these places use live in ./messages.json, which loads with the
+ * screens instead of messages/en.json (the app's initial JavaScript).
  */
-import type { MessageKey } from "../../messages/index.ts";
+import { fillMessage } from "../../messages/fill.ts";
+import { t, type MessageKey } from "../../messages/index.ts";
+import words from "./messages.json";
+
+export type WordKey = MessageKey | keyof typeof words;
+
+function ownWord(key: WordKey): key is keyof typeof words {
+  return Object.hasOwn(words, key);
+}
+
+/** The words for `key`, from ./messages.json or messages/en.json. */
+export function say(key: WordKey, values: Readonly<Record<string, string | number>> = {}): string {
+  return ownWord(key) ? fillMessage(words[key], values) : t(key, values);
+}
 
 export interface ProblemWords {
   title: MessageKey;
-  codes: Readonly<Record<string, MessageKey>>;
+  codes: Readonly<Record<string, WordKey>>;
 }
 
 /** Codes any screen can meet, in the same words everywhere. */
-export const COMMON: Readonly<Record<string, MessageKey>> = {
+export const COMMON: Readonly<Record<string, WordKey>> = {
   "client.network_failed": "errors.problem.network",
   "auth.forbidden": "errors.problem.forbidden",
   "auth.recent_sign_in_required": "errors.problem.recentSignIn",
@@ -29,7 +44,7 @@ export const COMMON: Readonly<Record<string, MessageKey>> = {
 const RECENT_SIGN_IN = "auth.recent_sign_in_required";
 
 /** First-run setup and Settings: deployment meet the same instance codes. */
-const SETUP_CODES: Readonly<Record<string, MessageKey>> = {
+const SETUP_CODES: Readonly<Record<string, WordKey>> = {
   "setup.token_not_configured": "setup.problem.tokenNotConfigured",
   "setup.invalid_token": "setup.problem.invalidToken",
   "setup.token_retired": "setup.problem.tokenRetired",

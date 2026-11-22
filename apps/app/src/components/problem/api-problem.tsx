@@ -6,8 +6,8 @@
  */
 import { Notice } from "@ce/ui";
 import { formatDate } from "../../lib/format.ts";
-import { t, type MessageKey } from "../../messages/index.ts";
-import { COMMON, PROBLEMS, type ProblemArea } from "./problems.ts";
+import { t } from "../../messages/index.ts";
+import { COMMON, PROBLEMS, say, type ProblemArea, type WordKey } from "./problems.ts";
 
 /** What ApiProblem needs from an error; an ApiError has it. */
 export interface ProblemError {
@@ -33,16 +33,16 @@ export function knownProblem(
   area: ProblemArea,
   details: Readonly<Record<string, unknown>> = {},
 ): string | null {
-  const codes: Readonly<Record<string, MessageKey>> = PROBLEMS[area].codes;
+  const codes: Readonly<Record<string, WordKey>> = PROBLEMS[area].codes;
   const key = codes[code] ?? COMMON[code];
-  return key === undefined ? null : t(key, valuesOf(details));
+  return key === undefined ? null : say(key, valuesOf(details));
 }
 
 /** The general line, with the reference to quote when there is one. */
 export function genericProblem(correlationId: string | null): string {
   return correlationId === null
-    ? t("errors.problem.generic")
-    : t("errors.problem.genericReference", { id: correlationId });
+    ? say("errors.problem.generic")
+    : say("errors.problem.genericReference", { id: correlationId });
 }
 
 /** One line for the error: known words, or the general line with its reference. */
