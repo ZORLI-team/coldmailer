@@ -14,5 +14,9 @@
   "pauseAll.resumed": "Sending resumed.",
   "help": "Help",
   "help.hide": "Hide help",
-  "help.show": "Show help"
+  "help.show": "Show help",
+  "permissionKeys.title": "Your role has no permissions here yet",
+  "permissionKeys.text": "This workspace's roles hold none of {product}'s permission keys, so most screens refuse you. Ask the workspace owner or an admin to add the keys and grant them to the roles in BuildBase's console.",
+  "permissionKeys.guide": "How to set up the keys",
+  "permissionKeys.dismiss": "Dismiss"
 }

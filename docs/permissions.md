@@ -56,6 +56,8 @@ BuildBase's roles map to the roles in `docs/REFERENCE.md`: the workspace's creat
 5. **Save the signing secret.** Signed in as the instance admin, within `RECENT_SIGNIN_FOR_SENSITIVE_MINUTES` of signing in, send it to `PUT /v1/webhooks/buildbase/secret` as `{ "secret": "<the secret>" }`. It is stored encrypted in the instance vault as `buildbase.webhook_secret` and never shown again (only its last 4 characters). Until it is saved, the webhook answers 503 `webhook.not_configured` and BuildBase retries.
 6. Create a workspace in BuildBase. The `workspace.created` webhook provisions it; its members can then use it. A workspace created before step 5 was never provisioned (CR-027): resend its `workspace.created` delivery from the console if it offers that, or create the workspace again.
 
+If step 2 or 3 is skipped, the workspace's Owner can still use everything, but every other member is refused. The API then answers `auth.forbidden` with the reason `no_permission_keys` (the role holds none of these keys), and the app shows a notice saying what to do.
+
 ## What the webhooks do
 
 | BuildBase event                                                                       | What happens                                                                                                                                                                                                                                                                                                                                                                                                                         |

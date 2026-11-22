@@ -4,11 +4,17 @@
  */
 import { isApiError } from "@ce/client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { missingKeys, reportMissingKeys } from "./permission-keys.ts";
 import { requestReauth, SIGN_IN_AGAIN_CODES } from "./reauth.ts";
 
-/** An old sign-in, or an ended session, starts a fresh one (lib/reauth.ts). */
+/**
+ * An old sign-in, or an ended session, starts a fresh one (lib/reauth.ts); a
+ * refusal for missing permission keys shows the shell's notice
+ * (lib/permission-keys.ts).
+ */
 function onError(error: unknown): void {
   if (isApiError(error) && SIGN_IN_AGAIN_CODES.has(error.code)) requestReauth();
+  if (missingKeys(error)) reportMissingKeys();
 }
 
 export function createQueryClient(): QueryClient {
