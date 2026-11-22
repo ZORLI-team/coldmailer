@@ -20,4 +20,4 @@ export { enrollmentRoutes, sequenceRoutes, setSequenceRunsFactory } from "./http
 export { sequenceRunParamsSchema, WAKE_EVENT, workflowRuns, type SequenceRuns } from "./runs.ts";
 export { SEQUENCE_SETTINGS_SECTIONS, workspaceFooter } from "./settings.ts";
 export { nextWindowOpening, type SendWindow } from "./window.ts";
-export { assertFooterFor } from "./campaign.ts";
+export { assertFooterFor, enrollmentCampaign } from "./campaign.ts";

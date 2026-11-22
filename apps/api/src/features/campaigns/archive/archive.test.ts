@@ -177,13 +177,25 @@ describe("archiving a campaign", () => {
     });
     expect(picked.status).toBe(422);
     expect(await picked.json()).toMatchObject({ error: { code: "campaign.none_for_persona" } });
-    // Nor does enrolling by address into its sequence.
+    // Its sequence is free again (CR-123, FLOW-8): enrolling there by hand is an
+    // enrolment outside any campaign (this workspace has its own footer), and
+    // claims no company for the archived campaign.
     const manual = await send("POST", `/v1/sequences/${setUp.sequenceId}/enrollments`, setUp.as, {
       email: "lena@kiln.example",
       mailboxId: setUp.mailboxId,
     });
-    expect(manual.status).toBe(409);
-    expect(await manual.json()).toMatchObject({ error: { code: "campaign.archived" } });
+    expect(manual.status).toBe(201);
+    const claims = await db().forWorkspace(setUp.workspaceId).select(companyClaims);
+    expect(claims.filter((claim) => claim.campaignId === setUp.campaign.id)).toEqual([]);
+    // And a new campaign may take it.
+    const again = await campaignOf(setUp.as, {
+      personaId: setUp.persona.id,
+      sequenceId: setUp.sequenceId,
+      mailboxIds: [setUp.mailboxId],
+      footer: FOOTER,
+    });
+    expect(again.status).toBe("draft");
+    expect(again.id).not.toBe(setUp.campaign.id);
   });
 
   it("CL-SEC-01 archiving needs campaigns.launch, and an unknown campaign is not found", async () => {

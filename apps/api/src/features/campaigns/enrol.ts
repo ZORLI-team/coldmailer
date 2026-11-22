@@ -29,6 +29,7 @@ export async function campaignForPersona(
     const named = await findCampaign(db, workspaceId, campaignId);
     if (named === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
     if (named.personaId !== personaId) throw new AppError(CAMPAIGN_ERRORS.noCampaign);
+    if (named.status === "archived") throw new AppError(CAMPAIGN_ERRORS.archived);
     return named;
   }
   // An archived campaign enrols no one, so it is never picked (T-080).

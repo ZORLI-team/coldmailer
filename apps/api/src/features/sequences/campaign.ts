@@ -19,6 +19,12 @@ import type { Logger } from "@ce/core/logger";
 import {
   and,
   asc,
+  desc,
+  gte,
+  isNull,
+  lte,
+  ne,
+  or,
   campaignMailboxes,
   campaigns,
   dncDomains,
@@ -41,16 +47,38 @@ export const FOOTER_SLOTS = Object.freeze({
   address: "campaign_footer_address",
 });
 
+/** The campaign running the sequence now: archived ones give it up (CR-123, FLOW-8). */
 export async function campaignOfSequence(
   db: Database,
   workspaceId: Id<"ws">,
   sequenceId: string,
 ): Promise<CampaignRow | null> {
   const [row] = await db.forWorkspace(workspaceId).select(campaigns, {
-    where: eq(campaigns.sequenceId, sequenceId),
+    where: and(eq(campaigns.sequenceId, sequenceId), ne(campaigns.status, "archived")),
     limit: 1,
   });
   return row ?? null;
+}
+
+/**
+ * How to find the campaign an enrolment was made for, now that a sequence
+ * may serve another campaign once the first is archived (CR-123, FLOW-8):
+ * the newest campaign of its sequence made before it and not archived
+ * before it.
+ */
+export function enrollmentCampaign(enrollment: {
+  readonly sequenceId: string;
+  readonly createdAt: number;
+}) {
+  return {
+    where: and(
+      eq(campaigns.sequenceId, enrollment.sequenceId),
+      lte(campaigns.createdAt, enrollment.createdAt),
+      or(isNull(campaigns.archivedAt), gte(campaigns.archivedAt, enrollment.createdAt)),
+    ),
+    orderBy: [desc(campaigns.createdAt)],
+    limit: 1,
+  };
 }
 
 /** Whether the campaign holds its enrolments: it is a draft, or paused. */

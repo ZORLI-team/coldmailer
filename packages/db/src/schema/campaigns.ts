@@ -19,6 +19,7 @@
  *   CSV or a CRM adapter or added by hand (AC-F042-3); imports skip them and
  *   no campaign enrols or sends to them.
  */
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
@@ -61,7 +62,10 @@ export const campaigns = sqliteTable(
   },
   (table) => [
     index("campaigns_workspace_id").on(table.workspaceId, table.id),
-    uniqueIndex("campaigns_workspace_sequence").on(table.workspaceId, table.sequenceId),
+    // One campaign at a time per sequence; an archived one gives it up (CR-123, FLOW-8).
+    uniqueIndex("campaigns_workspace_live_sequence")
+      .on(table.workspaceId, table.sequenceId)
+      .where(sql`${table.status} != 'archived'`),
     index("campaigns_workspace_persona").on(table.workspaceId, table.personaId),
     index("campaigns_workspace_offer").on(table.workspaceId, table.offerId),
   ],
