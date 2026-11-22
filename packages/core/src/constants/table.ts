@@ -35,6 +35,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   OUT_OF_OFFICE_PAUSE_DAYS: policy(7, "days", "fixed"),
   SEQUENCE_WAIT_MAX_DAYS: policy(30, "days", "fixed"),
   SEQUENCE_CHECKS_MAX: policy(500, "checks", "fixed"),
+  SEQUENCE_BLOCKED_RETRY_HOURS: policy(6, "hours", "fixed"),
   SEQUENCES_PAGE_SIZE: policy(50, "rows", "fixed"),
   SEND_STUCK_MINUTES: policy(15, "minutes", "fixed"),
   // Prospecting

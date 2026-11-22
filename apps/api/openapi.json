@@ -2285,7 +2285,7 @@
           "status": { "type": "string", "enum": ["active", "paused", "stopped", "completed"] },
           "pauseReason": {
             "type": ["string", "null"],
-            "enum": ["reply", "out_of_office", "mailbox_removed", null]
+            "enum": ["reply", "out_of_office", "mailbox_removed", "sending_blocked", null]
           },
           "resumeAt": { "type": ["integer", "null"] },
           "stopReason": {

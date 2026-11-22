@@ -837,6 +837,7 @@
   "sequences.pause.out_of_office": "Out of office",
   "sequences.pause.until": "Out of office until {date}",
   "sequences.pause.mailbox_removed": "Its mailbox was removed",
+  "sequences.pause.sending_blocked": "Its mailbox or domain cannot send yet; it tries again",
   "sequences.stop.replied": "They replied",
   "sequences.stop.company_replied": "Someone at their company replied",
   "sequences.stop.unsubscribed": "They unsubscribed",

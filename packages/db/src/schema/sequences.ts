@@ -23,7 +23,7 @@ import { scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
 const STATUSES = ["active", "paused", "stopped", "completed"] as const;
-const PAUSE_REASONS = ["reply", "out_of_office", "mailbox_removed"] as const;
+const PAUSE_REASONS = ["reply", "out_of_office", "mailbox_removed", "sending_blocked"] as const;
 export type EnrollmentStatus = (typeof STATUSES)[number];
 export type EnrollmentPauseReason = (typeof PAUSE_REASONS)[number];
 
