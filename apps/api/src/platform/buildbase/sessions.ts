@@ -1,0 +1,107 @@
+/**
+ * Sessions (F-011): a hosted sign-in code becomes a BuildBase session
+ * (AC-F011-1); each request trusts a session BuildBase confirmed within
+ * SESSION_CACHE_SECONDS and otherwise asks again, and a 401 from BuildBase
+ * signs the person out here too (AC-F011-2); sign-ins younger than
+ * RECENT_SIGNIN_FOR_SENSITIVE_MINUTES count as recent (AC-F011-4).
+ */
+import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES } from "@ce/core/constants";
+import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import type { BuildBaseHttp, BuildBaseProfile } from "./http.ts";
+import { memberAccess, type MemberAccess } from "./permissions.ts";
+import type { SessionCache, SessionUser } from "./session-cache.ts";
+
+const MS_PER_MINUTE = 60_000;
+
+export interface Session {
+  /** BuildBase's session id: the cookie's value. Never logged. */
+  sessionId: string;
+  user: SessionUser;
+  /** When the person signed in here; null when that is no longer known. */
+  signedInAt: number | null;
+}
+
+export interface Sessions {
+  /** Swaps a hosted sign-in code for a session and remembers when it happened. */
+  start(code: string, clientSecret: string): Promise<Session>;
+  /** The session, confirmed with BuildBase at most once per SESSION_CACHE_SECONDS. */
+  validate(sessionId: string): Promise<Session>;
+  /** What the session's person may do in a BuildBase workspace, cached as long. */
+  access(session: Session, workspaceId: string): Promise<MemberAccess>;
+  /** Ends the session at BuildBase and forgets it here. */
+  end(sessionId: string): Promise<void>;
+  isRecent(session: Session): boolean;
+}
+
+export interface SessionsOptions {
+  http: BuildBaseHttp;
+  cache: SessionCache;
+  now: () => number;
+}
+
+function userOf(profile: BuildBaseProfile): SessionUser {
+  return {
+    id: profile._id,
+    email: profile.email,
+    ...(profile.name === undefined ? {} : { name: profile.name }),
+  };
+}
+
+function isSignedOut(error: unknown): boolean {
+  return error instanceof AppError && error.code === CORE_ERRORS.signedOut.code;
+}
+
+export function createSessions(options: SessionsOptions): Sessions {
+  const { http, cache, now } = options;
+
+  /** Runs a BuildBase read; a 401 forgets the session here before signing the person out. */
+  async function asking<T>(sessionId: string, read: () => Promise<T>): Promise<T> {
+    try {
+      return await read();
+    } catch (error) {
+      if (isSignedOut(error)) await cache.clear(sessionId);
+      throw error;
+    }
+  }
+
+  return Object.freeze({
+    async start(code, clientSecret) {
+      const sessionId = await http.exchangeCode(code, clientSecret);
+      const user = userOf(await asking(sessionId, () => http.profile(sessionId)));
+      const at = now();
+      await cache.write(sessionId, { user, signedInAt: at, checkedAt: at });
+      return { sessionId, user, signedInAt: at };
+    },
+    async validate(sessionId) {
+      const cached = await cache.read(sessionId);
+      if (cached !== null && cache.isFresh(cached.checkedAt))
+        return { sessionId, user: cached.user, signedInAt: cached.signedInAt };
+      const user = userOf(await asking(sessionId, () => http.profile(sessionId)));
+      const signedInAt = cached?.user.id === user.id ? cached.signedInAt : null;
+      await cache.write(sessionId, { user, signedInAt, checkedAt: now() });
+      return { sessionId, user, signedInAt };
+    },
+    async access(session, workspaceId) {
+      const { sessionId } = session;
+      const cached = await cache.readAccess(sessionId, workspaceId);
+      if (cached !== null) return cached;
+      const access = memberAccess(
+        await asking(sessionId, () => http.permissions(sessionId, workspaceId)),
+      );
+      await cache.writeAccess(sessionId, workspaceId, access);
+      return access;
+    },
+    async end(sessionId) {
+      try {
+        await http.signOut(sessionId);
+      } finally {
+        await cache.clear(sessionId);
+      }
+    },
+    isRecent(session) {
+      if (session.signedInAt === null) return false;
+      const age = now() - session.signedInAt;
+      return age >= 0 && age <= RECENT_SIGNIN_FOR_SENSITIVE_MINUTES * MS_PER_MINUTE;
+    },
+  } satisfies Sessions);
+}

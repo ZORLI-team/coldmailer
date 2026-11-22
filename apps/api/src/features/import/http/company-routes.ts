@@ -1,0 +1,75 @@
+/**
+ * The workspace's companies (F-036 screens: Companies): a page of them,
+ * newest first, each with how many people are known there, and one with
+ * its people. Companies are the workspace's, seen by every member who
+ * holds `resources.read`.
+ */
+import { createRoute } from "@hono/zod-openapi";
+import { defineRoute } from "../../../http/registry.ts";
+import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
+import { companyPage, companyWithPeople } from "../companies.ts";
+import { importsOf, RESOURCES_READ } from "./context.ts";
+import {
+  companyPageSchema,
+  companyParamsSchema,
+  companySchema,
+  pageQuerySchema,
+} from "./schemas.ts";
+import { companySummary, companyView } from "./views.ts";
+
+const TAGS = ["companies"];
+const json = <Schema>(description: string, schema: Schema) => ({
+  description,
+  content: { "application/json": { schema } },
+});
+
+export const listCompaniesRoute = defineRoute({
+  permission: RESOURCES_READ,
+  route: createRoute({
+    method: "get",
+    path: "/",
+    operationId: "listCompanies",
+    tags: TAGS,
+    summary: "The workspace's companies, newest first",
+    request: { query: pageQuerySchema },
+    responses: {
+      200: json("A page of companies, with the number of people known at each.", companyPageSchema),
+      401: errorResponse("Not signed in."),
+      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+    },
+  }),
+  handler: async (c) => {
+    const { member, db } = await importsOf(c);
+    const page = await companyPage(
+      db.forWorkspace(member.workspaceId),
+      c.req.valid("query").before ?? null,
+    );
+    return c.json({ items: page.items.map(companySummary), next: page.next }, 200);
+  },
+});
+
+export const getCompanyRoute = defineRoute({
+  permission: RESOURCES_READ,
+  route: createRoute({
+    method: "get",
+    path: "/{id}",
+    operationId: "getCompany",
+    tags: TAGS,
+    summary: "One company and the people known there",
+    request: { params: companyParamsSchema },
+    responses: {
+      200: json("The company and its people.", companySchema),
+      401: errorResponse("Not signed in."),
+      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      404: errorResponse("No such company in this workspace (`company.not_found`)."),
+    },
+  }),
+  handler: async (c) => {
+    const { member, db } = await importsOf(c);
+    const { company, people } = await companyWithPeople(
+      db.forWorkspace(member.workspaceId),
+      c.req.valid("param").id,
+    );
+    return c.json(companyView(company, people), 200);
+  },
+});

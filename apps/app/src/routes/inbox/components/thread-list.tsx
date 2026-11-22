@@ -1,0 +1,143 @@
+/**
+ * The thread list (AC-F028-1): the mailboxes you may read as one list,
+ * newest activity first, a page at a time ("Show older"), each row naming
+ * who wrote (the contact's name and company once known, CR-057, else their
+ * address), the subject, when, and its label. Threads waiting for a reply
+ * read as unread. Loading, empty and problem states included; each empty
+ * state offers its way on (CR-118): connect a first mailbox, or show every
+ * label.
+ */
+import { Button, EmptyState, List, ListRow, Skeleton, StatusChip } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { t } from "../../../messages/index.ts";
+import {
+  useMailboxes,
+  useProspects,
+  useThreadPages,
+  type InboxSearch,
+  type InboxThread,
+  type ProspectDirectory,
+  type ViewFilters,
+} from "../queries.ts";
+import { rowTime } from "./format.ts";
+import { iw } from "./messages.ts";
+import { filterKey, intentKey, intentTone, isIntent } from "./labels.ts";
+import { Problem } from "./problem.tsx";
+
+function Chips({ thread }: { thread: InboxThread }) {
+  const { intent } = thread;
+  return (
+    <>
+      {thread.triageStatus === "needs_review" ? (
+        <StatusChip tone="caution">{t("inbox.filter.needs_review")}</StatusChip>
+      ) : null}
+      {isIntent(intent) ? (
+        <StatusChip tone={intentTone(intent)}>{t(intentKey(intent))}</StatusChip>
+      ) : null}
+    </>
+  );
+}
+
+function emptyText(filters: ViewFilters): { title: string; text: string } {
+  if (filters.query !== null)
+    return {
+      title: t("inbox.empty.searchTitle", { query: filters.query }),
+      text: t("inbox.empty.searchText"),
+    };
+  if (filters.filter === "all")
+    return { title: t("inbox.empty.allTitle"), text: t("inbox.empty.allText") };
+  return {
+    title: t("inbox.empty.filterTitle", { filter: t(filterKey(filters.filter)) }),
+    text: t("inbox.empty.filterText"),
+  };
+}
+
+/** Who wrote: the contact's name and company when known, else the first address. */
+function whoOf(thread: InboxThread, directory: ProspectDirectory | undefined): string {
+  const contact = directory?.contacts.find((each) => each.id === thread.contactId);
+  const company = directory?.companies.find(
+    (each) => each.id === (thread.companyId ?? contact?.companyId),
+  );
+  const address = thread.participants[0] ?? t("inbox.row.nobody");
+  const name = contact?.name ?? null;
+  const firm = company?.name ?? null;
+  if (name !== null && firm !== null) return t("inbox.row.named", { name, company: firm });
+  return name ?? (firm === null ? address : t("inbox.row.atCompany", { address, company: firm }));
+}
+
+export interface ThreadListProps {
+  filters: ViewFilters;
+  search: InboxSearch;
+}
+
+/** The way on from an empty list: connect a first mailbox, or show every label. */
+function EmptyList({ filters, search }: ThreadListProps) {
+  const mailboxes = useMailboxes();
+  const noMailbox = mailboxes.data !== undefined && mailboxes.data.items.length === 0;
+  const empty = emptyText(filters);
+  // A search has its own Clear search button beside the box.
+  const searching = filters.query !== null;
+  let action = null;
+  if (!searching && noMailbox)
+    action = (
+      <Button asChild variant="primary">
+        <Link to="/mailboxes/connect">{iw("empty.connect")}</Link>
+      </Button>
+    );
+  else if (!searching && filters.filter !== "all")
+    action = (
+      <Button asChild variant="secondary">
+        <Link to="/inbox" search={{ ...search, filter: "all" }}>
+          {iw("empty.showAll")}
+        </Link>
+      </Button>
+    );
+  if (!searching && noMailbox)
+    return (
+      <EmptyState
+        title={t("inbox.empty.allTitle")}
+        text={iw("empty.noMailboxText")}
+        action={action}
+      />
+    );
+  return <EmptyState title={empty.title} text={empty.text} action={action} />;
+}
+
+export function ThreadList({ filters, search }: ThreadListProps) {
+  const pages = useThreadPages(filters);
+  const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
+  if (pages.isPending)
+    return <Skeleton className="ce-app-skeleton--row" aria-label={t("inbox.loading")} />;
+  if (pages.isError) return <Problem error={pages.error} />;
+  const threads = pages.data.pages.flatMap((page) => page.items);
+  if (threads.length === 0) return <EmptyList filters={filters} search={search} />;
+  return (
+    <>
+      <List>
+        {threads.map((thread) => (
+          <ListRow
+            key={thread.id}
+            asChild
+            title={whoOf(thread, prospects.data)}
+            meta={rowTime(thread.lastActivityAt)}
+            sub={thread.subject === "" ? t("inbox.row.noSubject") : thread.subject}
+            chips={<Chips thread={thread} />}
+            current={thread.id === search.thread}
+            unread={thread.needsReply}
+          >
+            <Link to="/inbox" search={{ ...search, thread: thread.id }} />
+          </ListRow>
+        ))}
+      </List>
+      {pages.hasNextPage ? (
+        <Button
+          className="ce-inbox__more"
+          disabled={pages.isFetchingNextPage}
+          onClick={() => void pages.fetchNextPage()}
+        >
+          {t("inbox.list.older")}
+        </Button>
+      ) : null}
+    </>
+  );
+}

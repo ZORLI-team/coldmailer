@@ -1,4 +1,7 @@
 {
   "extends": "@ce/config/tsconfig/react.json",
-  "include": ["src", "test", "*.ts", "*.tsx"]
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "test", "scripts", "e2e", "*.ts"]
 }

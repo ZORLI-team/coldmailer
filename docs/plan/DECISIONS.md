@@ -1,6 +1,6 @@
 # Decisions
 
-Settled choices. Items marked *default, pending review* are in force until a person changes them. Never reopen a decided item inside a task; file a change request instead.
+Settled choices. Items marked _default, pending review_ are in force until a person changes them. Never reopen a decided item inside a task; file a change request instead.
 
 ## D-001 Infrastructure
 
@@ -105,6 +105,8 @@ Why: Secure sign-in for a static app.
 CSV and domain-list import by default; outside discovery, finder and verifier adapters are opt-in.
 
 Why: Cloudflare-only default; owner may pick a default provider.
+
+Approved by the owner on 2026-11-19 at gate G2 (CR-071, CR-074): Exa is the first discovery adapter, Hunter's Email Finder the first finder and ZeroBounce's validate API the first verifier (it takes its key in the query string, so no error or log carries the request's address). Each stays off until a workspace turns it on and adds its own key; their settings screens are T-079's. An import holds at most IMPORT_ROWS_MAX (1,000) rows for launch; a queue-backed import for larger files is planned later.
 
 ## D-014 Product name and package scope
 
@@ -211,6 +213,8 @@ Real anonymised samples live in data/eval/ and are provided by the owner. Synthe
 
 Why: A model graded only on data it invented proves little.
 
+Approved by the owner on 2026-11-19 at gate G2 (CR-073, CR-075): `pnpm eval:real` lives in `apps/api/src/features/fit/eval/real/` and takes `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from the person's shell (docs/EVALUATION-DATA.md); T-081 adds angles to it. G2 was approved with the real-data steps waived (the 50-company sample and `pnpm eval:real` on the owner's sets); both are owed before G3 (T-070 step 3).
+
 ## D-023 UI implementation and icons
 
 **Status:** decided
@@ -218,3 +222,23 @@ Why: A model graded only on data it invented proves little.
 packages/ui builds on the shadcn/ui components (Radix primitives, Tailwind CSS v4) from BuildBase's admin-dashboard, restyled through the design system's shadcn-theme.css mapping; product components are the system's own. Lucide 1.64.0 (lucide-react) is the only icon set, one icon per meaning as listed in design/system/components/Icons. axios, @radix-ui/react-icons and react-top-loading-bar are removed.
 
 Why: Accessible, tested primitives instead of hand-built ones; one source of visual truth in the tokens.
+
+## D-024 Self-onboarding and configuration
+
+**Status:** decided
+
+Decided 2026-11-15 by the owner. A deployment needs as few environment variables as possible. The only required Worker secret is `MASTER_KEY` (it wraps the vault and cannot live in D1). Everything else is either derived at runtime (the API's own base URL from the request; the app's origin from the request and the same workers.dev or registrable domain) or entered by the first admin in the in-app setup flow and kept in instance settings or the vault (BuildBase ids and secrets, extra app origins, webhook secret). The first-run claim stays protected: instead of a person-set `SETUP_TOKEN`, the API may generate a one-time setup code at first boot, store only its hash, and show it in the Worker logs, as long as the setup flow explains where to find it. Variables that exist today (`API_BASE_URL`, `APP_ORIGINS`, `BUILDBASE_*`, `SETUP_TOKEN`, the App Worker's `API_BASE_URL`) become optional overrides or are removed. `pnpm dev` must let a person sign in and finish setup end to end against the fakes.
+
+Every task that adds or changes a screen saves screenshots of each screen it touches, light and dark at 375 and 1280 px, to `docs/screenshots/<screen>/`, and lists them in its evidence. `docs/screenshots/**` is always editable.
+
+Why: Self-hosters should deploy one build, open it, and be guided through setup without editing dashboard variables; screenshots let the owner review the product without running it.
+
+## D-025 SMTP and IMAP client
+
+**Status:** decided
+
+Recorded 2026-11-16 by T-026 (F-020). The SMTP and IMAP adapter speaks both protocols with its own small clients in `packages/adapters/src/mail/smtp-imap/` (`smtp/session.ts`, `imap/session.ts`, `imap/mailbox.ts`) over Workers' TCP sockets (`connect()` from `cloudflare:sockets`), instead of an outside library. They cover only what the adapter needs: SMTP submission on 465 (TLS) or 587 (STARTTLS required), EHLO, AUTH PLAIN or LOGIN, MAIL, RCPT, DATA; IMAP4rev1 on 993 (TLS) with LOGIN, LIST (SPECIAL-USE `\Sent`), EXAMINE, UID SEARCH, UID FETCH with BODY.PEEK and APPEND with literals (UIDPLUS's APPENDUID when offered). Every wait is bounded by MAIL_SERVER_TIMEOUT_SECONDS. No runtime dependency is added; MIME is rendered by the shared `renderMime` and read by `postal-mime` (D-018).
+
+Why: D-018 allows no SMTP or IMAP package, and the common Node clients (nodemailer, imapflow) depend on Node's `net` and `tls` modules rather than Workers sockets. A narrow client is small, fully tested against the fakes in `@ce/testing` and the shared contract suite, and keeps the dependency surface unchanged.
+
+Approved by the owner on 2026-11-16 at gate G1 (CR-044). Because these clients are our own protocol and TLS code, T-069 (security and performance pass) does a security review of them: transport security (TLS from the first byte on 465 and 993, STARTTLS required on 587, never a password before TLS), the parsing of server answers and IMAP literals, the timeouts, and the error mapping.

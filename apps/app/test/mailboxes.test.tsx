@@ -1,0 +1,264 @@
+// T-040: the Mailboxes screen (F-018, F-021, F-022 screens: Mailboxes and
+// domains) in jsdom: each mailbox's sends today against its cap and its
+// warm-up (AC-F021-2), a bounce pause with Resume (AC-F021-3), a signed-out
+// mailbox with Reconnect (AC-F018-1), a member's private mailbox known as
+// metadata only (AC-F013-1), the sending domains' checks and the main domain
+// (AC-F022-1 to AC-F022-3), and empty and error states (CL-UI-04).
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  API,
+  apiError,
+  installNetwork,
+  json,
+  readyRoutes,
+  type Routes,
+} from "./fixtures/fake-api.ts";
+import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
+import { resetSdk } from "./fixtures/sdk.ts";
+
+vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
+
+beforeEach(() => {
+  resetSdk();
+});
+
+const HEALTH = `GET ${API}/v1/mailboxes/health`;
+const DOMAINS = `GET ${API}/v1/domains`;
+const PAUSED_ID = "mbx_01JD0000000000000000000003";
+const RESUME = `POST ${API}/v1/mailboxes/${PAUSED_ID}/resume`;
+
+function sending(overrides: Record<string, unknown> = {}) {
+  return {
+    paused: false,
+    pausedAt: null,
+    slotsToday: 18,
+    dailyCap: 30,
+    warmedCap: 30,
+    rampStepPerDay: 2,
+    warming: false,
+    bounces: { sent: 240, bounced: 1, rate: 1 / 240 },
+    pauseRate: 0.03,
+    ...overrides,
+  };
+}
+
+function mailbox(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "mbx_01JD0000000000000000000001",
+    address: "sam@trybrightside.co",
+    displayName: "Sam Patel",
+    provider: "google",
+    visibility: "shared",
+    mine: true,
+    access: "full",
+    status: "connected",
+    sending: sending(),
+    ...overrides,
+  };
+}
+
+const SIGNED_OUT = mailbox({
+  id: "mbx_01JD0000000000000000000002",
+  address: "alex@trybrightside.co",
+  status: "reconnect_needed",
+  sending: sending({ slotsToday: 0 }),
+});
+const PAUSED = mailbox({
+  id: PAUSED_ID,
+  address: "hello@getbrightside.co",
+  provider: "smtp",
+  sending: sending({
+    paused: true,
+    pausedAt: 1,
+    slotsToday: 6,
+    dailyCap: 9,
+    warming: true,
+    bounces: { sent: 25, bounced: 2, rate: 0.08 },
+  }),
+});
+const PRIVATE = mailbox({
+  id: "mbx_01JD0000000000000000000004",
+  address: "ravi@trybrightside.co",
+  visibility: "personal",
+  mine: false,
+  access: "metadata",
+  sending: sending({ paused: true }),
+});
+
+const pass = (kind: string) => ({
+  kind,
+  status: "pass",
+  problem: null,
+  found: [],
+  selector: null,
+  fix: null,
+});
+
+function domains(overrides: Record<string, unknown> = {}) {
+  return {
+    items: [
+      {
+        id: "dom_01JD0000000000000000000001",
+        domain: "trybrightside.co",
+        status: "failing",
+        dkimSelector: null,
+        checkedAt: 1,
+        failingSince: 1,
+        main: false,
+        sendsPaused: true,
+        mailboxes: { addresses: ["sam@trybrightside.co"], max: 3 },
+        records: [
+          pass("mx"),
+          pass("spf"),
+          pass("dkim"),
+          { kind: "dmarc", status: "missing", problem: null, found: [], selector: null, fix: null },
+        ],
+      },
+    ],
+    suggestions: [],
+    mainDomain: "brightside.com",
+    cloudflare: { connected: false, masked: null },
+    ...overrides,
+  };
+}
+
+function routes(extra: Routes = {}): Routes {
+  return {
+    ...readyRoutes(),
+    [HEALTH]: () => json(200, { items: [mailbox(), SIGNED_OUT, PAUSED, PRIVATE] }),
+    [DOMAINS]: () => json(200, domains()),
+    ...extra,
+  };
+}
+
+async function violations(): Promise<string[]> {
+  const result = await axe.run(document.body, {
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    rules: { "color-contrast": { enabled: false } },
+  });
+  return result.violations.map((violation) => violation.id);
+}
+
+async function table() {
+  return screen.findByRole("table", { name: "Mailboxes, their sends today and their health" });
+}
+
+describe("the Mailboxes screen", () => {
+  it("AC-F021-2 shows each mailbox's sends today against its cap, its warm-up and bounces", async () => {
+    installNetwork(routes());
+    renderAppAt("/mailboxes");
+    await screen.findByRole("heading", { level: 1, name: "Mailboxes and domains" });
+    const rows = within(await table());
+    const healthy = rows.getByRole("row", { name: /sam@trybrightside\.co/ });
+    expect(within(healthy).getByText("18 of 30")).toBeTruthy();
+    expect(within(healthy).getByText("Complete")).toBeTruthy();
+    expect(within(healthy).getByText("0.4%")).toBeTruthy();
+    expect(within(healthy).getByText("Healthy")).toBeTruthy();
+    expect(within(healthy).getByText("Google, shared")).toBeTruthy();
+    expect(
+      within(healthy).getByRole("meter", { name: "Sent today from sam@trybrightside.co" }),
+    ).toBeTruthy();
+    const warming = rows.getByRole("row", { name: /hello@getbrightside\.co/ });
+    expect(within(warming).getByText("6 of 9")).toBeTruthy();
+    expect(within(warming).getByText("9 a day, adds 2 a day")).toBeTruthy();
+    expect(within(warming).getByText("2 of 25 sends")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Connect a mailbox" }).getAttribute("href")).toBe(
+      "/mailboxes/connect",
+    );
+    expect(await violations()).toEqual([]);
+  });
+
+  it("AC-F021-3 says a mailbox is paused for bounces and resumes it", async () => {
+    const network = installNetwork(
+      routes({ [RESUME]: () => json(200, { mailbox: { ...PAUSED, sending: sending() } }) }),
+    );
+    renderAppAt("/mailboxes");
+    const banner = await screen.findByText("hello@getbrightside.co is paused for bounces.");
+    const status = banner.closest("[role='status']");
+    expect(status?.textContent).toContain("2 of its last 25 sends bounced (8%, above 3%)");
+    const row = within(await table()).getByRole("row", { name: /hello@getbrightside\.co/ });
+    expect(within(row).getByText("Paused for bounces")).toBeTruthy();
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Resume sending from hello@getbrightside.co" }),
+    );
+    await waitFor(() => {
+      expect(network.sent(RESUME)).toHaveLength(1);
+    });
+    expect(
+      await screen.findByText(
+        "Sending resumed from hello@getbrightside.co. Bounces are counted afresh.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("AC-F018-1 a signed-out mailbox says its sends are paused and offers Reconnect", async () => {
+    installNetwork(routes());
+    renderAppAt("/mailboxes");
+    const banner = (await screen.findByText("alex@trybrightside.co was signed out.")).closest(
+      "[role='status']",
+    );
+    expect(banner?.textContent).toContain("Its sends are paused and nothing was lost.");
+    await userEvent.click(within(banner as HTMLElement).getByRole("link", { name: "Reconnect" }));
+    await waitFor(() => {
+      expect(currentPath()).toBe("/mailboxes/connect");
+    });
+  });
+
+  it("AC-F013-1 a member's private mailbox shows its health only, with nothing to act on", async () => {
+    installNetwork(routes());
+    renderAppAt("/mailboxes");
+    const row = within(await table()).getByRole("row", { name: /ravi@trybrightside\.co/ });
+    expect(within(row).getByText("Google, a member's private mailbox")).toBeTruthy();
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(screen.queryByText("ravi@trybrightside.co is paused for bounces.")).toBeNull();
+  });
+
+  it("AC-F022-1 AC-F022-3 shows the domains' checks, which one cannot send, and the main domain kept out", async () => {
+    installNetwork(routes());
+    renderAppAt("/mailboxes");
+    const domainsTable = await screen.findByRole("table", {
+      name: "Sending domains and their DNS checks",
+    });
+    const row = within(domainsTable).getByRole("row", { name: /trybrightside\.co/ });
+    expect(within(row).getByText("Missing")).toBeTruthy();
+    expect(within(row).getByText("Sends paused until its checks pass")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Your main domain, brightside.com, is blocked for cold campaigns so your everyday email stays safe.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Fix records or add a domain" }).getAttribute("href"),
+    ).toBe("/mailboxes/domains");
+  });
+
+  it("CL-UI-04 shows the empty states, and a problem the API reports", async () => {
+    const network = installNetwork(
+      routes({
+        [HEALTH]: () => json(200, { items: [] }),
+        [DOMAINS]: () => json(200, domains({ items: [], mainDomain: null })),
+      }),
+    );
+    renderAppAt("/mailboxes");
+    expect(await screen.findByRole("heading", { name: "No mailboxes yet" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No sending domains yet" })).toBeTruthy();
+    // CR-118: both lead somewhere.
+    expect(screen.getByRole("link", { name: "Add a sending domain" }).getAttribute("href")).toBe(
+      "/mailboxes/domains",
+    );
+    expect(
+      screen
+        .getByRole("link", { name: /Name your main domain on the sending domains screen/ })
+        .getAttribute("href"),
+    ).toBe("/mailboxes/domains#main-domain");
+    expect(await violations()).toEqual([]);
+
+    network.routes[HEALTH] = () =>
+      apiError(503, "dependency.unavailable", {}, "BuildBase did not answer.");
+    renderAppAt("/mailboxes");
+    expect((await screen.findAllByText("BuildBase did not answer.")).length).toBeGreaterThan(0);
+  });
+});

@@ -6,7 +6,9 @@ import { listWorkspacePackages, readJson } from "../src/workspace.js";
 import { repoRoot } from "./helpers.js";
 
 const VERIFY_STEPS = ["format:check", "lint", "typecheck", "test", "test:workers", "budget"];
-const BUILD_COMMAND = "pnpm verify && pnpm build";
+const E2E_PACKAGES = ["@ce/app", "@ce/ui", "@ce/client"];
+const BUILD_COMMAND =
+  "pnpm verify && pnpm --filter @ce/app exec playwright install chromium && pnpm --workspace-root run test:e2e && pnpm build";
 
 /**
  * @param {Record<string, unknown>} manifest
@@ -60,6 +62,19 @@ describe("the Cloudflare build runs pnpm verify", () => {
     expect(roots.length).toBeGreaterThan(0);
     expect(builds).toEqual(roots.map(() => BUILD_COMMAND));
     for (const root of roots) expect(apps.map((pkg) => pkg.dir)).toContain(root);
+  });
+
+  it("CL-GATE-02 the root test:e2e runs the app, ui and client browser suites one at a time, uncached", () => {
+    const scripts = scriptsOf(readJson(join(repoRoot, "package.json")));
+    expect(scripts["test:e2e"]).toBe("turbo run test:e2e --concurrency=1");
+    const turbo = /** @type {{ tasks: Record<string, { cache?: boolean }> }} */ (
+      readJson(join(repoRoot, "turbo.json"))
+    );
+    expect(turbo.tasks["test:e2e"]?.cache).toBe(false);
+    const withE2e = listWorkspacePackages(repoRoot)
+      .filter((pkg) => scriptsOf(pkg.manifest)["test:e2e"])
+      .map((pkg) => /** @type {string} */ (pkg.manifest["name"]));
+    expect(withE2e.sort()).toEqual([...E2E_PACKAGES].sort());
   });
 
   it("AC-F001-3 the deploy command deploys only through the app's own script", () => {

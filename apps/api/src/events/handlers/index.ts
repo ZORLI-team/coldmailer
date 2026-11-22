@@ -1,0 +1,136 @@
+/**
+ * The event handler registry of the API Worker (docs/ARCHITECTURE.md): each
+ * feature adds one line, `.on("<event.type>", handler)`. Handlers are small,
+ * idempotent and never call each other; they emit.
+ */
+import { angleSource } from "../../features/angles/index.ts";
+import { inboundSync } from "../../features/inbound/context.ts";
+import {
+  bounceRecorder,
+  pushReader,
+  sentThreader,
+  syncStarter,
+} from "../../features/inbound/handlers.ts";
+import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
+import { draftingSources } from "../../features/drafting/index.ts";
+import { proposalsFromMarks, proposalsFromRejections } from "../../features/review/index.ts";
+import { enrollmentsStopper, enrollmentWaker } from "../../features/campaigns/handlers.ts";
+import {
+  angleCounter,
+  enrollmentRecorder,
+  replyCounter,
+  sendCounter,
+  unsubscribeCounter,
+} from "../../features/results/index.ts";
+import { drafter, outdater } from "../../features/drafting/handlers.ts";
+import { labelIndexer, liveNotifier, threadIndexer } from "../../features/inbox/handlers.ts";
+import {
+  alertNotifier,
+  disconnectNotifier,
+  domainNotifier,
+  draftNotifier,
+  escalationNotifier,
+  interestedNotifier,
+  pauseNotifier,
+  providerAppNotifier,
+  reminderNotifier,
+} from "../../features/notifications/handlers.ts";
+import {
+  bounceStopper,
+  replyHolder as sequenceReplyHolder,
+  triageApplier,
+} from "../../features/sequences/handlers.ts";
+import {
+  mailboxRemover,
+  suppressionStopper,
+  workspaceArchiver,
+} from "../../features/sequences/stop-handlers.ts";
+import { replyUpgrader, trackingClassifier } from "../../features/tracking/classify/index.ts";
+import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
+import { crmSyncer } from "../../features/crm/index.ts";
+import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
+import { triager } from "../../features/triage/handlers.ts";
+import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
+import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
+import { memberDepartures } from "../../platform/ownership/departures.ts";
+import { settingsCacheInvalidator } from "../../platform/settings/handler.ts";
+import { researchNotifier, researchStopper } from "../../workflows/research/handlers.ts";
+import { researchSource } from "../../workflows/research/source.ts";
+import { createHandlerRegistry } from "../registry.ts";
+
+// The inbound sync (T-031) is what every mailbox's coordinator runs at its
+// catch-up, poll and push times; this module loads wherever coordinators run.
+catchUpSyncs.define(inboundSync());
+// Reply drafts (written by the handlers below) read the company's research (T-048) and the
+// contact's angle (T-051).
+draftingSources.define("company", "research", researchSource);
+draftingSources.define("angle", "angles", angleSource);
+
+export const handlers = createHandlerRegistry()
+  .on("setting.changed", settingsCacheInvalidator())
+  .on("member.role_changed", memberDepartures())
+  .on("workspace.archived", coordinatorArchiver())
+  .on("mail.notification_received", pushReader())
+  .on("mailbox.connected", syncStarter())
+  .on("message.sent", sentThreader())
+  .on("bounce.detected", bounceRecorder())
+  .on("message.stored", triager())
+  // Unified inbox (T-034): the thread index, counters and search, then live updates.
+  .on("thread.matched", threadIndexer())
+  .on("triage.completed", labelIndexer())
+  .on("triage.needs_review", labelIndexer())
+  .on("thread.matched", liveNotifier())
+  .on("triage.completed", liveNotifier())
+  .on("triage.needs_review", liveNotifier())
+  // Reply drafting (T-035): outdate waiting drafts on a new reply, draft once it is triaged.
+  .on("message.stored", outdater())
+  .on("triage.completed", drafter())
+  // Approval (T-036): reminders for waiting drafts, the undo hold, then the send.
+  .on("draft.created", reminderStarter())
+  .on("draft.approved", replyHolder())
+  .on("draft.released", replySender())
+  // Notifications (T-038): BuildBase notification events, and Slack for interested replies.
+  .on("triage.completed", interestedNotifier())
+  .on("draft.created", draftNotifier())
+  .on("draft.approval_reminded", reminderNotifier())
+  .on("draft.approval_escalated", escalationNotifier())
+  .on("credential.revoked", disconnectNotifier())
+  .on("mailbox.paused", pauseNotifier())
+  .on("domain.failed", domainNotifier())
+  .on("provider_app.broken", providerAppNotifier())
+  .on("alert.raised", alertNotifier())
+  // Sequence engine (T-039): replies hold, triage stops or pauses, then the Workflows are woken.
+  .on("message.received", sequenceReplyHolder())
+  .on("triage.completed", triageApplier())
+  .on("bounce.detected", bounceStopper())
+  .on("contact.suppressed", suppressionStopper())
+  .on("credential.removed", mailboxRemover())
+  .on("workspace.archived", workspaceArchiver())
+  // Research (T-048): an archived workspace's runs stop; a finished run tells who started it.
+  .on("workspace.archived", researchStopper())
+  .on("research.completed", researchNotifier())
+  // Review and calibration (T-052): marks and rejections become proposed persona changes.
+  .on("calibration.marked", proposalsFromMarks())
+  .on("angle.rejected", proposalsFromRejections())
+  // Campaigns (T-053, T-080): launching or resuming wakes the enrolments; archiving stops them.
+  .on("campaign.launched", enrollmentWaker())
+  .on("campaign.resumed", enrollmentWaker())
+  .on("campaign.archived", enrollmentsStopper())
+  // Results (T-054): sends, replies, unsubscribes and approvals counted per group and day.
+  .on("enrollment.started", enrollmentRecorder())
+  .on("angle.approved", angleCounter())
+  .on("message.sent", sendCounter())
+  .on("triage.completed", replyCounter())
+  .on("unsubscribe.received", unsubscribeCounter())
+  // Machine versus person (T-059): label each open and click; a reply upgrades earlier opens.
+  .on("tracking.open_recorded", trackingClassifier())
+  .on("tracking.click_recorded", trackingClassifier())
+  .on("triage.completed", replyUpgrader())
+  // Optional CRM sync (T-062): an interested reply's company, contact and deal go to the CRMs turned on.
+  .on("triage.completed", crmSyncer())
+  // Data rights (T-065): the export job, and an archived workspace's persona agent conversations.
+  .on("export.requested", exportWriter())
+  .on("workspace.archived", conversationForgetter());
+
+// Outgoing webhooks (T-061): each offered event type goes to the endpoints that take it.
+for (const type of WEBHOOK_EVENT_TYPES) handlers.on(type, webhookDeliverer());

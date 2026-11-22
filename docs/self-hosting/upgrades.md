@@ -1,0 +1,63 @@
+# Upgrades
+
+A new version of coldmailer is new code in the upstream repository. Upgrading means bringing it into your copy, re-running the setup script so any new resource exists, and deploying. Data is never moved by hand: D1 migrations are append-only and every deploy applies the pending ones before the new code goes live.
+
+## Each upgrade
+
+1. **Take the new code.** In your copy, once:
+
+   ```bash
+   git remote add upstream https://github.com/<upstream owner>/coldmailer.git
+   ```
+
+   Then for each upgrade:
+
+   ```bash
+   git fetch upstream && git merge upstream/main
+   ```
+
+   ```bash
+   pnpm install
+   ```
+
+2. **Read what changed.** The upstream CHANGELOG.md lists user-visible changes, including any new variable, permission or console step.
+
+3. **Re-run the setup script** with the same flags you used the first time (`--prefix`, `--account-id`, `--location`). It finds everything that exists, creates only what the new version added, and rewrites both `wrangler.self-host.jsonc` files from the new `wrangler.jsonc` files:
+
+   ```bash
+   node scripts/setup-cloudflare.mjs
+   ```
+
+   If it stops with "… does not know how to set up yet", the new version uses a kind of resource the script in your copy cannot create: make sure the merge brought the newest `scripts/setup-cloudflare/`, and check the upstream CHANGELOG.md.
+
+4. **Check it** (optional, about ten minutes):
+
+   ```bash
+   pnpm verify
+   ```
+
+5. **Commit and deploy.**
+
+   ```bash
+   git add -A && git commit -m "Upgrade coldmailer"
+   ```
+
+   ```bash
+   git push
+   ```
+
+   With Workers Builds connected ([README.md](README.md)), the push deploys both Workers. Otherwise:
+
+   ```bash
+   node scripts/setup-cloudflare.mjs --deploy
+   ```
+
+   Either way the API's `deploy:self-host` applies pending D1 migrations to your database first and deploys the new API only if they succeed, then the app is deployed. While migrations run, the previous version keeps serving: they only add to the schema.
+
+6. **Check the instance:** `<api>/health` answers, and the app opens.
+
+## If something goes wrong
+
+- **A migration failed:** nothing was deployed, and the previous version is still serving. Cloudflare keeps a D1 backup taken before migrations apply, and D1's Time Travel can restore the database to any minute of the last 30 days (`wrangler d1 time-travel`). Fix the cause, then deploy again.
+- **The new version misbehaves:** roll the Worker back to its previous version in the dashboard (**Workers & Pages** > the Worker > **Deployments**). Rolling back code does not undo migrations; the previous version still works with the newer schema because migrations only add.
+- **Never change `MASTER_KEY`** during an upgrade: the stored secrets can only be read with the key they were stored under.

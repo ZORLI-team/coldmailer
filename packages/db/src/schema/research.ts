@@ -1,0 +1,118 @@
+/**
+ * Research (F-037, built by T-048): what one company's pages say, for one
+ * persona version, with the quotes that back it.
+ *
+ * - `research_briefs`: one row per company, rewritten by each run: the run
+ *   (its number and its `cor_` id, which is also its Workflow instance; the
+ *   brief of the last saved run stays readable while a new one runs),
+ *   the persona version it read for, where it stands (`running`,
+ *   `completed`, `thin`, `failed`, `stopped`), the brief and the extracted
+ *   fields (`ResearchFacts`), the pages it read (each stored in R2 under
+ *   `pages/<domain>/<hash>.html`), whether it waits for a person's review
+ *   (thin research, AC-F037-4), and the model and prompt version used.
+ * - `evidence`: the snippets a run kept (AC-F037-3), best first: the page's
+ *   address and title, the exact snippet (it appears in the stored page),
+ *   when the page was captured and the SHA-256 of the stored page. Rows of
+ *   earlier runs are kept, so a draft's cited evidence stays readable.
+ */
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { scopeColumns } from "./columns.ts";
+
+/** One page a run asked for, and what came of it. */
+export interface ResearchPage {
+  /** The address asked for; the page's key in the R2 cache. */
+  address: string;
+  /** The address read, after redirects (the one asked, when it was not read). */
+  url: string;
+  title: string | null;
+  /** How it was read: from the R2 cache, with fetch, or through Browser Run; `none` when it was not. */
+  via: "cache" | "fetch" | "browser" | "none";
+  /** `read`, or why not: robots.txt, the site refused us, or it could not be read. */
+  outcome: "read" | "disallowed" | "blocked" | "failed";
+  /** SHA-256 (hex) of the stored page, when read. */
+  hash: string | null;
+  /** When the stored copy was fetched (ms), when read. */
+  fetchedAt: number | null;
+}
+
+/** The fields research extracts (AC-F037-2), besides the brief itself. */
+export interface ResearchFacts {
+  whatTheyDo: string | null;
+  whoTheyServe: string | null;
+  teamSize: string | null;
+  locations: string[];
+  hiring: string[];
+  tools: string[];
+  signals: string[];
+}
+
+export const researchBriefs = sqliteTable(
+  "research_briefs",
+  {
+    ...scopeColumns(),
+    /** The `co_` id of the company. One brief per company. */
+    companyId: text("company_id").notNull(),
+    /** 1 for the company's first run, then 2, 3 and on. */
+    run: integer("run").notNull(),
+    /** The run's `cor_` id: its Workflow instance. */
+    runId: text("run_id").notNull(),
+    /** The run whose brief, facts, pages and evidence are stored, or null before any saved one. */
+    savedRun: integer("saved_run"),
+    personaId: text("persona_id").notNull(),
+    personaVersion: integer("persona_version").notNull(),
+    status: text("status", {
+      enum: ["running", "completed", "thin", "failed", "stopped"],
+    }).notNull(),
+    /** Why the research is thin (a reason of `research.completed`), or null. */
+    thinReason: text("thin_reason"),
+    /** Why the run failed or stopped (a reason of `research.failed`), or null. */
+    failureReason: text("failure_reason"),
+    /** Thin research waits for a person's review. */
+    needsReview: integer("needs_review", { mode: "boolean" }).notNull(),
+    /** The company brief, or null until a run writes one (or when nothing could be read). */
+    brief: text("brief"),
+    facts: text("facts", { mode: "json" }).$type<ResearchFacts>(),
+    pages: text("pages", { mode: "json" }).$type<ResearchPage[]>().notNull(),
+    model: text("model"),
+    provider: text("provider"),
+    promptVersion: text("prompt_version"),
+    /** BuildBase user id of who started the run, or null for the system. */
+    startedBy: text("started_by"),
+    startedAt: integer("started_at").notNull(),
+    finishedAt: integer("finished_at"),
+  },
+  (table) => [
+    uniqueIndex("research_briefs_workspace_company").on(table.workspaceId, table.companyId),
+    index("research_briefs_workspace_status").on(table.workspaceId, table.status),
+  ],
+);
+
+export const evidence = sqliteTable(
+  "evidence",
+  {
+    ...scopeColumns(),
+    companyId: text("company_id").notNull(),
+    /** The run that kept it (`research_briefs.run`). */
+    run: integer("run").notNull(),
+    /** 1 for the best snippet of the run, then 2, 3 and on. */
+    rank: integer("rank").notNull(),
+    sourceUrl: text("source_url").notNull(),
+    pageTitle: text("page_title"),
+    /** Exactly as it appears in the stored page's text. */
+    snippet: text("snippet").notNull(),
+    /** Which extracted field it backs (`hiring`, `signals`, ...). */
+    supports: text("supports").notNull(),
+    /** When the page was captured (ms). */
+    capturedAt: integer("captured_at").notNull(),
+    /** SHA-256 (hex) of the stored page. */
+    pageHash: text("page_hash").notNull(),
+  },
+  (table) => [
+    uniqueIndex("evidence_workspace_company_run_rank").on(
+      table.workspaceId,
+      table.companyId,
+      table.run,
+      table.rank,
+    ),
+  ],
+);

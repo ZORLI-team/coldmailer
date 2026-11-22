@@ -1,0 +1,208 @@
+/* The app shell's layout (design/screens/Main.dc.html; design system: Layout).
+   Tokens only. The three shapes of the redesign (phone, tablet, desktop) and
+   the page rules are in shell.css (T-090, CR-114). */
+
+.ce-app {
+  display: flex;
+  min-height: 100vh;
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-app__side {
+  position: sticky;
+  top: 0;
+  flex: 0 0 var(--nav-width);
+  box-sizing: border-box;
+  height: 100vh;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+.ce-app__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ce-app__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--surface-panel);
+  outline: none;
+}
+
+.ce-app-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--space-5) var(--space-4);
+}
+.ce-app-nav__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.ce-app-switcher,
+.ce-app-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-lg);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ce-app-switcher {
+  border: 1px solid var(--line);
+  background: var(--surface-panel);
+}
+.ce-app-user {
+  border: 0;
+  background: transparent;
+}
+.ce-app-switcher:hover,
+.ce-app-user:hover {
+  background: var(--surface-muted);
+}
+.ce-app-switcher:focus-visible,
+.ce-app-user:focus-visible,
+.ce-app-skip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ce-app-switcher__text,
+.ce-app-user__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ce-app-switcher__name,
+.ce-app-user__name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ce-app-switcher__hint,
+.ce-app-user__email {
+  overflow: hidden;
+  color: var(--ink-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ce-app-switcher__menu {
+  min-width: var(--nav-width);
+}
+
+.ce-app-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-height: var(--control-lg);
+  padding: var(--space-2) var(--space-6);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-panel);
+}
+
+.ce-app-skip {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.ce-app-skip:focus {
+  transform: none;
+}
+
+.ce-app-page,
+.ce-app-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-6);
+}
+.ce-app-page h1,
+.ce-app-page h2,
+.ce-app-page p,
+.ce-app-setup h1,
+.ce-app-setup h2,
+.ce-app-setup p {
+  margin: 0;
+}
+/* Text links read as links (design system: accent marks links; CR-118):
+   bare links and the small "back" and "more" links in the main area.
+   Buttons, rows and cards style their own anchors. */
+.ce-app__main a:is(:not([class]), .ui-small, .ui-body, .ui-label) {
+  color: var(--accent-ink);
+}
+/* Inside a sentence, colour alone does not tell a link apart (WCAG 1.4.1). */
+.ce-app__main :is(p, .ce-notice__body) a:is(:not([class]), .ui-small, .ui-body, .ui-label) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ce-app-setup {
+  max-width: var(--measure);
+  margin: 0 auto;
+}
+
+.ce-app-public {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-app-public__head {
+  padding: var(--space-5) var(--space-6);
+}
+.ce-app-public__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-6) var(--space-4) var(--space-16);
+  outline: none;
+}
+.ce-app-public__main > * {
+  width: 100%;
+  max-width: var(--measure);
+}
+
+.ce-app-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-6) var(--space-4);
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-app-center__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--measure);
+}
+.ce-app-skeleton--title {
+  height: var(--space-8);
+}
+.ce-app-skeleton--row {
+  height: var(--control-lg);
+}

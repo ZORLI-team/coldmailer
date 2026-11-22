@@ -1,0 +1,151 @@
+/**
+ * The workspace's keys for model providers (D-024: kept in the vault, shown
+ * only masked). A key is entered in a side sheet; saving or forgetting one needs
+ * a recent sign-in, which the API asks for when it is too old.
+ */
+import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
+import { useState, type SyntheticEvent } from "react";
+import { t } from "../../../../messages/index.ts";
+import type { ModelChanges, ModelProvider } from "../queries.ts";
+import { Problem } from "./problem.tsx";
+
+const FORM_ID = "model-key-form";
+
+interface ProviderKeysProps {
+  providers: readonly ModelProvider[];
+  changes: Pick<ModelChanges, "saveKey" | "forgetKey">;
+}
+
+function KeySheet({
+  provider,
+  save,
+  onClose,
+}: {
+  provider: ModelProvider;
+  save: ModelChanges["saveKey"];
+  onClose: () => void;
+}) {
+  const [key, setKey] = useState("");
+  const onSubmit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (key.trim() === "") return;
+    save.mutate(
+      { path: { provider: provider.id }, body: { key: key.trim() } },
+      {
+        onSuccess: () => {
+          toast(t("models.keys.saved", { provider: provider.name }));
+          onClose();
+        },
+      },
+    );
+  };
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <SheetContent
+        title={t("models.keys.dialogTitle", { provider: provider.name })}
+        description={t("models.keys.dialogText")}
+        closeLabel={t("app.close")}
+        footer={
+          <>
+            <SheetClose asChild>
+              <Button>{t("app.cancel")}</Button>
+            </SheetClose>
+            <Button
+              type="submit"
+              form={FORM_ID}
+              variant="primary"
+              disabled={save.isPending || key.trim() === ""}
+            >
+              {t("models.keys.save")}
+            </Button>
+          </>
+        }
+      >
+        <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
+          <Field label={t("models.keys.label")} hint={t("models.keys.hint")}>
+            <Input
+              type="password"
+              autoComplete="off"
+              value={key}
+              onChange={(event) => {
+                setKey(event.target.value);
+              }}
+            />
+          </Field>
+          <Problem error={save.error} />
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
+  const [editing, setEditing] = useState<ModelProvider | null>(null);
+  const keyed = providers.filter((provider) => provider.key !== "none");
+  return (
+    <section className="ce-app-settings" aria-label={t("models.keys.heading")}>
+      <h2 className="ui-title">{t("models.keys.heading")}</h2>
+      <p className="ui-body">{t("models.keys.text")}</p>
+      <ul className="ce-app-settings__list">
+        {keyed.map((provider) => {
+          const saved = provider.keys.workspace;
+          const status =
+            saved !== null
+              ? t("models.keys.workspace", { masked: saved })
+              : provider.keys.instance !== null
+                ? t("models.keys.instance")
+                : provider.key === "optional"
+                  ? t("models.keys.optional")
+                  : t("models.keys.missing");
+          return (
+            <li key={provider.id} className="ce-app-settings__row">
+              <span className="ce-app-settings__text">
+                <span className="ce-app-settings__title">{provider.name}</span>
+                <span className="ui-small">{status}</span>
+              </span>
+              {saved === null ? (
+                <Button
+                  onClick={() => {
+                    setEditing(provider);
+                  }}
+                >
+                  {t("models.keys.add", { provider: provider.name })}
+                </Button>
+              ) : (
+                <Button
+                  disabled={changes.forgetKey.isPending}
+                  onClick={() => {
+                    changes.forgetKey.mutate(
+                      { path: { provider: provider.id } },
+                      {
+                        onSuccess: () =>
+                          toast(t("models.keys.forgotten", { provider: provider.name })),
+                      },
+                    );
+                  }}
+                >
+                  {t("models.keys.forget", { provider: provider.name })}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <Problem error={changes.forgetKey.error} />
+      {editing === null ? null : (
+        <KeySheet
+          provider={editing}
+          save={changes.saveKey}
+          onClose={() => {
+            setEditing(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}

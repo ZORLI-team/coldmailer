@@ -1,0 +1,108 @@
+/**
+ * `/inbox` (F-028, F-030; design/screens/Main.dc.html): every mailbox you
+ * may read as one list with views, filters and counts, search with
+ * operators and saved views; the open thread with the agent's summary, the
+ * messages and the reply draft to approve, edit or undo; and the context
+ * pane. The address bar holds what is shown (`view`, `filter`, `mailbox`,
+ * `q`) and the open `thread`, so every state can be linked. Changes arrive
+ * live over the workspace's WebSocket.
+ *
+ * Three shapes (T-094, CR-114; boards Inbox, TabletInbox, MobileInbox and
+ * MobileThread): on a desktop list, thread and context side by side; on a
+ * tablet list and thread, the context in a sheet; on a phone the list and
+ * the thread are separate screens, the thread with a way back and its reply
+ * actions in a bar at the bottom. Below 1200 px the list's head is the
+ * title, Search, Filters and one row of pills (`compact-filters.tsx`).
+ */
+import { EmptyState } from "@ce/ui";
+import { useSaaSWorkspaces } from "@buildbase/sdk/react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useViewport } from "../../components/layout/viewport.ts";
+import { t } from "../../messages/index.ts";
+import { CompactFilters } from "./components/compact-filters.tsx";
+import { ListFilters } from "./components/list-filters.tsx";
+import { SavedViews } from "./components/saved-views.tsx";
+import { SearchBox } from "./components/search-box.tsx";
+import { ThreadList } from "./components/thread-list.tsx";
+import { ThreadPane } from "./components/thread-pane.tsx";
+import { useLiveUpdates } from "./components/use-live-updates.ts";
+import "./components/inbox.css";
+import {
+  DEFAULT_FILTER,
+  DEFAULT_VIEW,
+  filtersOf,
+  parseInboxSearch,
+  type InboxSearch,
+  type ViewFilters,
+} from "./components/search-params.ts";
+import { useInboxRefresh } from "./queries.ts";
+
+export const Route = createFileRoute("/inbox/")({
+  validateSearch: parseInboxSearch,
+  component: InboxScreen,
+});
+
+/** The address bar for a set of filters: defaults are left out, the open thread is kept. */
+function searchFor(filters: ViewFilters, thread: string | undefined): InboxSearch {
+  return {
+    view: filters.view === DEFAULT_VIEW ? undefined : filters.view,
+    filter: filters.filter === DEFAULT_FILTER ? undefined : filters.filter,
+    mailbox: filters.mailboxId ?? undefined,
+    q: filters.query ?? undefined,
+    thread,
+  };
+}
+
+function InboxScreen() {
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/inbox/" });
+  const filters = filtersOf(search);
+  const refresh = useInboxRefresh();
+  const workspace = useSaaSWorkspaces().currentWorkspace;
+  useLiveUpdates(workspace?._id ?? null, () => void refresh());
+
+  const compact = useViewport() !== "desktop";
+
+  const show = (next: ViewFilters) => {
+    void navigate({ search: searchFor(next, search.thread) });
+  };
+  const onSearch = (query: string | null) => {
+    // A search looks through every label; a pill narrows it after.
+    show({ ...filters, query, filter: query === null ? filters.filter : "all" });
+  };
+
+  return (
+    <div className="ce-inbox" data-thread-open={search.thread === undefined ? "false" : "true"}>
+      <section className="ce-inbox__list" aria-label={t("inbox.list.label")}>
+        <div className="ce-inbox__list-head">
+          {compact ? (
+            <CompactFilters filters={filters} onSearch={onSearch} show={show} />
+          ) : (
+            <>
+              <h1 className="ui-display">{t("inbox.title")}</h1>
+              <SearchBox key={filters.query ?? ""} query={filters.query} onSearch={onSearch} />
+              <ListFilters
+                filters={filters}
+                onChange={(change) => {
+                  show({ ...filters, ...change });
+                }}
+              />
+              <SavedViews current={filters} onOpen={show} />
+            </>
+          )}
+        </div>
+        <ThreadList filters={filters} search={search} />
+      </section>
+      {search.thread === undefined ? (
+        <section
+          className="ce-inbox__thread ce-inbox__thread--none"
+          aria-label={t("inbox.thread.noneLabel")}
+        >
+          <EmptyState title={t("inbox.thread.noneTitle")} text={t("inbox.thread.noneText")} />
+        </section>
+      ) : (
+        <ThreadPane key={search.thread} search={search} threadId={search.thread} />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,60 @@
+/**
+ * What must be true before a message may go (docs/REFERENCE.md, Onboarding
+ * order; CR-041, CR-046, CR-048), in this order:
+ *
+ * 1. the mailbox may send at all (`usableMailbox`: workspace active, mailbox
+ *    connected and `active`);
+ * 2. its domain lets it (`sendingAllowed`: all four DNS checks pass; for
+ *    cold email, not the main domain and within MAX_MAILBOXES_PER_DOMAIN);
+ * 3. no recipient is on the account-wide suppression list (`assertNotSuppressed`).
+ *
+ * A refusal from any of these, or from rendering and the lint, becomes a
+ * `send.blocked` reason; any other error is not a block and is thrown.
+ */
+import { isAppError, type AppError } from "@ce/core/errors";
+import type { Logger } from "@ce/core/logger";
+import { TEMPLATE_ERRORS } from "@ce/core/templates";
+import type { EventRuntime } from "../../events/runtime.ts";
+import { DOMAIN_ERRORS, domainSettings, sendingAllowed } from "../domains/index.ts";
+import { MAILBOX_ERRORS, usableMailbox } from "../mailboxes/index.ts";
+import { assertNotSuppressed, SUPPRESSION_ERRORS } from "../suppression/index.ts";
+import type { ParsedOutboundMessage, SendBlockReason } from "./model.ts";
+
+const REASONS: Readonly<Record<string, SendBlockReason>> = Object.freeze({
+  [MAILBOX_ERRORS.workspaceInactive.code]: "mailbox_unusable",
+  [MAILBOX_ERRORS.notUsable.code]: "mailbox_unusable",
+  [DOMAIN_ERRORS.notAdded.code]: "domain_not_added",
+  [DOMAIN_ERRORS.notPassing.code]: "domain_failing",
+  [DOMAIN_ERRORS.mainDomain.code]: "main_domain",
+  [DOMAIN_ERRORS.tooManyMailboxes.code]: "too_many_mailboxes",
+  [SUPPRESSION_ERRORS.suppressed.code]: "suppressed",
+  [TEMPLATE_ERRORS.invalid.code]: "template_invalid",
+  [TEMPLATE_ERRORS.slotEmpty.code]: "slot_empty",
+  [TEMPLATE_ERRORS.lintFailed.code]: "lint_failed",
+});
+
+/** The block reason of a refusal, or null for an error that is not one. */
+export function blockReasonOf(error: unknown): { reason: SendBlockReason; error: AppError } | null {
+  if (!isAppError(error)) return null;
+  const reason = REASONS[error.code];
+  return reason === undefined ? null : { reason, error };
+}
+
+/** Runs the checks; answers the sending mailbox's row, or throws the refusal. */
+export async function checkSendable(
+  runtime: EventRuntime,
+  logger: Logger,
+  message: ParsedOutboundMessage,
+) {
+  const mailbox = await usableMailbox(runtime.db, message.workspaceId, message.mailboxId);
+  await sendingAllowed(runtime.db, {
+    workspaceId: message.workspaceId,
+    mailboxId: message.mailboxId,
+    address: mailbox.address,
+    purpose: message.purpose,
+    mainDomain: await domainSettings(runtime, logger).mainDomain(message.workspaceId),
+  });
+  for (const recipient of [...message.to, ...message.cc])
+    await assertNotSuppressed(runtime.db, recipient.address);
+  return mailbox;
+}

@@ -1,0 +1,108 @@
+/* The offer screens: the editor beside the agent and the approved answers,
+   as flex children that wrap (design/screens/Persona.dc.html's layout).
+   Tokens only. */
+
+.ce-offer__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.ce-offer__title {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-offer__version {
+  min-width: var(--space-24);
+}
+.ce-offer__layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+.ce-offer__main,
+.ce-offer__view {
+  display: flex;
+  flex: 999 1 480px;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  max-width: var(--measure);
+}
+.ce-offer__aside {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.ce-offer__agent,
+.ce-offer__answers,
+.ce-offer__answer-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ce-offer__agent {
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.ce-offer__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ce-offer__list legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+.ce-offer__line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.ce-offer__line > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ce-offer__answer-list,
+.ce-offer__lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-offer__lines {
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+  list-style: disc;
+}
+.ce-offer__answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.ce-offer__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-offer__part h3 {
+  margin: 0;
+}
+.ce-offer__muted {
+  color: var(--ink-secondary);
+}

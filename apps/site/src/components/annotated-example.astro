@@ -1,0 +1,58 @@
+---
+/* The hero's AnnotatedLetter: an example email whose footnotes point to the
+   quotes behind them (design/screens/Home.dc.html). Example names only. */
+const notes = [
+  { id: "note-1", quote: "monthly retainers for 120+ brands", source: "northwindstudio.example/services, saved Oct 30" },
+  { id: "note-2", quote: "Now hiring: Billing Coordinator", source: "northwindstudio.example/careers, saved Oct 30" },
+  { id: "note-3", quote: "we invoice through Xero", source: "northwindstudio.example/faq, saved Oct 30" },
+];
+---
+
+<div class="site-example">
+  <div class="ce-annotated">
+    <article class="ce-annotated__letter" aria-label="Example cold email">
+      <div class="ce-annotated__head">
+        <span>From Sam Patel, sam@brightside.example</span>
+        <span>To Daniel Okafor, Operations Director, Northwind Studio</span>
+        <span class="site-example__subject">Reminders for 120+ retainers</span>
+      </div>
+      <div class="ce-letter">
+        <p>Hi Daniel,</p>
+        <p>
+          Northwind runs monthly retainers for more than 120 brands<a class="ce-ref" href="#note-1">1</a>
+          and is hiring a billing coordinator.<a class="ce-ref" href="#note-2">2</a> If chasing payments
+          is part of that role, InvoiceBot can take it off the list.
+        </p>
+        <p>
+          It sends reminders from Xero<a class="ce-ref" href="#note-3">3</a> and stops each one the moment
+          a client pays.
+        </p>
+        <p>Worth a 15-minute look next week?</p>
+        <p>Sam</p>
+      </div>
+    </article>
+    <aside class="ce-annotated__notes" aria-label="Sources for this email">
+      {
+        notes.map((note, index) => (
+          <figure class="ce-evidence" id={note.id}>
+            <span class="ce-evidence__num">{index + 1}</span>
+            <span class="ce-evidence__body">
+              <blockquote class="ce-evidence__quote">
+                <mark class="ce-mark">{note.quote}</mark>
+              </blockquote>
+              <figcaption class="ce-evidence__source">{note.source}</figcaption>
+              <span class="ce-evidence__check">
+                <svg aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.2 2.2 4.8-4.9" /></svg>
+                Quote matches the saved page
+              </span>
+            </span>
+          </figure>
+        ))
+      }
+    </aside>
+  </div>
+  <p class="ui-small site-muted">
+    Each number points to a quote saved from the prospect's own site. If Footnote cannot source a
+    claim, the claim does not go out.
+  </p>
+</div>

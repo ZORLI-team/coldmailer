@@ -1,0 +1,3914 @@
+// Generated from apps/api/openapi.json by `pnpm --filter @ce/client generate`. Do not edit.
+import type * as Schemas from "./schemas.ts";
+
+/** How the client sends an operation. */
+export interface OperationSpec {
+  readonly method: "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
+  /** The path with `{name}` placeholders for its path parameters. */
+  readonly path: string;
+  readonly pathParams: readonly string[];
+  readonly queryParams: readonly string[];
+  /** Whether a JSON body is sent. */
+  readonly body: boolean;
+  readonly successStatus: number;
+  /** `public` or the permission key the API checks. */
+  readonly permission: string;
+  readonly recentSignIn: boolean;
+}
+
+/** Every operation of the API: what it takes, what it answers and its error statuses. */
+export interface Operations {
+  /** Save an approved answer to an offer; reply drafts may cite it from now on: `POST /v1/offers/{id}/answers`, needs `offers.update`. */
+  addApprovedAnswer: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ApprovedAnswerInput;
+    };
+    inputRequired: true;
+    output: Schemas.ApprovedAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Add a provider app every workspace may use: `POST /v1/provider-apps/instance`, needs `instance_settings.update`, and a recent sign-in. */
+  addInstanceProviderApp: {
+    input: {
+      body: Schemas.NewProviderApp;
+    };
+    inputRequired: true;
+    output: Schemas.ProviderAppAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Add a provider app to this workspace: `POST /v1/provider-apps`, needs `settings.update`, and a recent sign-in. */
+  addProviderApp: {
+    input: {
+      body: Schemas.NewProviderApp;
+    };
+    inputRequired: true;
+    output: Schemas.ProviderAppAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Add a sending domain and check its DNS records: `POST /v1/domains`, needs `settings.update`. */
+  addSendingDomain: {
+    input: {
+      body: Schemas.NewSendingDomain;
+    };
+    inputRequired: true;
+    output: Schemas.SendingDomainAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
+  /** Add a tracking domain as a custom hostname: `POST /v1/tracking-domains`, needs `settings.update`. */
+  addTrackingDomain: {
+    input: {
+      body: Schemas.NewTrackingDomain;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingDomainAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 502;
+  };
+  /** Add a webhook endpoint: `POST /v1/webhook-endpoints`, needs `settings.update`, and a recent sign-in. */
+  addWebhookEndpoint: {
+    input: {
+      body: Schemas.NewWebhookEndpoint;
+    };
+    inputRequired: true;
+    output: Schemas.NewWebhookEndpointAnswer;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
+  applyPersonaProposal: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.PersonaProposalKey;
+    };
+    inputRequired: true;
+    output: Schemas.PersonaProposalApplied;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Approve a contact's angle, edited or not, and enrol them in its persona's campaign: `POST /v1/review/{contactId}/approve`, needs `drafts.approve`. */
+  approveAngle: {
+    input: {
+      path: {
+        contactId: string;
+      };
+      body: Schemas.ApproveAngleInput;
+    };
+    inputRequired: true;
+    output: Schemas.ReviewDecision;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
+  };
+  /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
+  approveDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftVersionPick;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
+  archiveCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
+  backfillProvisioning: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ProvisioningBackfill;
+    errorStatus: 401 | 403 | 503;
+  };
+  /** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
+  changeResourceScope: {
+    input: {
+      path: {
+        type: "mailbox" | "persona" | "offer" | "provider_app";
+        id: string;
+      };
+      body: {
+        /** Personal: you only. Shared: every member. */
+        scope: "personal" | "shared";
+      };
+    };
+    inputRequired: true;
+    output: {
+      resource: Schemas.OwnedResource;
+    };
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
+  checkSendingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.SendingDomainAnswer;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Check the tracking domain's CNAME and certificate now: `POST /v1/tracking-domains/{id}/check`, needs `settings.update`. */
+  checkTrackingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.TrackingDomainAnswer;
+    errorStatus: 401 | 403 | 404 | 409 | 422 | 502;
+  };
+  /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
+  connectSmtpMailbox: {
+    input: {
+      body: Schemas.SmtpMailbox;
+    };
+    inputRequired: true;
+    output: Schemas.ConnectedMailbox;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
+  countThreads: {
+    input: {
+      query?: {
+        /** My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see). */
+        view?: "mine" | "team" | "all";
+        /** Only this mailbox. */
+        mailboxId?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.InboxCounts;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Make an API key for one role of the workspace: `POST /v1/api-keys`, needs `settings.update`, and a recent sign-in. */
+  createApiKey: {
+    input: {
+      body: Schemas.NewApiKey;
+    };
+    inputRequired: true;
+    output: Schemas.NewApiKeyAnswer;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
+  createCampaign: {
+    input: {
+      body: Schemas.CampaignInput;
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Create an offer (its version 1), shared with the workspace: `POST /v1/offers`, needs `offers.update`. */
+  createOffer: {
+    input: {
+      body: Schemas.OfferInput;
+    };
+    inputRequired: true;
+    output: Schemas.Offer;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Create a persona (its version 1), personal unless shared: `POST /v1/personas`, needs `offers.update`. */
+  createPersona: {
+    input: {
+      body: Schemas.NewPersonaInput;
+    };
+    inputRequired: true;
+    output: Schemas.Persona;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
+  createSequence: {
+    input: {
+      body: Schemas.SequenceInput;
+    };
+    inputRequired: true;
+    output: Schemas.Sequence;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
+  deletePerson: {
+    input: {
+      body: Schemas.DeletePerson;
+    };
+    inputRequired: true;
+    output: Schemas.DeletedPerson;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
+  discardDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftVersionPick;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
+  dismissPersonaProposal: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.PersonaProposalKey;
+    };
+    inputRequired: true;
+    output: Schemas.Calibration;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Download a ready export's zip (manifest.json and one JSON Lines file per table): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
+  downloadExport: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: undefined;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
+  draftOffer: {
+    input: {
+      body: Schemas.OfferDraftInput;
+    };
+    inputRequired: true;
+    output: Schemas.OfferDraft;
+    errorStatus: 400 | 401 | 403 | 422 | 503;
+  };
+  /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
+  editDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftEdit;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
+  enrolContact: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.EnrolmentInput;
+    };
+    inputRequired: true;
+    output: Schemas.Enrolment;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
+  };
+  /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
+  forgetCloudflareToken: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.CloudflareConnection;
+    errorStatus: 401 | 403;
+  };
+  /** Forget the instance's key for a model provider: `DELETE /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
+  forgetInstanceModelProviderKey: {
+    input: {
+      path: {
+        provider: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ModelProviderKeyState;
+    errorStatus: 401 | 403 | 422;
+  };
+  /** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
+  forgetModelProviderKey: {
+    input: {
+      path: {
+        provider: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ModelProviderKeyState;
+    errorStatus: 401 | 403 | 422;
+  };
+  /** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
+  forgetTrackingDomainsSetup: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TrackingDomainsSetup;
+    errorStatus: 401 | 403;
+  };
+  /** The MCP URL and whether agents can sign in to it: `GET /v1/mcp/connection`, needs `resources.read`. */
+  getAgentConnection: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.AgentConnection;
+    errorStatus: 401 | 403;
+  };
+  /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
+  getCalibration: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Calibration;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** A campaign with its pool, A/B subjects, footer, models and launch checks: `GET /v1/campaigns/{id}`, needs `resources.read`. */
+  getCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
+  getCompany: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Company;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
+  getCompanyFit: {
+    input: {
+      path: {
+        companyId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.FitScore;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Runtime config for the app: `GET /config.json`, public. */
+  getConfig: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.PublicConfig;
+    errorStatus: 503;
+  };
+  /** Read every setup section of this instance: `GET /v1/deployment`, needs `instance_settings.read`. */
+  getDeployment: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.Deployment;
+    errorStatus: 401 | 403;
+  };
+  /** Read a reply draft: `GET /v1/drafts/{id}`, needs `threads.read_shared`. */
+  getDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
+  getEvent: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EventDetail;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Where an export stands: `GET /v1/exports/{id}`, needs `data.export`. */
+  getExport: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DataExport;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Liveness check, with setup and vault status: `GET /health`, public. */
+  getHealth: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.Health;
+    errorStatus: never;
+  };
+  /** One import and the rows it skipped: `GET /v1/imports/{id}`, needs `resources.read`. */
+  getImport: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Import;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Read a settings section's instance value: `GET /v1/settings/{section}/instance`, needs `instance_settings.read`. */
+  getInstanceSetting: {
+    input: {
+      path: {
+        /** The settings section, for example `provider_apps`. */
+        section: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** What a mailbox may be connected through: `GET /v1/mailboxes/connect-options`, needs `mailboxes.connect`. */
+  getMailboxConnectOptions: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.MailboxConnectOptions;
+    errorStatus: 401 | 403;
+  };
+  /** Every mailbox's health and sending today: `GET /v1/mailboxes/health`, needs `resources.read`. */
+  getMailboxHealth: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.MailboxHealthList;
+    errorStatus: 401 | 403;
+  };
+  /** A sent message's opens and clicks, labelled machine or person: `GET /v1/tracking/messages/{messageId}/activity`, needs `resources.read`. */
+  getMessageTrackingActivity: {
+    input: {
+      path: {
+        messageId: string;
+      };
+      query?: {
+        /** `people` (the default) lists only opens and clicks labelled A person or Likely a person; `all` adds Machine and those not classified yet. */
+        include?: "people" | "all";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.TrackingActivity;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
+  getModels: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ModelsOverview;
+    errorStatus: 401 | 403;
+  };
+  /** An offer at its current (or a named) version, with its approved answers: `GET /v1/offers/{id}`, needs `resources.read`. */
+  getOffer: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** A version to read; the current one by default. */
+        version?: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Offer;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** This API's OpenAPI document: `GET /openapi.json`, public. */
+  getOpenApiDocument: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.OpenApiDocument;
+    errorStatus: never;
+  };
+  /** A persona at its current (or a named) version: `GET /v1/personas/{id}`, needs `resources.read`. */
+  getPersona: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** A version to read; the current one by default. */
+        version?: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Persona;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
+  getPersonaAgent: {
+    input: {
+      path: {
+        /** The persona's id, or `new` for a persona not saved yet. */
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PersonaAgentConversation;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
+  getProspectDirectory: {
+    input: {
+      query?: {
+        /** Contact ids, comma-separated. */
+        contactIds?: string;
+        /** Company ids, comma-separated. */
+        companyIds?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.ProspectDirectory;
+    errorStatus: 401 | 403;
+  };
+  /** Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
+  getResults: {
+    input: {
+      query?: {
+        /** One campaign; every campaign when left out. */
+        campaignId?: string;
+        /** UTC days counted back from today, today included. */
+        days?: number;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.Results;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
+  getReviewItem: {
+    input: {
+      path: {
+        contactId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ReviewItem;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
+  getSequence: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** A version to read; the current one by default. */
+        version?: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Sequence;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Read a settings section for this workspace: `GET /v1/settings/{section}`, needs `settings.read`. */
+  getSetting: {
+    input: {
+      path: {
+        /** The settings section, for example `provider_apps`. */
+        section: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Where first-run setup stands, without the setup code: `GET /v1/setup/status`, public. */
+  getSetupStatus: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.PublicSetupStatus;
+    errorStatus: never;
+  };
+  /** Whether this workspace posts notifications to Slack: `GET /v1/notifications/slack`, needs `settings.read`. */
+  getSlackNotifications: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SlackNotifications;
+    errorStatus: 401 | 403;
+  };
+  /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
+  getThread: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.InboxThreadView;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Read a thread's newest reply draft: `GET /v1/drafts`, needs `threads.read_shared`. */
+  getThreadDraft: {
+    input: {
+      query: {
+        /** The thread whose newest draft to read. */
+        threadId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ThreadDraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Read the instance's Cloudflare for SaaS setup for tracking domains: `GET /v1/tracking-domains/setup`, needs `instance_settings.read`. */
+  getTrackingDomainsSetup: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TrackingDomainsSetup;
+    errorStatus: 401 | 403;
+  };
+  /** Add the CRM's opportunity and customer domains to the do-not-contact list: `POST /v1/crm/{provider}/do-not-contact/import`, needs `campaigns.launch`. */
+  importCrmDoNotContact: {
+    input: {
+      path: {
+        provider: "hubspot";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CrmDoNotContactImportResult;
+    errorStatus: 401 | 403 | 409 | 422 | 502 | 503;
+  };
+  /** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
+  importDoNotContact: {
+    input: {
+      body: Schemas.DoNotContactImport;
+    };
+    inputRequired: true;
+    output: Schemas.DoNotContactImportResult;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
+  issueLiveTicket: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.InboxLiveTicket;
+    errorStatus: 401 | 403;
+  };
+  /** Launch a draft campaign once its mailboxes, domains and footer pass the checks: `POST /v1/campaigns/{id}/launch`, needs `campaigns.launch`. */
+  launchCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
+  /** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
+  listApiKeys: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ApiKeyList;
+    errorStatus: 401 | 403;
+  };
+  /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
+  listCampaignEnrollments: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EnrolmentPage;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** The workspace's campaigns, newest first: `GET /v1/campaigns`, needs `resources.read`. */
+  listCampaigns: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.CampaignPage;
+    errorStatus: 401 | 403;
+  };
+  /** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
+  listCompanies: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.CompanyPage;
+    errorStatus: 401 | 403;
+  };
+  /** A company's people's addresses, with where each came from and its last check: `GET /v1/contacts/emails`, needs `resources.read`. */
+  listContactEmails: {
+    input: {
+      query: {
+        /** The company whose people's addresses to list. */
+        companyId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ContactEmails;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** The outside finders and verifiers, and whether this workspace may run each: `GET /v1/contacts/providers`, needs `settings.read`. */
+  listContactProviders: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ContactProviders;
+    errorStatus: 401 | 403;
+  };
+  /** The CRMs, and whether this workspace syncs interested replies to each: `GET /v1/crm`, needs `settings.read`. */
+  listCrms: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.CrmProviders;
+    errorStatus: 401 | 403;
+  };
+  /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
+  listDeadLetters: {
+    input: {
+      query?: {
+        /** From the previous page. */
+        cursor?: string;
+        /** Rows per page, at most EVENTS_PAGE_SIZE. */
+        limit?: number;
+        /** Unresolved dead letters have not been replayed. */
+        status?: "unresolved" | "replayed" | "all";
+      };
+    };
+    inputRequired: false;
+    output: Schemas.DeadLetterPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** The discovery providers, and whether this workspace may run each: `GET /v1/discovery`, needs `settings.read`. */
+  listDiscoveryProviders: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.DiscoveryProviders;
+    errorStatus: 401 | 403;
+  };
+  /** The workspace's do-not-contact domains, in domain order: `GET /v1/campaigns/do-not-contact`, needs `resources.read`. */
+  listDoNotContact: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        after?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.DoNotContactPage;
+    errorStatus: 401 | 403;
+  };
+  /** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
+  listDraftVersions: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the previous page. */
+        before?: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DraftVersionPage;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** A sequence's enrolments, newest first: `GET /v1/sequences/{id}/enrollments`, needs `resources.read`. */
+  listEnrollments: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.EnrolmentPage;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
+  listEvents: {
+    input: {
+      query?: {
+        /** From the previous page. */
+        cursor?: string;
+        /** Rows per page, at most EVENTS_PAGE_SIZE. */
+        limit?: number;
+        /** Only this chain of events. */
+        correlationId?: string;
+        /** Only events about this id. */
+        subject?: string;
+        type?: string;
+        /** Recorded at or after. */
+        since?: string;
+        /** Recorded before. */
+        until?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.EventPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
+  listImports: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ImportList;
+    errorStatus: 401 | 403;
+  };
+  /** List the instance's provider apps: `GET /v1/provider-apps/instance`, needs `instance_settings.read`. */
+  listInstanceProviderApps: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ProviderAppList;
+    errorStatus: 401 | 403;
+  };
+  /** The persona templates every workspace may start from: `GET /v1/template-library/personas`, needs `resources.read`. */
+  listLibraryPersonas: {
+    input: {
+      query?: {
+        /** Only this industry's templates (its playbook), compared without case. */
+        industry?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.PersonaTemplateList;
+    errorStatus: 401 | 403 | 503;
+  };
+  /** The sequence templates every workspace may start from: `GET /v1/template-library/sequences`, needs `resources.read`. */
+  listLibrarySequences: {
+    input: {
+      query?: {
+        /** Only this industry's templates (its playbook), compared without case. */
+        industry?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.SequenceTemplateList;
+    errorStatus: 401 | 403 | 503;
+  };
+  /** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
+  listMailboxes: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.MailboxList;
+    errorStatus: 401 | 403;
+  };
+  /** The workspace's offers, newest first: `GET /v1/offers`, needs `resources.read`. */
+  listOffers: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.OfferPage;
+    errorStatus: 401 | 403;
+  };
+  /** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
+  listPendingTransfers: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        after?: string;
+      };
+    };
+    inputRequired: false;
+    output: {
+      items: Schemas.OwnedResource[];
+      next: string | null;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** The personas you may see: your own and the shared ones: `GET /v1/personas`, needs `resources.read`. */
+  listPersonas: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        after?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.PersonaPage;
+    errorStatus: 401 | 403;
+  };
+  /** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
+  listProviderApps: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.ProviderAppList;
+    errorStatus: 401 | 403;
+  };
+  /** The companies fit scoring rejected, newest first, each with its reason: `GET /v1/fit/rejected`, needs `resources.read`. */
+  listRejectedCompanies: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.RejectedCompanies;
+    errorStatus: 401 | 403;
+  };
+  /** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
+  listResources: {
+    input: {
+      query: {
+        /** The kind of resource to list. */
+        type: "mailbox" | "persona" | "offer" | "provider_app";
+        /** The `next` of the previous page. */
+        after?: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      items: Schemas.VisibleResource[];
+      next: string | null;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** The threads behind one result, newest first: `GET /v1/results/threads`, needs `threads.read_shared`. */
+  listResultThreads: {
+    input: {
+      query: {
+        /** One campaign; every campaign when left out. */
+        campaignId?: string;
+        /** UTC days counted back from today, today included. */
+        days?: number;
+        dimension: "total" | "persona" | "angle" | "step" | "mailbox" | "model";
+        /** The group's `key`. */
+        key: string;
+        measure: "sent" | "replied" | "positive" | "unsubscribed" | "drafts" | "unedited";
+        /** The `next` of the previous page. */
+        offset?: number | null;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ResultThreadPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Researched contacts waiting for review, the best-fitting companies first: `GET /v1/review`, needs `resources.read`. */
+  listReviewQueue: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        offset?: number | null;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.ReviewQueue;
+    errorStatus: 401 | 403;
+  };
+  /** List your saved inbox views: `GET /v1/saved-views`, needs `threads.read_shared`. */
+  listSavedViews: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.InboxSavedViews;
+    errorStatus: 401 | 403;
+  };
+  /** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
+  listSendingDomains: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SendingDomainList;
+    errorStatus: 401 | 403;
+  };
+  /** The workspace's sequences, newest first: `GET /v1/sequences`, needs `resources.read`. */
+  listSequences: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.SequencePage;
+    errorStatus: 401 | 403;
+  };
+  /** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
+  listStuckSends: {
+    input: {
+      query?: {
+        threadId?: string;
+        /** Idempotency keys, comma-separated (`<enrolment>:<step>`, `<draft>:<version>`). */
+        keys?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.StuckSends;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
+  listThreads: {
+    input: {
+      query?: {
+        /** My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see). */
+        view?: "mine" | "team" | "all";
+        /** Only this mailbox. */
+        mailboxId?: string;
+        /** `all`, `needs_reply`, `needs_review` (Needs a look) or one intent. */
+        filter?:
+          | "all"
+          | "needs_reply"
+          | "needs_review"
+          | "interested"
+          | "meeting_request"
+          | "question"
+          | "objection"
+          | "not_now"
+          | "not_interested"
+          | "out_of_office"
+          | "referral"
+          | "wrong_person"
+          | "unsubscribe"
+          | "auto_reply"
+          | "bounce";
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.InboxThreadPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** List the tracking controls of the workspace's campaigns and sequence steps: `GET /v1/tracking/controls`, needs `resources.read`. */
+  listTrackingControls: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TrackingControlList;
+    errorStatus: 401 | 403;
+  };
+  /** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */
+  listTrackingDomains: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.TrackingDomainList;
+    errorStatus: 401 | 403;
+  };
+  /** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
+  listWaitingSharedDrafts: {
+    input: {
+      query?: {
+        /** The `next` of the previous page. */
+        before?: number | null;
+      };
+    };
+    inputRequired: false;
+    output: Schemas.WaitingDraftPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** List an endpoint's deliveries, newest first: `GET /v1/webhook-endpoints/{id}/deliveries`, needs `settings.update`. */
+  listWebhookDeliveries: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the page before. */
+        before?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.WebhookDeliveryList;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** List the workspace's webhook endpoints and the event types offered: `GET /v1/webhook-endpoints`, needs `settings.update`. */
+  listWebhookEndpoints: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.WebhookEndpointList;
+    errorStatus: 401 | 403;
+  };
+  /** Mark a calibration sample company a fit or not a fit: `PUT /v1/personas/{id}/calibration/marks/{companyId}`, needs `offers.update`. */
+  markCalibrationCompany: {
+    input: {
+      path: {
+        id: string;
+        companyId: string;
+      };
+      body: Schemas.CalibrationMarkInput;
+    };
+    inputRequired: true;
+    output: Schemas.Calibration;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Move a rejected company back: accepted by a person, its reason kept: `POST /v1/fit/{companyId}/move-back`, needs `campaigns.launch`. */
+  moveBackCompany: {
+    input: {
+      path: {
+        companyId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.FitScore;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Pause a campaign: every enrolment waits where it is: `POST /v1/campaigns/{id}/pause`, needs `campaigns.launch`. */
+  pauseCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
+  /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
+  pickThreadIntent: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.InboxIntentPick;
+    };
+    inputRequired: true;
+    output: Schemas.InboxIntentAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** What an import would add and skip, with reasons; nothing is saved: `POST /v1/imports/preview`, needs `campaigns.launch`. */
+  previewImport: {
+    input: {
+      body: Schemas.ImportInput;
+    };
+    inputRequired: true;
+    output: Schemas.ImportPreview;
+    errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Read the signed-in session: `GET /v1/auth/session`, public. */
+  readSession: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SessionAnswer;
+    errorStatus: 401 | 503;
+  };
+  /** Receive a signed BuildBase webhook: `POST /v1/webhooks/buildbase`, public. */
+  receiveBuildBaseWebhook: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.WebhookReceipt;
+    errorStatus: 400 | 401 | 503;
+  };
+  /** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
+  receiveGmailPush: {
+    input: {
+      path: {
+        account: string;
+        providerAppId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.GmailPushReceipt;
+    errorStatus: 400 | 401 | 404 | 503;
+  };
+  /** Receive a Microsoft Graph notification: `POST /v1/webhooks/graph/{channel}`, public. */
+  receiveGraphNotification: {
+    input: {
+      path: {
+        channel: "notifications" | "lifecycle";
+      };
+      query?: {
+        validationToken?: string;
+      };
+    };
+    inputRequired: true;
+    output: undefined;
+    errorStatus: 400 | 401;
+  };
+  /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
+  rejectAngle: {
+    input: {
+      path: {
+        contactId: string;
+      };
+      body: Schemas.RejectAngleInput;
+    };
+    inputRequired: true;
+    output: Schemas.ReviewDecision;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
+  removeApprovedAnswer: {
+    input: {
+      path: {
+        id: string;
+        number: number;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ApprovedAnswer;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Forget the workspace's key for a finder or verifier; it stops running: `DELETE /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  removeContactProviderKey: {
+    input: {
+      path: {
+        provider: "hunter" | "zerobounce";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ContactProviders;
+    errorStatus: 401 | 403;
+  };
+  /** Forget the workspace's key for a CRM; nothing more is synced to it: `DELETE /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  removeCrmKey: {
+    input: {
+      path: {
+        provider: "hubspot";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.CrmProviders;
+    errorStatus: 401 | 403;
+  };
+  /** Remove the agent client; agents cannot sign in until one is saved again: `DELETE /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
+  removeDeploymentAgentClient: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.Deployment;
+    errorStatus: 401 | 403 | 409 | 503;
+  };
+  /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  removeDiscoveryKey: {
+    input: {
+      path: {
+        provider: "exa";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DiscoveryProviders;
+    errorStatus: 401 | 403;
+  };
+  /** Take a domain off the do-not-contact list: `DELETE /v1/campaigns/do-not-contact/{domain}`, needs `campaigns.launch`. */
+  removeDoNotContact: {
+    input: {
+      path: {
+        domain: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      removed: boolean;
+    };
+    errorStatus: 401 | 403;
+  };
+  /** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
+  removeInstanceModelProfile: {
+    input: {
+      query?: {
+        task?: "triage" | "drafting" | "research" | "chat" | "embedding";
+      };
+    };
+    inputRequired: false;
+    output: {
+      removed: boolean;
+    };
+    errorStatus: 401 | 403;
+  };
+  /** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
+  removeMailbox: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedMailbox;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Remove the model chosen for one slot, so the next level applies: `DELETE /v1/models/profiles`, needs `settings.update`. */
+  removeModelProfile: {
+    input: {
+      query: {
+        level: "campaign" | "mailbox" | "member" | "workspace";
+        scopeId?: string;
+        task?: "triage" | "drafting" | "research" | "chat" | "embedding";
+      };
+    };
+    inputRequired: true;
+    output: {
+      removed: boolean;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Remove one of your saved inbox views: `DELETE /v1/saved-views/{name}`, needs `threads.read_shared`. */
+  removeSavedView: {
+    input: {
+      path: {
+        name: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      removed: boolean;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
+  removeSendingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedSendingDomain;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Stop posting this workspace's notifications to Slack: `DELETE /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
+  removeSlackWebhook: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SlackNotifications;
+    errorStatus: 401 | 403;
+  };
+  /** Remove a tracking domain and its custom hostname: `DELETE /v1/tracking-domains/{id}`, needs `settings.update`. */
+  removeTrackingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedTrackingDomain;
+    errorStatus: 401 | 403 | 404 | 409 | 422 | 502;
+  };
+  /** Remove a webhook endpoint, its secret and its delivery log: `DELETE /v1/webhook-endpoints/{id}`, needs `settings.update`. */
+  removeWebhookEndpoint: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedWebhookEndpoint;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
+  replayDeadLetter: {
+    input: {
+      path: {
+        /** `<event id>:<handler>`, as listed. */
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      deadLetter: Schemas.DeadLetter;
+    };
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Send a delivery again now, with the same event id and body: `POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay`, needs `settings.update`. */
+  replayWebhookDelivery: {
+    input: {
+      path: {
+        id: string;
+        deliveryId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.WebhookDeliveryAnswer;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
+  requestExport: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.DataExport;
+    errorStatus: 401 | 403;
+  };
+  /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
+  resetPersonaAgent: {
+    input: {
+      path: {
+        /** The persona's id, or `new` for a persona not saved yet. */
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PersonaAgentConversation;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
+  resumeCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
+  /** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
+  resumeMailboxSends: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ResumedMailbox;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Revoke an API key; it stops working at once: `DELETE /v1/api-keys/{id}`, needs `settings.update`. */
+  revokeApiKey: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ApiKeyAnswer;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
+  rewriteDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftRewrite;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Test one setup section: `POST /v1/deployment/checks/{check}`, needs `instance_settings.read`. */
+  runDeploymentCheck: {
+    input: {
+      path: {
+        /** Which section to test. */
+        check:
+          | "vault"
+          | "buildbase"
+          | "api_token"
+          | "app_origins"
+          | "webhook_secret"
+          | "model_gateway"
+          | "tracking"
+          | "billing"
+          | "mcp";
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DeploymentCheckResult;
+    errorStatus: 401 | 403;
+  };
+  /** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
+  runImport: {
+    input: {
+      body: Schemas.ImportInput;
+    };
+    inputRequired: true;
+    output: Schemas.Import;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
+  /** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
+  saveBuildBaseWebhookSecret: {
+    input: {
+      body: Schemas.WebhookSecretBody;
+    };
+    inputRequired: true;
+    output: Schemas.WebhookSecret;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Save the Cloudflare API token that writes DNS records: `PUT /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
+  saveCloudflareToken: {
+    input: {
+      body: Schemas.CloudflareToken;
+    };
+    inputRequired: true;
+    output: Schemas.CloudflareConnection;
+    errorStatus: 401 | 403 | 422 | 502 | 503;
+  };
+  /** Save the workspace's own key for a finder or verifier: `PUT /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  saveContactProviderKey: {
+    input: {
+      path: {
+        provider: "hunter" | "zerobounce";
+      };
+      body: Schemas.ContactProviderKey;
+    };
+    inputRequired: true;
+    output: Schemas.ContactProviders;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Save the workspace's own key for a CRM (for HubSpot, a private app token): `PUT /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  saveCrmKey: {
+    input: {
+      path: {
+        provider: "hubspot";
+      };
+      body: Schemas.CrmKey;
+    };
+    inputRequired: true;
+    output: Schemas.CrmProviders;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Save the BuildBase auth client AI agents sign in with: `PUT /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
+  saveDeploymentAgentClient: {
+    input: {
+      body: Schemas.DeploymentAgentClient;
+    };
+    inputRequired: true;
+    output: Schemas.Deployment;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
+  saveDeploymentBuildBase: {
+    input: {
+      body: Schemas.DeploymentBuildBase;
+    };
+    inputRequired: true;
+    output: Schemas.Deployment;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+  saveDiscoveryKey: {
+    input: {
+      path: {
+        provider: "exa";
+      };
+      body: Schemas.DiscoveryKey;
+    };
+    inputRequired: true;
+    output: Schemas.DiscoveryProviders;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
+  saveInstanceModelProfile: {
+    input: {
+      body: Schemas.NewInstanceModelProfile;
+    };
+    inputRequired: true;
+    output: {
+      profile: Schemas.ModelProfile;
+    };
+    errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Save the instance's key for a model provider: `PUT /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
+  saveInstanceModelProviderKey: {
+    input: {
+      path: {
+        provider: string;
+      };
+      body: Schemas.ModelProviderKey;
+    };
+    inputRequired: true;
+    output: Schemas.ModelProviderKeyState;
+    errorStatus: 400 | 401 | 403 | 422 | 503;
+  };
+  /** Choose the model for the workspace, a campaign, a mailbox or a member: `PUT /v1/models/profiles`, needs `settings.update`. */
+  saveModelProfile: {
+    input: {
+      body: Schemas.NewModelProfile;
+    };
+    inputRequired: true;
+    output: {
+      profile: Schemas.ModelProfile;
+    };
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
+  /** Save this workspace's key for a model provider: `PUT /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
+  saveModelProviderKey: {
+    input: {
+      path: {
+        provider: string;
+      };
+      body: Schemas.ModelProviderKey;
+    };
+    inputRequired: true;
+    output: Schemas.ModelProviderKeyState;
+    errorStatus: 400 | 401 | 403 | 422 | 503;
+  };
+  /** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
+  saveOfferVersion: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.OfferVersionInput;
+    };
+    inputRequired: true;
+    output: Schemas.Offer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Save a new version of a persona; saved versions never change: `PUT /v1/personas/{id}`, needs `offers.update`. */
+  savePersonaVersion: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.PersonaVersionInput;
+    };
+    inputRequired: true;
+    output: Schemas.Persona;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
+  saveSavedView: {
+    input: {
+      path: {
+        name: string;
+      };
+      body: {
+        filters: Schemas.InboxViewFilters;
+      };
+    };
+    inputRequired: true;
+    output: {
+      view: Schemas.InboxSavedView;
+    };
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Save a new version of a sequence; running enrolments keep theirs: `PUT /v1/sequences/{id}`, needs `campaigns.launch`. */
+  saveSequenceVersion: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SequenceVersionInput;
+    };
+    inputRequired: true;
+    output: Schemas.Sequence;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
+  saveSetupAppOrigins: {
+    input: {
+      body: Schemas.SetupAppOriginsBody;
+    };
+    inputRequired: true;
+    output: Schemas.SetupAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
+  };
+  /** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
+  saveSetupBuildBase: {
+    input: {
+      body: Schemas.SetupBuildBase;
+    };
+    inputRequired: true;
+    output: Schemas.SetupAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
+  /** Save this workspace's Slack incoming webhook: `PUT /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
+  saveSlackWebhook: {
+    input: {
+      body: Schemas.SlackWebhook;
+    };
+    inputRequired: true;
+    output: Schemas.SlackNotifications;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
+  saveTrackingDomainsSetup: {
+    input: {
+      body: Schemas.TrackingDomainsSetupChange;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingDomainsSetup;
+    errorStatus: 400 | 401 | 403 | 422 | 502 | 503;
+  };
+  /** Suggested companies from a discovery provider; nothing is saved: `POST /v1/discovery/{provider}/search`, needs `campaigns.launch`. */
+  searchDiscovery: {
+    input: {
+      path: {
+        provider: "exa";
+      };
+      body: Schemas.DiscoverySearch;
+    };
+    inputRequired: true;
+    output: Schemas.DiscoveryResults;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 502 | 503;
+  };
+  /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
+  searchThreads: {
+    input: {
+      query: {
+        /** Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter. */
+        q: string;
+        /** My inbox (your mailboxes), Team (shared mailboxes) or All (everything you may see). */
+        view?: "mine" | "team" | "all";
+        /** Only this mailbox. */
+        mailboxId?: string;
+        /** `all`, `needs_reply`, `needs_review` (Needs a look) or one intent. */
+        filter?:
+          | "all"
+          | "needs_reply"
+          | "needs_review"
+          | "interested"
+          | "meeting_request"
+          | "question"
+          | "objection"
+          | "not_now"
+          | "not_interested"
+          | "out_of_office"
+          | "referral"
+          | "wrong_person"
+          | "unsubscribe"
+          | "auto_reply"
+          | "bounce";
+        /** The `next` of the previous page. */
+        before?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.InboxThreadPage;
+    errorStatus: 400 | 401 | 403;
+  };
+  /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
+  sendPersonaAgentMessage: {
+    input: {
+      path: {
+        /** The persona's id, or `new` for a persona not saved yet. */
+        id: string;
+      };
+      body: Schemas.PersonaAgentMessage;
+    };
+    inputRequired: true;
+    output: Schemas.PersonaAgentConversation;
+    errorStatus: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 503;
+  };
+  /** Set whether a campaign's emails track opens and clicks, and links never tracked: `PUT /v1/tracking/controls/campaigns/{campaignId}`, needs `campaigns.launch`. */
+  setCampaignTracking: {
+    input: {
+      path: {
+        campaignId: string;
+      };
+      body: Schemas.TrackingControlChange;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingControlAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Set whether one step of a sequence tracks opens and clicks, and links never tracked: `PUT /v1/tracking/controls/sequences/{sequenceId}/steps/{position}`, needs `campaigns.launch`. */
+  setStepTracking: {
+    input: {
+      path: {
+        sequenceId: string;
+        position: number;
+      };
+      body: Schemas.TrackingControlChange;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingControlAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Mark a stuck message sent or failed; it is never sent again automatically: `POST /v1/sends/{id}/settle`, needs `campaigns.launch`. */
+  settleStuckSend: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.StuckSendSettle;
+    };
+    inputRequired: true;
+    output: Schemas.StuckSend;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Sign out: `POST /v1/auth/signout`, public. */
+  signOut: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SignOutAnswer;
+    errorStatus: 503;
+  };
+  /** Research a sample of the workspace's companies for the persona's current version: `POST /v1/personas/{id}/calibration`, needs `offers.update`. */
+  startCalibration: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Calibration;
+    errorStatus: 401 | 403 | 404 | 409 | 422 | 503;
+  };
+  /** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
+  startLibraryPersona: {
+    input: {
+      path: {
+        /** The template's BuildBase record id. */
+        id: string;
+      };
+      body: Schemas.StartPersonaTemplateInput;
+    };
+    inputRequired: true;
+    output: Schemas.Persona;
+    errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
+  };
+  /** Copy a sequence template into the workspace as a new sequence of yours: `POST /v1/template-library/sequences/{id}/start`, needs `campaigns.launch`. */
+  startLibrarySequence: {
+    input: {
+      path: {
+        /** The template's BuildBase record id. */
+        id: string;
+      };
+      body: Schemas.StartSequenceTemplateInput;
+    };
+    inputRequired: true;
+    output: Schemas.Sequence;
+    errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
+  };
+  /** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
+  startMailboxOAuth: {
+    input: {
+      body: Schemas.StartMailboxOAuth;
+    };
+    inputRequired: true;
+    output: Schemas.MailboxAuthorization;
+    errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
+  };
+  /** Start a reply draft in a thread that has none; it waits for approval: `POST /v1/threads/{id}/draft`, needs `drafts.approve`. */
+  startThreadDraft: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DraftStart;
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 402 | 403 | 404 | 409;
+  };
+  /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
+  stopEnrollment: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Enrolment;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
+  testWebhookEndpoint: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.WebhookDeliveryAnswer;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
+  transferItems: {
+    input: {
+      body: {
+        /** The member who left. */
+        fromUserId: string;
+        /** The member who receives their items. */
+        toUserId: string;
+      };
+    };
+    inputRequired: true;
+    output: {
+      fromUserId: string;
+      toUserId: string;
+      items: Schemas.OwnedResource[];
+    };
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
+  /** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
+  undoDraftApproval: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
+  updateCampaign: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.CampaignChanges;
+    };
+    inputRequired: true;
+    output: Schemas.Campaign;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
+  updateInstanceProviderApp: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ProviderAppChanges;
+    };
+    inputRequired: true;
+    output: Schemas.ProviderAppAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
+  };
+  /** Change a settings section's instance value: `PUT /v1/settings/{section}/instance`, needs `instance_settings.update`. */
+  updateInstanceSetting: {
+    input: {
+      path: {
+        /** The settings section, for example `provider_apps`. */
+        section: string;
+      };
+      body: Schemas.SettingChange;
+    };
+    inputRequired: true;
+    output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Edit, disable or enable one of this workspace's provider apps: `PATCH /v1/provider-apps/{id}`, needs `settings.update`, and a recent sign-in. */
+  updateProviderApp: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ProviderAppChanges;
+    };
+    inputRequired: true;
+    output: Schemas.ProviderAppAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
+  };
+  /** Name the DKIM selector to check, then check again: `PATCH /v1/domains/{id}`, needs `settings.update`. */
+  updateSendingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SendingDomainChanges;
+    };
+    inputRequired: true;
+    output: Schemas.SendingDomainAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
+  updateSetting: {
+    input: {
+      path: {
+        /** The settings section, for example `provider_apps`. */
+        section: string;
+      };
+      body: Schemas.SettingChange;
+    };
+    inputRequired: true;
+    output: Schemas.SettingAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
+  /** Change where the tracking domain's root path redirects: `PATCH /v1/tracking-domains/{id}`, needs `settings.update`. */
+  updateTrackingDomain: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.TrackingDomainChanges;
+    };
+    inputRequired: true;
+    output: Schemas.TrackingDomainAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Change a webhook endpoint, or turn it off or on: `PATCH /v1/webhook-endpoints/{id}`, needs `settings.update`. */
+  updateWebhookEndpoint: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.WebhookEndpointChanges;
+    };
+    inputRequired: true;
+    output: Schemas.WebhookEndpointAnswer;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Check the setup code and read where setup stands: `POST /v1/setup/verify`, public. */
+  verifySetup: {
+    input: {
+      body: Schemas.SetupVerify;
+    };
+    inputRequired: true;
+    output: Schemas.SetupAnswer;
+    errorStatus: 400 | 401 | 403 | 503;
+  };
+  /** Finish a hosted sign-in: `POST /v1/auth/verify`, public. */
+  verifySignIn: {
+    input: {
+      body: Schemas.AuthVerify;
+    };
+    inputRequired: true;
+    output: Schemas.SessionAnswer;
+    errorStatus: 400 | 401 | 503;
+  };
+  /** Write a domain's missing SPF and DMARC records through Cloudflare: `POST /v1/domains/{id}/records`, needs `settings.update`. */
+  writeSendingDomainRecords: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.DnsRecordWrite;
+    };
+    inputRequired: true;
+    output: Schemas.DnsRecordsWritten;
+    errorStatus: 401 | 403 | 404 | 409 | 422 | 502;
+  };
+}
+
+export type OperationId = keyof Operations;
+
+/** The runtime table the client sends from. */
+export const operations = {
+  addApprovedAnswer: {
+    method: "POST",
+    path: "/v1/offers/{id}/answers",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  addInstanceProviderApp: {
+    method: "POST",
+    path: "/v1/provider-apps/instance",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  addProviderApp: {
+    method: "POST",
+    path: "/v1/provider-apps",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  addSendingDomain: {
+    method: "POST",
+    path: "/v1/domains",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  addTrackingDomain: {
+    method: "POST",
+    path: "/v1/tracking-domains",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  addWebhookEndpoint: {
+    method: "POST",
+    path: "/v1/webhook-endpoints",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  applyPersonaProposal: {
+    method: "POST",
+    path: "/v1/personas/{id}/proposals/apply",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  approveAngle: {
+    method: "POST",
+    path: "/v1/review/{contactId}/approve",
+    pathParams: ["contactId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  approveDraft: {
+    method: "POST",
+    path: "/v1/drafts/{id}/approve",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  archiveCampaign: {
+    method: "POST",
+    path: "/v1/campaigns/{id}/archive",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  backfillProvisioning: {
+    method: "POST",
+    path: "/v1/provisioning/backfill",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  changeResourceScope: {
+    method: "PUT",
+    path: "/v1/resources/{type}/{id}/scope",
+    pathParams: ["type", "id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "resources.share",
+    recentSignIn: false,
+  },
+  checkSendingDomain: {
+    method: "POST",
+    path: "/v1/domains/{id}/check",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  checkTrackingDomain: {
+    method: "POST",
+    path: "/v1/tracking-domains/{id}/check",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  connectSmtpMailbox: {
+    method: "POST",
+    path: "/v1/mailboxes/smtp",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "mailboxes.connect",
+    recentSignIn: true,
+  },
+  countThreads: {
+    method: "GET",
+    path: "/v1/threads/counts",
+    pathParams: [],
+    queryParams: ["view", "mailboxId"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  createApiKey: {
+    method: "POST",
+    path: "/v1/api-keys",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  createCampaign: {
+    method: "POST",
+    path: "/v1/campaigns",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  createOffer: {
+    method: "POST",
+    path: "/v1/offers",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  createPersona: {
+    method: "POST",
+    path: "/v1/personas",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  createSequence: {
+    method: "POST",
+    path: "/v1/sequences",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  deletePerson: {
+    method: "POST",
+    path: "/v1/people/delete",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "data.export",
+    recentSignIn: true,
+  },
+  discardDraft: {
+    method: "POST",
+    path: "/v1/drafts/{id}/discard",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  dismissPersonaProposal: {
+    method: "POST",
+    path: "/v1/personas/{id}/proposals/dismiss",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  downloadExport: {
+    method: "GET",
+    path: "/v1/exports/{id}/file",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "data.export",
+    recentSignIn: true,
+  },
+  draftOffer: {
+    method: "POST",
+    path: "/v1/offers/draft",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  editDraft: {
+    method: "PUT",
+    path: "/v1/drafts/{id}/body",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  enrolContact: {
+    method: "POST",
+    path: "/v1/sequences/{id}/enrollments",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  forgetCloudflareToken: {
+    method: "DELETE",
+    path: "/v1/domains/cloudflare-token",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  forgetInstanceModelProviderKey: {
+    method: "DELETE",
+    path: "/v1/models/instance/keys/{provider}",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  forgetModelProviderKey: {
+    method: "DELETE",
+    path: "/v1/models/keys/{provider}",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  forgetTrackingDomainsSetup: {
+    method: "DELETE",
+    path: "/v1/tracking-domains/setup",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  getAgentConnection: {
+    method: "GET",
+    path: "/v1/mcp/connection",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getCalibration: {
+    method: "GET",
+    path: "/v1/personas/{id}/calibration",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getCampaign: {
+    method: "GET",
+    path: "/v1/campaigns/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getCompany: {
+    method: "GET",
+    path: "/v1/companies/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getCompanyFit: {
+    method: "GET",
+    path: "/v1/fit/{companyId}",
+    pathParams: ["companyId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getConfig: {
+    method: "GET",
+    path: "/config.json",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  getDeployment: {
+    method: "GET",
+    path: "/v1/deployment",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
+    recentSignIn: false,
+  },
+  getDraft: {
+    method: "GET",
+    path: "/v1/drafts/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  getEvent: {
+    method: "GET",
+    path: "/v1/events/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "events.read",
+    recentSignIn: false,
+  },
+  getExport: {
+    method: "GET",
+    path: "/v1/exports/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "data.export",
+    recentSignIn: false,
+  },
+  getHealth: {
+    method: "GET",
+    path: "/health",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  getImport: {
+    method: "GET",
+    path: "/v1/imports/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getInstanceSetting: {
+    method: "GET",
+    path: "/v1/settings/{section}/instance",
+    pathParams: ["section"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
+    recentSignIn: false,
+  },
+  getMailboxConnectOptions: {
+    method: "GET",
+    path: "/v1/mailboxes/connect-options",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  getMailboxHealth: {
+    method: "GET",
+    path: "/v1/mailboxes/health",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getMessageTrackingActivity: {
+    method: "GET",
+    path: "/v1/tracking/messages/{messageId}/activity",
+    pathParams: ["messageId"],
+    queryParams: ["include"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getModels: {
+    method: "GET",
+    path: "/v1/models",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  getOffer: {
+    method: "GET",
+    path: "/v1/offers/{id}",
+    pathParams: ["id"],
+    queryParams: ["version"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getOpenApiDocument: {
+    method: "GET",
+    path: "/openapi.json",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  getPersona: {
+    method: "GET",
+    path: "/v1/personas/{id}",
+    pathParams: ["id"],
+    queryParams: ["version"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getPersonaAgent: {
+    method: "GET",
+    path: "/v1/personas/{id}/agent",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getProspectDirectory: {
+    method: "GET",
+    path: "/v1/campaigns/directory",
+    pathParams: [],
+    queryParams: ["contactIds", "companyIds"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getResults: {
+    method: "GET",
+    path: "/v1/results",
+    pathParams: [],
+    queryParams: ["campaignId", "days"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getReviewItem: {
+    method: "GET",
+    path: "/v1/review/{contactId}",
+    pathParams: ["contactId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getSequence: {
+    method: "GET",
+    path: "/v1/sequences/{id}",
+    pathParams: ["id"],
+    queryParams: ["version"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getSetting: {
+    method: "GET",
+    path: "/v1/settings/{section}",
+    pathParams: ["section"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  getSetupStatus: {
+    method: "GET",
+    path: "/v1/setup/status",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  getSlackNotifications: {
+    method: "GET",
+    path: "/v1/notifications/slack",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  getThread: {
+    method: "GET",
+    path: "/v1/threads/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  getThreadDraft: {
+    method: "GET",
+    path: "/v1/drafts",
+    pathParams: [],
+    queryParams: ["threadId"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  getTrackingDomainsSetup: {
+    method: "GET",
+    path: "/v1/tracking-domains/setup",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
+    recentSignIn: false,
+  },
+  importCrmDoNotContact: {
+    method: "POST",
+    path: "/v1/crm/{provider}/do-not-contact/import",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  importDoNotContact: {
+    method: "POST",
+    path: "/v1/campaigns/do-not-contact/import",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  issueLiveTicket: {
+    method: "POST",
+    path: "/v1/live/tickets",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  launchCampaign: {
+    method: "POST",
+    path: "/v1/campaigns/{id}/launch",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  listApiKeys: {
+    method: "GET",
+    path: "/v1/api-keys",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  listCampaignEnrollments: {
+    method: "GET",
+    path: "/v1/campaigns/{id}/enrollments",
+    pathParams: ["id"],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listCampaigns: {
+    method: "GET",
+    path: "/v1/campaigns",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listCompanies: {
+    method: "GET",
+    path: "/v1/companies",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listContactEmails: {
+    method: "GET",
+    path: "/v1/contacts/emails",
+    pathParams: [],
+    queryParams: ["companyId"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listContactProviders: {
+    method: "GET",
+    path: "/v1/contacts/providers",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  listCrms: {
+    method: "GET",
+    path: "/v1/crm",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  listDeadLetters: {
+    method: "GET",
+    path: "/v1/dead-letters",
+    pathParams: [],
+    queryParams: ["cursor", "limit", "status"],
+    body: false,
+    successStatus: 200,
+    permission: "events.read",
+    recentSignIn: false,
+  },
+  listDiscoveryProviders: {
+    method: "GET",
+    path: "/v1/discovery",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  listDoNotContact: {
+    method: "GET",
+    path: "/v1/campaigns/do-not-contact",
+    pathParams: [],
+    queryParams: ["after"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listDraftVersions: {
+    method: "GET",
+    path: "/v1/drafts/{id}/versions",
+    pathParams: ["id"],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  listEnrollments: {
+    method: "GET",
+    path: "/v1/sequences/{id}/enrollments",
+    pathParams: ["id"],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listEvents: {
+    method: "GET",
+    path: "/v1/events",
+    pathParams: [],
+    queryParams: ["cursor", "limit", "correlationId", "subject", "type", "since", "until"],
+    body: false,
+    successStatus: 200,
+    permission: "events.read",
+    recentSignIn: false,
+  },
+  listImports: {
+    method: "GET",
+    path: "/v1/imports",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listInstanceProviderApps: {
+    method: "GET",
+    path: "/v1/provider-apps/instance",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
+    recentSignIn: false,
+  },
+  listLibraryPersonas: {
+    method: "GET",
+    path: "/v1/template-library/personas",
+    pathParams: [],
+    queryParams: ["industry"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listLibrarySequences: {
+    method: "GET",
+    path: "/v1/template-library/sequences",
+    pathParams: [],
+    queryParams: ["industry"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listMailboxes: {
+    method: "GET",
+    path: "/v1/mailboxes",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listOffers: {
+    method: "GET",
+    path: "/v1/offers",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listPendingTransfers: {
+    method: "GET",
+    path: "/v1/ownership/transfers",
+    pathParams: [],
+    queryParams: ["after"],
+    body: false,
+    successStatus: 200,
+    permission: "ownership.manage",
+    recentSignIn: false,
+  },
+  listPersonas: {
+    method: "GET",
+    path: "/v1/personas",
+    pathParams: [],
+    queryParams: ["after"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listProviderApps: {
+    method: "GET",
+    path: "/v1/provider-apps",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  listRejectedCompanies: {
+    method: "GET",
+    path: "/v1/fit/rejected",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listResources: {
+    method: "GET",
+    path: "/v1/resources",
+    pathParams: [],
+    queryParams: ["type", "after"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listResultThreads: {
+    method: "GET",
+    path: "/v1/results/threads",
+    pathParams: [],
+    queryParams: ["campaignId", "days", "dimension", "key", "measure", "offset"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  listReviewQueue: {
+    method: "GET",
+    path: "/v1/review",
+    pathParams: [],
+    queryParams: ["offset"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listSavedViews: {
+    method: "GET",
+    path: "/v1/saved-views",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  listSendingDomains: {
+    method: "GET",
+    path: "/v1/domains",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  listSequences: {
+    method: "GET",
+    path: "/v1/sequences",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listStuckSends: {
+    method: "GET",
+    path: "/v1/sends/stuck",
+    pathParams: [],
+    queryParams: ["threadId", "keys"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  listThreads: {
+    method: "GET",
+    path: "/v1/threads",
+    pathParams: [],
+    queryParams: ["view", "mailboxId", "filter", "before"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  listTrackingControls: {
+    method: "GET",
+    path: "/v1/tracking/controls",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listTrackingDomains: {
+    method: "GET",
+    path: "/v1/tracking-domains",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
+  listWaitingSharedDrafts: {
+    method: "GET",
+    path: "/v1/drafts/waiting",
+    pathParams: [],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "drafts.approve_shared",
+    recentSignIn: false,
+  },
+  listWebhookDeliveries: {
+    method: "GET",
+    path: "/v1/webhook-endpoints/{id}/deliveries",
+    pathParams: ["id"],
+    queryParams: ["before"],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  listWebhookEndpoints: {
+    method: "GET",
+    path: "/v1/webhook-endpoints",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  markCalibrationCompany: {
+    method: "PUT",
+    path: "/v1/personas/{id}/calibration/marks/{companyId}",
+    pathParams: ["id", "companyId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  moveBackCompany: {
+    method: "POST",
+    path: "/v1/fit/{companyId}/move-back",
+    pathParams: ["companyId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  pauseCampaign: {
+    method: "POST",
+    path: "/v1/campaigns/{id}/pause",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  pickThreadIntent: {
+    method: "PUT",
+    path: "/v1/threads/{id}/intent",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
+  previewImport: {
+    method: "POST",
+    path: "/v1/imports/preview",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  readSession: {
+    method: "GET",
+    path: "/v1/auth/session",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  receiveBuildBaseWebhook: {
+    method: "POST",
+    path: "/v1/webhooks/buildbase",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  receiveGmailPush: {
+    method: "POST",
+    path: "/v1/webhooks/gmail/{account}/{providerAppId}",
+    pathParams: ["account", "providerAppId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  receiveGraphNotification: {
+    method: "POST",
+    path: "/v1/webhooks/graph/{channel}",
+    pathParams: ["channel"],
+    queryParams: ["validationToken"],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  rejectAngle: {
+    method: "POST",
+    path: "/v1/review/{contactId}/reject",
+    pathParams: ["contactId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  removeApprovedAnswer: {
+    method: "DELETE",
+    path: "/v1/offers/{id}/answers/{number}",
+    pathParams: ["id", "number"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  removeContactProviderKey: {
+    method: "DELETE",
+    path: "/v1/contacts/providers/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  removeCrmKey: {
+    method: "DELETE",
+    path: "/v1/crm/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  removeDeploymentAgentClient: {
+    method: "DELETE",
+    path: "/v1/deployment/agent-client",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  removeDiscoveryKey: {
+    method: "DELETE",
+    path: "/v1/discovery/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  removeDoNotContact: {
+    method: "DELETE",
+    path: "/v1/campaigns/do-not-contact/{domain}",
+    pathParams: ["domain"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  removeInstanceModelProfile: {
+    method: "DELETE",
+    path: "/v1/models/instance/profiles",
+    pathParams: [],
+    queryParams: ["task"],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: false,
+  },
+  removeMailbox: {
+    method: "DELETE",
+    path: "/v1/mailboxes/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: true,
+  },
+  removeModelProfile: {
+    method: "DELETE",
+    path: "/v1/models/profiles",
+    pathParams: [],
+    queryParams: ["level", "scopeId", "task"],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  removeSavedView: {
+    method: "DELETE",
+    path: "/v1/saved-views/{name}",
+    pathParams: ["name"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  removeSendingDomain: {
+    method: "DELETE",
+    path: "/v1/domains/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  removeSlackWebhook: {
+    method: "DELETE",
+    path: "/v1/notifications/slack",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  removeTrackingDomain: {
+    method: "DELETE",
+    path: "/v1/tracking-domains/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  removeWebhookEndpoint: {
+    method: "DELETE",
+    path: "/v1/webhook-endpoints/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  replayDeadLetter: {
+    method: "POST",
+    path: "/v1/dead-letters/{id}/replay",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 202,
+    permission: "dead_letters.replay",
+    recentSignIn: false,
+  },
+  replayWebhookDelivery: {
+    method: "POST",
+    path: "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay",
+    pathParams: ["id", "deliveryId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  requestExport: {
+    method: "POST",
+    path: "/v1/exports",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 202,
+    permission: "data.export",
+    recentSignIn: true,
+  },
+  resetPersonaAgent: {
+    method: "DELETE",
+    path: "/v1/personas/{id}/agent",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  resumeCampaign: {
+    method: "POST",
+    path: "/v1/campaigns/{id}/resume",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  resumeMailboxSends: {
+    method: "POST",
+    path: "/v1/mailboxes/{id}/resume",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  revokeApiKey: {
+    method: "DELETE",
+    path: "/v1/api-keys/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  rewriteDraft: {
+    method: "POST",
+    path: "/v1/drafts/{id}/rewrite",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  runDeploymentCheck: {
+    method: "POST",
+    path: "/v1/deployment/checks/{check}",
+    pathParams: ["check"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "instance_settings.read",
+    recentSignIn: false,
+  },
+  runImport: {
+    method: "POST",
+    path: "/v1/imports",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  saveBuildBaseWebhookSecret: {
+    method: "PUT",
+    path: "/v1/webhooks/buildbase/secret",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  saveCloudflareToken: {
+    method: "PUT",
+    path: "/v1/domains/cloudflare-token",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveContactProviderKey: {
+    method: "PUT",
+    path: "/v1/contacts/providers/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveCrmKey: {
+    method: "PUT",
+    path: "/v1/crm/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveDeploymentAgentClient: {
+    method: "PUT",
+    path: "/v1/deployment/agent-client",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  saveDeploymentBuildBase: {
+    method: "PUT",
+    path: "/v1/deployment/buildbase",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  saveDiscoveryKey: {
+    method: "PUT",
+    path: "/v1/discovery/{provider}/key",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveInstanceModelProfile: {
+    method: "PUT",
+    path: "/v1/models/instance/profiles",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: false,
+  },
+  saveInstanceModelProviderKey: {
+    method: "PUT",
+    path: "/v1/models/instance/keys/{provider}",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  saveModelProfile: {
+    method: "PUT",
+    path: "/v1/models/profiles",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  saveModelProviderKey: {
+    method: "PUT",
+    path: "/v1/models/keys/{provider}",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveOfferVersion: {
+    method: "PUT",
+    path: "/v1/offers/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  savePersonaVersion: {
+    method: "PUT",
+    path: "/v1/personas/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  saveSavedView: {
+    method: "PUT",
+    path: "/v1/saved-views/{name}",
+    pathParams: ["name"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  saveSequenceVersion: {
+    method: "PUT",
+    path: "/v1/sequences/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  saveSetupAppOrigins: {
+    method: "PUT",
+    path: "/v1/setup/app-origins",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  saveSetupBuildBase: {
+    method: "POST",
+    path: "/v1/setup/buildbase",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  saveSlackWebhook: {
+    method: "PUT",
+    path: "/v1/notifications/slack",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  saveTrackingDomainsSetup: {
+    method: "PUT",
+    path: "/v1/tracking-domains/setup",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  searchDiscovery: {
+    method: "POST",
+    path: "/v1/discovery/{provider}/search",
+    pathParams: ["provider"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  searchThreads: {
+    method: "GET",
+    path: "/v1/search",
+    pathParams: [],
+    queryParams: ["q", "view", "mailboxId", "filter", "before"],
+    body: false,
+    successStatus: 200,
+    permission: "threads.read_shared",
+    recentSignIn: false,
+  },
+  sendPersonaAgentMessage: {
+    method: "POST",
+    path: "/v1/personas/{id}/agent/messages",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  setCampaignTracking: {
+    method: "PUT",
+    path: "/v1/tracking/controls/campaigns/{campaignId}",
+    pathParams: ["campaignId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  setStepTracking: {
+    method: "PUT",
+    path: "/v1/tracking/controls/sequences/{sequenceId}/steps/{position}",
+    pathParams: ["sequenceId", "position"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  settleStuckSend: {
+    method: "POST",
+    path: "/v1/sends/{id}/settle",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  signOut: {
+    method: "POST",
+    path: "/v1/auth/signout",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  startCalibration: {
+    method: "POST",
+    path: "/v1/personas/{id}/calibration",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  startLibraryPersona: {
+    method: "POST",
+    path: "/v1/template-library/personas/{id}/start",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  startLibrarySequence: {
+    method: "POST",
+    path: "/v1/template-library/sequences/{id}/start",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  startMailboxOAuth: {
+    method: "POST",
+    path: "/v1/mailboxes/oauth/start",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
+  startThreadDraft: {
+    method: "POST",
+    path: "/v1/threads/{id}/draft",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  stopEnrollment: {
+    method: "POST",
+    path: "/v1/enrollments/{id}/stop",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  testWebhookEndpoint: {
+    method: "POST",
+    path: "/v1/webhook-endpoints/{id}/test",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  transferItems: {
+    method: "POST",
+    path: "/v1/ownership/transfers",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "ownership.manage",
+    recentSignIn: true,
+  },
+  undoDraftApproval: {
+    method: "POST",
+    path: "/v1/drafts/{id}/undo",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  updateCampaign: {
+    method: "PUT",
+    path: "/v1/campaigns/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  updateInstanceProviderApp: {
+    method: "PATCH",
+    path: "/v1/provider-apps/instance/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: true,
+  },
+  updateInstanceSetting: {
+    method: "PUT",
+    path: "/v1/settings/{section}/instance",
+    pathParams: ["section"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "instance_settings.update",
+    recentSignIn: false,
+  },
+  updateProviderApp: {
+    method: "PATCH",
+    path: "/v1/provider-apps/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
+  updateSendingDomain: {
+    method: "PATCH",
+    path: "/v1/domains/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  updateSetting: {
+    method: "PUT",
+    path: "/v1/settings/{section}",
+    pathParams: ["section"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  updateTrackingDomain: {
+    method: "PATCH",
+    path: "/v1/tracking-domains/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  updateWebhookEndpoint: {
+    method: "PATCH",
+    path: "/v1/webhook-endpoints/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+  verifySetup: {
+    method: "POST",
+    path: "/v1/setup/verify",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  verifySignIn: {
+    method: "POST",
+    path: "/v1/auth/verify",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
+  writeSendingDomainRecords: {
+    method: "POST",
+    path: "/v1/domains/{id}/records",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
+} as const satisfies Record<OperationId, OperationSpec>;

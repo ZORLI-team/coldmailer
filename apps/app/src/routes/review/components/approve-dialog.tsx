@@ -1,0 +1,150 @@
+/**
+ * "Approve and enrol" (AC-F041-1): the campaign the contact is enrolled in
+ * (one targeting the angle's persona; it sends from its pool, T-053), with
+ * a warning when another campaign already holds the company (AC-F042-2),
+ * and the contact's time zone for the send window when it is not known. The
+ * first step waits for the window; nothing is sent from here.
+ */
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  Field,
+  Input,
+  Notice,
+  RadioGroup,
+  RadioGroupItem,
+  toast,
+} from "@ce/ui";
+import { useId, useState, type SyntheticEvent } from "react";
+import { t } from "../../../messages/index.ts";
+import { useEnrolChoices, type Decisions, type ReviewItem } from "../queries.ts";
+import { Problem } from "./problem.tsx";
+
+export interface ApproveDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  item: ReviewItem;
+  /** The edited slot texts, or null when the angle is approved as written. */
+  slots: Record<string, string> | null;
+  approve: Decisions["approve"];
+}
+
+/** One of a few choices as radios (a select's list would open under the dialog's overlay). */
+function Choice({
+  label,
+  value,
+  onChange,
+  options,
+  empty,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly { id: string; name: string }[];
+  empty: string;
+}) {
+  const id = useId();
+  return (
+    <div className="ce-field">
+      <span id={id}>{label}</span>
+      {options.length === 0 ? (
+        <span className="ce-review__muted">{empty}</span>
+      ) : (
+        <RadioGroup aria-labelledby={id} value={value} onValueChange={onChange}>
+          {options.map((option) => (
+            <RadioGroupItem key={option.id} value={option.id} label={option.name} />
+          ))}
+        </RadioGroup>
+      )}
+    </div>
+  );
+}
+
+export function ApproveDialog({ open, onOpenChange, item, slots, approve }: ApproveDialogProps) {
+  const choices = useEnrolChoices(open, item.companyId);
+  const campaigns = (choices.campaigns.data?.items ?? [])
+    // An archived campaign enrols no one (T-080), so it is not offered.
+    .filter((each) => each.persona.id === item.personaId && each.status !== "archived")
+    .sort((a, b) => Number(b.status === "active") - Number(a.status === "active"))
+    .map((each) => ({ id: each.id, name: each.name }));
+  const holder = choices.directory.data?.companies[0]?.campaign ?? null;
+  const [campaignId, setCampaignId] = useState("");
+  const [timeZone, setTimeZone] = useState(item.contact.timeZone ?? "");
+  const campaign = campaignId !== "" ? campaignId : (holder?.id ?? campaigns[0]?.id ?? "");
+  const name = item.contact.name ?? item.company.name;
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    approve.mutate(
+      {
+        path: { contactId: item.contactId },
+        body: {
+          runId: item.runId,
+          campaignId: campaign,
+          ...(timeZone.trim() === "" ? {} : { timeZone: timeZone.trim() }),
+          ...(slots === null ? {} : { slots }),
+        },
+      },
+      {
+        onSuccess: () => {
+          toast(t("review.approve.done", { name }));
+          onOpenChange(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <form onSubmit={submit} aria-label={t("review.approve.title", { name })}>
+          <DialogBody>
+            <DialogTitle>{t("review.approve.title", { name })}</DialogTitle>
+            <DialogDescription>{t("review.approve.text")}</DialogDescription>
+            <Choice
+              label={t("review.approve.campaign")}
+              value={campaign}
+              onChange={setCampaignId}
+              options={campaigns}
+              empty={t("review.approve.noCampaign")}
+            />
+            {holder !== null && holder.id !== campaign ? (
+              <Notice tone="caution" title={t("review.approve.heldTitle")}>
+                {t("review.approve.heldText", {
+                  company: item.company.name,
+                  campaign: holder.name,
+                })}
+              </Notice>
+            ) : null}
+            <Field label={t("review.approve.timeZone")} hint={t("review.approve.timeZoneHint")}>
+              <Input
+                value={timeZone}
+                spellCheck={false}
+                onChange={(event) => {
+                  setTimeZone(event.target.value);
+                }}
+              />
+            </Field>
+            <Problem error={approve.error} />
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" disabled={approve.isPending}>
+                {t("app.cancel")}
+              </Button>
+            </DialogClose>
+            <Button type="submit" variant="primary" disabled={approve.isPending || campaign === ""}>
+              {t("review.approve.action")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

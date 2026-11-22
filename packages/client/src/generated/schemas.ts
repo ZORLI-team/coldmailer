@@ -1,0 +1,2708 @@
+// Generated from apps/api/openapi.json by `pnpm --filter @ce/client generate`. Do not edit.
+
+/** The Worker is up; with its bindings, where first-run setup stands and whether the vault opens. */
+export type Health = {
+  status: "ok";
+  setup?: SetupHealth;
+  vault?: VaultHealthStatus;
+};
+
+export type SetupHealth = {
+  /** `required` until BuildBase details are saved on the setup page. */
+  status: "required" | "complete";
+  /** Whether the first admin has signed in. */
+  adminClaimed: boolean;
+};
+
+/** Whether MASTER_KEY is set, well formed and opens the vault. */
+export type VaultHealthStatus =
+  | {
+      status: "ok";
+    }
+  | {
+      status: "error";
+      code: string;
+      message: string;
+    };
+
+/** Runtime config for the app. Never holds secrets. */
+export type PublicConfig = {
+  apiBaseUrl: string;
+  buildbase: {
+    /** BuildBase's API, which the app's BuildBase provider calls (public). */
+    serverUrl: string;
+    /** BuildBase organisation id (public). */
+    orgId: string;
+    /** BuildBase auth client id (public). */
+    clientId: string;
+  };
+};
+
+export type Error = {
+  error: {
+    code: string;
+    kind: "retryable" | "permanent" | "poison";
+    message: string;
+    details: {
+      [key: string]: string | number | boolean | null | (string | number | boolean | null)[];
+    };
+    correlationId: string;
+  };
+};
+
+export type EventPage = {
+  items: EventRecord[];
+  nextCursor: string | null;
+};
+
+export type EventRecord = {
+  id: string;
+  type: string;
+  version: number;
+  occurredAt: string;
+  recordedAt: string;
+  dispatchedAt: string | null;
+  workspaceId: string | null;
+  subject: string | null;
+  actor: string | null;
+  correlationId: string;
+  causationId: string | null;
+  payload: {
+    [key: string]: unknown;
+  };
+};
+
+export type EventDetail = {
+  event: EventRecord;
+  handlers: HandlerRun[];
+  followUps: EventRecord[];
+};
+
+export type HandlerRun = {
+  handler: string;
+  status: "processed" | "dead_lettered" | "replayed";
+  at: string;
+  errorCode: string | null;
+  attempts: number | null;
+};
+
+export type DeadLetterPage = {
+  items: DeadLetter[];
+  nextCursor: string | null;
+};
+
+export type DeadLetter = {
+  /** `<event id>:<handler>`; replay with this id. */
+  id: string;
+  eventId: string;
+  handler: string;
+  eventType: string | null;
+  errorCode: string;
+  errorMessage: string;
+  attempts: number;
+  firstFailedAt: string;
+  lastFailedAt: string;
+  replayedAt: string | null;
+  correlationId: string | null;
+  replayable: boolean;
+};
+
+export type SettingAnswer = {
+  setting: {
+    section: string;
+    scope: "instance" | "workspace";
+    layer: "instance" | "workspace";
+    value: {
+      [key: string]: unknown;
+    };
+    source: "default" | "instance" | "workspace";
+    version: number;
+    updatedAt: number | null;
+    updatedBy: string | null;
+    limits: {
+      field: string;
+      direction: "atMost" | "atLeast";
+      bound: number;
+    }[];
+  };
+};
+
+export type SettingChange = {
+  /** The whole section, checked against its schema. */
+  value: {
+    [key: string]: unknown;
+  };
+  /** The version you loaded (0 when nothing was stored). A newer one answers 409. */
+  version: number;
+};
+
+export type PublicSetupStatus = {
+  status: "required" | "complete";
+  adminClaimed: boolean;
+  /** What opens setup now: the setup code the API wrote to its Worker logs, the SETUP_TOKEN override, or only a signed-in instance admin. */
+  access: "setup_code" | "setup_token" | "admin";
+  /** Whether MASTER_KEY is set and well formed; details follow the setup code. */
+  vaultReady: boolean;
+};
+
+export type SetupAnswer = {
+  setup: SetupStatus;
+  /** How this request was let in. */
+  via: "token" | "admin";
+};
+
+export type SetupStatus = {
+  /** `required` until BuildBase details are saved; other routes answer 503 till then. */
+  status: "required" | "complete";
+  buildbase: {
+    serverUrl: string;
+    orgId: string;
+    clientId: string;
+  } | null;
+  /** Whether the first admin has signed in. */
+  adminClaimed: boolean;
+  /** Whether the setup code (or SETUP_TOKEN) still works. */
+  tokenAccepted: boolean;
+  /** Whether MASTER_KEY can open the vault. */
+  vault:
+    | {
+        status: "ok";
+        dataKeys: "verified" | "none";
+      }
+    | {
+        status: "error";
+        code: string;
+        message: string;
+      };
+  /** What opens setup now: the setup code the API wrote to its Worker logs, the SETUP_TOKEN override, or only a signed-in instance admin. */
+  access: "setup_code" | "setup_token" | "admin";
+  /** Whether BuildBase's webhook signing secret is saved. */
+  webhookSecret: boolean;
+  appOrigins: SetupAppOrigins;
+};
+
+/** Which app origins may call the API; null when none can. */
+export type SetupAppOrigins = {
+  /** `variable`: the APP_ORIGINS override; `settings`: saved in setup; `derived`: any https origin on `site`. */
+  source: "variable" | "settings" | "derived";
+  /** The exact origins allowed. */
+  origins: string[];
+  /** For the derived default, the domain whose origins are allowed. */
+  site: string | null;
+} | null;
+
+export type SetupVerify = {
+  /** The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin. */
+  token?: string;
+};
+
+export type SetupBuildBase = {
+  /** The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin. */
+  token?: string;
+  /** Break-glass (CR-117): with `token` set to the SETUP_TOKEN secret, replaces BuildBase's details even after the first admin, when nobody can sign in. Opens nothing else. */
+  recover?: true;
+  /** BuildBase details from its console. The client secret and org API token go to the vault and are never answered. */
+  buildbase: {
+    serverUrl: string;
+    orgId: string;
+    clientId: string;
+    clientSecret: string;
+    apiToken: string;
+  };
+};
+
+export type SetupAppOriginsBody = {
+  /** The setup code from the API Worker's logs (or SETUP_TOKEN, when set), until the first admin signs in. Leave it out when signed in as an instance admin. */
+  token?: string;
+  /** Origins the app is served from, each an https origin on the API's domain. An empty list goes back to the default. */
+  origins: string[];
+};
+
+export type SessionAnswer = {
+  session: Session;
+};
+
+export type Session = {
+  user: {
+    /** The person's BuildBase user id. */
+    id: string;
+    email: string;
+    name?: string;
+  };
+  /** BuildBase's session id, for the app's BuildBase provider, which calls BuildBase with it (docs/spikes/sdk-on-workers.md, gap 4). The API reads it from the HttpOnly cookie. */
+  sessionId: string;
+  /** When the person signed in here (ms since the epoch); null when no longer known. Sensitive actions need a recent sign-in. */
+  signedInAt: number | null;
+  /** Whether the person is an instance admin. */
+  instanceAdmin: boolean;
+};
+
+export type AuthVerify = {
+  /** The one-time code BuildBase's hosted sign-in page sent back to the app. */
+  code: string;
+};
+
+export type SignOutAnswer = {
+  signedOut: true;
+};
+
+export type WebhookReceipt = {
+  received: true;
+  outcome: "provisioned" | "archived" | "member_changed" | "unchanged" | "ignored" | "duplicate";
+};
+
+export type WebhookSecret = {
+  secret: {
+    name: string;
+    masked: string;
+    updatedAt: number;
+    updatedBy: string | null;
+  };
+};
+
+export type WebhookSecretBody = {
+  secret: string;
+};
+
+export type ProvisioningBackfill = {
+  provisioned: number;
+  skipped: number;
+};
+
+export type Deployment = {
+  /** Whether MASTER_KEY can open the vault. */
+  vault:
+    | {
+        status: "ok";
+        dataKeys: "verified" | "none";
+      }
+    | {
+        status: "error";
+        code: string;
+        message: string;
+      };
+  /** BuildBase's saved details, the two secrets only masked. */
+  buildbase: {
+    serverUrl: string;
+    orgId: string;
+    clientId: string;
+    /** The secret's masked form (its last 4 characters); null when none is saved. */
+    clientSecret: string | null;
+    /** The secret's masked form (its last 4 characters); null when none is saved. */
+    apiToken: string | null;
+  } | null;
+  /** Which app origins may call the API; null when none can. */
+  appOrigins: {
+    source: "variable" | "settings" | "derived";
+    origins: string[];
+    site: string | null;
+  } | null;
+  /** BuildBase's webhook signing secret, masked; null when none is saved. */
+  webhookSecret: {
+    masked: string;
+    updatedAt: number;
+  } | null;
+  /** The instance settings section `billing`, with its version. */
+  billing: {
+    mode: "self_host" | "hosted";
+    version: number;
+  };
+  /** The AI Gateway named on Settings: models; null ids when none. */
+  modelGateway: {
+    accountId: string | null;
+    gatewayId: string | null;
+  };
+  /** The BuildBase auth client AI agents sign in with (CR-111), its secret only masked; null id when none is saved. */
+  agentClient: {
+    clientId: string | null;
+    /** The secret's masked form (its last 4 characters); null when none is saved. */
+    clientSecret: string | null;
+  };
+  /** Cloudflare for SaaS for tracking domains, the token only masked. */
+  tracking: {
+    configured: boolean;
+    zoneName: string | null;
+    cnameTarget: string | null;
+    /** The secret's masked form (its last 4 characters); null when none is saved. */
+    masked: string | null;
+  };
+};
+
+export type DeploymentCheckResult = {
+  check:
+    | "vault"
+    | "buildbase"
+    | "api_token"
+    | "app_origins"
+    | "webhook_secret"
+    | "model_gateway"
+    | "tracking"
+    | "billing"
+    | "mcp";
+  /** `pass`; `off`: the section is not set up yet; `fail`: see `problem`. */
+  status: "pass" | "fail" | "off";
+  checkedAt: number;
+  /** What a passing check found, such as the number of workspaces. */
+  details: {
+    [key: string]: string | number;
+  };
+  /** Why it failed or is off, as an error body says it. */
+  problem: {
+    code: string;
+    kind: "retryable" | "permanent" | "poison";
+    message: string;
+    details: {
+      [key: string]: string | number | boolean | null | (string | number | boolean | null)[];
+    };
+  } | null;
+};
+
+/** BuildBase's details. Leave out the client secret or org API token to keep the saved one; neither is ever answered. */
+export type DeploymentBuildBase = {
+  serverUrl: string;
+  orgId: string;
+  clientId: string;
+  clientSecret?: string;
+  apiToken?: string;
+};
+
+/** The agent client's id and secret. Leave out the secret to keep the saved one; it is never answered. */
+export type DeploymentAgentClient = {
+  clientId: string;
+  clientSecret?: string;
+};
+
+export type VisibleResource = OwnedResource & {
+  /** full: everything. metadata: existence, health and counts only. audited: content readable by an admin, each read audited. */
+  access: "full" | "metadata" | "audited";
+};
+
+export type OwnedResource = {
+  type: string;
+  id: string;
+  scope: "personal" | "shared" | "instance";
+  ownerId: string | null;
+  state: "active" | "awaiting_transfer" | "awaiting_reconnection";
+};
+
+export type ProviderAppList = {
+  items: ProviderApp[];
+  /** The redirect URI to register with the provider for any app added here. */
+  redirectUri: string;
+};
+
+export type ProviderApp = {
+  id: string;
+  /** Google or Microsoft. */
+  provider: "google" | "microsoft";
+  name: string;
+  /** `workspace`: this workspace's own app. `instance`: every workspace may use it. */
+  scope: "workspace" | "instance";
+  clientId: string;
+  secretMasked: string;
+  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
+  audience: "internal" | "external" | "single_tenant" | "multi_tenant";
+  /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
+  publishingStatus: "testing" | "production" | null;
+  tenantId: string | null;
+  pubsubTopic: string | null;
+  secretExpiresOn: string | null;
+  disabled: boolean;
+  brokenAt: number | null;
+  /** The redirect URI to register with the provider for this app. */
+  redirectUri: string;
+  /** A Google app with a Pub/Sub topic: the push endpoint to give its push subscription. Null otherwise. */
+  pushEndpoint: string | null;
+  health: {
+    status: "active" | "testing" | "secret_expiring" | "secret_expired" | "broken" | "disabled";
+    /** Whether mailboxes may connect through it. */
+    usable: boolean;
+    mailboxes: number;
+    /** Token refreshes that failed in the last 24 hours. */
+    refreshFailures: number;
+    secretExpiresInDays: number | null;
+  };
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type ProviderAppAnswer = {
+  providerApp: ProviderApp;
+};
+
+export type NewProviderApp = {
+  /** Google or Microsoft. */
+  provider: "google" | "microsoft";
+  /** What members pick the app by. */
+  name: string;
+  clientId: string;
+  /** Stored in the vault and never answered back; only its masked form is. */
+  clientSecret: string;
+  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
+  audience: "internal" | "external" | "single_tenant" | "multi_tenant";
+  /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
+  publishingStatus?: "testing" | "production" | null;
+  /** Single-tenant Microsoft apps only: the directory (tenant) id or domain. */
+  tenantId?: string | null;
+  /** Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push. */
+  pubsubTopic?: string | null;
+  /** Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`). */
+  secretExpiresOn?: string | null;
+};
+
+export type ProviderAppChanges = {
+  name?: string;
+  clientId?: string;
+  /** Stored in the vault and never answered back; only its masked form is. */
+  clientSecret?: string;
+  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
+  audience?: "internal" | "external" | "single_tenant" | "multi_tenant";
+  /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
+  publishingStatus?: "testing" | "production" | null;
+  /** Single-tenant Microsoft apps only: the directory (tenant) id or domain. */
+  tenantId?: string | null;
+  /** Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push. */
+  pubsubTopic?: string | null;
+  /** Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`). */
+  secretExpiresOn?: string | null;
+  /** True disables the app: no new mailbox connects through it. */
+  disabled?: boolean;
+};
+
+export type MailboxList = {
+  items: Mailbox[];
+};
+
+export type Mailbox = {
+  id: string;
+  address: string;
+  displayName: string | null;
+  provider: "google" | "microsoft" | "smtp";
+  providerAppId: string | null;
+  /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
+  visibility: "personal" | "shared";
+  /** The viewer connected it and may remove it. */
+  mine: boolean;
+  status: "connected" | "degraded" | "reconnect_needed" | "awaiting_transfer" | "stopped";
+  connectedAt: number;
+};
+
+export type MailboxConnectOptions = {
+  apps: {
+    id: string;
+    name: string;
+    provider: "google" | "microsoft";
+    scope: "workspace" | "instance";
+  }[];
+  /** Whether this server has the adapter to connect each kind. */
+  available: {
+    google: boolean;
+    microsoft: boolean;
+    smtp: boolean;
+  };
+  smtpPorts: number[];
+  imapPorts: number[];
+};
+
+export type MailboxAuthorization = {
+  /** The provider's sign-in page; the app sends the person there. */
+  authorizationUrl: string;
+};
+
+export type StartMailboxOAuth = {
+  /** The provider app to sign in through. */
+  providerAppId: string;
+  /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
+  visibility: "personal" | "shared";
+};
+
+export type ConnectedMailbox = {
+  mailbox: Mailbox;
+  reconnected: boolean;
+};
+
+export type SmtpMailbox = {
+  address: string;
+  displayName?: string | null;
+  /** The sign-in name, when it is not the address. */
+  username?: string;
+  /** Often an app password. Stored in the vault and never answered back. */
+  password: string;
+  /** Port 465 (TLS) or 587 (STARTTLS). */
+  smtp: {
+    host: string;
+    port: number;
+  };
+  /** Port 993 (TLS). */
+  imap: {
+    host: string;
+    port: number;
+  };
+  /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
+  visibility: "personal" | "shared";
+};
+
+export type RemovedMailbox = {
+  removed: {
+    id: string;
+    /** The provider confirmed the tokens are revoked (false for SMTP and IMAP). */
+    revokedAtProvider: boolean;
+  };
+};
+
+export type CloudflareConnection = {
+  connected: boolean;
+  masked: string | null;
+};
+
+export type CloudflareToken = {
+  /** A Cloudflare API token with Zone, DNS, Edit. Stored in the vault, never shown again. */
+  token: string;
+};
+
+export type SendingDomainList = {
+  items: SendingDomain[];
+  /** Domains of connected mailboxes that are not sending domains yet. */
+  suggestions: string[];
+  mainDomain: string | null;
+  cloudflare: CloudflareConnection;
+};
+
+export type SendingDomain = {
+  id: string;
+  domain: string;
+  status: "pending" | "passing" | "failing";
+  dkimSelector: string | null;
+  checkedAt: number | null;
+  failingSince: number | null;
+  /** The workspace's main domain, blocked for cold campaigns. */
+  main: boolean;
+  /** Its mailboxes may not send until all four records pass. */
+  sendsPaused: boolean;
+  mailboxes: {
+    addresses: string[];
+    max: number;
+  };
+  records: DnsRecordCheck[];
+};
+
+export type DnsRecordCheck = {
+  kind: "mx" | "spf" | "dkim" | "dmarc";
+  status: "pass" | "missing" | "invalid" | "lookup_failed";
+  /** Why it is invalid: `null_mx`, `multiple_records`, `allows_anyone`, `no_policy` or `key_revoked`. */
+  problem: string | null;
+  found: string[];
+  selector: string | null;
+  fix: DnsRecordFix;
+};
+
+export type DnsRecordFix = {
+  type: "MX" | "TXT";
+  host: string;
+  /** The value to enter, or null when only the mail provider can give it. */
+  value: string | null;
+  /** Cloudflare can write it for you. */
+  writable: boolean;
+} | null;
+
+export type SendingDomainAnswer = {
+  domain: SendingDomain;
+};
+
+export type NewSendingDomain = {
+  domain: string;
+  /** The DKIM selector to check, such as `google`; null checks the usual ones. */
+  dkimSelector?: string | null;
+};
+
+export type SendingDomainChanges = {
+  /** The DKIM selector to check, such as `google`; null checks the usual ones. */
+  dkimSelector: string | null;
+};
+
+export type DnsRecordsWritten = {
+  domain: SendingDomain;
+  outcomes: {
+    record: "spf" | "dmarc";
+    result: "written" | "present";
+  }[];
+};
+
+export type DnsRecordWrite = {
+  records: ("spf" | "dmarc")[];
+};
+
+export type RemovedSendingDomain = {
+  removed: {
+    id: string;
+  };
+};
+
+export type GmailPushReceipt = {
+  received: true;
+  outcome: "woken" | "ignored" | "replayed";
+};
+
+export type GraphNotificationReceipt = {
+  received: true;
+  woken: number;
+  recovering: number;
+  ignored: number;
+};
+
+export type ModelsOverview = {
+  providers: ModelProvider[];
+  transport: {
+    gateway: boolean;
+    binding: boolean;
+  };
+  profiles: ModelProfile[];
+  tasks: ModelTaskUse[];
+  usage: {
+    period: string;
+    spentMicros: number;
+    capMicros: number | null;
+    ratio: number | null;
+    alert: boolean;
+    reached: boolean;
+  };
+};
+
+export type ModelProvider = {
+  id: string;
+  name: string;
+  capabilities: ("chat" | "structured" | "embed" | "tools")[];
+  key: "none" | "optional" | "required";
+  models: {
+    id: string;
+    label: string;
+    capabilities: ("chat" | "structured" | "embed" | "tools")[];
+    pricing: ModelPricing;
+  }[];
+  keys: {
+    workspace: string | null;
+    instance: string | null;
+  };
+};
+
+/** Estimated US dollars per million tokens. */
+export type ModelPricing = {
+  inputUsdPerMillion: number;
+  outputUsdPerMillion: number;
+} | null;
+
+export type ModelProfile = {
+  level: "request" | "campaign" | "mailbox" | "member" | "workspace" | "instance";
+  scopeId: string | null;
+  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
+  provider: string;
+  model: string;
+  capabilities: ("chat" | "structured" | "embed" | "tools")[];
+  keySource: "platform" | "workspace" | "instance";
+  temperature: number | null;
+  maxTokens: number | null;
+  pricing: ModelPricing;
+};
+
+export type ModelTaskUse = {
+  task: "triage" | "drafting" | "research" | "chat" | "embedding";
+  needs: ("chat" | "structured" | "embed" | "tools")[];
+  /** The model the workspace uses for the task; null when none can do it. */
+  uses:
+    | (ModelProfile & {
+        source: "workspace" | "instance" | "default";
+      })
+    | null;
+  calls: number;
+  costMicros: number;
+};
+
+export type NewModelProfile = {
+  level: "campaign" | "mailbox" | "member" | "workspace";
+  /** The campaign, mailbox or member id; null at the workspace level. */
+  scopeId: string | null;
+  /** The task it is for; null for every task. */
+  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
+  provider: string;
+  model: string;
+  capabilities: ("chat" | "structured" | "embed" | "tools")[];
+  /** `platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there. */
+  keySource: "platform" | "workspace" | "instance";
+  temperature?: number | null;
+  maxTokens?: number | null;
+  pricing?: ModelPricing;
+};
+
+export type ModelProviderKeyState = {
+  provider: string;
+  masked: string | null;
+};
+
+export type ModelProviderKey = {
+  key: string;
+};
+
+export type NewInstanceModelProfile = {
+  task: "triage" | "drafting" | "research" | "chat" | "embedding" | null;
+  provider: string;
+  model: string;
+  capabilities: ("chat" | "structured" | "embed" | "tools")[];
+  /** `platform`: Workers AI on this Cloudflare account; `workspace` or `instance`: the key saved for the provider there. */
+  keySource: "platform" | "workspace" | "instance";
+  temperature?: number | null;
+  maxTokens?: number | null;
+  pricing?: ModelPricing;
+};
+
+export type InboxThreadPage = {
+  items: InboxThread[];
+  next: string | null;
+};
+
+export type InboxThread = {
+  id: string;
+  mailboxId: string;
+  subject: string;
+  participants: string[];
+  contactId: string | null;
+  companyId: string | null;
+  lastActivityAt: number;
+  lastInboundAt: number | null;
+  lastDirection: "inbound" | "outbound" | null;
+  messageCount: number;
+  intent: string | null;
+  triageStatus: "completed" | "needs_review" | null;
+  needsReply: boolean;
+};
+
+/** Threads per filter, from the inbox's counters. */
+export type InboxCounts = {
+  counts: {
+    [key: string]: number;
+  };
+};
+
+export type InboxThreadView = {
+  thread: InboxThread;
+  messages: InboxMessage[];
+  triage: InboxTriage;
+};
+
+export type InboxMessage = {
+  id: string;
+  direction: "inbound" | "outbound";
+  from: string;
+  to: string[];
+  cc: string[];
+  subject: string;
+  sentAt: number | null;
+  text: string | null;
+};
+
+export type InboxTriage = {
+  messageId: string;
+  status: "completed" | "needs_review";
+  intent: string | null;
+  confidence: number | null;
+  source: "rules" | "model" | "person" | null;
+  reviewReason: string | null;
+  summary: string | null;
+  questions: string[];
+} | null;
+
+export type InboxIntentAnswer = {
+  triage: InboxTriage;
+};
+
+export type InboxIntentPick = {
+  intent:
+    | "interested"
+    | "meeting_request"
+    | "question"
+    | "objection"
+    | "not_now"
+    | "not_interested"
+    | "out_of_office"
+    | "referral"
+    | "wrong_person"
+    | "unsubscribe"
+    | "auto_reply";
+};
+
+export type InboxSavedViews = {
+  items: InboxSavedView[];
+};
+
+export type InboxSavedView = {
+  name: string;
+  filters: {
+    view: "mine" | "team" | "all";
+    mailboxId: string | null;
+    filter: string;
+    query: string | null;
+  };
+  updatedAt: number;
+};
+
+export type InboxViewFilters = {
+  view: "mine" | "team" | "all";
+  mailboxId: string | null;
+  filter:
+    | "all"
+    | "needs_reply"
+    | "needs_review"
+    | "interested"
+    | "meeting_request"
+    | "question"
+    | "objection"
+    | "not_now"
+    | "not_interested"
+    | "out_of_office"
+    | "referral"
+    | "wrong_person"
+    | "unsubscribe"
+    | "auto_reply"
+    | "bounce";
+  query: string | null;
+};
+
+export type InboxLiveTicket = {
+  ticket: string;
+  /** Open with a WebSocket, from the app's origin. */
+  url: string;
+  expiresAt: number;
+};
+
+export type ThreadDraftAnswer = {
+  draft: Draft;
+};
+
+export type Draft = {
+  id: string;
+  threadId: string;
+  mailboxId: string;
+  messageId: string;
+  intent: string;
+  replyMode: "full" | "short";
+  status:
+    "drafting" | "needs_input" | "needs_approval" | "approved" | "sending" | "sent" | "discarded";
+  statusReason: string | null;
+  version: number;
+  failedChecks: string[];
+  body: string | null;
+  details: {
+    language: string | null;
+    nextStep: string;
+    questions: {
+      id: string;
+      answered: boolean;
+      sourceLayer: string | null;
+    }[];
+    claims: {
+      text: string;
+      about: "prospect" | "product";
+      sources: string[];
+    }[];
+    unanswerable: string[];
+    sources: {
+      [key: string]: string;
+    };
+  } | null;
+  drafted: {
+    version: number;
+    body: string;
+  } | null;
+  approval: DraftApproval;
+  canApprove: boolean;
+  updatedAt: number;
+} | null;
+
+export type DraftApproval = {
+  id: string;
+  state: "pending" | "released" | "sent" | "blocked" | "failed" | "undone" | "cancelled";
+  version: number;
+  draftedVersion: number | null;
+  edited: boolean;
+  diff: {
+    op: "same" | "added" | "removed";
+    text: string;
+  }[];
+  approvedBy: string;
+  approvedAt: number;
+  sendAt: number;
+  undoneBy: string | null;
+  undoneAt: number | null;
+  sentAt: number | null;
+  messageId: string | null;
+  outcomeCode: string | null;
+} | null;
+
+export type WaitingDraftPage = {
+  items: WaitingDraft[];
+  next: number | null;
+};
+
+export type WaitingDraft = {
+  id: string;
+  threadId: string;
+  mailboxId: string;
+  intent: string;
+  version: number;
+  updatedAt: number;
+};
+
+export type DraftAnswer = {
+  draft: Draft;
+};
+
+export type DraftVersionPage = {
+  items: DraftVersion[];
+  next: number | null;
+};
+
+export type DraftVersion = {
+  version: number;
+  attempt: number;
+  status: "passed" | "failed";
+  body: string;
+  details: {
+    language: string | null;
+    nextStep: string;
+    questions: {
+      id: string;
+      answered: boolean;
+      sourceLayer: string | null;
+    }[];
+    claims: {
+      text: string;
+      about: "prospect" | "product";
+      sources: string[];
+    }[];
+    unanswerable: string[];
+    sources: {
+      [key: string]: string;
+    };
+  };
+  failedChecks: string[];
+  instruction: string | null;
+  provider: string;
+  model: string;
+  promptVersion: string;
+  requestedBy: string;
+  createdAt: number;
+};
+
+export type DraftVersionPick = {
+  /** The draft's version you saw; a newer one answers 409. */
+  version: number;
+};
+
+export type DraftEdit = {
+  /** The draft's version you saw; a newer one answers 409. */
+  version: number;
+  body: string;
+};
+
+export type DraftRewrite = {
+  /** The draft's version you saw; a newer one answers 409. */
+  version: number;
+  instruction: string;
+};
+
+export type DraftStart = {
+  /** The reply's text. It passes the checks an edited text does and is ready for approval. */
+  body?: string;
+  /** Without `body`: what the drafting model should do. It writes the reply with the same context and checks as any draft. */
+  instruction?: string;
+};
+
+/** The workspace's Slack incoming webhook (off until one is saved). The URL is kept in the vault and only ever answered masked. */
+export type SlackNotifications = {
+  enabled: boolean;
+  masked: string | null;
+};
+
+export type SlackWebhook = {
+  /** The incoming webhook URL Slack gave for a channel: https://hooks.slack.com/services/... */
+  url: string;
+};
+
+export type SequencePage = {
+  items: SequenceSummary[];
+  next: string | null;
+};
+
+export type SequenceSummary = {
+  id: string;
+  name: string;
+  version: number;
+  updatedAt: number;
+};
+
+export type Sequence = {
+  id: string;
+  name: string;
+  version: number;
+  stepsVersion: number;
+  steps: {
+    position: number;
+    delayDays: number;
+    subject: string | null;
+    body: string;
+  }[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type SequenceInput = {
+  name: string;
+  steps: SequenceStepInput[];
+};
+
+export type SequenceStepInput = {
+  /** Days to wait after the step before (after enrolment, for the first email). */
+  delayDays: number;
+  /** The first email's subject, with slots such as {{company}}. Follow-ups have none: they reply in the first email's thread. */
+  subject: string | null;
+  /** Plain text with slots: {{first_name}}, {{ai:opener}}, {{name?}} for optional ones. */
+  body: string;
+};
+
+export type SequenceVersionInput = {
+  name: string;
+  steps: SequenceStepInput[];
+  /** The version you edited; a newer one answers 409 `sequence.version_changed`. */
+  version: number;
+};
+
+export type Enrolment = {
+  id: string;
+  sequenceId: string;
+  sequenceVersion: number;
+  mailboxId: string;
+  email: string;
+  name: string | null;
+  timeZone: string;
+  status: "active" | "paused" | "stopped" | "completed";
+  pauseReason: "reply" | "out_of_office" | "mailbox_removed" | null;
+  resumeAt: number | null;
+  stopReason:
+    | "replied"
+    | "company_replied"
+    | "unsubscribed"
+    | "suppressed"
+    | "bounced"
+    | "mailbox_unhealthy"
+    | "domain_not_ready"
+    | "content_invalid"
+    | "send_failed"
+    | "workspace_archived"
+    | "stopped_by_person"
+    | "expired"
+    | "not_started"
+    | "address_not_enrollable"
+    | "do_not_contact"
+    | null;
+  stepsSent: number;
+  lastSentAt: number | null;
+  createdAt: number;
+  endedAt: number | null;
+  /** Its next step's message has been sending longer than SEND_STUCK_MINUTES: check the mailbox's Sent folder, then mark it sent or failed. */
+  needsALook: boolean;
+};
+
+export type EnrolmentInput = {
+  email: string;
+  /** The name the To header carries. */
+  name?: string | null;
+  mailboxId: string;
+  /** The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC. */
+  timeZone?: string;
+  /** Slot values: `data` such as first_name and company, `ai` such as opener. */
+  values?: {
+    data?: {
+      [key: string]: string | null;
+    };
+    ai?: {
+      [key: string]: string | null;
+    };
+  };
+};
+
+export type EnrolmentPage = {
+  items: Enrolment[];
+  next: string | null;
+};
+
+export type MailboxHealthList = {
+  items: MailboxHealth[];
+};
+
+export type MailboxHealth = {
+  id: string;
+  address: string;
+  displayName: string | null;
+  provider: "google" | "microsoft" | "smtp";
+  visibility: "personal" | "shared";
+  /** The viewer connected it. */
+  mine: boolean;
+  /** `full` for your own and shared mailboxes; `metadata` for a member's private mailbox an Owner or Admin may only know of (its health and counts). */
+  access: "full" | "metadata";
+  /** `connected`; `degraded` (token refreshes keep failing); `reconnect_needed` (its owner must reconnect it, its sends are paused); `awaiting_transfer` (its owner left); `stopped`. */
+  status: "connected" | "degraded" | "reconnect_needed" | "awaiting_transfer" | "stopped";
+  sending: {
+    /** The bounce rate paused its sends until a person resumes them. */
+    paused: boolean;
+    pausedAt: number | null;
+    slotsToday: number;
+    /** Today's cap on the ramp. */
+    dailyCap: number;
+    warmedCap: number;
+    rampStepPerDay: number;
+    /** Today's cap is still below the warmed cap. */
+    warming: boolean;
+    bounces: {
+      sent: number;
+      bounced: number;
+      rate: number;
+    };
+    pauseRate: number;
+  };
+};
+
+export type ResumedMailbox = {
+  mailbox: MailboxHealth;
+};
+
+export type OfferPage = {
+  items: OfferSummary[];
+  next: string | null;
+};
+
+export type OfferSummary = {
+  id: string;
+  name: string;
+  version: number;
+  usedForDrafts: boolean;
+  updatedAt: number;
+};
+
+export type Offer = {
+  id: string;
+  /** The current version. */
+  version: number;
+  /** The version this content belongs to. */
+  contentVersion: number;
+  name: string;
+  oneLiner: string;
+  productUrl: string | null;
+  valueProps: string[];
+  proofPoints: string[];
+  pricing: {
+    text: string | null;
+    published: boolean;
+  };
+  /** Who saved this version. */
+  savedBy: string;
+  savedAt: number;
+  /** Approved answers, oldest first. */
+  answers: ApprovedAnswer[];
+  /** Whether reply drafts use this offer (the workspace's first, until campaigns choose). */
+  usedForDrafts: boolean;
+  createdAt: number;
+};
+
+export type ApprovedAnswer = {
+  number: number;
+  question: string;
+  answer: string;
+  draftId: string | null;
+  savedBy: string;
+  savedAt: number;
+};
+
+export type OfferInput = {
+  name: string;
+  /** What the product does and for whom, in one sentence. */
+  oneLiner: string;
+  /** The product's own site. */
+  productUrl: string | null;
+  /** What the product does for its buyers. */
+  valueProps: string[];
+  /** Facts that back the value props. */
+  proofPoints: string[];
+  pricing: {
+    /** The pricing policy as replies may state it. */
+    text: string | null;
+    /** Whether replies may name prices. */
+    published: boolean;
+  };
+};
+
+export type OfferDraft = {
+  /** The drafted content; not saved. */
+  offer: {
+    name: string;
+    oneLiner: string;
+    productUrl: string | null;
+    valueProps: string[];
+    proofPoints: string[];
+    pricing: {
+      text: string | null;
+      published: boolean;
+    };
+  };
+  page: {
+    url: string;
+    title: string | null;
+  };
+};
+
+export type OfferDraftInput = {
+  productUrl: string;
+};
+
+export type OfferVersionInput = OfferInput & {
+  /** The version you edited; a newer one answers 409 `offer.version_changed`. */
+  version: number;
+};
+
+export type ApprovedAnswerInput = {
+  question: string;
+  answer: string;
+  /** The reply draft the answer was approved in, when saved from the inbox. */
+  draftId?: string | null;
+};
+
+export type PersonaPage = {
+  items: PersonaSummary[];
+  next: string | null;
+};
+
+export type PersonaSummary = {
+  id: string;
+  name: string;
+  version: number;
+  /** The offer this persona is for; its name is null when it is gone. */
+  offer: {
+    id: string;
+    name: string | null;
+  } | null;
+  /** personal: only its owner sees it; shared: everyone in the workspace. */
+  scope: "personal" | "shared";
+  /** Whether you own it (and may share or un-share it). */
+  mine: boolean;
+  updatedAt: number;
+};
+
+export type Persona = {
+  id: string;
+  /** The current version. */
+  version: number;
+  /** The version this content belongs to. */
+  contentVersion: number;
+  name: string;
+  /** The offer this persona is for; its name is null when it is gone. */
+  offer: {
+    id: string;
+    name: string | null;
+  } | null;
+  titles: {
+    values: string[];
+    why: string | null;
+  };
+  seniority: {
+    values: (
+      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+    )[];
+    why: string | null;
+  };
+  companies: {
+    industries: string[];
+    employeesMin: number | null;
+    employeesMax: number | null;
+    locations: string[];
+    why: string | null;
+  };
+  signals: {
+    values: string[];
+    why: string | null;
+  };
+  keywords: {
+    values: string[];
+    why: string | null;
+  };
+  negatives: {
+    values: string[];
+    why: string | null;
+  };
+  pains: {
+    values: string[];
+    why: string | null;
+  };
+  disqualifiers: {
+    values: string[];
+    why: string | null;
+  };
+  research: {
+    pages: string[];
+    maxPages: number;
+    fitThreshold: number;
+    why: string | null;
+  };
+  /** personal: only its owner sees it; shared: everyone in the workspace. */
+  scope: "personal" | "shared";
+  /** Whether you own it (and may share or un-share it). */
+  mine: boolean;
+  /** Who saved this version. */
+  savedBy: string;
+  savedAt: number;
+  createdAt: number;
+};
+
+export type NewPersonaInput = PersonaInput & {
+  /** personal: only you see it (the default); shared: everyone in the workspace. */
+  scope?: "personal" | "shared";
+};
+
+export type PersonaInput = {
+  name: string;
+  /** The offer this persona is for (an offer in the workspace), or null. */
+  offerId: string | null;
+  /** Job titles to write to. */
+  titles: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Seniority levels to write to. */
+  seniority: {
+    values: (
+      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+    )[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Which companies fit. */
+  companies: {
+    industries: string[];
+    /** Fewest staff; null for no floor. */
+    employeesMin: number | null;
+    /** Most staff; null for no ceiling. */
+    employeesMax: number | null;
+    /** Countries or regions. */
+    locations: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Buying signals: what suggests a company needs the offer now. */
+  signals: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Words that mark a fitting company on its own pages. */
+  keywords: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Negative keywords: words that mark a company that does not fit. */
+  negatives: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** The problems the offer solves for these people. */
+  pains: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Skip when: what rules a company out. */
+  disqualifiers: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** How research reads each company, and the fit score that qualifies it. */
+  research: {
+    /** The pages research looks for, such as the careers page. */
+    pages: string[];
+    maxPages?: number;
+    fitThreshold?: number;
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+};
+
+export type PersonaVersionInput = PersonaInput & {
+  /** The version you edited; a newer one answers 409 `persona.version_changed`. */
+  version: number;
+};
+
+export type PersonaAgentConversation = {
+  messages: PersonaAgentChatMessage[];
+  draft: PersonaAgentDraft;
+};
+
+export type PersonaAgentChatMessage = {
+  number: number;
+  from: "person" | "agent";
+  text: string;
+  at: number;
+  /** The pages the agent read for this answer. */
+  pages: {
+    url: string;
+    title: string | null;
+  }[];
+  /** The parts of the draft this answer changed. */
+  changed: (
+    | "name"
+    | "titles"
+    | "seniority"
+    | "companies"
+    | "signals"
+    | "keywords"
+    | "negatives"
+    | "pains"
+    | "disqualifiers"
+    | "research"
+  )[];
+};
+
+/** The persona draft as the agent left it; a person saves it as a version. */
+export type PersonaAgentDraft = {
+  name: string;
+  offerId: string | null;
+  titles: {
+    values: string[];
+    why: string | null;
+  };
+  seniority: {
+    values: (
+      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+    )[];
+    why: string | null;
+  };
+  companies: {
+    industries: string[];
+    employeesMin: number | null;
+    employeesMax: number | null;
+    locations: string[];
+    why: string | null;
+  };
+  signals: {
+    values: string[];
+    why: string | null;
+  };
+  keywords: {
+    values: string[];
+    why: string | null;
+  };
+  negatives: {
+    values: string[];
+    why: string | null;
+  };
+  pains: {
+    values: string[];
+    why: string | null;
+  };
+  disqualifiers: {
+    values: string[];
+    why: string | null;
+  };
+  research: {
+    pages: string[];
+    maxPages: number;
+    fitThreshold: number;
+    why: string | null;
+  };
+} | null;
+
+export type PersonaAgentMessage = {
+  text: string;
+  draft: PersonaAgentDraftInput;
+};
+
+/** The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. */
+export type PersonaAgentDraftInput = {
+  name: string;
+  /** The offer this persona is for (an offer in the workspace), or null. */
+  offerId: string | null;
+  /** Job titles to write to. */
+  titles: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Seniority levels to write to. */
+  seniority: {
+    values: (
+      "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+    )[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Which companies fit. */
+  companies: {
+    industries: string[];
+    /** Fewest staff; null for no floor. */
+    employeesMin: number | null;
+    /** Most staff; null for no ceiling. */
+    employeesMax: number | null;
+    /** Countries or regions. */
+    locations: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Buying signals: what suggests a company needs the offer now. */
+  signals: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Words that mark a fitting company on its own pages. */
+  keywords: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Negative keywords: words that mark a company that does not fit. */
+  negatives: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** The problems the offer solves for these people. */
+  pains: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** Skip when: what rules a company out. */
+  disqualifiers: {
+    values: string[];
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** How research reads each company, and the fit score that qualifies it. */
+  research: {
+    /** The pages research looks for, such as the careers page. */
+    pages: string[];
+    maxPages?: number;
+    fitThreshold?: number;
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+};
+
+export type PersonaTemplateList = {
+  items: PersonaTemplate[];
+  /** Every industry the templates name: the playbooks on offer. */
+  industries: string[];
+  /** Templates left out because they failed their check (an admin fixes them). */
+  skipped: number;
+};
+
+export type PersonaTemplate = {
+  /** The template's BuildBase record id. */
+  id: string;
+  name: string;
+  description: string | null;
+  /** The industry whose playbook this template belongs to, or none. */
+  industry: string | null;
+  kind: "persona";
+  persona: {
+    titles: {
+      values: string[];
+      why: string | null;
+    };
+    seniority: {
+      values: (
+        "founder" | "c_level" | "vice_president" | "head" | "director" | "manager" | "individual"
+      )[];
+      why: string | null;
+    };
+    companies: {
+      industries: string[];
+      employeesMin: number | null;
+      employeesMax: number | null;
+      locations: string[];
+      why: string | null;
+    };
+    signals: {
+      values: string[];
+      why: string | null;
+    };
+    keywords: {
+      values: string[];
+      why: string | null;
+    };
+    negatives: {
+      values: string[];
+      why: string | null;
+    };
+    pains: {
+      values: string[];
+      why: string | null;
+    };
+    disqualifiers: {
+      values: string[];
+      why: string | null;
+    };
+    research: {
+      pages: string[];
+      maxPages: number;
+      fitThreshold: number;
+      why: string | null;
+    };
+  };
+};
+
+export type StartPersonaTemplateInput = {
+  /** The copy's name; the template's when left out. */
+  name?: string | null;
+  /** An offer of this workspace for the copy, or none. */
+  offerId?: string | null;
+};
+
+export type SequenceTemplateList = {
+  items: SequenceTemplate[];
+  /** Every industry the templates name: the playbooks on offer. */
+  industries: string[];
+  /** Templates left out because they failed their check (an admin fixes them). */
+  skipped: number;
+};
+
+export type SequenceTemplate = {
+  /** The template's BuildBase record id. */
+  id: string;
+  name: string;
+  description: string | null;
+  /** The industry whose playbook this template belongs to, or none. */
+  industry: string | null;
+  kind: "sequence";
+  steps: {
+    delayDays: number;
+    subject: string | null;
+    body: string;
+  }[];
+};
+
+export type StartSequenceTemplateInput = {
+  /** The copy's name; the template's when left out. */
+  name?: string | null;
+};
+
+export type CompanyPage = {
+  items: CompanySummary[];
+  next: string | null;
+};
+
+export type CompanySummary = {
+  id: string;
+  name: string | null;
+  domain: string;
+  employees: number | null;
+  industry: string | null;
+  location: string | null;
+  status: string;
+  source: "csv" | "domains" | "discovery";
+  importId: string | null;
+  addedBy: string;
+  addedAt: number;
+  people: number;
+};
+
+export type Company = {
+  id: string;
+  name: string | null;
+  domain: string;
+  employees: number | null;
+  industry: string | null;
+  location: string | null;
+  status: string;
+  source: "csv" | "domains" | "discovery";
+  importId: string | null;
+  addedBy: string;
+  addedAt: number;
+  people: Contact[];
+};
+
+export type Contact = {
+  id: string;
+  email: string | null;
+  name: string | null;
+  firstName: string | null;
+  title: string | null;
+  timeZone: string | null;
+  status: string;
+};
+
+export type ImportPreview = {
+  columns: {
+    index: number;
+    header: string;
+    samples: string[];
+  }[];
+  mapping: ImportMapping;
+  rows: number;
+  /** New companies the import would add. */
+  companies: number;
+  /** New people the import would add. */
+  contacts: number;
+  skipped: ImportSkip[];
+};
+
+/** Which column (0 for the first) feeds each field. Without it, columns are guessed from their headers. */
+export type ImportMapping = {
+  company_name?: number;
+  domain?: number;
+  employees?: number;
+  industry?: number;
+  location?: number;
+  email?: number;
+  name?: number;
+  first_name?: number;
+  last_name?: number;
+  title?: number;
+  time_zone?: number;
+};
+
+export type ImportSkip = {
+  /** 1 is the first row after the header. */
+  row: number;
+  /** `company`: the whole row was left out; `contact`: only its person was. */
+  part: "company" | "contact";
+  reason:
+    | "missing_domain"
+    | "invalid_domain"
+    | "personal_email_domain"
+    | "value_too_long"
+    | "invalid_email"
+    | "invalid_time_zone"
+    | "duplicate_in_file"
+    | "already_in_workspace"
+    | "suppressed"
+    | "do_not_contact";
+};
+
+export type ImportInput =
+  | {
+      source: "csv";
+      /** The file's text: a header row, then one company (and at most one person) per row. */
+      csv: string;
+      fileName?: string | null;
+      mapping?: ImportMapping;
+    }
+  | {
+      /** `discovery` when the domains are suggestions a discovery provider made. */
+      source: "domains" | "discovery";
+      /** Domains or website addresses, one per line (or separated by commas or spaces). */
+      domains: string;
+    };
+
+export type Import = {
+  id: string;
+  source: "csv" | "domains" | "discovery";
+  fileName: string | null;
+  mapping: {
+    [key: string]: string;
+  } | null;
+  rows: number;
+  companiesAdded: number;
+  contactsAdded: number;
+  skipped: ImportSkip[];
+  importedBy: string;
+  importedAt: number;
+};
+
+export type ImportList = {
+  items: Import[];
+};
+
+export type DiscoveryProviders = {
+  items: DiscoveryProvider[];
+};
+
+export type DiscoveryProvider = {
+  provider: "exa";
+  name: string;
+  /** Turned on in the `discovery` settings. */
+  enabled: boolean;
+  /** The workspace's key, masked; null when none. */
+  key: string | null;
+  /** Enabled and a key is saved: searches may run. */
+  ready: boolean;
+};
+
+export type DiscoveryKey = {
+  key: string;
+};
+
+export type DiscoveryResults = {
+  items: {
+    name: string | null;
+    domain: string;
+    url: string;
+    /** The workspace has this company already. */
+    inWorkspace: boolean;
+  }[];
+};
+
+export type DiscoverySearch = {
+  query: string;
+  limit?: number;
+};
+
+export type RejectedCompanies = {
+  items: FitScore[];
+  next: string | null;
+};
+
+export type FitScore = {
+  companyId: string;
+  personaId: string;
+  personaVersion: number;
+  /** The research run that scored it. */
+  runId: string;
+  status: "accepted" | "rejected" | "unscored";
+  /** Who decided: a hard rule (`rule` names it), the model's score, or a person who moved it back. */
+  source: "rules" | "model" | "person";
+  score: number | null;
+  threshold: number;
+  rule: "size" | "region" | "disqualifier" | null;
+  /** One plain line: why it was accepted, rejected or left unscored. */
+  reason: string;
+  scoredAt: number;
+  movedBackBy: string | null;
+  movedBackAt: number | null;
+};
+
+export type ContactProviders = {
+  items: ContactProvider[];
+};
+
+export type ContactProvider = {
+  provider: "hunter" | "zerobounce";
+  kind: "finder" | "verifier";
+  name: string;
+  /** Turned on in the `contact_finding` settings. */
+  enabled: boolean;
+  /** The workspace's key, masked; null when none. */
+  key: string | null;
+  /** Enabled and a key is saved: it runs. */
+  ready: boolean;
+};
+
+export type ContactProviderKey = {
+  key: string;
+};
+
+export type ContactEmails = {
+  items: ContactEmail[];
+};
+
+export type ContactEmail = {
+  address: string;
+  contactId: string;
+  name: string | null;
+  title: string | null;
+  /** Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, or an import. */
+  source: "page" | "pattern" | "finder" | "import";
+  /** The page's address, the pattern, or the finder's name; null for an import. */
+  sourceDetail: string | null;
+  status: "valid" | "risky" | "invalid" | "unchecked";
+  /** The check that decided the status. */
+  reason: string;
+  checks: ContactEmailChecks;
+  foundAt: number;
+  checkedAt: number;
+  /** Checked longer ago than REVERIFY_EMAIL_AFTER_DAYS: checked again before use. */
+  recheckDue: boolean;
+  /** May be enrolled under the workspace's `contact_finding` settings, as last checked. */
+  enrollable: boolean;
+};
+
+export type ContactEmailChecks = {
+  syntax: boolean;
+  mx: "found" | "none" | "failed" | "skipped";
+  pattern: "match" | "weak" | "mismatch" | "none";
+  freeMail: boolean;
+  verifier: {
+    provider: string;
+    verdict: "valid" | "risky" | "invalid" | "unavailable";
+    detail: string | null;
+  } | null;
+};
+
+export type ReviewQueue = {
+  items: ReviewQueueItem[];
+  next: number | null;
+};
+
+export type ReviewQueueItem = {
+  contactId: string;
+  companyId: string;
+  runId: string;
+  personaId: string;
+  personaName: string | null;
+  companyName: string;
+  contactName: string | null;
+  title: string | null;
+  /** The contact's address and its last check, or null when none is known. */
+  email: {
+    address: string;
+    status: "valid" | "risky" | "invalid" | "unchecked";
+    source: "page" | "pattern" | "finder" | "import";
+    checkedAt: number;
+  } | null;
+  score: number | null;
+  /** `ready`: every check passed. `flagged`: a check failed; edit it before approving. */
+  status: "ready" | "flagged";
+};
+
+export type ReviewItem = {
+  contactId: string;
+  companyId: string;
+  runId: string;
+  personaId: string;
+  personaVersion: number;
+  personaName: string | null;
+  /** `ready`: every check passed. `flagged`: a check failed; edit it before approving. */
+  status: "ready" | "flagged";
+  flagReason: string | null;
+  failedChecks: {
+    check: string;
+    detail: string;
+  }[];
+  company: {
+    name: string;
+    domain: string | null;
+    brief: string | null;
+  };
+  fit: {
+    score: number | null;
+    threshold: number;
+    reason: string;
+    status: "accepted" | "rejected" | "unscored";
+  } | null;
+  contact: {
+    name: string | null;
+    title: string | null;
+    timeZone: string | null;
+    /** The contact's address and its last check, or null when none is known. */
+    email: {
+      address: string;
+      status: "valid" | "risky" | "invalid" | "unchecked";
+      source: "page" | "pattern" | "finder" | "import";
+      checkedAt: number;
+    } | null;
+  };
+  useCase: string | null;
+  pain: string | null;
+  /** The first email's AI slots, in order. */
+  aiSlots: string[];
+  slots: {
+    [key: string]: string;
+  };
+  email: {
+    subject: string;
+    body: string;
+  } | null;
+  claims: {
+    number: number;
+    text: string;
+    about: "prospect" | "product";
+    sources: {
+      /** The stored words, exactly as saved. */
+      quote: string;
+      kind: "evidence" | "offer";
+      pageTitle: string | null;
+      url: string | null;
+    }[];
+  }[];
+  review: ReviewDecision;
+};
+
+export type ReviewDecision = {
+  decision: "approved" | "rejected";
+  reason: "not_a_fit" | "wrong_person" | "already_customer" | null;
+  edited: boolean;
+  sequenceId: string | null;
+  enrollmentId: string | null;
+  reviewedBy: string;
+  reviewedAt: number;
+} | null;
+
+export type ApproveAngleInput = {
+  /** The research run of the angle shown. */
+  runId: string;
+  /** The campaign to enrol in (its sequence, from its mailbox pool); left out with no sequence named, the campaign that targets the angle's persona. */
+  campaignId?: string;
+  /** A sequence to enrol in outside any campaign, with `mailboxId`. */
+  sequenceId?: string;
+  mailboxId?: string;
+  /** The contact's time zone, when it is not stored. */
+  timeZone?: string;
+  /** Edited AI slot texts, by slot name; an edit is recorded. */
+  slots?: {
+    [key: string]: string;
+  };
+};
+
+export type RejectAngleInput = {
+  runId: string;
+  reason: "not_a_fit" | "wrong_person" | "already_customer";
+};
+
+export type Calibration = {
+  personaId: string;
+  /** The persona's current version. */
+  personaVersion: number;
+  calibration: {
+    personaVersion: number;
+    startedAt: number;
+    rated: number;
+    sample: {
+      companyId: string;
+      name: string;
+      domain: string | null;
+      research: "running" | "completed" | "thin" | "failed" | "stopped" | null;
+      brief: string | null;
+      fit: {
+        status: "accepted" | "rejected" | "unscored";
+        score: number | null;
+        reason: string;
+      } | null;
+      mark: "fit" | "not_fit" | null;
+    }[];
+  } | null;
+  proposals: {
+    key: string;
+    kind:
+      | "raise_threshold"
+      | "lower_threshold"
+      | "widen_size_min"
+      | "widen_size_max"
+      | "add_location"
+      | "add_negative"
+      | "remove_title"
+      | "remove_disqualifier";
+    value: string | number;
+    signals: number;
+  }[];
+};
+
+export type CalibrationMarkInput = {
+  mark: "fit" | "not_fit";
+};
+
+export type PersonaProposalApplied = {
+  /** The persona's new version. */
+  version: number;
+};
+
+export type PersonaProposalKey = {
+  key: string;
+};
+
+export type CampaignPage = {
+  items: CampaignSummary[];
+  next: string | null;
+};
+
+export type CampaignSummary = {
+  id: string;
+  name: string;
+  status: "draft" | "active" | "paused" | "archived";
+  offer: {
+    id: string;
+    name: string | null;
+  } | null;
+  persona: {
+    id: string;
+    name: string | null;
+    version: number;
+  };
+  sequence: {
+    id: string;
+    name: string | null;
+    version: number | null;
+  };
+  launchedAt: number | null;
+  pausedAt: number | null;
+  archivedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type Campaign = {
+  id: string;
+  name: string;
+  status: "draft" | "active" | "paused" | "archived";
+  offer: {
+    id: string;
+    name: string | null;
+  } | null;
+  persona: {
+    id: string;
+    name: string | null;
+    version: number;
+  };
+  sequence: {
+    id: string;
+    name: string | null;
+    version: number | null;
+  };
+  launchedAt: number | null;
+  pausedAt: number | null;
+  archivedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+  mailboxIds: string[];
+  subjects: string[];
+  footer: CampaignFooter;
+  models: {
+    task: string | null;
+    provider: string;
+    model: string;
+  }[];
+  checks: CampaignLaunchCheck[];
+  /** True when every launch check passes. */
+  ready: boolean;
+};
+
+export type CampaignFooter = {
+  postalAddress: string;
+  optOutLine: string;
+} | null;
+
+export type CampaignLaunchCheck = {
+  key: "pool" | "mailbox" | "footer" | "sequence";
+  mailboxId: string | null;
+  ok: boolean;
+  problem:
+    | "pool_empty"
+    | "mailbox_unusable"
+    | "domain_not_added"
+    | "domain_failing"
+    | "main_domain"
+    | "too_many_mailboxes"
+    | "footer_missing"
+    | "sequence_slots"
+    | null;
+  slots: string[];
+};
+
+export type CampaignInput = {
+  name: string;
+  personaId: string;
+  /** The persona version; its current one when left out. */
+  personaVersion?: number;
+  /** The offer it sells; the persona version's when left out. */
+  offerId?: string | null;
+  /** A sequence no other campaign runs. */
+  sequenceId: string;
+  /** The mailbox pool: your own mailboxes or shared ones. */
+  mailboxIds?: string[];
+  /** First-email subject lines tested against each other (slots allowed); none uses the sequence's own. */
+  subjects?: string[];
+  footer?: CampaignFooter;
+};
+
+export type DoNotContactPage = {
+  items: {
+    domain: string;
+    source: "csv" | "crm" | "manual";
+    addedAt: number;
+  }[];
+  next: string | null;
+};
+
+export type DoNotContactImportResult = {
+  added: number;
+  alreadyListed: number;
+  invalid: number;
+};
+
+export type DoNotContactImport = {
+  /** CSV text with a domain, website or email column, or one domain a line. Web and email addresses are read as their domain. */
+  csv: string;
+  /** `crm` when a CRM adapter hands the list over. */
+  source?: "csv" | "crm";
+};
+
+export type ProspectDirectory = {
+  contacts: {
+    id: string;
+    companyId: string;
+    name: string | null;
+    title: string | null;
+  }[];
+  companies: {
+    id: string;
+    name: string | null;
+    domain: string;
+    employees: number | null;
+    location: string | null;
+    campaign: {
+      id: string;
+      name: string;
+      status: string;
+    } | null;
+  }[];
+};
+
+export type CampaignChanges = {
+  name?: string;
+  personaId?: string;
+  /** The persona version; its current one when left out. */
+  personaVersion?: number;
+  /** The offer it sells; the persona version's when left out. */
+  offerId?: string | null;
+  /** A sequence no other campaign runs. */
+  sequenceId?: string;
+  /** The mailbox pool: your own mailboxes or shared ones. */
+  mailboxIds?: string[];
+  /** First-email subject lines tested against each other (slots allowed); none uses the sequence's own. */
+  subjects?: string[];
+  footer?: CampaignFooter;
+};
+
+export type StuckSends = {
+  items: StuckSend[];
+};
+
+export type StuckSend = {
+  id: string;
+  mailboxId: string;
+  threadId: string | null;
+  purpose: "cold" | "reply" | null;
+  idempotencyKey: string | null;
+  status: "sending" | "sent" | "failed" | "received";
+  createdAt: number;
+};
+
+/** `sent` when it reached the prospect (check the mailbox's Sent folder), `failed` when it did not. */
+export type StuckSendSettle = {
+  outcome: "sent" | "failed";
+};
+
+export type Results = {
+  campaignId: string | null;
+  days: number;
+  /** The first UTC day counted, `YYYY-MM-DD`. */
+  from: string;
+  to: string;
+  /** True when more than RESULTS_COUNT_ROWS_MAX counter rows matched. */
+  partial: boolean;
+  totals: {
+    sent: number;
+    replied: number;
+    positive: number;
+    unsubscribed: number;
+  };
+  byPersona: ResultGroup[];
+  byAngle: ResultGroup[];
+  byStep: ResultGroup[];
+  byMailbox: ResultGroup[];
+  byModel: ResultModelGroup[];
+  /** Sending domains at or over DOMAIN_WARN_DAILY_VOLUME today. */
+  busyDomains: {
+    domain: string;
+    sent: number;
+    limit: number;
+  }[];
+};
+
+export type ResultGroup = {
+  key: string;
+  label: string;
+  sent: number;
+  replied: number;
+  positive: number;
+  unsubscribed: number;
+};
+
+export type ResultModelGroup = {
+  key: string;
+  kind: "reply" | "first_email";
+  /** `<provider>/<model>`. */
+  model: string;
+  drafts: number;
+  unedited: number;
+};
+
+export type ResultThreadPage = {
+  items: ResultThread[];
+  next: number | null;
+};
+
+export type ResultThread = {
+  enrollmentId: string | null;
+  threadId: string | null;
+  contactId: string | null;
+  companyId: string | null;
+  mailboxId: string | null;
+  intent: string | null;
+  at: number;
+  readable: boolean;
+};
+
+export type TrackingDomainsSetup = {
+  configured: boolean;
+  zoneId: string | null;
+  zoneName: string | null;
+  cnameTarget: string | null;
+  /** The token, masked. */
+  masked: string | null;
+};
+
+export type TrackingDomainsSetupChange = {
+  /** The Cloudflare for SaaS zone's id. */
+  zoneId: string;
+  /** A Cloudflare API token with Zone, SSL and Certificates, Edit on the zone. Stored in the vault, never shown again. */
+  token: string;
+  /** The hostname customers CNAME to; the zone's fallback origin when left out. */
+  cnameTarget?: string | null;
+};
+
+export type TrackingDomainList = {
+  items: TrackingDomain[];
+  max: number;
+  /** Whether the instance has Cloudflare for SaaS set up, and the CNAME target. */
+  setup: {
+    configured: boolean;
+    cnameTarget: string | null;
+  };
+};
+
+export type TrackingDomain = {
+  id: string;
+  hostname: string;
+  websiteUrl: string;
+  /** `pending` until Cloudflare sees the CNAME and issues the certificate; `active` while new emails may use it; `paused` when a check found it broken after it was active. */
+  status: "pending" | "active" | "paused";
+  problem:
+    | "cname_pending"
+    | "cname_moved"
+    | "certificate_pending"
+    | "certificate_failed"
+    | "hostname_removed"
+    | "blocked"
+    | null;
+  /** Cloudflare's hostname status. */
+  hostnameStatus: string | null;
+  /** Cloudflare's certificate status. */
+  certificateStatus: string | null;
+  checkedAt: number | null;
+  activeSince: number | null;
+  pausedSince: number | null;
+  /** The record to add at the company's DNS host. */
+  cname: {
+    type: "CNAME";
+    host: string;
+    value: string | null;
+  };
+  /** New emails are tracked through it. */
+  tracking: boolean;
+};
+
+export type TrackingDomainAnswer = {
+  domain: TrackingDomain;
+};
+
+export type NewTrackingDomain = {
+  hostname: string;
+  /** Where the hostname's root path redirects: the company's website (https). Null or empty: the hostname's parent domain. */
+  websiteUrl?: string | null;
+};
+
+export type TrackingDomainChanges = {
+  /** Where the hostname's root path redirects: the company's website (https). Null or empty: the hostname's parent domain. */
+  websiteUrl: string | null;
+};
+
+export type RemovedTrackingDomain = {
+  removed: {
+    id: string;
+  };
+};
+
+export type TrackingControlList = {
+  controls: TrackingControl[];
+};
+
+export type TrackingControl = {
+  target: "campaign" | "step";
+  campaignId: string | null;
+  sequenceId: string | null;
+  position: number | null;
+  opens: boolean | null;
+  clicks: boolean | null;
+  untrackedLinks: string[];
+  updatedBy: string;
+  updatedAt: number;
+};
+
+export type TrackingControlAnswer = {
+  control: TrackingControl;
+};
+
+export type TrackingControlChange = {
+  /** Track opens (the open image, only in emails with an HTML part and never for recipients in TRACKING_BLOCKED_COUNTRIES); null follows the level above. */
+  opens: boolean | null;
+  /** Track clicks (rewritten links); null follows the level above. */
+  clicks: boolean | null;
+  /** Links never rewritten here: a URL, or a URL prefix ending in `*`. */
+  untrackedLinks?: string[];
+};
+
+export type TrackingActivity = {
+  messageId: string;
+  include: "people" | "all";
+  opens: number;
+  clicks: number;
+  events: TrackingActivityEvent[];
+  more: boolean;
+};
+
+export type TrackingActivityEvent = {
+  id: string;
+  kind: "open" | "click";
+  linkPosition: number | null;
+  label: "machine" | "likely_person" | "person" | null;
+  reason:
+    | "head_request"
+    | "no_user_agent"
+    | "scanner_user_agent"
+    | "vendor_network"
+    | "relay_at_delivery"
+    | "relay"
+    | "image_proxy"
+    | "click_before_open"
+    | "click_burst"
+    | "at_delivery"
+    | "unknown_client"
+    | "browser"
+    | "reply"
+    | null;
+  occurredAt: number;
+};
+
+export type WebhookEndpointList = {
+  items: WebhookEndpoint[];
+  max: number;
+  /** The event types offered. */
+  events: (
+    | "triage.completed"
+    | "message.sent"
+    | "bounce.detected"
+    | "unsubscribe.received"
+    | "contact.suppressed"
+    | "draft.created"
+    | "draft.approved"
+    | "enrollment.started"
+    | "enrollment.completed"
+    | "enrollment.stopped"
+    | "campaign.launched"
+    | "campaign.paused"
+    | "campaign.archived"
+    | "research.completed"
+    | "mailbox.paused"
+    | "tracking.classified"
+  )[];
+};
+
+export type WebhookEndpoint = {
+  id: string;
+  url: string;
+  description: string;
+  events: string[];
+  enabled: boolean;
+  /** The signing secret's last 4 characters. */
+  secretLast4: string;
+  createdAt: number;
+  createdBy: string;
+};
+
+export type NewWebhookEndpointAnswer = {
+  endpoint: WebhookEndpoint;
+  /** The signing secret. Shown only now: keep it where the receiver can read it. */
+  secret: string;
+};
+
+export type NewWebhookEndpoint = {
+  /** Where deliveries are posted: an https address. */
+  url: string;
+  /** A note, such as what receives it. */
+  description?: string;
+  /** The event types it takes. */
+  events: string[];
+};
+
+export type WebhookEndpointAnswer = {
+  endpoint: WebhookEndpoint;
+};
+
+export type WebhookEndpointChanges = {
+  /** Where deliveries are posted: an https address. */
+  url?: string;
+  /** A note, such as what receives it. */
+  description?: string;
+  /** The event types it takes. */
+  events?: string[];
+  /** False stops new deliveries. */
+  enabled?: boolean;
+};
+
+export type RemovedWebhookEndpoint = {
+  removed: string;
+};
+
+export type WebhookDeliveryAnswer = {
+  delivery: WebhookDelivery;
+};
+
+export type WebhookDelivery = {
+  id: string;
+  endpointId: string;
+  /** The event delivered; a replay keeps it. */
+  eventId: string;
+  eventType: string;
+  status: "pending" | "retrying" | "delivered" | "failed";
+  attempts: number;
+  responseStatus: number | null;
+  error: string | null;
+  createdAt: number;
+  lastAttemptAt: number | null;
+  nextAttemptAt: number | null;
+  deliveredAt: number | null;
+  /** The delivery this one replays. */
+  replayOf: string | null;
+};
+
+export type WebhookDeliveryList = {
+  items: WebhookDelivery[];
+  next: string | null;
+};
+
+export type ApiKeyList = {
+  items: ApiKey[];
+  max: number;
+  /** The roles a new key may take. */
+  roles: string[];
+};
+
+export type ApiKey = {
+  id: string;
+  name: string;
+  role: string;
+  /** What the key may do. */
+  permissions: string[];
+  /** The first characters of the key's secret part. */
+  prefix: string;
+  createdAt: number;
+  createdBy: string;
+  lastUsedAt: number | null;
+  revokedAt: number | null;
+};
+
+export type NewApiKeyAnswer = {
+  key: ApiKey;
+  /** The key, sent as `Authorization: Bearer <key>`. Shown only now: only its hash is kept. */
+  token: string;
+};
+
+export type NewApiKey = {
+  name: string;
+  /** A role of the workspace (`roles` of the list); the key may do what it may. */
+  role: string;
+};
+
+export type ApiKeyAnswer = {
+  key: ApiKey;
+};
+
+export type CrmProviders = {
+  items: CrmProvider[];
+};
+
+export type CrmProvider = {
+  provider: "hubspot";
+  name: string;
+  /** Turned on in the `crm` settings. */
+  enabled: boolean;
+  /** The workspace's key, masked; null when none. */
+  key: string | null;
+  /** Enabled and a key is saved: interested replies are synced to it. */
+  ready: boolean;
+};
+
+export type CrmKey = {
+  key: string;
+};
+
+export type CrmDoNotContactImportResult = {
+  added: number;
+  alreadyListed: number;
+  invalid: number;
+};
+
+export type AgentConnection = {
+  /** The MCP URL an agent connects to. */
+  endpoint: string;
+  /** The endpoint answers and names BuildBase as its authorization server. */
+  ready: boolean;
+  /** Why agents cannot connect yet; null when ready. */
+  problem: {
+    code: string;
+    message: string;
+  } | null;
+};
+
+export type DataExport = {
+  /** The export's id (its `export.requested` event). */
+  id: string;
+  status: "pending" | "ready" | "failed";
+  requestedBy: string;
+  requestedAt: number;
+  completedAt: number | null;
+  tables: number | null;
+  rows: number | null;
+  /** The zip's size, once ready. */
+  bytes: number | null;
+  failureCode: string | null;
+};
+
+export type DeletedPerson = {
+  contacts: number;
+  addresses: number;
+  /** Addresses newly suppressed with reason `deleted`. */
+  suppressed: number;
+  threads: number;
+  messages: number;
+  drafts: number;
+  enrollments: number;
+  trackingEvents: number;
+  webhookDeliveries: number;
+  personaConversations: number;
+  pages: number;
+};
+
+export type DeletePerson = {
+  /** One of the person's addresses; every address of their contact goes too. */
+  email?: string;
+  contactId?: string;
+  /** A member (BuildBase user id) whose persona agent conversations are deleted. */
+  userId?: string;
+  /** Also delete the stored pages of the person's companies' sites. */
+  researchPages?: boolean;
+};
+
+/** An OpenAPI 3.1 document. */
+export type OpenApiDocument = {
+  [key: string]: unknown;
+};

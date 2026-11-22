@@ -1,0 +1,189 @@
+/**
+ * A persona being edited: its parts as the form holds them (numbers as the
+ * text typed), the checks the API makes before saving (said here first, in
+ * words), and the body the API takes. Empty lines and blank why notes are
+ * left out when saving.
+ */
+import {
+  FIT_SCORE_MAX,
+  FIT_THRESHOLD_DEFAULT,
+  PERSONA_LIST_ITEMS_MAX,
+  RESEARCH_MAX_PAGES,
+} from "@ce/core/constants";
+import type { MessageKey } from "../../../messages/index.ts";
+import type { Persona, PersonaInput, SeniorityLevel } from "../queries.ts";
+
+/** The parts that are lines of text with a why note, in the order the editor shows them. */
+export const LINE_PARTS = [
+  "titles",
+  "signals",
+  "disqualifiers",
+  "pains",
+  "keywords",
+  "negatives",
+] as const;
+export type LinePart = (typeof LINE_PARTS)[number];
+
+/** Every seniority level, in the order the editor offers them, with its words. */
+export const SENIORITY: Readonly<Record<SeniorityLevel, MessageKey>> = {
+  founder: "personas.seniority.founder",
+  c_level: "personas.seniority.c_level",
+  vice_president: "personas.seniority.vice_president",
+  head: "personas.seniority.head",
+  director: "personas.seniority.director",
+  manager: "personas.seniority.manager",
+  individual: "personas.seniority.individual",
+};
+export const SENIORITY_ORDER = Object.keys(SENIORITY) as SeniorityLevel[];
+
+export interface Lines {
+  readonly values: readonly string[];
+  readonly why: string;
+}
+
+export interface PersonaDraft extends Readonly<Record<LinePart, Lines>> {
+  readonly name: string;
+  /** An `ofr_` id, or "" for none. */
+  readonly offerId: string;
+  readonly seniority: { readonly values: readonly SeniorityLevel[]; readonly why: string };
+  readonly companies: {
+    readonly industries: readonly string[];
+    readonly employeesMin: string;
+    readonly employeesMax: string;
+    readonly locations: readonly string[];
+    readonly why: string;
+  };
+  readonly research: {
+    readonly pages: readonly string[];
+    readonly maxPages: string;
+    readonly fitThreshold: string;
+    readonly why: string;
+  };
+}
+
+const EMPTY_LINES: Lines = { values: [""], why: "" };
+
+export const EMPTY_DRAFT: PersonaDraft = {
+  name: "",
+  offerId: "",
+  titles: EMPTY_LINES,
+  signals: EMPTY_LINES,
+  pains: EMPTY_LINES,
+  keywords: EMPTY_LINES,
+  negatives: EMPTY_LINES,
+  disqualifiers: EMPTY_LINES,
+  seniority: { values: [], why: "" },
+  companies: { industries: [""], employeesMin: "", employeesMax: "", locations: [""], why: "" },
+  research: {
+    pages: [""],
+    maxPages: String(RESEARCH_MAX_PAGES),
+    fitThreshold: String(FIT_THRESHOLD_DEFAULT),
+    why: "",
+  },
+};
+
+/** A list shows one empty line at least. */
+const lines = (values: readonly string[]) => (values.length === 0 ? [""] : [...values]);
+const numberText = (value: number | null) => (value === null ? "" : String(value));
+
+/** The form's fields for a saved version. */
+export function draftOf(persona: Persona): PersonaDraft {
+  const part = (key: LinePart): Lines => ({
+    values: lines(persona[key].values),
+    why: persona[key].why ?? "",
+  });
+  const { companies, research } = persona;
+  return {
+    name: persona.name,
+    offerId: persona.offer?.id ?? "",
+    titles: part("titles"),
+    signals: part("signals"),
+    pains: part("pains"),
+    keywords: part("keywords"),
+    negatives: part("negatives"),
+    disqualifiers: part("disqualifiers"),
+    seniority: { values: [...persona.seniority.values], why: persona.seniority.why ?? "" },
+    companies: {
+      industries: lines(companies.industries),
+      employeesMin: numberText(companies.employeesMin),
+      employeesMax: numberText(companies.employeesMax),
+      locations: lines(companies.locations),
+      why: companies.why ?? "",
+    },
+    research: {
+      pages: lines(research.pages),
+      maxPages: String(research.maxPages),
+      fitThreshold: String(research.fitThreshold),
+      why: research.why ?? "",
+    },
+  };
+}
+
+const kept = (values: readonly string[]) =>
+  values.map((value) => value.trim()).filter((value) => value !== "");
+const note = (why: string) => (why.trim() === "" ? null : why.trim());
+/** A whole number from the text typed, or null when blank or not one. */
+function wholeNumber(text: string): number | null {
+  const trimmed = text.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : null;
+}
+
+/** The body the API takes. */
+export function bodyOf(draft: PersonaDraft): PersonaInput {
+  const part = (key: LinePart) => ({ values: kept(draft[key].values), why: note(draft[key].why) });
+  const { companies, research } = draft;
+  return {
+    name: draft.name.trim(),
+    offerId: draft.offerId === "" ? null : draft.offerId,
+    titles: part("titles"),
+    seniority: {
+      values: SENIORITY_ORDER.filter((level) => draft.seniority.values.includes(level)),
+      why: note(draft.seniority.why),
+    },
+    companies: {
+      industries: kept(companies.industries),
+      employeesMin: wholeNumber(companies.employeesMin),
+      employeesMax: wholeNumber(companies.employeesMax),
+      locations: kept(companies.locations),
+      why: note(companies.why),
+    },
+    signals: part("signals"),
+    keywords: part("keywords"),
+    negatives: part("negatives"),
+    pains: part("pains"),
+    disqualifiers: part("disqualifiers"),
+    research: {
+      pages: kept(research.pages),
+      maxPages: wholeNumber(research.maxPages) ?? RESEARCH_MAX_PAGES,
+      fitThreshold: wholeNumber(research.fitThreshold) ?? FIT_THRESHOLD_DEFAULT,
+      why: note(research.why),
+    },
+  };
+}
+
+function inRange(text: string, low: number, high: number, blankAllowed: boolean): boolean {
+  if (text.trim() === "") return blankAllowed;
+  const value = wholeNumber(text);
+  return value !== null && value >= low && value <= high;
+}
+
+/** What stops the draft being saved, by field, or an empty object. */
+export function problemsOf(draft: PersonaDraft): Record<string, MessageKey> {
+  const problems: Record<string, MessageKey> = {};
+  if (draft.name.trim() === "") problems["name"] = "personas.check.name";
+  const { employeesMin, employeesMax } = draft.companies;
+  const low = wholeNumber(employeesMin);
+  const high = wholeNumber(employeesMax);
+  const typed = (text: string, value: number | null) => text.trim() === "" || value !== null;
+  if (!typed(employeesMin, low) || !typed(employeesMax, high) || (low ?? 0) > (high ?? Infinity))
+    problems["employees"] = "personas.check.employees";
+  if (!inRange(draft.research.maxPages, 1, RESEARCH_MAX_PAGES, false))
+    problems["maxPages"] = "personas.check.maxPages";
+  if (!inRange(draft.research.fitThreshold, 0, FIT_SCORE_MAX, false))
+    problems["fitThreshold"] = "personas.check.fitThreshold";
+  return problems;
+}
+
+export function canAddLine(values: readonly string[]): boolean {
+  return values.length < PERSONA_LIST_ITEMS_MAX;
+}

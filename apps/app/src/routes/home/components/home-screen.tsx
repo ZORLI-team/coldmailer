@@ -1,0 +1,129 @@
+/**
+ * Home (`/`, T-092, CR-114; boards Main, MobileHome and Patterns): what the
+ * workspace needs before it can send, worked out from the server; the next
+ * step, with its button here and the prompt for an agent; the agent card
+ * with the MCP address; and the guides. While a campaign is sending, Pause
+ * all sending sits in the header. On a desktop the agent card and guides are
+ * the help column; below 1200 px one Help row opens them, and a phone gets a
+ * Connect an agent row too.
+ */
+import { Button, Icon, Sheet, SheetContent, Skeleton } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { AgentPrompt } from "../../../components/guide/agent-prompt.tsx";
+import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
+import { PageWithHelp } from "../../../components/layout/page-with-help.tsx";
+import { PauseAllButton } from "../../../components/layout/pause-all.tsx";
+import { useViewport } from "../../../components/layout/viewport.ts";
+import { t } from "../../../messages/index.ts";
+import { useHomeReads } from "../queries.ts";
+import { AgentCard } from "./agent-card.tsx";
+import { Checklist } from "./checklist.tsx";
+import { GuidesList, HomeGuide } from "./guides.tsx";
+import { ht } from "./messages.ts";
+import { NextStep } from "./next-step.tsx";
+import {
+  allAnswered,
+  anySending,
+  homeSteps,
+  nextStep,
+  STEP_COUNT,
+  type HomeStep,
+} from "./steps.ts";
+import "./home.css";
+
+function WithAgent() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="secondary"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <Icon name="agentAction" />
+        {ht("withAgent")}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent title={ht("withAgent.title")} closeLabel={t("app.close")}>
+          <p className="ui-body ce-home-muted">{ht("withAgent.text")}</p>
+          <AgentPrompt prompt={ht("prompt.all")} headingLevel={2} />
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+function Help() {
+  return (
+    <>
+      <AgentCard />
+      <HomeGuide />
+      <GuidesList />
+    </>
+  );
+}
+
+/**
+ * The header follows the progress (CR-118): seven steps to start, how many
+ * are left once some are done, and "Finish setting up" once a campaign has
+ * launched with a step still open.
+ */
+function headline(steps: readonly HomeStep[], ready: boolean): { title: string; text: string } {
+  if (ready) return { title: ht("title.ready"), text: ht("text.ready") };
+  const left = steps.filter((step) => step.status !== "done").length;
+  const launched = steps.some((step) => step.id === "campaign" && step.status === "done");
+  const title = ht(launched ? "title.finish" : "title");
+  if (steps.length === 0 || left === steps.length)
+    return { title, text: ht("text", { count: STEP_COUNT }) };
+  return {
+    title,
+    text: ht(left === 1 ? "text.left.one" : "text.left.many", { left, count: steps.length }),
+  };
+}
+
+export function HomeScreen() {
+  const reads = useHomeReads();
+  const phoneOrTablet = useViewport() !== "desktop";
+  const answered = allAnswered(reads);
+  const steps = answered ? homeSteps(reads) : [];
+  const next = answered ? nextStep(steps) : null;
+  const ready = answered && next === null;
+  const sending = anySending(reads.campaigns.data);
+  const { title, text } = headline(steps, ready);
+  return (
+    <div className="ce-app-page ce-home">
+      <PageHeader
+        title={title}
+        text={text}
+        actions={
+          sending || !ready ? (
+            <>
+              {sending ? <PauseAllButton inPage /> : null}
+              {ready ? null : <WithAgent />}
+            </>
+          ) : undefined
+        }
+      />
+      <PageWithHelp id="home" help={<Help />}>
+        {answered ? (
+          <>
+            <NextStep step={next} total={steps.length} />
+            <Checklist steps={steps} next={next} />
+          </>
+        ) : (
+          <Skeleton className="ce-app-skeleton--row" aria-label={ht("loading")} />
+        )}
+        {phoneOrTablet ? (
+          <Link to={AGENT_PATH} className="ce-home-agent-row">
+            <Icon name="agentAction" />
+            <span>{ht("agent.connect")}</span>
+          </Link>
+        ) : null}
+      </PageWithHelp>
+    </div>
+  );
+}

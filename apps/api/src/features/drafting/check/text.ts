@@ -1,0 +1,89 @@
+/**
+ * Reading a draft's text for the code checks: its words, the figures it
+ * names, the prices and the links in it. Plain functions over strings; the
+ * draft is model output and is only read, never run.
+ */
+
+/** Figures such as 40, 1,200, 3.5 or 25%: leading zeros and thousands separators dropped. */
+const FIGURE = /\d+(?:[.,:]\d+)*%?/g;
+
+export function figuresOf(text: string): string[] {
+  return [...text.matchAll(FIGURE)].map((match) => normaliseFigure(match[0]));
+}
+
+function normaliseFigure(figure: string): string {
+  return figure
+    .replace(/,(?=\d{3}\b)/g, "")
+    .replace(/[.,:]$/, "")
+    .split(/([.:])/)
+    .map((part) => (/^\d+$/.test(part) ? String(Number(part)) : part))
+    .join("");
+}
+
+export function wordCount(text: string): number {
+  return text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+}
+
+const PRICE = new RegExp(
+  [
+    String.raw`[$€£¥₹]\s?\d`,
+    String.raw`\d[\d,.]*\s?(?:usd|eur|gbp|inr|dollars?|euros?|pounds?)\b`,
+    String.raw`\d[\d,.]*\s?(?:\/|per |a )\s?(?:mo|month|year|yr|user|seat|invoice)\b`,
+  ].join("|"),
+  "i",
+);
+
+/** Whether the text names a price. */
+export function namesPrice(text: string): boolean {
+  return PRICE.test(text);
+}
+
+const LINK =
+  /\bhttps?:\/\/[^\s<>()"']+|\bwww\.[^\s<>()"']+|(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\/[^\s<>()"']*/gi;
+
+/** The links in the text, trailing punctuation dropped. */
+export function linksOf(text: string): string[] {
+  return [...text.matchAll(LINK)].map((match) => match[0].replace(/[.,;:!?]+$/, ""));
+}
+
+function hostOf(link: string): string | null {
+  try {
+    const url = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`);
+    return url.host.toLowerCase().replace(/^www\./, "");
+  } catch {
+    // Not a URL at all: it matches no allowed host.
+    return null;
+  }
+}
+
+function withoutScheme(link: string): string {
+  return link
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/+$/, "")
+    .toLowerCase();
+}
+
+/** Whether `link` is the booking link (or below it) or on the product site's host. */
+export function linkAllowed(
+  link: string,
+  allowed: { bookingLink: string | null; productUrl: string | null },
+): boolean {
+  if (
+    allowed.bookingLink !== null &&
+    withoutScheme(link).startsWith(withoutScheme(allowed.bookingLink))
+  )
+    return true;
+  const host = hostOf(link);
+  return allowed.productUrl !== null && host !== null && host === hostOf(allowed.productUrl);
+}
+
+/** Whitespace collapsed, lower case: for finding one text inside another. */
+export function flat(text: string): string {
+  return text.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/** The base language of a tag: `en` for `en-GB`. */
+export function baseLanguage(tag: string): string {
+  return tag.toLowerCase().split("-")[0] ?? "";
+}

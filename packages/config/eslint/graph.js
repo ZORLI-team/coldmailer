@@ -71,8 +71,14 @@ export const RESTRICTED_MODULES = [
   },
   {
     pattern: /^@buildbase\/sdk\/(server|mcp)(\/|$)/,
-    allowedIn: ["apps/api/src/platform/buildbase/", "apps/api/src/spike/", "packages/testing/"],
+    allowedIn: ["apps/api/src/platform/buildbase/", "packages/testing/"],
     reason: "Only the BuildBase facade (apps/api/src/platform/buildbase) imports the server SDK.",
+  },
+  {
+    pattern: /^@buildbase\/sdk$/,
+    allowedIn: ["apps/api/src/platform/buildbase/", "apps/app/", "packages/testing/"],
+    reason:
+      "The root SDK entry (session client, AuthApi, webhook check) is for the app and the BuildBase facade only (CR-011).",
   },
   {
     pattern: /^@buildbase\/sdk(\/|$)/,

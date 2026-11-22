@@ -1,0 +1,263 @@
+/**
+ * The one send function (F-024): everything that sends (sequences, inbox
+ * replies, the API) calls `send` with an OutboundMessage. In order:
+ *
+ * 1. A message already sent under the idempotency key is answered again and
+ *    not sent (AC-F024-1); one being sent answers `in_progress`.
+ * 2. The checks (`checks.ts`): mailbox usable, domain passing, no recipient
+ *    suppressed; then the template rendered and, for a first email, linted.
+ *    A refusal emits `send.blocked` and stores nothing.
+ * 3. A slot from the mailbox's coordinator (pacing, the bounce pause): a
+ *    slot later than now answers `deferred` (retry then, with the same key,
+ *    which keeps the slot); a full day answers `deferred` until midnight.
+ *    A reply asks with priority `reply`: it keeps the spacing and the daily
+ *    cap but takes the next free slot ahead of queued cold steps (CR-049).
+ * 4. The message is claimed (`sending`, `send.requested`), tracked as its
+ *    controls say (F-046, `../tracking`), sent through the
+ *    mailbox's adapter with its Message-ID, then stored: raw in R2 and the
+ *    row `sent` with `message.sent` (AC-F024-4). A provider failure marks
+ *    it `failed` (`send.failed`) and gives the slot back.
+ */
+import { toAppError } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
+import { parseWith } from "@ce/core/validation";
+import type { EventRuntime } from "../../events/runtime.ts";
+import {
+  coordinatorFor,
+  type MailboxCoordinator,
+} from "../../objects/mailbox-coordinator/index.ts";
+import type { Vault } from "../../platform/vault/index.ts";
+import { trackOutgoing } from "../tracking/index.ts";
+import { blockReasonOf, checkSendable } from "./checks.ts";
+import { compose, outgoingMail } from "./compose.ts";
+import { deliver, rawOf, storeRaw } from "./deliver.ts";
+import { messageSent, sendBlocked, sendFailed, sendRequested } from "./events.ts";
+import { openMailbox } from "./mailbox-adapter.ts";
+import {
+  outboundMessageSchema,
+  rawKeyOf,
+  rfcMessageIdOf,
+  type OutboundMessage,
+  type ParsedOutboundMessage,
+  type SendOutcome,
+} from "./model.ts";
+import { mailNetwork, type MailNetwork } from "./network.ts";
+import { sendingPolicy } from "./settings.ts";
+import {
+  claimNew,
+  claimRetry,
+  findByKey,
+  settle,
+  type ClaimFields,
+  type MessageRow,
+} from "./store.ts";
+
+export interface SendContext {
+  readonly runtime: EventRuntime;
+  readonly logger: Logger;
+  readonly vault: Vault;
+  /** R2, for the raw copy of every sent message. */
+  readonly blobs: R2Bucket;
+  readonly coordinators: DurableObjectNamespace<MailboxCoordinator>;
+  /** MASTER_KEY, which signs the unsubscribe link of a cold email. */
+  readonly masterKey: string | undefined;
+  /** The platform's origin for unsubscribe links without an active tracking domain (T-060). */
+  readonly baseUrl: string;
+  readonly network?: MailNetwork;
+}
+
+function sentOutcome(outcome: "sent" | "already_sent", row: MessageRow): SendOutcome {
+  return {
+    outcome,
+    messageId: row.id as Id<"msg">,
+    rfcMessageId: row.rfcMessageId,
+    sentAt: row.sentAt ?? row.updatedAt,
+    providerThreadId: row.providerThreadId,
+  };
+}
+
+async function blocked(
+  context: SendContext,
+  message: ParsedOutboundMessage,
+  error: unknown,
+): Promise<SendOutcome> {
+  const block = blockReasonOf(error);
+  if (block === null) throw error;
+  const { runtime, logger } = context;
+  const uow = runtime.db.forWorkspace(message.workspaceId).unitOfWork();
+  uow.emit(sendBlocked(runtime, message, block.reason, block.error.code));
+  await uow.commit();
+  logger.info("send blocked", {
+    mailboxId: message.mailboxId,
+    reason: block.reason,
+    code: block.error.code,
+  });
+  return {
+    outcome: "blocked",
+    reason: block.reason,
+    code: block.error.code,
+    details: block.error.details,
+  };
+}
+
+const SLOT_REFUSALS = {
+  paused: "mailbox_paused",
+  stopped: "mailbox_stopped",
+  reconnect_needed: "reconnect_needed",
+} as const;
+
+/** Sends one message, or says why not; see the module comment for the order. */
+export async function send(context: SendContext, input: OutboundMessage): Promise<SendOutcome> {
+  const message = parseWith(outboundMessageSchema, input, { source: "outbound message" });
+  const { runtime, logger } = context;
+  const existing = await findByKey(runtime.db, message.workspaceId, message.idempotencyKey);
+  if (existing?.status === "sent") return sentOutcome("already_sent", existing);
+  if (existing?.status === "sending")
+    return { outcome: "in_progress", messageId: existing.id as Id<"msg"> };
+
+  let prepared;
+  try {
+    const mailbox = await checkSendable(runtime, logger, message);
+    const policy = await sendingPolicy(runtime, logger, message.workspaceId);
+    prepared = { mailbox, policy, composed: await compose(runtime.db, message, policy.lint) };
+  } catch (error) {
+    return await blocked(context, message, error);
+  }
+
+  const coordinator = coordinatorFor(context.coordinators, message.mailboxId);
+  // One coordinator per mailbox, and a mailbox is in one workspace: the key alone is unique.
+  const key = message.idempotencyKey;
+  const slot = await coordinator.reserveSlot({
+    mailboxId: message.mailboxId,
+    workspaceId: message.workspaceId,
+    key,
+    policy: prepared.policy.pacing,
+    priority: message.purpose,
+  });
+  if (!slot.ok && slot.reason === "daily_cap")
+    return { outcome: "deferred", retryAt: slot.retryAt, reason: "daily_cap" };
+  if (!slot.ok) {
+    const reason = SLOT_REFUSALS[slot.reason];
+    const uow = runtime.db.forWorkspace(message.workspaceId).unitOfWork();
+    uow.emit(sendBlocked(runtime, message, reason, `mailbox.${slot.reason}`));
+    await uow.commit();
+    return { outcome: "blocked", reason, code: `mailbox.${slot.reason}`, details: {} };
+  }
+  if (slot.at > runtime.now()) return { outcome: "deferred", retryAt: slot.at, reason: "slot" };
+
+  const { mailbox, composed } = prepared;
+  const messageId = (existing?.id as Id<"msg"> | undefined) ?? runtime.newId("msg");
+  const rfcMessageId = existing?.rfcMessageId ?? rfcMessageIdOf(messageId, mailbox.address);
+  const attempt = (existing?.attempts ?? 0) + 1;
+  const fields: ClaimFields = {
+    mailboxId: message.mailboxId,
+    purpose: message.purpose,
+    idempotencyKey: message.idempotencyKey,
+    rfcMessageId,
+    inReplyTo: message.thread?.inReplyTo ?? null,
+    references: message.thread?.references ?? [],
+    threadId: message.thread?.threadId ?? null,
+    templateId: composed.templateId,
+    subject: composed.subject,
+    fromAddress: mailbox.address,
+    addresses: {
+      to: message.to.map((entry) => entry.address),
+      cc: message.cc.map((entry) => entry.address),
+    },
+    requestedBy: message.actor,
+  };
+  const requested = sendRequested(runtime, message, messageId, attempt);
+  const claimed =
+    existing === null
+      ? await claimNew(context, message.workspaceId, messageId, fields, requested)
+      : await claimRetry(context, existing, fields, requested);
+  if (!claimed) return { outcome: "in_progress", messageId };
+
+  const composedMail = await outgoingMail(message, {
+    messageId,
+    rfcMessageId,
+    from: { address: mailbox.address, name: mailbox.displayName },
+    composed,
+    masterKey: context.masterKey,
+    baseUrl: context.baseUrl,
+    db: runtime.db,
+    logger,
+  });
+  // The rewrite step (F-046): links and the open image, as the email's tracking controls say.
+  const mail = await trackOutgoing(
+    context,
+    { ...message, messageId, recipient: message.to[0]?.address ?? "" },
+    composedMail,
+  );
+  const row = { workspaceId: message.workspaceId, id: messageId };
+  const opened = await openMailbox(
+    {
+      db: runtime.db,
+      vault: context.vault,
+      coordinators: context.coordinators,
+      network: context.network ?? mailNetwork(),
+      now: runtime.now,
+      correlationId: message.correlationId,
+    },
+    {
+      id: message.mailboxId,
+      workspaceId: message.workspaceId,
+      address: mailbox.address,
+      provider: mailbox.provider,
+    },
+  ).catch((error: unknown) => ({ error }));
+  let receipt;
+  try {
+    if ("error" in opened) throw opened.error;
+    receipt = await deliver(opened, mail, logger);
+  } catch (error) {
+    const failure = toAppError(error);
+    const retryable = failure.kind === "retryable";
+    await settle(
+      context,
+      row,
+      { status: "failed", failureCode: failure.code },
+      sendFailed(runtime, message, { messageId, code: failure.code, retryable, attempt }),
+    );
+    await coordinator.releaseSlot({ key });
+    logger.warn("send failed", { messageId, code: failure.code, kind: failure.kind, attempt });
+    return { outcome: "failed", messageId, code: failure.code, retryable };
+  } finally {
+    if (!("error" in opened)) await opened.adapter.close();
+  }
+
+  const rawKey = await storeRaw(
+    context.blobs,
+    rawKeyOf(message.workspaceId, messageId),
+    rawOf(mail, receipt),
+    logger,
+  );
+  const sentAt = Date.parse(receipt.sentAt);
+  await settle(
+    context,
+    row,
+    {
+      status: "sent",
+      providerMessageId: receipt.providerMessageId,
+      providerThreadId: receipt.providerThreadId,
+      rawKey,
+      sentAt,
+      failureCode: null,
+    },
+    messageSent(runtime, message, messageId),
+  );
+  logger.info("message sent", {
+    messageId,
+    mailboxId: message.mailboxId,
+    purpose: message.purpose,
+    attempt,
+  });
+  return {
+    outcome: "sent",
+    messageId,
+    rfcMessageId,
+    sentAt,
+    providerThreadId: receipt.providerThreadId,
+  };
+}

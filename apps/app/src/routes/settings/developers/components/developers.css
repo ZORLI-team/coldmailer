@@ -1,0 +1,12 @@
+/* Settings: developers (F-048): the event checkboxes of a new webhook endpoint. */
+.ce-developers__events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ce-developers__events legend {
+  margin-bottom: var(--space-2);
+}

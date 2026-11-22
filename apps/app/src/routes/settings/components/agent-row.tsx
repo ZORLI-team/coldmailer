@@ -1,0 +1,39 @@
+/**
+ * The settings page's "Agents and API keys" (T-095, CR-114; board
+ * Deployment's settings list): Connect an agent, for every member, and
+ * Settings: developers (webhooks and API keys, F-048) for admins.
+ */
+import { Button } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
+import { t } from "../../../messages/index.ts";
+import { sw } from "./messages.ts";
+import { SettingsRow } from "./settings-row.tsx";
+
+export function AgentSettings() {
+  return (
+    <section className="ce-app-settings" aria-label={sw("group.agents")}>
+      <h2 className="ui-title">{sw("group.agents")}</h2>
+      <ul className="ce-app-settings__list">
+        <SettingsRow
+          title={sw("agent.title")}
+          text={sw("agent.text")}
+          action={
+            <Button asChild>
+              <Link to={AGENT_PATH}>{sw("agent.action")}</Link>
+            </Button>
+          }
+        />
+        <SettingsRow
+          title={t("settings.developers.title")}
+          text={t("settings.developers.text")}
+          action={
+            <Button asChild>
+              <Link to="/settings/developers">{t("settings.developers.action")}</Link>
+            </Button>
+          }
+        />
+      </ul>
+    </section>
+  );
+}

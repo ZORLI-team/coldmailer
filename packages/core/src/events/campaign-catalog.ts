@@ -1,0 +1,110 @@
+/**
+ * Campaign events (F-042, built by T-053), spread into `MAIL_EVENT_CATALOG`
+ * by `catalog.ts`, which is at its line limit. Topic: `send`. Payloads carry
+ * ids and states, never an address, domain or text.
+ *
+ * - `campaign.created`, `campaign.launched`, `campaign.paused`,
+ *   `campaign.resumed`: a campaign's life (AC-F042-1, AC-F042-4); launching
+ *   and resuming let its enrolments go on, pausing holds every one where it
+ *   is. Subject `campaign:<id>`.
+ * - `campaign.archived` (T-080): a person ended the campaign; its running
+ *   and held enrolments stop, and its company claims were released in the
+ *   same batch, so another campaign may enrol at those companies. Subject
+ *   `campaign:<id>`.
+ * - `company.claimed`: the first campaign to enrol someone at a company now
+ *   holds it (AC-F042-2). Subject `campaign:<id>`.
+ * - `enrollment.moved`: a removed mailbox's enrolment goes on from another
+ *   mailbox of its campaign's pool (AC-F018-4). Subject `enrollment:<id>`.
+ * - `enrollment.stopped` version 2: version 1's reasons plus the ones
+ *   campaigns add (the address may no longer be enrolled, CR-074; its
+ *   domain is on the do-not-contact list, AC-F042-3). Version 1 is still
+ *   emitted for its own reasons, so its readers are unchanged.
+ */
+import { z } from "zod";
+import { idSchema } from "../ids/index.ts";
+import { defineEvent } from "./define.ts";
+import { ENROLLMENT_STOP_REASONS } from "./sequence-catalog.ts";
+
+/** The stop reasons only `enrollment.stopped` version 2 carries. */
+export const ENROLLMENT_STOP_REASONS_V2_ONLY = Object.freeze([
+  /** `enrollableAddress` turned the address down at the last re-check before a step. */
+  "address_not_enrollable",
+  /** The company's domain was put on the do-not-contact list. */
+  "do_not_contact",
+] as const);
+
+export const ENROLLMENT_STOP_REASONS_V2 = Object.freeze([
+  ...ENROLLMENT_STOP_REASONS,
+  ...ENROLLMENT_STOP_REASONS_V2_ONLY,
+] as const);
+
+const campaign = { campaignId: idSchema("cmp"), sequenceId: idSchema("seq") };
+
+export const CAMPAIGN_EVENTS = Object.freeze({
+  /** A campaign was created as a draft. */
+  campaignCreated: defineEvent(
+    "campaign.created",
+    1,
+    z.strictObject({
+      ...campaign,
+      personaId: idSchema("prs"),
+      personaVersion: z.number().int().positive(),
+      offerId: idSchema("ofr").nullable(),
+    }),
+    { topic: "send" },
+  ),
+  /** Its launch checks passed and it launched: its enrolments go on. */
+  campaignLaunched: defineEvent("campaign.launched", 1, z.strictObject(campaign), {
+    topic: "send",
+  }),
+  /** It was paused: every enrolment waits where it is. */
+  campaignPaused: defineEvent("campaign.paused", 1, z.strictObject(campaign), {
+    topic: "send",
+  }),
+  /** It was resumed: every enrolment goes on from where it waited. */
+  campaignResumed: defineEvent("campaign.resumed", 1, z.strictObject(campaign), {
+    topic: "send",
+  }),
+  /** It was archived: its enrolments stop and its company claims were released. */
+  campaignArchived: defineEvent("campaign.archived", 1, z.strictObject(campaign), {
+    topic: "send",
+  }),
+  /** The campaign now holds the company of the enrolment. */
+  companyClaimed: defineEvent(
+    "company.claimed",
+    1,
+    z.strictObject({
+      campaignId: idSchema("cmp"),
+      companyId: idSchema("co").nullable(),
+      enrollmentId: idSchema("enr"),
+    }),
+    { topic: "send" },
+  ),
+  /** The enrolment sends from another mailbox of its campaign's pool. */
+  enrollmentMoved: defineEvent(
+    "enrollment.moved",
+    1,
+    z.strictObject({
+      enrollmentId: idSchema("enr"),
+      sequenceId: idSchema("seq"),
+      campaignId: idSchema("cmp"),
+      fromMailboxId: idSchema("mbx"),
+      mailboxId: idSchema("mbx"),
+    }),
+    { topic: "send" },
+  ),
+  /** As version 1, with the reasons campaigns add. */
+  enrollmentStoppedV2: defineEvent(
+    "enrollment.stopped",
+    2,
+    z.strictObject({
+      enrollmentId: idSchema("enr"),
+      sequenceId: idSchema("seq"),
+      mailboxId: idSchema("mbx"),
+      reason: z.enum(ENROLLMENT_STOP_REASONS_V2),
+      stepsSent: z.number().int().nonnegative(),
+      messageId: idSchema("msg").nullable(),
+    }),
+    { topic: "send" },
+  ),
+});

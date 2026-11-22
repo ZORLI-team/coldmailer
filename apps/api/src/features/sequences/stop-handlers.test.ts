@@ -1,0 +1,129 @@
+// T-039: the sequence engine's wholesale handlers (F-032): hard bounces and
+// suppressions stop, a removed mailbox pauses and an archived workspace
+// stops, each waking the enrolments' Workflows. Local D1 with the fake mail
+// servers and a fake clock; no real mail host is reached.
+import { newId } from "@ce/core/ids";
+import { describe, expect, it } from "vitest";
+import { addressHashOf } from "../suppression/index.ts";
+import {
+  check,
+  enrolled,
+  enrollmentEvents,
+  enrollmentNow,
+  eventOf,
+  handle,
+  handlerDeps,
+  moveToMonday,
+  prospectAt,
+  provisionedWorkspace,
+  sequenceIn,
+  servers,
+  smtpMailbox,
+  useSend,
+} from "./fixtures/sequences.ts";
+import { bounceStopper } from "./handlers.ts";
+import { mailboxRemover, suppressionStopper, workspaceArchiver } from "./stop-handlers.ts";
+
+useSend();
+
+async function setup() {
+  const { workspaceId } = await provisionedWorkspace();
+  const mailbox = await smtpMailbox(workspaceId);
+  const sequenceId = await sequenceIn(workspaceId);
+  moveToMonday(9);
+  return { workspaceId, mailbox, sequenceId };
+}
+
+describe("bounces, suppressions, mailboxes and workspaces", () => {
+  it("AC-F032-2 a hard bounce stops the enrolment whose step bounced; a soft one does not", async () => {
+    const { workspaceId, mailbox, sequenceId } = await setup();
+    const row = await enrolled(mailbox, sequenceId);
+    await check(row);
+    const sent = await enrollmentNow(row);
+    const bounce = (kind: "hard" | "soft") =>
+      eventOf("bounce.detected", workspaceId, {
+        messageId: newId("msg"),
+        bouncedMessageId: sent.firstMessageId,
+        mailboxId: mailbox.mailboxId,
+        kind,
+        status: kind === "hard" ? "5.1.1" : "4.2.2",
+        recipientHash: "0".repeat(64),
+      });
+    const deps = handlerDeps();
+    await handle(bounceStopper(deps), bounce("soft"));
+    expect(await enrollmentNow(row)).toMatchObject({ status: "active" });
+    await handle(bounceStopper(deps), bounce("hard"));
+    expect(await enrollmentNow(row)).toMatchObject({ status: "stopped", stopReason: "bounced" });
+    expect(deps.runs$.woken).toEqual([row.id]);
+  });
+
+  it("AC-F023-3 a suppressed address stops every enrolment of it, in every workspace", async () => {
+    const first = await setup();
+    const second = await setup();
+    const address = prospectAt();
+    const here = await enrolled(first.mailbox, first.sequenceId, address);
+    const there = await enrolled(second.mailbox, second.sequenceId, address);
+    const someoneElse = await enrolled(second.mailbox, second.sequenceId);
+    const deps = handlerDeps();
+    await handle(
+      suppressionStopper(deps),
+      eventOf("contact.suppressed", first.workspaceId, {
+        addressHash: await addressHashOf(address),
+        reason: "unsubscribed",
+        contactId: null,
+      }),
+    );
+    for (const row of [here, there])
+      expect(await enrollmentNow(row)).toMatchObject({
+        status: "stopped",
+        stopReason: "unsubscribed",
+      });
+    expect(await enrollmentNow(someoneElse)).toMatchObject({ status: "active" });
+    expect(new Set(deps.runs$.woken)).toEqual(new Set([here.id, there.id]));
+    // Each stop is recorded in its own workspace.
+    expect((await enrollmentEvents(second.workspaceId)).map((each) => each.type)).toContain(
+      "enrollment.stopped",
+    );
+  });
+
+  it("AC-F018-4 removing a mailbox pauses its enrolments (no pool mailbox exists to move them to)", async () => {
+    const { workspaceId, mailbox, sequenceId } = await setup();
+    const other = await smtpMailbox(workspaceId);
+    const onRemoved = await enrolled(mailbox, sequenceId);
+    const onOther = await enrolled(other, sequenceId);
+    const deps = handlerDeps();
+    await handle(
+      mailboxRemover(deps),
+      eventOf("credential.removed", workspaceId, {
+        mailboxId: mailbox.mailboxId,
+        providerAppId: null,
+        kind: "password",
+        revokedAtProvider: false,
+      }),
+    );
+    expect(await enrollmentNow(onRemoved)).toMatchObject({
+      status: "paused",
+      pauseReason: "mailbox_removed",
+    });
+    expect(await enrollmentNow(onOther)).toMatchObject({ status: "active" });
+    expect(deps.runs$.woken).toEqual([onRemoved.id]);
+    // It stays paused: its Workflow waits, and sends nothing.
+    expect((await check(onRemoved)).done).toBe(false);
+    expect(servers.submissions(mailbox.address)).toHaveLength(0);
+  });
+
+  it("AC-F012-2 workspace.archived stops the workspace's sequences: no further step is sent", async () => {
+    const { workspaceId, mailbox, sequenceId } = await setup();
+    const rows = [await enrolled(mailbox, sequenceId), await enrolled(mailbox, sequenceId)];
+    const deps = handlerDeps();
+    await handle(workspaceArchiver(deps), eventOf("workspace.archived", null, { workspaceId }));
+    for (const row of rows)
+      expect(await enrollmentNow(row)).toMatchObject({
+        status: "stopped",
+        stopReason: "workspace_archived",
+      });
+    expect(new Set(deps.runs$.woken)).toEqual(new Set(rows.map((row) => row.id)));
+    for (const row of rows) expect(await check(row)).toEqual({ done: true, status: "stopped" });
+    expect(servers.submissions(mailbox.address)).toHaveLength(0);
+  });
+});

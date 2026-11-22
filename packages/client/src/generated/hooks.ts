@@ -1,0 +1,554 @@
+// Generated from apps/api/openapi.json by `pnpm --filter @ce/client generate`. Do not edit.
+import { createMutationHook } from "../hooks/mutation-hook.ts";
+import { createQueryHook } from "../hooks/query-hook.ts";
+
+/** Save an approved answer to an offer; reply drafts may cite it from now on: `POST /v1/offers/{id}/answers`, needs `offers.update`. */
+export const useAddApprovedAnswer = createMutationHook("addApprovedAnswer");
+
+/** Add a provider app every workspace may use: `POST /v1/provider-apps/instance`, needs `instance_settings.update`, and a recent sign-in. */
+export const useAddInstanceProviderApp = createMutationHook("addInstanceProviderApp");
+
+/** Add a provider app to this workspace: `POST /v1/provider-apps`, needs `settings.update`, and a recent sign-in. */
+export const useAddProviderApp = createMutationHook("addProviderApp");
+
+/** Add a sending domain and check its DNS records: `POST /v1/domains`, needs `settings.update`. */
+export const useAddSendingDomain = createMutationHook("addSendingDomain");
+
+/** Add a tracking domain as a custom hostname: `POST /v1/tracking-domains`, needs `settings.update`. */
+export const useAddTrackingDomain = createMutationHook("addTrackingDomain");
+
+/** Add a webhook endpoint: `POST /v1/webhook-endpoints`, needs `settings.update`, and a recent sign-in. */
+export const useAddWebhookEndpoint = createMutationHook("addWebhookEndpoint");
+
+/** Save the persona's next version with one proposed change: `POST /v1/personas/{id}/proposals/apply`, needs `offers.update`. */
+export const useApplyPersonaProposal = createMutationHook("applyPersonaProposal");
+
+/** Approve a contact's angle, edited or not, and enrol them in its persona's campaign: `POST /v1/review/{contactId}/approve`, needs `drafts.approve`. */
+export const useApproveAngle = createMutationHook("approveAngle");
+
+/** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
+export const useApproveDraft = createMutationHook("approveDraft");
+
+/** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
+export const useArchiveCampaign = createMutationHook("archiveCampaign");
+
+/** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
+export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
+
+/** Share or un-share a resource you own: `PUT /v1/resources/{type}/{id}/scope`, needs `resources.share`. */
+export const useChangeResourceScope = createMutationHook("changeResourceScope");
+
+/** Check a sending domain's MX, SPF, DKIM and DMARC records now: `POST /v1/domains/{id}/check`, needs `settings.update`. */
+export const useCheckSendingDomain = createMutationHook("checkSendingDomain");
+
+/** Check the tracking domain's CNAME and certificate now: `POST /v1/tracking-domains/{id}/check`, needs `settings.update`. */
+export const useCheckTrackingDomain = createMutationHook("checkTrackingDomain");
+
+/** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
+export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
+
+/** Count the threads of each inbox filter: `GET /v1/threads/counts`, needs `threads.read_shared`. */
+export const useCountThreads = createQueryHook("countThreads");
+
+/** Make an API key for one role of the workspace: `POST /v1/api-keys`, needs `settings.update`, and a recent sign-in. */
+export const useCreateApiKey = createMutationHook("createApiKey");
+
+/** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
+export const useCreateCampaign = createMutationHook("createCampaign");
+
+/** Create an offer (its version 1), shared with the workspace: `POST /v1/offers`, needs `offers.update`. */
+export const useCreateOffer = createMutationHook("createOffer");
+
+/** Create a persona (its version 1), personal unless shared: `POST /v1/personas`, needs `offers.update`. */
+export const useCreatePersona = createMutationHook("createPersona");
+
+/** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
+export const useCreateSequence = createMutationHook("createSequence");
+
+/** Delete a person everywhere in the workspace, keeping only their suppression hash: `POST /v1/people/delete`, needs `data.export`, and a recent sign-in. */
+export const useDeletePerson = createMutationHook("deletePerson");
+
+/** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
+export const useDiscardDraft = createMutationHook("discardDraft");
+
+/** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
+export const useDismissPersonaProposal = createMutationHook("dismissPersonaProposal");
+
+/** Download a ready export's zip (manifest.json and one JSON Lines file per table): `GET /v1/exports/{id}/file`, needs `data.export`, and a recent sign-in. */
+export const useDownloadExport = createQueryHook("downloadExport");
+
+/** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
+export const useDraftOffer = createMutationHook("draftOffer");
+
+/** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
+export const useEditDraft = createMutationHook("editDraft");
+
+/** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
+export const useEnrolContact = createMutationHook("enrolContact");
+
+/** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
+export const useForgetCloudflareToken = createMutationHook("forgetCloudflareToken");
+
+/** Forget the instance's key for a model provider: `DELETE /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
+export const useForgetInstanceModelProviderKey = createMutationHook(
+  "forgetInstanceModelProviderKey",
+);
+
+/** Forget this workspace's key for a model provider: `DELETE /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
+export const useForgetModelProviderKey = createMutationHook("forgetModelProviderKey");
+
+/** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
+export const useForgetTrackingDomainsSetup = createMutationHook("forgetTrackingDomainsSetup");
+
+/** The MCP URL and whether agents can sign in to it: `GET /v1/mcp/connection`, needs `resources.read`. */
+export const useGetAgentConnection = createQueryHook("getAgentConnection");
+
+/** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
+export const useGetCalibration = createQueryHook("getCalibration");
+
+/** A campaign with its pool, A/B subjects, footer, models and launch checks: `GET /v1/campaigns/{id}`, needs `resources.read`. */
+export const useGetCampaign = createQueryHook("getCampaign");
+
+/** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
+export const useGetCompany = createQueryHook("getCompany");
+
+/** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
+export const useGetCompanyFit = createQueryHook("getCompanyFit");
+
+/** Runtime config for the app: `GET /config.json`, public. */
+export const useGetConfig = createQueryHook("getConfig");
+
+/** Read every setup section of this instance: `GET /v1/deployment`, needs `instance_settings.read`. */
+export const useGetDeployment = createQueryHook("getDeployment");
+
+/** Read a reply draft: `GET /v1/drafts/{id}`, needs `threads.read_shared`. */
+export const useGetDraft = createQueryHook("getDraft");
+
+/** One event, its handlers and its follow-ups: `GET /v1/events/{id}`, needs `events.read`. */
+export const useGetEvent = createQueryHook("getEvent");
+
+/** Where an export stands: `GET /v1/exports/{id}`, needs `data.export`. */
+export const useGetExport = createQueryHook("getExport");
+
+/** Liveness check, with setup and vault status: `GET /health`, public. */
+export const useGetHealth = createQueryHook("getHealth");
+
+/** One import and the rows it skipped: `GET /v1/imports/{id}`, needs `resources.read`. */
+export const useGetImport = createQueryHook("getImport");
+
+/** Read a settings section's instance value: `GET /v1/settings/{section}/instance`, needs `instance_settings.read`. */
+export const useGetInstanceSetting = createQueryHook("getInstanceSetting");
+
+/** What a mailbox may be connected through: `GET /v1/mailboxes/connect-options`, needs `mailboxes.connect`. */
+export const useGetMailboxConnectOptions = createQueryHook("getMailboxConnectOptions");
+
+/** Every mailbox's health and sending today: `GET /v1/mailboxes/health`, needs `resources.read`. */
+export const useGetMailboxHealth = createQueryHook("getMailboxHealth");
+
+/** A sent message's opens and clicks, labelled machine or person: `GET /v1/tracking/messages/{messageId}/activity`, needs `resources.read`. */
+export const useGetMessageTrackingActivity = createQueryHook("getMessageTrackingActivity");
+
+/** What models this workspace uses, the providers it may use, and this month's spend: `GET /v1/models`, needs `settings.read`. */
+export const useGetModels = createQueryHook("getModels");
+
+/** An offer at its current (or a named) version, with its approved answers: `GET /v1/offers/{id}`, needs `resources.read`. */
+export const useGetOffer = createQueryHook("getOffer");
+
+/** This API's OpenAPI document: `GET /openapi.json`, public. */
+export const useGetOpenApiDocument = createQueryHook("getOpenApiDocument");
+
+/** A persona at its current (or a named) version: `GET /v1/personas/{id}`, needs `resources.read`. */
+export const useGetPersona = createQueryHook("getPersona");
+
+/** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
+export const useGetPersonaAgent = createQueryHook("getPersonaAgent");
+
+/** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
+export const useGetProspectDirectory = createQueryHook("getProspectDirectory");
+
+/** Reply rates by persona, angle, step, mailbox and model, and drafts sent unedited: `GET /v1/results`, needs `resources.read`. */
+export const useGetResults = createQueryHook("getResults");
+
+/** A contact's newest angle: the first email, its numbered claims and their sources: `GET /v1/review/{contactId}`, needs `resources.read`. */
+export const useGetReviewItem = createQueryHook("getReviewItem");
+
+/** A sequence with the steps of its current (or a named) version: `GET /v1/sequences/{id}`, needs `resources.read`. */
+export const useGetSequence = createQueryHook("getSequence");
+
+/** Read a settings section for this workspace: `GET /v1/settings/{section}`, needs `settings.read`. */
+export const useGetSetting = createQueryHook("getSetting");
+
+/** Where first-run setup stands, without the setup code: `GET /v1/setup/status`, public. */
+export const useGetSetupStatus = createQueryHook("getSetupStatus");
+
+/** Whether this workspace posts notifications to Slack: `GET /v1/notifications/slack`, needs `settings.read`. */
+export const useGetSlackNotifications = createQueryHook("getSlackNotifications");
+
+/** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
+export const useGetThread = createQueryHook("getThread");
+
+/** Read a thread's newest reply draft: `GET /v1/drafts`, needs `threads.read_shared`. */
+export const useGetThreadDraft = createQueryHook("getThreadDraft");
+
+/** Read the instance's Cloudflare for SaaS setup for tracking domains: `GET /v1/tracking-domains/setup`, needs `instance_settings.read`. */
+export const useGetTrackingDomainsSetup = createQueryHook("getTrackingDomainsSetup");
+
+/** Add the CRM's opportunity and customer domains to the do-not-contact list: `POST /v1/crm/{provider}/do-not-contact/import`, needs `campaigns.launch`. */
+export const useImportCrmDoNotContact = createMutationHook("importCrmDoNotContact");
+
+/** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
+export const useImportDoNotContact = createMutationHook("importDoNotContact");
+
+/** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
+export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
+
+/** Launch a draft campaign once its mailboxes, domains and footer pass the checks: `POST /v1/campaigns/{id}/launch`, needs `campaigns.launch`. */
+export const useLaunchCampaign = createMutationHook("launchCampaign");
+
+/** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
+export const useListApiKeys = createQueryHook("listApiKeys");
+
+/** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
+export const useListCampaignEnrollments = createQueryHook("listCampaignEnrollments");
+
+/** The workspace's campaigns, newest first: `GET /v1/campaigns`, needs `resources.read`. */
+export const useListCampaigns = createQueryHook("listCampaigns");
+
+/** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
+export const useListCompanies = createQueryHook("listCompanies");
+
+/** A company's people's addresses, with where each came from and its last check: `GET /v1/contacts/emails`, needs `resources.read`. */
+export const useListContactEmails = createQueryHook("listContactEmails");
+
+/** The outside finders and verifiers, and whether this workspace may run each: `GET /v1/contacts/providers`, needs `settings.read`. */
+export const useListContactProviders = createQueryHook("listContactProviders");
+
+/** The CRMs, and whether this workspace syncs interested replies to each: `GET /v1/crm`, needs `settings.read`. */
+export const useListCrms = createQueryHook("listCrms");
+
+/** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
+export const useListDeadLetters = createQueryHook("listDeadLetters");
+
+/** The discovery providers, and whether this workspace may run each: `GET /v1/discovery`, needs `settings.read`. */
+export const useListDiscoveryProviders = createQueryHook("listDiscoveryProviders");
+
+/** The workspace's do-not-contact domains, in domain order: `GET /v1/campaigns/do-not-contact`, needs `resources.read`. */
+export const useListDoNotContact = createQueryHook("listDoNotContact");
+
+/** List a draft's versions, newest first: `GET /v1/drafts/{id}/versions`, needs `threads.read_shared`. */
+export const useListDraftVersions = createQueryHook("listDraftVersions");
+
+/** A sequence's enrolments, newest first: `GET /v1/sequences/{id}/enrollments`, needs `resources.read`. */
+export const useListEnrollments = createQueryHook("listEnrollments");
+
+/** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
+export const useListEvents = createQueryHook("listEvents");
+
+/** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
+export const useListImports = createQueryHook("listImports");
+
+/** List the instance's provider apps: `GET /v1/provider-apps/instance`, needs `instance_settings.read`. */
+export const useListInstanceProviderApps = createQueryHook("listInstanceProviderApps");
+
+/** The persona templates every workspace may start from: `GET /v1/template-library/personas`, needs `resources.read`. */
+export const useListLibraryPersonas = createQueryHook("listLibraryPersonas");
+
+/** The sequence templates every workspace may start from: `GET /v1/template-library/sequences`, needs `resources.read`. */
+export const useListLibrarySequences = createQueryHook("listLibrarySequences");
+
+/** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
+export const useListMailboxes = createQueryHook("listMailboxes");
+
+/** The workspace's offers, newest first: `GET /v1/offers`, needs `resources.read`. */
+export const useListOffers = createQueryHook("listOffers");
+
+/** List the items of members who left, waiting for a new owner: `GET /v1/ownership/transfers`, needs `ownership.manage`. */
+export const useListPendingTransfers = createQueryHook("listPendingTransfers");
+
+/** The personas you may see: your own and the shared ones: `GET /v1/personas`, needs `resources.read`. */
+export const useListPersonas = createQueryHook("listPersonas");
+
+/** List the provider apps this workspace may use: `GET /v1/provider-apps`, needs `settings.read`. */
+export const useListProviderApps = createQueryHook("listProviderApps");
+
+/** The companies fit scoring rejected, newest first, each with its reason: `GET /v1/fit/rejected`, needs `resources.read`. */
+export const useListRejectedCompanies = createQueryHook("listRejectedCompanies");
+
+/** List the resources of a kind you may see: `GET /v1/resources`, needs `resources.read`. */
+export const useListResources = createQueryHook("listResources");
+
+/** The threads behind one result, newest first: `GET /v1/results/threads`, needs `threads.read_shared`. */
+export const useListResultThreads = createQueryHook("listResultThreads");
+
+/** Researched contacts waiting for review, the best-fitting companies first: `GET /v1/review`, needs `resources.read`. */
+export const useListReviewQueue = createQueryHook("listReviewQueue");
+
+/** List your saved inbox views: `GET /v1/saved-views`, needs `threads.read_shared`. */
+export const useListSavedViews = createQueryHook("listSavedViews");
+
+/** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
+export const useListSendingDomains = createQueryHook("listSendingDomains");
+
+/** The workspace's sequences, newest first: `GET /v1/sequences`, needs `resources.read`. */
+export const useListSequences = createQueryHook("listSequences");
+
+/** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
+export const useListStuckSends = createQueryHook("listStuckSends");
+
+/** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
+export const useListThreads = createQueryHook("listThreads");
+
+/** List the tracking controls of the workspace's campaigns and sequence steps: `GET /v1/tracking/controls`, needs `resources.read`. */
+export const useListTrackingControls = createQueryHook("listTrackingControls");
+
+/** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */
+export const useListTrackingDomains = createQueryHook("listTrackingDomains");
+
+/** List the drafts waiting for approval in shared mailboxes: `GET /v1/drafts/waiting`, needs `drafts.approve_shared`. */
+export const useListWaitingSharedDrafts = createQueryHook("listWaitingSharedDrafts");
+
+/** List an endpoint's deliveries, newest first: `GET /v1/webhook-endpoints/{id}/deliveries`, needs `settings.update`. */
+export const useListWebhookDeliveries = createQueryHook("listWebhookDeliveries");
+
+/** List the workspace's webhook endpoints and the event types offered: `GET /v1/webhook-endpoints`, needs `settings.update`. */
+export const useListWebhookEndpoints = createQueryHook("listWebhookEndpoints");
+
+/** Mark a calibration sample company a fit or not a fit: `PUT /v1/personas/{id}/calibration/marks/{companyId}`, needs `offers.update`. */
+export const useMarkCalibrationCompany = createMutationHook("markCalibrationCompany");
+
+/** Move a rejected company back: accepted by a person, its reason kept: `POST /v1/fit/{companyId}/move-back`, needs `campaigns.launch`. */
+export const useMoveBackCompany = createMutationHook("moveBackCompany");
+
+/** Pause a campaign: every enrolment waits where it is: `POST /v1/campaigns/{id}/pause`, needs `campaigns.launch`. */
+export const usePauseCampaign = createMutationHook("pauseCampaign");
+
+/** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
+export const usePickThreadIntent = createMutationHook("pickThreadIntent");
+
+/** What an import would add and skip, with reasons; nothing is saved: `POST /v1/imports/preview`, needs `campaigns.launch`. */
+export const usePreviewImport = createMutationHook("previewImport");
+
+/** Read the signed-in session: `GET /v1/auth/session`, public. */
+export const useReadSession = createQueryHook("readSession");
+
+/** Receive a signed BuildBase webhook: `POST /v1/webhooks/buildbase`, public. */
+export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWebhook");
+
+/** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
+export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
+
+/** Receive a Microsoft Graph notification: `POST /v1/webhooks/graph/{channel}`, public. */
+export const useReceiveGraphNotification = createMutationHook("receiveGraphNotification");
+
+/** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
+export const useRejectAngle = createMutationHook("rejectAngle");
+
+/** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
+export const useRemoveApprovedAnswer = createMutationHook("removeApprovedAnswer");
+
+/** Forget the workspace's key for a finder or verifier; it stops running: `DELETE /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useRemoveContactProviderKey = createMutationHook("removeContactProviderKey");
+
+/** Forget the workspace's key for a CRM; nothing more is synced to it: `DELETE /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useRemoveCrmKey = createMutationHook("removeCrmKey");
+
+/** Remove the agent client; agents cannot sign in until one is saved again: `DELETE /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
+export const useRemoveDeploymentAgentClient = createMutationHook("removeDeploymentAgentClient");
+
+/** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useRemoveDiscoveryKey = createMutationHook("removeDiscoveryKey");
+
+/** Take a domain off the do-not-contact list: `DELETE /v1/campaigns/do-not-contact/{domain}`, needs `campaigns.launch`. */
+export const useRemoveDoNotContact = createMutationHook("removeDoNotContact");
+
+/** Remove the instance's model for a task, so the built-in default applies: `DELETE /v1/models/instance/profiles`, needs `instance_settings.update`. */
+export const useRemoveInstanceModelProfile = createMutationHook("removeInstanceModelProfile");
+
+/** Remove a mailbox you connected: `DELETE /v1/mailboxes/{id}`, needs `mailboxes.connect`, and a recent sign-in. */
+export const useRemoveMailbox = createMutationHook("removeMailbox");
+
+/** Remove the model chosen for one slot, so the next level applies: `DELETE /v1/models/profiles`, needs `settings.update`. */
+export const useRemoveModelProfile = createMutationHook("removeModelProfile");
+
+/** Remove one of your saved inbox views: `DELETE /v1/saved-views/{name}`, needs `threads.read_shared`. */
+export const useRemoveSavedView = createMutationHook("removeSavedView");
+
+/** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
+export const useRemoveSendingDomain = createMutationHook("removeSendingDomain");
+
+/** Stop posting this workspace's notifications to Slack: `DELETE /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
+export const useRemoveSlackWebhook = createMutationHook("removeSlackWebhook");
+
+/** Remove a tracking domain and its custom hostname: `DELETE /v1/tracking-domains/{id}`, needs `settings.update`. */
+export const useRemoveTrackingDomain = createMutationHook("removeTrackingDomain");
+
+/** Remove a webhook endpoint, its secret and its delivery log: `DELETE /v1/webhook-endpoints/{id}`, needs `settings.update`. */
+export const useRemoveWebhookEndpoint = createMutationHook("removeWebhookEndpoint");
+
+/** Replay a dead letter: `POST /v1/dead-letters/{id}/replay`, needs `dead_letters.replay`. */
+export const useReplayDeadLetter = createMutationHook("replayDeadLetter");
+
+/** Send a delivery again now, with the same event id and body: `POST /v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay`, needs `settings.update`. */
+export const useReplayWebhookDelivery = createMutationHook("replayWebhookDelivery");
+
+/** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
+export const useRequestExport = createMutationHook("requestExport");
+
+/** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
+export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
+
+/** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
+export const useResumeCampaign = createMutationHook("resumeCampaign");
+
+/** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
+export const useResumeMailboxSends = createMutationHook("resumeMailboxSends");
+
+/** Revoke an API key; it stops working at once: `DELETE /v1/api-keys/{id}`, needs `settings.update`. */
+export const useRevokeApiKey = createMutationHook("revokeApiKey");
+
+/** Have the draft written again following your instruction: `POST /v1/drafts/{id}/rewrite`, needs `drafts.approve`. */
+export const useRewriteDraft = createMutationHook("rewriteDraft");
+
+/** Test one setup section: `POST /v1/deployment/checks/{check}`, needs `instance_settings.read`. */
+export const useRunDeploymentCheck = createMutationHook("runDeploymentCheck");
+
+/** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
+export const useRunImport = createMutationHook("runImport");
+
+/** Save BuildBase's webhook signing secret: `PUT /v1/webhooks/buildbase/secret`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWebhookSecret");
+
+/** Save the Cloudflare API token that writes DNS records: `PUT /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
+export const useSaveCloudflareToken = createMutationHook("saveCloudflareToken");
+
+/** Save the workspace's own key for a finder or verifier: `PUT /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useSaveContactProviderKey = createMutationHook("saveContactProviderKey");
+
+/** Save the workspace's own key for a CRM (for HubSpot, a private app token): `PUT /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useSaveCrmKey = createMutationHook("saveCrmKey");
+
+/** Save the BuildBase auth client AI agents sign in with: `PUT /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveDeploymentAgentClient = createMutationHook("saveDeploymentAgentClient");
+
+/** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveDeploymentBuildBase = createMutationHook("saveDeploymentBuildBase");
+
+/** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
+export const useSaveDiscoveryKey = createMutationHook("saveDiscoveryKey");
+
+/** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
+export const useSaveInstanceModelProfile = createMutationHook("saveInstanceModelProfile");
+
+/** Save the instance's key for a model provider: `PUT /v1/models/instance/keys/{provider}`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveInstanceModelProviderKey = createMutationHook("saveInstanceModelProviderKey");
+
+/** Choose the model for the workspace, a campaign, a mailbox or a member: `PUT /v1/models/profiles`, needs `settings.update`. */
+export const useSaveModelProfile = createMutationHook("saveModelProfile");
+
+/** Save this workspace's key for a model provider: `PUT /v1/models/keys/{provider}`, needs `settings.update`, and a recent sign-in. */
+export const useSaveModelProviderKey = createMutationHook("saveModelProviderKey");
+
+/** Save a new version of an offer; earlier versions stay readable: `PUT /v1/offers/{id}`, needs `offers.update`. */
+export const useSaveOfferVersion = createMutationHook("saveOfferVersion");
+
+/** Save a new version of a persona; saved versions never change: `PUT /v1/personas/{id}`, needs `offers.update`. */
+export const useSavePersonaVersion = createMutationHook("savePersonaVersion");
+
+/** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
+export const useSaveSavedView = createMutationHook("saveSavedView");
+
+/** Save a new version of a sequence; running enrolments keep theirs: `PUT /v1/sequences/{id}`, needs `campaigns.launch`. */
+export const useSaveSequenceVersion = createMutationHook("saveSequenceVersion");
+
+/** Save the origins the app is served from: `PUT /v1/setup/app-origins`, public. */
+export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");
+
+/** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
+export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
+
+/** Save this workspace's Slack incoming webhook: `PUT /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
+export const useSaveSlackWebhook = createMutationHook("saveSlackWebhook");
+
+/** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
+export const useSaveTrackingDomainsSetup = createMutationHook("saveTrackingDomainsSetup");
+
+/** Suggested companies from a discovery provider; nothing is saved: `POST /v1/discovery/{provider}/search`, needs `campaigns.launch`. */
+export const useSearchDiscovery = createMutationHook("searchDiscovery");
+
+/** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
+export const useSearchThreads = createQueryHook("searchThreads");
+
+/** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
+export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
+
+/** Set whether a campaign's emails track opens and clicks, and links never tracked: `PUT /v1/tracking/controls/campaigns/{campaignId}`, needs `campaigns.launch`. */
+export const useSetCampaignTracking = createMutationHook("setCampaignTracking");
+
+/** Set whether one step of a sequence tracks opens and clicks, and links never tracked: `PUT /v1/tracking/controls/sequences/{sequenceId}/steps/{position}`, needs `campaigns.launch`. */
+export const useSetStepTracking = createMutationHook("setStepTracking");
+
+/** Mark a stuck message sent or failed; it is never sent again automatically: `POST /v1/sends/{id}/settle`, needs `campaigns.launch`. */
+export const useSettleStuckSend = createMutationHook("settleStuckSend");
+
+/** Sign out: `POST /v1/auth/signout`, public. */
+export const useSignOut = createMutationHook("signOut");
+
+/** Research a sample of the workspace's companies for the persona's current version: `POST /v1/personas/{id}/calibration`, needs `offers.update`. */
+export const useStartCalibration = createMutationHook("startCalibration");
+
+/** Copy a persona template into the workspace as your own personal persona: `POST /v1/template-library/personas/{id}/start`, needs `offers.update`. */
+export const useStartLibraryPersona = createMutationHook("startLibraryPersona");
+
+/** Copy a sequence template into the workspace as a new sequence of yours: `POST /v1/template-library/sequences/{id}/start`, needs `campaigns.launch`. */
+export const useStartLibrarySequence = createMutationHook("startLibrarySequence");
+
+/** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
+export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
+
+/** Start a reply draft in a thread that has none; it waits for approval: `POST /v1/threads/{id}/draft`, needs `drafts.approve`. */
+export const useStartThreadDraft = createMutationHook("startThreadDraft");
+
+/** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
+export const useStopEnrollment = createMutationHook("stopEnrollment");
+
+/** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
+export const useTestWebhookEndpoint = createMutationHook("testWebhookEndpoint");
+
+/** Give a departed member's items to another member: `POST /v1/ownership/transfers`, needs `ownership.manage`, and a recent sign-in. */
+export const useTransferItems = createMutationHook("transferItems");
+
+/** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
+export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
+
+/** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
+export const useUpdateCampaign = createMutationHook("updateCampaign");
+
+/** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
+export const useUpdateInstanceProviderApp = createMutationHook("updateInstanceProviderApp");
+
+/** Change a settings section's instance value: `PUT /v1/settings/{section}/instance`, needs `instance_settings.update`. */
+export const useUpdateInstanceSetting = createMutationHook("updateInstanceSetting");
+
+/** Edit, disable or enable one of this workspace's provider apps: `PATCH /v1/provider-apps/{id}`, needs `settings.update`, and a recent sign-in. */
+export const useUpdateProviderApp = createMutationHook("updateProviderApp");
+
+/** Name the DKIM selector to check, then check again: `PATCH /v1/domains/{id}`, needs `settings.update`. */
+export const useUpdateSendingDomain = createMutationHook("updateSendingDomain");
+
+/** Change a settings section for this workspace: `PUT /v1/settings/{section}`, needs `settings.update`. */
+export const useUpdateSetting = createMutationHook("updateSetting");
+
+/** Change where the tracking domain's root path redirects: `PATCH /v1/tracking-domains/{id}`, needs `settings.update`. */
+export const useUpdateTrackingDomain = createMutationHook("updateTrackingDomain");
+
+/** Change a webhook endpoint, or turn it off or on: `PATCH /v1/webhook-endpoints/{id}`, needs `settings.update`. */
+export const useUpdateWebhookEndpoint = createMutationHook("updateWebhookEndpoint");
+
+/** Check the setup code and read where setup stands: `POST /v1/setup/verify`, public. */
+export const useVerifySetup = createMutationHook("verifySetup");
+
+/** Finish a hosted sign-in: `POST /v1/auth/verify`, public. */
+export const useVerifySignIn = createMutationHook("verifySignIn");
+
+/** Write a domain's missing SPF and DMARC records through Cloudflare: `POST /v1/domains/{id}/records`, needs `settings.update`. */
+export const useWriteSendingDomainRecords = createMutationHook("writeSendingDomainRecords");
