@@ -190,6 +190,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | --------------------------------- | -------- | ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `VISIBLE_MAILBOX_CACHE_SECONDS`   | `60`     | seconds       | fixed     | Cache lifetime of a member's visible mailbox list.                                                                               |
 | `INBOX_PAGE_SIZE`                 | `50`     | threads       | fixed     | Threads per inbox page.                                                                                                          |
+| `LIVE_REFRESH_COALESCE_MS`        | `1000`   | ms            | fixed     | Live inbox changes arriving within this time refresh the inbox once (CR-123).                                                    |
 | `THREAD_READ_CONCURRENCY`         | `6`      | messages      | fixed     | Raw copies an open thread reads and parses at once (CR-123).                                                                     |
 | `THREAD_RAW_READ_MAX_BYTES`       | `524288` | bytes         | fixed     | How much of each raw copy an open thread reads; the text comes before attachments, so large attachments are not parsed (CR-123). |
 | `APPROVAL_REMINDER_WORKING_HOURS` | `4`      | working hours | workspace | Remind the approver after this long.                                                                                             |

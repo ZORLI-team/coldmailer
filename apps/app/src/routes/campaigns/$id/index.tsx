@@ -56,6 +56,7 @@ function CampaignScreen() {
   const known = (mailboxes.data?.items ?? []).map((each) => ({
     id: each.id,
     address: each.address,
+    visibility: each.visibility,
   }));
   const addressOf = (mailboxId: string) =>
     known.find((each) => each.id === mailboxId)?.address ?? t("sequences.enrolments.mailboxGone");

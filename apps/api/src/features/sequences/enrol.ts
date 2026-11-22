@@ -16,7 +16,16 @@
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { enrollments, sequenceAddresses, type EnrollmentValues, type NewRow } from "@ce/db";
+import {
+  and,
+  campaignMailboxes,
+  enrollments,
+  eq,
+  sequenceAddresses,
+  type Database,
+  type EnrollmentValues,
+  type NewRow,
+} from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { findResource } from "../../platform/ownership/index.ts";
@@ -45,6 +54,12 @@ export interface EnrolRequest {
   readonly values: EnrollmentValues;
   readonly contactId?: Id<"ct"> | null;
   readonly companyId?: Id<"co"> | null;
+  /**
+   * The campaign whose pool the mailbox was picked from: a member's personal
+   * mailbox in a pool was put there by that member, so anyone approving into
+   * the campaign may send from it (CR-123, FLOW-6).
+   */
+  readonly poolOf?: string;
 }
 
 export interface EnrolContext {
@@ -58,15 +73,37 @@ export interface EnrolContext {
   readonly userId: string;
 }
 
-async function assertMayUse(context: EnrolContext, workspaceId: Id<"ws">, mailboxId: Id<"mbx">) {
+async function assertMayUse(
+  context: EnrolContext,
+  workspaceId: Id<"ws">,
+  request: Pick<EnrolRequest, "mailboxId" | "poolOf">,
+) {
   const { db } = context.runtime;
+  const { mailboxId } = request;
   await usableMailbox(db, workspaceId, mailboxId);
   const owner = await findResource(db, workspaceId, {
     resourceType: "mailbox",
     resourceId: mailboxId,
   });
-  if (owner === null || (owner.scope === "personal" && owner.ownerId !== context.userId))
-    throw new AppError(SEQUENCE_ERRORS.mailboxNotAllowed, { details: { mailboxId } });
+  if (owner !== null && (owner.scope !== "personal" || owner.ownerId === context.userId)) return;
+  if (owner !== null && request.poolOf !== undefined && (await inPool(db, workspaceId, request)))
+    return;
+  throw new AppError(SEQUENCE_ERRORS.mailboxNotAllowed, { details: { mailboxId } });
+}
+
+async function inPool(
+  db: Database,
+  workspaceId: Id<"ws">,
+  request: Pick<EnrolRequest, "mailboxId" | "poolOf">,
+): Promise<boolean> {
+  const rows = await db.forWorkspace(workspaceId).select(campaignMailboxes, {
+    where: and(
+      eq(campaignMailboxes.campaignId, request.poolOf ?? ""),
+      eq(campaignMailboxes.mailboxId, request.mailboxId),
+    ),
+    limit: 1,
+  });
+  return rows.length > 0;
 }
 
 export async function enrol(
@@ -75,7 +112,7 @@ export async function enrol(
   request: EnrolRequest,
 ): Promise<EnrollmentRow> {
   const { runtime, logger } = context;
-  await assertMayUse(context, workspaceId, request.mailboxId);
+  await assertMayUse(context, workspaceId, request);
   const sequence = await findSequence(runtime.db, workspaceId, request.sequenceId);
   if (sequence === null) throw new AppError(SEQUENCE_ERRORS.notFound);
   const address = normalizedAddress(request.address);

@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PageHeader } from "../src/components/layout/page-header.tsx";
 import { PageWithHelp } from "../src/components/layout/page-with-help.tsx";
 import { PHONE_QUERY, TABLET_QUERY } from "../src/components/layout/viewport.ts";
-import { campaignSummary, CAMPAIGNS } from "./fixtures/campaigns.ts";
-import { API, apiError, installNetwork, json, readyRoutes } from "./fixtures/fake-api.ts";
+import { apiError, installNetwork, readyRoutes } from "./fixtures/fake-api.ts";
+import { pauseRoutes, SAVE_PAUSE } from "./fixtures/pause.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 
@@ -49,27 +49,6 @@ async function violations(): Promise<string[]> {
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
-}
-
-const SECOND_ID = "cmp_01JD0000000000000000000002";
-const DRAFT_ID = "cmp_01JD0000000000000000000003";
-const PAUSE_FIRST = `POST ${API}/v1/campaigns/cmp_01JD0000000000000000000001/pause`;
-const PAUSE_SECOND = `POST ${API}/v1/campaigns/${SECOND_ID}/pause`;
-
-/** Two pages of campaigns: two running, one draft. */
-function campaignPages() {
-  return {
-    ...readyRoutes(),
-    [CAMPAIGNS]: () =>
-      json(200, {
-        items: [campaignSummary(), campaignSummary({ id: DRAFT_ID, status: "draft" })],
-        next: DRAFT_ID,
-      }),
-    [`${CAMPAIGNS}?before=${DRAFT_ID}`]: () =>
-      json(200, { items: [campaignSummary({ id: SECOND_ID, name: "Bookkeepers" })], next: null }),
-    [PAUSE_FIRST]: () => json(200, campaignSummary({ status: "paused" })),
-    [PAUSE_SECOND]: () => json(200, campaignSummary({ id: SECOND_ID, status: "paused" })),
-  };
 }
 
 describe("the shell on a desktop", () => {
@@ -194,51 +173,48 @@ describe("the shell on a phone", () => {
 });
 
 describe("Pause all sending", () => {
-  it("T-090 after a confirmation, pauses every running campaign on every page, and no draft", async () => {
-    const network = installNetwork(campaignPages());
+  it("T-090 CR-123 FLOW-3 after a confirmation, pauses the workspace's sending on the server, then offers to resume", async () => {
+    const network = installNetwork(pauseRoutes());
     renderAppAt("/inbox");
     await screen.findByRole("heading", { level: 1, name: "Inbox" });
-    await userEvent.click(screen.getByRole("button", { name: "Pause all sending" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pause all sending" }));
     const dialog = await screen.findByRole("dialog", { name: "Pause all sending?" });
-    expect(network.sent(PAUSE_FIRST)).toHaveLength(0);
+    expect(network.sent(SAVE_PAUSE)).toHaveLength(0);
     await userEvent.click(within(dialog).getByRole("button", { name: "Pause all" }));
-    await screen.findByText("Paused 2 running campaigns.");
-    expect(network.sent(PAUSE_FIRST)).toHaveLength(1);
-    expect(network.sent(PAUSE_SECOND)).toHaveLength(1);
-    expect(network.sent(`POST ${API}/v1/campaigns/${DRAFT_ID}/pause`)).toHaveLength(0);
-    expect(screen.queryByRole("dialog", { name: "Pause all sending?" })).toBeNull();
+    await screen.findByText("All sending is paused. Nothing leaves until you resume.");
+    expect(network.sent(SAVE_PAUSE).map((each) => each.body)).toEqual([
+      { value: { paused: true }, version: 0 },
+    ]);
+    await userEvent.click(await screen.findByRole("button", { name: "Resume sending" }));
+    const resume = await screen.findByRole("dialog", { name: "Resume sending?" });
+    await userEvent.click(within(resume).getByRole("button", { name: "Resume" }));
+    await screen.findByText("Sending resumed.");
+    expect(network.sent(SAVE_PAUSE).at(-1)?.body).toEqual({ value: { paused: false }, version: 1 });
   });
 
-  it("T-090 Cancel changes nothing; with nothing running it says so", async () => {
-    const network = installNetwork({
-      ...readyRoutes(),
-      [CAMPAIGNS]: () => json(200, { items: [], next: null }),
-    });
+  it("T-090 Cancel changes nothing", async () => {
+    const network = installNetwork(pauseRoutes());
     renderAppAt("/inbox");
     await screen.findByRole("heading", { level: 1, name: "Inbox" });
-    await userEvent.click(screen.getByRole("button", { name: "Pause all sending" }));
-    let dialog = await screen.findByRole("dialog", { name: "Pause all sending?" });
+    await userEvent.click(await screen.findByRole("button", { name: "Pause all sending" }));
+    const dialog = await screen.findByRole("dialog", { name: "Pause all sending?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(network.sent(CAMPAIGNS)).toHaveLength(0);
-    await userEvent.click(screen.getByRole("button", { name: "Pause all sending" }));
-    dialog = await screen.findByRole("dialog", { name: "Pause all sending?" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Pause all" }));
-    await screen.findByText("Nothing was sending, so nothing changed.");
+    expect(network.sent(SAVE_PAUSE)).toHaveLength(0);
   });
 
   it("CL-UI-03 T-090 a refusal says what happened and what to do", async () => {
     installNetwork({
-      ...campaignPages(),
-      [PAUSE_FIRST]: () =>
+      ...pauseRoutes(),
+      [SAVE_PAUSE]: () =>
         apiError(403, "auth.forbidden", {}, "You do not have permission to do this."),
     });
     renderAppAt("/inbox");
     await screen.findByRole("heading", { level: 1, name: "Inbox" });
-    await userEvent.click(screen.getByRole("button", { name: "Pause all sending" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pause all sending" }));
     const dialog = await screen.findByRole("dialog", { name: "Pause all sending?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Pause all" }));
     await screen.findByText(
-      "Some campaigns could not be paused: You do not have permission to do this. Try again, or pause them from Campaigns.",
+      "Sending could not be changed: You do not have permission to do this. Try again.",
     );
   });
 });

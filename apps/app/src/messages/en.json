@@ -1382,6 +1382,7 @@
   "campaigns.problem.sequenceInUse": "Another campaign already runs this sequence. Pick another one.",
   "campaigns.rules.heading": "Sending rules",
   "campaigns.rules.sendFrom": "Send from",
+  "campaigns.rules.personalHint": "A private mailbox in this campaign sends for anyone who approves contacts into it. Replies still arrive only in that mailbox.",
   "campaigns.rules.noMailboxes": "Connect a mailbox first.",
   "campaigns.rules.subjectA": "Subject line A",
   "campaigns.rules.subjectB": "Subject line B",

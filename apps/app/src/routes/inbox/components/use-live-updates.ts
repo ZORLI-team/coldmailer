@@ -8,8 +8,8 @@
  * (CR-123, PERF-14); a planned renewal does not.
  */
 import { useApiClient } from "@ce/client";
-import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
-import { useEffect, useRef } from "react";
+import { LIVE_REFRESH_COALESCE_MS, RETRY_DELAYS_SECONDS } from "@ce/core/constants";
+import { useCallback, useEffect, useRef } from "react";
 import { z } from "zod";
 
 /** The live socket's close code that asks for a new ticket (T-034). */
@@ -109,4 +109,27 @@ export function useLiveUpdates(
       socket?.close();
     };
   }, [workspaceId, client]);
+}
+
+/**
+ * `run` at most once per LIVE_REFRESH_COALESCE_MS: a burst of live changes
+ * (a sync bringing in many messages) refreshes once, at its end (CR-123,
+ * PERF-12).
+ */
+export function useCoalesced(run: () => void): () => void {
+  const latest = useRef(run);
+  latest.current = run;
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+    },
+    [],
+  );
+  return useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      latest.current();
+    }, LIVE_REFRESH_COALESCE_MS);
+  }, []);
 }

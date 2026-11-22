@@ -14,12 +14,6 @@ const EVENT = "ce:recent-sign-in-required";
 export const RECENT_SIGN_IN_CODE = "auth.recent_sign_in_required";
 export const SIGNED_OUT_CODE = "auth.signed_out";
 
-/** The API refusals that send the person through sign-in again. */
-export const SIGN_IN_AGAIN_CODES: ReadonlySet<string> = new Set([
-  RECENT_SIGN_IN_CODE,
-  SIGNED_OUT_CODE,
-]);
-
 export function requestReauth(): void {
   window.dispatchEvent(new Event(EVENT));
 }
