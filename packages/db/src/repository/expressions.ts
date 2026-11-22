@@ -51,3 +51,11 @@ export function sumOf(column: SQLiteColumn): SQL<number> {
 export function minOf(column: SQLiteColumn): SQL<string | null> {
   return sql<string | null>`min(${column})`;
 }
+
+/** The largest value of a column over a group (nulls left out), or null: for `aggregate`. */
+export function maxOf(column: SQLiteColumn): SQL<number | null> {
+  return sql<number | null>`max(${column})`;
+}
+
+/** How many rows a group holds: for `aggregate`. */
+export const countAll: SQL<number> = sql<number>`count(*)`;

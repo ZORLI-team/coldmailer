@@ -7,9 +7,11 @@ export {
 export { DB_ERRORS } from "./errors.ts";
 export {
   containsAny,
+  countAll,
   increment,
   inJsonList,
   matchesFullText,
+  maxOf,
   minOf,
   rowOrder,
   sumOf,
