@@ -113,7 +113,18 @@ export interface ApiRoute {
   readonly permission: unknown;
   /** True for a sensitive route, which also needs a recent sign-in. */
   readonly recentSignIn?: boolean;
+  /** The route's OpenAPI config with its zod request schemas, read by the MCP route tools (CR-122). */
+  readonly config?: RouteConfig;
   mount(app: Api): void;
+}
+
+/** A mounted route with its full path (prefix included), as the MCP route tools see it (CR-122). */
+export interface RegisteredRoute {
+  readonly method: string;
+  /** The full OpenAPI path, such as `/v1/offers/{id}`. */
+  readonly path: string;
+  readonly permission: Permission;
+  readonly config: RouteConfig | null;
 }
 
 export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R>): ApiRoute {
@@ -124,6 +135,7 @@ export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R
     path: route.path,
     permission,
     recentSignIn,
+    config: route,
     mount: (app) => {
       const guarded = {
         ...route,
@@ -167,6 +179,12 @@ const SECURITY_SCHEMES = {
 } as const;
 
 const registered = new WeakMap<Api, Set<string>>();
+const mounted = new WeakMap<Api, RegisteredRoute[]>();
+
+/** Every route registered on `api` so far, in registration order (CR-122). */
+export function registeredRoutes(api: Api): readonly RegisteredRoute[] {
+  return mounted.get(api) ?? [];
+}
 
 function joinPath(prefix: string, path: string): string {
   const joined = `${prefix.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
@@ -179,15 +197,24 @@ export function register(api: Api, prefix: string, routes: readonly ApiRoute[]):
     for (const [name, scheme] of Object.entries(SECURITY_SCHEMES))
       api.openAPIRegistry.registerComponent("securitySchemes", name, scheme);
   const seen = registered.get(api) ?? new Set<string>();
+  const all = [...registeredRoutes(api)];
   const group = newApi();
   for (const route of routes) {
-    const key = `${route.method.toUpperCase()} ${joinPath(prefix, route.path)}`;
+    const path = joinPath(prefix, route.path);
+    const key = `${route.method.toUpperCase()} ${path}`;
     if (!isPermission(route.permission))
       throw new AppError(HTTP_ERRORS.routeWithoutPermission, { details: { route: key } });
     if (seen.has(key)) throw new AppError(HTTP_ERRORS.duplicateRoute, { details: { route: key } });
     seen.add(key);
     route.mount(group);
+    all.push({
+      method: route.method.toUpperCase(),
+      path,
+      permission: route.permission,
+      config: route.config ?? null,
+    });
   }
   registered.set(api, seen);
+  mounted.set(api, all);
   api.route(prefix, group);
 }
