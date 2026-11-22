@@ -34,6 +34,7 @@ import {
   send,
   type As,
 } from "../../mailboxes/fixtures/mailboxes-api.ts";
+import { complianceFooterFor } from "../../sequences/fixtures/footer.ts";
 
 export {
   clock,
@@ -118,6 +119,7 @@ export async function mailboxFor(as: As): Promise<Id<"mbx">> {
 
 /** A sequence whose emails use the angle's slots (`slots` replaces the first email's body). */
 export async function sequenceFor(as: As, body = DEFAULT_FIRST_EMAIL.body): Promise<Id<"seq">> {
+  await complianceFooterFor(as.workspaceId);
   const response = await send("POST", "/v1/sequences", as, {
     name: "Researched first email",
     steps: [

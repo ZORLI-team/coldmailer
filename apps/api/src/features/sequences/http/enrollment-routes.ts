@@ -14,6 +14,7 @@ import { enrol } from "../enrol.ts";
 import { SEQUENCE_ERRORS } from "../errors.ts";
 import { enrollmentPage, findEnrollment, findSequence } from "../store.ts";
 import { stopEnrollment } from "../transitions.ts";
+import { assertFooterFor } from "../campaign.ts";
 import { enrolContextOf, sequencesOf } from "./context.ts";
 import {
   enrolInputSchema,
@@ -66,6 +67,9 @@ export const enrolRoute = defineRoute({
       ),
       404: errorResponse("No such sequence in this workspace."),
       409: errorResponse("The address is suppressed, or already in a running sequence here."),
+      422: errorResponse(
+        "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`).",
+      ),
       503: errorResponse("The sequence could not be started just now; try again."),
     },
   }),
@@ -73,6 +77,7 @@ export const enrolRoute = defineRoute({
     const context = await enrolContextOf(c);
     const { id } = c.req.valid("param");
     const body = c.req.valid("json");
+    await assertFooterFor(context.runtime, context.logger, context.workspaceId, id);
     const row = await enrol(context, context.workspaceId, {
       sequenceId: id,
       mailboxId: body.mailboxId as Id<"mbx">,

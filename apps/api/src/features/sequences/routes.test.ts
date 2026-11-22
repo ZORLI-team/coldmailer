@@ -7,6 +7,7 @@ import { createLogger } from "@ce/core/logger";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { recordingQueues } from "../../events/fixtures/queues.ts";
+import { complianceFooterFor } from "./fixtures/footer.ts";
 import { teamWithMailboxes, useNotifications } from "../notifications/fixtures/notifications.ts";
 import { suppressAddress } from "../suppression/index.ts";
 import { recordingRuns } from "./fixtures/sequences.ts";
@@ -35,6 +36,7 @@ async function post(team: Team, user: Team["member"], path: string, body: unknow
 }
 
 async function created(team: Team): Promise<{ id: string; version: number }> {
+  await complianceFooterFor(team.workspaceId);
   const response = await post(team, team.member, "/v1/sequences", {
     name: "Payments",
     steps: STEPS,
@@ -159,6 +161,27 @@ describe("manual enrolment", () => {
           mailboxId: box.id,
         })
       ).status,
+    ).toBe(201);
+  });
+
+  it("CR-123 FLOW-2 refuses to enrol outside a campaign until the workspace has a compliance footer", async () => {
+    const team = await teamWithMailboxes(api, ["shared"]);
+    const [box] = team.boxes;
+    if (box === undefined) throw new Error("no mailbox");
+    const saved = await post(team, team.member, "/v1/sequences", {
+      name: "No footer",
+      steps: STEPS,
+    });
+    const { id } = await saved.json<{ id: string }>();
+    const path = `/v1/sequences/${id}/enrollments`;
+    const startedBefore = runs.started.length;
+    const refused = await post(team, team.admin, path, { email: prospect(), mailboxId: box.id });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ error: { code: "sequence.footer_required" } });
+    expect(runs.started).toHaveLength(startedBefore);
+    await complianceFooterFor(team.workspaceId);
+    expect(
+      (await post(team, team.admin, path, { email: prospect(), mailboxId: box.id })).status,
     ).toBe(201);
   });
 

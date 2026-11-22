@@ -29,7 +29,7 @@ import {
 } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { eq, threads } from "@ce/db";
+import { eq, threads, type CampaignFooter } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import type { OutboundMessage, SendOutcome } from "../send/index.ts";
@@ -118,10 +118,12 @@ async function messageOf(
   row: EnrollmentRow,
   step: StepRow,
   campaign: CampaignRow | null,
+  workspaceFooter: CampaignFooter | null,
 ): Promise<OutboundMessage> {
   const first = row.stepsSent === 0;
   const lastRfcId = row.rfcMessageIds.at(-1) ?? null;
-  const footed = withFooter(step.body, campaign?.footer ?? null);
+  // A campaign's footer, else the workspace's (CR-123, FLOW-2).
+  const footed = withFooter(step.body, campaign?.footer ?? workspaceFooter);
   return {
     workspaceId: workspaceOf(row),
     mailboxId: row.mailboxId,
@@ -168,9 +170,10 @@ async function sendStep(
   steps: readonly StepRow[],
   step: StepRow,
   campaign: CampaignRow | null,
+  footer: CampaignFooter | null,
 ): Promise<CheckResult> {
   const { runtime } = context;
-  const outcome = await context.send(await messageOf(context, row, step, campaign));
+  const outcome = await context.send(await messageOf(context, row, step, campaign, footer));
   const now = runtime.now();
   switch (outcome.outcome) {
     case "sent":
@@ -289,5 +292,5 @@ export async function checkEnrollment(
     if (!(await gate(params.workspaceId, row.address)).allowed)
       return await stopped(change, row, "address_not_enrollable");
   }
-  return await sendStep(context, change, row, steps, step, campaign);
+  return await sendStep(context, change, row, steps, step, campaign, policy.footer);
 }

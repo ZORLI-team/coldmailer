@@ -10248,6 +10248,12 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
+          "422": {
+            "description": "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
           "503": {
             "description": "The sequence could not be started just now; try again.",
             "content": {

@@ -13,7 +13,9 @@
  *   (AC-F042-3).
  */
 import { CAMPAIGN_MAILBOXES_MAX, CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
+import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
 import {
   and,
   asc,
@@ -27,6 +29,9 @@ import {
   type Database,
   type Row,
 } from "@ce/db";
+import type { EventRuntime } from "../../events/runtime.ts";
+import { SEQUENCE_ERRORS } from "./errors.ts";
+import { workspaceFooter } from "./settings.ts";
 
 export type CampaignRow = Row<typeof campaigns>;
 
@@ -140,4 +145,21 @@ export async function poolMailbox(
     if (rows.length < (loads[best]?.length ?? 0)) best = at;
   });
   return candidates[best] ?? null;
+}
+
+/**
+ * Refuses an enrolment outside a campaign when the workspace has no
+ * compliance footer: its emails would leave without a postal address and an
+ * opt-out line (CR-123, FLOW-2). A campaign's enrolments carry its footer,
+ * and its launch checks ask for one.
+ */
+export async function assertFooterFor(
+  runtime: EventRuntime,
+  logger: Logger,
+  workspaceId: Id<"ws">,
+  sequenceId: string,
+): Promise<void> {
+  if ((await campaignOfSequence(runtime.db, workspaceId, sequenceId)) !== null) return;
+  if ((await workspaceFooter(runtime, logger, workspaceId)) !== null) return;
+  throw new AppError(SEQUENCE_ERRORS.footerRequired, { details: { sequenceId } });
 }

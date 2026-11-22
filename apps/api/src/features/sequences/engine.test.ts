@@ -6,6 +6,7 @@ import { eq, sendingDomains } from "@ce/db";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
+import { complianceFooterFor, WORKSPACE_FOOTER } from "./fixtures/footer.ts";
 import { createSettings, createSettingsRegistry } from "../../platform/settings/index.ts";
 import { suppressAddress } from "../suppression/index.ts";
 import {
@@ -234,6 +235,23 @@ describe("pre-send checks", () => {
     await check(onFailing, 2);
     expect(await enrollmentNow(onFailing)).toMatchObject({ status: "active", pauseReason: null });
     expect(servers.submissions(failing.address)).toHaveLength(1);
+  });
+
+  it("CR-123 FLOW-2 an email sent for no campaign ends with the workspace's compliance footer", async () => {
+    const { workspaceId, mailbox, sequenceId } = await setup();
+    moveToMonday(9);
+    await complianceFooterFor(workspaceId);
+    const row = await enrolled(mailbox, sequenceId);
+    await check(row);
+    const [message] = servers.submissions(mailbox.address).map((each) => each.raw);
+    const encoded = (message ?? "")
+      .slice((message ?? "").indexOf("\r\n\r\n") + 4)
+      .replace(/\s/g, "");
+    const body = new TextDecoder().decode(
+      Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0)),
+    );
+    expect(body).toContain(WORKSPACE_FOOTER.optOutLine);
+    expect(body.trimEnd().endsWith(WORKSPACE_FOOTER.postalAddress)).toBe(true);
   });
 
   it("AC-F012-2 an archived workspace's enrolments stop before any step", async () => {
