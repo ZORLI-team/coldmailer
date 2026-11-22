@@ -14,4 +14,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- Results names each drafting model for people, such as "Workers AI, large (first emails)", instead of its raw id; `GET /v1/results` gives each model group a `label` (CR-119).
+- A burst of requests with the same session (such as Test all on Deployment) no longer fails with a server error when Cloudflare KV refuses to rewrite the cached session check (CR-119).
+
 - Security and performance pass (T-069): workspace export zips are now deleted from R2 7 days after they are written (EXPORT_RETENTION_DAYS, by a new hourly step of the existing Cron Trigger; the export row stays, and a download after that answers `data_rights.export_not_ready`, so ask for a new export). The app's pages now forbid being framed by other sites and send `X-Content-Type-Options: nosniff`. Reading large IMAP answers is now linear in their size. The Developers screen says "1 attempt" for a single delivery attempt. docs/deploy.md now states that `MASTER_KEY` must never change once set: it wraps the stored secrets and signs every unsubscribe and tracking link already sent.

@@ -4961,10 +4961,14 @@
           "key": { "type": "string" },
           "kind": { "type": "string", "enum": ["reply", "first_email"] },
           "model": { "type": "string", "description": "`<provider>/<model>`." },
+          "label": {
+            "type": "string",
+            "description": "The model's name for people, such as `Workers AI, large`."
+          },
           "drafts": { "type": "integer" },
           "unedited": { "type": "integer" }
         },
-        "required": ["key", "kind", "model", "drafts", "unedited"]
+        "required": ["key", "kind", "model", "label", "drafts", "unedited"]
       },
       "ResultThreadPage": {
         "type": "object",

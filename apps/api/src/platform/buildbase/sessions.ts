@@ -54,6 +54,15 @@ function isSignedOut(error: unknown): boolean {
 export function createSessions(options: SessionsOptions): Sessions {
   const { http, cache, now } = options;
 
+  /**
+   * Refreshing a cached check is best effort: requests that arrive together
+   * (Test all on Deployment sends nine) rewrite the same key, KV refuses a
+   * second write to a key within a second (429), and a missed refresh only
+   * means the next request asks BuildBase again. The write at sign-in is not
+   * one of these: it keeps when the person signed in (AC-F011-4).
+   */
+  const refreshed = (write: Promise<void>): Promise<void> => write.catch(() => undefined);
+
   /** Runs a BuildBase read; a 401 forgets the session here before signing the person out. */
   async function asking<T>(sessionId: string, read: () => Promise<T>): Promise<T> {
     try {
@@ -78,7 +87,7 @@ export function createSessions(options: SessionsOptions): Sessions {
         return { sessionId, user: cached.user, signedInAt: cached.signedInAt };
       const user = userOf(await asking(sessionId, () => http.profile(sessionId)));
       const signedInAt = cached?.user.id === user.id ? cached.signedInAt : null;
-      await cache.write(sessionId, { user, signedInAt, checkedAt: now() });
+      await refreshed(cache.write(sessionId, { user, signedInAt, checkedAt: now() }));
       return { sessionId, user, signedInAt };
     },
     async access(session, workspaceId) {
@@ -88,7 +97,7 @@ export function createSessions(options: SessionsOptions): Sessions {
       const access = memberAccess(
         await asking(sessionId, () => http.permissions(sessionId, workspaceId)),
       );
-      await cache.writeAccess(sessionId, workspaceId, access);
+      await refreshed(cache.writeAccess(sessionId, workspaceId, access));
       return access;
     },
     async end(sessionId) {

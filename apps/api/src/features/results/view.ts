@@ -7,6 +7,7 @@
  * RESULTS_COUNT_ROWS_MAX rows whatever was sent; a longer period is
  * answered partly (`partial`). Opens and clicks are not in it (AC-F043-1).
  */
+import { modelProviders } from "@ce/adapters/models";
 import { RESULTS_COUNT_ROWS_MAX } from "@ce/core/constants";
 import {
   and,
@@ -49,6 +50,8 @@ export interface ModelGroup {
   key: string;
   kind: "reply" | "first_email";
   model: string;
+  /** The model's name for people, from its provider's manifest. */
+  label: string;
   drafts: number;
   unedited: number;
 }
@@ -157,6 +160,20 @@ async function namesOf(
   ]);
 }
 
+/**
+ * A model's name for people: its label in the installed provider's manifest
+ * ("Workers AI, large"), else the provider's name and the model id, else the
+ * key as stored (a provider no longer installed).
+ */
+export function modelLabelOf(model: string): string {
+  const split = model.indexOf("/");
+  if (split <= 0) return model;
+  const manifest = modelProviders.find(model.slice(0, split));
+  if (manifest === null) return model;
+  const id = model.slice(split + 1);
+  return manifest.models.find((entry) => entry.id === id)?.label ?? `${manifest.name}, ${id}`;
+}
+
 const bySent = (a: RateGroup, b: RateGroup) => b.sent - a.sent || a.label.localeCompare(b.label);
 
 export async function resultsView(
@@ -190,10 +207,12 @@ export async function resultsView(
       .map((group) => {
         const split = group.key.indexOf(":");
         const kind = group.key.slice(0, split) === "reply" ? "reply" : "first_email";
+        const model = group.key.slice(split + 1);
         return {
           key: group.key,
           kind,
-          model: group.key.slice(split + 1),
+          model,
+          label: modelLabelOf(model),
           drafts: group.drafts,
           unedited: group.unedited,
         } satisfies ModelGroup;

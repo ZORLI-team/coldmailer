@@ -2331,6 +2331,8 @@ export type ResultModelGroup = {
   kind: "reply" | "first_email";
   /** `<provider>/<model>`. */
   model: string;
+  /** The model's name for people, such as `Workers AI, large`. */
+  label: string;
   drafts: number;
   unedited: number;
 };

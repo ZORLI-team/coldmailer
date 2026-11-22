@@ -36,6 +36,7 @@ interface ModelGroup {
   key: string;
   kind: string;
   model: string;
+  label: string;
   drafts: number;
   unedited: number;
 }
@@ -77,6 +78,7 @@ describe("results counting", () => {
         key: `first_email:${MODEL.provider}/${MODEL.model}`,
         kind: "first_email",
         model: `${MODEL.provider}/${MODEL.model}`,
+        label: "Workers AI, large",
         drafts: 2,
         unedited: 1,
       },
@@ -84,6 +86,7 @@ describe("results counting", () => {
         key: "reply:workers-ai/@cf/meta/llama-3.1-8b-instruct",
         kind: "reply",
         model: "workers-ai/@cf/meta/llama-3.1-8b-instruct",
+        label: "Workers AI, @cf/meta/llama-3.1-8b-instruct",
         drafts: 2,
         unedited: 1,
       },

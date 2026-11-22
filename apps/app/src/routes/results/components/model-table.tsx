@@ -20,7 +20,7 @@ import { ThreadLink } from "./thread-link.tsx";
 
 export function modelName(group: ResultModelGroup): string {
   return t(group.kind === "reply" ? "results.model.reply" : "results.model.firstEmail", {
-    model: group.model,
+    model: group.label,
   });
 }
 
