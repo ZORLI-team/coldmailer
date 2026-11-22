@@ -44,8 +44,16 @@ function colorBlock(theme: keyof typeof colorValues): string {
   return COLORS.map((name) => `--${name}:${colorValues[theme][name]}`).join(";");
 }
 
+/**
+ * The page loads no web font (it speaks for the sender, not the product), so
+ * the type styles use the visitor's own system font on purpose; and, as the
+ * design system asks, headings never take a colour: a bar above shows the
+ * outcome (CR-123, UI-20).
+ */
+const SYSTEM_FONTS = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+
 const STYLE = `
-:root{color-scheme:light dark;${colorBlock("light")}}
+:root{color-scheme:light dark;--font-sans:${SYSTEM_FONTS};${colorBlock("light")}}
 @media (prefers-color-scheme:dark){:root{${colorBlock("dark")}}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--surface-page);color:var(--ink);font:${typeValues["ui-body"]}}
@@ -54,8 +62,9 @@ section{background:var(--surface-panel);border:${sizeValues["border-width"]} sol
 h1{margin:0 0 ${sizeValues["space-3"]};font:${typeValues["ui-title"]}}
 p{margin:0 0 ${sizeValues["space-4"]};color:var(--ink-secondary)}
 p:last-child{margin-bottom:0}
-.positive{color:var(--positive)}
-.caution{color:var(--caution)}
+h1.positive::before,h1.caution::before{content:"";display:block;width:${sizeValues["space-8"]};height:${sizeValues["space-1"]};margin-bottom:${sizeValues["space-3"]};border-radius:${sizeValues["radius-md"]}}
+h1.positive::before{background:var(--positive)}
+h1.caution::before{background:var(--caution)}
 button{min-height:${sizeValues["control-lg"]};padding:0 ${sizeValues["space-4"]};border:0;border-radius:${sizeValues["radius-md"]};background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer}
 button:hover{background:var(--accent-hover)}
 button:focus-visible{outline:${sizeValues["focus-width"]} solid var(--accent);outline-offset:${sizeValues["focus-width"]}}
