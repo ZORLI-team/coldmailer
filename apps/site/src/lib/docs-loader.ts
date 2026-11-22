@@ -9,7 +9,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Loader, LoaderContext } from "astro/loaders";
-import { focusableScrollRegions, pageParts, rewriteLinks, type PageParts } from "./markdown.ts";
+import {
+  focusableScrollRegions,
+  pageParts,
+  rewriteLinks,
+  withoutInternalIds,
+  type PageParts,
+} from "./markdown.ts";
 import { DOC_GROUPS, DOCS_HOME_SLUG, PUBLISHED_DOCS, pathOf } from "./published-docs.ts";
 
 interface LoadedPage extends PageParts {
@@ -20,7 +26,8 @@ interface LoadedPage extends PageParts {
 export function readPublishedPages(repoRoot: string): LoadedPage[] {
   const pages = PUBLISHED_DOCS.map((doc) => {
     const parts = pageParts(readFileSync(join(repoRoot, doc.source), "utf8"), doc.slug);
-    return { ...parts, slug: doc.slug, body: rewriteLinks(parts.body, doc.source) };
+    const body = withoutInternalIds(rewriteLinks(parts.body, doc.source));
+    return { ...parts, slug: doc.slug, description: withoutInternalIds(parts.description), body };
   });
   return [docsHome(pages), ...pages];
 }
