@@ -7,14 +7,14 @@ import { Button, Field, Input, Notice, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import { MAIN_DOMAIN_SECTION, useMainDomainSetting, type DomainChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) {
   const setting = useMainDomainSetting();
   const [draft, setDraft] = useState<string | null>(null);
   if (setting.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
-  if (setting.isError) return <Problem error={setting.error} />;
+  if (setting.isError) return <ApiProblem area="sendingDomains" error={setting.error} />;
   const stored = setting.data.setting.value["mainDomain"];
   const current = typeof stored === "string" ? stored : null;
   const value = draft ?? current ?? "";
@@ -67,7 +67,7 @@ export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) 
           </Button>
         </div>
       </form>
-      <Problem error={save.error} />
+      <ApiProblem area="sendingDomains" error={save.error} />
     </section>
   );
 }

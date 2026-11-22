@@ -130,12 +130,12 @@
   transform: none;
 }
 
+/* A page's column; its padding is in shell.css, by the shell's shape. */
 .ce-app-page,
 .ce-app-setup {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding: var(--space-8) var(--space-6);
 }
 .ce-app-page h1,
 .ce-app-page h2,
@@ -145,20 +145,10 @@
 .ce-app-setup p {
   margin: 0;
 }
-/* Text links read as links (design system: accent marks links; CR-118):
-   bare links and the small "back" and "more" links in the main area.
-   Buttons, rows and cards style their own anchors. */
-.ce-app__main a:is(:not([class]), .ui-small, .ui-body, .ui-label) {
-  color: var(--accent-ink);
-}
-/* Inside a sentence, colour alone does not tell a link apart (WCAG 1.4.1). */
-.ce-app__main :is(p, .ce-notice__body) a:is(:not([class]), .ui-small, .ui-body, .ui-label) {
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
-}
 .ce-app-setup {
   max-width: var(--measure);
   margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
 }
 
 .ce-app-public {

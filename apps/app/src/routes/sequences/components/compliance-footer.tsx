@@ -13,7 +13,7 @@ import {
   useComplianceFooter,
   type SequenceChanges,
 } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 interface Footer {
   postalAddress: string;
@@ -34,7 +34,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
   const [editing, setEditing] = useState<Footer | null>(null);
   if (setting.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
-  if (setting.isError) return <Problem error={setting.error} />;
+  if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = footerOf(setting.data.setting.value);
   if (editing === null)
     return (
@@ -124,7 +124,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
           {t("app.cancel")}
         </Button>
       </div>
-      <Problem error={save.error} />
+      <ApiProblem area="sequences" error={save.error} />
     </form>
   );
 }

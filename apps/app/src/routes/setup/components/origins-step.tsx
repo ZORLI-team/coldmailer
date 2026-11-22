@@ -9,7 +9,7 @@ import { Button, Field, Input, Notice } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { accessBody, type SetupAccess, type SetupStatus } from "./access.ts";
-import { SetupProblem } from "./setup-problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface OriginsStepProps {
   access: SetupAccess;
@@ -68,7 +68,7 @@ export function OriginsStep({ access, origins, onSaved }: OriginsStepProps) {
           {t("setup.origins.savedText")}
         </Notice>
       )}
-      <SetupProblem error={save.error} />
+      <ApiProblem area="setup" error={save.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" variant="secondary" disabled={save.isPending}>
           {save.isPending ? t("setup.origins.busy") : t("setup.origins.action")}

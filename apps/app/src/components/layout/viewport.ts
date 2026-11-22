@@ -2,8 +2,9 @@
  * Which of the app's three shapes the window is in (T-090, the approved
  * redesign's responsive rules, CR-114): a phone under 834 px, a tablet from
  * 834 to 1199 px, a desktop from 1200 px. The shell draws different chrome
- * for each; the page itself never changes. The numbers match the media
- * queries in src/styles/shell.css.
+ * for each; the page itself never changes. The numbers are the breakpoint
+ * tokens bp-app-tablet and bp-app-desktop (design/system/tokens.json), as
+ * in the media queries of src/styles/shell.css (CR-123).
  */
 import { useSyncExternalStore } from "react";
 

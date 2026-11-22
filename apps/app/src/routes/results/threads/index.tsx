@@ -8,8 +8,10 @@
 import { Button, EmptyState, List, ListRow, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { formatDay } from "../../../lib/format.ts";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import "../components/results.css";
 import {
   useNames,
@@ -58,7 +60,7 @@ function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
   const names = useNames(page.data?.items);
   if (page.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("results.threads.loading")} />;
-  if (page.isError) return <Problem error={page.error} />;
+  if (page.isError) return <ApiProblem area="results" error={page.error} />;
   if (page.data.items.length === 0 && offset === 0)
     return (
       <EmptyState title={t("results.threads.emptyTitle")} text={t("results.threads.emptyText")} />
@@ -72,10 +74,7 @@ function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
       {page.data.items.map((thread) => {
         const who = contact(thread)?.name ?? t("results.threads.someone");
         const where = company(thread)?.name ?? company(thread)?.domain ?? "";
-        const when = new Date(thread.at).toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-        });
+        const when = formatDay(thread.at);
         const intent =
           thread.intent === null
             ? ""
@@ -107,17 +106,15 @@ function ResultThreadsScreen() {
   const period: Period = { campaign: search.campaign, days: search.days };
   return (
     <div className="ce-app-page ce-results">
-      <div className="ce-results__heading">
-        <p className="ui-small">
+      <PageHeader
+        back={
           <Link to="/results" search={period}>
             {t("results.threads.back")}
           </Link>
-        </p>
-        <h1 className="ui-display">{t(`results.threads.title.${search.measure}`)}</h1>
-        <p className="ce-results__muted ui-small">
-          {search.label === "" ? t("results.threads.everything") : search.label}
-        </p>
-      </div>
+        }
+        title={t(`results.threads.title.${search.measure}`)}
+        text={search.label === "" ? t("results.threads.everything") : search.label}
+      />
       {pages.map((offset) => (
         <Page key={offset} search={search} offset={offset} />
       ))}

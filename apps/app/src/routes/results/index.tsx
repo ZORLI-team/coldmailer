@@ -9,11 +9,12 @@
  */
 import { Button, EmptyState, Notice, Skeleton } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { t } from "../../messages/index.ts";
 import { Filters } from "./components/filters.tsx";
 import { ModelTable } from "./components/model-table.tsx";
 import { PersonaChart } from "./components/persona-chart.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { RateTable } from "./components/rate-table.tsx";
 import "./components/results.css";
 import { Summary } from "./components/summary.tsx";
@@ -115,7 +116,7 @@ function ResultsScreen() {
   let body;
   if (results.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("results.loading")} />;
-  else if (results.isError) body = <Problem error={results.error} />;
+  else if (results.isError) body = <ApiProblem area="results" error={results.error} />;
   else if (results.data.totals.sent === 0 && results.data.byModel.length === 0)
     body = (
       <EmptyState
@@ -131,18 +132,18 @@ function ResultsScreen() {
   else body = <Breakdown results={results.data} period={period} />;
   return (
     <div className="ce-app-page ce-results">
-      <div className="ce-results__head">
-        <div className="ce-results__title">
-          <h1 className="ui-display">{t("results.title")}</h1>
-          <p className="ce-results__muted ui-small">{t("results.text")}</p>
-        </div>
-        <Filters
-          period={period}
-          onChange={(next) => {
-            void navigate({ search: next });
-          }}
-        />
-      </div>
+      <PageHeader
+        title={t("results.title")}
+        text={t("results.text")}
+        actions={
+          <Filters
+            period={period}
+            onChange={(next) => {
+              void navigate({ search: next });
+            }}
+          />
+        }
+      />
       {(results.data?.busyDomains ?? []).map((busy) => (
         <Notice
           key={busy.domain}

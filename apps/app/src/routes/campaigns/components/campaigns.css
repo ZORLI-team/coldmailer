@@ -89,15 +89,7 @@
     min-height: var(--control-lg);
   }
 }
-.ce-campaign__back {
-  align-self: flex-start;
-}
 @media (max-width: 1199.98px) {
-  .ce-campaign__back {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--control-lg);
-  }
   .ce-app-page-head__actions > .ce-campaign__actions > .ce-btn {
     flex: 1 1 auto;
   }
@@ -113,13 +105,6 @@
 }
 .ce-launch-checks__fix {
   display: block;
-}
-.ce-launch-checks__fix a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-lg);
-  color: var(--accent-ink);
-  font-weight: 600;
 }
 
 /* A campaign's enrolments on a phone (CR-118): each row stacks its contact,

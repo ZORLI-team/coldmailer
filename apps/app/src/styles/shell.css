@@ -1,9 +1,12 @@
 /* The redesign's three shapes and page rules (T-090, CR-114; the approved
    canvas's Responsive, Patterns and Review boards). Tokens only. A phone is
-   under 834px, a tablet 834 to 1199px, a desktop 1200px and up: the canvas's
-   breakpoints, written out because media queries cannot read custom
-   properties (src/components/layout/viewport.ts uses the same numbers). The
-   shell marks its shape on .ce-app as data-shape. */
+   under bp-app-tablet (834px), a tablet under bp-app-desktop (1200px), a
+   desktop from there: the breakpoint tokens in design/system/tokens.json,
+   written out because media queries cannot read custom properties. Every
+   app stylesheet uses only these (max-width: 833.98px and 1199.98px), and
+   src/components/layout/viewport.ts the same numbers; a test in
+   packages/config holds them to the tokens (CR-123). The shell marks its
+   shape on .ce-app as data-shape. */
 
 /* Pages: 32px from the top and 40px at the sides on a desktop, 24px at the
    sides on a tablet, 24px and 16px on a phone; content tops out at 1200px. */
@@ -21,6 +24,10 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
+}
+/* The link back to the list, on its own line above the title. */
+.ce-app-page-head__back {
+  flex: 0 0 100%;
 }
 .ce-app-page-head__text {
   display: flex;
@@ -213,7 +220,8 @@
   border: 0;
   background: transparent;
   color: var(--ink-secondary);
-  font: 500 12px/16px var(--font-sans);
+  font: var(--type-ui-micro);
+  font-weight: 500;
   text-align: center;
   cursor: pointer;
 }
@@ -273,10 +281,6 @@
   }
   .ce-app-setup {
     padding: var(--space-6) var(--space-4);
-  }
-  .ce-app__main .ui-display {
-    font-size: 24px;
-    line-height: var(--space-8);
   }
   .ce-app-page-head__actions {
     width: 100%;

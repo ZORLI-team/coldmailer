@@ -21,7 +21,7 @@ import "./components/developers.css";
 import { EndpointsTable } from "./components/endpoints-table.tsx";
 import { KeysTable } from "./components/keys-table.tsx";
 import { MakeKey } from "./components/make-key.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import {
   useDeveloperChanges,
   useEndpoints,
@@ -45,7 +45,7 @@ function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void 
   const changes = useDeveloperChanges();
   const [shown, setShown] = useState<string | null>(null);
   if (endpoints.isPending) return <Loading />;
-  if (endpoints.isError) return <Problem error={endpoints.error} />;
+  if (endpoints.isError) return <ApiProblem area="developers" error={endpoints.error} />;
   const { items, events } = endpoints.data;
   const showing = items.find((each) => each.id === shown) ?? null;
   return (
@@ -89,7 +89,10 @@ function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void 
           onRemove={onRemove}
         />
       )}
-      <Problem error={changes.testEndpoint.error ?? changes.updateEndpoint.error} />
+      <ApiProblem
+        area="developers"
+        error={changes.testEndpoint.error ?? changes.updateEndpoint.error}
+      />
       {showing === null ? null : <Deliveries endpoint={showing} replay={changes.replay} />}
     </>
   );
@@ -99,7 +102,7 @@ function Keys({ onRevoke }: { onRevoke: (key: ApiKey) => void }) {
   const keys = useKeys();
   const changes = useDeveloperChanges();
   if (keys.isPending) return <Loading />;
-  if (keys.isError) return <Problem error={keys.error} />;
+  if (keys.isError) return <ApiProblem area="developers" error={keys.error} />;
   const { items, roles } = keys.data;
   return (
     <>
@@ -149,7 +152,10 @@ function DevelopersScreen() {
           }}
         />
       </section>
-      <Problem error={changes.removeEndpoint.error ?? changes.revokeKey.error} />
+      <ApiProblem
+        area="developers"
+        error={changes.removeEndpoint.error ?? changes.revokeKey.error}
+      />
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(open) => {

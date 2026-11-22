@@ -12,7 +12,7 @@
  */
 import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PageHeader } from "../../../components/layout/page-header.tsx";
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
@@ -22,8 +22,8 @@ import { CampaignEnrolments } from "../components/campaign-enrolments.tsx";
 import { CampaignRules } from "../components/campaign-rules.tsx";
 import { STATUS, targetLine } from "../components/labels.ts";
 import { LaunchChecks } from "../components/launch-checks.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { PersonaVersionNotice } from "../components/persona-version.tsx";
-import { Problem } from "../components/problem.tsx";
 import { StateActions } from "../components/state-actions.tsx";
 import { useCampaign, useCampaignChanges, type Campaign } from "../queries.ts";
 
@@ -35,7 +35,7 @@ function Steps({ campaign }: { campaign: Campaign }) {
   const sequence = useSequence(campaign.sequence.id, undefined);
   if (sequence.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.loading")} />;
-  if (sequence.isError) return <Problem error={sequence.error} />;
+  if (sequence.isError) return <ApiProblem area="campaigns" error={sequence.error} />;
   return (
     <>
       <StepsView steps={sequence.data.steps} />
@@ -63,16 +63,18 @@ function CampaignScreen() {
   const addressOf = (mailboxId: string) =>
     known.find((each) => each.id === mailboxId)?.address ?? t("sequences.enrolments.mailboxGone");
 
+  const back = <Link to="/campaigns">{t("campaigns.back")}</Link>;
   let body;
   if (campaign.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("campaigns.loading")} />;
-  else if (campaign.isError) body = <Problem error={campaign.error} />;
+  else if (campaign.isError) body = <ApiProblem area="campaigns" error={campaign.error} />;
   else {
     const shown = campaign.data;
     const status = STATUS[shown.status];
     body = (
       <>
         <PageHeader
+          back={back}
           title={shown.name}
           text={
             <>
@@ -94,7 +96,10 @@ function CampaignScreen() {
             </Button>
           </span>
         ) : null}
-        <Problem error={changes.launch.error ?? changes.pause.error ?? changes.resume.error} />
+        <ApiProblem
+          area="campaigns"
+          error={changes.launch.error ?? changes.pause.error ?? changes.resume.error}
+        />
         <PersonaVersionNotice campaign={shown} update={changes.update} />
         {shown.status === "archived" ? (
           <Notice
@@ -126,9 +131,7 @@ function CampaignScreen() {
   }
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/campaigns" className="ui-small ce-campaign__back">
-        {t("campaigns.back")}
-      </Link>
+      {campaign.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

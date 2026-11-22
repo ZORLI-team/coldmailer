@@ -22,7 +22,7 @@ import {
 import { rowTime } from "./format.ts";
 import { iw } from "./messages.ts";
 import { filterKey, intentKey, intentTone, isIntent } from "./labels.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 function Chips({ thread }: { thread: InboxThread }) {
   const { intent } = thread;
@@ -108,7 +108,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
   const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
   if (pages.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("inbox.loading")} />;
-  if (pages.isError) return <Problem error={pages.error} />;
+  if (pages.isError) return <ApiProblem area="inbox" error={pages.error} />;
   const threads = pages.data.pages.flatMap((page) => page.items);
   if (threads.length === 0) return <EmptyList filters={filters} search={search} />;
   return (

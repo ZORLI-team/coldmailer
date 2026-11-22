@@ -12,7 +12,7 @@ import { t } from "../../../messages/index.ts";
 import { usePersona } from "../../personas/queries.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
 import words from "./persona-version.json";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface PersonaVersionNoticeProps {
   campaign: Campaign;
@@ -47,7 +47,7 @@ export function PersonaVersionNotice({ campaign, update }: PersonaVersionNoticeP
           {fillMessage(words.update, values)}
         </Button>
       </div>
-      {asked ? <Problem error={update.error} /> : null}
+      {asked ? <ApiProblem area="campaigns" error={update.error} /> : null}
     </Notice>
   );
 }

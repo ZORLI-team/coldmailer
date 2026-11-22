@@ -5,7 +5,7 @@
  * or this server has no adapter for it; any other host connects with SMTP
  * and IMAP.
  */
-import { Button } from "@ce/ui";
+import { Button, TextLink } from "@ce/ui";
 import { ChoiceCards, type CardOption } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -105,9 +105,9 @@ export function ProviderStep({ steps, current, options, chosen, onContinue }: Pr
         options={choices}
       />
       {missingApp ? (
-        <Link to="/settings/provider-apps" className="ui-body">
-          {t("mailboxConnect.noAppLink")}
-        </Link>
+        <TextLink asChild standalone>
+          <Link to="/settings/provider-apps">{t("mailboxConnect.noAppLink")}</Link>
+        </TextLink>
       ) : null}
     </WizardQuestion>
   );

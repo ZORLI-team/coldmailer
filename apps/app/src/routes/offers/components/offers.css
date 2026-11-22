@@ -2,19 +2,6 @@
    as flex children that wrap (design/screens/Persona.dc.html's layout).
    Tokens only. */
 
-.ce-offer__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.ce-offer__title {
-  display: flex;
-  flex: 1 1 var(--pane-min);
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .ce-offer__version {
   min-width: var(--space-24);
 }

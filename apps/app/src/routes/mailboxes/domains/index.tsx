@@ -9,12 +9,13 @@ import { EmptyState, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CloudflareToken } from "./components/cloudflare-token.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
 import { MainDomain } from "./components/main-domain.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { RecordFixes } from "./components/record-fixes.tsx";
 import { useDomainChanges, useDomains, type SendingDomain } from "./queries.ts";
 
@@ -30,7 +31,7 @@ function SendingDomainsScreen() {
   let body;
   if (domains.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("sendingDomains.loading")} />;
-  else if (domains.isError) body = <Problem error={domains.error} />;
+  else if (domains.isError) body = <ApiProblem area="sendingDomains" error={domains.error} />;
   else
     body = (
       <>
@@ -39,7 +40,10 @@ function SendingDomainsScreen() {
           <EmptyState title={t("sendingDomains.emptyTitle")} text={t("sendingDomains.emptyText")} />
         ) : (
           <>
-            <Problem error={changes.check.error ?? changes.remove.error ?? changes.write.error} />
+            <ApiProblem
+              area="sendingDomains"
+              error={changes.check.error ?? changes.remove.error ?? changes.write.error}
+            />
             <DomainsTable
               domains={domains.data.items}
               busy={changes.check.isPending}
@@ -71,11 +75,11 @@ function SendingDomainsScreen() {
 
   return (
     <div className="ce-app-page">
-      <Link to="/mailboxes/connect" className="ui-small">
-        {t("sendingDomains.back")}
-      </Link>
-      <h1 className="ui-display">{t("sendingDomains.title")}</h1>
-      <p className="ui-body">{t("sendingDomains.text")}</p>
+      <PageHeader
+        back={<Link to="/mailboxes/connect">{t("sendingDomains.back")}</Link>}
+        title={t("sendingDomains.title")}
+        text={t("sendingDomains.text")}
+      />
       {body}
       <ConfirmDialog
         open={removing !== null}

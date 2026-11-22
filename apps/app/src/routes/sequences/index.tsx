@@ -15,13 +15,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+<<<<<<< HEAD
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
+=======
+import { PageHeader } from "../../components/layout/page-header.tsx";
+>>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../messages/index.ts";
 import { dateOf } from "./components/labels.ts";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/sequences.css";
 import { useSequences } from "./queries.ts";
 
@@ -35,7 +40,7 @@ function SequencesScreen() {
   let body;
   if (sequences.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.loading")} />;
-  else if (sequences.isError) body = <Problem error={sequences.error} />;
+  else if (sequences.isError) body = <ApiProblem area="sequences" error={sequences.error} />;
   else if (sequences.data.items.length === 0)
     body = <EmptyState title={t("sequences.emptyTitle")} text={t("sequences.emptyText")} />;
   else
@@ -53,9 +58,11 @@ function SequencesScreen() {
           {sequences.data.items.map((sequence) => (
             <TableRow key={sequence.id}>
               <TableCell>
-                <Link to="/sequences/$id" params={{ id: sequence.id }}>
-                  {sequence.name}
-                </Link>
+                <TextLink asChild>
+                  <Link to="/sequences/$id" params={{ id: sequence.id }}>
+                    {sequence.name}
+                  </Link>
+                </TextLink>
               </TableCell>
               <TableCell>{t("sequences.versionNumber", { version: sequence.version })}</TableCell>
               <TableCell>{dateOf(sequence.updatedAt)}</TableCell>
@@ -66,6 +73,7 @@ function SequencesScreen() {
     );
   return (
     <div className="ce-app-page">
+<<<<<<< HEAD
       <div className="ce-sequence__head">
         <div className="ce-sequence__title">
           <h1 className="ui-display">{t("sequences.title")}</h1>
@@ -76,6 +84,17 @@ function SequencesScreen() {
         </Button>
       </div>
       <ShowArchived archived={archived} onChange={setArchived} />
+=======
+      <PageHeader
+        title={t("sequences.title")}
+        text={t("sequences.text")}
+        actions={
+          <Button asChild variant="primary">
+            <Link to="/sequences/new">{t("sequences.new")}</Link>
+          </Button>
+        }
+      />
+>>>>>>> origin/claude/cool-allen-j9wuhm
       {body}
     </div>
   );

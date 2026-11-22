@@ -99,15 +99,15 @@ describe("the shell's three shapes", () => {
     await page.close();
   });
 
-  it("T-090 a phone has a top bar, five bottom tabs of 44 px or more, 16 px sides and 24/32 titles", async () => {
+  it("T-090 a phone has a top bar, five bottom tabs of 44 px or more, 16 px sides and titles above their headings (CR-123)", async () => {
     const page = await open(375, "/campaigns", "Campaigns");
     expect(await page.locator(".ce-app__side").count()).toBe(0);
     expect(await measure(page, ".ce-app-page", ["padding-left"])).toMatchObject({
       "padding-left": "16px",
     });
     expect(await measure(page, "h1", ["font-size", "line-height"])).toMatchObject({
-      "font-size": "24px",
-      "line-height": "32px",
+      "font-size": "30px",
+      "line-height": "38px",
     });
     const tabs = page.getByRole("navigation", { name: "Main" });
     // Home takes the first tab in T-092 (CR-114); Results is in the menu sheet.

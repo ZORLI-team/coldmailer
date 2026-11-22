@@ -13,7 +13,7 @@ import { useState } from "react";
 import { t } from "../../../messages/index.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "../discovery/components/key-sheet.tsx";
-import { Problem } from "../discovery/components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ProviderRow } from "../discovery/components/provider-row.tsx";
 import { AddressRules } from "./components/address-rules.tsx";
 import {
@@ -43,7 +43,7 @@ function ContactFindingScreen() {
   if (providers.isPending || setting.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("contactFinding.loading")} />;
   else if (providers.isError || setting.isError)
-    body = <Problem error={providers.error ?? setting.error} />;
+    body = <ApiProblem area="outsideProviders" error={providers.error ?? setting.error} />;
   else {
     const stored = setting.data.setting;
     const rules = rulesOf(stored.value);
@@ -96,7 +96,10 @@ function ContactFindingScreen() {
             ))}
           </ul>
         </section>
-        <Problem error={changes.saveSetting.error ?? changes.forgetKey.error} />
+        <ApiProblem
+          area="outsideProviders"
+          error={changes.saveSetting.error ?? changes.forgetKey.error}
+        />
       </>
     );
   }

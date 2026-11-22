@@ -88,7 +88,7 @@
 .ce-inbox__thread--none {
   justify-content: center;
 }
-.ce-inbox__back {
+.ce-inbox .ce-inbox__back {
   display: none;
 }
 .ce-inbox__thread-head {
@@ -334,11 +334,8 @@
   .ce-inbox[data-thread-open="false"] .ce-inbox__thread {
     display: none;
   }
-  .ce-inbox__back {
+  .ce-inbox .ce-inbox__back {
     display: inline-flex;
-    align-items: center;
-    align-self: flex-start;
-    min-height: var(--control-lg);
   }
   .ce-inbox__thread-actions {
     width: 100%;

@@ -24,7 +24,7 @@ import {
 import { useId, useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { useEnrolChoices, type Decisions, type ReviewItem } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface ApproveDialogProps {
   open: boolean;
@@ -131,7 +131,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
                 }}
               />
             </Field>
-            <Problem error={approve.error} />
+            <ApiProblem area="review" error={approve.error} />
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>

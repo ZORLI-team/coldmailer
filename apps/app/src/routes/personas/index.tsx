@@ -15,28 +15,33 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+<<<<<<< HEAD
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
+=======
+import { PageHeader } from "../../components/layout/page-header.tsx";
+>>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../messages/index.ts";
 import "./components/personas.css";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { usePersonas, type PersonaSummary } from "./queries.ts";
+import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/personas/")({
   component: PersonasScreen,
 });
 
-const dateOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-
 function offerOf(persona: PersonaSummary) {
   if (persona.offer === null) return t("personas.noOffer");
   return (
-    <Link to="/offers/$id" params={{ id: persona.offer.id }}>
-      {persona.offer.name ?? t("personas.offerGone")}
-    </Link>
+    <TextLink asChild>
+      <Link to="/offers/$id" params={{ id: persona.offer.id }}>
+        {persona.offer.name ?? t("personas.offerGone")}
+      </Link>
+    </TextLink>
   );
 }
 
@@ -46,7 +51,7 @@ function PersonasScreen() {
   let body;
   if (personas.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.loading")} />;
-  else if (personas.isError) body = <Problem error={personas.error} />;
+  else if (personas.isError) body = <ApiProblem area="personas" error={personas.error} />;
   else if (personas.data.items.length === 0)
     body = <EmptyState title={t("personas.emptyTitle")} text={t("personas.emptyText")} />;
   else
@@ -66,9 +71,11 @@ function PersonasScreen() {
           {personas.data.items.map((persona) => (
             <TableRow key={persona.id}>
               <TableCell>
-                <Link to="/personas/$id" params={{ id: persona.id }}>
-                  {persona.name}
-                </Link>
+                <TextLink asChild>
+                  <Link to="/personas/$id" params={{ id: persona.id }}>
+                    {persona.name}
+                  </Link>
+                </TextLink>
               </TableCell>
               <TableCell>{offerOf(persona)}</TableCell>
               <TableCell>{t("personas.versionNumber", { version: persona.version })}</TableCell>
@@ -79,7 +86,7 @@ function PersonasScreen() {
                   <StatusChip>{t("personas.personal")}</StatusChip>
                 )}
               </TableCell>
-              <TableCell>{dateOf(persona.updatedAt)}</TableCell>
+              <TableCell>{formatDate(persona.updatedAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -87,6 +94,7 @@ function PersonasScreen() {
     );
   return (
     <div className="ce-app-page">
+<<<<<<< HEAD
       <div className="ce-persona__head">
         <div className="ce-persona__title">
           <h1 className="ui-display">{t("personas.title")}</h1>
@@ -102,6 +110,22 @@ function PersonasScreen() {
         </div>
       </div>
       <ShowArchived archived={archived} onChange={setArchived} />
+=======
+      <PageHeader
+        title={t("personas.title")}
+        text={t("personas.text")}
+        actions={
+          <>
+            <Button asChild>
+              <Link to="/offers">{t("personas.offers")}</Link>
+            </Button>
+            <Button asChild variant="primary">
+              <Link to="/personas/new">{t("personas.new")}</Link>
+            </Button>
+          </>
+        }
+      />
+>>>>>>> origin/claude/cool-allen-j9wuhm
       {body}
     </div>
   );

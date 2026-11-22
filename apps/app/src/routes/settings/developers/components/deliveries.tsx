@@ -21,7 +21,7 @@ import {
 import { t } from "../../../../messages/index.ts";
 import { useDeliveries, type DeveloperChanges, type WebhookEndpoint } from "../queries.ts";
 import { DELIVERY_STATUS, when } from "./labels.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 export interface DeliveriesProps {
   endpoint: WebhookEndpoint;
@@ -34,7 +34,7 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
   let body;
   if (deliveries.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("developers.loading")} />;
-  else if (deliveries.isError) body = <Problem error={deliveries.error} />;
+  else if (deliveries.isError) body = <ApiProblem area="developers" error={deliveries.error} />;
   else if (deliveries.data.items.length === 0)
     body = (
       <EmptyState
@@ -112,7 +112,7 @@ export function Deliveries({ endpoint, replay }: DeliveriesProps) {
     <section className="ce-app-settings" aria-label={heading}>
       <h3 className="ui-heading">{heading}</h3>
       {body}
-      <Problem error={replay.error} />
+      <ApiProblem area="developers" error={replay.error} />
     </section>
   );
 }

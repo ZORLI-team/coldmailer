@@ -17,14 +17,18 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+<<<<<<< HEAD
 import { ArchiveControl } from "../../../components/archive-control.tsx";
+=======
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
+>>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../../messages/index.ts";
 import { Answers } from "../components/answers.tsx";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { OfferEditor } from "../components/offer-editor.tsx";
 import { OfferView } from "../components/offer-view.tsx";
 import "../components/offers.css";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useOffer, useOfferChanges, type Offer } from "../queries.ts";
 
 export const Route = createFileRoute("/offers/$id/")({
@@ -70,16 +74,18 @@ function OfferScreen() {
   const older = useOffer(id, viewing, viewing !== undefined);
   const changes = useOfferChanges();
 
+  const back = <Link to="/offers">{t("offers.back")}</Link>;
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("offers.loading")} />;
-  else if (current.isError) body = <Problem error={current.error} />;
+  else if (current.isError) body = <ApiProblem area="offers" error={current.error} />;
   else {
     const offer = current.data;
     const shown = viewing === undefined ? offer : older.data;
     const answers = <Answers offer={offer} changes={changes} readOnly={viewing !== undefined} />;
     body = (
       <>
+<<<<<<< HEAD
         <div className="ce-offer__head">
           <div className="ce-offer__title">
             <h1 className="ui-display">{offer.name}</h1>
@@ -92,6 +98,16 @@ function OfferScreen() {
           <VersionPicker offer={shown ?? offer} onPick={setViewing} />
           <ArchiveControl kind="offer" id={id} name={offer.name} archivedAt={offer.archivedAt} />
         </div>
+=======
+        <PageHeader
+          back={back}
+          title={offer.name}
+          text={t(offer.usedForDrafts ? "offers.subtitleUsed" : "offers.subtitle", {
+            version: offer.version,
+          })}
+          actions={<VersionPicker offer={shown ?? offer} onPick={setViewing} />}
+        />
+>>>>>>> origin/claude/cool-allen-j9wuhm
         {viewing === undefined ? (
           <OfferEditor
             key={offer.version}
@@ -131,7 +147,7 @@ function OfferScreen() {
             {older.isPending ? (
               <Skeleton className="ce-app-skeleton--row" aria-label={t("offers.loading")} />
             ) : older.isError ? (
-              <Problem error={older.error} />
+              <ApiProblem area="offers" error={older.error} />
             ) : (
               <div className="ce-offer__layout">
                 <OfferView offer={older.data} />
@@ -146,9 +162,7 @@ function OfferScreen() {
 
   return (
     <div className="ce-app-page">
-      <Link to="/offers" className="ui-small">
-        {t("offers.back")}
-      </Link>
+      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

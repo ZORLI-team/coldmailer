@@ -175,7 +175,7 @@ describe("the connect a mailbox screen", () => {
             422,
             "mailbox.credentials_refused",
             { server: "imap" },
-            "The mail server refused this address and password.",
+            "Server words the app does not show.",
           ),
       }),
     );
@@ -191,7 +191,7 @@ describe("the connect a mailbox screen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Test and connect" }));
     expect(await within(form).findByRole("alert")).toBeTruthy();
     expect(
-      within(form).getByText("The mail server refused this address and password."),
+      within(form).getByText(/The mail server refused this address and password/),
     ).toBeTruthy();
     expect(network.sent(SMTP)[0]?.body).toEqual({
       address: "sam@trybrightside.co",

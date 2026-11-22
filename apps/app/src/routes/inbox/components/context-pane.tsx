@@ -5,7 +5,7 @@
  * and who is in the thread, the mailbox it came to and how long it runs.
  * Before a company is known it says research appears once it is researched.
  */
-import { EmptyState } from "@ce/ui";
+import { EmptyState, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
 import { useProspects, type InboxThread, type Mailbox } from "../queries.ts";
@@ -65,9 +65,11 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
               {company.campaign === null ? (
                 t("inbox.context.noCampaign")
               ) : (
-                <Link to="/campaigns/$id" params={{ id: company.campaign.id }}>
-                  {company.campaign.name}
-                </Link>
+                <TextLink asChild>
+                  <Link to="/campaigns/$id" params={{ id: company.campaign.id }}>
+                    {company.campaign.name}
+                  </Link>
+                </TextLink>
               )}
             </dd>
           </div>
@@ -99,9 +101,11 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
           text={t("inbox.context.researchText")}
         />
       ) : (
-        <Link to="/companies/$id" params={{ id: company.id }} className="ui-small">
-          {t("inbox.context.openCompany", { company: company.name ?? company.domain })}
-        </Link>
+        <TextLink asChild standalone size="small">
+          <Link to="/companies/$id" params={{ id: company.id }}>
+            {t("inbox.context.openCompany", { company: company.name ?? company.domain })}
+          </Link>
+        </TextLink>
       )}
     </>
   );

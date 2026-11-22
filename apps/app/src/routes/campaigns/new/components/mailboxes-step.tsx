@@ -6,14 +6,14 @@
  */
 import type { Schemas } from "@ce/client";
 import { DAILY_CAP_WARMED } from "@ce/core/constants";
-import { Button, Field, Input } from "@ce/ui";
+import { Button, Field, Input, TextLink } from "@ce/ui";
 import { CheckCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { CampaignChanges } from "../../queries.ts";
 import { mailboxLine } from "./labels.ts";
 import { ct } from "./messages.ts";
@@ -87,7 +87,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
         />
       }
     >
-      <Problem error={changes.update.error} />
+      <ApiProblem area="campaigns" error={changes.update.error} />
       {shown.length === 0 ? (
         <TwoWays
           title={ct("mailboxes.emptyTitle")}
@@ -114,9 +114,9 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
           {shown.some((each) => pool.includes(each.id) && each.visibility !== "shared") ? (
             <p className="ui-small">{t("campaigns.rules.personalHint")}</p>
           ) : null}
-          <Link to="/mailboxes/connect" className="ui-body">
-            {ct("mailboxes.another")}
-          </Link>
+          <TextLink asChild standalone>
+            <Link to="/mailboxes/connect">{ct("mailboxes.another")}</Link>
+          </TextLink>
         </>
       )}
       <div className="ce-wz__section">

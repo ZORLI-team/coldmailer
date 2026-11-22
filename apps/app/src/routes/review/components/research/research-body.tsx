@@ -7,7 +7,7 @@
  * under calibration; the campaign wizard's companies step too.
  */
 import { RESEARCH_BATCH_CONCURRENCY } from "@ce/core/constants";
-import { Button, Notice, Skeleton, toast } from "@ce/ui";
+import { Button, Notice, Skeleton, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import {
   usePersonaResearch,
@@ -16,7 +16,7 @@ import {
   type ResearchBatch,
 } from "../../queries.ts";
 import { rw, type ReviewWord } from "../messages.ts";
-import { Problem } from "../problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ResearchItems } from "./research-items.tsx";
 import "./research.css";
 
@@ -105,7 +105,7 @@ export function ResearchBody({ personaId }: { personaId: string }) {
   const changes = useResearchChanges();
   if (research.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={rw("research.loading")} />;
-  if (research.isError) return <Problem error={research.error} />;
+  if (research.isError) return <ApiProblem area="review" error={research.error} />;
   const { batch } = research.data;
   const running = batch?.status === "running";
   const count = research.data.waitingMore ? research.data.perRequest : research.data.waiting;
@@ -129,7 +129,10 @@ export function ResearchBody({ personaId }: { personaId: string }) {
           <Progress batch={batch} />
           <Skipped batch={batch} />
           <p className="ui-small ce-research__muted">
-            {rw("research.reviewText")} <Link to="/review">{rw("research.review")}</Link>
+            {rw("research.reviewText")}{" "}
+            <TextLink asChild>
+              <Link to="/review">{rw("research.review")}</Link>
+            </TextLink>
           </p>
           <ResearchItems batch={batch} />
         </>
@@ -156,7 +159,7 @@ export function ResearchBody({ personaId }: { personaId: string }) {
           </span>
         </div>
       )}
-      <Problem error={changes.start.error ?? changes.stop.error} />
+      <ApiProblem area="review" error={changes.start.error ?? changes.stop.error} />
     </div>
   );
 }

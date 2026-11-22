@@ -8,7 +8,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { t, type MessageKey } from "../../../../messages/index.ts";
 import { useMailboxes, useRemove, type Mailbox } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 const STATUS: Readonly<
   Record<
@@ -86,7 +86,7 @@ export function MailboxList() {
   return (
     <section className="ce-app-settings" aria-label={t("mailboxConnect.connected.heading")}>
       <h2 className="ui-title">{t("mailboxConnect.connected.heading")}</h2>
-      <Problem error={remove.error} />
+      <ApiProblem area="mailboxConnect" error={remove.error} />
       {body}
       <ConfirmDialog
         open={removing !== null}

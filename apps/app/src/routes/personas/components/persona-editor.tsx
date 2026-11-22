@@ -15,7 +15,7 @@ import { CompaniesField } from "./companies-field.tsx";
 import { problemsOf, type LinePart, type PersonaDraft } from "./draft.ts";
 import { LinePartField } from "./line-part-field.tsx";
 import { OfferField } from "./offer-field.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ResearchField } from "./research-field.tsx";
 import { SeniorityField } from "./seniority-field.tsx";
 
@@ -107,7 +107,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
           }}
         />
       ) : null}
-      <Problem error={error} />
+      <ApiProblem area="personas" error={error} />
       <div className="ce-app-form__actions">
         <Button type="submit" variant="primary" disabled={saving || (!changed && !isNew)}>
           {saveLabel}

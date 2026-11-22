@@ -16,7 +16,7 @@ import {
 } from "../queries.ts";
 import { EnrolForm } from "./enrol-form.tsx";
 import { EnrollmentsTable } from "./enrollments-table.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface EnrolmentsProps {
   sequence: Sequence;
@@ -34,7 +34,7 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
     body = (
       <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.enrolments.loading")} />
     );
-  else if (enrolments.isError) body = <Problem error={enrolments.error} />;
+  else if (enrolments.isError) body = <ApiProblem area="sequences" error={enrolments.error} />;
   else if (enrolments.data.items.length === 0)
     body = (
       <EmptyState
@@ -57,7 +57,7 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
     <section className="ce-app-settings" aria-label={t("sequences.enrolments.heading")}>
       <h2 className="ui-title">{t("sequences.enrolments.heading")}</h2>
       {body}
-      <Problem error={changes.stop.error} />
+      <ApiProblem area="sequences" error={changes.stop.error} />
       <EnrolForm sequence={sequence} mailboxes={known} enrol={changes.enrol} />
       <ConfirmDialog
         open={stopping !== null}

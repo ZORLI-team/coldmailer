@@ -13,7 +13,7 @@ import {
   type ModelChanges,
   type ModelProvider,
 } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { readRules, type Rules } from "./rules.ts";
 
 interface MemberRulesProps {
@@ -26,7 +26,7 @@ export function MemberRules({ providers, save }: MemberRulesProps) {
   const [draft, setDraft] = useState<Rules | null>(null);
   if (setting.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
-  if (setting.isError) return <Problem error={setting.error} />;
+  if (setting.isError) return <ApiProblem area="models" error={setting.error} />;
   const stored = readRules(setting.data.setting.value, providers);
   const rules = draft ?? stored;
   const change = (changes: Partial<Rules>) => {
@@ -105,7 +105,7 @@ export function MemberRules({ providers, save }: MemberRulesProps) {
           </Button>
         </div>
       </form>
-      <Problem error={save.error} />
+      <ApiProblem area="models" error={save.error} />
     </section>
   );
 }

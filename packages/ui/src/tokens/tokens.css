@@ -120,6 +120,8 @@
   --bp-tablet: 768px;
   --bp-desktop: 1024px;
   --bp-wide: 1280px;
+  --bp-app-tablet: 834px;
+  --bp-app-desktop: 1200px;
   --type-site-display: 700 64px/68px var(--font-sans);
   --type-site-heading: 700 40px/46px var(--font-sans);
   --type-site-lead: 400 20px/31px var(--font-sans);

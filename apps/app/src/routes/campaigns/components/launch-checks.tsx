@@ -47,34 +47,46 @@ function Fix({
       return null;
     case "domain_not_added":
       return (
-        <Link to="/mailboxes/domains">
-          {lw("check.domain_not_added.fix", { domain: domainOf(mailbox) })}
-        </Link>
+        <TextLink asChild standalone>
+          <Link to="/mailboxes/domains">
+            {lw("check.domain_not_added.fix", { domain: domainOf(mailbox) })}
+          </Link>
+        </TextLink>
       );
     case "domain_failing":
       return (
-        <Link to="/mailboxes/domains" hash="records-to-fix">
-          {lw("check.domain_failing.fix", { domain: domainOf(mailbox) })}
-        </Link>
+        <TextLink asChild standalone>
+          <Link to="/mailboxes/domains" hash="records-to-fix">
+            {lw("check.domain_failing.fix", { domain: domainOf(mailbox) })}
+          </Link>
+        </TextLink>
       );
     case "mailbox_unusable":
-      return <Link to="/mailboxes">{lw("check.mailbox_unusable.fix")}</Link>;
+      return (
+        <TextLink asChild standalone>
+          <Link to="/mailboxes">{lw("check.mailbox_unusable.fix")}</Link>
+        </TextLink>
+      );
     case "sequence_slots":
       return (
-        <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
-          {lw("check.sequence_slots.fix")}
-        </Link>
+        <TextLink asChild standalone>
+          <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
+            {lw("check.sequence_slots.fix")}
+          </Link>
+        </TextLink>
       );
     default: {
       const words = lw(`check.${problem}.fix`);
       return campaign.status === "draft" ? (
-        <TextLink asChild>
+        <TextLink asChild standalone>
           <Link to="/campaigns/new" search={{ draft: campaign.id, step: "mailboxes" }}>
             {words}
           </Link>
         </TextLink>
       ) : (
-        <TextLink href="#campaign-rules">{words}</TextLink>
+        <TextLink standalone href="#campaign-rules">
+          {words}
+        </TextLink>
       );
     }
   }

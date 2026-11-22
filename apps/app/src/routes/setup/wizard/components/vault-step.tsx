@@ -6,7 +6,7 @@
  */
 import type { ApiError } from "@ce/client";
 import { Button, Notice } from "@ce/ui";
-import { SetupProblem } from "../../components/setup-problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { WorkerName } from "./code-step.tsx";
 import { Check, StepBody, StuckPanel, withNode } from "./frame.tsx";
 import { wt } from "./messages.ts";
@@ -65,7 +65,7 @@ export function VaultStep({ ok, detail, worker, checking, error, onCheck }: Vaul
                 {checking ? wt("vault.busy") : wt("vault.check")}
               </Button>
             </div>
-            <SetupProblem error={error} />
+            <ApiProblem area="setup" error={error} />
           </section>
         </>
       )}

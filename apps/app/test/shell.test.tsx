@@ -218,9 +218,7 @@ describe("Pause all sending", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Pause all sending" }));
     const dialog = await screen.findByRole("dialog", { name: "Pause all sending?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Pause all" }));
-    await screen.findByText(
-      "Sending could not be changed: You do not have permission to do this. Try again.",
-    );
+    await screen.findByText("Sending could not be changed. Try again in a moment.");
   });
 });
 

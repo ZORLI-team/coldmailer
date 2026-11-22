@@ -12,11 +12,12 @@
 import { Button, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import "../components/companies.css";
 import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SourceStep, type SourceKind } from "../components/source-step.tsx";
 import { useImportSteps, type ImportInput, type ImportMapping } from "../queries.ts";
 import { FindCompanies } from "./components/find-companies.tsx";
@@ -44,14 +45,12 @@ function ImportScreen() {
     steps.run.reset();
   };
   const mapping: ImportMapping | null = preview?.mapping ?? null;
+  const back = <Link to="/companies">{t("companies.back")}</Link>;
 
   if (result !== undefined)
     return (
       <div className="ce-app-page">
-        <Link to="/companies" className="ui-small">
-          {t("companies.back")}
-        </Link>
-        <h1 className="ui-display">{t("companies.import.title")}</h1>
+        <PageHeader back={back} title={t("companies.import.title")} />
         <Notice title={t("companies.done.title")} role="status">
           {t("companies.done.text", {
             companies: result.companiesAdded,
@@ -78,13 +77,11 @@ function ImportScreen() {
 
   return (
     <div className="ce-app-page">
-      <Link to="/companies" className="ui-small">
-        {t("companies.back")}
-      </Link>
-      <div className="ce-companies__intro">
-        <h1 className="ui-display">{t("companies.import.title")}</h1>
-        <p className="ui-body">{t("companies.import.text")}</p>
-      </div>
+      <PageHeader
+        back={back}
+        title={t("companies.import.title")}
+        text={t("companies.import.text")}
+      />
       <div className="ce-import">
         <SourceStep
           kind={kind}
@@ -106,7 +103,7 @@ function ImportScreen() {
             check({ source: "discovery", domains });
           }}
         />
-        <Problem error={steps.preview.error ?? steps.run.error} />
+        <ApiProblem area="companies" error={steps.preview.error ?? steps.run.error} />
         {input?.source === "csv" && input.fileName !== null && input.fileName !== undefined ? (
           <p className="ui-small">{t("companies.import.file", { name: input.fileName })}</p>
         ) : null}

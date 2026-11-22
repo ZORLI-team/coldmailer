@@ -12,7 +12,7 @@ import { t } from "../../../messages/index.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { GatewaySettings } from "./components/gateway-settings.tsx";
 import { MemberRules } from "./components/member-rules.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ProviderKeys } from "./components/provider-keys.tsx";
 import { SpendNotice } from "./components/spend-notice.tsx";
 import { TasksTable } from "./components/tasks-table.tsx";
@@ -35,7 +35,7 @@ function ModelsScreen() {
       {models.isPending ? (
         <Skeleton className="ce-app-skeleton--row" aria-label={t("models.loading")} />
       ) : models.isError ? (
-        <Problem error={models.error} />
+        <ApiProblem area="models" error={models.error} />
       ) : (
         <>
           {models.data.transport.binding || models.data.transport.gateway ? null : (
@@ -43,7 +43,7 @@ function ModelsScreen() {
               {t("models.transport.text")}
             </Notice>
           )}
-          <Problem error={changeError} />
+          <ApiProblem area="models" error={changeError} />
           <TasksTable overview={models.data} changes={changes} />
           <SpendNotice usage={models.data.usage} />
           <MemberRules providers={models.data.providers} save={changes.saveRules} />

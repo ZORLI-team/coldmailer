@@ -21,11 +21,12 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import "../../sequences/components/sequences.css";
 import "../components/campaigns.css";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useDoNotContact, useDoNotContactChanges } from "../queries.ts";
 
 export const Route = createFileRoute("/campaigns/do-not-contact/")({
@@ -59,7 +60,7 @@ function DoNotContactScreen() {
   let body;
   if (list.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.dnc.loading")} />;
-  else if (list.isError) body = <Problem error={list.error} />;
+  else if (list.isError) body = <ApiProblem area="campaigns" error={list.error} />;
   else if (list.data.items.length === 0)
     body = <EmptyState title={t("campaigns.dnc.emptyTitle")} text={t("campaigns.dnc.emptyText")} />;
   else
@@ -102,13 +103,11 @@ function DoNotContactScreen() {
 
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/campaigns" className="ui-small">
-        {t("campaigns.back")}
-      </Link>
-      <div className="ce-sequence__title">
-        <h1 className="ui-display">{t("campaigns.dnc.title")}</h1>
-        <p className="ui-body">{t("campaigns.dnc.text")}</p>
-      </div>
+      <PageHeader
+        back={<Link to="/campaigns">{t("campaigns.back")}</Link>}
+        title={t("campaigns.dnc.title")}
+        text={t("campaigns.dnc.text")}
+      />
       <form
         className="ce-sequence__rules"
         onSubmit={submit}
@@ -124,7 +123,7 @@ function DoNotContactScreen() {
             }}
           />
         </Field>
-        <Problem error={changes.add.error} />
+        <ApiProblem area="campaigns" error={changes.add.error} />
         <div>
           <Button
             type="submit"

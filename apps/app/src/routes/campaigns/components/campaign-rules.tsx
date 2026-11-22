@@ -16,7 +16,7 @@ import { SlotPicker, withSlot } from "../../sequences/components/slot-picker.tsx
 import { SlotText } from "../../sequences/components/slot-text.tsx";
 import { slotsOf } from "../../sequences/components/slots.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface CampaignRulesProps {
   campaign: Campaign;
@@ -153,7 +153,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
             : campaign.models.map((model) => `${model.provider} ${model.model}`).join(", ")}
         </span>
       </div>
-      <Problem error={update.error} />
+      <ApiProblem area="campaigns" error={update.error} />
       {archived ? (
         <span className="ui-small">{t("campaigns.rules.archived")}</span>
       ) : (

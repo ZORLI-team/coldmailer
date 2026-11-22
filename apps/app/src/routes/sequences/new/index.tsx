@@ -6,6 +6,7 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { SendingRules } from "../components/sending-rules.tsx";
@@ -23,16 +24,12 @@ function NewSequenceScreen() {
   const navigate = useNavigate();
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/sequences" className="ui-small">
-        {t("sequences.back")}
-      </Link>
-      <div className="ce-sequence__head">
-        <div className="ce-sequence__title">
-          <h1 className="ui-display">{t("sequences.newTitle")}</h1>
-          <p className="ui-body">{t("sequences.newText")}</p>
-        </div>
-        <SequenceTemplatePicker />
-      </div>
+      <PageHeader
+        back={<Link to="/sequences">{t("sequences.back")}</Link>}
+        title={t("sequences.newTitle")}
+        text={t("sequences.newText")}
+        actions={<SequenceTemplatePicker />}
+      />
       <SequenceEditor
         initial={EMPTY_DRAFT}
         isNew

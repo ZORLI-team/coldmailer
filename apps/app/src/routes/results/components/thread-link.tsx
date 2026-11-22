@@ -1,4 +1,5 @@
 /** A number that opens the threads it counts (AC-F043-3). */
+import { TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Dimension, Measure, Period } from "../queries.ts";
@@ -25,19 +26,21 @@ export function ThreadLink({
   children: ReactNode;
 }) {
   return (
-    <Link
-      to="/results/threads"
-      aria-label={label}
-      search={{
-        dimension: target.dimension,
-        key: target.key,
-        measure,
-        label: target.label,
-        campaign: period.campaign,
-        days: period.days,
-      }}
-    >
-      {children}
-    </Link>
+    <TextLink asChild>
+      <Link
+        to="/results/threads"
+        aria-label={label}
+        search={{
+          dimension: target.dimension,
+          key: target.key,
+          measure,
+          label: target.label,
+          campaign: period.campaign,
+          days: period.days,
+        }}
+      >
+        {children}
+      </Link>
+    </TextLink>
   );
 }

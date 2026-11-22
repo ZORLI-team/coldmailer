@@ -14,7 +14,7 @@ import type { OfferChanges } from "../queries.ts";
 import { AgentDraft } from "./agent-draft.tsx";
 import { draftOf, problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
 import { ListField } from "./list-field.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface OfferEditorProps {
   initial: OfferDraft;
@@ -132,7 +132,7 @@ export function OfferEditor(props: OfferEditorProps) {
             change({ pricingPublished: checked === true });
           }}
         />
-        <Problem error={error} />
+        <ApiProblem area="offers" error={error} />
         <div className="ce-app-form__actions">
           <Button type="submit" variant="primary" disabled={saving || (!changed && !isNew)}>
             {saveLabel}

@@ -147,7 +147,8 @@
   border-radius: var(--radius-pill);
   background: var(--inverse);
   color: var(--on-inverse);
-  font: 700 13px/1 var(--font-sans);
+  font: var(--type-ui-small);
+  font-weight: 700;
 }
 .ce-wizard__howto-body {
   display: flex;
@@ -182,7 +183,8 @@
   border-radius: var(--radius-md);
   background: var(--inverse);
   color: var(--on-inverse);
-  font: 400 13px/20px var(--font-code);
+  font: var(--type-ui-small);
+  font-family: var(--font-code);
   overflow-wrap: anywhere;
 }
 .ce-wizard__command {
@@ -190,7 +192,8 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface-muted);
-  font: 400 13px/20px var(--font-code);
+  font: var(--type-ui-small);
+  font-family: var(--font-code);
 }
 
 /* A value to copy into another console. */
@@ -216,8 +219,8 @@
 .ce-wizard__copy code {
   flex: 1 1 200px;
   min-width: 0;
-  font-size: 13px;
-  line-height: var(--space-5);
+  font: var(--type-ui-small);
+  font-family: var(--font-code);
 }
 
 /* Where a step stands: what passed, what it waits for. */
@@ -266,6 +269,7 @@
   display: flex;
   align-items: center;
   min-height: var(--control-lg);
+  color: var(--accent-ink);
   font: var(--type-ui-label);
   cursor: pointer;
 }
@@ -442,10 +446,6 @@
 }
 
 @media (max-width: 833.98px) {
-  .ce-wizard .ui-display {
-    font-size: 24px;
-    line-height: var(--space-8);
-  }
   .ce-wizard__head,
   .ce-wizard__foot {
     padding-right: var(--space-4);

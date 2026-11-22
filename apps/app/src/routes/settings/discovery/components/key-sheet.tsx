@@ -8,7 +8,7 @@ import type { ApiError } from "@ce/client";
 import { Button, Field, Input, Sheet, SheetClose, SheetContent } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 
 const FORM_ID = "outside-provider-key-form";
 
@@ -66,7 +66,7 @@ export function KeySheet({ name, saving, error, onSave, onClose }: KeySheetProps
               }}
             />
           </Field>
-          <Problem error={error} />
+          <ApiProblem area="outsideProviders" error={error} />
         </form>
       </SheetContent>
     </Sheet>

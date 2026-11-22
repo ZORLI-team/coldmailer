@@ -105,13 +105,13 @@ describe("every settings screen", () => {
     it(`T-095 ${path} has the way back to Settings and the page header`, async () => {
       installNetwork(deploymentRoutes());
       renderAppAt(path);
-      await screen.findByRole("heading", { level: 1, name: title });
+      const heading = await screen.findByRole("heading", { level: 1, name: title });
       const head = pageHead();
       expect(head.querySelector(".ce-app-page-head__why")?.textContent).not.toBe("");
-      const back = screen.getByRole("link", { name: "Back to settings" });
+      const back = within(head).getByRole("link", { name: "Back to settings" });
       expect(back.getAttribute("href")).toBe("/settings");
-      // The way back comes first, before the title.
-      expect(back.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // The way back is part of the page header, before the title (CR-123).
+      expect(back.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(head.closest(".ce-settings")).not.toBeNull();
     });
 

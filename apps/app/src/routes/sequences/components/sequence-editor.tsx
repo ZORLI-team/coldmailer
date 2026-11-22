@@ -10,7 +10,7 @@ import { useState, type ReactNode, type SyntheticEvent } from "react";
 import { SEQUENCE_STEP_DELAY_MAX_DAYS } from "@ce/core/constants";
 import { t } from "../../../messages/index.ts";
 import { problemsOf, type SequenceDraft } from "./draft.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { StepsEditor } from "./steps-editor.tsx";
 
 export interface SequenceEditorProps {
@@ -79,7 +79,7 @@ export function SequenceEditor({
             setDraft({ ...draft, steps });
           }}
         />
-        <Problem error={error} />
+        <ApiProblem area="sequences" error={error} />
         <div className="ce-app-form__actions">
           <Button type="submit" variant="primary" disabled={saving || (!changed && !isNew)}>
             {saveLabel}

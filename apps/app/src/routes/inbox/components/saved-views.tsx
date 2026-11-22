@@ -24,7 +24,7 @@ import {
   type SavedView,
   type ViewFilters,
 } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TextDialog } from "./text-dialog.tsx";
 
 /** The API's limit on a saved view's name (`PUT /v1/saved-views/{name}`). */
@@ -97,7 +97,7 @@ export function SavedViews({ current, onOpen }: SavedViewsProps) {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Problem error={changes.save.error ?? changes.remove.error} />
+      <ApiProblem area="inbox" error={changes.save.error ?? changes.remove.error} />
       <TextDialog
         open={naming}
         onOpenChange={setNaming}

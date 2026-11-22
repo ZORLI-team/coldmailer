@@ -6,6 +6,7 @@
 import { IMPORT_CSV_MAX_CHARACTERS, IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { Button, Field, FileDrop, Notice, SegmentedControl, Textarea } from "@ce/ui";
 import { useState } from "react";
+import { formatCount } from "../../../lib/format.ts";
 import { t } from "../../../messages/index.ts";
 
 export type SourceKind = "csv" | "domains";
@@ -45,7 +46,7 @@ export function SourceStep({
         <>
           <FileDrop
             purpose={t("companies.source.drop")}
-            hint={t("companies.source.dropHint", { rows: IMPORT_ROWS_MAX.toLocaleString("en") })}
+            hint={t("companies.source.dropHint", { rows: formatCount(IMPORT_ROWS_MAX) })}
             chooseLabel={t("companies.source.choose")}
             accept=".csv,text/csv,text/plain"
             disabled={busy}

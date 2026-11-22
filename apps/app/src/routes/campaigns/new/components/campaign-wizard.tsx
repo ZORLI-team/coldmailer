@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { AgentPrompt } from "../../../../components/guide/agent-prompt.tsx";
 import { canOpen, resumeAt, stepBefore } from "../../../../components/wizard/steps.ts";
 import { WizardFrame } from "../../../../components/wizard/wizard-frame.tsx";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useCampaignChanges, useCampaignParts, useCampaigns } from "../../queries.ts";
 import { useCompanies, useDraft } from "../queries.ts";
 import { CompaniesStep } from "./companies-step.tsx";
@@ -24,6 +24,7 @@ import { ReviewStep } from "./review-step.tsx";
 import { SequenceStep } from "./sequence-step.tsx";
 import type { StepId } from "./step-ids.ts";
 import { campaignSteps } from "./steps.ts";
+import { BackLink } from "../../../../components/layout/page-header.tsx";
 
 export interface WizardSearch {
   draft?: string | undefined;
@@ -42,9 +43,9 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="ce-app-page">
       <div className="ce-wz__section">
-        <Link to="/campaigns" className="ui-small">
-          {ct("back")}
-        </Link>
+        <BackLink>
+          <Link to="/campaigns">{ct("back")}</Link>
+        </BackLink>
         {children}
       </div>
     </div>
@@ -71,7 +72,7 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
   if (failed !== null)
     return (
       <Shell>
-        <Problem error={failed} />
+        <ApiProblem area="campaigns" error={failed} />
       </Shell>
     );
 

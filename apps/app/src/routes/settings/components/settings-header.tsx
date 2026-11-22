@@ -19,11 +19,11 @@ export interface SettingsHeaderProps {
 
 export function SettingsHeader({ title, text, actions }: SettingsHeaderProps) {
   return (
-    <>
-      <Link to="/settings" className="ui-label ce-settings__back">
-        {t("providerApps.back")}
-      </Link>
-      <PageHeader title={title} text={text} actions={actions} />
-    </>
+    <PageHeader
+      back={<Link to="/settings">{t("providerApps.back")}</Link>}
+      title={title}
+      text={text}
+      actions={actions}
+    />
   );
 }

@@ -14,10 +14,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { t, type MessageKey } from "../../../messages/index.ts";
 import { useCompanyPage, type CompanySummary } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { formatDate } from "../../../lib/format.ts";
 
 interface Page {
   readonly items: readonly CompanySummary[];
@@ -29,9 +31,6 @@ const SOURCES: Readonly<Record<CompanySummary["source"], MessageKey>> = {
   domains: "companies.source.domainList",
   discovery: "companies.source.discovery",
 };
-
-const dateOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 function secondary(company: CompanySummary): string {
   return company.employees === null
@@ -45,9 +44,11 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
       {items.map((company) => (
         <TableRow key={company.id}>
           <TableCell>
-            <Link to="/companies/$id" params={{ id: company.id }} className="ui-label">
-              {company.name ?? company.domain}
-            </Link>
+            <TextLink asChild size="label">
+              <Link to="/companies/$id" params={{ id: company.id }}>
+                {company.name ?? company.domain}
+              </Link>
+            </TextLink>
             <span className="ce-companies__secondary ui-small">{secondary(company)}</span>
           </TableCell>
           <TableCell>
@@ -59,7 +60,7 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
           </TableCell>
           <TableCell>{company.people}</TableCell>
           <TableCell>{t(SOURCES[company.source])}</TableCell>
-          <TableCell>{dateOf(company.addedAt)}</TableCell>
+          <TableCell>{formatDate(company.addedAt)}</TableCell>
         </TableRow>
       ))}
     </>
@@ -105,7 +106,7 @@ export function CompanyRows({ first, archived }: { first: Page; archived: boolea
           ))}
         </TableBody>
       </Table>
-      <Problem error={later.error} />
+      <ApiProblem area="companies" error={later.error} />
       {next === null ? null : (
         <div className="ce-companies__more">
           <Button

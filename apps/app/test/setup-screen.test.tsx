@@ -55,7 +55,7 @@ describe("first-run setup", () => {
           422,
           "setup.credentials_refused",
           { fields: ["clientSecret"] },
-          "BuildBase refused these details.",
+          "Server words the app does not show.",
         ),
     });
     renderAppAt("/setup");
@@ -105,16 +105,16 @@ describe("first-run setup", () => {
       ...setupRoutes(),
       [`GET ${API}/v1/setup/status`]: publicStatus(),
       [`POST ${API}/v1/setup/verify`]: () =>
-        apiError(401, "setup.invalid_token", {}, "The setup token is wrong."),
+        apiError(401, "setup.invalid_token", {}, "Server words the app does not show."),
     });
     renderAppAt("/setup");
     await startSetup();
     await enterToken("wrong");
-    expect((await screen.findByRole("alert")).textContent).toContain("The setup token is wrong.");
+    expect((await screen.findByRole("alert")).textContent).toContain("The setup code is wrong.");
     network.routes[`POST ${API}/v1/setup/verify`] = () =>
-      apiError(403, "setup.token_retired", {}, "The setup token stopped working.");
+      apiError(403, "setup.token_retired", {}, "Server words the app does not show.");
     await userEvent.click(screen.getByRole("button", { name: "Check code" }));
-    await screen.findByText(/The setup token stopped working/);
+    await screen.findByText(/The setup code stopped working/);
     expect(screen.queryByRole("form", { name: "Connect BuildBase" })).toBeNull();
     expect(screen.getByRole("button", { name: "Continue" })).toHaveProperty("disabled", true);
   });

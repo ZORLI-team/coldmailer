@@ -25,7 +25,7 @@ import {
 import { Choice } from "./choice.tsx";
 import { mt } from "./messages.ts";
 import { openSignIn } from "./open-sign-in.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { StepId } from "./steps.ts";
 
 const NAME = {
@@ -135,7 +135,7 @@ export function OAuthStep({
         />
       ) : null}
       {ready ? null : <p className="ui-body">{t("mailboxConnect.noApp", { provider: name })}</p>}
-      <Problem error={start.error ?? share.error} />
+      <ApiProblem area="mailboxConnect" error={start.error ?? share.error} />
       <ul className="ce-wz-ways">
         <li className="ce-wz-way">
           <span className="ui-label">{mt("signin.here")}</span>

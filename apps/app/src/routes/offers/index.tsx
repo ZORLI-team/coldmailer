@@ -17,21 +17,24 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+<<<<<<< HEAD
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
+=======
+import { PageHeader } from "../../components/layout/page-header.tsx";
+>>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../messages/index.ts";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/offers.css";
 import { useOffers } from "./queries.ts";
+import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/offers/")({
   component: OffersScreen,
 });
-
-const dateOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 function OffersScreen() {
   const [archived, setArchived] = useState(false);
@@ -39,7 +42,7 @@ function OffersScreen() {
   let body;
   if (offers.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("offers.loading")} />;
-  else if (offers.isError) body = <Problem error={offers.error} />;
+  else if (offers.isError) body = <ApiProblem area="offers" error={offers.error} />;
   else if (offers.data.items.length === 0)
     body = <EmptyState title={t("offers.emptyTitle")} text={t("offers.emptyText")} />;
   else
@@ -58,9 +61,11 @@ function OffersScreen() {
           {offers.data.items.map((offer) => (
             <TableRow key={offer.id}>
               <TableCell>
-                <Link to="/offers/$id" params={{ id: offer.id }}>
-                  {offer.name}
-                </Link>
+                <TextLink asChild>
+                  <Link to="/offers/$id" params={{ id: offer.id }}>
+                    {offer.name}
+                  </Link>
+                </TextLink>
               </TableCell>
               <TableCell>{t("offers.versionNumber", { version: offer.version })}</TableCell>
               <TableCell>
@@ -70,7 +75,7 @@ function OffersScreen() {
                   <StatusChip quiet>{t("offers.notUsedForDrafts")}</StatusChip>
                 )}
               </TableCell>
-              <TableCell>{dateOf(offer.updatedAt)}</TableCell>
+              <TableCell>{formatDate(offer.updatedAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -78,6 +83,7 @@ function OffersScreen() {
     );
   return (
     <div className="ce-app-page">
+<<<<<<< HEAD
       <div className="ce-offer__head">
         <div className="ce-offer__title">
           <h1 className="ui-display">{t("offers.title")}</h1>
@@ -88,6 +94,17 @@ function OffersScreen() {
         </Button>
       </div>
       <ShowArchived archived={archived} onChange={setArchived} />
+=======
+      <PageHeader
+        title={t("offers.title")}
+        text={t("offers.text")}
+        actions={
+          <Button asChild variant="primary">
+            <Link to="/offers/new">{t("offers.new")}</Link>
+          </Button>
+        }
+      />
+>>>>>>> origin/claude/cool-allen-j9wuhm
       {body}
     </div>
   );

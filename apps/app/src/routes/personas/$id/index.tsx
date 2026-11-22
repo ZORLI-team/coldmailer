@@ -16,11 +16,16 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
+  TextLink,
   toast,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+<<<<<<< HEAD
 import { ArchiveControl } from "../../../components/archive-control.tsx";
+=======
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
+>>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../../messages/index.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
 import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
@@ -29,7 +34,7 @@ import { bodyOf, draftOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import { PersonaView } from "../components/persona-view.tsx";
 import "../components/personas.css";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { Sharing } from "../components/sharing.tsx";
 import { usePersona, usePersonaChanges, type Persona } from "../queries.ts";
 import { CalibrationPanel } from "../../review/components/calibration/calibration-panel.tsx";
@@ -73,16 +78,17 @@ function VersionPicker({
 
 function Subtitle({ persona }: { persona: Persona }) {
   const { offer, contentVersion: version } = persona;
-  if (offer === null)
-    return <p className="ui-body">{t("personas.subtitleNoOffer", { version })}</p>;
+  if (offer === null) return t("personas.subtitleNoOffer", { version });
   return (
-    <p className="ui-body">
+    <>
       {t("personas.subtitleOffer")}{" "}
-      <Link to="/offers/$id" params={{ id: offer.id }}>
-        {offer.name ?? t("personas.offerGone")}
-      </Link>
+      <TextLink asChild>
+        <Link to="/offers/$id" params={{ id: offer.id }}>
+          {offer.name ?? t("personas.offerGone")}
+        </Link>
+      </TextLink>
       {t("personas.subtitleVersion", { version })}
-    </p>
+    </>
   );
 }
 
@@ -94,15 +100,17 @@ function PersonaScreen() {
   const changes = usePersonaChanges();
   const agent = usePersonaAgent(EMPTY_DRAFT);
 
+  const back = <Link to="/personas">{t("personas.back")}</Link>;
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("personas.loading")} />;
-  else if (current.isError) body = <Problem error={current.error} />;
+  else if (current.isError) body = <ApiProblem area="personas" error={current.error} />;
   else {
     const persona = current.data;
     const shown = viewing === undefined ? persona : older.data;
     body = (
       <>
+<<<<<<< HEAD
         <div className="ce-persona__head">
           <div className="ce-persona__title">
             <h1 className="ui-display">{persona.name}</h1>
@@ -116,6 +124,14 @@ function PersonaScreen() {
             archivedAt={persona.archivedAt}
           />
         </div>
+=======
+        <PageHeader
+          back={back}
+          title={persona.name}
+          text={<Subtitle persona={shown ?? persona} />}
+          actions={<VersionPicker persona={shown ?? persona} onPick={setViewing} />}
+        />
+>>>>>>> origin/claude/cool-allen-j9wuhm
         <Sharing persona={persona} share={changes.share} />
         {viewing === undefined ? (
           <>
@@ -168,7 +184,7 @@ function PersonaScreen() {
             {older.isPending ? (
               <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.loading")} />
             ) : older.isError ? (
-              <Problem error={older.error} />
+              <ApiProblem area="personas" error={older.error} />
             ) : (
               <PersonaView persona={older.data} />
             )}
@@ -180,9 +196,7 @@ function PersonaScreen() {
 
   return (
     <div className="ce-app-page">
-      <Link to="/personas" className="ui-small">
-        {t("personas.back")}
-      </Link>
+      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

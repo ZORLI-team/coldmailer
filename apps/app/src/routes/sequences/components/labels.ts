@@ -1,4 +1,5 @@
 /** How an enrolment's state and a step's timing read on the sequence screens. */
+import { formatDate } from "../../../lib/format.ts";
 import type { MessageKey } from "../../../messages/index.ts";
 import type { Enrolment } from "../queries.ts";
 
@@ -63,11 +64,5 @@ export function stepDays(steps: readonly { delayDays: number }[]): number[] {
   return steps.map((step) => (day += step.delayDays));
 }
 
-/** A time as the viewer's date, such as "16 Nov 2026". */
-export function dateOf(time: number): string {
-  return new Date(time).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+/** A time as the viewer's date, such as "16 Nov 2026" (src/lib/format.ts). */
+export const dateOf = formatDate;

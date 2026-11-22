@@ -31,7 +31,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { useThread, type Draft } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface SaveAnswerProps {
   draft: Draft;
@@ -127,7 +127,7 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
                   }}
                 />
               </Field>
-              <Problem error={save.error} />
+              <ApiProblem area="inbox" error={save.error} />
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>

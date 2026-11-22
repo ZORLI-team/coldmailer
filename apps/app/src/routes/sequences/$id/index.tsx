@@ -18,11 +18,15 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+<<<<<<< HEAD
 import { ArchiveControl } from "../../../components/archive-control.tsx";
+=======
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
+>>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../../messages/index.ts";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { Enrolments } from "../components/enrolments.tsx";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SendingRules } from "../components/sending-rules.tsx";
 import { SequenceEditor } from "../components/sequence-editor.tsx";
 import "../components/sequences.css";
@@ -72,15 +76,17 @@ function SequenceScreen() {
   const older = useSequence(id, viewing, viewing !== undefined);
   const changes = useSequenceChanges();
 
+  const back = <Link to="/sequences">{t("sequences.back")}</Link>;
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("sequences.loading")} />;
-  else if (current.isError) body = <Problem error={current.error} />;
+  else if (current.isError) body = <ApiProblem area="sequences" error={current.error} />;
   else {
     const sequence = current.data;
     const shown = viewing === undefined ? sequence : older.data;
     body = (
       <>
+<<<<<<< HEAD
         <div className="ce-sequence__head">
           <div className="ce-sequence__title">
             <h1 className="ui-display">{sequence.name}</h1>
@@ -99,6 +105,17 @@ function SequenceScreen() {
             archivedAt={sequence.archivedAt}
           />
         </div>
+=======
+        <PageHeader
+          back={back}
+          title={sequence.name}
+          text={t("sequences.subtitle", {
+            version: sequence.version,
+            steps: sequence.steps.length,
+          })}
+          actions={<VersionPicker sequence={shown ?? sequence} onPick={setViewing} />}
+        />
+>>>>>>> origin/claude/cool-allen-j9wuhm
         {viewing === undefined ? (
           <SequenceEditor
             key={sequence.version}
@@ -145,7 +162,7 @@ function SequenceScreen() {
             {older.isPending ? (
               <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.loading")} />
             ) : older.isError ? (
-              <Problem error={older.error} />
+              <ApiProblem area="sequences" error={older.error} />
             ) : (
               <StepsView steps={older.data.steps} />
             )}
@@ -158,9 +175,7 @@ function SequenceScreen() {
 
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/sequences" className="ui-small">
-        {t("sequences.back")}
-      </Link>
+      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

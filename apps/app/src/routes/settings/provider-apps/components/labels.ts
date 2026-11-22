@@ -1,5 +1,6 @@
 /** How a provider app reads in the table: its summary line, status chip and failures. */
 import type { StatusChipProps } from "@ce/ui";
+import { formatDateUtc } from "../../../../lib/format.ts";
 import { t } from "../../../../messages/index.ts";
 import type { ProviderApp } from "../queries.ts";
 
@@ -13,13 +14,6 @@ const TONES: Record<ProviderApp["health"]["status"], Tone> = {
   broken: "critical",
   disabled: "neutral",
 };
-
-const DAY = new Intl.DateTimeFormat("en", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 export function providerName(app: Pick<ProviderApp, "provider">): string {
   return t(`providerApps.provider.${app.provider}`);
@@ -35,7 +29,7 @@ export function summaryOf(app: ProviderApp): string {
   if (app.secretExpiresOn !== null)
     return t("providerApps.summaryExpiry", {
       ...values,
-      date: DAY.format(new Date(`${app.secretExpiresOn}T00:00:00Z`)),
+      date: formatDateUtc(new Date(`${app.secretExpiresOn}T00:00:00Z`)),
     });
   return t(
     app.secretMasked === "" ? "providerApps.summaryNoSecret" : "providerApps.summary",

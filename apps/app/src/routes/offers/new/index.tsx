@@ -21,10 +21,11 @@ function NewOfferScreen() {
   const navigate = useNavigate();
   return (
     <div className="ce-app-page">
-      <Link to="/offers" className="ui-small">
-        {t("offers.back")}
-      </Link>
-      <PageHeader title={t("offers.newTitle")} text={t("offers.newText")} />
+      <PageHeader
+        back={<Link to="/offers">{t("offers.back")}</Link>}
+        title={t("offers.newTitle")}
+        text={t("offers.newText")}
+      />
       <OfferEditor
         initial={EMPTY_DRAFT}
         isNew

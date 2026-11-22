@@ -8,12 +8,16 @@
  */
 import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+<<<<<<< HEAD
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
+=======
+import { PageHeader } from "../../components/layout/page-header.tsx";
+>>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../messages/index.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
 import "./components/companies.css";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useCompanyPage } from "./queries.ts";
 
 export const Route = createFileRoute("/companies/")({
@@ -34,7 +38,7 @@ function CompaniesScreen() {
   let body;
   if (first.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.loading")} />;
-  else if (first.isError) body = <Problem error={first.error} />;
+  else if (first.isError) body = <ApiProblem area="companies" error={first.error} />;
   else if (first.data.items.length === 0)
     body = (
       <EmptyState
@@ -46,6 +50,7 @@ function CompaniesScreen() {
   else body = <CompanyRows key={String(archived)} first={first.data} archived={archived} />;
   return (
     <div className="ce-app-page">
+<<<<<<< HEAD
       <div className="ce-companies__head">
         <div className="ce-companies__title">
           <h1 className="ui-display">{t("companies.title")}</h1>
@@ -56,6 +61,13 @@ function CompaniesScreen() {
         </div>
       </div>
       <ShowArchived archived={archived} onChange={setArchived} />
+=======
+      <PageHeader
+        title={t("companies.title")}
+        text={t("companies.text")}
+        actions={<ImportButton />}
+      />
+>>>>>>> origin/claude/cool-allen-j9wuhm
       {body}
     </div>
   );

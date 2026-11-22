@@ -10,7 +10,6 @@ import {
   Button,
   EmptyState,
   Field,
-  Notice,
   Select,
   SelectContent,
   SelectItem,
@@ -23,6 +22,7 @@ import {
   StatusChip,
 } from "@ce/ui";
 import type { ReactNode } from "react";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { t } from "../../../../messages/index.ts";
 
 export interface LibraryTemplate {
@@ -56,32 +56,11 @@ export interface LibrarySheetProps<Item extends LibraryTemplate> {
 
 const EVERY_INDUSTRY = "__all";
 
-function LibraryProblem({ error }: { error: ApiError }) {
-  const unreachable =
-    error.code === "dependency.unavailable" || error.code === "buildbase.api_token_refused";
-  return (
-    <Notice tone="caution" title={t("templates.problemTitle")} role="alert">
-      {error.code === "auth.forbidden"
-        ? t("templates.forbidden")
-        : error.code === "template_library.not_found"
-          ? t("templates.notFound")
-          : unreachable
-            ? t("templates.unreachable")
-            : error.message}
-      {error.correlationId === null ? null : (
-        <span className="ce-app-reference">
-          {t("errors.reference", { id: error.correlationId })}
-        </span>
-      )}
-    </Notice>
-  );
-}
-
 export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetProps<Item>) {
   const { templates, industry, starting } = props;
   const industries = templates.data?.industries ?? [];
   let body;
-  if (templates.error !== null) body = <LibraryProblem error={templates.error} />;
+  if (templates.error !== null) body = <ApiProblem area="templates" error={templates.error} />;
   else if (templates.isPending || templates.data === undefined)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("templates.loading")} />;
   else if (templates.data.items.length === 0)
@@ -157,7 +136,9 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
               )}
             </Field>
           )}
-          {props.startError === null ? null : <LibraryProblem error={props.startError} />}
+          {props.startError === null ? null : (
+            <ApiProblem area="templates" error={props.startError} />
+          )}
           {body}
         </div>
       </SheetContent>
