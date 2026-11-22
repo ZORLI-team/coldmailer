@@ -20,6 +20,7 @@ import {
   versionQuerySchema,
 } from "./schemas.ts";
 import { nextOf, offerSummary, offerView } from "./views.ts";
+import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
 
 const TAGS = ["offers"];
 const json = <Schema>(description: string, schema: Schema) => ({
@@ -39,7 +40,7 @@ export const listOffersRoute = defineRoute({
     operationId: "listOffers",
     tags: TAGS,
     summary: "The workspace's offers, newest first",
-    request: { query: pageQuerySchema },
+    request: { query: pageQuerySchema.extend(archivedQuery) },
     responses: {
       200: json("A page of offers.", offerPageSchema),
       401: signedOut,
@@ -48,8 +49,9 @@ export const listOffersRoute = defineRoute({
   }),
   handler: async (c) => {
     const context = await offersOf(c);
+    const query = c.req.valid("query");
     const [rows, used] = await Promise.all([
-      offerPage(context.workspace, c.req.valid("query").before ?? null),
+      offerPage(context.workspace, query.before ?? null, wantsArchived(query)),
       context.draftsOfferId(),
     ]);
     return c.json(

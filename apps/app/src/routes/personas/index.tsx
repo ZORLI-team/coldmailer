@@ -17,6 +17,8 @@ import {
   TableRow,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ShowArchived } from "../../components/archive-control.tsx";
 import { t } from "../../messages/index.ts";
 import "./components/personas.css";
 import { Problem } from "./components/problem.tsx";
@@ -39,7 +41,8 @@ function offerOf(persona: PersonaSummary) {
 }
 
 function PersonasScreen() {
-  const personas = usePersonas();
+  const [archived, setArchived] = useState(false);
+  const personas = usePersonas(archived);
   let body;
   if (personas.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.loading")} />;
@@ -98,6 +101,7 @@ function PersonasScreen() {
           </Button>
         </div>
       </div>
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

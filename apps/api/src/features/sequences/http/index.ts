@@ -2,6 +2,7 @@
  * The sequences API (F-032), registered in `src/http/routes/index.ts`:
  * `/v1/sequences` (sequences and their enrolments) and `/v1/enrollments`.
  */
+import { archiveRoutes } from "../../archiving/routes.ts";
 import type { ApiRoute } from "../../../http/registry.ts";
 import { enrolRoute, listEnrollmentsRoute, stopEnrollmentRoute } from "./enrollment-routes.ts";
 import {
@@ -21,6 +22,7 @@ export const sequenceRoutes: readonly ApiRoute[] = [
   saveSequenceRoute,
   enrolRoute,
   listEnrollmentsRoute,
+  ...archiveRoutes("sequence"),
 ];
 
 export const enrollmentRoutes: readonly ApiRoute[] = [stopEnrollmentRoute];

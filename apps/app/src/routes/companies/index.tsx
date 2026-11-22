@@ -8,6 +8,8 @@
  */
 import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ShowArchived } from "../../components/archive-control.tsx";
 import { t } from "../../messages/index.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
 import "./components/companies.css";
@@ -27,7 +29,8 @@ function ImportButton() {
 }
 
 function CompaniesScreen() {
-  const first = useCompanyPage(null);
+  const [archived, setArchived] = useState(false);
+  const first = useCompanyPage(null, true, archived);
   let body;
   if (first.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.loading")} />;
@@ -40,7 +43,7 @@ function CompaniesScreen() {
         action={<ImportButton />}
       />
     );
-  else body = <CompanyRows first={first.data} />;
+  else body = <CompanyRows key={String(archived)} first={first.data} archived={archived} />;
   return (
     <div className="ce-app-page">
       <div className="ce-companies__head">
@@ -52,6 +55,7 @@ function CompaniesScreen() {
           <ImportButton />
         </div>
       </div>
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

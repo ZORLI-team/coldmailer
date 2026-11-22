@@ -35,8 +35,10 @@ function useWorkspaceChosen(): boolean {
   return useSaaSWorkspaces().currentWorkspace !== null;
 }
 
-export function useSequences() {
-  return useListSequences({}, { enabled: useWorkspaceChosen() });
+export function useSequences(archived = false) {
+  return useListSequences(archived ? { query: { archived: "true" } } : {}, {
+    enabled: useWorkspaceChosen(),
+  });
 }
 
 export function useSequence(id: string, version: number | undefined, enabled = true) {

@@ -23,7 +23,6 @@ import type { AppEnv } from "../types.ts";
 export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 export const REPLAYED_HEADER = "Idempotent-Replayed";
 const MS_PER_SECOND = 1000;
-const SUCCESS = { min: 200, max: 300 } as const;
 
 /** The OpenAPI parameter create routes list. */
 export const IDEMPOTENCY_PARAMETER = Object.freeze({
@@ -86,7 +85,7 @@ async function claim(
 async function settle(c: Context<AppEnv>, { db, workspace }: Store, key: string) {
   const byKey = eq(idempotencyKeys.key, key);
   const status = c.res.status;
-  if (status < SUCCESS.min || status >= SUCCESS.max) {
+  if (!c.res.ok) {
     await db.batch([workspace.delete(idempotencyKeys, byKey)]);
     return;
   }

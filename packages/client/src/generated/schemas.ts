@@ -1048,6 +1048,8 @@ export type SequenceSummary = {
   name: string;
   version: number;
   updatedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type Sequence = {
@@ -1063,6 +1065,8 @@ export type Sequence = {
   }[];
   createdAt: number;
   updatedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type SequenceInput = {
@@ -1145,6 +1149,12 @@ export type EnrolmentPage = {
   next: string | null;
 };
 
+export type ArchiveState = {
+  kind: "offer" | "persona" | "sequence" | "company";
+  id: string;
+  archivedAt: number | null;
+};
+
 export type MailboxHealthList = {
   items: MailboxHealth[];
 };
@@ -1196,6 +1206,8 @@ export type OfferSummary = {
   version: number;
   usedForDrafts: boolean;
   updatedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type Offer = {
@@ -1221,6 +1233,8 @@ export type Offer = {
   /** Whether reply drafts use this offer (the workspace's first, until campaigns choose). */
   usedForDrafts: boolean;
   createdAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type ApprovedAnswer = {
@@ -1304,6 +1318,8 @@ export type PersonaSummary = {
   /** Whether you own it (and may share or un-share it). */
   mine: boolean;
   updatedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type Persona = {
@@ -1369,6 +1385,8 @@ export type Persona = {
   savedBy: string;
   savedAt: number;
   createdAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type NewPersonaInput = PersonaInput & {
@@ -1723,6 +1741,8 @@ export type CompanySummary = {
   importId: string | null;
   addedBy: string;
   addedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
   people: number;
 };
 
@@ -1738,6 +1758,8 @@ export type Company = {
   importId: string | null;
   addedBy: string;
   addedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
   people: Contact[];
 };
 

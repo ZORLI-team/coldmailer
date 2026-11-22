@@ -122,6 +122,11 @@ export const offerSchema = z
         "Whether reply drafts use this offer (the workspace's first, until campaigns choose).",
     }),
     createdAt: z.number().int(),
+    archivedAt: z
+      .number()
+      .int()
+      .optional()
+      .openapi({ description: "When it was archived; absent while it is not." }),
   })
   .openapi("Offer");
 
@@ -132,6 +137,11 @@ export const offerSummarySchema = z
     version: z.number().int().positive(),
     usedForDrafts: z.boolean(),
     updatedAt: z.number().int(),
+    archivedAt: z
+      .number()
+      .int()
+      .optional()
+      .openapi({ description: "When it was archived; absent while it is not." }),
   })
   .openapi("OfferSummary");
 

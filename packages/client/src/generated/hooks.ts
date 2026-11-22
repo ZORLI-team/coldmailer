@@ -32,6 +32,18 @@ export const useApproveDraft = createMutationHook("approveDraft");
 /** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
 export const useArchiveCampaign = createMutationHook("archiveCampaign");
 
+/** Archive the company: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/companies/{id}/archive`, needs `campaigns.launch`. */
+export const useArchiveCompany = createMutationHook("archiveCompany");
+
+/** Archive the offer: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/offers/{id}/archive`, needs `offers.update`. */
+export const useArchiveOffer = createMutationHook("archiveOffer");
+
+/** Archive the persona: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/personas/{id}/archive`, needs `offers.update`. */
+export const useArchivePersona = createMutationHook("archivePersona");
+
+/** Archive the sequence: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/sequences/{id}/archive`, needs `campaigns.launch`. */
+export const useArchiveSequence = createMutationHook("archiveSequence");
+
 /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
 export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
 
@@ -405,6 +417,18 @@ export const useResearchCompanies = createMutationHook("researchCompanies");
 
 /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
 export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
+
+/** Restore an archived company to the lists: `POST /v1/companies/{id}/restore`, needs `campaigns.launch`. */
+export const useRestoreCompany = createMutationHook("restoreCompany");
+
+/** Restore an archived offer to the lists: `POST /v1/offers/{id}/restore`, needs `offers.update`. */
+export const useRestoreOffer = createMutationHook("restoreOffer");
+
+/** Restore an archived persona to the lists: `POST /v1/personas/{id}/restore`, needs `offers.update`. */
+export const useRestorePersona = createMutationHook("restorePersona");
+
+/** Restore an archived sequence to the lists: `POST /v1/sequences/{id}/restore`, needs `campaigns.launch`. */
+export const useRestoreSequence = createMutationHook("restoreSequence");
 
 /** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
 export const useResumeCampaign = createMutationHook("resumeCampaign");

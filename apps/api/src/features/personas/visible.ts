@@ -67,11 +67,15 @@ export interface VisiblePersona {
   readonly scope: ScopedResource;
 }
 
-/** One page of the personas `member` may see, by id (RESOURCES_PAGE_SIZE a page). */
+/**
+ * One page of the personas `member` may see, by id (RESOURCES_PAGE_SIZE a page),
+ * leaving out the archived ones, or only those with `archived` (CR-123, FLOW-9).
+ */
 export async function visiblePersonas(
   db: Database,
   member: PersonaViewer,
   after: string | null,
+  archived = false,
 ): Promise<{ items: VisiblePersona[]; next: string | null }> {
   const page = await visibleResources(db, viewerOf(member), PERSONA_RESOURCE, after);
   const rows = await personasById(
@@ -81,7 +85,9 @@ export async function visiblePersonas(
   const byId = new Map(rows.map((row) => [row.id, row]));
   const items = page.items.flatMap((scope) => {
     const persona = byId.get(scope.resourceId);
-    return persona === undefined ? [] : [{ persona, scope }];
+    return persona === undefined || (persona.archivedAt !== null) !== archived
+      ? []
+      : [{ persona, scope }];
   });
   return { items, next: page.next };
 }

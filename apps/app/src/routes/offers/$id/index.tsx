@@ -17,6 +17,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import { Answers } from "../components/answers.tsx";
 import { bodyOf, draftOf } from "../components/draft.ts";
@@ -89,6 +90,7 @@ function OfferScreen() {
             </p>
           </div>
           <VersionPicker offer={shown ?? offer} onPick={setViewing} />
+          <ArchiveControl kind="offer" id={id} name={offer.name} archivedAt={offer.archivedAt} />
         </div>
         {viewing === undefined ? (
           <OfferEditor

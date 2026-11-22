@@ -27,7 +27,7 @@ describe("the visible-mailbox cache when KV refuses a write", () => {
 describe("the visible-mailbox cache when a mailbox is connected", () => {
   it("CR-123 FLOW-9 a newly connected mailbox shows at once, not after the cache expires", async () => {
     const entries = new Map<string, string>();
-    const cache = {
+    const cache: MailboxCache = {
       get: ((key: string) => {
         const value = entries.get(key);
         return Promise.resolve(value === undefined ? null : (JSON.parse(value) as unknown));
@@ -36,9 +36,14 @@ describe("the visible-mailbox cache when a mailbox is connected", () => {
         entries.set(key, value);
         return Promise.resolve();
       },
-    } as MailboxCache;
+    };
     const workspaceId = newId("ws");
-    const viewer = { workspaceId, userId: "usr_1", isAdmin: false, adminsReadPrivateContent: false };
+    const viewer = {
+      workspaceId,
+      userId: "usr_1",
+      isAdmin: false,
+      adminsReadPrivateContent: false,
+    };
     const db = createDatabase(env.DB);
     await expect(visibleMailboxes(db, cache, viewer)).resolves.toEqual([]);
     await db.batch([

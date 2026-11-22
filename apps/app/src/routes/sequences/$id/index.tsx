@@ -18,6 +18,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { Enrolments } from "../components/enrolments.tsx";
@@ -91,6 +92,12 @@ function SequenceScreen() {
             </p>
           </div>
           <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
+          <ArchiveControl
+            kind="sequence"
+            id={id}
+            name={sequence.name}
+            archivedAt={sequence.archivedAt}
+          />
         </div>
         {viewing === undefined ? (
           <SequenceEditor

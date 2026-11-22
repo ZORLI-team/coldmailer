@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import "../components/companies.css";
 import { Problem } from "../components/problem.tsx";
@@ -95,6 +96,12 @@ function CompanyScreen() {
               {company.data.status === "new" ? t("companies.status.new") : company.data.status}
             </StatusChip>
           </p>
+          <ArchiveControl
+            kind="company"
+            id={id}
+            name={company.data.name ?? company.data.domain}
+            archivedAt={company.data.archivedAt}
+          />
         </div>
         <h2 className="ui-heading">{t("companies.people.title")}</h2>
         <People company={company.data} />

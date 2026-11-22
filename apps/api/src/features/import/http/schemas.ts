@@ -117,6 +117,11 @@ const companyFields = {
   importId: z.string().nullable(),
   addedBy: z.string(),
   addedAt: z.number().int(),
+  archivedAt: z
+    .number()
+    .int()
+    .optional()
+    .openapi({ description: "When it was archived; absent while it is not." }),
 };
 export const companySummarySchema = z
   .object({ ...companyFields, people: z.number().int() })

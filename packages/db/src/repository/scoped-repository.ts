@@ -180,8 +180,8 @@ export class ScopedRepository {
    * Deletes at most `limit` matching rows, in the order they were written:
    * for purging a large table a part at a time. Answers one entry per row.
    */
-  deleteSome<T extends ScopedTable>(
-    table: T,
+  deleteSome(
+    table: ScopedTable,
     limit: number,
     where?: SQL,
   ): ScopedQuery<{ createdAt: unknown }[]> {

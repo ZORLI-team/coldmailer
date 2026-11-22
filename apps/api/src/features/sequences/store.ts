@@ -12,9 +12,11 @@ import {
   enrollments,
   eq,
   inArray,
+  isNotNull,
+  isNull,
   lt,
-  sequenceSteps,
   sequences,
+  sequenceSteps,
   type Database,
   type Row,
 } from "@ce/db";
@@ -61,9 +63,13 @@ export async function sequencePage(
   db: Database,
   workspaceId: Id<"ws">,
   before: string | null,
+  archived = false,
 ): Promise<SequenceRow[]> {
   return await db.forWorkspace(workspaceId).select(sequences, {
-    ...(before === null ? {} : { where: lt(sequences.id, before) }),
+    where: and(
+      before === null ? undefined : lt(sequences.id, before),
+      archived ? isNotNull(sequences.archivedAt) : isNull(sequences.archivedAt),
+    ),
     orderBy: [desc(sequences.id)],
     limit: SEQUENCES_PAGE_SIZE,
   });

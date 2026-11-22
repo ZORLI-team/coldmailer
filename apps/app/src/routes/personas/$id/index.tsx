@@ -20,6 +20,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
 import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
@@ -108,6 +109,12 @@ function PersonaScreen() {
             <Subtitle persona={shown ?? persona} />
           </div>
           <VersionPicker persona={shown ?? persona} onPick={setViewing} />
+          <ArchiveControl
+            kind="persona"
+            id={id}
+            name={persona.name}
+            archivedAt={persona.archivedAt}
+          />
         </div>
         <Sharing persona={persona} share={changes.share} />
         {viewing === undefined ? (

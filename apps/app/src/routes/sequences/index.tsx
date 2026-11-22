@@ -17,6 +17,8 @@ import {
   TableRow,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ShowArchived } from "../../components/archive-control.tsx";
 import { t } from "../../messages/index.ts";
 import { dateOf } from "./components/labels.ts";
 import { Problem } from "./components/problem.tsx";
@@ -28,7 +30,8 @@ export const Route = createFileRoute("/sequences/")({
 });
 
 function SequencesScreen() {
-  const sequences = useSequences();
+  const [archived, setArchived] = useState(false);
+  const sequences = useSequences(archived);
   let body;
   if (sequences.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.loading")} />;
@@ -72,6 +75,7 @@ function SequencesScreen() {
           <Link to="/sequences/new">{t("sequences.new")}</Link>
         </Button>
       </div>
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

@@ -24,6 +24,7 @@ function companyFields(row: CompanyRow): CompanyFields {
     importId: row.importId,
     addedBy: row.addedBy,
     addedAt: row.createdAt,
+    ...(row.archivedAt === null ? {} : { archivedAt: row.archivedAt }),
   };
 }
 

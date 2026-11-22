@@ -19,6 +19,8 @@ import {
   TableRow,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ShowArchived } from "../../components/archive-control.tsx";
 import { t } from "../../messages/index.ts";
 import { Problem } from "./components/problem.tsx";
 import "./components/offers.css";
@@ -32,7 +34,8 @@ const dateOf = (at: number) =>
   new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 function OffersScreen() {
-  const offers = useOffers();
+  const [archived, setArchived] = useState(false);
+  const offers = useOffers(archived);
   let body;
   if (offers.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("offers.loading")} />;
@@ -84,6 +87,7 @@ function OffersScreen() {
           <Link to="/offers/new">{t("offers.new")}</Link>
         </Button>
       </div>
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

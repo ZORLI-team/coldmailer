@@ -60,6 +60,15 @@ const WRITES = [
   "set_campaign_tracking",
   "set_step_tracking",
   "import_crm_do_not_contact",
+  // CR-123 FLOW-9: archiving and restoring.
+  "archive_offer",
+  "restore_offer",
+  "archive_persona",
+  "restore_persona",
+  "archive_sequence",
+  "restore_sequence",
+  "archive_company",
+  "restore_company",
 ];
 
 interface ListedTool {

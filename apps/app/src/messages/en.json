@@ -1767,5 +1767,19 @@
   "developers.keys.revokeTitle": "Revoke {name}?",
   "developers.keys.revokeText": "It stops working at once. Systems using it need a new key.",
   "developers.keys.emptyTitle": "No API keys yet",
-  "developers.keys.emptyText": "Make one above for a system that calls this workspace's API."
+  "developers.keys.emptyText": "Make one above for a system that calls this workspace's API.",
+  "archive.action": "Archive",
+  "archive.restore": "Restore",
+  "archive.archived": "{name} archived. Show archived finds it again.",
+  "archive.restored": "{name} restored.",
+  "archive.dialog.title": "Archive {name}?",
+  "archive.dialog.text.offer": "It leaves the offers list but is kept whole: personas and past campaigns that name it still show it, and you can restore it any time from Show archived.",
+  "archive.dialog.text.persona": "It leaves the personas list but is kept whole, with its versions and results, and you can restore it any time from Show archived.",
+  "archive.dialog.text.sequence": "It leaves the sequences list but is kept whole, with its emails and past enrolments, and you can restore it any time from Show archived.",
+  "archive.dialog.text.company": "It leaves the companies list but is kept whole, with its people, and you can restore it any time from Show archived.",
+  "archive.problemTitle": "Not archived",
+  "archive.inUse.campaign": "A campaign that is not archived still uses it. Archive that campaign first.",
+  "archive.inUse.enrollments": "People are still being emailed with it. Stop their enrolments first.",
+  "archive.showArchived": "Show archived",
+  "archive.showCurrent": "Show current"
 }

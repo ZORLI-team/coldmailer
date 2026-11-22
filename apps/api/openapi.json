@@ -2212,7 +2212,11 @@
           "id": { "type": "string" },
           "name": { "type": "string" },
           "version": { "type": "integer", "exclusiveMinimum": 0 },
-          "updatedAt": { "type": "integer" }
+          "updatedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": ["id", "name", "version", "updatedAt"]
       },
@@ -2237,7 +2241,11 @@
             }
           },
           "createdAt": { "type": "integer" },
-          "updatedAt": { "type": "integer" }
+          "updatedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": ["id", "name", "version", "stepsVersion", "steps", "createdAt", "updatedAt"]
       },
@@ -2409,6 +2417,15 @@
         },
         "required": ["items", "next"]
       },
+      "ArchiveState": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["offer", "persona", "sequence", "company"] },
+          "id": { "type": "string" },
+          "archivedAt": { "type": ["integer", "null"] }
+        },
+        "required": ["kind", "id", "archivedAt"]
+      },
       "MailboxHealthList": {
         "type": "object",
         "properties": {
@@ -2511,7 +2528,11 @@
           "name": { "type": "string" },
           "version": { "type": "integer", "exclusiveMinimum": 0 },
           "usedForDrafts": { "type": "boolean" },
-          "updatedAt": { "type": "integer" }
+          "updatedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": ["id", "name", "version", "usedForDrafts", "updatedAt"]
       },
@@ -2553,7 +2574,11 @@
             "type": "boolean",
             "description": "Whether reply drafts use this offer (the workspace's first, until campaigns choose)."
           },
-          "createdAt": { "type": "integer" }
+          "createdAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": [
           "id",
@@ -2738,7 +2763,11 @@
             "type": "boolean",
             "description": "Whether you own it (and may share or un-share it)."
           },
-          "updatedAt": { "type": "integer" }
+          "updatedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": ["id", "name", "version", "offer", "scope", "mine", "updatedAt"]
       },
@@ -2865,7 +2894,11 @@
           },
           "savedBy": { "type": "string", "description": "Who saved this version." },
           "savedAt": { "type": "integer" },
-          "createdAt": { "type": "integer" }
+          "createdAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": [
           "id",
@@ -3779,6 +3812,10 @@
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
           "addedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          },
           "people": { "type": "integer" }
         },
         "required": [
@@ -3810,6 +3847,10 @@
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
           "addedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          },
           "people": { "type": "array", "items": { "$ref": "#/components/schemas/Contact" } }
         },
         "required": [
@@ -10167,6 +10208,17 @@
             "description": "The `next` of the previous page.",
             "name": "before",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
+            "in": "query"
           }
         ],
         "responses": {
@@ -10486,6 +10538,98 @@
         }
       }
     },
+    "/v1/sequences/{id}/archive": {
+      "post": {
+        "operationId": "archiveSequence",
+        "tags": ["sequences"],
+        "summary": "Archive the sequence: hidden from lists (`?archived=true` shows it), kept whole; refused while in use",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sequence's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such sequence you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Still in use (`archive.in_use`, with the reason).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sequences/{id}/restore": {
+      "post": {
+        "operationId": "restoreSequence",
+        "tags": ["sequences"],
+        "summary": "Restore an archived sequence to the lists",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sequence's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such sequence you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/enrollments/{id}/stop": {
       "post": {
         "operationId": "stopEnrollment",
@@ -10624,6 +10768,17 @@
             "required": false,
             "description": "The `next` of the previous page.",
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
             "in": "query"
           }
         ],
@@ -10973,6 +11128,98 @@
         }
       }
     },
+    "/v1/offers/{id}/archive": {
+      "post": {
+        "operationId": "archiveOffer",
+        "tags": ["offers"],
+        "summary": "Archive the offer: hidden from lists (`?archived=true` shows it), kept whole; refused while in use",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The offer's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such offer you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Still in use (`archive.in_use`, with the reason).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers/{id}/restore": {
+      "post": {
+        "operationId": "restoreOffer",
+        "tags": ["offers"],
+        "summary": "Restore an archived offer to the lists",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The offer's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such offer you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/personas": {
       "get": {
         "operationId": "listPersonas",
@@ -10990,6 +11237,17 @@
             "required": false,
             "description": "The `next` of the previous page.",
             "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
             "in": "query"
           }
         ],
@@ -11181,6 +11439,98 @@
           },
           "422": {
             "description": "The offer named is not in this workspace (`persona.offer_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/archive": {
+      "post": {
+        "operationId": "archivePersona",
+        "tags": ["personas"],
+        "summary": "Archive the persona: hidden from lists (`?archived=true` shows it), kept whole; refused while in use",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The persona's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Still in use (`archive.in_use`, with the reason).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/restore": {
+      "post": {
+        "operationId": "restorePersona",
+        "tags": ["personas"],
+        "summary": "Restore an archived persona to the lists",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The persona's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -11640,6 +11990,17 @@
             "description": "The `next` of the previous page.",
             "name": "before",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
+            "in": "query"
           }
         ],
         "responses": {
@@ -11700,6 +12061,98 @@
           },
           "404": {
             "description": "No such company in this workspace (`company.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/archive": {
+      "post": {
+        "operationId": "archiveCompany",
+        "tags": ["companies"],
+        "summary": "Archive the company: hidden from lists (`?archived=true` shows it), kept whole; refused while in use",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Still in use (`archive.in_use`, with the reason).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/restore": {
+      "post": {
+        "operationId": "restoreCompany",
+        "tags": ["companies"],
+        "summary": "Restore an archived company to the lists",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company you may see.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

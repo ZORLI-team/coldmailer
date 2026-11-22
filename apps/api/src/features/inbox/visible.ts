@@ -36,16 +36,14 @@ function cacheKey(viewer: Viewer, version: string): string {
 
 /** The workspace's mailbox version: its mailbox count and latest scope change, one indexed read. */
 export async function mailboxVersion(db: Database, workspaceId: string): Promise<string> {
-  const [row] = await db
-    .forWorkspace(workspaceId)
-    .aggregate(
-      resourceScopes,
-      { count: countAll, latest: maxOf(resourceScopes.updatedAt) },
-      {
-        where: eq(resourceScopes.resourceType, "mailbox"),
-        groupBy: [resourceScopes.resourceType],
-      },
-    );
+  const [row] = await db.forWorkspace(workspaceId).aggregate(
+    resourceScopes,
+    { count: countAll, latest: maxOf(resourceScopes.updatedAt) },
+    {
+      where: eq(resourceScopes.resourceType, "mailbox"),
+      groupBy: [resourceScopes.resourceType],
+    },
+  );
   return row === undefined ? "0" : `${String(row.count)}-${String(row.latest ?? 0)}`;
 }
 

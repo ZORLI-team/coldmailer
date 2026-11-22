@@ -89,7 +89,7 @@ async function purgeRows(runtime: EventRuntime, workspaceId: Id<"ws">) {
       eq(mailboxAppLinks.mailboxWorkspaceId, workspaceId),
     ),
   );
-  const results = (await runtime.db.batch(queries)) as unknown[][];
+  const results: unknown[][] = await runtime.db.batch(queries);
   return {
     rows: results.reduce((sum, rows) => sum + rows.length, 0),
     left: results.some((rows) => rows.length >= limit),

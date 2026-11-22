@@ -36,6 +36,7 @@ export function personaView(
     savedBy: content.savedBy,
     savedAt: content.createdAt,
     createdAt: persona.createdAt,
+    ...(persona.archivedAt === null ? {} : { archivedAt: persona.archivedAt }),
   };
 }
 
@@ -53,5 +54,6 @@ export function personaSummary(
     scope: shared(scope.scope),
     mine: scope.ownerId === userId,
     updatedAt: persona.updatedAt,
+    ...(persona.archivedAt === null ? {} : { archivedAt: persona.archivedAt }),
   };
 }

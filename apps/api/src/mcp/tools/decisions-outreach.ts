@@ -19,6 +19,15 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   saveOfferVersion: tool("write", "update_offer"),
   addApprovedAnswer: write("/offers/{id}", { name: "add_offer_answer" }),
   removeApprovedAnswer: write("/offers/{id}", { name: "remove_offer_answer" }),
+  // Archiving (CR-123, FLOW-9): hidden from lists, kept whole, refused while in use.
+  archiveOffer: write("/offers/{id}"),
+  restoreOffer: write("/offers/{id}"),
+  archivePersona: write(PERSONA),
+  restorePersona: write(PERSONA),
+  archiveSequence: write("/sequences/{id}"),
+  restoreSequence: write("/sequences/{id}"),
+  archiveCompany: write("/companies/{id}"),
+  restoreCompany: write("/companies/{id}"),
   // Personas and the persona builder (T-044, T-045).
   listPersonas: tool("read", "list_personas"),
   createPersona: tool("write", "create_persona"),
