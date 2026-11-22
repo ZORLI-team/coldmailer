@@ -21,13 +21,11 @@ import { t } from "../../messages/index.ts";
 import "./components/personas.css";
 import { Problem } from "./components/problem.tsx";
 import { usePersonas, type PersonaSummary } from "./queries.ts";
+import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/personas/")({
   component: PersonasScreen,
 });
-
-const dateOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 function offerOf(persona: PersonaSummary) {
   if (persona.offer === null) return t("personas.noOffer");
@@ -76,7 +74,7 @@ function PersonasScreen() {
                   <StatusChip>{t("personas.personal")}</StatusChip>
                 )}
               </TableCell>
-              <TableCell>{dateOf(persona.updatedAt)}</TableCell>
+              <TableCell>{formatDate(persona.updatedAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

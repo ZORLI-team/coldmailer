@@ -23,13 +23,11 @@ import { t } from "../../messages/index.ts";
 import { Problem } from "./components/problem.tsx";
 import "./components/offers.css";
 import { useOffers } from "./queries.ts";
+import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/offers/")({
   component: OffersScreen,
 });
-
-const dateOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 function OffersScreen() {
   const offers = useOffers();
@@ -67,7 +65,7 @@ function OffersScreen() {
                   <StatusChip quiet>{t("offers.notUsedForDrafts")}</StatusChip>
                 )}
               </TableCell>
-              <TableCell>{dateOf(offer.updatedAt)}</TableCell>
+              <TableCell>{formatDate(offer.updatedAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

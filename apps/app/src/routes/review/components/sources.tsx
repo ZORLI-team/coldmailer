@@ -11,6 +11,7 @@ import { t } from "../../../messages/index.ts";
 import type { ReviewItem } from "../queries.ts";
 import { evidenceId } from "./first-email.tsx";
 import { addressSourceKey, addressStatusKey } from "./labels.ts";
+import { formatDay } from "../../../lib/format.ts";
 
 const TONES = {
   valid: "positive",
@@ -18,10 +19,6 @@ const TONES = {
   invalid: "critical",
   unchecked: "waiting",
 } as const;
-
-function checkedOn(at: number): string {
-  return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
 
 function Contact({ item }: { item: ReviewItem }) {
   const { contact } = item;
@@ -43,7 +40,7 @@ function Contact({ item }: { item: ReviewItem }) {
           <span className="ce-review__muted ui-small">
             {t("review.address.found", {
               source: t(addressSourceKey(contact.email.source)),
-              date: checkedOn(contact.email.checkedAt),
+              date: formatDay(contact.email.checkedAt),
             })}
           </span>
         </>

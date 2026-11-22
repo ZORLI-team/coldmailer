@@ -18,6 +18,7 @@ import {
 import { t, type MessageKey } from "../../../messages/index.ts";
 import { useCompanyPage, type CompanySummary } from "../queries.ts";
 import { Problem } from "./problem.tsx";
+import { formatDate } from "../../../lib/format.ts";
 
 interface Page {
   readonly items: readonly CompanySummary[];
@@ -29,9 +30,6 @@ const SOURCES: Readonly<Record<CompanySummary["source"], MessageKey>> = {
   domains: "companies.source.domainList",
   discovery: "companies.source.discovery",
 };
-
-const dateOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 function secondary(company: CompanySummary): string {
   return company.employees === null
@@ -59,7 +57,7 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
           </TableCell>
           <TableCell>{company.people}</TableCell>
           <TableCell>{t(SOURCES[company.source])}</TableCell>
-          <TableCell>{dateOf(company.addedAt)}</TableCell>
+          <TableCell>{formatDate(company.addedAt)}</TableCell>
         </TableRow>
       ))}
     </>

@@ -8,6 +8,7 @@
 import { Button, EmptyState, List, ListRow, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { formatDay } from "../../../lib/format.ts";
 import { t } from "../../../messages/index.ts";
 import { Problem } from "../components/problem.tsx";
 import "../components/results.css";
@@ -72,10 +73,7 @@ function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
       {page.data.items.map((thread) => {
         const who = contact(thread)?.name ?? t("results.threads.someone");
         const where = company(thread)?.name ?? company(thread)?.domain ?? "";
-        const when = new Date(thread.at).toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-        });
+        const when = formatDay(thread.at);
         const intent =
           thread.intent === null
             ? ""

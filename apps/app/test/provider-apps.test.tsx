@@ -114,7 +114,7 @@ describe("the provider apps screen", () => {
     expect(rows.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual([
       "Brightside GoogleGoogle, Internal, secret ending 4f2a",
       "Client X GoogleGoogle, External, secret ending 91c0",
-      "Footnote MicrosoftMicrosoft, multi-tenant, secret expires Dec 8, 2026",
+      "Footnote MicrosoftMicrosoft, multi-tenant, secret expires 8 Dec 2026",
     ]);
     expect(within(rows[0] as HTMLElement).getByText("This workspace")).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText("Instance")).toBeTruthy();

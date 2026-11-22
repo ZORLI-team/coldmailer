@@ -9,6 +9,7 @@
 import { useBackfillProvisioning, useSaveBuildBaseWebhookSecret, type ApiError } from "@ce/client";
 import { Button, Field, Icon, Input } from "@ce/ui";
 import { useEffect, useState, type SyntheticEvent } from "react";
+import { formatStamp } from "../../../../lib/format.ts";
 import { SetupProblem } from "../../components/setup-problem.tsx";
 import { useChecks, type CheckState } from "../../../settings/deployment/queries.ts";
 import { CopyValue } from "./copy-value.tsx";
@@ -16,8 +17,6 @@ import { StepBody, StuckPanel } from "./frame.tsx";
 import { wt } from "./messages.ts";
 
 export const WEBHOOK_PATH = "/v1/webhooks/buildbase";
-
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 function Line({ ok, children }: { ok: boolean; children: string }) {
   return (
@@ -40,7 +39,7 @@ function Delivery({ state }: { state: CheckState | undefined }) {
     return <Line ok={false}>{`${wt("webhook.checkFailed")} ${result.problem.message}`}</Line>;
   const last = result.details["lastDeliveryAt"];
   if (typeof last !== "number") return <Line ok={false}>{wt("webhook.waiting")}</Line>;
-  return <Line ok>{wt("webhook.last", { time: when.format(last) })}</Line>;
+  return <Line ok>{wt("webhook.last", { time: formatStamp(last) })}</Line>;
 }
 
 function Workspaces({
