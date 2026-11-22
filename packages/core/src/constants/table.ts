@@ -38,6 +38,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SEQUENCE_BLOCKED_RETRY_HOURS: policy(6, "hours", "fixed"),
   SEQUENCES_PAGE_SIZE: policy(50, "rows", "fixed"),
   SEND_STUCK_MINUTES: policy(15, "minutes", "fixed"),
+  CAMPAIGN_FANOUT_BATCH_SIZE: policy(200, "enrolments", "fixed"),
   // Prospecting
   REVERIFY_EMAIL_AFTER_DAYS: policy(90, "days", "workspace"),
   RESEARCH_MAX_PAGES: policy(8, "pages", "workspace"),
@@ -167,6 +168,11 @@ export const POLICY_CONSTANTS = Object.freeze({
   EXPORT_MAX_BYTES: policy(1073741824, "bytes", "fixed"),
   EXPORT_PART_BYTES: policy(8388608, "bytes", "fixed"),
   R2_DELETE_KEYS_MAX: policy(1000, "objects", "fixed"),
+  SETUP_STATE_CACHE_SECONDS: policy(5, "seconds", "fixed"),
+  IDEMPOTENCY_KEY_TTL_SECONDS: policy(86400, "seconds", "fixed"),
+  IDEMPOTENCY_KEY_MAX_CHARACTERS: policy(255, "characters", "fixed"),
+  ARCHIVED_WORKSPACE_RETENTION_DAYS: policy(90, "days", "fixed"),
+  ARCHIVED_WORKSPACE_PURGE_ROWS: policy(500, "rows", "fixed"),
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),

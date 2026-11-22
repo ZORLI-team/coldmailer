@@ -55,6 +55,21 @@ function isUnavailable(error: unknown): boolean {
   return error instanceof AppError && error.code === CORE_ERRORS.unavailable.code;
 }
 
+/**
+ * BuildBase reads in flight in this isolate, by session (and workspace): requests
+ * that arrive together after the cached check expired share one read instead of
+ * each asking BuildBase (CR-123, PERF-5). An entry lives only while its read runs.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+
+function once<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const running = inFlight.get(key) as Promise<T> | undefined;
+  if (running !== undefined) return running;
+  const started = read().finally(() => inFlight.delete(key));
+  inFlight.set(key, started);
+  return started;
+}
+
 function isSignedOut(error: unknown): boolean {
   return error instanceof AppError && error.code === CORE_ERRORS.signedOut.code;
 }
@@ -97,30 +112,34 @@ export function createSessions(options: SessionsOptions): Sessions {
       const cached = await cache.read(sessionId);
       if (cached !== null && cache.isFresh(cached.checkedAt))
         return { sessionId, user: cached.user, signedInAt: cached.signedInAt };
-      let profile: BuildBaseProfile;
-      try {
-        profile = await asking(sessionId, () => http.profile(sessionId));
-      } catch (error) {
-        // BuildBase cannot be reached: a session it confirmed lately keeps working for a while,
-        // so an outage does not sign everyone out at once (CR-123, API-2). A refusal still does.
-        if (cached !== null && isUnavailable(error) && withinGrace(cached.checkedAt))
-          return { sessionId, user: cached.user, signedInAt: cached.signedInAt };
-        throw error;
-      }
-      const user = userOf(profile);
-      const signedInAt = cached?.user.id === user.id ? cached.signedInAt : null;
-      await refreshed(cache.write(sessionId, { user, signedInAt, checkedAt: now() }));
-      return { sessionId, user, signedInAt };
+      return once(`profile:${sessionId}`, async () => {
+        let profile: BuildBaseProfile;
+        try {
+          profile = await asking(sessionId, () => http.profile(sessionId));
+        } catch (error) {
+          // BuildBase cannot be reached: a session it confirmed lately keeps working for a while,
+          // so an outage does not sign everyone out at once (CR-123, API-2). A refusal still does.
+          if (cached !== null && isUnavailable(error) && withinGrace(cached.checkedAt))
+            return { sessionId, user: cached.user, signedInAt: cached.signedInAt };
+          throw error;
+        }
+        const user = userOf(profile);
+        const signedInAt = cached?.user.id === user.id ? cached.signedInAt : null;
+        await refreshed(cache.write(sessionId, { user, signedInAt, checkedAt: now() }));
+        return { sessionId, user, signedInAt };
+      });
     },
     async access(session, workspaceId) {
       const { sessionId } = session;
       const cached = await cache.readAccess(sessionId, workspaceId);
       if (cached !== null) return cached;
-      const access = memberAccess(
-        await asking(sessionId, () => http.permissions(sessionId, workspaceId)),
-      );
-      await refreshed(cache.writeAccess(sessionId, workspaceId, access));
-      return access;
+      return once(`access:${sessionId}:${workspaceId}`, async () => {
+        const access = memberAccess(
+          await asking(sessionId, () => http.permissions(sessionId, workspaceId)),
+        );
+        await refreshed(cache.writeAccess(sessionId, workspaceId, access));
+        return access;
+      });
     },
     async end(sessionId) {
       try {

@@ -17,6 +17,7 @@ import { createEventRuntime, loggerFor } from "../../events/runtime.ts";
 import { correlatedFetch, type Fetch } from "../../observability/index.ts";
 import { kvSettingsCache } from "../settings/index.ts";
 import type { BuildBaseCredentialTest } from "./credentials.ts";
+import { isolateSetupCache } from "./isolate-cache.ts";
 import { createSetup, type Setup } from "./service.ts";
 import { isSetUp } from "./state.ts";
 
@@ -34,7 +35,7 @@ export function setupOf(
   const runtime = createEventRuntime(env);
   return createSetup({
     runtime,
-    cache: kvSettingsCache(env.CACHE, runtime.now),
+    cache: isolateSetupCache(kvSettingsCache(env.CACHE, runtime.now), env.CACHE, runtime.now),
     logger,
     env,
     fetch: overrides.fetch ?? correlatedFetch(logger.correlationId),

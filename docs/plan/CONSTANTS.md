@@ -38,6 +38,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `SEQUENCE_BLOCKED_RETRY_HOURS`     | `6`                                   | hours      | fixed     | How long an enrolment whose mailbox or domain cannot send for now waits before trying its step again; it is tried sooner when the mailbox reconnects or resumes, or the domain passes its checks (CR-123). |
 | `SEQUENCES_PAGE_SIZE`              | `50`                                  | rows       | fixed     | Most sequences or enrolments per page, and per batch when many enrolments stop at once.                                                                                                                    |
 | `SEND_STUCK_MINUTES`               | `15`                                  | minutes    | fixed     | How long a message may stay `sending` (a crash between claiming and the provider's answer) before it shows as Needs a look; it is never sent again automatically.                                          |
+| `CAMPAIGN_FANOUT_BATCH_SIZE`       | `200`                                 | enrolments | fixed     | Most enrolments one queue message wakes or stops when a campaign launches, resumes or is archived; the rest go on in follow-up messages (CR-123, PERF-9).                                                  |
 
 ## Prospecting
 
@@ -183,6 +184,11 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `EXPORT_MAX_BYTES`                   | `1073741824` | bytes      | fixed | Largest workspace export zip (1 GiB); a bigger one stops, aborts its upload and fails as `data_rights.export_over_limit` (F-052, T-083).                                    |
 | `EXPORT_PART_BYTES`                  | `8388608`    | bytes      | fixed | Size of each R2 multipart part a workspace export is uploaded in (8 MiB; R2 asks at least 5 MiB), and so about the most of the zip the Worker holds at once (F-052, T-083). |
 | `R2_DELETE_KEYS_MAX`                 | `1000`       | objects    | fixed | Most R2 objects one delete call removes, and one listing answers (R2's own limit).                                                                                          |
+| `SETUP_STATE_CACHE_SECONDS`          | `5`          | seconds    | fixed | How long an isolate keeps the instance setup state (and the other setup sections) it read, before reading KV again (CR-123, PERF-5).                                        |
+| `IDEMPOTENCY_KEY_TTL_SECONDS`        | `86400`      | seconds    | fixed | How long a create request's `Idempotency-Key` and its first answer are kept: the same key and body within this time answer the first answer again (CR-123, API-3).          |
+| `IDEMPOTENCY_KEY_MAX_CHARACTERS`     | `255`        | characters | fixed | Longest `Idempotency-Key` header a create request may send.                                                                                                                 |
+| `ARCHIVED_WORKSPACE_RETENTION_DAYS`  | `90`         | days       | fixed | How long an archived workspace's data is kept, untouched, before the `archived_workspace_purge` job deletes it and its R2 objects (CR-123, DATA-2).                         |
+| `ARCHIVED_WORKSPACE_PURGE_ROWS`      | `500`        | rows       | fixed | Most rows the purge of an archived workspace deletes from one table per statement; a large workspace is purged over several runs.                                           |
 
 ## Inbox
 

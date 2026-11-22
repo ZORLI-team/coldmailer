@@ -18,6 +18,7 @@ import { INSTANCE_ACCOUNT, kvSettingsCache } from "../../settings/index.ts";
 import { randomMasterKey } from "../../vault/fixtures/vault.ts";
 import type { BuildBaseCredentials } from "../credentials.ts";
 import { SETUP_SECTION_KEY } from "../state.ts";
+import { forgetIsolateSetup } from "../isolate-cache.ts";
 import { setupOf } from "../worker.ts";
 
 export const FAKE_BUILDBASE_URL = "https://buildbase.test";
@@ -62,6 +63,7 @@ export async function resetInstance(): Promise<void> {
     instance.delete(outboxEvents),
   ]);
   await kvSettingsCache(env.CACHE).clear(INSTANCE_ACCOUNT, SETUP_SECTION_KEY);
+  forgetIsolateSetup(env.CACHE);
 }
 
 export function useSetupHarness(): SetupHarness {

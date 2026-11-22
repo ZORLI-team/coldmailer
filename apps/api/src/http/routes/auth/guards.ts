@@ -23,6 +23,7 @@ import {
   buildBaseWorkspaceIdSchema,
   localWorkspaceId,
   WORKSPACE_HEADER,
+  type MemberAccess,
   type Session,
 } from "../../../platform/buildbase/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -53,8 +54,23 @@ function requestedWorkspace(c: Context<AppEnv>): string | null {
   return parsed.data;
 }
 
+/** Member access already asked for in a request, by workspace (CR-123, PERF-5). */
+const accessByRequest = new WeakMap<Request, Map<string, Promise<MemberAccess>>>();
+
+function memberAccessOf(c: Context<AppEnv>, session: Session, workspace: string) {
+  const known = accessByRequest.get(c.req.raw) ?? new Map<string, Promise<MemberAccess>>();
+  accessByRequest.set(c.req.raw, known);
+  const asked = known.get(workspace);
+  if (asked !== undefined) return asked;
+  const access = facadeFor(c)
+    .sessions()
+    .then((sessions) => sessions.access(session, workspace));
+  known.set(workspace, access);
+  return access;
+}
+
 async function isMember(c: Context<AppEnv>, session: Session, workspace: string) {
-  const access = await (await facadeFor(c).sessions()).access(session, workspace);
+  const access = await memberAccessOf(c, session, workspace);
   return { access, member: access.isOwner || access.role !== null };
 }
 
