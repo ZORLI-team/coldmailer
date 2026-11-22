@@ -10,6 +10,7 @@ import { Button, EmptyState, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
 import { t } from "../../../messages/index.ts";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
 import { sw } from "../components/messages.ts";
@@ -130,7 +131,9 @@ function DevelopersScreen() {
       />
       <section className="ce-app-settings" aria-label={t("developers.webhooks.heading")}>
         <h2 className="ui-title">{t("developers.webhooks.heading")}</h2>
-        <p className="ui-small">{t("developers.webhooks.text")}</p>
+        <p className="ui-small">
+          {t("developers.webhooks.text", { hours: WEBHOOK_OUT_MAX_HOURS })}
+        </p>
         <Webhooks
           onRemove={(each) => {
             setPending({ kind: "endpoint", endpoint: each });

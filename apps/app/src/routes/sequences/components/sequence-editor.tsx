@@ -7,6 +7,7 @@
 import type { ApiError } from "@ce/client";
 import { Button, Field, Input } from "@ce/ui";
 import { useState, type ReactNode, type SyntheticEvent } from "react";
+import { SEQUENCE_STEP_DELAY_MAX_DAYS } from "@ce/core/constants";
 import { t } from "../../../messages/index.ts";
 import { problemsOf, type SequenceDraft } from "./draft.ts";
 import { Problem } from "./problem.tsx";
@@ -68,7 +69,10 @@ export function SequenceEditor({
         <StepsEditor
           draft={draft}
           problems={Object.fromEntries(
-            Object.entries(problems).map(([key, value]) => [key, t(value)]),
+            Object.entries(problems).map(([key, value]) => [
+              key,
+              t(value, { max: SEQUENCE_STEP_DELAY_MAX_DAYS }),
+            ]),
           )}
           showProblems={tried}
           onChange={(steps) => {

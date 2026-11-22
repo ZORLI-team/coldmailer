@@ -21,6 +21,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import { PROVIDER_APP_FAILURE_WINDOW_HOURS } from "@ce/core/constants";
 import { t } from "../../../../messages/index.ts";
 import type { ProviderApp } from "../queries.ts";
 import { failuresOf, statusOf, summaryOf } from "./labels.ts";
@@ -42,7 +43,9 @@ export function AppsTable({ apps, canChange, onEdit, onToggle }: AppsTableProps)
           <TableHead>{t("providerApps.column.app")}</TableHead>
           <TableHead>{t("providerApps.column.sharedBy")}</TableHead>
           <TableHead>{t("providerApps.column.mailboxes")}</TableHead>
-          <TableHead>{t("providerApps.column.failures")}</TableHead>
+          <TableHead>
+            {t("providerApps.column.failures", { hours: PROVIDER_APP_FAILURE_WINDOW_HOURS })}
+          </TableHead>
           <TableHead>{t("providerApps.column.status")}</TableHead>
           <TableHead aria-label={t("providerApps.column.actions")} />
         </TableRow>
