@@ -3,7 +3,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import homeWords from "../src/routes/home/components/messages.json";
+import { ht } from "../src/routes/home/components/messages.ts";
 import { installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   copySpy,
@@ -67,7 +67,7 @@ describe("Home's agent card", () => {
     expect(within(sheet).getByRole("heading", { name: "Do it with your agent" })).toBeTruthy();
     const writeText = copySpy();
     await userEvent.click(within(sheet).getByRole("button", { name: "Copy prompt" }));
-    expect(writeText).toHaveBeenCalledWith(homeWords["prompt.all"]);
+    expect(writeText).toHaveBeenCalledWith(ht("prompt.all"));
     expect(
       within(sheet).getByText(/never sends email, launches a campaign or approves anything/),
     ).toBeTruthy();

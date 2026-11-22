@@ -3,9 +3,12 @@
  * never suppresses), the page after unsubscribing, and the page for a link
  * that does not work. Self-contained HTML with no script and no outside
  * request (CL-SEC-06): colours, type and spacing are the design system's
- * tokens (design/system/tokens.json), light or dark from the reader's
- * system setting. Nothing from the request is written into the page.
+ * tokens, read from @ce/ui's generated values (design/system/tokens.json,
+ * CR-120), light or dark from the reader's system setting. Nothing from the
+ * request is written into the page.
  */
+
+import { colorValues, sizeValues, typeValues } from "@ce/ui/token-values";
 
 export type UnsubscribePage = "confirm" | "unsubscribed" | "invalid";
 
@@ -23,21 +26,39 @@ export const PAGE_HEADERS = Object.freeze({
   "X-Robots-Tag": "noindex, nofollow",
 });
 
+/** The design tokens the page uses, light and dark, as CSS custom properties. */
+const COLORS = [
+  "surface-page",
+  "surface-panel",
+  "line",
+  "ink",
+  "ink-secondary",
+  "accent",
+  "accent-hover",
+  "on-accent",
+  "positive",
+  "caution",
+] as const;
+
+function colorBlock(theme: keyof typeof colorValues): string {
+  return COLORS.map((name) => `--${name}:${colorValues[theme][name]}`).join(";");
+}
+
 const STYLE = `
-:root{color-scheme:light dark;--page:#f3f5f8;--panel:#ffffff;--line:#dce1e7;--ink:#18212b;--ink-2:#4a5563;--accent:#2350c8;--accent-hover:#183c9e;--on-accent:#ffffff;--positive:#145c40;--caution:#9a3412}
-@media (prefers-color-scheme:dark){:root{--page:#11161d;--panel:#18202a;--line:#2c3744;--ink:#e8edf3;--ink-2:#a9b4c1;--accent:#8da9f5;--accent-hover:#a9bff8;--on-accent:#0e1520;--positive:#7fd1a8;--caution:#f2a779}}
+:root{color-scheme:light dark;${colorBlock("light")}}
+@media (prefers-color-scheme:dark){:root{${colorBlock("dark")}}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:20px}
-main{max-width:480px;margin:0 auto;padding:40px 16px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:32px 28px}
-h1{margin:0 0 12px;font-size:24px;line-height:30px;font-weight:700}
-p{margin:0 0 16px;color:var(--ink-2)}
+body{margin:0;min-height:100vh;background:var(--surface-page);color:var(--ink);font:${typeValues["ui-body"]}}
+main{max-width:${sizeValues["main-min"]};margin:0 auto;padding:${sizeValues["space-10"]} ${sizeValues["space-4"]}}
+section{background:var(--surface-panel);border:${sizeValues["border-width"]} solid var(--line);border-radius:${sizeValues["radius-lg"]};padding:${sizeValues["space-8"]} ${sizeValues["space-7"]}}
+h1{margin:0 0 ${sizeValues["space-3"]};font:${typeValues["ui-title"]}}
+p{margin:0 0 ${sizeValues["space-4"]};color:var(--ink-secondary)}
 p:last-child{margin-bottom:0}
 .positive{color:var(--positive)}
 .caution{color:var(--caution)}
-button{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer}
+button{min-height:${sizeValues["control-lg"]};padding:0 ${sizeValues["space-4"]};border:0;border-radius:${sizeValues["radius-md"]};background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer}
 button:hover{background:var(--accent-hover)}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible{outline:${sizeValues["focus-width"]} solid var(--accent);outline-offset:${sizeValues["focus-width"]}}
 `;
 
 interface PageText {

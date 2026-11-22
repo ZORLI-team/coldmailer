@@ -105,6 +105,20 @@ async function addProviderApp(page: Page, app: ProviderAppInput): Promise<void> 
   await page.getByRole("row").filter({ hasText: app.name }).waitFor();
 }
 
+/**
+ * Signs the instance admin in again in the same browser context: the session
+ * cookie goes, the rest (the chosen workspace, the theme) stays.
+ */
+async function signInAgain(context: BrowserContext): Promise<void> {
+  await context.clearCookies();
+  const page = await context.newPage();
+  await page.goto(`${stack.appOrigin}/settings`);
+  await page.getByRole("button", { name: "Continue to sign in" }).click();
+  await page.waitForURL(`${stack.appOrigin}/settings`);
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.close();
+}
+
 try {
   const fresh = () => browser.newContext();
   // First-run setup (T-091): every step of the wizard at 375, 834 and 1280 px, in order.
@@ -254,8 +268,11 @@ try {
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);
+  // Saving a key or a secret needs a recent sign-in (AC-F011-4), and the run is older by now.
+  await signInAgain(admin);
   await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
+  await signInAgain(admin);
   // The settings screens, Connect an agent and the deployment (T-095), at 375, 834 and 1280 px.
   await shootSettings(
     stack,

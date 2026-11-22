@@ -14,6 +14,7 @@ The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API,
 | [tracking-domains.md](tracking-domains.md) | Optional: tracking and unsubscribe links on your customers' own subdomains                 |
 | [connect-an-agent.md](connect-an-agent.md) | Optional: let people connect AI agents (Claude, ChatGPT, Cursor) over MCP                  |
 | [upgrades.md](upgrades.md)                 | Every time you take a new version                                                          |
+| [branding.md](branding.md)                 | Optional: rebrand or white-label the instance (name, logo, colours, links)                 |
 
 Mailboxes on any other host (Zoho, Fastmail, your own server) connect with SMTP and IMAP from the app and need no setup here.
 

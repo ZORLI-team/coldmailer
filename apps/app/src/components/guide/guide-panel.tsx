@@ -4,10 +4,11 @@
  * fold it away; the choice is remembered in this browser, per guide. It sits
  * in a page's help (src/components/layout/page-with-help.tsx).
  */
-import { Button, Icon } from "@ce/ui";
+import { Button, Icon, TextLink } from "@ce/ui";
 import { useId, useState } from "react";
 import { gt } from "./messages.ts";
 import "./guide.css";
+import { t } from "../../messages/index.ts";
 
 export interface GuidePanelProps {
   /** Names the remembered choice, one per guide. */
@@ -78,9 +79,9 @@ export function GuidePanel({ id, title, what, why, steps, href }: GuidePanelProp
             <li key={step}>{step}</li>
           ))}
         </ol>
-        <a className="ui-label ce-guide__link" href={href} target="_blank" rel="noreferrer">
+        <TextLink standalone size="label" href={href} external externalHint={t("link.newTab")}>
           {gt("panel.more")}
-        </a>
+        </TextLink>
       </div>
     </section>
   );

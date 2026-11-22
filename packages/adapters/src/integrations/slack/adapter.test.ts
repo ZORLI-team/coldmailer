@@ -29,7 +29,7 @@ describe("the Slack incoming webhook adapter", () => {
     await adapter.post({ ...notice, link: "https://app.example/inbox?thread=thr_1" });
     expect(slack.requested).toEqual([FAKE_SLACK_WEBHOOK]);
     expect(slack.posts).toEqual([
-      "*Interested reply*\nRe: Invoices\n<https://app.example/inbox?thread=thr_1|Open in coldmailer>",
+      "*Interested reply*\nRe: Invoices\n<https://app.example/inbox?thread=thr_1|Open in Footnote>",
     ]);
   });
 

@@ -22,6 +22,7 @@ export function accountOf(scope: ScopedRepository): string {
 }
 
 function wrapContext(scope: ScopedRepository, version: number): string {
+  // An identifier, not the brand: it must not follow a rebrand (stored keys derive from it).
   return `coldmailer:data_key:${accountOf(scope)}:${version}`;
 }
 

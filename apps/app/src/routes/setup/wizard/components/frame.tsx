@@ -6,7 +6,8 @@
  * with Back and the step's one primary action, which stays in reach on a
  * phone.
  */
-import { Button, Icon } from "@ce/ui";
+import { Button, Icon, TextLink, Wordmark } from "@ce/ui";
+import { WizardProgress, WizardSteps } from "@ce/ui/patterns";
 import type { ReactNode } from "react";
 import { useViewport } from "../../../../components/layout/viewport.ts";
 import { t } from "../../../../messages/index.ts";
@@ -25,15 +26,6 @@ const TITLE: Record<StepId, WizardKey> = {
 
 export const stepTitle = (step: StepId) => wt(TITLE[step]);
 
-function Wordmark() {
-  return (
-    <span className="ce-wordmark">
-      {t("app.name")}
-      <sup>{t("app.nameMark")}</sup>
-    </span>
-  );
-}
-
 export interface HeaderProps {
   where: string;
   signedInAs?: string | null;
@@ -50,9 +42,9 @@ export function WizardHeader({ where, signedInAs }: HeaderProps) {
             {wt("header.signedIn", { name: signedInAs })}
           </span>
         )}
-        <a className="ui-body" href={GUIDE_URL} target="_blank" rel="noreferrer">
+        <TextLink standalone size="body" href={GUIDE_URL} external externalHint={t("link.newTab")}>
           {wt("guide")}
-        </a>
+        </TextLink>
       </span>
     </header>
   );
@@ -64,88 +56,36 @@ interface StepsProps {
   onOpen: (step: StepId) => void;
 }
 
-function StepItem({ step, place, done, onOpen }: StepsProps & { step: StepId }) {
-  const number = STEPS.indexOf(step) + 1;
-  const current = step === place;
-  const state = done[step] ? "done" : "todo";
-  const optional = OPTIONAL.has(step);
-  const title = optional ? `${stepTitle(step)} · ${wt("nav.optional")}` : stepTitle(step);
-  const mark = (
-    <span className="ce-wizard__mark" aria-hidden="true">
-      {state === "done" && !current ? <Icon name="done" /> : number}
-    </span>
-  );
-  const common = {
-    className: "ce-wizard__step",
-    "data-state": state,
-    "data-optional": optional,
-    "aria-current": current ? ("step" as const) : undefined,
+/** The steps for @ce/ui's WizardSteps: which can open, and the words. */
+function stepNav({ place, done, onOpen }: StepsProps) {
+  return {
+    steps: STEPS.map((step) => ({
+      id: step,
+      title: stepTitle(step),
+      done: done[step],
+      optional: OPTIONAL.has(step),
+      openable: canOpen(step, done),
+    })),
+    current: place,
+    onOpen,
+    words: { optional: wt("nav.optional"), done: wt("nav.done") },
   };
-  if (current || !canOpen(step, done))
-    return (
-      <span {...common}>
-        {mark}
-        {title}
-      </span>
-    );
-  return (
-    <button
-      type="button"
-      {...common}
-      aria-label={state === "done" ? `${title}, ${wt("nav.done")}` : title}
-      onClick={() => {
-        onOpen(step);
-      }}
-    >
-      {mark}
-      {title}
-    </button>
-  );
-}
-
-function StepList(props: StepsProps) {
-  return (
-    <ol className="ce-wizard__steps">
-      {STEPS.map((step) => (
-        <li key={step}>
-          <StepItem step={step} {...props} />
-        </li>
-      ))}
-    </ol>
-  );
 }
 
 function Progress(props: StepsProps) {
-  const number = STEPS.indexOf(props.place) + 1;
   return (
-    <div className="ce-wizard__progress">
-      <span className="ui-label">
-        {wt("progress.text", {
-          number,
-          total: STEPS.length,
-          title: stepTitle(props.place),
-        })}
-      </span>
-      <div
-        className="ce-wizard__bar"
-        role="progressbar"
-        aria-label={wt("progress.label")}
-        aria-valuemin={1}
-        aria-valuemax={STEPS.length}
-        aria-valuenow={number}
-      >
-        <div
-          className="ce-wizard__bar-fill"
-          style={{ width: `${String((number / STEPS.length) * 100)}%` }}
-        />
-      </div>
-      <details className="ce-wizard__more">
-        <summary>{wt("progress.all")}</summary>
-        <nav aria-label={wt("nav.label")}>
-          <StepList {...props} />
-        </nav>
-      </details>
-    </div>
+    <WizardProgress
+      className="ce-wizard__progress"
+      {...stepNav(props)}
+      text={wt("progress.text", {
+        number: STEPS.indexOf(props.place) + 1,
+        total: STEPS.length,
+        title: stepTitle(props.place),
+      })}
+      barLabel={wt("progress.label")}
+      allLabel={wt("progress.all")}
+      navLabel={wt("nav.label")}
+    />
   );
 }
 
@@ -168,7 +108,7 @@ export function StepFrame({ signedInAs, footer, children, ...steps }: StepFrameP
       <div className="ce-wizard__body">
         {viewport === "desktop" ? (
           <nav className="ce-wizard__nav" aria-label={wt("nav.label")}>
-            <StepList {...steps} />
+            <WizardSteps {...stepNav(steps)} />
           </nav>
         ) : (
           <Progress {...steps} />

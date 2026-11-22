@@ -18,8 +18,10 @@
   "dependencies": {
     "@buildbase/sdk": "~1.2.0",
     "@ce/adapters": "workspace:*",
+    "@ce/brand": "workspace:*",
     "@ce/core": "workspace:*",
     "@ce/db": "workspace:*",
+    "@ce/ui": "workspace:*",
     "@hono/zod-openapi": "^1.6.3",
     "agents": "~0.32.0",
     "hono": "^4.13.18",

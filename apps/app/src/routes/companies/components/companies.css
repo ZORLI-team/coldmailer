@@ -11,7 +11,7 @@
 }
 .ce-companies__title {
   display: flex;
-  flex: 1 1 320px;
+  flex: 1 1 var(--pane-min);
   flex-direction: column;
   gap: var(--space-1);
 }
@@ -40,7 +40,7 @@
 }
 .ce-import__mapping {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
   gap: var(--space-4);
 }
 .ce-import__select {

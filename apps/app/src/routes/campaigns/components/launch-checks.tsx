@@ -5,7 +5,7 @@
  * domain's page, the mailboxes, the sequence, or the campaign's sending
  * rules (the wizard's Mailboxes step while it is a draft).
  */
-import { Notice } from "@ce/ui";
+import { Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { t } from "../../../messages/index.ts";
 import type { Campaign, LaunchCheck } from "../queries.ts";
@@ -60,11 +60,13 @@ function Fix({
     default: {
       const words = lw(`check.${problem}.fix`);
       return campaign.status === "draft" ? (
-        <Link to="/campaigns/new" search={{ draft: campaign.id, step: "mailboxes" }}>
-          {words}
-        </Link>
+        <TextLink asChild>
+          <Link to="/campaigns/new" search={{ draft: campaign.id, step: "mailboxes" }}>
+            {words}
+          </Link>
+        </TextLink>
       ) : (
-        <a href="#campaign-rules">{words}</a>
+        <TextLink href="#campaign-rules">{words}</TextLink>
       );
     }
   }

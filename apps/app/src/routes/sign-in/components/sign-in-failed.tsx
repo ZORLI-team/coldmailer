@@ -4,7 +4,7 @@
  * secret is the instance's problem, so it says how an admin fixes it,
  * including the SETUP_TOKEN recovery for when nobody can sign in.
  */
-import { Notice } from "@ce/ui";
+import { Notice, TextLink } from "@ce/ui";
 import { st } from "./messages.ts";
 
 export const CLIENT_SECRET_REFUSED = "buildbase.client_secret_refused";
@@ -21,7 +21,7 @@ export function SignInFailed({ code }: { code: string }) {
     <Notice tone="caution" title={st("clientRefused.title")} role="alert">
       <p>{st("clientRefused.text")}</p>
       <p>{st("clientRefused.fix")}</p>
-      <a href={RECOVERY_PATH}>{st("clientRefused.link")}</a>
+      <TextLink href={RECOVERY_PATH}>{st("clientRefused.link")}</TextLink>
     </Notice>
   );
 }

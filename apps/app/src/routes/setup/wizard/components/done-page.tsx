@@ -5,6 +5,7 @@
  * whether MASTER_KEY is a secret or a plain-text variable in Cloudflare.
  */
 import { Button, Icon, Notice, StatusChip } from "@ce/ui";
+import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
 import { HOME_SECTION } from "../../../../config/public-paths.ts";
@@ -105,31 +106,45 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
           <h2 id="ce-wizard-next" className="ui-heading">
             {wt("done.next")}
           </h2>
-          <div className="ce-wizard__next">
-            <Link
-              className="ce-wizard__card"
-              data-primary="true"
-              to="/$section"
-              params={{ section: HOME_SECTION }}
-            >
-              <strong className="ui-label">{wt("done.next.workspace.title")}</strong>
-              <span className="ui-small ce-wizard__muted">{wt("done.next.workspace.text")}</span>
-            </Link>
-            <Link className="ce-wizard__card" to="/settings">
-              <strong className="ui-label">{wt("done.next.team.title")}</strong>
-              <span className="ui-small ce-wizard__muted">{wt("done.next.team.text")}</span>
-            </Link>
+          <ActionCardGrid className="ce-wizard__next">
+            <li>
+              <ActionCard
+                asChild
+                primary
+                title={wt("done.next.workspace.title")}
+                detail={wt("done.next.workspace.text")}
+              >
+                <Link to="/$section" params={{ section: HOME_SECTION }} />
+              </ActionCard>
+            </li>
+            <li>
+              <ActionCard
+                asChild
+                title={wt("done.next.team.title")}
+                detail={wt("done.next.team.text")}
+              >
+                <Link to="/settings" />
+              </ActionCard>
+            </li>
             {agentsDone ? null : (
-              <button type="button" className="ce-wizard__card" onClick={onAgents}>
-                <strong className="ui-label">{wt("done.next.agents.title")}</strong>
-                <span className="ui-small ce-wizard__muted">{wt("done.next.agents.text")}</span>
-              </button>
+              <li>
+                <ActionCard
+                  title={wt("done.next.agents.title")}
+                  detail={wt("done.next.agents.text")}
+                  onClick={onAgents}
+                />
+              </li>
             )}
-            <Link className="ce-wizard__card" to="/settings/deployment">
-              <strong className="ui-label">{wt("done.next.deployment.title")}</strong>
-              <span className="ui-small ce-wizard__muted">{wt("done.next.deployment.text")}</span>
-            </Link>
-          </div>
+            <li>
+              <ActionCard
+                asChild
+                title={wt("done.next.deployment.title")}
+                detail={wt("done.next.deployment.text")}
+              >
+                <Link to="/settings/deployment" />
+              </ActionCard>
+            </li>
+          </ActionCardGrid>
         </section>
 
         <Notice tone="caution" title={wt("done.secret.title")}>

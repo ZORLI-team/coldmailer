@@ -28,7 +28,7 @@
   flex-direction: column;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   list-style: none;
 }
@@ -39,7 +39,7 @@
   padding: var(--space-4);
 }
 .ce-campaign-card + .ce-campaign-card {
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-campaign-card__head {
   display: flex;
@@ -72,7 +72,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--caution-line);
+  border: var(--border-width) solid var(--caution-line);
   border-radius: var(--radius-lg);
   background: var(--caution-tint);
 }
@@ -139,7 +139,7 @@
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-4);
-    border-bottom: 1px solid var(--line);
+    border-bottom: var(--border-width) solid var(--line);
   }
   .ce-campaign__table--stack tbody tr:last-child {
     border-bottom: 0;

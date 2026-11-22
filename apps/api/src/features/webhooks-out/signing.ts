@@ -11,6 +11,7 @@ const SECRET_BYTES = 32;
 const MS_PER_SECOND = 1000;
 
 export const WEBHOOK_HEADERS = Object.freeze({
+  // Identifiers, not the brand: receivers check these names, so they never follow a rebrand (CR-120).
   eventId: "Coldmailer-Event-Id",
   eventType: "Coldmailer-Event-Type",
   deliveryId: "Coldmailer-Delivery-Id",

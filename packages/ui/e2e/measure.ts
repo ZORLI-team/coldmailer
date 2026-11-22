@@ -13,8 +13,9 @@ export interface Target {
 /**
  * The hit area of every interactive element: its own box, grown by its
  * ::after target extender and by the label that activates it. Inline links
- * inside running text (footnote numbers) are exempt, as WCAG 2.5.8 allows,
- * and so are controls hidden from everyone (the file input behind its button).
+ * inside running text (footnote numbers, a TextLink in a sentence) are
+ * exempt, as WCAG 2.5.8 allows, and so are controls hidden from everyone
+ * (the file input behind its button).
  */
 export function targetSizes(page: Page): Promise<Target[]> {
   return page.evaluate(() => {
@@ -42,6 +43,7 @@ export function targetSizes(page: Page): Promise<Target[]> {
     const results: { html: string; width: number; height: number }[] = [];
     for (const element of document.querySelectorAll(selector)) {
       if (element.closest(".ce-ref, [aria-hidden=true]") || element.matches(".ce-ref")) continue;
+      if (element.matches(".ce-link:not(.ce-link--standalone)") && element.closest("p")) continue;
       const rect = element.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) continue;
       let size = grow(rect, element);
@@ -73,7 +75,8 @@ export interface FocusRing {
 
 /**
  * Tabs through the page and records the focus ring each stop draws: the
- * outline of the element, or of the span a visually hidden radio styles.
+ * outline of the element, of the span a visually hidden radio styles, or of
+ * the card a ChoiceCards radio or checkbox sits in (the card is the target).
  */
 export async function focusRings(page: Page, stops: number): Promise<FocusRing[]> {
   const rings: FocusRing[] = [];
@@ -89,7 +92,7 @@ export async function focusRings(page: Page, stops: number): Promise<FocusRing[]
       const drawn =
         active.matches(".ce-segmented input") && active.nextElementSibling
           ? active.nextElementSibling
-          : active;
+          : (active.closest(".ce-choice-card") ?? active);
       const style = getComputedStyle(drawn);
       return {
         html: active.outerHTML.slice(0, 120),

@@ -31,6 +31,7 @@
   },
   "prettier": "@ce/config/prettier",
   "devDependencies": {
+    "@ce/brand": "workspace:*",
     "@ce/client": "workspace:*",
     "@ce/config": "workspace:*",
     "@ce/core": "workspace:*",

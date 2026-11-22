@@ -67,6 +67,71 @@ export const colorValues = {
     scrim: "rgba(0, 0, 0, 0.6)",
   },
 } as const;
+export const sizeValues = {
+  "space-1": "4px",
+  "space-2": "8px",
+  "space-3": "12px",
+  "space-4": "16px",
+  "space-5": "20px",
+  "space-6": "24px",
+  "space-7": "28px",
+  "space-8": "32px",
+  "space-10": "40px",
+  "space-12": "48px",
+  "space-16": "64px",
+  "space-24": "96px",
+  "radius-sm": "6px",
+  "radius-md": "8px",
+  "radius-lg": "10px",
+  "radius-pill": "999px",
+  "control-sm": "32px",
+  "control-md": "40px",
+  "control-lg": "44px",
+  "nav-width": "232px",
+  "content-max": "1200px",
+  measure: "62ch",
+  "border-width": "1px",
+  "focus-width": "2px",
+  "underline-offset": "2px",
+  "card-min": "220px",
+  "pane-min": "320px",
+  "main-min": "480px",
+} as const;
+export const fontValues = {
+  sans: '"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  letter: 'Newsreader, Georgia, "Times New Roman", serif',
+  code: 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace',
+  email: '"Hanken Grotesk", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif',
+} as const;
+export const typeValues = {
+  "site-display":
+    '700 64px/68px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "site-heading":
+    '700 40px/46px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "site-lead": '400 20px/31px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "site-body": '400 17px/27px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "prose-h1": '700 40px/46px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "prose-h2": '700 28px/34px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "prose-h3": '700 20px/28px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "prose-body": '400 17px/28px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "ui-display": '700 30px/38px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "ui-title": '700 24px/30px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "ui-heading": '700 17px/24px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "ui-label": '600 14px/20px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "ui-body": '400 14px/20px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "ui-small": '400 13px/18px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "ui-micro": '600 12px/16px "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif',
+  "letter-body": '400 17px/27px Newsreader, Georgia, "Times New Roman", serif',
+  "letter-quote": '400 16px/24px Newsreader, Georgia, "Times New Roman", serif',
+  "code-block":
+    '400 14px/22px ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace',
+  "email-heading":
+    '700 22px/30px "Hanken Grotesk", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif',
+  "email-body":
+    '400 16px/24px "Hanken Grotesk", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif',
+  "email-small":
+    '400 13px/20px "Hanken Grotesk", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif',
+} as const;
 export const iconSize = 18;
 export const iconStroke = 1.75;
 export const tooltipDelay = 300;

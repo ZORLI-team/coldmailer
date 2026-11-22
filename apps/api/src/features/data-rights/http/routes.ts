@@ -5,6 +5,7 @@
  * route needs `data.export`; asking, downloading and deleting also need a
  * recent sign-in, and each is audited (AC-F052-3).
  */
+import { BRAND } from "@ce/brand";
 import { createRoute, z } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
@@ -149,7 +150,7 @@ export const downloadExportRoute = defineRoute({
     ]);
     return c.body(object.body, 200, {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="coldmailer-export-${row.id}.zip"`,
+      "Content-Disposition": `attachment; filename="${BRAND.slug}-export-${row.id}.zip"`,
       "Cache-Control": "no-store",
     });
   },

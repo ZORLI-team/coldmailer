@@ -9,14 +9,30 @@
  * primary action, which sticks to the bottom of a phone or tablet.
  */
 import { Button, Icon, Sheet, SheetContent } from "@ce/ui";
+import { WizardProgress, WizardSteps } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { AGENT_PATH } from "../layout/app-nav.tsx";
 import { useViewport } from "../layout/viewport.ts";
 import { zt } from "./messages.ts";
-import { StepList, StepProgress, type StepNavProps } from "./step-nav.tsx";
-import { numberOf } from "./steps.ts";
+import { canOpen, numberOf, type WizardStep } from "./steps.ts";
 import "./wizard.css";
+
+export interface StepNavProps<Id extends string> {
+  steps: readonly WizardStep<Id>[];
+  current: Id;
+  onOpen: (id: Id) => void;
+}
+
+/** The steps for @ce/ui's WizardSteps: which can open, and the words. */
+function stepNav<Id extends string>({ steps, current, onOpen }: StepNavProps<Id>) {
+  return {
+    steps: steps.map((step) => ({ ...step, openable: canOpen(steps, step.id) })),
+    current,
+    onOpen,
+    words: { optional: zt("step.optional"), done: zt("step.done") },
+  };
+}
 
 export interface WizardFrameProps<Id extends string> extends StepNavProps<Id> {
   /** "New campaign". */
@@ -80,10 +96,21 @@ export function WizardFrame<Id extends string>({
       </div>
       {desktop ? (
         <nav className="ce-wz__nav" aria-label={zt("steps")}>
-          <StepList {...nav} />
+          <WizardSteps row {...stepNav(nav)} />
         </nav>
       ) : (
-        <StepProgress {...nav} />
+        <WizardProgress
+          className="ce-wz__progress"
+          {...stepNav(nav)}
+          text={zt("progress", {
+            number: numberOf(nav.steps, nav.current),
+            total: nav.steps.length,
+            title: nav.steps.find((step) => step.id === nav.current)?.title ?? "",
+          })}
+          barLabel={zt("progress.label")}
+          allLabel={zt("progress.all")}
+          navLabel={zt("steps")}
+        />
       )}
       <div className="ce-wz__body">
         <div className="ce-wz__main">

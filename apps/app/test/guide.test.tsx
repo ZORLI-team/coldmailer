@@ -49,7 +49,9 @@ describe("the guide pieces", () => {
         .map((item) => item.textContent),
     ).toEqual(["One.", "Two.", "Three."]);
     expect(
-      within(panel).getByRole("link", { name: "Read the full guide" }).getAttribute("href"),
+      within(panel)
+        .getByRole("link", { name: "Read the full guide (opens in a new tab)" })
+        .getAttribute("href"),
     ).toBe(props.href);
     expect(await violations(panel)).toEqual([]);
     const toggle = within(panel).getByRole("button", { name: "Hide How sending works" });

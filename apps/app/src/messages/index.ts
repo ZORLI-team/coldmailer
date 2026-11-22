@@ -4,12 +4,10 @@
  * filled from `values`.
  */
 import en from "./en.json";
+import { fillMessage } from "./fill.ts";
 
 export type MessageKey = keyof typeof en;
 
 export function t(key: MessageKey, values: Readonly<Record<string, string | number>> = {}): string {
-  return en[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => {
-    const value = values[name];
-    return value === undefined ? placeholder : String(value);
-  });
+  return fillMessage(en[key], values);
 }

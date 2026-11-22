@@ -4,6 +4,7 @@
  * the parts of the persona it changed (design/screens/Persona.dc.html).
  * Everything the agent wrote is shown as text.
  */
+import { TextLink } from "@ce/ui";
 import { t, type MessageKey } from "../../../../messages/index.ts";
 import type { ChatMessage } from "./queries.ts";
 
@@ -38,9 +39,9 @@ export function ChatMessageItem({ message }: { message: ChatMessage }) {
           <ul className="ce-agent-chat__pages">
             {message.pages.map((page) => (
               <li key={page.url} className="ui-small">
-                <a href={page.url} target="_blank" rel="noreferrer noopener">
+                <TextLink href={page.url} external externalHint={t("link.newTab")}>
                   {page.title ?? page.url}
-                </a>
+                </TextLink>
               </li>
             ))}
           </ul>

@@ -1,11 +1,12 @@
 /**
  * Posts a notice to a Slack incoming webhook: `POST <webhook>` with
  * `{ "text": ... }` in Slack's mrkdwn, the title in bold and the link as
- * `<url|Open in coldmailer>`. Slack answers `200 ok`; a 400, 403, 404 or 410
+ * `<url|Open in <the brand's name>>`. Slack answers `200 ok`; a 400, 403, 404 or 410
  * (`invalid_payload`, `action_prohibited`, `no_service`,
  * `channel_is_archived`, ...) means the webhook will never work, a 429 or 5xx
  * that Slack is busy. Slack's short code is kept for the event, never the URL.
  */
+import { BRAND } from "@ce/brand";
 import { AppError } from "@ce/core/errors";
 import { z } from "zod";
 import { SLACK_ERRORS } from "./errors.ts";
@@ -25,7 +26,7 @@ const slackCode = z
 export function slackText(notice: Notice): string {
   const lines = [`*${escapeSlackText(notice.title)}*`, escapeSlackText(notice.text)];
   if (notice.link !== null && notice.link.startsWith("https://"))
-    lines.push(`<${escapeSlackText(notice.link)}|Open in coldmailer>`);
+    lines.push(`<${escapeSlackText(notice.link)}|Open in ${escapeSlackText(BRAND.name)}>`);
   return lines.join("\n");
 }
 

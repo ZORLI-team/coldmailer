@@ -114,12 +114,12 @@
   "guide.review.1": "Change anything that looks wrong.",
   "guide.review.2": "Fix what a failing check names.",
   "guide.review.3": "Launch it, then approve people in Review.",
-  "prompt.draft": "In coldmailer, list my offers, personas and sequences, then create a draft campaign from the ones that fit best, and give me the link where I review it and launch it.",
-  "prompt.finish": "In coldmailer, list my mailboxes, then update the draft campaign {name} to use the ones on my sending domain, with my postal address <your postal address> in its footer.",
-  "prompt.companies": "In coldmailer, preview this import, then import it: <paste a CSV or a list of company domains>",
-  "prompt.review": "In coldmailer, get the draft campaign {name}, tell me which of its checks fail and how to fix them. Leave launching to me.",
-  "prompt.offer": "In coldmailer, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.",
-  "prompt.persona": "In coldmailer, show me the persona templates, then start a persona for my offer from the one that fits best.",
-  "prompt.sequence": "In coldmailer, show me the sequence templates, then start a sequence from the one that fits my persona.",
-  "prompt.mailbox": "In coldmailer, start connecting my Google or Microsoft mailbox and give me the sign-in page to open."
+  "prompt.draft": "In {product}, list my offers, personas and sequences, then create a draft campaign from the ones that fit best, and give me the link where I review it and launch it.",
+  "prompt.finish": "In {product}, list my mailboxes, then update the draft campaign {name} to use the ones on my sending domain, with my postal address <your postal address> in its footer.",
+  "prompt.companies": "In {product}, preview this import, then import it: <paste a CSV or a list of company domains>",
+  "prompt.review": "In {product}, get the draft campaign {name}, tell me which of its checks fail and how to fix them. Leave launching to me.",
+  "prompt.offer": "In {product}, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.",
+  "prompt.persona": "In {product}, show me the persona templates, then start a persona for my offer from the one that fits best.",
+  "prompt.sequence": "In {product}, show me the sequence templates, then start a sequence from the one that fits my persona.",
+  "prompt.mailbox": "In {product}, start connecting my Google or Microsoft mailbox and give me the sign-in page to open."
 }

@@ -14,6 +14,7 @@ import { DataSection } from "./sections/data.tsx";
 import { FormsSection } from "./sections/forms.tsx";
 import { NavigationSection } from "./sections/navigation.tsx";
 import { OverlaysSection } from "./sections/overlays.tsx";
+import { PatternsSection } from "./sections/patterns.tsx";
 import { StatusSection } from "./sections/status.tsx";
 
 function ThemePanel({ theme }: { theme: Theme }) {
@@ -26,6 +27,7 @@ function ThemePanel({ theme }: { theme: Theme }) {
       <NavigationSection prefix={theme} />
       <ContentSection prefix={theme} />
       <DataSection prefix={theme} />
+      <PatternsSection prefix={theme} />
       <OverlaysSection prefix={theme} />
     </div>
   );

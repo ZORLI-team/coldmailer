@@ -37,7 +37,7 @@
   overflow-wrap: anywhere;
   font-family: var(--font-code);
 }
-.ce-wizard a:not(.ce-btn, .ce-wizard__card) {
+.ce-wizard a:not(.ce-btn, .ce-action-card) {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-lg);
@@ -52,7 +52,7 @@
   align-items: center;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--space-10);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--border-width) solid var(--line);
   background: var(--surface-panel);
 }
 .ce-wizard__where {
@@ -76,79 +76,8 @@
   flex: 0 0 240px;
   box-sizing: border-box;
   padding: var(--space-8) var(--space-6);
-  border-right: 1px solid var(--line);
+  border-right: var(--border-width) solid var(--line);
 }
-.ce-wizard__steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ce-wizard__step {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--control-lg);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-secondary);
-  font: 400 14px/20px var(--font-sans);
-  text-align: left;
-}
-button.ce-wizard__step {
-  cursor: pointer;
-}
-button.ce-wizard__step:hover {
-  background: var(--surface-muted);
-}
-button.ce-wizard__step:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.ce-wizard__step[data-state="done"] {
-  color: var(--positive);
-  font-weight: 600;
-}
-.ce-wizard__step[aria-current="step"] {
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-.ce-wizard__mark {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--ink-tertiary);
-  border-radius: var(--radius-pill);
-  font: 600 12px/16px var(--font-sans);
-}
-.ce-wizard__step[data-optional="true"] .ce-wizard__mark {
-  border-style: dashed;
-}
-.ce-wizard__step[data-state="done"] .ce-wizard__mark {
-  border-color: transparent;
-  background: var(--positive-tint);
-}
-.ce-wizard__step[aria-current="step"] .ce-wizard__mark {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.ce-wizard__mark svg {
-  width: 14px;
-  height: 14px;
-}
-
 /* Below a desktop: a progress bar and the steps in a disclosure. */
 .ce-wizard__progress {
   display: flex;
@@ -156,18 +85,6 @@ button.ce-wizard__step:focus-visible {
   gap: var(--space-2);
   padding: var(--space-4) var(--space-6) 0;
 }
-.ce-wizard__bar {
-  overflow: hidden;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-}
-.ce-wizard__bar-fill {
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-}
-
 /* The step itself, with its help beside it (below it under 1200px). */
 .ce-wizard__main {
   display: flex;
@@ -182,7 +99,7 @@ button.ce-wizard__step:focus-visible {
 }
 .ce-wizard__content {
   display: flex;
-  flex: 999 1 480px;
+  flex: 999 1 var(--main-min);
   flex-direction: column;
   gap: var(--space-6);
   min-width: 0;
@@ -225,8 +142,8 @@ button.ce-wizard__step:focus-visible {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--space-7);
+  height: var(--space-7);
   border-radius: var(--radius-pill);
   background: var(--inverse);
   color: var(--on-inverse);
@@ -249,7 +166,7 @@ button.ce-wizard__step:focus-visible {
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
 }
@@ -283,7 +200,7 @@ button.ce-wizard__step:focus-visible {
   align-items: center;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
 }
@@ -300,7 +217,7 @@ button.ce-wizard__step:focus-visible {
   flex: 1 1 200px;
   min-width: 0;
   font-size: 13px;
-  line-height: 20px;
+  line-height: var(--space-5);
 }
 
 /* Where a step stands: what passed, what it waits for. */
@@ -321,8 +238,8 @@ button.ce-wizard__step:focus-visible {
 .ce-wizard__status svg,
 .ce-wizard__line svg {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: var(--space-4);
+  height: var(--space-4);
   margin-top: 2px;
 }
 .ce-wizard__ok {
@@ -336,20 +253,20 @@ button.ce-wizard__step:focus-visible {
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-5);
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
 }
 .ce-wizard__help details {
   padding-top: var(--space-1);
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-wizard__help summary,
 .ce-wizard__more summary {
   display: flex;
   align-items: center;
   min-height: var(--control-lg);
-  font: 600 14px/20px var(--font-sans);
+  font: var(--type-ui-label);
   cursor: pointer;
 }
 .ce-wizard__help details > :not(summary) {
@@ -373,7 +290,7 @@ button.ce-wizard__step:focus-visible {
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-10);
   padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
   background: var(--surface-panel);
 }
 .ce-wizard__foot-end {
@@ -407,7 +324,7 @@ button.ce-wizard__step:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
 }
@@ -417,14 +334,14 @@ button.ce-wizard__step:focus-visible {
   align-items: center;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-4) var(--space-6);
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-wizard__list > li:first-child {
   border-top: 0;
 }
 .ce-wizard__list-text {
   display: flex;
-  flex: 1 1 320px;
+  flex: 1 1 var(--pane-min);
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
@@ -434,8 +351,8 @@ button.ce-wizard__step:focus-visible {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--space-10);
+  height: var(--space-10);
   border-radius: var(--radius-md);
   background: var(--surface-muted);
 }
@@ -447,13 +364,12 @@ button.ce-wizard__step:focus-visible {
   padding: 0;
   list-style: none;
 }
-.ce-wizard__grid > li,
-.ce-wizard__card {
+.ce-wizard__grid > li {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-4);
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
 }
@@ -479,8 +395,8 @@ button.ce-wizard__step:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: var(--space-12);
+  height: var(--space-12);
   border-radius: var(--radius-pill);
   background: var(--positive-tint);
   color: var(--positive);
@@ -496,43 +412,16 @@ button.ce-wizard__step:focus-visible {
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-6);
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-wizard__health > li:nth-child(-n + 2) {
   border-top: 0;
 }
 .ce-wizard__health > li:nth-child(odd) {
-  border-right: 1px solid var(--line);
+  border-right: var(--border-width) solid var(--line);
 }
 .ce-wizard__next {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-.ce-wizard__next .ce-wizard__card {
-  display: flex;
-  align-items: flex-start;
-  min-height: var(--control-lg);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.ce-wizard__next .ce-wizard__card:hover {
-  border-color: var(--accent);
-}
-.ce-wizard__next .ce-wizard__card:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.ce-wizard__next .ce-wizard__card[data-primary="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.ce-wizard__next .ce-wizard__card[data-primary="true"] .ce-wizard__muted {
-  color: var(--on-accent);
 }
 .ce-wizard__more {
   margin-top: var(--space-2);
@@ -555,7 +444,7 @@ button.ce-wizard__step:focus-visible {
 @media (max-width: 833.98px) {
   .ce-wizard .ui-display {
     font-size: 24px;
-    line-height: 32px;
+    line-height: var(--space-8);
   }
   .ce-wizard__head,
   .ce-wizard__foot {
@@ -584,7 +473,7 @@ button.ce-wizard__step:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
   .ce-wizard__health > li:nth-child(2) {
-    border-top: 1px solid var(--line);
+    border-top: var(--border-width) solid var(--line);
   }
   .ce-wizard__health > li:nth-child(odd) {
     border-right: 0;
