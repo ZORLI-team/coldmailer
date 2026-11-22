@@ -1,0 +1,4 @@
+{
+  "title": "This sample was checked for version {version}",
+  "text": "The persona has changed since: it is at version {current}. Research a new sample to check the changes before full runs."
+}

@@ -1,0 +1,6 @@
+{
+  "title": "{persona} has changed since this campaign was made",
+  "text": "This campaign uses version {version} of {persona}; version {current} exists. Updating changes who new research looks for and what new first emails say. Emails already written keep theirs.",
+  "update": "Update the campaign to version {current}",
+  "done": "The campaign now uses version {current} of {persona}"
+}

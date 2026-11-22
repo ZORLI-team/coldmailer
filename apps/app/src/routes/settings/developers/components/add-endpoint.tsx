@@ -95,7 +95,7 @@ function EventLabel({ type }: { type: string }) {
   if (description === undefined) return <code>{type}</code>;
   return (
     <span className="ce-developers__event">
-      <span>{t(description)}</span>
+      <span>{description}</span>
       <code className="ui-small ce-developers__event-id">{type}</code>
     </span>
   );

@@ -163,26 +163,14 @@ describe("the shell", () => {
       "Results",
     ]);
     // Home comes first since T-092 (CR-114); Sequences and Offers join in CR-123 (UI-12).
-    const labels = links.map((link) => link.textContent ?? "");
-    expect(labels).toEqual(
-      "Home Inbox Review Companies Campaigns Sequences Personas Offers Mailboxes Results".split(
-        " ",
-      ),
-    );
+    const labels = links.map((link) => link.textContent);
+    const all = "Home Inbox Review Companies Campaigns Sequences Personas Offers Mailboxes Results";
+    expect(labels).toEqual(all.split(" "));
     expect(labels.filter((label) => designNavLabels().includes(label))).toEqual(designNavLabels());
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/",
-      "/inbox",
-      "/review",
-      "/companies",
-      // Campaigns opens the campaigns (T-053), each with its sequence.
-      "/campaigns",
-      "/sequences",
-      "/personas",
-      "/offers",
-      "/mailboxes",
-      "/results",
-    ]);
+    // Each opens its own screen; Campaigns lists the campaigns (T-053), each with its sequence.
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      all.split(" ").map((label) => (label === "Home" ? "/" : `/${label.toLowerCase()}`)),
+    );
     expect(within(nav).getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe(
       "page",
     );

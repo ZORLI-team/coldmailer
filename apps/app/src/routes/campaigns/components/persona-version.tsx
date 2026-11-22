@@ -7,9 +7,11 @@
  */
 import { Button, Notice, toast } from "@ce/ui";
 import { useState } from "react";
+import { fillMessage } from "../../../messages/fill.ts";
 import { t } from "../../../messages/index.ts";
 import { usePersona } from "../../personas/queries.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
+import words from "./persona-version.json";
 import { Problem } from "./problem.tsx";
 
 export interface PersonaVersionNoticeProps {
@@ -29,8 +31,8 @@ export function PersonaVersionNotice({ campaign, update }: PersonaVersionNoticeP
     current,
   };
   return (
-    <Notice tone="caution" title={t("campaigns.personaVersion.title", values)}>
-      <p className="ui-body">{t("campaigns.personaVersion.text", values)}</p>
+    <Notice tone="caution" title={fillMessage(words.title, values)}>
+      <p className="ui-body">{fillMessage(words.text, values)}</p>
       <div>
         <Button
           disabled={update.isPending}
@@ -38,11 +40,11 @@ export function PersonaVersionNotice({ campaign, update }: PersonaVersionNoticeP
             setAsked(true);
             update.mutate(
               { path: { id: campaign.id }, body: { personaVersion: current } },
-              { onSuccess: () => toast(t("campaigns.personaVersion.done", values)) },
+              { onSuccess: () => toast(fillMessage(words.done, values)) },
             );
           }}
         >
-          {t("campaigns.personaVersion.update", values)}
+          {fillMessage(words.update, values)}
         </Button>
       </div>
       {asked ? <Problem error={update.error} /> : null}

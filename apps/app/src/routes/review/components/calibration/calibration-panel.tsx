@@ -7,10 +7,12 @@
  */
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { Button, Notice, Skeleton } from "@ce/ui";
+import { fillMessage } from "../../../../messages/fill.ts";
 import { t } from "../../../../messages/index.ts";
 import { useCalibration, useCalibrationChanges } from "../../queries.ts";
 import { Problem } from "../problem.tsx";
 import { Proposals } from "./proposals.tsx";
+import stale from "./stale.json";
 import { SampleTable } from "./sample-table.tsx";
 import "./calibration.css";
 
@@ -32,9 +34,9 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
         {sample !== null && sample.personaVersion < current ? (
           <Notice
             tone="caution"
-            title={t("calibration.stale.title", { version: sample.personaVersion })}
+            title={fillMessage(stale.title, { version: sample.personaVersion })}
           >
-            {t("calibration.stale.text", { current })}
+            {fillMessage(stale.text, { current })}
           </Notice>
         ) : null}
         {sample === null ? (
