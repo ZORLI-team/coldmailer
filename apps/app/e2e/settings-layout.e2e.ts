@@ -89,7 +89,7 @@ describe("Connect an agent in the browser", () => {
       const page = await sized(width);
       await page.goto(`${stack.appOrigin}/inbox`);
       await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
-      const menu = page.getByRole("button", { name: "Menu" });
+      const menu = page.getByRole("button", { name: "More" });
       if (await menu.isVisible()) {
         await menu.click();
         await page

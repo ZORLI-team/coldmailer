@@ -31,7 +31,7 @@ export async function openHome(stack: Stack, page: Page): Promise<void> {
   await page.getByRole("heading", { level: 1, name: HOME_TITLE }).waitFor();
   await page.getByRole("region", { name: "Setup" }).waitFor();
   await page
-    .getByRole("button", { name: /^Menu$|Switch workspace/ })
+    .getByRole("button", { name: /^(More|Menu)$|Switch workspace/ })
     .first()
     .waitFor();
   if ((page.viewportSize()?.width ?? 0) >= 1200)

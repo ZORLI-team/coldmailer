@@ -180,13 +180,15 @@ describe("signed in", () => {
     expect(
       await page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents(),
     ).toEqual([
-      // Home first since T-092 (CR-114).
+      // Home first since T-092 (CR-114); Sequences and Offers since CR-123 (UI-12).
       "Home",
       "Inbox",
       "Review",
       "Companies",
       "Campaigns",
+      "Sequences",
       "Personas",
+      "Offers",
       "Mailboxes",
       "Results",
     ]);
@@ -265,7 +267,7 @@ describe("accessibility and layout", () => {
           await page.getByRole("heading", { level: 1, name: heading }).waitFor();
           if (path !== "/setup")
             await page
-              .getByRole("button", { name: width < 834 ? "Menu" : /Switch workspace/ })
+              .getByRole("button", { name: width < 834 ? "More" : /Switch workspace/ })
               .waitFor();
           expect(await page.evaluate(() => document.documentElement.dataset["theme"])).toBe(theme);
           expect(await axeViolations(page), path).toEqual([]);
@@ -278,7 +280,7 @@ describe("accessibility and layout", () => {
         }
         if (width < 834) {
           await page.goto(`${stack.appOrigin}/inbox`);
-          await page.getByRole("button", { name: "Menu" }).click();
+          await page.getByRole("button", { name: "More" }).click();
           await page
             .getByRole("dialog", { name: "Menu" })
             .getByRole("link", { name: "Results" })

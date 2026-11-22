@@ -165,7 +165,7 @@ try {
       await page.goto(`${stack.appOrigin}/${section}`);
       await page.getByRole("heading", { level: 1 }).waitFor();
       await page
-        .getByRole("button", { name: /^Menu$|Switch workspace/ })
+        .getByRole("button", { name: /^(More|Menu)$|Switch workspace/ })
         .first()
         .waitFor();
     });

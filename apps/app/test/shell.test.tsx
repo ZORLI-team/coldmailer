@@ -100,7 +100,7 @@ describe("the shell on a tablet", () => {
     await screen.findByRole("heading", { level: 1, name: "Review" });
     expect(container.querySelector(".ce-app")?.getAttribute("data-shape")).toBe("tablet");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(8);
+    expect(within(nav).getAllByRole("link")).toHaveLength(10);
     expect(within(nav).getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -120,7 +120,8 @@ describe("the shell on a phone", () => {
     const banner = screen.getByRole("banner");
     expect(within(banner).getByRole("button", { name: /Switch workspace/ })).toBeTruthy();
     expect(within(banner).getByRole("button", { name: "Search" })).toBeTruthy();
-    expect(within(banner).getByRole("button", { name: "Menu" })).toBeTruthy();
+    // CR-123 UI-23: More in the tab bar is the one way to the menu while it shows.
+    expect(within(banner).queryByRole("button", { name: "Menu" })).toBeNull();
     const tabs = screen.getByRole("navigation", { name: "Main" });
     expect(
       within(tabs)
@@ -141,7 +142,7 @@ describe("the shell on a phone", () => {
     expect(await violations()).toEqual([]);
   });
 
-  it("T-090 More and Menu open one menu sheet with Pause all sending first, then every section", async () => {
+  it("T-090 More opens the menu sheet with Pause all sending first, then every section", async () => {
     useWidth(375);
     installNetwork(readyRoutes());
     renderAppAt("/inbox");
@@ -155,7 +156,11 @@ describe("the shell on a phone", () => {
       within(sections)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual("Home Inbox Review Companies Campaigns Personas Mailboxes Results".split(" "));
+    ).toEqual(
+      "Home Inbox Review Companies Campaigns Sequences Personas Offers Mailboxes Results".split(
+        " ",
+      ),
+    );
     expect(within(sheet).getByRole("link", { name: "Connect an agent" })).toBeTruthy();
     expect(within(sheet).getByRole("link", { name: "Settings and billing" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: /founder@example.com/ })).toBeTruthy();
@@ -166,7 +171,7 @@ describe("the shell on a phone", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
     });
-    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
     sheet = await screen.findByRole("dialog", { name: "Menu" });
     expect(within(sheet).getByRole("button", { name: "Pause all sending" })).toBeTruthy();
   });

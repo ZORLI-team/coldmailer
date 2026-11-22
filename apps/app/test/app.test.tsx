@@ -148,7 +148,7 @@ describe("sign-in", () => {
 });
 
 describe("the shell", () => {
-  it("AC-F015-5 the navigation matches the design: Inbox, Review, Companies, Campaigns, Personas, Mailboxes, Results", async () => {
+  it("AC-F015-5 CR-123 UI-12 the navigation matches the design, with Home first and Sequences and Offers beside the setup steps they serve", async () => {
     installNetwork(readyRoutes());
     renderAppAt("/review");
     const nav = await screen.findByRole("navigation", { name: "Main" });
@@ -162,8 +162,14 @@ describe("the shell", () => {
       "Mailboxes",
       "Results",
     ]);
-    // Home comes first since T-092 (CR-114: the approved canvas's Main board), then the design's seven.
-    expect(links.map((link) => link.textContent)).toEqual(["Home", ...designNavLabels()]);
+    // Home comes first since T-092 (CR-114); Sequences and Offers join in CR-123 (UI-12).
+    const labels = links.map((link) => link.textContent ?? "");
+    expect(labels).toEqual(
+      "Home Inbox Review Companies Campaigns Sequences Personas Offers Mailboxes Results".split(
+        " ",
+      ),
+    );
+    expect(labels.filter((label) => designNavLabels().includes(label))).toEqual(designNavLabels());
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/inbox",
@@ -171,7 +177,9 @@ describe("the shell", () => {
       "/companies",
       // Campaigns opens the campaigns (T-053), each with its sequence.
       "/campaigns",
+      "/sequences",
       "/personas",
+      "/offers",
       "/mailboxes",
       "/results",
     ]);
