@@ -2,19 +2,6 @@
    and the import steps, the column mapping in fields that wrap, the summary
    and the skipped rows (design/system/components/FileDrop). Tokens only. */
 
-.ce-companies__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.ce-companies__title {
-  display: flex;
-  flex: 1 1 var(--pane-min);
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .ce-companies__secondary {
   display: block;
   color: var(--ink-secondary);
@@ -56,9 +43,4 @@
 }
 .ce-import__domains {
   min-height: calc(var(--space-24) * 2);
-}
-.ce-companies__intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }

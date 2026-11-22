@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
   TableStack,
+  TextLink,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { Viewport } from "../../../components/layout/viewport.ts";
@@ -39,9 +40,11 @@ function Status({ campaign }: { campaign: CampaignSummary }) {
 
 function NameLink({ campaign }: { campaign: CampaignSummary }) {
   return (
-    <Link id={nameId(campaign)} to="/campaigns/$id" params={{ id: campaign.id }}>
-      {campaign.name}
-    </Link>
+    <TextLink asChild>
+      <Link id={nameId(campaign)} to="/campaigns/$id" params={{ id: campaign.id }}>
+        {campaign.name}
+      </Link>
+    </TextLink>
   );
 }
 

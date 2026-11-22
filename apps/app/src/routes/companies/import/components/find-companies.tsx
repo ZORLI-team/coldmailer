@@ -7,7 +7,16 @@
  * no provider on, it says where an admin turns one on; nothing outside is
  * called then.
  */
-import { Button, CheckboxField, Field, Input, Notice, Skeleton, StatusChip } from "@ce/ui";
+import {
+  Button,
+  CheckboxField,
+  Field,
+  Input,
+  Notice,
+  Skeleton,
+  StatusChip,
+  TextLink,
+} from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
@@ -87,7 +96,9 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
       body = (
         <Notice title={t("companies.find.offTitle")} role="status">
           {t("companies.find.offText")}{" "}
-          <Link to="/settings/discovery">{t("companies.find.offLink")}</Link>
+          <TextLink asChild>
+            <Link to="/settings/discovery">{t("companies.find.offLink")}</Link>
+          </TextLink>
         </Notice>
       );
     else {

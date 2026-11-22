@@ -6,7 +6,7 @@
  * angle, what failed), and the contact and evidence beside it. A decided
  * angle says what was decided instead of offering the actions.
  */
-import { Button, Icon, Notice, Skeleton } from "@ce/ui";
+import { Button, Icon, Notice, Skeleton, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
@@ -144,9 +144,9 @@ export function AnglePane({ contactId }: { contactId: string }) {
   const item = useReviewItem(contactId);
   return (
     <section className="ce-review__detail" aria-label={t("review.detail.label")}>
-      <Link to="/review" className="ce-review__back ui-small">
-        {t("review.back")}
-      </Link>
+      <TextLink asChild standalone size="small" className="ce-review__back">
+        <Link to="/review">{t("review.back")}</Link>
+      </TextLink>
       {item.isPending ? (
         <Skeleton className="ce-app-skeleton--title" aria-label={t("review.loadingOne")} />
       ) : item.isError ? (

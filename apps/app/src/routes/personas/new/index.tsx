@@ -7,6 +7,7 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
 import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
@@ -27,16 +28,12 @@ function NewPersonaScreen() {
   const agent = usePersonaAgent(EMPTY_DRAFT);
   return (
     <div className="ce-app-page">
-      <Link to="/personas" className="ui-small">
-        {t("personas.back")}
-      </Link>
-      <div className="ce-persona__head">
-        <div className="ce-persona__title">
-          <h1 className="ui-display">{t("personas.newTitle")}</h1>
-          <p className="ui-body">{t("personas.newText")}</p>
-        </div>
-        <PersonaTemplatePicker />
-      </div>
+      <PageHeader
+        back={<Link to="/personas">{t("personas.back")}</Link>}
+        title={t("personas.newTitle")}
+        text={t("personas.newText")}
+        actions={<PersonaTemplatePicker />}
+      />
       <AgentLayout
         chat={<AgentChat personaKey="new" draftNow={agent.draftNow} onDraft={agent.setProposal} />}
       >

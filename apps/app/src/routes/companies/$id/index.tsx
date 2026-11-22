@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import "../components/companies.css";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -80,6 +81,7 @@ function People({ company }: { company: Company }) {
 function CompanyScreen() {
   const { id } = Route.useParams();
   const company = useCompany(id);
+  const back = <Link to="/companies">{t("companies.back")}</Link>;
   let body;
   if (company.isPending)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.loadingOne")} />;
@@ -87,24 +89,23 @@ function CompanyScreen() {
   else
     body = (
       <>
-        <div className="ce-companies__intro">
-          <h1 className="ui-display">{company.data.name ?? company.data.domain}</h1>
-          <p className="ui-body">{facts(company.data)}</p>
-          <p>
+        <PageHeader
+          back={back}
+          title={company.data.name ?? company.data.domain}
+          text={facts(company.data)}
+          actions={
             <StatusChip>
               {company.data.status === "new" ? t("companies.status.new") : company.data.status}
             </StatusChip>
-          </p>
-        </div>
+          }
+        />
         <h2 className="ui-heading">{t("companies.people.title")}</h2>
         <People company={company.data} />
       </>
     );
   return (
     <div className="ce-app-page">
-      <Link to="/companies" className="ui-small">
-        {t("companies.back")}
-      </Link>
+      {company.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

@@ -8,6 +8,7 @@
  */
 import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { t } from "../../messages/index.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
 import "./components/companies.css";
@@ -43,15 +44,11 @@ function CompaniesScreen() {
   else body = <CompanyRows first={first.data} />;
   return (
     <div className="ce-app-page">
-      <div className="ce-companies__head">
-        <div className="ce-companies__title">
-          <h1 className="ui-display">{t("companies.title")}</h1>
-          <p className="ui-body">{t("companies.text")}</p>
-        </div>
-        <div className="ce-app-form__actions">
-          <ImportButton />
-        </div>
-      </div>
+      <PageHeader
+        title={t("companies.title")}
+        text={t("companies.text")}
+        actions={<ImportButton />}
+      />
       {body}
     </div>
   );

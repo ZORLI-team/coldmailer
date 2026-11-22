@@ -266,6 +266,7 @@
   display: flex;
   align-items: center;
   min-height: var(--control-lg);
+  color: var(--accent-ink);
   font: var(--type-ui-label);
   cursor: pointer;
 }

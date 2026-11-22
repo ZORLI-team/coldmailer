@@ -8,7 +8,7 @@
  * the prompt for an agent. On a phone, while any campaign sends, the safety
  * stop sits under the list.
  */
-import { Button, Skeleton } from "@ce/ui";
+import { Button, Skeleton, TextLink } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TwoWays } from "../../components/guide/two-ways.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
@@ -75,10 +75,14 @@ function CampaignsScreen() {
       {body}
       <ul className="ce-sequence__list ui-small">
         <li>
-          <Link to="/campaigns/do-not-contact">{t("campaigns.dnc.link")}</Link>
+          <TextLink asChild standalone size="small">
+            <Link to="/campaigns/do-not-contact">{t("campaigns.dnc.link")}</Link>
+          </TextLink>
         </li>
         <li>
-          <Link to="/sequences">{t("campaigns.sequencesLink")}</Link>
+          <TextLink asChild standalone size="small">
+            <Link to="/sequences">{t("campaigns.sequencesLink")}</Link>
+          </TextLink>
         </li>
       </ul>
     </div>

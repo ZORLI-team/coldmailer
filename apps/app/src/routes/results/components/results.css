@@ -3,18 +3,6 @@
    tables, two side by side where they fit. Panes wrap as flex children so
    nothing scrolls sideways at 375 px. Tokens only. */
 
-.ce-results__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-end;
-}
-.ce-results__title {
-  display: flex;
-  flex: 1 1 var(--pane-min);
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .ce-results__filters {
   display: flex;
   flex-wrap: wrap;
@@ -127,11 +115,6 @@
 }
 .ce-results__rate {
   font-weight: 700;
-}
-.ce-results__heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 .ce-results__table a,
 .ce-results__figure a,

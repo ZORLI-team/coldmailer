@@ -14,6 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { t, type MessageKey } from "../../../messages/index.ts";
 import { useCompanyPage, type CompanySummary } from "../queries.ts";
@@ -43,9 +44,11 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
       {items.map((company) => (
         <TableRow key={company.id}>
           <TableCell>
-            <Link to="/companies/$id" params={{ id: company.id }} className="ui-label">
-              {company.name ?? company.domain}
-            </Link>
+            <TextLink asChild size="label">
+              <Link to="/companies/$id" params={{ id: company.id }}>
+                {company.name ?? company.domain}
+              </Link>
+            </TextLink>
             <span className="ce-companies__secondary ui-small">{secondary(company)}</span>
           </TableCell>
           <TableCell>

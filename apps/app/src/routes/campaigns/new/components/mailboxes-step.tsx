@@ -6,7 +6,7 @@
  */
 import type { Schemas } from "@ce/client";
 import { DAILY_CAP_WARMED } from "@ce/core/constants";
-import { Button, Field, Input } from "@ce/ui";
+import { Button, Field, Input, TextLink } from "@ce/ui";
 import { CheckCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -114,9 +114,9 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
           {shown.some((each) => pool.includes(each.id) && each.visibility !== "shared") ? (
             <p className="ui-small">{t("campaigns.rules.personalHint")}</p>
           ) : null}
-          <Link to="/mailboxes/connect" className="ui-body">
-            {ct("mailboxes.another")}
-          </Link>
+          <TextLink asChild standalone>
+            <Link to="/mailboxes/connect">{ct("mailboxes.another")}</Link>
+          </TextLink>
         </>
       )}
       <div className="ce-wz__section">

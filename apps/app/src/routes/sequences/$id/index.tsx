@@ -18,6 +18,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { Enrolments } from "../components/enrolments.tsx";
@@ -71,6 +72,7 @@ function SequenceScreen() {
   const older = useSequence(id, viewing, viewing !== undefined);
   const changes = useSequenceChanges();
 
+  const back = <Link to="/sequences">{t("sequences.back")}</Link>;
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("sequences.loading")} />;
@@ -80,18 +82,15 @@ function SequenceScreen() {
     const shown = viewing === undefined ? sequence : older.data;
     body = (
       <>
-        <div className="ce-sequence__head">
-          <div className="ce-sequence__title">
-            <h1 className="ui-display">{sequence.name}</h1>
-            <p className="ui-body">
-              {t("sequences.subtitle", {
-                version: sequence.version,
-                steps: sequence.steps.length,
-              })}
-            </p>
-          </div>
-          <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
-        </div>
+        <PageHeader
+          back={back}
+          title={sequence.name}
+          text={t("sequences.subtitle", {
+            version: sequence.version,
+            steps: sequence.steps.length,
+          })}
+          actions={<VersionPicker sequence={shown ?? sequence} onPick={setViewing} />}
+        />
         {viewing === undefined ? (
           <SequenceEditor
             key={sequence.version}
@@ -151,9 +150,7 @@ function SequenceScreen() {
 
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/sequences" className="ui-small">
-        {t("sequences.back")}
-      </Link>
+      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

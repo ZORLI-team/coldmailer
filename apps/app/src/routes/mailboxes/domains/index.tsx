@@ -9,6 +9,7 @@ import { EmptyState, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CloudflareToken } from "./components/cloudflare-token.tsx";
@@ -74,11 +75,11 @@ function SendingDomainsScreen() {
 
   return (
     <div className="ce-app-page">
-      <Link to="/mailboxes/connect" className="ui-small">
-        {t("sendingDomains.back")}
-      </Link>
-      <h1 className="ui-display">{t("sendingDomains.title")}</h1>
-      <p className="ui-body">{t("sendingDomains.text")}</p>
+      <PageHeader
+        back={<Link to="/mailboxes/connect">{t("sendingDomains.back")}</Link>}
+        title={t("sendingDomains.title")}
+        text={t("sendingDomains.text")}
+      />
       {body}
       <ConfirmDialog
         open={removing !== null}

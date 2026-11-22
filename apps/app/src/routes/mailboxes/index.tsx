@@ -8,6 +8,7 @@
  */
 import { Button, EmptyState, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { t } from "../../messages/index.ts";
 import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
@@ -58,15 +59,15 @@ function MailboxesScreen() {
 
   return (
     <div className="ce-app-page">
-      <div className="ce-mailboxes__head">
-        <div className="ce-mailboxes__title">
-          <h1 className="ui-display">{t("mailboxes.title")}</h1>
-          <p className="ui-body">{t("mailboxes.text")}</p>
-        </div>
-        <Button asChild variant="primary">
-          <Link to="/mailboxes/connect">{t("mailboxes.connect")}</Link>
-        </Button>
-      </div>
+      <PageHeader
+        title={t("mailboxes.title")}
+        text={t("mailboxes.text")}
+        actions={
+          <Button asChild variant="primary">
+            <Link to="/mailboxes/connect">{t("mailboxes.connect")}</Link>
+          </Button>
+        }
+      />
       {body}
       <DomainsSummary />
     </div>

@@ -5,7 +5,7 @@
  * yet, each offers both ways: write one here, or ask an agent.
  */
 import type { Schemas } from "@ce/client";
-import { Button } from "@ce/ui";
+import { Button, TextLink } from "@ce/ui";
 import { ChoiceCards } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -166,9 +166,9 @@ export function PersonaStep({
               }),
             }))}
           />
-          <Link to="/personas/new" className="ui-body">
-            {ct("persona.another")}
-          </Link>
+          <TextLink asChild standalone>
+            <Link to="/personas/new">{ct("persona.another")}</Link>
+          </TextLink>
         </>
       )}
     </WizardQuestion>

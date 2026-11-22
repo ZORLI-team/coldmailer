@@ -2,19 +2,6 @@
    rail beside the sending rules, as flex children that wrap, then the
    enrolments. Tokens only. */
 
-.ce-sequence__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.ce-sequence__title {
-  display: flex;
-  flex: 1 1 var(--pane-min);
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .ce-sequence__version {
   min-width: var(--space-24);
 }

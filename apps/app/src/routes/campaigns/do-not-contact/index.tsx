@@ -21,6 +21,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import "../../sequences/components/sequences.css";
@@ -102,13 +103,11 @@ function DoNotContactScreen() {
 
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/campaigns" className="ui-small">
-        {t("campaigns.back")}
-      </Link>
-      <div className="ce-sequence__title">
-        <h1 className="ui-display">{t("campaigns.dnc.title")}</h1>
-        <p className="ui-body">{t("campaigns.dnc.text")}</p>
-      </div>
+      <PageHeader
+        back={<Link to="/campaigns">{t("campaigns.back")}</Link>}
+        title={t("campaigns.dnc.title")}
+        text={t("campaigns.dnc.text")}
+      />
       <form
         className="ce-sequence__rules"
         onSubmit={submit}

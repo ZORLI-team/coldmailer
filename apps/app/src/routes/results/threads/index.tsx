@@ -9,6 +9,7 @@ import { Button, EmptyState, List, ListRow, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatDay } from "../../../lib/format.ts";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import "../components/results.css";
@@ -105,17 +106,15 @@ function ResultThreadsScreen() {
   const period: Period = { campaign: search.campaign, days: search.days };
   return (
     <div className="ce-app-page ce-results">
-      <div className="ce-results__heading">
-        <p className="ui-small">
+      <PageHeader
+        back={
           <Link to="/results" search={period}>
             {t("results.threads.back")}
           </Link>
-        </p>
-        <h1 className="ui-display">{t(`results.threads.title.${search.measure}`)}</h1>
-        <p className="ce-results__muted ui-small">
-          {search.label === "" ? t("results.threads.everything") : search.label}
-        </p>
-      </div>
+        }
+        title={t(`results.threads.title.${search.measure}`)}
+        text={search.label === "" ? t("results.threads.everything") : search.label}
+      />
       {pages.map((offset) => (
         <Page key={offset} search={search} offset={offset} />
       ))}

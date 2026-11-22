@@ -22,6 +22,10 @@
   justify-content: space-between;
   gap: var(--space-4);
 }
+/* The link back to the list, on its own line above the title. */
+.ce-app-page-head__back {
+  flex: 0 0 100%;
+}
 .ce-app-page-head__text {
   display: flex;
   flex: 1 1 var(--pane-min);

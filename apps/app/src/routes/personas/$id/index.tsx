@@ -16,10 +16,12 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
+  TextLink,
   toast,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
 import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
@@ -72,16 +74,17 @@ function VersionPicker({
 
 function Subtitle({ persona }: { persona: Persona }) {
   const { offer, contentVersion: version } = persona;
-  if (offer === null)
-    return <p className="ui-body">{t("personas.subtitleNoOffer", { version })}</p>;
+  if (offer === null) return t("personas.subtitleNoOffer", { version });
   return (
-    <p className="ui-body">
+    <>
       {t("personas.subtitleOffer")}{" "}
-      <Link to="/offers/$id" params={{ id: offer.id }}>
-        {offer.name ?? t("personas.offerGone")}
-      </Link>
+      <TextLink asChild>
+        <Link to="/offers/$id" params={{ id: offer.id }}>
+          {offer.name ?? t("personas.offerGone")}
+        </Link>
+      </TextLink>
       {t("personas.subtitleVersion", { version })}
-    </p>
+    </>
   );
 }
 
@@ -93,6 +96,7 @@ function PersonaScreen() {
   const changes = usePersonaChanges();
   const agent = usePersonaAgent(EMPTY_DRAFT);
 
+  const back = <Link to="/personas">{t("personas.back")}</Link>;
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("personas.loading")} />;
@@ -102,13 +106,12 @@ function PersonaScreen() {
     const shown = viewing === undefined ? persona : older.data;
     body = (
       <>
-        <div className="ce-persona__head">
-          <div className="ce-persona__title">
-            <h1 className="ui-display">{persona.name}</h1>
-            <Subtitle persona={shown ?? persona} />
-          </div>
-          <VersionPicker persona={shown ?? persona} onPick={setViewing} />
-        </div>
+        <PageHeader
+          back={back}
+          title={persona.name}
+          text={<Subtitle persona={shown ?? persona} />}
+          actions={<VersionPicker persona={shown ?? persona} onPick={setViewing} />}
+        />
         <Sharing persona={persona} share={changes.share} />
         {viewing === undefined ? (
           <>
@@ -173,9 +176,7 @@ function PersonaScreen() {
 
   return (
     <div className="ce-app-page">
-      <Link to="/personas" className="ui-small">
-        {t("personas.back")}
-      </Link>
+      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

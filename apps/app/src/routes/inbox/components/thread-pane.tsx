@@ -5,7 +5,7 @@
  * desktop breakpoint the context pane opens as a drawer from here; on
  * phones a link goes back to the list.
  */
-import { Button, Icon, Sheet, SheetContent, Skeleton } from "@ce/ui";
+import { Button, Icon, Sheet, SheetContent, Skeleton, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
@@ -23,9 +23,11 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
   const mailboxes = useMailboxes();
   const [details, setDetails] = useState(false);
   const back = (
-    <Link to="/inbox" search={{ ...search, thread: undefined }} className="ui-small ce-inbox__back">
-      {t("inbox.thread.back")}
-    </Link>
+    <TextLink asChild standalone size="small" className="ce-inbox__back">
+      <Link to="/inbox" search={{ ...search, thread: undefined }}>
+        {t("inbox.thread.back")}
+      </Link>
+    </TextLink>
   );
   if (view.isPending)
     return (

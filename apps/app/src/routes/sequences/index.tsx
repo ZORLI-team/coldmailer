@@ -15,8 +15,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { t } from "../../messages/index.ts";
 import { dateOf } from "./components/labels.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -50,9 +52,11 @@ function SequencesScreen() {
           {sequences.data.items.map((sequence) => (
             <TableRow key={sequence.id}>
               <TableCell>
-                <Link to="/sequences/$id" params={{ id: sequence.id }}>
-                  {sequence.name}
-                </Link>
+                <TextLink asChild>
+                  <Link to="/sequences/$id" params={{ id: sequence.id }}>
+                    {sequence.name}
+                  </Link>
+                </TextLink>
               </TableCell>
               <TableCell>{t("sequences.versionNumber", { version: sequence.version })}</TableCell>
               <TableCell>{dateOf(sequence.updatedAt)}</TableCell>
@@ -63,15 +67,15 @@ function SequencesScreen() {
     );
   return (
     <div className="ce-app-page">
-      <div className="ce-sequence__head">
-        <div className="ce-sequence__title">
-          <h1 className="ui-display">{t("sequences.title")}</h1>
-          <p className="ui-body">{t("sequences.text")}</p>
-        </div>
-        <Button asChild variant="primary">
-          <Link to="/sequences/new">{t("sequences.new")}</Link>
-        </Button>
-      </div>
+      <PageHeader
+        title={t("sequences.title")}
+        text={t("sequences.text")}
+        actions={
+          <Button asChild variant="primary">
+            <Link to="/sequences/new">{t("sequences.new")}</Link>
+          </Button>
+        }
+      />
       {body}
     </div>
   );

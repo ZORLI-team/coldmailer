@@ -9,6 +9,7 @@
  */
 import { Button, EmptyState, Notice, Skeleton } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { t } from "../../messages/index.ts";
 import { Filters } from "./components/filters.tsx";
 import { ModelTable } from "./components/model-table.tsx";
@@ -131,18 +132,18 @@ function ResultsScreen() {
   else body = <Breakdown results={results.data} period={period} />;
   return (
     <div className="ce-app-page ce-results">
-      <div className="ce-results__head">
-        <div className="ce-results__title">
-          <h1 className="ui-display">{t("results.title")}</h1>
-          <p className="ce-results__muted ui-small">{t("results.text")}</p>
-        </div>
-        <Filters
-          period={period}
-          onChange={(next) => {
-            void navigate({ search: next });
-          }}
-        />
-      </div>
+      <PageHeader
+        title={t("results.title")}
+        text={t("results.text")}
+        actions={
+          <Filters
+            period={period}
+            onChange={(next) => {
+              void navigate({ search: next });
+            }}
+          />
+        }
+      />
       {(results.data?.busyDomains ?? []).map((busy) => (
         <Notice
           key={busy.domain}

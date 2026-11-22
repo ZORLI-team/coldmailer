@@ -17,8 +17,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { t } from "../../messages/index.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/offers.css";
@@ -53,9 +55,11 @@ function OffersScreen() {
           {offers.data.items.map((offer) => (
             <TableRow key={offer.id}>
               <TableCell>
-                <Link to="/offers/$id" params={{ id: offer.id }}>
-                  {offer.name}
-                </Link>
+                <TextLink asChild>
+                  <Link to="/offers/$id" params={{ id: offer.id }}>
+                    {offer.name}
+                  </Link>
+                </TextLink>
               </TableCell>
               <TableCell>{t("offers.versionNumber", { version: offer.version })}</TableCell>
               <TableCell>
@@ -73,15 +77,15 @@ function OffersScreen() {
     );
   return (
     <div className="ce-app-page">
-      <div className="ce-offer__head">
-        <div className="ce-offer__title">
-          <h1 className="ui-display">{t("offers.title")}</h1>
-          <p className="ui-body">{t("offers.text")}</p>
-        </div>
-        <Button asChild variant="primary">
-          <Link to="/offers/new">{t("offers.new")}</Link>
-        </Button>
-      </div>
+      <PageHeader
+        title={t("offers.title")}
+        text={t("offers.text")}
+        actions={
+          <Button asChild variant="primary">
+            <Link to="/offers/new">{t("offers.new")}</Link>
+          </Button>
+        }
+      />
       {body}
     </div>
   );

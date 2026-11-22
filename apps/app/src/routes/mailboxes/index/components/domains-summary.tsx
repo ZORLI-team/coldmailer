@@ -5,7 +5,7 @@
  * domain whose checks fail pauses its mailboxes (AC-F022-1, AC-F022-2); the
  * main domain is kept out of cold campaigns (AC-F022-3).
  */
-import { Button, EmptyState, Skeleton, StatusChip } from "@ce/ui";
+import { Button, EmptyState, Skeleton, StatusChip, TextLink } from "@ce/ui";
 import {
   Table,
   TableBody,
@@ -82,12 +82,14 @@ export function DomainsSummary() {
               <TableCell>
                 <TableStack
                   primary={
-                    <Link
-                      to="/mailboxes/domains"
-                      aria-label={t("mailboxes.domains.open", { domain: domain.domain })}
-                    >
-                      {domain.domain}
-                    </Link>
+                    <TextLink asChild>
+                      <Link
+                        to="/mailboxes/domains"
+                        aria-label={t("mailboxes.domains.open", { domain: domain.domain })}
+                      >
+                        {domain.domain}
+                      </Link>
+                    </TextLink>
                   }
                   secondary={sendsOf(domain)}
                 />
@@ -107,16 +109,18 @@ export function DomainsSummary() {
     <section className="ce-app-settings" aria-label={t("mailboxes.domains.heading")}>
       <div className="ce-mailboxes__head">
         <h2 className="ui-title">{t("mailboxes.domains.heading")}</h2>
-        <Link to="/mailboxes/domains" className="ui-small">
-          {t("mailboxes.domains.manage")}
-        </Link>
+        <TextLink asChild standalone size="small">
+          <Link to="/mailboxes/domains">{t("mailboxes.domains.manage")}</Link>
+        </TextLink>
       </div>
       {body}
       <p className="ui-small">
         {main === null ? (
-          <Link to="/mailboxes/domains" hash="main-domain" className="ui-small">
-            {t("mailboxes.domains.noMain")}
-          </Link>
+          <TextLink asChild standalone size="small">
+            <Link to="/mailboxes/domains" hash="main-domain">
+              {t("mailboxes.domains.noMain")}
+            </Link>
+          </TextLink>
         ) : (
           t("mailboxes.domains.mainBlocked", { domain: main })
         )}

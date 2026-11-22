@@ -7,7 +7,7 @@
  * under calibration; the campaign wizard's companies step too.
  */
 import { RESEARCH_BATCH_CONCURRENCY } from "@ce/core/constants";
-import { Button, Notice, Skeleton, toast } from "@ce/ui";
+import { Button, Notice, Skeleton, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import {
   usePersonaResearch,
@@ -129,7 +129,10 @@ export function ResearchBody({ personaId }: { personaId: string }) {
           <Progress batch={batch} />
           <Skipped batch={batch} />
           <p className="ui-small ce-research__muted">
-            {rw("research.reviewText")} <Link to="/review">{rw("research.review")}</Link>
+            {rw("research.reviewText")}{" "}
+            <TextLink asChild>
+              <Link to="/review">{rw("research.review")}</Link>
+            </TextLink>
           </p>
           <ResearchItems batch={batch} />
         </>

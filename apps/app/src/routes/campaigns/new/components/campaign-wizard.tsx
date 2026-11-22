@@ -24,6 +24,7 @@ import { ReviewStep } from "./review-step.tsx";
 import { SequenceStep } from "./sequence-step.tsx";
 import type { StepId } from "./step-ids.ts";
 import { campaignSteps } from "./steps.ts";
+import { BackLink } from "../../../../components/layout/page-header.tsx";
 
 export interface WizardSearch {
   draft?: string | undefined;
@@ -42,9 +43,9 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="ce-app-page">
       <div className="ce-wz__section">
-        <Link to="/campaigns" className="ui-small">
-          {ct("back")}
-        </Link>
+        <BackLink>
+          <Link to="/campaigns">{ct("back")}</Link>
+        </BackLink>
         {children}
       </div>
     </div>

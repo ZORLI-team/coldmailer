@@ -11,7 +11,7 @@
  */
 import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PageHeader } from "../../../components/layout/page-header.tsx";
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
@@ -61,6 +61,7 @@ function CampaignScreen() {
   const addressOf = (mailboxId: string) =>
     known.find((each) => each.id === mailboxId)?.address ?? t("sequences.enrolments.mailboxGone");
 
+  const back = <Link to="/campaigns">{t("campaigns.back")}</Link>;
   let body;
   if (campaign.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("campaigns.loading")} />;
@@ -71,6 +72,7 @@ function CampaignScreen() {
     body = (
       <>
         <PageHeader
+          back={back}
           title={shown.name}
           text={
             <>
@@ -126,9 +128,7 @@ function CampaignScreen() {
   }
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/campaigns" className="ui-small ce-campaign__back">
-        {t("campaigns.back")}
-      </Link>
+      {campaign.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

@@ -17,6 +17,7 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { t } from "../../../messages/index.ts";
 import { Answers } from "../components/answers.tsx";
 import { bodyOf, draftOf } from "../components/draft.ts";
@@ -69,6 +70,7 @@ function OfferScreen() {
   const older = useOffer(id, viewing, viewing !== undefined);
   const changes = useOfferChanges();
 
+  const back = <Link to="/offers">{t("offers.back")}</Link>;
   let body;
   if (current.isPending)
     body = <Skeleton className="ce-app-skeleton--title" aria-label={t("offers.loading")} />;
@@ -79,17 +81,14 @@ function OfferScreen() {
     const answers = <Answers offer={offer} changes={changes} readOnly={viewing !== undefined} />;
     body = (
       <>
-        <div className="ce-offer__head">
-          <div className="ce-offer__title">
-            <h1 className="ui-display">{offer.name}</h1>
-            <p className="ui-body">
-              {t(offer.usedForDrafts ? "offers.subtitleUsed" : "offers.subtitle", {
-                version: offer.version,
-              })}
-            </p>
-          </div>
-          <VersionPicker offer={shown ?? offer} onPick={setViewing} />
-        </div>
+        <PageHeader
+          back={back}
+          title={offer.name}
+          text={t(offer.usedForDrafts ? "offers.subtitleUsed" : "offers.subtitle", {
+            version: offer.version,
+          })}
+          actions={<VersionPicker offer={shown ?? offer} onPick={setViewing} />}
+        />
         {viewing === undefined ? (
           <OfferEditor
             key={offer.version}
@@ -144,9 +143,7 @@ function OfferScreen() {
 
   return (
     <div className="ce-app-page">
-      <Link to="/offers" className="ui-small">
-        {t("offers.back")}
-      </Link>
+      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
   TableStack,
+  TextLink,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { t } from "../../../../messages/index.ts";
@@ -81,13 +82,15 @@ export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProp
                 <TableStack
                   primary={
                     mailbox.access === "full" ? (
-                      <Link
-                        to="/inbox"
-                        search={{ mailbox: mailbox.id }}
-                        aria-label={t("mailboxes.openInbox", { address: mailbox.address })}
-                      >
-                        {mailbox.address}
-                      </Link>
+                      <TextLink asChild>
+                        <Link
+                          to="/inbox"
+                          search={{ mailbox: mailbox.id }}
+                          aria-label={t("mailboxes.openInbox", { address: mailbox.address })}
+                        >
+                          {mailbox.address}
+                        </Link>
+                      </TextLink>
                     ) : (
                       mailbox.address
                     )

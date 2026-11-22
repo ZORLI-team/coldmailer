@@ -173,7 +173,7 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
         </Notice>
 
         <div>
-          <Button variant="quiet" onClick={onReview}>
+          <Button variant="secondary" onClick={onReview}>
             {wt("done.review")}
           </Button>
         </div>
