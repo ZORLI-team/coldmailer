@@ -18,11 +18,8 @@ import {
   TableRow,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-<<<<<<< HEAD
-import { ArchiveControl } from "../../../components/archive-control.tsx";
-=======
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
->>>>>>> origin/claude/cool-allen-j9wuhm
+import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import "../components/companies.css";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -98,22 +95,19 @@ function CompanyScreen() {
           title={company.data.name ?? company.data.domain}
           text={facts(company.data)}
           actions={
-            <StatusChip>
-              {company.data.status === "new" ? t("companies.status.new") : company.data.status}
-            </StatusChip>
-<<<<<<< HEAD
-          </p>
-          <ArchiveControl
-            kind="company"
-            id={id}
-            name={company.data.name ?? company.data.domain}
-            archivedAt={company.data.archivedAt}
-          />
-        </div>
-=======
+            <>
+              <StatusChip>
+                {company.data.status === "new" ? t("companies.status.new") : company.data.status}
+              </StatusChip>
+              <ArchiveControl
+                kind="company"
+                id={id}
+                name={company.data.name ?? company.data.domain}
+                archivedAt={company.data.archivedAt}
+              />
+            </>
           }
         />
->>>>>>> origin/claude/cool-allen-j9wuhm
         <h2 className="ui-heading">{t("companies.people.title")}</h2>
         <People company={company.data} />
       </>

@@ -18,12 +18,9 @@ import {
   TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-<<<<<<< HEAD
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
-=======
-import { PageHeader } from "../../components/layout/page-header.tsx";
->>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../messages/index.ts";
 import "./components/personas.css";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -94,23 +91,6 @@ function PersonasScreen() {
     );
   return (
     <div className="ce-app-page">
-<<<<<<< HEAD
-      <div className="ce-persona__head">
-        <div className="ce-persona__title">
-          <h1 className="ui-display">{t("personas.title")}</h1>
-          <p className="ui-body">{t("personas.text")}</p>
-        </div>
-        <div className="ce-app-form__actions">
-          <Button asChild>
-            <Link to="/offers">{t("personas.offers")}</Link>
-          </Button>
-          <Button asChild variant="primary">
-            <Link to="/personas/new">{t("personas.new")}</Link>
-          </Button>
-        </div>
-      </div>
-      <ShowArchived archived={archived} onChange={setArchived} />
-=======
       <PageHeader
         title={t("personas.title")}
         text={t("personas.text")}
@@ -125,7 +105,7 @@ function PersonasScreen() {
           </>
         }
       />
->>>>>>> origin/claude/cool-allen-j9wuhm
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

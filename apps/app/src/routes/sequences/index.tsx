@@ -18,12 +18,9 @@ import {
   TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-<<<<<<< HEAD
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
-=======
-import { PageHeader } from "../../components/layout/page-header.tsx";
->>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../messages/index.ts";
 import { dateOf } from "./components/labels.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -73,18 +70,6 @@ function SequencesScreen() {
     );
   return (
     <div className="ce-app-page">
-<<<<<<< HEAD
-      <div className="ce-sequence__head">
-        <div className="ce-sequence__title">
-          <h1 className="ui-display">{t("sequences.title")}</h1>
-          <p className="ui-body">{t("sequences.text")}</p>
-        </div>
-        <Button asChild variant="primary">
-          <Link to="/sequences/new">{t("sequences.new")}</Link>
-        </Button>
-      </div>
-      <ShowArchived archived={archived} onChange={setArchived} />
-=======
       <PageHeader
         title={t("sequences.title")}
         text={t("sequences.text")}
@@ -94,7 +79,7 @@ function SequencesScreen() {
           </Button>
         }
       />
->>>>>>> origin/claude/cool-allen-j9wuhm
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

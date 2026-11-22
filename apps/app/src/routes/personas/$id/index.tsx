@@ -21,11 +21,8 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-<<<<<<< HEAD
-import { ArchiveControl } from "../../../components/archive-control.tsx";
-=======
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
->>>>>>> origin/claude/cool-allen-j9wuhm
+import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
 import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
@@ -110,28 +107,22 @@ function PersonaScreen() {
     const shown = viewing === undefined ? persona : older.data;
     body = (
       <>
-<<<<<<< HEAD
-        <div className="ce-persona__head">
-          <div className="ce-persona__title">
-            <h1 className="ui-display">{persona.name}</h1>
-            <Subtitle persona={shown ?? persona} />
-          </div>
-          <VersionPicker persona={shown ?? persona} onPick={setViewing} />
-          <ArchiveControl
-            kind="persona"
-            id={id}
-            name={persona.name}
-            archivedAt={persona.archivedAt}
-          />
-        </div>
-=======
         <PageHeader
           back={back}
           title={persona.name}
           text={<Subtitle persona={shown ?? persona} />}
-          actions={<VersionPicker persona={shown ?? persona} onPick={setViewing} />}
+          actions={
+            <>
+              <VersionPicker persona={shown ?? persona} onPick={setViewing} />
+              <ArchiveControl
+                kind="persona"
+                id={id}
+                name={persona.name}
+                archivedAt={persona.archivedAt}
+              />
+            </>
+          }
         />
->>>>>>> origin/claude/cool-allen-j9wuhm
         <Sharing persona={persona} share={changes.share} />
         {viewing === undefined ? (
           <>

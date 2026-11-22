@@ -8,12 +8,9 @@
  */
 import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-<<<<<<< HEAD
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
-=======
-import { PageHeader } from "../../components/layout/page-header.tsx";
->>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../messages/index.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
 import "./components/companies.css";
@@ -50,24 +47,12 @@ function CompaniesScreen() {
   else body = <CompanyRows key={String(archived)} first={first.data} archived={archived} />;
   return (
     <div className="ce-app-page">
-<<<<<<< HEAD
-      <div className="ce-companies__head">
-        <div className="ce-companies__title">
-          <h1 className="ui-display">{t("companies.title")}</h1>
-          <p className="ui-body">{t("companies.text")}</p>
-        </div>
-        <div className="ce-app-form__actions">
-          <ImportButton />
-        </div>
-      </div>
-      <ShowArchived archived={archived} onChange={setArchived} />
-=======
       <PageHeader
         title={t("companies.title")}
         text={t("companies.text")}
         actions={<ImportButton />}
       />
->>>>>>> origin/claude/cool-allen-j9wuhm
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

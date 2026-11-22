@@ -18,11 +18,8 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-<<<<<<< HEAD
-import { ArchiveControl } from "../../../components/archive-control.tsx";
-=======
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
->>>>>>> origin/claude/cool-allen-j9wuhm
+import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { Enrolments } from "../components/enrolments.tsx";
@@ -86,26 +83,6 @@ function SequenceScreen() {
     const shown = viewing === undefined ? sequence : older.data;
     body = (
       <>
-<<<<<<< HEAD
-        <div className="ce-sequence__head">
-          <div className="ce-sequence__title">
-            <h1 className="ui-display">{sequence.name}</h1>
-            <p className="ui-body">
-              {t("sequences.subtitle", {
-                version: sequence.version,
-                steps: sequence.steps.length,
-              })}
-            </p>
-          </div>
-          <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
-          <ArchiveControl
-            kind="sequence"
-            id={id}
-            name={sequence.name}
-            archivedAt={sequence.archivedAt}
-          />
-        </div>
-=======
         <PageHeader
           back={back}
           title={sequence.name}
@@ -113,9 +90,18 @@ function SequenceScreen() {
             version: sequence.version,
             steps: sequence.steps.length,
           })}
-          actions={<VersionPicker sequence={shown ?? sequence} onPick={setViewing} />}
+          actions={
+            <>
+              <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
+              <ArchiveControl
+                kind="sequence"
+                id={id}
+                name={sequence.name}
+                archivedAt={sequence.archivedAt}
+              />
+            </>
+          }
         />
->>>>>>> origin/claude/cool-allen-j9wuhm
         {viewing === undefined ? (
           <SequenceEditor
             key={sequence.version}

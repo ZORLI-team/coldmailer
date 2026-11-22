@@ -20,12 +20,9 @@ import {
   TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-<<<<<<< HEAD
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
-=======
-import { PageHeader } from "../../components/layout/page-header.tsx";
->>>>>>> origin/claude/cool-allen-j9wuhm
 import { t } from "../../messages/index.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/offers.css";
@@ -83,18 +80,6 @@ function OffersScreen() {
     );
   return (
     <div className="ce-app-page">
-<<<<<<< HEAD
-      <div className="ce-offer__head">
-        <div className="ce-offer__title">
-          <h1 className="ui-display">{t("offers.title")}</h1>
-          <p className="ui-body">{t("offers.text")}</p>
-        </div>
-        <Button asChild variant="primary">
-          <Link to="/offers/new">{t("offers.new")}</Link>
-        </Button>
-      </div>
-      <ShowArchived archived={archived} onChange={setArchived} />
-=======
       <PageHeader
         title={t("offers.title")}
         text={t("offers.text")}
@@ -104,7 +89,7 @@ function OffersScreen() {
           </Button>
         }
       />
->>>>>>> origin/claude/cool-allen-j9wuhm
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

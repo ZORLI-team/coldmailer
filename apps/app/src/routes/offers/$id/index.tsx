@@ -17,11 +17,8 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-<<<<<<< HEAD
-import { ArchiveControl } from "../../../components/archive-control.tsx";
-=======
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
->>>>>>> origin/claude/cool-allen-j9wuhm
+import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { t } from "../../../messages/index.ts";
 import { Answers } from "../components/answers.tsx";
 import { bodyOf, draftOf } from "../components/draft.ts";
@@ -85,29 +82,24 @@ function OfferScreen() {
     const answers = <Answers offer={offer} changes={changes} readOnly={viewing !== undefined} />;
     body = (
       <>
-<<<<<<< HEAD
-        <div className="ce-offer__head">
-          <div className="ce-offer__title">
-            <h1 className="ui-display">{offer.name}</h1>
-            <p className="ui-body">
-              {t(offer.usedForDrafts ? "offers.subtitleUsed" : "offers.subtitle", {
-                version: offer.version,
-              })}
-            </p>
-          </div>
-          <VersionPicker offer={shown ?? offer} onPick={setViewing} />
-          <ArchiveControl kind="offer" id={id} name={offer.name} archivedAt={offer.archivedAt} />
-        </div>
-=======
         <PageHeader
           back={back}
           title={offer.name}
           text={t(offer.usedForDrafts ? "offers.subtitleUsed" : "offers.subtitle", {
             version: offer.version,
           })}
-          actions={<VersionPicker offer={shown ?? offer} onPick={setViewing} />}
+          actions={
+            <>
+              <VersionPicker offer={shown ?? offer} onPick={setViewing} />
+              <ArchiveControl
+                kind="offer"
+                id={id}
+                name={offer.name}
+                archivedAt={offer.archivedAt}
+              />
+            </>
+          }
         />
->>>>>>> origin/claude/cool-allen-j9wuhm
         {viewing === undefined ? (
           <OfferEditor
             key={offer.version}
