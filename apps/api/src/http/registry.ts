@@ -65,6 +65,24 @@ export function setRecentSignInGuard(guard: RecentSignInGuard): RecentSignInGuar
 }
 
 /**
+ * Whether the caller holds `permission`, asked of the installed guard, so an
+ * API key answers from its own permissions as a session does from BuildBase
+ * (CR-123, API-1). Any refusal other than `forbidden` (signed out) is thrown.
+ */
+export async function holdsPermission(
+  c: Context<AppEnv>,
+  permission: Permission,
+): Promise<boolean> {
+  try {
+    await permissionGuard(c, permission);
+    return true;
+  } catch (error) {
+    if (error instanceof AppError && error.code === CORE_ERRORS.forbidden.code) return false;
+    throw error;
+  }
+}
+
+/**
  * Runs the recent sign-in guard from inside a handler, for a change that is
  * sensitive only in part (a webhook endpoint's address, CR-123 SEC-3).
  */

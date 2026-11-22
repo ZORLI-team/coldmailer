@@ -6,24 +6,14 @@
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Context } from "hono";
+import { holdsPermission } from "../../../http/registry.ts";
 import { callerOf } from "../../../http/routes/events/caller.ts";
-import { requirePermission } from "../../../http/routes/auth/index.ts";
 import { settingsOf } from "../../../http/routes/settings/service.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { privateMailboxesSection } from "../private-mailboxes.ts";
 import type { Viewer } from "../visibility.ts";
 
 export const OWNERSHIP_MANAGE = "ownership.manage";
-
-async function holds(c: Context<AppEnv>, permission: typeof OWNERSHIP_MANAGE): Promise<boolean> {
-  try {
-    await requirePermission(c, permission);
-    return true;
-  } catch (error) {
-    if (error instanceof AppError && error.code === CORE_ERRORS.forbidden.code) return false;
-    throw error;
-  }
-}
 
 /** The signed-in caller; 401 without a session, as every route. */
 export async function signedInUser(c: Context<AppEnv>) {
@@ -34,7 +24,7 @@ export async function signedInUser(c: Context<AppEnv>) {
 
 export async function viewerOf(c: Context<AppEnv>): Promise<Viewer> {
   const { workspaceId, userId } = await signedInUser(c);
-  const isAdmin = await holds(c, OWNERSHIP_MANAGE);
+  const isAdmin = await holdsPermission(c, OWNERSHIP_MANAGE);
   const adminsReadPrivateContent =
     isAdmin &&
     (await settingsOf(c).forWorkspace(workspaceId).value(privateMailboxesSection))

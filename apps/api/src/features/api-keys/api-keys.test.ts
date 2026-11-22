@@ -128,6 +128,15 @@ describe("API keys", () => {
     expect(await errorOf(response)).toMatchObject({ code: "api_key.sign_in_required" });
   });
 
+  it("CR-123 API-1 a key reads the inbox and the drafts waiting for approval like a session", async () => {
+    const { as } = await setUp();
+    const adminKey = (await made(as, "admin")).token;
+    for (const path of ["/v1/threads", "/v1/threads/counts", "/v1/drafts/waiting"]) {
+      const response = await withKey(path, adminKey);
+      expect(response.status, path).toBe(200);
+    }
+  });
+
   it("CR-123 SEC-3 a key may turn an endpoint off but not move it to another address", async () => {
     const { as } = await setUp();
     const adminKey = (await made(as, "admin")).token;
