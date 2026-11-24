@@ -60,6 +60,11 @@ export const PUBLISHED_DOCS: readonly PublishedDoc[] = [
     slug: "docs/self-hosting/upgrades",
     group: "Self-hosting",
   },
+  {
+    source: "docs/self-hosting/branding.md",
+    slug: "docs/self-hosting/branding",
+    group: "Self-hosting",
+  },
   { source: "docs/configuration.md", slug: "docs/configuration", group: "Running an instance" },
   { source: "docs/DOMAINS.md", slug: "docs/domains", group: "Running an instance" },
   {

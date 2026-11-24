@@ -2,15 +2,16 @@
  * Home's help (T-092): how sending works, as a guide panel, and the guides
  * in the project's documentation that the steps lean on.
  */
+import { TextLink } from "@ce/ui";
 import { GuidePanel } from "../../../components/guide/guide-panel.tsx";
 import { GUIDES } from "../../../components/guide/links.ts";
 import { ht, type HomeKey } from "./messages.ts";
+import { t } from "../../../messages/index.ts";
 
 const LIST: readonly (readonly [HomeKey, string])[] = [
   ["guides.domains", GUIDES.domains],
   ["guides.google", GUIDES.google],
   ["guides.microsoft", GUIDES.microsoft],
-  ["guides.agent", GUIDES.agent],
 ];
 
 export function HomeGuide() {
@@ -35,9 +36,9 @@ export function GuidesList() {
       <ul>
         {LIST.map(([label, href]) => (
           <li key={label}>
-            <a className="ui-body" href={href} target="_blank" rel="noreferrer">
+            <TextLink standalone size="body" href={href} external externalHint={t("link.newTab")}>
               {ht(label)}
-            </a>
+            </TextLink>
           </li>
         ))}
       </ul>

@@ -9,11 +9,11 @@
  */
 import { Button, EmptyState, Notice, Skeleton } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { t } from "../../messages/index.ts";
+import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Filters } from "./components/filters.tsx";
 import { ModelTable } from "./components/model-table.tsx";
 import { PersonaChart } from "./components/persona-chart.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { RateTable } from "./components/rate-table.tsx";
 import "./components/results.css";
 import { Summary } from "./components/summary.tsx";
@@ -50,22 +50,22 @@ function Section({
 
 function Breakdown({ results, period }: { results: Results; period: Period }) {
   const stepName = (key: string) =>
-    key === "1" ? t("results.step.first") : t("results.step.later", { position: key });
+    key === "1" ? rsw("results.step.first") : rsw("results.step.later", { position: key });
   return (
     <>
       <Summary results={results} period={period} />
       {results.byPersona.length === 0 ? null : (
-        <Section id="results-persona" title={t("results.persona.title")}>
+        <Section id="results-persona" title={rsw("results.persona.title")}>
           <div className="ce-results__panel">
             <PersonaChart groups={results.byPersona} period={period} />
           </div>
         </Section>
       )}
       {results.byAngle.length === 0 ? null : (
-        <Section id="results-angle" title={t("results.angle.title")}>
+        <Section id="results-angle" title={rsw("results.angle.title")}>
           <RateTable
-            caption={t("results.angle.caption")}
-            nameHeader={t("results.column.angle")}
+            caption={rsw("results.angle.caption")}
+            nameHeader={rsw("results.column.angle")}
             dimension="angle"
             groups={results.byAngle}
             period={period}
@@ -74,10 +74,10 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
       )}
       <div className="ce-results__pair">
         {results.byStep.length === 0 ? null : (
-          <Section id="results-step" title={t("results.step.title")}>
+          <Section id="results-step" title={rsw("results.step.title")}>
             <RateTable
-              caption={t("results.step.caption")}
-              nameHeader={t("results.column.step")}
+              caption={rsw("results.step.caption")}
+              nameHeader={rsw("results.column.step")}
               dimension="step"
               groups={results.byStep}
               period={period}
@@ -87,10 +87,10 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
           </Section>
         )}
         {results.byMailbox.length === 0 ? null : (
-          <Section id="results-mailbox" title={t("results.mailbox.title")}>
+          <Section id="results-mailbox" title={rsw("results.mailbox.title")}>
             <RateTable
-              caption={t("results.mailbox.caption")}
-              nameHeader={t("results.column.mailbox")}
+              caption={rsw("results.mailbox.caption")}
+              nameHeader={rsw("results.column.mailbox")}
               dimension="mailbox"
               groups={results.byMailbox}
               period={period}
@@ -99,9 +99,9 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
         )}
       </div>
       {results.byModel.length === 0 ? null : (
-        <Section id="results-model" title={t("results.model.title")}>
+        <Section id="results-model" title={rsw("results.model.title")}>
           <ModelTable groups={results.byModel} period={period} />
-          <p className="ce-results__muted ui-small">{t("results.model.note")}</p>
+          <p className="ce-results__muted ui-small">{rsw("results.model.note")}</p>
         </Section>
       )}
     </>
@@ -114,13 +114,13 @@ function ResultsScreen() {
   const results = useResults(period);
   let body;
   if (results.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("results.loading")} />;
-  else if (results.isError) body = <Problem error={results.error} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={rsw("results.loading")} />;
+  else if (results.isError) body = <ApiProblem area="results" error={results.error} />;
   else if (results.data.totals.sent === 0 && results.data.byModel.length === 0)
     body = (
       <EmptyState
-        title={t("results.emptyTitle")}
-        text={t("results.emptyText")}
+        title={rsw("results.emptyTitle")}
+        text={rsw("results.emptyText")}
         action={
           <Button asChild variant="secondary">
             <Link to="/campaigns">{rsw("empty.campaigns")}</Link>
@@ -131,30 +131,30 @@ function ResultsScreen() {
   else body = <Breakdown results={results.data} period={period} />;
   return (
     <div className="ce-app-page ce-results">
-      <div className="ce-results__head">
-        <div className="ce-results__title">
-          <h1 className="ui-display">{t("results.title")}</h1>
-          <p className="ce-results__muted ui-small">{t("results.text")}</p>
-        </div>
-        <Filters
-          period={period}
-          onChange={(next) => {
-            void navigate({ search: next });
-          }}
-        />
-      </div>
+      <PageHeader
+        title={rsw("results.title")}
+        text={rsw("results.text")}
+        actions={
+          <Filters
+            period={period}
+            onChange={(next) => {
+              void navigate({ search: next });
+            }}
+          />
+        }
+      />
       {(results.data?.busyDomains ?? []).map((busy) => (
         <Notice
           key={busy.domain}
           tone="caution"
-          title={t("results.busy.title", { domain: busy.domain })}
+          title={rsw("results.busy.title", { domain: busy.domain })}
         >
-          {t("results.busy.text", { sent: countOf(busy.sent), limit: countOf(busy.limit) })}
+          {rsw("results.busy.text", { sent: countOf(busy.sent), limit: countOf(busy.limit) })}
         </Notice>
       ))}
       {results.data?.partial === true ? (
-        <Notice tone="neutral" title={t("results.partial.title")}>
-          {t("results.partial.text")}
+        <Notice tone="neutral" title={rsw("results.partial.title")}>
+          {rsw("results.partial.text")}
         </Notice>
       ) : null}
       {body}

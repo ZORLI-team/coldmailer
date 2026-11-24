@@ -1,4 +1,5 @@
 /** The personas API (F-034), registered in `src/http/routes/index.ts` at `/v1/personas`. */
+import { archiveRoutes } from "../../archiving/routes.ts";
 import type { ApiRoute } from "../../../http/registry.ts";
 import {
   createPersonaRoute,
@@ -14,4 +15,5 @@ export const personaRoutes: readonly ApiRoute[] = [
   createPersonaRoute,
   getPersonaRoute,
   savePersonaRoute,
+  ...archiveRoutes("persona"),
 ];

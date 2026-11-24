@@ -7,18 +7,19 @@
  * RESULTS_COUNT_ROWS_MAX rows whatever was sent; a longer period is
  * answered partly (`partial`). Opens and clicks are not in it (AC-F043-1).
  */
+import { modelProviders } from "@ce/adapters/models";
 import { RESULTS_COUNT_ROWS_MAX } from "@ce/core/constants";
 import {
   and,
-  asc,
   eq,
   gte,
   inJsonList,
   mailboxes,
   ne,
   personas,
+  minOf,
   resultCounts,
-  type Row,
+  sumOf,
   type ScopedRepository,
 } from "@ce/db";
 import { busyDomains } from "./domains.ts";
@@ -49,6 +50,8 @@ export interface ModelGroup {
   key: string;
   kind: "reply" | "first_email";
   model: string;
+  /** The model's name for people, from its provider's manifest. */
+  label: string;
   drafts: number;
   unedited: number;
 }
@@ -68,30 +71,9 @@ export interface ResultsView {
   busyDomains: { domain: string; sent: number; limit: number }[];
 }
 
-type CountRow = Row<typeof resultCounts>;
-
 /** The first day of a period of `days` UTC days ending today. */
 export function periodStart(now: number, days: number): string {
   return dayOf(now - (days - 1) * MS_PER_DAY);
-}
-
-async function countRows(
-  workspace: ScopedRepository,
-  query: ResultsQuery,
-): Promise<{ rows: CountRow[]; partial: boolean }> {
-  const rows = await workspace.select(resultCounts, {
-    where: and(
-      eq(resultCounts.campaign, query.campaignId ?? ALL_CAMPAIGNS),
-      gte(resultCounts.day, periodStart(query.now, query.days)),
-      ne(resultCounts.dimension, "domain"),
-    ),
-    orderBy: [asc(resultCounts.day)],
-    limit: RESULTS_COUNT_ROWS_MAX + 1,
-  });
-  return {
-    rows: rows.slice(0, RESULTS_COUNT_ROWS_MAX),
-    partial: rows.length > RESULTS_COUNT_ROWS_MAX,
-  };
 }
 
 interface Summed extends Rates {
@@ -101,34 +83,55 @@ interface Summed extends Rates {
   unedited: number;
 }
 
-function sum(rows: readonly CountRow[]): Map<ResultDimension, Map<string, Summed>> {
-  const byDimension = new Map<ResultDimension, Map<string, Summed>>();
-  for (const row of rows) {
+/**
+ * The period's counters summed per dimension and key by the database: one
+ * row per group, however many days and sends (CR-123, PERF-2). At most
+ * RESULTS_COUNT_ROWS_MAX groups are read; beyond that the answer is partial.
+ */
+async function summedGroups(
+  workspace: ScopedRepository,
+  query: ResultsQuery,
+): Promise<{ summed: Map<ResultDimension, Map<string, Summed>>; partial: boolean }> {
+  const rows = await workspace.aggregate(
+    resultCounts,
+    {
+      dimension: resultCounts.dimension,
+      key: resultCounts.key,
+      label: minOf(resultCounts.label),
+      sent: sumOf(resultCounts.sent),
+      replied: sumOf(resultCounts.replied),
+      positive: sumOf(resultCounts.positive),
+      unsubscribed: sumOf(resultCounts.unsubscribed),
+      drafts: sumOf(resultCounts.drafts),
+      unedited: sumOf(resultCounts.unedited),
+    },
+    {
+      where: and(
+        eq(resultCounts.campaign, query.campaignId ?? ALL_CAMPAIGNS),
+        gte(resultCounts.day, periodStart(query.now, query.days)),
+        ne(resultCounts.dimension, "domain"),
+      ),
+      groupBy: [resultCounts.dimension, resultCounts.key],
+      limit: RESULTS_COUNT_ROWS_MAX + 1,
+    },
+  );
+  const summed = new Map<ResultDimension, Map<string, Summed>>();
+  for (const row of rows.slice(0, RESULTS_COUNT_ROWS_MAX)) {
     const dimension = row.dimension as ResultDimension;
-    const groups = byDimension.get(dimension) ?? new Map<string, Summed>();
-    byDimension.set(dimension, groups);
-    const group = groups.get(row.key) ?? {
-      key: row.key,
-      label: null,
-      sent: 0,
-      replied: 0,
-      positive: 0,
-      unsubscribed: 0,
-      drafts: 0,
-      unedited: 0,
-    };
+    const groups = summed.get(dimension) ?? new Map<string, Summed>();
+    summed.set(dimension, groups);
     groups.set(row.key, {
       key: row.key,
-      label: group.label ?? row.label,
-      sent: group.sent + row.sent,
-      replied: group.replied + row.replied,
-      positive: group.positive + row.positive,
-      unsubscribed: group.unsubscribed + row.unsubscribed,
-      drafts: group.drafts + row.drafts,
-      unedited: group.unedited + row.unedited,
+      label: row.label,
+      sent: row.sent,
+      replied: row.replied,
+      positive: row.positive,
+      unsubscribed: row.unsubscribed,
+      drafts: row.drafts,
+      unedited: row.unedited,
     });
   }
-  return byDimension;
+  return { summed, partial: rows.length > RESULTS_COUNT_ROWS_MAX };
 }
 
 const rates = (group: Summed): Rates => ({
@@ -157,14 +160,27 @@ async function namesOf(
   ]);
 }
 
+/**
+ * A model's name for people: its label in the installed provider's manifest
+ * ("Workers AI, large"), else the provider's name and the model id, else the
+ * key as stored (a provider no longer installed).
+ */
+export function modelLabelOf(model: string): string {
+  const split = model.indexOf("/");
+  if (split <= 0) return model;
+  const manifest = modelProviders.find(model.slice(0, split));
+  if (manifest === null) return model;
+  const id = model.slice(split + 1);
+  return manifest.models.find((entry) => entry.id === id)?.label ?? `${manifest.name}, ${id}`;
+}
+
 const bySent = (a: RateGroup, b: RateGroup) => b.sent - a.sent || a.label.localeCompare(b.label);
 
 export async function resultsView(
   workspace: ScopedRepository,
   query: ResultsQuery,
 ): Promise<ResultsView> {
-  const { rows, partial } = await countRows(workspace, query);
-  const summed = sum(rows);
+  const { summed, partial } = await summedGroups(workspace, query);
   const groupsOf = (dimension: ResultDimension) => [...(summed.get(dimension)?.values() ?? [])];
   const names = await namesOf(
     workspace,
@@ -190,10 +206,12 @@ export async function resultsView(
       .map((group) => {
         const split = group.key.indexOf(":");
         const kind = group.key.slice(0, split) === "reply" ? "reply" : "first_email";
+        const model = group.key.slice(split + 1);
         return {
           key: group.key,
           kind,
-          model: group.key.slice(split + 1),
+          model,
+          label: modelLabelOf(model),
           drafts: group.drafts,
           unedited: group.unedited,
         } satisfies ModelGroup;

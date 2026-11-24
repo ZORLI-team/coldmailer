@@ -16,9 +16,9 @@ import {
   toast,
 } from "@ce/ui";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { lw } from "./messages.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export function ArchiveCampaign({
   campaign,
@@ -36,7 +36,7 @@ export function ArchiveCampaign({
       {
         onSuccess: () => {
           setOpen(false);
-          toast(t("campaigns.archived", { name: campaign.name }));
+          toast(lw("campaigns.archived", { name: campaign.name }));
         },
       },
     );
@@ -50,23 +50,25 @@ export function ArchiveCampaign({
           setOpen(true);
         }}
       >
-        {t("campaigns.archive")}
+        {lw("campaigns.archive")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogBody>
-            <DialogTitle>{t("campaigns.archiveDialog.title", { name: campaign.name })}</DialogTitle>
-            <DialogDescription>{t("campaigns.archiveDialog.text")}</DialogDescription>
-            <Problem error={archive.error} />
+            <DialogTitle>
+              {lw("campaigns.archiveDialog.title", { name: campaign.name })}
+            </DialogTitle>
+            <DialogDescription>{lw("campaigns.archiveDialog.text")}</DialogDescription>
+            <ApiProblem area="campaigns" error={archive.error} />
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" disabled={archive.isPending}>
-                {t("campaigns.archiveDialog.keep")}
+                {lw("campaigns.archiveDialog.keep")}
               </Button>
             </DialogClose>
             <Button variant="primary" disabled={archive.isPending} onClick={confirm}>
-              {t("campaigns.archive")}
+              {lw("campaigns.archive")}
             </Button>
           </DialogFooter>
         </DialogContent>

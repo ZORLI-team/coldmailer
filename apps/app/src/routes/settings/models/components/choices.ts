@@ -4,7 +4,7 @@
  * can use (Workers AI needs none; others need the workspace's or the
  * instance's key). A choice is written as `provider|model|keySource`.
  */
-import { t } from "../../../../messages/index.ts";
+import { mow } from "./messages.ts";
 import type { ModelProfile, ModelsOverview, TaskUse } from "../queries.ts";
 
 export const DEFAULT_CHOICE = "default";
@@ -47,7 +47,7 @@ export function optionsFor(overview: ModelsOverview, task: TaskUse): ModelOption
           label:
             keySource === "platform"
               ? model.label
-              : t(`models.keySource.${keySource}`, { model: model.label }),
+              : mow(`models.keySource.${keySource}`, { model: model.label }),
           provider: provider.id,
           model: model.id,
           keySource,

@@ -5,13 +5,13 @@
  * yet, each offers both ways: write one here, or ask an agent.
  */
 import type { Schemas } from "@ce/client";
-import { Button } from "@ce/ui";
+import { Button, TextLink } from "@ce/ui";
+import { ChoiceCards } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
-import { ChoiceCards } from "../../../../components/wizard/choice-cards.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { CampaignChanges } from "../../queries.ts";
 import { ct } from "./messages.ts";
 import type { StepProps } from "./step-props.ts";
@@ -135,7 +135,7 @@ export function PersonaStep({
         />
       }
     >
-      <Problem error={changes.update.error} />
+      <ApiProblem area="campaigns" error={changes.update.error} />
       {personas.length === 0 ? (
         <TwoWays
           title={
@@ -166,9 +166,9 @@ export function PersonaStep({
               }),
             }))}
           />
-          <Link to="/personas/new" className="ui-body">
-            {ct("persona.another")}
-          </Link>
+          <TextLink asChild standalone>
+            <Link to="/personas/new">{ct("persona.another")}</Link>
+          </TextLink>
         </>
       )}
     </WizardQuestion>

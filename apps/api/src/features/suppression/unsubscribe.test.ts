@@ -139,13 +139,20 @@ describe("the suppression list", () => {
   it("AC-F023-3 a suppressed address blocks future sends from every workspace", async () => {
     const [first, second] = [newId("ws"), newId("ws")];
     const address = recipient();
-    expect(await codeOf(assertNotSuppressed(db(), address))).toBe("allowed");
+    expect(await codeOf(assertNotSuppressed(db(), address, first))).toBe("allowed");
     await oneClick(await tokenFor(first, address));
     expect(await isSuppressed(db(), address)).toBe(true);
     expect(await isSuppressed(db(), address.toUpperCase())).toBe(true);
-    expect(await codeOf(assertNotSuppressed(db(), ` ${address.toUpperCase()} `))).toBe(
+    expect(await codeOf(assertNotSuppressed(db(), ` ${address.toUpperCase()} `, first))).toBe(
       "suppression.suppressed",
     );
+    // The workspace it came from learns why; another learns only that it came from elsewhere.
+    const reasonFor = (workspaceId: string) =>
+      assertNotSuppressed(db(), address, workspaceId).catch(
+        (error: unknown) => (error as { details?: { reason?: string } }).details?.reason,
+      );
+    expect(await reasonFor(first)).toBe("unsubscribed");
+    expect(await reasonFor(second)).toBe("other_workspace");
     // A link from another workspace's email finds it suppressed already: nothing new.
     expect((await oneClick(await tokenFor(second, address))).status).toBe(200);
     expect(await suppressionEvents(second)).toEqual([]);
@@ -201,6 +208,8 @@ describe("the suppression list", () => {
     expect(JSON.stringify(events)).not.toContain(address);
     // Never re-added: an import or a send asks the check, which refuses the address.
     expect(await isSuppressed(db(), address)).toBe(true);
-    expect(await codeOf(assertNotSuppressed(db(), address))).toBe("suppression.suppressed");
+    expect(await codeOf(assertNotSuppressed(db(), address, workspaceId))).toBe(
+      "suppression.suppressed",
+    );
   });
 });

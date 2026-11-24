@@ -2,8 +2,8 @@
  * Home in Chromium (T-092, CR-114): against the real API Worker, the App
  * Worker and the fake BuildBase. A fresh workspace has nothing done and its
  * next step opens the mailbox screen; with the demo seeded, every step comes
- * from the server and Pause all sending shows while a campaign sends. Home,
- * its Help sheet and Set up with your agent pass axe with no sideways scroll
+ * from the server and Pause all sending stays in the navigation (CR-123,
+ * UI-18). Home and its Help sheet pass axe with no sideways scroll
  * and 44 px targets at 375, 834 and 1280 px in both themes. Nothing outside
  * localhost is reached and nothing is sent.
  */
@@ -66,7 +66,7 @@ describe("Home", () => {
     await page.close();
   });
 
-  it("T-092 with the demo seeded, each step is worked out from the server, and Pause all sending shows while a campaign sends", async () => {
+  it("T-092 CR-123 UI-18 with the demo seeded, each step is worked out from the server, and Pause all sending is only in the navigation", async () => {
     seedDemoDatabase(stack);
     const page = await themedPage(founder, 1280, "light");
     await openHome(stack, page);
@@ -76,14 +76,17 @@ describe("Home", () => {
     expect(done).toBeGreaterThan(0);
     expect(await setup.locator('li[data-status="done"]').count()).toBe(done);
     expect(await setup.getByText("Done", { exact: true }).count()).toBe(done);
-    const header = page.locator(".ce-home header");
-    await header.getByRole("button", { name: "Pause all sending" }).waitFor();
+    expect(
+      await page.locator(".ce-home").getByRole("button", { name: "Pause all sending" }).count(),
+    ).toBe(0);
+    await page.getByRole("navigation", { name: "Main" }).waitFor();
+    expect(await page.getByRole("button", { name: "Pause all sending" }).count()).toBe(1);
     await page.close();
   });
 
   for (const width of HOME_WIDTHS)
     for (const theme of HOME_THEMES)
-      it(`CL-UI-05 CL-UI-06 T-092 Home, its help and Set up with your agent pass axe with no sideways scroll and 44 px targets at ${String(width)}px (${theme})`, async () => {
+      it(`CL-UI-05 CL-UI-06 T-092 Home and its help pass axe with no sideways scroll and 44 px targets at ${String(width)}px (${theme})`, async () => {
         const page = await themedPage(founder, width, theme);
         await openHome(stack, page);
         expect(await axeViolations(page), "home").toEqual([]);
@@ -97,14 +100,6 @@ describe("Home", () => {
           expect(await smallTargets(page), "help").toEqual([]);
           await page.keyboard.press("Escape");
           await help.waitFor({ state: "detached" });
-        }
-        const withAgent = page.getByRole("button", { name: "Set up with your agent" });
-        if ((await withAgent.count()) > 0) {
-          await withAgent.click();
-          const sheet = page.getByRole("dialog", { name: "Set up with your agent" });
-          await sheet.getByRole("button", { name: "Copy prompt" }).waitFor();
-          expect(await axeViolations(page), "with agent").toEqual([]);
-          expect(await smallTargets(page), "with agent").toEqual([]);
         }
         await page.close();
       });

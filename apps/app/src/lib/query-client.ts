@@ -4,11 +4,21 @@
  */
 import { isApiError } from "@ce/client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { RECENT_SIGN_IN_CODE, requestReauth } from "./reauth.ts";
+import { isPublicPath } from "../config/public-paths.ts";
+import { missingKeys, reportMissingKeys } from "./permission-keys.ts";
+import { RECENT_SIGN_IN_CODE, requestReauth, SIGNED_OUT_CODE } from "./reauth.ts";
 
-/** A sensitive action refused for an old sign-in starts a fresh one (lib/reauth.ts). */
+/**
+ * An old sign-in, or an ended session, starts a fresh one (lib/reauth.ts); a
+ * refusal for missing permission keys shows the shell's notice
+ * (lib/permission-keys.ts).
+ */
 function onError(error: unknown): void {
-  if (isApiError(error) && error.code === RECENT_SIGN_IN_CODE) requestReauth();
+  if (isApiError(error, RECENT_SIGN_IN_CODE)) requestReauth();
+  // Signed out is expected on the public pages (setup, sign-in); elsewhere the session ended.
+  if (isApiError(error, SIGNED_OUT_CODE) && !isPublicPath(window.location.pathname))
+    requestReauth();
+  if (missingKeys(error)) reportMissingKeys();
 }
 
 export function createQueryClient(): QueryClient {
@@ -18,6 +28,9 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         retry: (failures, error) => failures === 0 && isApiError(error) && error.retryable,
+        // Opening a screen loads it fresh, and the inbox follows live updates, so
+        // switching back to the tab refetches nothing (CR-123, PERF-12).
+        refetchOnWindowFocus: false,
       },
       mutations: { retry: false },
     },

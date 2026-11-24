@@ -136,6 +136,39 @@ describe("/v1/campaigns", () => {
     });
   });
 
+  it("CR-123 FLOW-6 a colleague approving sends from the personal mailbox its owner put in the pool; enrolling by hand from it stays refused", async () => {
+    const setUp = await waitingAngle();
+    const mine = await mailboxFor(setUp.as, "personal");
+    await domainIn(setUp.workspaceId);
+    const sequenceId = await sequenceFor(setUp.as);
+    const campaign = await campaignOf(setUp.as, {
+      personaId: setUp.persona.id,
+      sequenceId,
+      mailboxIds: [mine],
+      footer: FOOTER,
+    });
+    expect((await send("POST", `/v1/campaigns/${campaign.id}/launch`, setUp.as)).status).toBe(200);
+    const colleague = { ...setUp.as, userId: `colleague-${crypto.randomUUID()}` };
+    const approved = await send("POST", `/v1/review/${setUp.contactId}/approve`, colleague, {
+      runId: setUp.runId,
+    });
+    expect(approved.status).toBe(200);
+    const { enrollmentId } = await approved.json<{ enrollmentId: string }>();
+    const [enrolled] = await db()
+      .forWorkspace(setUp.workspaceId)
+      .select(enrollments, { where: eq(enrollments.id, enrollmentId) });
+    expect(enrolled).toMatchObject({ mailboxId: mine, enrolledBy: colleague.userId });
+    const byHand = await send("POST", `/v1/sequences/${sequenceId}/enrollments`, colleague, {
+      email: "lee@contoso.example",
+      mailboxId: mine,
+      timeZone: "Europe/London",
+    });
+    expect(byHand.status).toBe(403);
+    expect((await byHand.json<{ error: { code: string } }>()).error.code).toBe(
+      "sequence.mailbox_not_allowed",
+    );
+  });
+
   it("AC-F042-2 another campaign sees the company held and cannot enrol anyone there", async () => {
     const setUp = await launchedCampaign();
     expect(

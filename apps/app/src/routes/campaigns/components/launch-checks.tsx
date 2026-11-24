@@ -5,9 +5,8 @@
  * domain's page, the mailboxes, the sequence, or the campaign's sending
  * rules (the wizard's Mailboxes step while it is a draft).
  */
-import { Notice } from "@ce/ui";
+import { Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
 import type { Campaign, LaunchCheck } from "../queries.ts";
 import { lw } from "./messages.ts";
 import "./campaigns.css";
@@ -17,6 +16,14 @@ export function slotList(slots: readonly string[]): string {
   const names = slots.map((slot) => slot.replace(/_/g, " "));
   if (names.length < 2) return names.join("");
   return lw("check.and", { first: names.slice(0, -1).join(", "), last: names.at(-1) ?? "" });
+}
+
+/** "a, b and c". */
+function addressList(addresses: readonly string[]): string {
+  return lw("check.and", {
+    first: addresses.slice(0, -1).join(", "),
+    last: addresses.at(-1) ?? "",
+  });
 }
 
 function domainOf(address: string): string {
@@ -39,40 +46,66 @@ function Fix({
       return null;
     case "domain_not_added":
       return (
-        <Link to="/mailboxes/domains">
-          {lw("check.domain_not_added.fix", { domain: domainOf(mailbox) })}
-        </Link>
+        <TextLink asChild standalone>
+          <Link to="/mailboxes/domains">
+            {lw("check.domain_not_added.fix", { domain: domainOf(mailbox) })}
+          </Link>
+        </TextLink>
       );
     case "domain_failing":
       return (
-        <Link to="/mailboxes/domains" hash="records-to-fix">
-          {lw("check.domain_failing.fix", { domain: domainOf(mailbox) })}
-        </Link>
+        <TextLink asChild standalone>
+          <Link to="/mailboxes/domains" hash="records-to-fix">
+            {lw("check.domain_failing.fix", { domain: domainOf(mailbox) })}
+          </Link>
+        </TextLink>
       );
     case "mailbox_unusable":
-      return <Link to="/mailboxes">{lw("check.mailbox_unusable.fix")}</Link>;
+      return (
+        <TextLink asChild standalone>
+          <Link to="/mailboxes">{lw("check.mailbox_unusable.fix")}</Link>
+        </TextLink>
+      );
     case "sequence_slots":
       return (
-        <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
-          {lw("check.sequence_slots.fix")}
-        </Link>
+        <TextLink asChild standalone>
+          <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
+            {lw("check.sequence_slots.fix")}
+          </Link>
+        </TextLink>
       );
     default: {
       const words = lw(`check.${problem}.fix`);
       return campaign.status === "draft" ? (
-        <Link to="/campaigns/new" search={{ draft: campaign.id, step: "mailboxes" }}>
-          {words}
-        </Link>
+        <TextLink asChild standalone>
+          <Link to="/campaigns/new" search={{ draft: campaign.id, step: "mailboxes" }}>
+            {words}
+          </Link>
+        </TextLink>
       ) : (
-        <a href="#campaign-rules">{words}</a>
+        <TextLink standalone href="#campaign-rules">
+          {words}
+        </TextLink>
       );
     }
   }
 }
 
-function sentence(check: LaunchCheck, mailbox: string): string {
-  const values = { mailbox, domain: domainOf(mailbox), slots: slotList(check.slots) };
+function sentence(
+  check: LaunchCheck,
+  mailbox: string,
+  mailboxes: readonly string[] = [mailbox],
+): string {
+  const values = {
+    mailbox: mailboxes.length > 1 ? addressList(mailboxes) : mailbox,
+    domain: domainOf(mailbox),
+    slots: slotList(check.slots),
+  };
   if (check.problem === null) return lw("check.unknown");
+  if (mailboxes.length > 1 && check.problem === "domain_not_added")
+    return lw("check.domain_not_added.many", values);
+  if (mailboxes.length > 1 && check.problem === "domain_failing")
+    return lw("check.domain_failing.many", values);
   if (check.problem === "sequence_slots")
     return lw(
       check.slots.length === 1 ? "check.sequence_slots.one" : "check.sequence_slots.many",
@@ -91,20 +124,20 @@ export function LaunchChecks({
   const failing = campaign.checks.filter((check) => !check.ok);
   if (failing.length === 0)
     return (
-      <Notice title={t("campaigns.checks.readyTitle")}>
+      <Notice title={lw("campaigns.checks.readyTitle")}>
         {campaign.status === "draft"
-          ? t("campaigns.checks.readyText")
-          : t("campaigns.checks.runningText")}
+          ? lw("campaigns.checks.readyText")
+          : lw("campaigns.checks.runningText")}
       </Notice>
     );
   return (
-    <Notice tone="caution" title={t("campaigns.checks.failingTitle")}>
+    <Notice tone="caution" title={lw("campaigns.checks.failingTitle")}>
       <ul className="ce-launch-checks">
-        {failing.map((check, index) => {
-          const mailbox = check.mailboxId === null ? "" : addressOf(check.mailboxId);
+        {grouped(failing, addressOf).map(({ check, mailboxes }, index) => {
+          const mailbox = mailboxes[0] ?? "";
           return (
             <li key={`${check.key}-${String(index)}`}>
-              <span>{sentence(check, mailbox)}</span>
+              <span>{sentence(check, mailbox, mailboxes)}</span>
               <span className="ce-launch-checks__fix">
                 <Fix campaign={campaign} check={check} mailbox={mailbox} />
               </span>
@@ -114,4 +147,28 @@ export function LaunchChecks({
       </ul>
     </Notice>
   );
+}
+
+const DOMAIN_PROBLEMS: ReadonlySet<string> = new Set(["domain_not_added", "domain_failing"]);
+
+/**
+ * The failing checks, a domain's problem once with every mailbox it affects
+ * (CR-123, UI-19), the others as they are.
+ */
+function grouped(failing: readonly LaunchCheck[], addressOf: (mailboxId: string) => string) {
+  const rows: { check: LaunchCheck; mailboxes: string[] }[] = [];
+  const byDomain = new Map<string, string[]>();
+  for (const check of failing) {
+    const mailbox = check.mailboxId === null ? "" : addressOf(check.mailboxId);
+    const key = `${check.problem ?? ""}:${domainOf(mailbox)}`;
+    const same = DOMAIN_PROBLEMS.has(check.problem ?? "") ? byDomain.get(key) : undefined;
+    if (same !== undefined) {
+      same.push(mailbox);
+      continue;
+    }
+    const mailboxes = [mailbox];
+    if (DOMAIN_PROBLEMS.has(check.problem ?? "")) byDomain.set(key, mailboxes);
+    rows.push({ check, mailboxes });
+  }
+  return rows;
 }

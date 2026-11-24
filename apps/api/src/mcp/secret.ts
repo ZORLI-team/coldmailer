@@ -9,6 +9,7 @@ import { AppError } from "@ce/core/errors";
 import { fromBase64, KEY_BYTES, toBase64 } from "../platform/vault/crypto.ts";
 import { VAULT_ERRORS } from "../platform/vault/index.ts";
 
+// An identifier, not the brand: it must not follow a rebrand (CR-120).
 const SECRET_INFO = "coldmailer:mcp-agent-token:1";
 const BITS_PER_BYTE = 8;
 

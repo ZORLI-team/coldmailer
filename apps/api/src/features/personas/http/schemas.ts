@@ -166,6 +166,11 @@ export const personaSchema = z
     savedBy: z.string().openapi({ description: "Who saved this version." }),
     savedAt: z.number().int(),
     createdAt: z.number().int(),
+    archivedAt: z
+      .number()
+      .int()
+      .optional()
+      .openapi({ description: "When it was archived; absent while it is not." }),
   })
   .openapi("Persona");
 
@@ -177,6 +182,11 @@ export const personaSummarySchema = z
     offer: offerRef,
     ...sharing,
     updatedAt: z.number().int(),
+    archivedAt: z
+      .number()
+      .int()
+      .optional()
+      .openapi({ description: "When it was archived; absent while it is not." }),
   })
   .openapi("PersonaSummary");
 

@@ -10,11 +10,10 @@ import { Button, Field, Input, toast } from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
-import { t, type MessageKey } from "../../../../messages/index.ts";
+import { mt, type ConnectWord } from "./messages.ts";
 import { useConnectSmtp, type ConnectOptions, type Visibility } from "../queries.ts";
 import { Choice } from "./choice.tsx";
-import { mt } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { StepId } from "./steps.ts";
 
 interface Draft {
@@ -27,7 +26,7 @@ interface Draft {
 }
 
 /** How each accepted SMTP port secures the connection. */
-const PORT_LABELS: Readonly<Record<number, MessageKey>> = {
+const PORT_LABELS: Readonly<Record<number, ConnectWord>> = {
   465: "mailboxConnect.smtp.port.465",
   587: "mailboxConnect.smtp.port.587",
 };
@@ -79,7 +78,7 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
       },
       {
         onSuccess: (answer) => {
-          toast(t(answer.reconnected ? "mailboxConnect.reconnected" : "mailboxConnect.done"));
+          toast(mt(answer.reconnected ? "mailboxConnect.reconnected" : "mailboxConnect.done"));
           setDraft(EMPTY);
           onConnected(answer.mailbox.id, answer.reconnected);
         },
@@ -104,8 +103,8 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
               disabled={connect.isPending || !options.available.smtp}
             >
               {connect.isPending
-                ? t("mailboxConnect.smtp.testing")
-                : t("mailboxConnect.smtp.submit")}
+                ? mt("mailboxConnect.smtp.testing")
+                : mt("mailboxConnect.smtp.submit")}
             </Button>
           }
         />
@@ -113,57 +112,57 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
     >
       {options.available.smtp ? null : (
         <p className="ui-body">
-          {t("mailboxConnect.unavailable", { provider: t("mailboxConnect.provider.smtp") })}
+          {mt("mailboxConnect.unavailable", { provider: mt("mailboxConnect.provider.smtp") })}
         </p>
       )}
       <Choice
-        label={t("mailboxConnect.visibility")}
+        label={mt("mailboxConnect.visibility")}
         value={visibility}
         options={[
-          { value: "personal", label: t("mailboxConnect.visibility.personal") },
-          { value: "shared", label: t("mailboxConnect.visibility.shared") },
+          { value: "personal", label: mt("mailboxConnect.visibility.personal") },
+          { value: "shared", label: mt("mailboxConnect.visibility.shared") },
         ]}
         onChange={setVisibility}
       />
       <form
         id={formId}
         className="ce-wz__section"
-        aria-label={t("mailboxConnect.smtp.form")}
+        aria-label={mt("mailboxConnect.smtp.form")}
         onSubmit={submit}
       >
-        <Field label={t("mailboxConnect.smtp.address")}>
+        <Field label={mt("mailboxConnect.smtp.address")}>
           <Input type="email" autoComplete="email" required {...field("address")} />
         </Field>
         <Field
-          label={t("mailboxConnect.smtp.username")}
-          hint={t("mailboxConnect.smtp.usernameHint")}
+          label={mt("mailboxConnect.smtp.username")}
+          hint={mt("mailboxConnect.smtp.usernameHint")}
         >
           <Input autoComplete="username" {...field("username")} />
         </Field>
         <Field
-          label={t("mailboxConnect.smtp.password")}
-          hint={t("mailboxConnect.smtp.passwordHint")}
+          label={mt("mailboxConnect.smtp.password")}
+          hint={mt("mailboxConnect.smtp.passwordHint")}
         >
           <Input type="password" autoComplete="new-password" required {...field("password")} />
         </Field>
-        <Field label={t("mailboxConnect.smtp.smtpHost")}>
+        <Field label={mt("mailboxConnect.smtp.smtpHost")}>
           <Input required spellCheck={false} {...field("smtpHost")} />
         </Field>
         <Choice
-          label={t("mailboxConnect.smtp.smtpPort")}
+          label={mt("mailboxConnect.smtp.smtpPort")}
           value={smtpPort}
           options={options.smtpPorts.map((port) => ({
             value: String(port),
-            label: PORT_LABELS[port] === undefined ? String(port) : t(PORT_LABELS[port]),
+            label: PORT_LABELS[port] === undefined ? String(port) : mt(PORT_LABELS[port]),
           }))}
           onChange={(value) => {
             setDraft({ ...draft, smtpPort: value });
           }}
         />
-        <Field label={t("mailboxConnect.smtp.imapHost")} hint={t("mailboxConnect.smtp.imapHint")}>
+        <Field label={mt("mailboxConnect.smtp.imapHost")} hint={mt("mailboxConnect.smtp.imapHint")}>
           <Input required spellCheck={false} {...field("imapHost")} />
         </Field>
-        <Problem error={connect.error} />
+        <ApiProblem area="mailboxConnect" error={connect.error} />
       </form>
     </WizardQuestion>
   );

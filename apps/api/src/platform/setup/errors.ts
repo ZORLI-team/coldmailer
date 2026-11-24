@@ -26,6 +26,18 @@ export const SETUP_ERRORS = Object.freeze({
     description:
       "The setup code stopped working when the first admin signed in. Sign in as an instance admin to change setup. If nobody can sign in, set the SETUP_TOKEN secret on the API Worker and open /setup?recover=1 to replace BuildBase's details.",
   }),
+  recoveryTokenWeak: defineErrorCode("setup.recovery_token_weak", {
+    kind: "permanent",
+    status: 403,
+    description:
+      "SETUP_TOKEN is too short to reopen setup after the first admin: set it to a random value of at least SETUP_TOKEN_MIN_CHARACTERS characters (openssl rand -hex 32).",
+  }),
+  recoveryScope: defineErrorCode("setup.recovery_scope", {
+    kind: "permanent",
+    status: 403,
+    description:
+      "SETUP_TOKEN may replace only the sign-in client's id and secret and the organisation API token; the BuildBase address and organisation stay as saved. An instance admin may change those.",
+  }),
   notInstanceAdmin: defineErrorCode("setup.not_instance_admin", {
     kind: "permanent",
     status: 403,

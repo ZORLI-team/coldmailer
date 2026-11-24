@@ -18,10 +18,12 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
+import { ArchiveControl } from "../../../components/archive-control.tsx";
+import { sqw } from "../components/messages.ts";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { Enrolments } from "../components/enrolments.tsx";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SendingRules } from "../components/sending-rules.tsx";
 import { SequenceEditor } from "../components/sequence-editor.tsx";
 import "../components/sequences.css";
@@ -48,15 +50,15 @@ function VersionPicker({
         onPick(version === sequence.version ? undefined : version);
       }}
     >
-      <SelectTrigger aria-label={t("sequences.versionPick")} className="ce-sequence__version">
+      <SelectTrigger aria-label={sqw("sequences.versionPick")} className="ce-sequence__version">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {versions.map((version) => (
           <SelectItem key={version} value={String(version)}>
             {version === sequence.version
-              ? t("sequences.versionCurrent", { version })
-              : t("sequences.versionNumber", { version })}
+              ? sqw("sequences.versionCurrent", { version })
+              : sqw("sequences.versionNumber", { version })}
           </SelectItem>
         ))}
       </SelectContent>
@@ -71,32 +73,40 @@ function SequenceScreen() {
   const older = useSequence(id, viewing, viewing !== undefined);
   const changes = useSequenceChanges();
 
+  const back = <Link to="/sequences">{sqw("sequences.back")}</Link>;
   let body;
   if (current.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={t("sequences.loading")} />;
-  else if (current.isError) body = <Problem error={current.error} />;
+    body = <Skeleton className="ce-app-skeleton--title" aria-label={sqw("sequences.loading")} />;
+  else if (current.isError) body = <ApiProblem area="sequences" error={current.error} />;
   else {
     const sequence = current.data;
     const shown = viewing === undefined ? sequence : older.data;
     body = (
       <>
-        <div className="ce-sequence__head">
-          <div className="ce-sequence__title">
-            <h1 className="ui-display">{sequence.name}</h1>
-            <p className="ui-body">
-              {t("sequences.subtitle", {
-                version: sequence.version,
-                steps: sequence.steps.length,
-              })}
-            </p>
-          </div>
-          <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
-        </div>
+        <PageHeader
+          back={back}
+          title={sequence.name}
+          text={sqw("sequences.subtitle", {
+            version: sequence.version,
+            steps: sequence.steps.length,
+          })}
+          actions={
+            <>
+              <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
+              <ArchiveControl
+                kind="sequence"
+                id={id}
+                name={sequence.name}
+                archivedAt={sequence.archivedAt}
+              />
+            </>
+          }
+        />
         {viewing === undefined ? (
           <SequenceEditor
             key={sequence.version}
             initial={draftOf(sequence)}
-            saveLabel={t("sequences.editor.save", { version: sequence.version + 1 })}
+            saveLabel={sqw("sequences.editor.save", { version: sequence.version + 1 })}
             saving={changes.save.isPending}
             error={changes.save.error}
             onSave={(draft, saved) => {
@@ -106,7 +116,7 @@ function SequenceScreen() {
                   onSuccess: (next) => {
                     saved();
                     toast(
-                      t("sequences.editor.saved", {
+                      sqw("sequences.editor.saved", {
                         version: next.version,
                         previous: sequence.version,
                       }),
@@ -115,28 +125,30 @@ function SequenceScreen() {
                 },
               );
             }}
-            aside={<SendingRules saveWindow={changes.saveWindow} />}
+            aside={
+              <SendingRules saveWindow={changes.saveWindow} saveSetting={changes.saveSetting} />
+            }
           />
         ) : (
           <>
             <Notice
-              title={t("sequences.olderTitle", { version: viewing })}
+              title={sqw("sequences.olderTitle", { version: viewing })}
               actions={
                 <Button
                   onClick={() => {
                     setViewing(undefined);
                   }}
                 >
-                  {t("sequences.olderBack", { version: sequence.version })}
+                  {sqw("sequences.olderBack", { version: sequence.version })}
                 </Button>
               }
             >
-              {t("sequences.olderText", { version: sequence.version })}
+              {sqw("sequences.olderText", { version: sequence.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.loading")} />
+              <Skeleton className="ce-app-skeleton--row" aria-label={sqw("sequences.loading")} />
             ) : older.isError ? (
-              <Problem error={older.error} />
+              <ApiProblem area="sequences" error={older.error} />
             ) : (
               <StepsView steps={older.data.steps} />
             )}
@@ -149,9 +161,7 @@ function SequenceScreen() {
 
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/sequences" className="ui-small">
-        {t("sequences.back")}
-      </Link>
+      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

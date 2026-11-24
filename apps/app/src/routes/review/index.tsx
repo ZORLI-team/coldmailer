@@ -8,9 +8,8 @@
  */
 import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { t } from "../../messages/index.ts";
 import { AnglePane } from "./components/angle-pane.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { rw } from "./components/messages.ts";
 import { QueueList } from "./components/queue-list.tsx";
 import "./components/review.css";
@@ -32,13 +31,13 @@ function ReviewScreen() {
   const shown = contact ?? first.data?.items[0]?.contactId;
   let list;
   if (first.isPending)
-    list = <Skeleton className="ce-app-skeleton--row" aria-label={t("review.loading")} />;
-  else if (first.isError) list = <Problem error={first.error} />;
+    list = <Skeleton className="ce-app-skeleton--row" aria-label={rw("review.loading")} />;
+  else if (first.isError) list = <ApiProblem area="review" error={first.error} />;
   else if (first.data.items.length === 0)
     list = (
       <EmptyState
-        title={t("review.emptyTitle")}
-        text={t("review.emptyText")}
+        title={rw("review.emptyTitle")}
+        text={rw("review.emptyText")}
         action={
           <div className="ce-review__empty-actions">
             <Button asChild variant="primary">
@@ -54,13 +53,13 @@ function ReviewScreen() {
   else list = <QueueList items={first.data.items} next={first.data.next} current={shown} />;
   return (
     <div className="ce-review" data-open={contact === undefined ? "false" : "true"}>
-      <section className="ce-review__list" aria-label={t("review.list.label")}>
+      <section className="ce-review__list" aria-label={rw("review.list.label")}>
         <div className="ce-review__list-head">
-          <h1 className="ui-display">{t("review.title")}</h1>
-          <p className="ce-review__muted">{t("review.text")}</p>
+          <h1 className="ui-display">{rw("review.title")}</h1>
+          <p className="ce-review__muted">{rw("review.text")}</p>
         </div>
         {list}
-        <p className="ce-review__note ui-small">{t("review.note")}</p>
+        <p className="ce-review__note ui-small">{rw("review.note")}</p>
       </section>
       {shown === undefined ? null : <AnglePane key={shown} contactId={shown} />}
     </div>

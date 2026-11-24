@@ -11,7 +11,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { dvw } from "./messages.ts";
 import type { ApiKey } from "../queries.ts";
 import { when } from "./labels.ts";
 
@@ -24,12 +24,12 @@ export interface KeysTableProps {
 export function KeysTable({ keys, busy, onRevoke }: KeysTableProps) {
   return (
     <Table>
-      <TableCaption>{t("developers.keys.caption")}</TableCaption>
+      <TableCaption>{dvw("developers.keys.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("developers.keys.name")}</TableHead>
-          <TableHead>{t("developers.keys.state")}</TableHead>
-          <TableHead aria-label={t("developers.actions")} />
+          <TableHead>{dvw("developers.keys.name")}</TableHead>
+          <TableHead>{dvw("developers.keys.state")}</TableHead>
+          <TableHead aria-label={dvw("developers.actions")} />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -38,16 +38,17 @@ export function KeysTable({ keys, busy, onRevoke }: KeysTableProps) {
             <TableCell>
               <TableStack
                 primary={key.name}
-                secondary={t("developers.keys.detail", {
+                secondary={dvw("developers.keys.detail", {
                   role: key.role,
                   prefix: key.prefix,
-                  used: key.lastUsedAt === null ? t("developers.keys.never") : when(key.lastUsedAt),
+                  used:
+                    key.lastUsedAt === null ? dvw("developers.keys.never") : when(key.lastUsedAt),
                 })}
               />
             </TableCell>
             <TableCell>
               <StatusChip tone={key.revokedAt === null ? "positive" : "waiting"}>
-                {t(key.revokedAt === null ? "developers.keys.active" : "developers.keys.revoked")}
+                {dvw(key.revokedAt === null ? "developers.keys.active" : "developers.keys.revoked")}
               </StatusChip>
             </TableCell>
             <TableCell>
@@ -56,12 +57,12 @@ export function KeysTable({ keys, busy, onRevoke }: KeysTableProps) {
                   variant="secondary"
                   size="sm"
                   disabled={busy}
-                  aria-label={t("developers.keys.revokeOne", { name: key.name })}
+                  aria-label={dvw("developers.keys.revokeOne", { name: key.name })}
                   onClick={() => {
                     onRevoke(key);
                   }}
                 >
-                  {t("developers.keys.revoke")}
+                  {dvw("developers.keys.revoke")}
                 </Button>
               ) : null}
             </TableCell>

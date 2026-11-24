@@ -30,6 +30,13 @@ export function setCallerResolver(next: CallerResolver): CallerResolver {
   return previous;
 }
 
+/** Callers already worked out, by request: guards and handlers ask more than once (CR-123, PERF-5). */
+const callers = new WeakMap<Request, { resolver: CallerResolver; caller: Promise<Caller> }>();
+
 export function callerOf(c: Context<AppEnv>): Promise<Caller> {
-  return resolver(c);
+  const known = callers.get(c.req.raw);
+  if (known?.resolver === resolver) return known.caller;
+  const caller = resolver(c);
+  callers.set(c.req.raw, { resolver, caller });
+  return caller;
 }

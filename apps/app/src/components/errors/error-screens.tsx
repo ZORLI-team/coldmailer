@@ -74,7 +74,7 @@ export function GeneralErrorScreen({ error, reset }: Partial<ErrorComponentProps
     <ErrorPage
       code={t("errors.500.code")}
       title={t("errors.500.title")}
-      text={t("errors.500.text")}
+      text={t(reference === null ? "errors.500.textNoReference" : "errors.500.text")}
       reference={reference === null ? undefined : t("errors.reference", { id: reference })}
       actions={
         <Button

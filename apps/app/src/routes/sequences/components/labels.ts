@@ -1,10 +1,11 @@
 /** How an enrolment's state and a step's timing read on the sequence screens. */
-import type { MessageKey } from "../../../messages/index.ts";
+import { formatDate } from "../../../lib/format.ts";
+import type { SequencesWord } from "./messages.ts";
 import type { Enrolment } from "../queries.ts";
 
 type Tone = "positive" | "accent" | "caution" | "waiting" | "neutral" | "critical";
 
-const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, MessageKey>> = {
+const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, SequencesWord>> = {
   replied: "sequences.stop.replied",
   company_replied: "sequences.stop.company_replied",
   unsubscribed: "sequences.stop.unsubscribed",
@@ -22,17 +23,18 @@ const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, Message
   do_not_contact: "sequences.stop.do_not_contact",
 };
 
-const PAUSE_REASON: Readonly<Record<NonNullable<Enrolment["pauseReason"]>, MessageKey>> = {
+const PAUSE_REASON: Readonly<Record<NonNullable<Enrolment["pauseReason"]>, SequencesWord>> = {
   reply: "sequences.pause.reply",
   out_of_office: "sequences.pause.out_of_office",
   mailbox_removed: "sequences.pause.mailbox_removed",
+  sending_blocked: "sequences.pause.sending_blocked",
 };
 
 export interface EnrolmentState {
-  readonly label: MessageKey;
+  readonly label: SequencesWord;
   readonly tone: Tone;
   /** Why, in a few words, or null. */
-  readonly reason: MessageKey | null;
+  readonly reason: SequencesWord | null;
 }
 
 export function stateOf(enrolment: Enrolment): EnrolmentState {
@@ -62,11 +64,5 @@ export function stepDays(steps: readonly { delayDays: number }[]): number[] {
   return steps.map((step) => (day += step.delayDays));
 }
 
-/** A time as the viewer's date, such as "16 Nov 2026". */
-export function dateOf(time: number): string {
-  return new Date(time).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+/** A time as the viewer's date, such as "16 Nov 2026" (src/lib/format.ts). */
+export const dateOf = formatDate;

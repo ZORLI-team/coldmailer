@@ -4,7 +4,7 @@
  * approval as edited (AC-F041-3).
  */
 import { Field, LetterTextarea } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { rw } from "./messages.ts";
 import { slotLabel } from "./labels.ts";
 
 export function SlotEditor({
@@ -17,8 +17,8 @@ export function SlotEditor({
   onChange: (values: Record<string, string>) => void;
 }) {
   return (
-    <div className="ce-review__slots" role="group" aria-label={t("review.edit.label")}>
-      <p className="ce-review__muted ui-small">{t("review.edit.text")}</p>
+    <div className="ce-review__slots" role="group" aria-label={rw("review.edit.label")}>
+      <p className="ce-review__muted ui-small">{rw("review.edit.text")}</p>
       {names.map((name) => (
         <Field key={name} label={slotLabel(name)}>
           <LetterTextarea

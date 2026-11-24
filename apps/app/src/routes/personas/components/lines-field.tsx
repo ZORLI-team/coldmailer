@@ -5,16 +5,16 @@
  */
 import { PERSONA_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { Button, Icon, Input } from "@ce/ui";
-import { t, type MessageKey } from "../../../messages/index.ts";
+import { pew, type PersonasWord } from "./messages.ts";
 import { canAddLine } from "./draft.ts";
 
 export interface LinesFieldProps {
   /** The group's name, when the lines are a group of their own. */
-  legend?: MessageKey;
+  legend?: PersonasWord;
   /** The label of one line: "Title {number}". */
-  item: MessageKey;
-  add: MessageKey;
-  remove: MessageKey;
+  item: PersonasWord;
+  add: PersonasWord;
+  remove: PersonasWord;
   values: readonly string[];
   onChange: (values: readonly string[]) => void;
 }
@@ -27,7 +27,7 @@ export function LinesField({ legend, item, add, remove, values, onChange }: Line
         return (
           <div key={index} className="ce-persona__line">
             <Input
-              aria-label={t(item, { number })}
+              aria-label={pew(item, { number })}
               value={value}
               maxLength={PERSONA_TEXT_MAX_CHARACTERS}
               onChange={(event) => {
@@ -36,7 +36,7 @@ export function LinesField({ legend, item, add, remove, values, onChange }: Line
             />
             <Button
               variant="quiet"
-              aria-label={t(remove, { number })}
+              aria-label={pew(remove, { number })}
               onClick={() => {
                 onChange(values.filter((_, at) => at !== index));
               }}
@@ -54,7 +54,7 @@ export function LinesField({ legend, item, add, remove, values, onChange }: Line
               onChange([...values, ""]);
             }}
           >
-            {t(add)}
+            {pew(add)}
           </Button>
         </div>
       ) : null}
@@ -63,7 +63,7 @@ export function LinesField({ legend, item, add, remove, values, onChange }: Line
   if (legend === undefined) return lines;
   return (
     <fieldset className="ce-persona__lines">
-      <legend className="ui-label">{t(legend)}</legend>
+      <legend className="ui-label">{pew(legend)}</legend>
       {lines}
     </fieldset>
   );

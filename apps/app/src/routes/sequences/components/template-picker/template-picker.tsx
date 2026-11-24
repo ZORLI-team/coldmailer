@@ -7,7 +7,8 @@
 import { Button, toast } from "@ce/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../../messages/index.ts";
+import { sqw } from "../messages.ts";
+import { pew } from "../../../personas/components/messages.ts";
 import { LibrarySheet } from "../../../personas/components/template-picker/library-sheet.tsx";
 import {
   useSequenceTemplates,
@@ -17,7 +18,7 @@ import {
 
 function summaryOf(template: SequenceTemplate): string {
   const days = template.steps.reduce((total, step) => total + step.delayDays, 0);
-  return t("templates.sequence.steps", { steps: template.steps.length, days });
+  return sqw("templates.sequence.steps", { steps: template.steps.length, days });
 }
 
 function SequenceLibrary({ onClose }: { onClose: () => void }) {
@@ -27,10 +28,10 @@ function SequenceLibrary({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   return (
     <LibrarySheet
-      title={t("templates.sequence.title")}
-      text={t("templates.sequence.text")}
-      emptyTitle={t("templates.sequence.emptyTitle")}
-      emptyText={t("templates.sequence.emptyText")}
+      title={sqw("templates.sequence.title")}
+      text={sqw("templates.sequence.text")}
+      emptyTitle={sqw("templates.sequence.emptyTitle")}
+      emptyText={sqw("templates.sequence.emptyText")}
       templates={templates}
       industry={industry}
       onIndustry={setIndustry}
@@ -42,7 +43,7 @@ function SequenceLibrary({ onClose }: { onClose: () => void }) {
           { path: { id: template.id }, body: {} },
           {
             onSuccess: (sequence) => {
-              toast(t("templates.sequence.started", { name: sequence.name }));
+              toast(sqw("templates.sequence.started", { name: sequence.name }));
               onClose();
               void navigate({ to: "/sequences/$id", params: { id: sequence.id } });
             },
@@ -63,7 +64,7 @@ export function SequenceTemplatePicker() {
           setOpen(true);
         }}
       >
-        {t("templates.open")}
+        {pew("templates.open")}
       </Button>
       {open ? (
         <SequenceLibrary

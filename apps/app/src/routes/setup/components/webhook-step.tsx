@@ -6,8 +6,8 @@
 import { useSaveBuildBaseWebhookSecret } from "@ce/client";
 import { Button, Field, Input, Notice } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../messages/index.ts";
-import { SetupProblem } from "./setup-problem.tsx";
+import { suw } from "./messages.ts";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface WebhookStepProps {
   apiBaseUrl: string;
@@ -36,12 +36,12 @@ export function WebhookStep({ apiBaseUrl, onSaved }: WebhookStepProps) {
   return (
     <form className="ce-app-form" onSubmit={onSubmit} aria-labelledby="setup-webhook-title">
       <h2 id="setup-webhook-title" className="ui-title">
-        {t("setup.webhook.title")}
+        {suw("setup.webhook.title")}
       </h2>
       <p className="ui-body">
-        {t("setup.webhook.text", { url: `${apiBaseUrl}/v1/webhooks/buildbase` })}
+        {suw("setup.webhook.text", { url: `${apiBaseUrl}/v1/webhooks/buildbase` })}
       </p>
-      <Field label={t("setup.webhook.label")} hint={t("setup.webhook.hint")}>
+      <Field label={suw("setup.webhook.label")} hint={suw("setup.webhook.hint")}>
         <Input
           type="password"
           autoComplete="off"
@@ -52,14 +52,14 @@ export function WebhookStep({ apiBaseUrl, onSaved }: WebhookStepProps) {
         />
       </Field>
       {save.data === undefined ? null : (
-        <Notice tone="neutral" title={t("setup.webhook.savedTitle")} role="status">
-          {t("setup.webhook.savedText", { masked: save.data.secret.masked })}
+        <Notice tone="neutral" title={suw("setup.webhook.savedTitle")} role="status">
+          {suw("setup.webhook.savedText", { masked: save.data.secret.masked })}
         </Notice>
       )}
-      <SetupProblem error={save.error} />
+      <ApiProblem area="setup" error={save.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" variant="primary" disabled={save.isPending || secret.trim() === ""}>
-          {save.isPending ? t("setup.webhook.busy") : t("setup.webhook.action")}
+          {save.isPending ? suw("setup.webhook.busy") : suw("setup.webhook.action")}
         </Button>
       </div>
     </form>

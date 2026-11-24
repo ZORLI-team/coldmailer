@@ -4,12 +4,10 @@
  * whether their address may be enrolled; only angles written for a persona
  * the member may see (AC-F034-4).
  */
-import { isAppError } from "@ce/core/errors";
 import type { Database } from "@ce/db";
 import type { AngleRow } from "../angles/index.ts";
-import { PERSONA_ERRORS } from "../personas/errors.ts";
 import { personasById } from "../personas/store.ts";
-import { visibleScope, type PersonaViewer } from "../personas/visible.ts";
+import { visiblePersonaIdsIn, type PersonaViewer } from "../personas/visible.ts";
 import {
   companiesById,
   contactsById,
@@ -20,22 +18,7 @@ import {
 } from "./store.ts";
 
 /** The personas among `ids` the member may see. */
-export async function visiblePersonaIds(
-  db: Database,
-  member: PersonaViewer,
-  ids: readonly string[],
-): Promise<Set<string>> {
-  const visible = new Set<string>();
-  for (const id of new Set(ids)) {
-    try {
-      await visibleScope(db, member, id);
-      visible.add(id);
-    } catch (error) {
-      if (!(isAppError(error) && error.code === PERSONA_ERRORS.notFound.code)) throw error;
-    }
-  }
-  return visible;
-}
+export const visiblePersonaIds = visiblePersonaIdsIn;
 
 /** The contact's address as the queue shows it: its last check, or none. */
 export function addressOf(email: ContactEmailRow | undefined) {

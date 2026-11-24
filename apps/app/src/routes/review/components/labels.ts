@@ -1,5 +1,5 @@
 /** The words for the review queue's codes: reject reasons, failed checks, address states, proposals. */
-import type { MessageKey } from "../../../messages/index.ts";
+import type { ReviewWord } from "./messages.ts";
 import type { Proposal, RejectReason } from "../queries.ts";
 
 export const REJECT_REASONS: readonly RejectReason[] = [
@@ -8,35 +8,42 @@ export const REJECT_REASONS: readonly RejectReason[] = [
   "already_customer",
 ];
 
-export const REASON_KEYS: Readonly<Record<RejectReason, MessageKey>> = {
+export const REASON_KEYS: Readonly<Record<RejectReason, ReviewWord>> = {
   not_a_fit: "review.reject.not_a_fit",
   wrong_person: "review.reject.wrong_person",
   already_customer: "review.reject.already_customer",
 };
 
-const STATUS_KEYS: Readonly<Record<string, MessageKey>> = {
+/** The reasons as the Reject menu lists them (CR-123, UI-11). */
+export const MENU_KEYS: Readonly<Record<RejectReason, ReviewWord>> = {
+  not_a_fit: "review.reject.menu.not_a_fit",
+  wrong_person: "review.reject.menu.wrong_person",
+  already_customer: "review.reject.menu.already_customer",
+};
+
+const STATUS_KEYS: Readonly<Record<string, ReviewWord>> = {
   valid: "review.address.valid",
   risky: "review.address.risky",
   invalid: "review.address.invalid",
   unchecked: "review.address.unchecked",
 };
 
-export function addressStatusKey(status: string): MessageKey {
+export function addressStatusKey(status: string): ReviewWord {
   return STATUS_KEYS[status] ?? "review.address.unchecked";
 }
 
-const SOURCE_KEYS: Readonly<Record<string, MessageKey>> = {
+const SOURCE_KEYS: Readonly<Record<string, ReviewWord>> = {
   page: "review.address.fromPage",
   pattern: "review.address.fromPattern",
   finder: "review.address.fromFinder",
   import: "review.address.fromImport",
 };
 
-export function addressSourceKey(source: string): MessageKey {
+export function addressSourceKey(source: string): ReviewWord {
   return SOURCE_KEYS[source] ?? "review.address.fromImport";
 }
 
-const PROPOSAL_KEYS: Readonly<Record<Proposal["kind"], MessageKey>> = {
+const PROPOSAL_KEYS: Readonly<Record<Proposal["kind"], ReviewWord>> = {
   raise_threshold: "review.proposal.raise_threshold",
   lower_threshold: "review.proposal.lower_threshold",
   widen_size_min: "review.proposal.widen_size_min",
@@ -47,7 +54,7 @@ const PROPOSAL_KEYS: Readonly<Record<Proposal["kind"], MessageKey>> = {
   remove_disqualifier: "review.proposal.remove_disqualifier",
 };
 
-export function proposalKey(kind: Proposal["kind"]): MessageKey {
+export function proposalKey(kind: Proposal["kind"]): ReviewWord {
   return PROPOSAL_KEYS[kind];
 }
 

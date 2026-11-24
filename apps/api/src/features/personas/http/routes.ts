@@ -22,6 +22,7 @@ import {
   versionQuerySchema,
 } from "./schemas.ts";
 import { personaSummary, personaView } from "./views.ts";
+import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
 
 const TAGS = ["personas"];
 const json = <Schema>(description: string, schema: Schema) => ({
@@ -42,7 +43,7 @@ export const listPersonasRoute = defineRoute({
     operationId: "listPersonas",
     tags: TAGS,
     summary: "The personas you may see: your own and the shared ones",
-    request: { query: pageQuerySchema },
+    request: { query: pageQuerySchema.extend(archivedQuery) },
     responses: {
       200: json("A page of personas, by id.", personaPageSchema),
       401: signedOut,
@@ -51,7 +52,8 @@ export const listPersonasRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, db } = await personasOf(c);
-    const page = await visiblePersonas(db, member, c.req.valid("query").after ?? null);
+    const query = c.req.valid("query");
+    const page = await visiblePersonas(db, member, query.after ?? null, wantsArchived(query));
     const names = await offerNames(
       db.forWorkspace(member.workspaceId),
       page.items.map((item) => item.persona.offerId),
@@ -69,6 +71,7 @@ export const listPersonasRoute = defineRoute({
 });
 
 export const createPersonaRoute = defineRoute({
+  idempotent: true,
   permission: PERSONAS_UPDATE,
   route: createRoute({
     method: "post",

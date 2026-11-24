@@ -43,7 +43,12 @@ const STOP_REASONS_V2_ONLY: readonly StopReason[] = Object.freeze([
   "do_not_contact",
 ]);
 
-export const PAUSE_REASONS = Object.freeze(["reply", "out_of_office", "mailbox_removed"] as const);
+export const PAUSE_REASONS = Object.freeze([
+  "reply",
+  "out_of_office",
+  "mailbox_removed",
+  "sending_blocked",
+] as const);
 export type PauseReason = (typeof PAUSE_REASONS)[number];
 
 function enrollmentEvent(

@@ -33,3 +33,14 @@ export function slotsOf(...texts: readonly (string | null)[]): Slot[] {
 export function slotLabel(slot: Pick<Slot, "name">): string {
   return slot.name.replace(/_/g, " ");
 }
+
+/** The contact's facts a template may use (the API fills these when a contact is enrolled). */
+export const DATA_SLOTS: readonly string[] = ["first_name", "name", "company"];
+
+/** The lines AI writes from evidence for a first email (the built-in template's slots). */
+export const AI_SLOTS: readonly string[] = ["subject", "opener", "bridge", "ask"];
+
+/** A slot as a template writes it: `{{first_name}}`, `{{ai:opener}}`. */
+export function slotToken(slot: Pick<Slot, "kind" | "name">): string {
+  return slot.kind === "ai" ? `{{ai:${slot.name}}}` : `{{${slot.name}}}`;
+}

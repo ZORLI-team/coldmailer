@@ -1,8 +1,8 @@
 /**
  * Enrolling an approved contact into a campaign (F-042; CR-075, CR-076):
  * the campaign's sequence, from the pool mailbox with the fewest running
- * enrolments that can send and that the member may use (their own or a
- * shared one), through the sequence engine's `enrol`, whose guards refuse
+ * enrolments that can send (any of the pool's: its owner put a personal
+ * mailbox there, CR-123, FLOW-6), through the sequence engine's `enrol`, whose guards refuse
  * do-not-contact domains and companies another campaign holds and claim
  * the company for this one. The review queue approves into the campaign
  * that targets the angle's persona (the one named, else the newest
@@ -11,7 +11,6 @@
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Database } from "@ce/db";
-import { findResource } from "../../platform/ownership/index.ts";
 import { enrol, type EnrolContext, type EnrolRequest } from "../sequences/index.ts";
 import { poolMailbox } from "../sequences/campaign.ts";
 import type { EnrollmentRow } from "../sequences/store.ts";
@@ -30,6 +29,7 @@ export async function campaignForPersona(
     const named = await findCampaign(db, workspaceId, campaignId);
     if (named === null) throw new AppError(CAMPAIGN_ERRORS.notFound);
     if (named.personaId !== personaId) throw new AppError(CAMPAIGN_ERRORS.noCampaign);
+    if (named.status === "archived") throw new AppError(CAMPAIGN_ERRORS.archived);
     return named;
   }
   // An archived campaign enrols no one, so it is never picked (T-080).
@@ -41,15 +41,6 @@ export async function campaignForPersona(
   return chosen;
 }
 
-async function mayUse(db: Database, workspaceId: Id<"ws">, userId: string, mailboxId: Id<"mbx">) {
-  const owner = await findResource(db, workspaceId, {
-    resourceType: "mailbox",
-    resourceId: mailboxId,
-  });
-  if (owner === null || (owner.scope === "personal" && owner.ownerId !== userId)) return false;
-  return await canSend(db, workspaceId, mailboxId);
-}
-
 export async function enrolInCampaign(
   enrolling: EnrolContext,
   workspaceId: Id<"ws">,
@@ -57,13 +48,16 @@ export async function enrolInCampaign(
   request: Omit<EnrolRequest, "sequenceId" | "mailboxId">,
 ): Promise<EnrollmentRow> {
   const { db } = enrolling.runtime;
+  // Each pool mailbox was added by its owner or is shared, so the campaign
+  // authorises sending from it, whoever approves (CR-123, FLOW-6).
   const mailboxId = await poolMailbox(db, workspaceId, campaign.id, {
-    usable: (id) => mayUse(db, workspaceId, enrolling.userId, id),
+    usable: (id) => canSend(db, workspaceId, id),
   });
   if (mailboxId === null) throw new AppError(CAMPAIGN_ERRORS.noMailbox);
   return await enrol(enrolling, workspaceId, {
     ...request,
     sequenceId: campaign.sequenceId,
     mailboxId,
+    poolOf: campaign.id,
   });
 }

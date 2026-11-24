@@ -5,11 +5,11 @@
  */
 import { Button, Notice } from "@ce/ui";
 import { useEffect, useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import type { Draft } from "../queries.ts";
 import { clockTime } from "./format.ts";
 import { LetterText } from "./letter-text.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useDraftActions } from "./use-draft-actions.ts";
 
 export function DraftHeld({ draft, from }: { draft: Draft; from: string | null }) {
@@ -28,23 +28,23 @@ export function DraftHeld({ draft, from }: { draft: Draft; from: string | null }
   }, [open, sendAt]);
   const values = { time: clockTime(sendAt), from: from ?? "" };
   return (
-    <section className="ce-inbox__composer" aria-label={t("inbox.composer.label")}>
+    <section className="ce-inbox__composer" aria-label={iw("inbox.composer.label")}>
       <Notice
         tone="agent"
-        title={t(open ? "inbox.held.title" : "inbox.sending.title")}
+        title={iw(open ? "inbox.held.title" : "inbox.sending.title")}
         actions={
           open && draft.canApprove ? (
             <Button disabled={changes.undo.isPending} onClick={undo}>
-              {t("inbox.composer.undo")}
+              {iw("inbox.composer.undo")}
             </Button>
           ) : undefined
         }
       >
         {open
-          ? t(from === null ? "inbox.held.text" : "inbox.held.textFrom", values)
-          : t("inbox.sending.text")}
+          ? iw(from === null ? "inbox.held.text" : "inbox.held.textFrom", values)
+          : iw("inbox.sending.text")}
       </Notice>
-      <Problem error={changes.undo.error} />
+      <ApiProblem area="inbox" error={changes.undo.error} />
       <LetterText text={draft.body ?? ""} />
     </section>
   );

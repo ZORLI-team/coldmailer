@@ -10,7 +10,7 @@ export const HOME_WIDTHS = [375, 834, 1280] as const;
 export const HOME_THEMES = ["light", "dark"] as const;
 export const MIN_TARGET_PX = 44;
 export const HOME_TITLE =
-  /Get ready to send your first campaign|Finish setting up your workspace|Your workspace is ready to send/;
+  /Get ready to send your first campaign|Finish setting up your workspace|Your workspace is ready to send|Sending is held/;
 
 export async function themedPage(
   context: BrowserContext,
@@ -31,7 +31,7 @@ export async function openHome(stack: Stack, page: Page): Promise<void> {
   await page.getByRole("heading", { level: 1, name: HOME_TITLE }).waitFor();
   await page.getByRole("region", { name: "Setup" }).waitFor();
   await page
-    .getByRole("button", { name: /^Menu$|Switch workspace/ })
+    .getByRole("button", { name: /^(More|Menu)$|Switch workspace/ })
     .first()
     .waitFor();
   if ((page.viewportSize()?.width ?? 0) >= 1200)

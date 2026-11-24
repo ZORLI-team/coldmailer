@@ -37,6 +37,13 @@ export interface DeletePersonRequest {
   readonly userId: string | null;
   /** Also delete the stored pages of the person's companies' sites. */
   readonly researchPages: boolean;
+  /**
+   * Suppress the address even when the workspace held nothing of the person
+   * (someone asking never to be contacted). True on a self-hosted instance;
+   * false in hosted mode, where the account-wide list would let one
+   * workspace stop every other emailing an address (CR-123, SEC-5).
+   */
+  readonly suppressUnknown: boolean;
 }
 
 export interface DeletePersonDeps {
@@ -76,11 +83,22 @@ function rawKeys(workspaceId: Id<"ws">, person: Person): string[] {
   ];
 }
 
+/** Whether the workspace held anything of the person: a contact, an enrolment, a thread or a message. */
+function heldBy(person: Person): boolean {
+  return (
+    person.contactIds.length > 0 ||
+    person.enrollmentIds.length > 0 ||
+    person.threads.length > 0 ||
+    person.messages.length > 0
+  );
+}
+
 async function suppressAll(
   deps: DeletePersonDeps,
   request: DeletePersonRequest,
   person: Person,
 ): Promise<number> {
+  if (!request.suppressUnknown && !heldBy(person)) return 0;
   let suppressed = 0;
   for (const address of person.addresses) {
     const outcome = await suppressAddress(

@@ -1,8 +1,9 @@
 ---
-/* Starlight's site title as the design system's wordmark (ce-wordmark). */
+/* Starlight's site title as the design system's wordmark (ce-wordmark), from @ce/brand. */
+import Wordmark from "./wordmark.astro";
 ---
 
-<a class="ce-wordmark site-title" href="/">Footnote<sup>1</sup></a>
+<Wordmark class="site-title" />
 
 <style>
   .site-title {

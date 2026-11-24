@@ -5,7 +5,11 @@
  * here. None approves, undoes or sends a reply (AC-F049-3); none launches or
  * resumes a campaign, approves a reviewed contact or takes a mailbox password
  * (T-089, CR-112): for those a link-only tool answers the app's screen.
+ * Every other route an agent may use gets a route tool built from its own
+ * schemas (`route-tools.ts`, CR-122), by the decision `decisions.ts` gives
+ * it; a route a tool here covers names that tool instead.
  */
+import type { Api } from "../../http/types.ts";
 import type { AgentTool } from "../../platform/buildbase/index.ts";
 import {
   createReplyDraftTool,
@@ -65,6 +69,8 @@ import {
   startSequenceFromTemplateTool,
   updateSequenceTool,
 } from "./sequences.ts";
+import { getPersonaResearchTool, researchCompaniesTool } from "./research.ts";
+import { routeTools } from "./route-tools.ts";
 import { getThreadTool, listThreadsTool, searchThreadsTool } from "./threads.ts";
 import { getInboxCountsTool, listMailboxesTool, listReviewQueueTool } from "./workspace.ts";
 
@@ -115,6 +121,9 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   importCompaniesTool,
   listDiscoveryProvidersTool,
   searchDiscoveryTool,
+  // CR-121: research the rest of the companies for a persona (credits in hosted mode).
+  getPersonaResearchTool,
+  researchCompaniesTool,
   listCampaignsTool,
   getCampaignTool,
   createCampaignTool,
@@ -125,5 +134,12 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   getHandoffLinkTool,
 ]);
 
+/** Every tool an agent gets: the hand-written ones, then the route tools of `api` (CR-122). */
+export function agentToolsOf(api: Api): AgentTool[] {
+  return [...OUTREACH_TOOLS, ...routeTools(api)];
+}
+
 export { defineOutreachTool, untrusted, workspaceField, type ToolAccess } from "./define.ts";
+export { AGENT_DECISIONS } from "./decisions.ts";
+export { routeTools, routeToolsOf, snakeCase } from "./route-tools.ts";
 export { WORKSPACE_AUTONOMY } from "./drafts.ts";

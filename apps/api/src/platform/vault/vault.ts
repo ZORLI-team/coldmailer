@@ -86,6 +86,7 @@ function snapshot(entry: { name: string; last4: string; dataKeyVersion: number }
 }
 
 function entryContext(scope: ScopedRepository, name: string, version: number): string {
+  // An identifier, not the brand: it must not follow a rebrand (stored keys derive from it).
   return `coldmailer:vault:${accountOf(scope)}:${name}:${version}`;
 }
 

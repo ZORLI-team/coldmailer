@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@buildbase/sdk": "~1.2.0",
+    "@ce/brand": "workspace:*",
     "@ce/client": "workspace:*",
     "@ce/core": "workspace:*",
     "@ce/ui": "workspace:*",

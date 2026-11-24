@@ -1,4 +1,5 @@
 // T-013: first-run setup on local D1 and KV with a fake BuildBase (F-009).
+import { SETUP_TOKEN_MIN_CHARACTERS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
 import { env } from "cloudflare:workers";
@@ -6,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIGURED } from "../../http/fixtures/http.ts";
 import { instanceAudit, setupFor, storedText, useSetupHarness } from "./fixtures/setup.ts";
 import { setupConfigSource } from "./worker.ts";
-import { checkSetupToken, sameToken } from "./token.ts";
+import { checkRecoveryToken, checkSetupToken, sameToken } from "./token.ts";
 import { setupStateSchema } from "./state.ts";
 
 const harness = useSetupHarness();
@@ -29,6 +30,15 @@ const fresh = setupStateSchema.parse({
 });
 
 describe("SETUP_TOKEN", () => {
+  it("CR-123 SEC-4 a token shorter than SETUP_TOKEN_MIN_CHARACTERS never reopens setup", async () => {
+    const short = "a".repeat(SETUP_TOKEN_MIN_CHARACTERS - 1);
+    expect(await codeOf(() => checkRecoveryToken({ SETUP_TOKEN: short }, short))).toMatchObject({
+      code: "setup.recovery_token_weak",
+    });
+    const long = "a".repeat(SETUP_TOKEN_MIN_CHARACTERS);
+    await expect(checkRecoveryToken({ SETUP_TOKEN: long }, long)).resolves.toBeUndefined();
+  });
+
   it("AC-F009-3 accepts only the configured token, compared in constant time", async () => {
     expect(await sameToken("abc", "abc")).toBe(true);
     expect(await sameToken("abc", "abd")).toBe(false);

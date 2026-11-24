@@ -52,9 +52,11 @@ describe("the setup wizard", () => {
     await screen.findByRole("heading", { level: 1, name: "Let's set up Footnote" });
     expect(screen.getByText(/Six steps, about 15 minutes/)).toBeTruthy();
     const need = screen.getByRole("region", { name: "Have these open in other tabs" });
-    expect(within(need).getByRole("link", { name: "Open Cloudflare" }).getAttribute("href")).toBe(
-      "https://dash.cloudflare.com/",
-    );
+    expect(
+      within(need)
+        .getByRole("link", { name: "Open Cloudflare (opens in a new tab)" })
+        .getAttribute("href"),
+    ).toBe("https://dash.cloudflare.com/");
     const next = within(screen.getByRole("region", { name: "What happens next" }));
     expect(next.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "1. Prove you own this serverPaste the setup code from the logs.",

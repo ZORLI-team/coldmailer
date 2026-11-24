@@ -5,14 +5,16 @@
  * its launch checks, its sequence's steps (written on the sequence's own
  * screen), its sending rules (pool, A/B subjects, footer, model) and its
  * enrolments. An archived campaign says so instead of its checks, and its
- * rules are read only. A draft opens the new campaign wizard at its first
+ * rules are read only. A campaign made before its persona was edited says
+ * so and offers the current version (CR-123, FLOW-5). A draft opens the new campaign wizard at its first
  * unfinished step (T-093). The page header (T-094, CR-114) puts the
  * actions full width under the title on a phone.
  */
 import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PageHeader } from "../../../components/layout/page-header.tsx";
-import { t } from "../../../messages/index.ts";
+import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
+import { lw } from "../components/messages.ts";
+import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
 import "../../sequences/components/sequences.css";
@@ -21,7 +23,8 @@ import { CampaignEnrolments } from "../components/campaign-enrolments.tsx";
 import { CampaignRules } from "../components/campaign-rules.tsx";
 import { STATUS, targetLine } from "../components/labels.ts";
 import { LaunchChecks } from "../components/launch-checks.tsx";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { PersonaVersionNotice } from "../components/persona-version.tsx";
 import { StateActions } from "../components/state-actions.tsx";
 import { useCampaign, useCampaignChanges, type Campaign } from "../queries.ts";
 
@@ -32,15 +35,15 @@ export const Route = createFileRoute("/campaigns/$id/")({
 function Steps({ campaign }: { campaign: Campaign }) {
   const sequence = useSequence(campaign.sequence.id, undefined);
   if (sequence.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.loading")} />;
-  if (sequence.isError) return <Problem error={sequence.error} />;
+    return <Skeleton className="ce-app-skeleton--row" aria-label={lw("campaigns.loading")} />;
+  if (sequence.isError) return <ApiProblem area="campaigns" error={sequence.error} />;
   return (
     <>
       <StepsView steps={sequence.data.steps} />
       <div>
         <Button asChild>
           <Link to="/sequences/$id" params={{ id: campaign.sequence.id }}>
-            {t("campaigns.editSequence", { name: sequence.data.name })}
+            {lw("campaigns.editSequence", { name: sequence.data.name })}
           </Link>
         </Button>
       </div>
@@ -56,24 +59,27 @@ function CampaignScreen() {
   const known = (mailboxes.data?.items ?? []).map((each) => ({
     id: each.id,
     address: each.address,
+    visibility: each.visibility,
   }));
   const addressOf = (mailboxId: string) =>
-    known.find((each) => each.id === mailboxId)?.address ?? t("sequences.enrolments.mailboxGone");
+    known.find((each) => each.id === mailboxId)?.address ?? sqw("sequences.enrolments.mailboxGone");
 
+  const back = <Link to="/campaigns">{lw("campaigns.back")}</Link>;
   let body;
   if (campaign.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={t("campaigns.loading")} />;
-  else if (campaign.isError) body = <Problem error={campaign.error} />;
+    body = <Skeleton className="ce-app-skeleton--title" aria-label={lw("campaigns.loading")} />;
+  else if (campaign.isError) body = <ApiProblem area="campaigns" error={campaign.error} />;
   else {
     const shown = campaign.data;
     const status = STATUS[shown.status];
     body = (
       <>
         <PageHeader
+          back={back}
           title={shown.name}
           text={
             <>
-              {targetLine(shown)} <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
+              {targetLine(shown)} <StatusChip tone={status.tone}>{lw(status.label)}</StatusChip>
             </>
           }
           actions={
@@ -86,19 +92,23 @@ function CampaignScreen() {
           <span>
             <Button asChild>
               <Link to="/campaigns/new" search={{ draft: shown.id }}>
-                {t("campaigns.continueSetup")}
+                {lw("campaigns.continueSetup")}
               </Link>
             </Button>
           </span>
         ) : null}
-        <Problem error={changes.launch.error ?? changes.pause.error ?? changes.resume.error} />
+        <ApiProblem
+          area="campaigns"
+          error={changes.launch.error ?? changes.pause.error ?? changes.resume.error}
+        />
+        <PersonaVersionNotice campaign={shown} update={changes.update} />
         {shown.status === "archived" ? (
           <Notice
-            title={t("campaigns.archivedNotice.title", {
+            title={lw("campaigns.archivedNotice.title", {
               date: shown.archivedAt === null ? "" : dateOf(shown.archivedAt),
             })}
           >
-            {t("campaigns.archivedNotice.text")}
+            {lw("campaigns.archivedNotice.text")}
           </Notice>
         ) : (
           <LaunchChecks campaign={shown} addressOf={addressOf} />
@@ -122,9 +132,7 @@ function CampaignScreen() {
   }
   return (
     <div className="ce-app-page ce-sequence">
-      <Link to="/campaigns" className="ui-small ce-campaign__back">
-        {t("campaigns.back")}
-      </Link>
+      {campaign.isSuccess ? null : <BackLink>{back}</BackLink>}
       {body}
     </div>
   );

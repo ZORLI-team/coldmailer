@@ -9,7 +9,8 @@ import { deliver } from "../../events/fixtures/messages.ts";
 import { testRuntime } from "../../events/fixtures/runtime.ts";
 import { handlers } from "../../events/handlers/index.ts";
 import { DEPARTURES_HANDLER } from "./departures.ts";
-import { auditOf, claim, memberChanged, rowsOf, userId } from "./fixtures/ownership.ts";
+import { apiKeys, eq } from "@ce/db";
+import { auditOf, claim, database, memberChanged, rowsOf, userId } from "./fixtures/ownership.ts";
 
 beforeAll(() => migrate(env.DB));
 
@@ -80,5 +81,53 @@ describe("member.role_changed", () => {
     });
     expect(await states(ws)).toEqual({ [persona.resourceId]: [member, "active"] });
     expect(await auditOf(ws)).toEqual([]);
+  });
+
+  describe("API keys", () => {
+    async function keyOf(ws: ReturnType<typeof newId<"ws">>, maker: string) {
+      const id = newId("key");
+      const db = database();
+      await db.batch([
+        db.forWorkspace(ws).insert(apiKeys, {
+          id,
+          name: `key of ${maker}`,
+          role: "admin",
+          permissions: ["settings.update"],
+          secretHash: "0".repeat(64),
+          prefix: "ce_test",
+          createdBy: maker,
+        }),
+      ]);
+      return id;
+    }
+    const revokedAt = async (ws: ReturnType<typeof newId<"ws">>, id: string) =>
+      (
+        await database()
+          .forWorkspace(ws)
+          .select(apiKeys, { where: eq(apiKeys.id, id) })
+      )[0]?.revokedAt;
+
+    it("CR-123 SEC-1 a member who leaves has the keys they made revoked, audited; others keep theirs", async () => {
+      const ws = newId("ws");
+      const [leaver, colleague] = [userId(), userId()];
+      const theirs = await keyOf(ws, leaver);
+      const kept = await keyOf(ws, colleague);
+      const event = memberChanged(ws, leaver, "left");
+      expect(await deliver(testRuntime(handlers).runtime, event)).toMatchObject({ acked: true });
+      expect(await revokedAt(ws, theirs)).toEqual(expect.any(Number));
+      expect(await revokedAt(ws, kept)).toBeNull();
+      expect((await auditOf(ws)).map((row) => [row.action, row.subject])).toContainEqual([
+        "api_key.revoked",
+        `api_key:${theirs}`,
+      ]);
+    });
+
+    it("CR-123 SEC-1 a member whose role changes has the keys they made revoked", async () => {
+      const ws = newId("ws");
+      const member = userId();
+      const theirs = await keyOf(ws, member);
+      await deliver(testRuntime(handlers).runtime, memberChanged(ws, member, "role_changed"));
+      expect(await revokedAt(ws, theirs)).toEqual(expect.any(Number));
+    });
   });
 });

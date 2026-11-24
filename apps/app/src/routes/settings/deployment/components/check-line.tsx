@@ -4,6 +4,7 @@
  * itself could not run, with the reference to quote.
  */
 import { Button, StatusChip } from "@ce/ui";
+import { knownProblem } from "../../../../components/problem/api-problem.tsx";
 import { t } from "../../../../messages/index.ts";
 import { dt } from "./messages.ts";
 import type { CheckResult, CheckState } from "../queries.ts";
@@ -30,7 +31,7 @@ function Outcome({ state, passed }: Pick<CheckLineProps, "state" | "passed">) {
       <span className="ce-app-settings__text" role="alert">
         <StatusChip tone="critical">{dt("result.fail")}</StatusChip>
         <span className="ui-small">
-          {dt("result.error")} {state.error.message}
+          {dt("result.error")} {knownProblem(state.error.code, "deployment")}
           {state.error.correlationId === null ? null : (
             <span className="ce-app-reference">
               {t("errors.reference", { id: state.error.correlationId })}

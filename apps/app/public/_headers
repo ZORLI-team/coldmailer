@@ -7,3 +7,8 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+
+# Hashed build files never change under their name, so browsers keep them a
+# year without asking again (CR-123, PERF-15); index.html is not cached so.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

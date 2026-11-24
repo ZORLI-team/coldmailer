@@ -56,8 +56,10 @@ describe("setting.changed", () => {
 
   it("AC-F010-2 the Worker's handler clears the instance layer through the CACHE binding", async () => {
     test = settingsTest();
+    // The sequence engine also listens, for "Pause all sending" (CR-123, FLOW-3).
     expect(handlers.handlersFor("setting.changed").map((each) => each.name)).toEqual([
       SETTINGS_CACHE_HANDLER,
+      "sequences.sending_unblocked",
     ]);
     await test.settings.forInstance().read("test_platform");
     expect(await cachedText(INSTANCE_ACCOUNT, "test_platform")).not.toBeNull();

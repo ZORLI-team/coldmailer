@@ -9,12 +9,6 @@
   align-items: baseline;
   justify-content: space-between;
 }
-.ce-mailboxes__title {
-  display: flex;
-  flex: 1 1 320px;
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .ce-mailboxes__sent {
   display: flex;
   flex-direction: column;

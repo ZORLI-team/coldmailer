@@ -5,12 +5,12 @@
  * imported". A domain or an email column is needed.
  */
 import { Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ce/ui";
-import { t, type MessageKey } from "../../../messages/index.ts";
+import { cow, type CompaniesWord } from "./messages.ts";
 import type { ImportField, ImportMapping, ImportPreview } from "../queries.ts";
 
 const NONE = "none";
 
-export const FIELDS: readonly { field: ImportField; label: MessageKey }[] = [
+export const FIELDS: readonly { field: ImportField; label: CompaniesWord }[] = [
   { field: "domain", label: "companies.field.domain" },
   { field: "company_name", label: "companies.field.company_name" },
   { field: "employees", label: "companies.field.employees" },
@@ -52,20 +52,22 @@ export function MappingFields({
     const column = preview.columns[index];
     if (column === undefined) return "";
     const header =
-      column.header === "" ? t("companies.mapping.unnamed", { number: index + 1 }) : column.header;
+      column.header === ""
+        ? cow("companies.mapping.unnamed", { number: index + 1 })
+        : column.header;
     return column.samples.length === 0
       ? header
-      : t("companies.mapping.column", { header, samples: column.samples.join(", ") });
+      : cow("companies.mapping.column", { header, samples: column.samples.join(", ") });
   };
   return (
     <fieldset className="ce-import__step">
-      <legend className="ui-heading">{t("companies.mapping.title")}</legend>
-      <p className="ui-small">{t("companies.mapping.text")}</p>
+      <legend className="ui-heading">{cow("companies.mapping.title")}</legend>
+      <p className="ui-small">{cow("companies.mapping.text")}</p>
       <div className="ce-import__mapping">
         {FIELDS.map(({ field, label }) => {
           const value = mapping[field];
           return (
-            <Field key={field} label={t(label)}>
+            <Field key={field} label={cow(label)}>
               {(wiring) => (
                 <Select
                   disabled={disabled}
@@ -78,7 +80,7 @@ export function MappingFields({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>{t("companies.mapping.none")}</SelectItem>
+                    <SelectItem value={NONE}>{cow("companies.mapping.none")}</SelectItem>
                     {preview.columns.map((column) => (
                       <SelectItem key={column.index} value={String(column.index)}>
                         {columnName(column.index)}

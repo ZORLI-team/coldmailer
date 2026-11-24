@@ -28,6 +28,7 @@ const TABLES = [
   "enrollments",
   "evidence",
   "fit_scores",
+  "idempotency_keys",
   "imports",
   "inbox_search_documents",
   "inbox_threads",
@@ -49,6 +50,7 @@ const TABLES = [
   "processed_events",
   "provider_app_refresh_failures",
   "provider_apps",
+  "research_batches",
   "research_briefs",
   "resource_scopes",
   "result_counts",
@@ -148,6 +150,13 @@ describe("migrations on local D1", () => {
       "0030_data_rights.sql",
       "0031_webhook_retention.sql",
       "0032_tracking_removed_hostnames.sql",
+      "0033_research_batches.sql",
+      "0034_enrollments_live_address.sql",
+      "0035_mailbox_health.sql",
+      "0036_campaigns_live_sequence.sql",
+      "0037_events_type_index.sql",
+      "0038_idempotency_keys.sql",
+      "0039_archived_items.sql",
     ]);
   });
 

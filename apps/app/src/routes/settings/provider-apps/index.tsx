@@ -9,12 +9,12 @@ import { useReadSession } from "@ce/client";
 import { Button, EmptyState, Icon, Skeleton, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { paw } from "./components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { AppNotices } from "./components/app-notices.tsx";
 import { AppSheet } from "./components/app-sheet.tsx";
 import { AppsTable } from "./components/apps-table.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { isInstanceApp, useProviderApps, useUpdateApp, type ProviderApp } from "./queries.ts";
 
 export const Route = createFileRoute("/settings/provider-apps/")({
@@ -36,7 +36,7 @@ function ProviderAppsScreen() {
     const input = { path: { id: app.id }, body: { disabled } };
     const options = {
       onSuccess: () => {
-        toast(t(disabled ? "providerApps.disabled" : "providerApps.enabled", { name: app.name }));
+        toast(paw(disabled ? "providerApps.disabled" : "providerApps.enabled", { name: app.name }));
       },
     };
     if (isInstanceApp(app)) update.instance.mutate(input, options);
@@ -51,31 +51,31 @@ function ProviderAppsScreen() {
       }}
     >
       <Icon name="add" />
-      {t("providerApps.add")}
+      {paw("providerApps.add")}
     </Button>
   );
 
   return (
     <div className="ce-app-page ce-settings">
       <SettingsHeader
-        title={t("providerApps.title")}
-        text={t("providerApps.text")}
+        title={paw("providerApps.title")}
+        text={paw("providerApps.text")}
         actions={apps.data !== undefined && apps.data.items.length > 0 ? addButton : undefined}
       />
       {apps.isPending ? (
-        <Skeleton className="ce-app-skeleton--row" aria-label={t("providerApps.loading")} />
+        <Skeleton className="ce-app-skeleton--row" aria-label={paw("providerApps.loading")} />
       ) : apps.isError ? (
-        <Problem error={apps.error} />
+        <ApiProblem area="providerApps" error={apps.error} />
       ) : apps.data.items.length === 0 ? (
         <EmptyState
-          title={t("providerApps.emptyTitle")}
-          text={t("providerApps.emptyText")}
+          title={paw("providerApps.emptyTitle")}
+          text={paw("providerApps.emptyText")}
           action={addButton}
         />
       ) : (
         <>
           <AppNotices apps={apps.data.items} />
-          <Problem error={update.workspace.error ?? update.instance.error} />
+          <ApiProblem area="providerApps" error={update.workspace.error ?? update.instance.error} />
           <AppsTable
             apps={apps.data.items}
             canChange={canChange}

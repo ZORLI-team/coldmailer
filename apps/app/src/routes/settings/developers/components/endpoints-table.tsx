@@ -20,7 +20,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { dvw } from "./messages.ts";
 import type { WebhookEndpoint } from "../queries.ts";
 
 export interface EndpointsTableProps {
@@ -45,12 +45,12 @@ export function EndpointsTable(props: EndpointsTableProps) {
   );
   return (
     <Table>
-      <TableCaption>{t("developers.endpoints.caption")}</TableCaption>
+      <TableCaption>{dvw("developers.endpoints.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("developers.endpoints.url")}</TableHead>
-          <TableHead>{t("developers.endpoints.state")}</TableHead>
-          <TableHead aria-label={t("developers.actions")} />
+          <TableHead>{dvw("developers.endpoints.url")}</TableHead>
+          <TableHead>{dvw("developers.endpoints.state")}</TableHead>
+          <TableHead aria-label={dvw("developers.actions")} />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -61,7 +61,7 @@ export function EndpointsTable(props: EndpointsTableProps) {
             </TableCell>
             <TableCell>
               <StatusChip tone={endpoint.enabled ? "positive" : "waiting"}>
-                {t(endpoint.enabled ? "developers.endpoints.on" : "developers.endpoints.off")}
+                {dvw(endpoint.enabled ? "developers.endpoints.on" : "developers.endpoints.off")}
               </StatusChip>
             </TableCell>
             <TableCell>
@@ -71,18 +71,18 @@ export function EndpointsTable(props: EndpointsTableProps) {
                     variant="quiet"
                     size="sm"
                     disabled={busy}
-                    aria-label={t("developers.actionsFor", { name: endpoint.url })}
+                    aria-label={dvw("developers.actionsFor", { name: endpoint.url })}
                   >
                     <Icon name="moreActions" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {item(t("developers.endpoints.show"), props.onShow, endpoint)}
+                  {item(dvw("developers.endpoints.show"), props.onShow, endpoint)}
                   {endpoint.enabled
-                    ? item(t("developers.endpoints.test"), props.onTest, endpoint)
+                    ? item(dvw("developers.endpoints.test"), props.onTest, endpoint)
                     : null}
                   {item(
-                    t(
+                    dvw(
                       endpoint.enabled
                         ? "developers.endpoints.turnOff"
                         : "developers.endpoints.turnOn",
@@ -90,7 +90,7 @@ export function EndpointsTable(props: EndpointsTableProps) {
                     props.onToggle,
                     endpoint,
                   )}
-                  {item(t("developers.endpoints.remove"), props.onRemove, endpoint)}
+                  {item(dvw("developers.endpoints.remove"), props.onRemove, endpoint)}
                 </DropdownMenuContent>
               </DropdownMenu>
             </TableCell>

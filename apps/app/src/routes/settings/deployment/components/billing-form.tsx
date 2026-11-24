@@ -6,7 +6,7 @@
 import { Button, RadioGroup, RadioGroupItem, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { dt } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { BILLING_SECTION, type Deployment, type DeploymentChanges } from "../queries.ts";
 
 type Mode = Deployment["billing"]["mode"];
@@ -43,7 +43,7 @@ export function BillingForm({ billing, save }: BillingFormProps) {
           <RadioGroupItem key={value} value={value} label={modeLabel(value)} />
         ))}
       </RadioGroup>
-      <Problem title={dt("notSaved")} error={save.error} />
+      <ApiProblem area="deployment" title={dt("notSaved")} error={save.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" disabled={save.isPending || mode === billing.mode}>
           {dt("billing.save")}

@@ -15,13 +15,14 @@ The app and the API must share a registrable domain, because the session is an H
 ## Monorepo layout and import rules
 
 ```text
-apps/app        imports: @ce/ui, @ce/client, @ce/core (types and constants only), @buildbase/sdk/react
-apps/api        imports: @ce/core, @ce/db, @ce/adapters, @buildbase/sdk (root entry), @buildbase/sdk/server, @buildbase/sdk/mcp
-apps/site       imports: @ce/ui
+apps/app        imports: @ce/ui, @ce/client, @ce/brand, @ce/core (types and constants only), @buildbase/sdk/react
+apps/api        imports: @ce/core, @ce/db, @ce/adapters, @ce/brand, @ce/ui/token-values (generated token values only), @buildbase/sdk (root entry), @buildbase/sdk/server, @buildbase/sdk/mcp
+apps/site       imports: @ce/ui, @ce/brand
 packages/core       domain logic, constants, errors, ids, event catalog, zod schemas, interfaces. Imports nothing internal.
 packages/db         Drizzle schema, migrations, scoped repository. Imports @ce/core.
-packages/adapters   mail, data, verifier and model adapters. Imports @ce/core. The only place provider SDKs or HTTP APIs are called.
-packages/ui         tokens, fonts, React components. Imports nothing internal.
+packages/adapters   mail, data, verifier and model adapters. Imports @ce/core, @ce/brand. The only place provider SDKs or HTTP APIs are called.
+packages/ui         tokens, fonts, React components. Imports @ce/brand.
+packages/brand      the brand: product name, wordmark, description, links, machine name, logo (CR-120). Imports nothing internal.
 packages/client     typed API client generated from the OpenAPI file, plus React Query hooks. Imports @ce/core types.
 packages/testing    fakes (BuildBase, Gmail, Graph, SMTP, IMAP, models), fixtures, seed. Dev only.
 packages/config     tsconfig, eslint, tailwind presets.

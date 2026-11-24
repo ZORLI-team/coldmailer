@@ -7,7 +7,8 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
+import { pew } from "../components/messages.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
 import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
 import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
@@ -27,16 +28,12 @@ function NewPersonaScreen() {
   const agent = usePersonaAgent(EMPTY_DRAFT);
   return (
     <div className="ce-app-page">
-      <Link to="/personas" className="ui-small">
-        {t("personas.back")}
-      </Link>
-      <div className="ce-persona__head">
-        <div className="ce-persona__title">
-          <h1 className="ui-display">{t("personas.newTitle")}</h1>
-          <p className="ui-body">{t("personas.newText")}</p>
-        </div>
-        <PersonaTemplatePicker />
-      </div>
+      <PageHeader
+        back={<Link to="/personas">{pew("personas.back")}</Link>}
+        title={pew("personas.newTitle")}
+        text={pew("personas.newText")}
+        actions={<PersonaTemplatePicker />}
+      />
       <AgentLayout
         chat={<AgentChat personaKey="new" draftNow={agent.draftNow} onDraft={agent.setProposal} />}
       >
@@ -46,7 +43,7 @@ function NewPersonaScreen() {
           onDraftChange={agent.onDraftChange}
           offer={null}
           isNew
-          saveLabel={t("personas.editor.create")}
+          saveLabel={pew("personas.editor.create")}
           saving={changes.create.isPending}
           error={changes.create.error}
           onSave={(draft, shared) => {
@@ -54,7 +51,7 @@ function NewPersonaScreen() {
               { body: { ...bodyOf(draft), scope: shared ? "shared" : "personal" } },
               {
                 onSuccess: (persona) => {
-                  toast(t("personas.editor.created", { name: persona.name }));
+                  toast(pew("personas.editor.created", { name: persona.name }));
                   void navigate({ to: "/personas/$id", params: { id: persona.id } });
                 },
               },

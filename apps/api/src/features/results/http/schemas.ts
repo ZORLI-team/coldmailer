@@ -52,6 +52,9 @@ const modelGroupSchema = z
     key: z.string(),
     kind: z.enum(["reply", "first_email"]),
     model: z.string().openapi({ description: "`<provider>/<model>`." }),
+    label: z.string().openapi({
+      description: "The model's name for people, such as `Workers AI, large`.",
+    }),
     drafts: count,
     unedited: count,
   })

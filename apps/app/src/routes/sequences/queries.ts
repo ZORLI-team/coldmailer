@@ -1,7 +1,7 @@
 /**
  * The sequence screens' data (F-032): the workspace's sequences, one
  * sequence at a version, its enrolments, the mailboxes to send from, the
- * workspace's send window, and the changes, which refresh what they touch
+ * workspace's send window and compliance footer, and the changes, which refresh what they touch
  * once they land.
  */
 import {
@@ -28,12 +28,17 @@ export type Mailbox = Schemas.Mailbox;
 /** The workspace settings section of the send window (`apps/api/src/features/sequences/settings.ts`). */
 export const SEND_WINDOW_SECTION = "send_window";
 
+/** The workspace settings section of the compliance footer used outside campaigns (CR-123, FLOW-2). */
+export const COMPLIANCE_FOOTER_SECTION = "compliance_footer";
+
 function useWorkspaceChosen(): boolean {
   return useSaaSWorkspaces().currentWorkspace !== null;
 }
 
-export function useSequences() {
-  return useListSequences({}, { enabled: useWorkspaceChosen() });
+export function useSequences(archived = false) {
+  return useListSequences(archived ? { query: { archived: "true" } } : {}, {
+    enabled: useWorkspaceChosen(),
+  });
 }
 
 export function useSequence(id: string, version: number | undefined, enabled = true) {
@@ -59,6 +64,13 @@ export function useSendWindow() {
   );
 }
 
+export function useComplianceFooter() {
+  return useGetSetting(
+    { path: { section: COMPLIANCE_FOOTER_SECTION } },
+    { enabled: useWorkspaceChosen() },
+  );
+}
+
 export function useSequenceChanges() {
   const queryClient = useQueryClient();
   const refresh =
@@ -71,6 +83,7 @@ export function useSequenceChanges() {
     enrol: useEnrolContact({ onSuccess: refresh("listEnrollments") }),
     stop: useStopEnrollment({ onSuccess: refresh("listEnrollments") }),
     saveWindow: useUpdateSetting({ onSuccess: refresh("getSetting") }),
+    saveSetting: useUpdateSetting({ onSuccess: refresh("getSetting") }),
   };
 }
 

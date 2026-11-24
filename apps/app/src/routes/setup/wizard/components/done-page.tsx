@@ -4,9 +4,12 @@
  * Test all again), what to do next, and the one thing this page cannot see:
  * whether MASTER_KEY is a secret or a plain-text variable in Cloudflare.
  */
+import { useSaaSAuth, useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { Button, Icon, Notice, StatusChip } from "@ce/ui";
+import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
+import { problemText } from "../../../../components/problem/api-problem.tsx";
 import { HOME_SECTION } from "../../../../config/public-paths.ts";
 import { useChecks, type Check, type CheckState } from "../../../settings/deployment/queries.ts";
 import { WorkerName } from "./code-step.tsx";
@@ -46,6 +49,8 @@ export interface DonePageProps {
 }
 
 export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }: DonePageProps) {
+  const { openWorkspaceSettings } = useSaaSAuth();
+  const inWorkspace = useSaaSWorkspaces().currentWorkspace !== null;
   const { states, run } = useChecks();
   const runAll = useCallback(() => Promise.all(HEALTH.map(({ check }) => run(check))), [run]);
   // Everything on this page was checked just now.
@@ -105,31 +110,56 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
           <h2 id="ce-wizard-next" className="ui-heading">
             {wt("done.next")}
           </h2>
-          <div className="ce-wizard__next">
-            <Link
-              className="ce-wizard__card"
-              data-primary="true"
-              to="/$section"
-              params={{ section: HOME_SECTION }}
-            >
-              <strong className="ui-label">{wt("done.next.workspace.title")}</strong>
-              <span className="ui-small ce-wizard__muted">{wt("done.next.workspace.text")}</span>
-            </Link>
-            <Link className="ce-wizard__card" to="/settings">
-              <strong className="ui-label">{wt("done.next.team.title")}</strong>
-              <span className="ui-small ce-wizard__muted">{wt("done.next.team.text")}</span>
-            </Link>
+          <ActionCardGrid className="ce-wizard__next">
+            <li>
+              <ActionCard
+                asChild
+                primary
+                title={wt("done.next.workspace.title")}
+                detail={wt("done.next.workspace.text")}
+              >
+                <Link to="/$section" params={{ section: HOME_SECTION }} />
+              </ActionCard>
+            </li>
+            <li>
+              {/* Straight to Members when a workspace is chosen (CR-123, UI-4). */}
+              {inWorkspace ? (
+                <ActionCard
+                  title={wt("done.next.team.title")}
+                  detail={wt("done.next.team.text")}
+                  onClick={() => {
+                    openWorkspaceSettings("users");
+                  }}
+                />
+              ) : (
+                <ActionCard
+                  asChild
+                  title={wt("done.next.team.title")}
+                  detail={wt("done.next.team.text")}
+                >
+                  <Link to="/settings" />
+                </ActionCard>
+              )}
+            </li>
             {agentsDone ? null : (
-              <button type="button" className="ce-wizard__card" onClick={onAgents}>
-                <strong className="ui-label">{wt("done.next.agents.title")}</strong>
-                <span className="ui-small ce-wizard__muted">{wt("done.next.agents.text")}</span>
-              </button>
+              <li>
+                <ActionCard
+                  title={wt("done.next.agents.title")}
+                  detail={wt("done.next.agents.text")}
+                  onClick={onAgents}
+                />
+              </li>
             )}
-            <Link className="ce-wizard__card" to="/settings/deployment">
-              <strong className="ui-label">{wt("done.next.deployment.title")}</strong>
-              <span className="ui-small ce-wizard__muted">{wt("done.next.deployment.text")}</span>
-            </Link>
-          </div>
+            <li>
+              <ActionCard
+                asChild
+                title={wt("done.next.deployment.title")}
+                detail={wt("done.next.deployment.text")}
+              >
+                <Link to="/settings/deployment" />
+              </ActionCard>
+            </li>
+          </ActionCardGrid>
         </section>
 
         <Notice tone="caution" title={wt("done.secret.title")}>
@@ -143,7 +173,7 @@ export function DonePage({ worker, signedInAs, agentsDone, onAgents, onReview }:
         </Notice>
 
         <div>
-          <Button variant="quiet" onClick={onReview}>
+          <Button variant="secondary" onClick={onReview}>
             {wt("done.review")}
           </Button>
         </div>
@@ -158,7 +188,7 @@ function ProblemLines({ states }: { states: Partial<Record<Check, CheckState>> }
     const state = states[check];
     if (state === undefined || state.running) return [];
     const message =
-      state.error?.message ??
+      (state.error === null ? undefined : problemText(state.error, "setup")) ??
       (state.result?.status === "fail" ? state.result.problem?.message : undefined);
     return message === undefined ? [] : [{ check, text: `${wt(label)}: ${message}` }];
   });

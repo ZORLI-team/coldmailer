@@ -5,17 +5,18 @@
  * desktop breakpoint the context pane opens as a drawer from here; on
  * phones a link goes back to the list.
  */
-import { Button, Icon, Sheet, SheetContent, Skeleton } from "@ce/ui";
+import { Button, Icon, Sheet, SheetContent, Skeleton, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import { useMailboxes, useThread, type InboxSearch } from "../queries.ts";
 import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
 import { Composer } from "./composer.tsx";
 import { ContextDetails, ContextPane } from "./context-pane.tsx";
 import { IntentPicker } from "./intent-picker.tsx";
 import { MessageList } from "./message-list.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TriageSummary } from "./triage-summary.tsx";
 
 export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId: string }) {
@@ -23,37 +24,39 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
   const mailboxes = useMailboxes();
   const [details, setDetails] = useState(false);
   const back = (
-    <Link to="/inbox" search={{ ...search, thread: undefined }} className="ui-small ce-inbox__back">
-      {t("inbox.thread.back")}
-    </Link>
+    <TextLink asChild standalone size="small" className="ce-inbox__back">
+      <Link to="/inbox" search={{ ...search, thread: undefined }}>
+        {iw("inbox.thread.back")}
+      </Link>
+    </TextLink>
   );
   if (view.isPending)
     return (
-      <section className="ce-inbox__thread" aria-label={t("inbox.thread.loading")}>
+      <section className="ce-inbox__thread" aria-label={iw("inbox.thread.loading")}>
         {back}
-        <Skeleton className="ce-app-skeleton--title" aria-label={t("inbox.thread.loading")} />
+        <Skeleton className="ce-app-skeleton--title" aria-label={iw("inbox.thread.loading")} />
       </section>
     );
   if (view.isError)
     return (
-      <section className="ce-inbox__thread" aria-label={t("inbox.thread.problem")}>
+      <section className="ce-inbox__thread" aria-label={iw("inbox.thread.problem")}>
         {back}
-        <Problem error={view.error} />
+        <ApiProblem area="inbox" error={view.error} />
       </section>
     );
   const { thread, messages, triage } = view.data;
   const mailbox = mailboxes.data?.items.find((each) => each.id === thread.mailboxId);
-  const subject = thread.subject === "" ? t("inbox.row.noSubject") : thread.subject;
+  const subject = thread.subject === "" ? iw("inbox.row.noSubject") : thread.subject;
   return (
     <>
-      <section className="ce-inbox__thread" aria-label={t("inbox.thread.label", { subject })}>
+      <section className="ce-inbox__thread" aria-label={iw("inbox.thread.label", { subject })}>
         {back}
         <div className="ce-inbox__thread-head">
           <div className="ce-inbox__title">
             <h2 className="ui-title">{subject}</h2>
             <p className="ce-inbox__muted">
               {thread.participants.length === 0
-                ? t("inbox.row.nobody")
+                ? iw("inbox.row.nobody")
                 : thread.participants.join(", ")}
             </p>
           </div>
@@ -66,7 +69,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
               }}
             >
               <Icon name="companies" />
-              {t("inbox.context.open")}
+              {iw("inbox.context.open")}
             </Button>
           </div>
         </div>
@@ -77,7 +80,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
       </section>
       <ContextPane thread={thread} mailbox={mailbox} />
       <Sheet open={details} onOpenChange={setDetails}>
-        <SheetContent title={t("inbox.context.label")} closeLabel={t("app.close")}>
+        <SheetContent title={iw("inbox.context.label")} closeLabel={t("app.close")}>
           <div className="ce-inbox__sheet">
             <ContextDetails thread={thread} mailbox={mailbox} />
           </div>

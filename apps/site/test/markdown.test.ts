@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { focusableScrollRegions, pageParts, rewriteLinks } from "../src/lib/markdown.ts";
+import {
+  focusableScrollRegions,
+  pageParts,
+  rewriteLinks,
+  withoutInternalIds,
+} from "../src/lib/markdown.ts";
 import { publishedFor } from "../src/lib/published-docs.ts";
 
 describe("repository Markdown to site pages", () => {
@@ -66,5 +71,28 @@ describe("descriptions", () => {
     expect(
       pageParts("# T\n\nSet `MASTER_KEY` and **SESSION_CACHE_SECONDS**.\n", "t").description,
     ).toBe("Set MASTER_KEY and SESSION_CACHE_SECONDS.");
+  });
+});
+
+describe("plan ids on the public site (CR-123, UI-14)", () => {
+  it("drops the build plan's ids from prose, not from code", () => {
+    expect(withoutInternalIds("- Domains cutover (T-075, F-051): attach your domain.")).toBe(
+      "- Domains cutover: attach your domain.",
+    );
+    expect(withoutInternalIds("- CR-123: one address cannot be enrolled twice.")).toBe(
+      "- one address cannot be enrolled twice.",
+    );
+    expect(withoutInternalIds("A review (CR-123; every finding is listed).")).toBe(
+      "A review (every finding is listed).",
+    );
+    expect(
+      withoutInternalIds(
+        "Billing comes from BuildBase (decision D-012). Keys (AES-256-GCM, F-008).",
+      ),
+    ).toBe("Billing comes from BuildBase. Keys (AES-256-GCM).");
+    expect(withoutInternalIds("Decision D-024: one secret.")).toBe("One secret.");
+    expect(withoutInternalIds("Run `T-075` as is.\n```\nCR-1\n```")).toBe(
+      "Run `T-075` as is.\n```\nCR-1\n```",
+    );
   });
 });

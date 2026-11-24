@@ -38,6 +38,7 @@ export async function inboxOf(c: Context<AppEnv>): Promise<InboxRequest> {
     viewer,
     correlationId: c.get("correlationId"),
     logger: c.get("logger"),
+    now: runtime.now,
     mailboxes: await visibleMailboxes(runtime.db, c.env.CACHE, viewer),
   };
 }

@@ -1,11 +1,11 @@
 /** How a campaign's state and its launch checks read on the campaign screens. */
-import { t, type MessageKey } from "../../../messages/index.ts";
+import { lw, type CampaignListWord } from "./messages.ts";
 import type { CampaignSummary } from "../queries.ts";
 
 type Tone = "positive" | "accent" | "caution" | "waiting" | "neutral" | "critical";
 
 export const STATUS: Readonly<
-  Record<CampaignSummary["status"], { label: MessageKey; tone: Tone }>
+  Record<CampaignSummary["status"], { label: CampaignListWord; tone: Tone }>
 > = {
   draft: { label: "campaigns.status.draft", tone: "neutral" },
   active: { label: "campaigns.status.active", tone: "positive" },
@@ -16,10 +16,10 @@ export const STATUS: Readonly<
 /** "InvoiceBot to Agency finance lead, version 3." */
 export function targetLine(campaign: CampaignSummary): string {
   const values = {
-    persona: campaign.persona.name ?? t("campaigns.unnamed"),
+    persona: campaign.persona.name ?? lw("campaigns.unnamed"),
     version: campaign.persona.version,
   };
   return campaign.offer?.name == null
-    ? t("campaigns.targetPersona", values)
-    : t("campaigns.target", { ...values, offer: campaign.offer.name });
+    ? lw("campaigns.targetPersona", values)
+    : lw("campaigns.target", { ...values, offer: campaign.offer.name });
 }

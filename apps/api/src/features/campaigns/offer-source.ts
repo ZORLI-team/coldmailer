@@ -10,6 +10,7 @@ import { campaigns, desc, enrollments, eq, threads } from "@ce/db";
 import type { SourceAnswers, SourceRequest } from "../drafting/index.ts";
 import { offerFacts } from "../offers/index.ts";
 import { activeAnswers, findOffer, versionOf } from "../offers/store.ts";
+import { enrollmentCampaign } from "../sequences/index.ts";
 
 async function enrollmentOf(request: SourceRequest) {
   const { repository } = request;
@@ -38,10 +39,7 @@ export async function campaignOfferSource(
   const enrollment = await enrollmentOf(request);
   if (enrollment === null) return null;
   const { repository } = request;
-  const [campaign] = await repository.select(campaigns, {
-    where: eq(campaigns.sequenceId, enrollment.sequenceId),
-    limit: 1,
-  });
+  const [campaign] = await repository.select(campaigns, enrollmentCampaign(enrollment));
   if (campaign?.offerId == null) return null;
   const offer = await findOffer(repository, campaign.offerId);
   if (offer === null) return null;

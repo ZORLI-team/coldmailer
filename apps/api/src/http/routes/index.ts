@@ -96,9 +96,8 @@ import { sendingSection } from "../../features/send/index.ts";
 import { sendRoutes } from "../../features/send/http/index.ts";
 import {
   enrollmentRoutes,
-  sendWindowSection,
+  SEQUENCE_SETTINGS_SECTIONS,
   sequenceRoutes,
-  testModeSection,
 } from "../../features/sequences/index.ts";
 import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { doNotContactLists } from "../../features/import/index.ts";
@@ -116,7 +115,8 @@ import { privateMailboxesSection } from "../../platform/ownership/index.ts";
 import { provisionedWorkspaces } from "../../platform/provisioning/index.ts";
 import { settingsSections } from "../../platform/settings/index.ts";
 import { setupConfigSource } from "../../platform/setup/index.ts";
-import { register, setPermissionGuard, setRecentSignInGuard } from "../registry.ts";
+import { register, setIdempotency, setPermissionGuard, setRecentSignInGuard } from "../registry.ts";
+import { IDEMPOTENCY_PARAMETER, idempotencyMiddleware } from "../middleware/idempotency.ts";
 import type { Api } from "../types.ts";
 import { authRoutes, requirePermission, requireRecentSignIn, sessionCaller } from "./auth/index.ts";
 import { deploymentRoutes } from "./deployment/index.ts";
@@ -140,6 +140,7 @@ export const runtimeConfigSource: RuntimeConfigSource = setupConfigSource;
 // Sign-in and sessions (T-014): BuildBase decides who may call each route.
 // Public API keys (T-061): a request with `Authorization: Bearer cmk.…` is the key's, else the session's.
 setPermissionGuard(withApiKeys(requirePermission));
+setIdempotency({ middleware: idempotencyMiddleware, parameter: IDEMPOTENCY_PARAMETER });
 setRecentSignInGuard(withApiKeysRecentSignIn(requireRecentSignIn));
 export const sessionOrKeyCaller = withApiKeysCaller(sessionCaller);
 setCallerResolver(sessionOrKeyCaller);
@@ -172,8 +173,8 @@ settingsSections.define(sendingSection);
 settingsSections.define(modelsSection).define(modelGatewaySection);
 // AI agents (CR-111): the BuildBase auth client agents sign in with; its secret is in the vault.
 settingsSections.define(agentClientSection);
-// Sequence engine (T-039): the workspace's send window, and the instance's test mode (staging only).
-settingsSections.define(sendWindowSection).define(testModeSection);
+// Sequence engine (T-039; CR-123): send window, footer, pause all, and test mode (staging, instance).
+for (const section of SEQUENCE_SETTINGS_SECTIONS) settingsSections.define(section);
 // Campaigns (T-053): a reply in a campaign's thread is drafted from the offer that campaign sells.
 draftingSources.define("offer", "campaigns", campaignOfferSource);
 // Offers (T-043): reply drafts read the workspace's offer and its approved answers (CR-054).
@@ -266,6 +267,7 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/contacts", contactRoutes);
   // Review queue and calibration (T-052): approve or reject angles, a persona's sample and proposals.
   register(api, "/v1/review", reviewRoutes);
+  // The calibration routes also research the rest of a persona's companies (CR-121).
   register(api, "/v1/personas", calibrationRoutes);
   // Campaigns and company ownership (T-053): campaigns, launch and pause, do-not-contact domains,
   // and stuck sends (Needs a look), which a person marks sent or failed.

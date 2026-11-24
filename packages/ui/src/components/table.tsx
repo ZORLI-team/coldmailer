@@ -1,15 +1,57 @@
 /**
  * Table, ported from shadcn/ui and restyled to ce-table
  * (design/system/components/DataTable): rows compared across columns, in a
- * bordered box that scrolls sideways on narrow screens.
+ * bordered box. On a phone each row shows as label and value pairs, the
+ * labels taken from the column headers, so no column is cut off (CR-123,
+ * UI-1); `stack={false}` keeps the columns and scrolls sideways instead.
  */
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { cn } from "../lib/cn.ts";
 
-export function Table({ className, ...props }: ComponentProps<"table">) {
+/**
+ * Copies each column's header text to its cells as `data-label`, so on a
+ * phone a row can show as label and value pairs (CR-123, UI-1).
+ */
+function labelCells(table: HTMLTableElement): void {
+  const headers = [...table.querySelectorAll("thead tr:last-child th")].map((header) =>
+    header.textContent.trim(),
+  );
+  for (const row of table.querySelectorAll("tbody tr")) {
+    [...row.children].forEach((cell, at) => {
+      const label = headers[at] ?? "";
+      if (cell.getAttribute("data-label") !== label) cell.setAttribute("data-label", label);
+    });
+  }
+}
+
+export interface TableProps extends ComponentProps<"table"> {
+  /** On a phone, each row as label and value pairs (the default); false keeps columns and scrolls. */
+  stack?: boolean;
+}
+
+export function Table({ className, stack = true, ...props }: TableProps) {
+  const ref = useRef<HTMLTableElement>(null);
+  useEffect(() => {
+    const table = ref.current;
+    if (table === null || !stack) return undefined;
+    labelCells(table);
+    const observer = new MutationObserver(() => {
+      labelCells(table);
+    });
+    observer.observe(table, { childList: true, subtree: true, characterData: true });
+    return () => {
+      observer.disconnect();
+    };
+  }, [stack]);
   return (
     <div data-slot="table-container" className="ce-table-wrap">
-      <table data-slot="table" className={cn("ce-table", className)} {...props} />
+      <table
+        ref={ref}
+        data-slot="table"
+        data-stack={stack ? "" : undefined}
+        className={cn("ce-table", className)}
+        {...props}
+      />
     </div>
   );
 }

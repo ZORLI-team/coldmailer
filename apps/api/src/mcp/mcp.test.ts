@@ -15,7 +15,7 @@ import {
   rpc,
   type RpcAnswer,
 } from "./fixtures/mcp.ts";
-import { OUTREACH_TOOLS } from "./tools/index.ts";
+import { agentToolsOf } from "./tools/index.ts";
 
 const api = useWebhooksApi();
 
@@ -99,20 +99,20 @@ describe("agent sign-in", () => {
 });
 
 describe("the tools an agent gets", () => {
-  it("AC-F049-2 lists the outreach tools and only BuildBase's read-only built-ins", async () => {
+  it("AC-F049-2 CR-122 lists the API's tools (hand-written and route tools) and only BuildBase's read-only built-ins", async () => {
     const t = await mcpTeam(api);
     const body = await answer(await rpc(api, await agentToken(api, t.member), "tools/list"));
     const tools = body.result?.tools ?? [];
-    const outreach = OUTREACH_TOOLS.map((tool) => tool.name);
+    const outreach = agentToolsOf(api.app).map((tool) => tool.name);
     expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(outreach));
     const builtIns = tools.filter((tool) => !outreach.includes(tool.name));
     expect(builtIns.length).toBeGreaterThan(0);
     expect(builtIns.map((tool) => tool.name)).toContain("list_workspaces");
     for (const tool of builtIns) expect(tool.annotations?.["readOnlyHint"], tool.name).toBe(true);
-    // T-089: archiving a campaign is the one outreach tool that ends something for good.
+    // T-089, CR-122: archiving a campaign and removing a sending domain end something for good.
     for (const tool of tools.filter((tool) => outreach.includes(tool.name)))
       expect(tool.annotations?.["destructiveHint"], tool.name).toBe(
-        tool.name === "archive_campaign",
+        ["archive_campaign", "remove_domain"].includes(tool.name),
       );
   });
 

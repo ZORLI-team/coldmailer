@@ -33,6 +33,11 @@ export type OutreachToolContext = AgentToolContext<OutreachContext>;
 
 type Json = Record<string, unknown>;
 type Query = Record<string, string | number | undefined>;
+/** A query whose values may repeat (`?tag=a&tag=b`). */
+export type SearchParams = Record<
+  string,
+  string | number | boolean | readonly (string | number | boolean)[] | undefined
+>;
 
 /** The API, as the granting person in one workspace. */
 export interface WorkspaceApi {
@@ -43,6 +48,8 @@ export interface WorkspaceApi {
     body: unknown,
     headers?: Record<string, string>,
   ): Promise<Json>;
+  /** Any method with a query and a body: the MCP route tools (CR-122); an empty answer is `{}`. */
+  request(method: string, path: string, query?: SearchParams, body?: unknown): Promise<Json>;
   /** The app's origin, or null when it cannot be known (T-089). */
   readonly appOrigin: string | null;
   /** The app screen at `path` (`/campaigns/cmp_...`): absolute when the app's origin is known. */
@@ -81,10 +88,11 @@ async function refusal(response: Response): Promise<AgentToolError> {
   });
 }
 
-function withQuery(path: string, query: Query = {}): string {
+function withQuery(path: string, query: SearchParams = {}): string {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query))
-    if (value !== undefined) params.set(name, String(value));
+    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value])
+      params.append(name, String(item));
   const search = params.toString();
   return search === "" ? path : `${path}?${search}`;
 }
@@ -122,11 +130,13 @@ export function workspaceApi(ctx: OutreachToolContext, target: string): Workspac
       }),
     );
     if (!response.ok) throw await refusal(response);
-    return await response.json<Json>();
+    const text = await response.text();
+    return text === "" ? {} : (JSON.parse(text) as Json);
   };
   return {
     get: (path, query) => call("GET", withQuery(path, query)),
     send: (method, path, body, headers) => call(method, path, body, headers),
+    request: (method, path, query, body) => call(method, withQuery(path, query), body),
     appOrigin,
     appUrl: (path, query) => `${appOrigin ?? ""}${withQuery(path, query)}`,
   };

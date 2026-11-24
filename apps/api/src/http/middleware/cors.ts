@@ -9,6 +9,7 @@
  * no origin is allowed; before first-run setup it is valid while BuildBase's
  * ids are not.
  */
+import { CORS_PREFLIGHT_CACHE_SECONDS } from "@ce/core/constants";
 import { cors } from "hono/cors";
 import { allowsOrigin } from "../../config/index.ts";
 import type { Context, MiddlewareHandler } from "hono";
@@ -52,6 +53,9 @@ export function corsMiddleware(): MiddlewareHandler<AppEnv> {
         allowMethods: [...CORS_ALLOWED_METHODS],
         allowHeaders: [...CORS_ALLOWED_HEADERS],
         exposeHeaders: [CORRELATION_HEADER],
+        // The app sends its workspace header on nearly every call, so without this each call
+        // would wait for a preflight first. An allowed origin always gets the same answer.
+        maxAge: CORS_PREFLIGHT_CACHE_SECONDS,
       });
       return allow(c, next);
     }

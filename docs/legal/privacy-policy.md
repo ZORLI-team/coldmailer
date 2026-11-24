@@ -91,7 +91,7 @@ We answer within `[one month]` `[confirm per law]`.
 | Data | How long |
 | --- | --- |
 | Users' account data | While the account is open, then `[period]` |
-| Workspace data, including prospect data | Until the customer deletes it or closes the workspace, then `[period]` |
+| Workspace data, including prospect data | Until the customer deletes it or closes the workspace; a closed workspace's data is deleted `[90]` days later (ARCHIVED_WORKSPACE_RETENTION_DAYS) |
 | Cached research pages | `[30]` days (PAGE_CACHE_DAYS) |
 | Tracking events | `[365]` days by default (TRACKING_RETENTION_DAYS) |
 | Internal event log (ids and hashes, not message text) | `[365]` days by default (EVENT_RETENTION_DAYS) |

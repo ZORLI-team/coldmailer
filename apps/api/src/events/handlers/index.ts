@@ -13,8 +13,16 @@ import {
 } from "../../features/inbound/handlers.ts";
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
 import { draftingSources } from "../../features/drafting/index.ts";
-import { proposalsFromMarks, proposalsFromRejections } from "../../features/review/index.ts";
-import { enrollmentsStopper, enrollmentWaker } from "../../features/campaigns/handlers.ts";
+import {
+  proposalsFromMarks,
+  proposalsFromRejections,
+  researchBatchAdvancer,
+} from "../../features/review/index.ts";
+import {
+  batchContinuer,
+  enrollmentsStopper,
+  enrollmentWaker,
+} from "../../features/campaigns/handlers.ts";
 import {
   angleCounter,
   enrollmentRecorder,
@@ -38,6 +46,7 @@ import {
 import {
   bounceStopper,
   replyHolder as sequenceReplyHolder,
+  sendingUnblocker,
   triageApplier,
 } from "../../features/sequences/handlers.ts";
 import {
@@ -51,6 +60,7 @@ import { crmSyncer } from "../../features/crm/index.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
+import { healthRecorder, mailboxesRetirer } from "../../features/mailboxes/index.ts";
 import { catchUpSyncs } from "../../objects/mailbox-coordinator/pacing/catch-up.ts";
 import { memberDepartures } from "../../platform/ownership/departures.ts";
 import { settingsCacheInvalidator } from "../../platform/settings/handler.ts";
@@ -70,6 +80,7 @@ export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())
   .on("member.role_changed", memberDepartures())
   .on("workspace.archived", coordinatorArchiver())
+  .on("workspace.archived", mailboxesRetirer())
   .on("mail.notification_received", pushReader())
   .on("mailbox.connected", syncStarter())
   .on("message.sent", sentThreader())
@@ -106,16 +117,29 @@ export const handlers = createHandlerRegistry()
   .on("contact.suppressed", suppressionStopper())
   .on("credential.removed", mailboxRemover())
   .on("workspace.archived", workspaceArchiver())
+  // A mailbox or domain back to sending frees the enrolments it held (CR-123, FLOW-1).
+  .on("credential.connected", sendingUnblocker())
+  .on("mailbox.resumed", sendingUnblocker())
+  .on("mailbox.health_changed", healthRecorder())
+  .on("mailbox.health_changed", sendingUnblocker())
+  .on("domain.checked", sendingUnblocker())
+  .on("setting.changed", sendingUnblocker())
   // Research (T-048): an archived workspace's runs stop; a finished run tells who started it.
   .on("workspace.archived", researchStopper())
   .on("research.completed", researchNotifier())
   // Review and calibration (T-052): marks and rejections become proposed persona changes.
   .on("calibration.marked", proposalsFromMarks())
   .on("angle.rejected", proposalsFromRejections())
+  .on("angle.rejection_undone", proposalsFromRejections())
+  // Research beyond calibration (CR-121): a batch starts a few runs, and the next as each ends.
+  .on("research.batch_requested", researchBatchAdvancer())
+  .on("research.completed", researchBatchAdvancer())
+  .on("research.failed", researchBatchAdvancer())
   // Campaigns (T-053, T-080): launching or resuming wakes the enrolments; archiving stops them.
   .on("campaign.launched", enrollmentWaker())
   .on("campaign.resumed", enrollmentWaker())
   .on("campaign.archived", enrollmentsStopper())
+  .on("campaign.batch_queued", batchContinuer())
   // Results (T-054): sends, replies, unsubscribes and approvals counted per group and day.
   .on("enrollment.started", enrollmentRecorder())
   .on("angle.approved", angleCounter())

@@ -15,68 +15,75 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { t } from "../../messages/index.ts";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { useState } from "react";
+import { ShowArchived } from "../../components/archive-control.tsx";
+import { pew } from "./components/messages.ts";
 import "./components/personas.css";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { usePersonas, type PersonaSummary } from "./queries.ts";
+import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/personas/")({
   component: PersonasScreen,
 });
 
-const dateOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-
 function offerOf(persona: PersonaSummary) {
-  if (persona.offer === null) return t("personas.noOffer");
+  if (persona.offer === null) return pew("personas.noOffer");
   return (
-    <Link to="/offers/$id" params={{ id: persona.offer.id }}>
-      {persona.offer.name ?? t("personas.offerGone")}
-    </Link>
+    <TextLink asChild>
+      <Link to="/offers/$id" params={{ id: persona.offer.id }}>
+        {persona.offer.name ?? pew("personas.offerGone")}
+      </Link>
+    </TextLink>
   );
 }
 
 function PersonasScreen() {
-  const personas = usePersonas();
+  const [archived, setArchived] = useState(false);
+  const personas = usePersonas(archived);
   let body;
   if (personas.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("personas.loading")} />;
-  else if (personas.isError) body = <Problem error={personas.error} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={pew("personas.loading")} />;
+  else if (personas.isError) body = <ApiProblem area="personas" error={personas.error} />;
   else if (personas.data.items.length === 0)
-    body = <EmptyState title={t("personas.emptyTitle")} text={t("personas.emptyText")} />;
+    body = <EmptyState title={pew("personas.emptyTitle")} text={pew("personas.emptyText")} />;
   else
     body = (
       <Table>
-        <TableCaption>{t("personas.caption")}</TableCaption>
+        <TableCaption>{pew("personas.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("personas.column.name")}</TableHead>
-            <TableHead>{t("personas.column.offer")}</TableHead>
-            <TableHead>{t("personas.column.version")}</TableHead>
-            <TableHead>{t("personas.column.sharing")}</TableHead>
-            <TableHead>{t("personas.column.updated")}</TableHead>
+            <TableHead>{pew("personas.column.name")}</TableHead>
+            <TableHead>{pew("personas.column.offer")}</TableHead>
+            <TableHead>{pew("personas.column.version")}</TableHead>
+            <TableHead>{pew("personas.column.sharing")}</TableHead>
+            <TableHead>{pew("personas.column.updated")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {personas.data.items.map((persona) => (
             <TableRow key={persona.id}>
               <TableCell>
-                <Link to="/personas/$id" params={{ id: persona.id }}>
-                  {persona.name}
-                </Link>
+                <TextLink asChild>
+                  <Link to="/personas/$id" params={{ id: persona.id }}>
+                    {persona.name}
+                  </Link>
+                </TextLink>
               </TableCell>
               <TableCell>{offerOf(persona)}</TableCell>
-              <TableCell>{t("personas.versionNumber", { version: persona.version })}</TableCell>
+              <TableCell>{pew("personas.versionNumber", { version: persona.version })}</TableCell>
               <TableCell>
                 {persona.scope === "shared" ? (
-                  <StatusChip tone="positive">{t("personas.shared")}</StatusChip>
+                  <StatusChip tone="positive">{pew("personas.shared")}</StatusChip>
                 ) : (
-                  <StatusChip>{t("personas.personal")}</StatusChip>
+                  <StatusChip>{pew("personas.personal")}</StatusChip>
                 )}
               </TableCell>
-              <TableCell>{dateOf(persona.updatedAt)}</TableCell>
+              <TableCell>{formatDate(persona.updatedAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -84,20 +91,21 @@ function PersonasScreen() {
     );
   return (
     <div className="ce-app-page">
-      <div className="ce-persona__head">
-        <div className="ce-persona__title">
-          <h1 className="ui-display">{t("personas.title")}</h1>
-          <p className="ui-body">{t("personas.text")}</p>
-        </div>
-        <div className="ce-app-form__actions">
-          <Button asChild>
-            <Link to="/offers">{t("personas.offers")}</Link>
-          </Button>
-          <Button asChild variant="primary">
-            <Link to="/personas/new">{t("personas.new")}</Link>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={pew("personas.title")}
+        text={pew("personas.text")}
+        actions={
+          <>
+            <Button asChild>
+              <Link to="/offers">{pew("personas.offers")}</Link>
+            </Button>
+            <Button asChild variant="primary">
+              <Link to="/personas/new">{pew("personas.new")}</Link>
+            </Button>
+          </>
+        }
+      />
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

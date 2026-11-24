@@ -1,0 +1,1 @@
+CREATE INDEX `outbox_events_workspace_type_created` ON `outbox_events` (`workspace_id`,`type`,`created_at`);

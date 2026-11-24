@@ -5,7 +5,7 @@
  * enrolments, its mailboxes and sending domain), the signed-in founder sees
  * every mailbox's health and the one to reconnect, follows Campaigns to the
  * sequences, saves an edit as version 3 while running enrolments keep
- * version 2, and enrols a contact by hand (its first step waits for the send
+ * version 2, and enrols a contact by hand once the compliance footer is saved (its first step waits for the send
  * window, and the demo's domain fails DMARC, so nothing is sent). Both
  * screens pass axe with no sideways scroll at 375 and 1280 px in both
  * themes. No mail host or model is reached.
@@ -81,7 +81,7 @@ describe("the sequence screens", () => {
       .click();
     // Campaigns has its own screen (T-053); its sequences are one link away.
     await page.getByRole("heading", { level: 1, name: "Campaigns" }).waitFor();
-    await page.getByRole("link", { name: "Sequences", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "Sequences", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Sequences" }).waitFor();
     await openSequence(page);
     const enrolments = page.getByRole("table", { name: "Contacts enrolled in this sequence" });
@@ -131,6 +131,14 @@ describe("the sequence screens", () => {
     await form
       .getByLabel("proof point (written by AI for this contact)", { exact: true })
       .fill("[Your proof point]");
+    // Outside a campaign, enrolling needs the workspace's footer (CR-123, FLOW-2).
+    await form.getByRole("button", { name: "Enrol contact" }).click();
+    await form.getByText("Add a footer before enrolling by hand").waitFor();
+    await page.getByRole("button", { name: "Add footer" }).click();
+    const footer = page.getByRole("form", { name: "Compliance footer" });
+    await footer.getByLabel("Postal address").fill("Founder Ltd, 1 Main Street, Leeds LS1 1AA");
+    await footer.getByRole("button", { name: "Save footer" }).click();
+    await page.getByText("Founder Ltd, 1 Main Street, Leeds LS1 1AA").waitFor();
     await form.getByRole("button", { name: "Enrol contact" }).click();
     await page.getByText("Enrolled arjun@lumenworks.example.").waitFor();
     await page

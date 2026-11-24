@@ -8,10 +8,10 @@ import {
   TableHeader,
   TableRow,
 } from "@ce/ui";
-import { t, type MessageKey } from "../../../messages/index.ts";
+import { cow, type CompaniesWord } from "./messages.ts";
 import type { ImportSkip } from "../queries.ts";
 
-const REASONS: Readonly<Record<ImportSkip["reason"], MessageKey>> = {
+const REASONS: Readonly<Record<ImportSkip["reason"], CompaniesWord>> = {
   missing_domain: "companies.reason.missing_domain",
   invalid_domain: "companies.reason.invalid_domain",
   personal_email_domain: "companies.reason.personal_email_domain",
@@ -28,12 +28,12 @@ export function SkippedRows({ skipped }: { skipped: readonly ImportSkip[] }) {
   if (skipped.length === 0) return null;
   return (
     <Table>
-      <TableCaption>{t("companies.skipped.caption")}</TableCaption>
+      <TableCaption>{cow("companies.skipped.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("companies.skipped.row")}</TableHead>
-          <TableHead>{t("companies.skipped.part")}</TableHead>
-          <TableHead>{t("companies.skipped.reason")}</TableHead>
+          <TableHead>{cow("companies.skipped.row")}</TableHead>
+          <TableHead>{cow("companies.skipped.part")}</TableHead>
+          <TableHead>{cow("companies.skipped.reason")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -41,13 +41,13 @@ export function SkippedRows({ skipped }: { skipped: readonly ImportSkip[] }) {
           <TableRow key={`${String(entry.row)}-${entry.part}-${entry.reason}`}>
             <TableCell>{entry.row}</TableCell>
             <TableCell>
-              {t(
+              {cow(
                 entry.part === "company"
                   ? "companies.skipped.row.all"
                   : "companies.skipped.row.person",
               )}
             </TableCell>
-            <TableCell>{t(REASONS[entry.reason])}</TableCell>
+            <TableCell>{cow(REASONS[entry.reason])}</TableCell>
           </TableRow>
         ))}
       </TableBody>

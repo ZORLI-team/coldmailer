@@ -8,12 +8,15 @@ import { COMPANIES_PAGE_SIZE } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
+  and,
   asc,
   companies,
   contacts,
   desc,
   eq,
   inArray,
+  isNotNull,
+  isNull,
   lt,
   type Row,
   type ScopedRepository,
@@ -42,9 +45,13 @@ async function peopleCounts(workspace: ScopedRepository, ids: readonly string[])
 export async function companyPage(
   workspace: ScopedRepository,
   before: string | null,
+  archived = false,
 ): Promise<CompanyPage> {
   const rows = await workspace.select(companies, {
-    where: before === null ? undefined : lt(companies.id, before),
+    where: and(
+      before === null ? undefined : lt(companies.id, before),
+      archived ? isNotNull(companies.archivedAt) : isNull(companies.archivedAt),
+    ),
     orderBy: [desc(companies.id)],
     limit: COMPANIES_PAGE_SIZE + 1,
   });

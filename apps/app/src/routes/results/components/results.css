@@ -1,20 +1,9 @@
 /* The results screens (design/screens/Results.dc.html): the head with its
    filters, the totals in one bordered row, the persona chart, then the
    tables, two side by side where they fit. Panes wrap as flex children so
-   nothing scrolls sideways at 375 px. Tokens only. */
+   nothing scrolls sideways at 375 px; a pair stacks at 834 px, where two
+   tables side by side would cut columns off (UI-24). Tokens only. */
 
-.ce-results__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-end;
-}
-.ce-results__title {
-  display: flex;
-  flex: 1 1 320px;
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .ce-results__filters {
   display: flex;
   flex-wrap: wrap;
@@ -30,12 +19,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   margin: 0;
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
 }
 .ce-results__figure {
   padding: var(--space-4) var(--space-5);
-  border-right: 1px solid var(--line);
+  border-right: var(--border-width) solid var(--line);
 }
 .ce-results__figure:last-child {
   border-right: 0;
@@ -57,7 +46,7 @@
 }
 .ce-results__panel {
   padding: var(--space-5);
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
 }
 .ce-results__chart {
@@ -116,7 +105,7 @@
   gap: var(--space-6);
 }
 .ce-results__pair > .ce-results__section {
-  flex: 1 1 340px;
+  flex: 1 1 460px;
 }
 .ce-results__table td {
   overflow-wrap: break-word;
@@ -127,11 +116,6 @@
 }
 .ce-results__rate {
   font-weight: 700;
-}
-.ce-results__heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 .ce-results__table a,
 .ce-results__figure a,

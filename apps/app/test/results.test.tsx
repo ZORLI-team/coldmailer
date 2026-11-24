@@ -55,7 +55,10 @@ describe("results", () => {
     const models = screen.getByRole("table", {
       name: "Drafts and the share sent without edits, by drafting model",
     });
-    expect(within(models).getByText(/replies$/)).toBeTruthy();
+    expect(within(models).getByText(/\(replies\)$/)).toBeTruthy();
+    // Named for people from the provider's manifest, never the raw model id.
+    expect(within(models).getAllByText(/Workers AI, large/)).toHaveLength(2);
+    expect(within(models).queryByText(/@cf\//)).toBeNull();
     expect(within(models).getByText("52.1%")).toBeTruthy();
     expect(screen.queryByText(/open rate|opened/i)).toBeNull();
     expect(screen.getByText("Measured by replies. Opens are never counted.")).toBeTruthy();

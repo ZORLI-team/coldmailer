@@ -7,7 +7,7 @@ import { useReadSession } from "@ce/client";
 import { Button, Skeleton } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { SETUP_PATH } from "../../../config/public-paths.ts";
-import { t } from "../../../messages/index.ts";
+import { sw } from "./messages.ts";
 import { SettingsRow } from "./settings-row.tsx";
 
 export function InstanceSettings() {
@@ -15,24 +15,24 @@ export function InstanceSettings() {
   if (session.isPending) return <Skeleton className="ce-app-skeleton--row" />;
   if (session.isError || !session.data.session.instanceAdmin) return null;
   return (
-    <section className="ce-app-settings" aria-label={t("settings.instance.heading")}>
-      <h2 className="ui-title">{t("settings.instance.heading")}</h2>
+    <section className="ce-app-settings" aria-label={sw("settings.instance.heading")}>
+      <h2 className="ui-title">{sw("settings.instance.heading")}</h2>
       <ul className="ce-app-settings__list">
         <SettingsRow
-          title={t("settings.deployment.title")}
-          text={t("settings.deployment.text")}
+          title={sw("settings.deployment.title")}
+          text={sw("settings.deployment.text")}
           action={
             <Button asChild>
-              <Link to="/settings/deployment">{t("settings.deployment.action")}</Link>
+              <Link to="/settings/deployment">{sw("settings.deployment.action")}</Link>
             </Button>
           }
         />
         <SettingsRow
-          title={t("settings.setup.title")}
-          text={t("settings.setup.text")}
+          title={sw("settings.setup.title")}
+          text={sw("settings.setup.text")}
           action={
             <Button asChild>
-              <Link to={SETUP_PATH}>{t("settings.setup.action")}</Link>
+              <Link to={SETUP_PATH}>{sw("settings.setup.action")}</Link>
             </Button>
           }
         />

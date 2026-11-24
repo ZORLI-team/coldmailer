@@ -13,10 +13,18 @@
  *   (AC-F042-3).
  */
 import { CAMPAIGN_MAILBOXES_MAX, CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
+import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import type { Logger } from "@ce/core/logger";
 import {
   and,
   asc,
+  desc,
+  gte,
+  isNull,
+  lte,
+  ne,
+  or,
   campaignMailboxes,
   campaigns,
   dncDomains,
@@ -27,6 +35,9 @@ import {
   type Database,
   type Row,
 } from "@ce/db";
+import type { EventRuntime } from "../../events/runtime.ts";
+import { SEQUENCE_ERRORS } from "./errors.ts";
+import { workspaceFooter } from "./settings.ts";
 
 export type CampaignRow = Row<typeof campaigns>;
 
@@ -36,16 +47,38 @@ export const FOOTER_SLOTS = Object.freeze({
   address: "campaign_footer_address",
 });
 
+/** The campaign running the sequence now: archived ones give it up (CR-123, FLOW-8). */
 export async function campaignOfSequence(
   db: Database,
   workspaceId: Id<"ws">,
   sequenceId: string,
 ): Promise<CampaignRow | null> {
   const [row] = await db.forWorkspace(workspaceId).select(campaigns, {
-    where: eq(campaigns.sequenceId, sequenceId),
+    where: and(eq(campaigns.sequenceId, sequenceId), ne(campaigns.status, "archived")),
     limit: 1,
   });
   return row ?? null;
+}
+
+/**
+ * How to find the campaign an enrolment was made for, now that a sequence
+ * may serve another campaign once the first is archived (CR-123, FLOW-8):
+ * the newest campaign of its sequence made before it and not archived
+ * before it.
+ */
+export function enrollmentCampaign(enrollment: {
+  readonly sequenceId: string;
+  readonly createdAt: number;
+}) {
+  return {
+    where: and(
+      eq(campaigns.sequenceId, enrollment.sequenceId),
+      lte(campaigns.createdAt, enrollment.createdAt),
+      or(isNull(campaigns.archivedAt), gte(campaigns.archivedAt, enrollment.createdAt)),
+    ),
+    orderBy: [desc(campaigns.createdAt)],
+    limit: 1,
+  };
 }
 
 /** Whether the campaign holds its enrolments: it is a draft, or paused. */
@@ -140,4 +173,21 @@ export async function poolMailbox(
     if (rows.length < (loads[best]?.length ?? 0)) best = at;
   });
   return candidates[best] ?? null;
+}
+
+/**
+ * Refuses an enrolment outside a campaign when the workspace has no
+ * compliance footer: its emails would leave without a postal address and an
+ * opt-out line (CR-123, FLOW-2). A campaign's enrolments carry its footer,
+ * and its launch checks ask for one.
+ */
+export async function assertFooterFor(
+  runtime: EventRuntime,
+  logger: Logger,
+  workspaceId: Id<"ws">,
+  sequenceId: string,
+): Promise<void> {
+  if ((await campaignOfSequence(runtime.db, workspaceId, sequenceId)) !== null) return;
+  if ((await workspaceFooter(runtime, logger, workspaceId)) !== null) return;
+  throw new AppError(SEQUENCE_ERRORS.footerRequired, { details: { sequenceId } });
 }

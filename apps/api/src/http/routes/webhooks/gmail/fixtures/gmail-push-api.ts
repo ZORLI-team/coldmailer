@@ -15,7 +15,8 @@ import { API_ORIGIN } from "../../../../fixtures/http.ts";
 import { gmailPushPath } from "../index.ts";
 import { setGmailPushOverrides, type GmailPushOverrides } from "../overrides.ts";
 
-export const TOPIC = "projects/acme-mail/topics/gmail-push";
+/** In the fake Pub/Sub service account's project, as the setup guide asks. */
+export const TOPIC = "projects/fake-project/topics/gmail-push";
 export const google = createFakeGmail({ clock });
 
 let previous: GmailPushOverrides | null = null;

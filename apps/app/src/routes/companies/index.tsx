@@ -8,10 +8,13 @@
  */
 import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { t } from "../../messages/index.ts";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { useState } from "react";
+import { ShowArchived } from "../../components/archive-control.tsx";
+import { cow } from "./components/messages.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
 import "./components/companies.css";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useCompanyPage } from "./queries.ts";
 
 export const Route = createFileRoute("/companies/")({
@@ -21,37 +24,35 @@ export const Route = createFileRoute("/companies/")({
 function ImportButton() {
   return (
     <Button asChild variant="primary">
-      <Link to="/companies/import">{t("companies.importAction")}</Link>
+      <Link to="/companies/import">{cow("companies.importAction")}</Link>
     </Button>
   );
 }
 
 function CompaniesScreen() {
-  const first = useCompanyPage(null);
+  const [archived, setArchived] = useState(false);
+  const first = useCompanyPage(null, true, archived);
   let body;
   if (first.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.loading")} />;
-  else if (first.isError) body = <Problem error={first.error} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={cow("companies.loading")} />;
+  else if (first.isError) body = <ApiProblem area="companies" error={first.error} />;
   else if (first.data.items.length === 0)
     body = (
       <EmptyState
-        title={t("companies.emptyTitle")}
-        text={t("companies.emptyText")}
+        title={cow("companies.emptyTitle")}
+        text={cow("companies.emptyText")}
         action={<ImportButton />}
       />
     );
-  else body = <CompanyRows first={first.data} />;
+  else body = <CompanyRows key={String(archived)} first={first.data} archived={archived} />;
   return (
     <div className="ce-app-page">
-      <div className="ce-companies__head">
-        <div className="ce-companies__title">
-          <h1 className="ui-display">{t("companies.title")}</h1>
-          <p className="ui-body">{t("companies.text")}</p>
-        </div>
-        <div className="ce-app-form__actions">
-          <ImportButton />
-        </div>
-      </div>
+      <PageHeader
+        title={cow("companies.title")}
+        text={cow("companies.text")}
+        actions={<ImportButton />}
+      />
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

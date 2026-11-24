@@ -64,6 +64,45 @@ export function setRecentSignInGuard(guard: RecentSignInGuard): RecentSignInGuar
   return previous;
 }
 
+/**
+ * Whether the caller holds `permission`, asked of the installed guard, so an
+ * API key answers from its own permissions as a session does from BuildBase
+ * (CR-123, API-1). Any refusal other than `forbidden` (signed out) is thrown.
+ */
+export async function holdsPermission(
+  c: Context<AppEnv>,
+  permission: Permission,
+): Promise<boolean> {
+  try {
+    await permissionGuard(c, permission);
+    return true;
+  } catch (error) {
+    if (error instanceof AppError && error.code === CORE_ERRORS.forbidden.code) return false;
+    throw error;
+  }
+}
+
+/**
+ * Runs the recent sign-in guard from inside a handler, for a change that is
+ * sensitive only in part (a webhook endpoint's address, CR-123 SEC-3).
+ */
+export function requireRecentSignInFor(c: Context<AppEnv>): Promise<void> {
+  return recentSignInGuard(c);
+}
+
+/** Makes the `Idempotency-Key` middleware of a create route (CR-123, API-3), with its OpenAPI parameter. */
+export interface IdempotencySupport {
+  middleware(): MiddlewareHandler<AppEnv>;
+  readonly parameter: Record<string, unknown>;
+}
+
+let idempotency: IdempotencySupport | null = null;
+
+/** Installs `Idempotency-Key` support, from `src/http/routes/index.ts`. */
+export function setIdempotency(support: IdempotencySupport): void {
+  idempotency = support;
+}
+
 function guardFor(permission: Permission, recentSignIn: boolean): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (permission !== PUBLIC) await permissionGuard(c, permission);
@@ -77,6 +116,8 @@ export interface RouteDefinition<R extends RouteConfig> {
   permission: Permission;
   /** A sensitive route (connect mailbox, export, sending rules): needs a recent sign-in. */
   recentSignIn?: boolean;
+  /** A create route that honours `Idempotency-Key` (CR-123, API-3). */
+  idempotent?: boolean;
   handler: RouteHandler<R, AppEnv>;
 }
 
@@ -87,7 +128,18 @@ export interface ApiRoute {
   readonly permission: unknown;
   /** True for a sensitive route, which also needs a recent sign-in. */
   readonly recentSignIn?: boolean;
+  /** The route's OpenAPI config with its zod request schemas, read by the MCP route tools (CR-122). */
+  readonly config?: RouteConfig;
   mount(app: Api): void;
+}
+
+/** A mounted route with its full path (prefix included), as the MCP route tools see it (CR-122). */
+export interface RegisteredRoute {
+  readonly method: string;
+  /** The full OpenAPI path, such as `/v1/offers/{id}`. */
+  readonly path: string;
+  readonly permission: Permission;
+  readonly config: RouteConfig | null;
 }
 
 export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R>): ApiRoute {
@@ -98,10 +150,16 @@ export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R
     path: route.path,
     permission,
     recentSignIn,
+    config: route,
     mount: (app) => {
+      const keyed = definition.idempotent === true ? idempotency : null;
       const guarded = {
         ...route,
-        middleware: [guardFor(permission, recentSignIn)],
+        middleware: [
+          guardFor(permission, recentSignIn),
+          ...(keyed === null ? [] : [keyed.middleware()]),
+        ],
+        ...(keyed === null ? {} : { parameters: [...(route.parameters ?? []), keyed.parameter] }),
         "x-permission": permission,
         ...(permission === PUBLIC ? {} : { security: ROUTE_SECURITY }),
         ...(recentSignIn ? { "x-recent-sign-in": true } : {}),
@@ -141,6 +199,12 @@ const SECURITY_SCHEMES = {
 } as const;
 
 const registered = new WeakMap<Api, Set<string>>();
+const mounted = new WeakMap<Api, RegisteredRoute[]>();
+
+/** Every route registered on `api` so far, in registration order (CR-122). */
+export function registeredRoutes(api: Api): readonly RegisteredRoute[] {
+  return mounted.get(api) ?? [];
+}
 
 function joinPath(prefix: string, path: string): string {
   const joined = `${prefix.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
@@ -153,15 +217,24 @@ export function register(api: Api, prefix: string, routes: readonly ApiRoute[]):
     for (const [name, scheme] of Object.entries(SECURITY_SCHEMES))
       api.openAPIRegistry.registerComponent("securitySchemes", name, scheme);
   const seen = registered.get(api) ?? new Set<string>();
+  const all = [...registeredRoutes(api)];
   const group = newApi();
   for (const route of routes) {
-    const key = `${route.method.toUpperCase()} ${joinPath(prefix, route.path)}`;
+    const path = joinPath(prefix, route.path);
+    const key = `${route.method.toUpperCase()} ${path}`;
     if (!isPermission(route.permission))
       throw new AppError(HTTP_ERRORS.routeWithoutPermission, { details: { route: key } });
     if (seen.has(key)) throw new AppError(HTTP_ERRORS.duplicateRoute, { details: { route: key } });
     seen.add(key);
     route.mount(group);
+    all.push({
+      method: route.method.toUpperCase(),
+      path,
+      permission: route.permission,
+      config: route.config ?? null,
+    });
   }
   registered.set(api, seen);
+  mounted.set(api, all);
   api.route(prefix, group);
 }

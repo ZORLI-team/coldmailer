@@ -4,18 +4,19 @@
  * ownership routes (F-013); nothing is copied.
  */
 import { Button, StatusChip, toast } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { pew } from "./messages.ts";
 import type { Persona, PersonaChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export function Sharing({ persona, share }: { persona: Persona; share: PersonaChanges["share"] }) {
   const shared = persona.scope === "shared";
-  let text = t("personas.share.personal");
-  if (shared) text = persona.mine ? t("personas.share.shared") : t("personas.share.sharedByOwner");
+  let text = pew("personas.share.personal");
+  if (shared)
+    text = persona.mine ? pew("personas.share.shared") : pew("personas.share.sharedByOwner");
   return (
     <div className="ce-persona__sharing">
       <StatusChip tone={shared ? "positive" : "neutral"}>
-        {t(shared ? "personas.shared" : "personas.personal")}
+        {pew(shared ? "personas.shared" : "personas.personal")}
       </StatusChip>
       <span className="ui-small">{text}</span>
       {persona.mine ? (
@@ -28,16 +29,16 @@ export function Sharing({ persona, share }: { persona: Persona; share: PersonaCh
               { path: { type: "persona", id: persona.id }, body: { scope } },
               {
                 onSuccess: () => {
-                  toast(t(shared ? "personas.share.personalDone" : "personas.share.sharedDone"));
+                  toast(pew(shared ? "personas.share.personalDone" : "personas.share.sharedDone"));
                 },
               },
             );
           }}
         >
-          {t(shared ? "personas.share.unshare" : "personas.share.share")}
+          {pew(shared ? "personas.share.unshare" : "personas.share.share")}
         </Button>
       ) : null}
-      <Problem error={share.error} />
+      <ApiProblem area="personas" error={share.error} />
     </div>
   );
 }

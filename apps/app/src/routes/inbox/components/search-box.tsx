@@ -5,7 +5,7 @@
  */
 import { Button, Icon, Input } from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 
 export interface SearchBoxProps {
   query: string | null;
@@ -23,27 +23,27 @@ export function SearchBox({ query, onSearch }: SearchBoxProps) {
   return (
     <form
       role="search"
-      aria-label={t("inbox.search.label")}
+      aria-label={iw("inbox.search.label")}
       className="ce-inbox__search"
       onSubmit={submit}
     >
       <div className="ce-inbox__search-row">
         <Input
           type="search"
-          aria-label={t("inbox.search.label")}
+          aria-label={iw("inbox.search.label")}
           aria-describedby={hintId}
-          placeholder={t("inbox.search.placeholder")}
+          placeholder={iw("inbox.search.placeholder")}
           value={value}
           onChange={(event) => {
             setValue(event.target.value);
           }}
         />
-        <Button type="submit" aria-label={t("inbox.search.submit")}>
+        <Button type="submit" aria-label={iw("inbox.search.submit")}>
           <Icon name="search" />
         </Button>
       </div>
       <span id={hintId} className="ui-small ce-inbox__hint">
-        {t("inbox.search.hint")}
+        {iw("inbox.search.hint")}
       </span>
       {query === null ? null : (
         <Button
@@ -55,7 +55,7 @@ export function SearchBox({ query, onSearch }: SearchBoxProps) {
             onSearch(null);
           }}
         >
-          {t("inbox.search.clear")}
+          {iw("inbox.search.clear")}
         </Button>
       )}
     </form>

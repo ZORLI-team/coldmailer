@@ -49,7 +49,7 @@ const SECTOR_DEGREES = 60;
 const SECTORS = 6;
 const PERCENT = 100;
 
-/** `#2350c8` as the triplet `224 70% 46%`; null for anything that is not a 6-digit hex. */
+/** A token's 6-digit hex colour as an HSL triplet (`224 70% 46%`); null for anything else. */
 export function hexToHslTriplet(hex: string): string | null {
   const match = HEX.exec(hex);
   if (match === null) return null;

@@ -5,13 +5,14 @@
  */
 import { Button, CheckboxField, Field, Input, Skeleton, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t, type MessageKey } from "../../../messages/index.ts";
+import { t } from "../../../messages/index.ts";
+import { sqw, type SequencesWord } from "./messages.ts";
 import { SEND_WINDOW_SECTION, useSendWindow, type SequenceChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 type Day = (typeof DAYS)[number];
-const DAY_LABEL: Readonly<Record<Day, MessageKey>> = {
+const DAY_LABEL: Readonly<Record<Day, SequencesWord>> = {
   mon: "sequences.day.mon",
   tue: "sequences.day.tue",
   wed: "sequences.day.wed",
@@ -45,8 +46,8 @@ function daysText(days: readonly Day[]): string {
   if (first === undefined || last === undefined) return "";
   const run = DAYS.slice(DAYS.indexOf(first), DAYS.indexOf(last) + 1);
   if (days.length > 2 && run.length === days.length)
-    return t("sequences.window.range", { from: t(DAY_LABEL[first]), to: t(DAY_LABEL[last]) });
-  return days.map((day) => t(DAY_LABEL[day])).join(", ");
+    return sqw("sequences.window.range", { from: sqw(DAY_LABEL[first]), to: sqw(DAY_LABEL[last]) });
+  return days.map((day) => sqw(DAY_LABEL[day])).join(", ");
 }
 
 export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
@@ -54,9 +55,9 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
   const [editing, setEditing] = useState<Window | null>(null);
   if (setting.isPending)
     return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
-  if (setting.isError) return <Problem error={setting.error} />;
+  if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = windowOf(setting.data.setting.value);
-  const summary = t("sequences.window.text", {
+  const summary = sqw("sequences.window.text", {
     days: daysText(current.days),
     start: current.start,
     end: current.end,
@@ -64,7 +65,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
   if (editing === null)
     return (
       <div className="ce-sequence__rule">
-        <span className="ce-step__title">{t("sequences.window.heading")}</span>
+        <span className="ce-step__title">{sqw("sequences.window.heading")}</span>
         <span>{summary}</span>
         <div>
           <Button
@@ -73,7 +74,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
               setEditing(current);
             }}
           >
-            {t("sequences.window.change")}
+            {sqw("sequences.window.change")}
           </Button>
         </div>
       </div>
@@ -88,7 +89,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
       {
         onSuccess: () => {
           setEditing(null);
-          toast(t("sequences.window.saved"));
+          toast(sqw("sequences.window.saved"));
         },
       },
     );
@@ -96,15 +97,15 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
   return (
     <form
       className="ce-app-form ce-sequence__rule"
-      aria-label={t("sequences.window.heading")}
+      aria-label={sqw("sequences.window.heading")}
       onSubmit={onSubmit}
     >
       <fieldset className="ce-sequence__days-set">
-        <legend className="ce-step__title">{t("sequences.window.days")}</legend>
+        <legend className="ce-step__title">{sqw("sequences.window.days")}</legend>
         {DAYS.map((day) => (
           <CheckboxField
             key={day}
-            label={t(DAY_LABEL[day])}
+            label={sqw(DAY_LABEL[day])}
             checked={editing.days.includes(day)}
             onCheckedChange={(checked) => {
               const days =
@@ -116,7 +117,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
           />
         ))}
       </fieldset>
-      <Field label={t("sequences.window.start")} hint={t("sequences.window.timeHint")}>
+      <Field label={sqw("sequences.window.start")} hint={sqw("sequences.window.timeHint")}>
         <Input
           type="time"
           value={editing.start}
@@ -125,7 +126,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
           }}
         />
       </Field>
-      <Field label={t("sequences.window.end")}>
+      <Field label={sqw("sequences.window.end")}>
         <Input
           type="time"
           value={editing.end}
@@ -140,7 +141,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
           variant="primary"
           disabled={save.isPending || editing.days.length === 0}
         >
-          {t("sequences.window.save")}
+          {sqw("sequences.window.save")}
         </Button>
         <Button
           onClick={() => {
@@ -150,7 +151,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
           {t("app.cancel")}
         </Button>
       </div>
-      <Problem error={save.error} />
+      <ApiProblem area="sequences" error={save.error} />
     </form>
   );
 }

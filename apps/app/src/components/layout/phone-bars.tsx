@@ -2,6 +2,8 @@
  * The phone's chrome (T-090, CR-114; boards MobileHome and Responsive): a top
  * bar with the workspace, Search and Menu, and a bottom bar of the sections
  * marked `tab` in src/config/nav.ts plus More, which opens the menu sheet.
+ * While the tab bar shows, its More is the one way to the menu, so the top
+ * bar drops its Menu button; focus screens without tabs keep it (CR-123, UI-23).
  */
 import { Button, Icon, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -17,7 +19,8 @@ export interface PhoneBarProps {
 export function PhoneTopBar({
   onOpenMenu,
   onOpenCommand,
-}: PhoneBarProps & { onOpenCommand: () => void }) {
+  tabs,
+}: PhoneBarProps & { onOpenCommand: () => void; tabs: boolean }) {
   return (
     <header className="ce-app-topbar">
       <div className="ce-app-topbar__workspace">
@@ -27,15 +30,17 @@ export function PhoneTopBar({
         <Icon name="search" />
         <span className="sr-only">{t("command.open")}</span>
       </Button>
-      <Button
-        variant="quiet"
-        className="ce-app-icon-btn"
-        aria-haspopup="dialog"
-        onClick={onOpenMenu}
-      >
-        <Icon name="moreActions" />
-        <span className="sr-only">{t("nav.menu")}</span>
-      </Button>
+      {tabs ? null : (
+        <Button
+          variant="quiet"
+          className="ce-app-icon-btn"
+          aria-haspopup="dialog"
+          onClick={onOpenMenu}
+        >
+          <Icon name="moreActions" />
+          <span className="sr-only">{t("nav.menu")}</span>
+        </Button>
+      )}
     </header>
   );
 }
@@ -64,15 +69,9 @@ export function PhoneTabBar({ onOpenMenu }: PhoneBarProps) {
             )}
           </NavItem>
         ))}
-      <button
-        type="button"
-        className="ce-nav-item ce-app-tabs__tab"
-        aria-haspopup="dialog"
-        onClick={onOpenMenu}
-      >
-        <Icon name="moreActions" />
-        <span className="ce-nav-item__label">{st("more")}</span>
-      </button>
+      <NavItem asChild icon="moreActions" label={st("more")} className="ce-app-tabs__tab">
+        <button type="button" aria-haspopup="dialog" onClick={onOpenMenu} />
+      </NavItem>
     </nav>
   );
 }

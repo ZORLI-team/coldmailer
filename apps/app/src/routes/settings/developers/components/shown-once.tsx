@@ -4,7 +4,7 @@
  * says they have saved it. It is never shown again.
  */
 import { Button, Field, Input, Notice } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { dvw } from "./messages.ts";
 
 export interface ShownOnceProps {
   title: string;
@@ -16,7 +16,7 @@ export interface ShownOnceProps {
 export function ShownOnce({ title, label, value, onDone }: ShownOnceProps) {
   return (
     <Notice title={title} role="status">
-      <span>{t("developers.shownOnce")}</span>
+      <span>{dvw("developers.shownOnce")}</span>
       <Field label={label}>
         <Input
           readOnly
@@ -29,7 +29,7 @@ export function ShownOnce({ title, label, value, onDone }: ShownOnceProps) {
       </Field>
       <div className="ce-app-form__actions">
         <Button variant="secondary" onClick={onDone}>
-          {t("developers.saved")}
+          {dvw("developers.saved")}
         </Button>
       </div>
     </Notice>

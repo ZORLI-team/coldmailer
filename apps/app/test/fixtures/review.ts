@@ -11,6 +11,7 @@ export const RUN = "cor_01JD0000000000000000000001";
 export const ITEM = `GET ${API}/v1/review/${DANIEL}`;
 export const APPROVE = `POST ${API}/v1/review/${DANIEL}/approve`;
 export const REJECT = `POST ${API}/v1/review/${DANIEL}/reject`;
+export const UNDO_REJECT = `POST ${API}/v1/review/${DANIEL}/reject/undo`;
 export const CALIBRATION = `GET ${API}/v1/personas/${PERSONA_ID}/calibration`;
 export const START = `POST ${API}/v1/personas/${PERSONA_ID}/calibration`;
 export const APPLY = `POST ${API}/v1/personas/${PERSONA_ID}/proposals/apply`;

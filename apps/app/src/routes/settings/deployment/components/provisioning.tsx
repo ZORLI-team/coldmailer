@@ -5,7 +5,7 @@
  */
 import { Button, Notice } from "@ce/ui";
 import { dt } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { DeploymentChanges } from "../queries.ts";
 
 export function Backfill({ backfill }: { backfill: DeploymentChanges["backfill"] }) {
@@ -26,7 +26,7 @@ export function Backfill({ backfill }: { backfill: DeploymentChanges["backfill"]
           {dt("backfill.result", { ...backfill.data })}
         </Notice>
       )}
-      <Problem title={dt("backfill.failed")} error={backfill.error} />
+      <ApiProblem area="deployment" title={dt("backfill.failed")} error={backfill.error} />
     </div>
   );
 }

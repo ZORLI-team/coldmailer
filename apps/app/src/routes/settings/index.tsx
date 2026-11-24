@@ -8,7 +8,7 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { t } from "../../messages/index.ts";
+import { sw } from "./components/messages.ts";
 import { AgentSettings } from "./components/agent-row.tsx";
 import { AppearanceSettings } from "./components/appearance-settings.tsx";
 import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/settings/")({
 function SettingsScreen() {
   return (
     <div className="ce-app-page ce-settings ce-settings--index">
-      <PageHeader title={t("settings.title")} text={t("settings.text")} />
+      <PageHeader title={sw("settings.title")} text={sw("settings.text")} />
       <BuildBaseSettings />
       <ProviderAppsSettings />
       <TrackingSettings />

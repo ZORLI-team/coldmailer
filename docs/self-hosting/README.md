@@ -4,16 +4,17 @@ This guide takes you from a fresh Cloudflare account to a working instance of yo
 
 The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API, with its database, storage, queues and background jobs) and `<prefix>-app` (the web app). The prefix is `coldmailer` unless you choose another. The only secret you set by hand is `MASTER_KEY`; everything else is worked out by the Workers or entered on the setup page (decision D-024, docs/configuration.md).
 
-| Guide | When you need it |
-| --- | --- |
-| This page | Always: resources, deploy, `MASTER_KEY`, first-run setup |
-| [buildbase.md](buildbase.md) | Always: sign-in, workspaces and roles come from BuildBase |
-| [google.md](google.md) | To connect Gmail or Google Workspace mailboxes |
-| [microsoft.md](microsoft.md) | To connect Microsoft 365 or Outlook mailboxes |
-| [domains.md](domains.md) | To move the app and API from workers.dev to your own domain, and to set up sending domains |
-| [tracking-domains.md](tracking-domains.md) | Optional: tracking and unsubscribe links on your customers' own subdomains |
-| [connect-an-agent.md](connect-an-agent.md) | Optional: let people connect AI agents (Claude, ChatGPT, Cursor) over MCP |
-| [upgrades.md](upgrades.md) | Every time you take a new version |
+| Guide                                      | When you need it                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| This page                                  | Always: resources, deploy, `MASTER_KEY`, first-run setup                                   |
+| [buildbase.md](buildbase.md)               | Always: sign-in, workspaces and roles come from BuildBase                                  |
+| [google.md](google.md)                     | To connect Gmail or Google Workspace mailboxes                                             |
+| [microsoft.md](microsoft.md)               | To connect Microsoft 365 or Outlook mailboxes                                              |
+| [domains.md](domains.md)                   | To move the app and API from workers.dev to your own domain, and to set up sending domains |
+| [tracking-domains.md](tracking-domains.md) | Optional: tracking and unsubscribe links on your customers' own subdomains                 |
+| [connect-an-agent.md](connect-an-agent.md) | Optional: let people connect AI agents (Claude, ChatGPT, Cursor) over MCP                  |
+| [upgrades.md](upgrades.md)                 | Every time you take a new version                                                          |
+| [branding.md](branding.md)                 | Optional: rebrand or white-label the instance (name, logo, colours, links)                 |
 
 Mailboxes on any other host (Zoho, Fastmail, your own server) connect with SMTP and IMAP from the app and need no setup here.
 
@@ -44,17 +45,17 @@ pnpm install
 
 In the dashboard: **My Profile** > **API Tokens** > **Create Token** > **Create Custom Token**. Give it these **Account** permissions, for your account only:
 
-| Permission | Why |
-| --- | --- |
-| Account Settings: Read | Find your account |
-| D1: Edit | Create the database and apply migrations |
-| Workers R2 Storage: Edit | Create the storage bucket |
-| Workers KV Storage: Edit | Create the cache namespace |
-| Queues: Edit | Create the eight queues and attach the API as their consumer |
-| Vectorize: Edit | Create the memory index |
-| AI Gateway: Edit | Create the AI Gateway |
-| Workers Scripts: Edit | Deploy the Workers, set `MASTER_KEY`, read the Durable Objects and Workflows they created |
-| Workers Tail: Read | Read the API's logs for the setup code |
+| Permission               | Why                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| Account Settings: Read   | Find your account                                                                         |
+| D1: Edit                 | Create the database and apply migrations                                                  |
+| Workers R2 Storage: Edit | Create the storage bucket                                                                 |
+| Workers KV Storage: Edit | Create the cache namespace                                                                |
+| Queues: Edit             | Create the eight queues and attach the API as their consumer                              |
+| Vectorize: Edit          | Create the memory index                                                                   |
+| AI Gateway: Edit         | Create the AI Gateway                                                                     |
+| Workers Scripts: Edit    | Deploy the Workers, set `MASTER_KEY`, read the Durable Objects and Workflows they created |
+| Workers Tail: Read       | Read the API's logs for the setup code                                                    |
 
 Copy the token once Cloudflare shows it. Put it in your shell without it landing in your shell history (paste it, press Enter):
 
@@ -80,14 +81,14 @@ node scripts/setup-cloudflare.mjs
 
 It prints one line per resource: `created`, or `exists` for one it found (running it again is safe and creates nothing twice).
 
-| Resource | Name | Bound as |
-| --- | --- | --- |
-| D1 database | `<prefix>` | `DB` |
-| R2 bucket | `<prefix>` | `BLOBS` |
-| KV namespace | `<prefix>-cache` | `CACHE` |
-| Queues | `<prefix>-mail`, `-ai`, `-send`, `-research`, `-tracking`, `-delivery`, `-system`, `-dead-letters` | `QUEUE_*` |
-| Vectorize index | `<prefix>-memory` (768 dimensions, cosine: Workers AI's default embedding model) | `VECTORIZE` |
-| AI Gateway | `<prefix>` | entered in the app (Settings, AI models) |
+| Resource        | Name                                                                                               | Bound as                                 |
+| --------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| D1 database     | `<prefix>`                                                                                         | `DB`                                     |
+| R2 bucket       | `<prefix>`                                                                                         | `BLOBS`                                  |
+| KV namespace    | `<prefix>-cache`                                                                                   | `CACHE`                                  |
+| Queues          | `<prefix>-mail`, `-ai`, `-send`, `-research`, `-tracking`, `-delivery`, `-system`, `-dead-letters` | `QUEUE_*`                                |
+| Vectorize index | `<prefix>-memory` (768 dimensions, cosine: Workers AI's default embedding model)                   | `VECTORIZE`                              |
+| AI Gateway      | `<prefix>`                                                                                         | entered in the app (Settings, AI models) |
 
 Cloudflare itself creates the rest when the API Worker is first deployed: the Durable Object namespaces `MailboxCoordinator`, `WorkspaceLive` and `PersonaBuilder`, the Workflows `<prefix>-sequence` and `<prefix>-research-workflow`, the queue consumers, the every-minute Cron Trigger, and the Analytics Engine dataset `<prefix>_metrics` (on its first write). Workers AI and Browser Run are bindings with nothing to create. The MCP rate limiter (`MCP_RATE_LIMITER`) also needs nothing created, but Cloudflare keeps its counters per `namespace_id` across the whole account, so the script gives each prefix its own six-digit id, derived from the prefix (the same on every run): two instances in one account never share rate limits, and neither shares staging's.
 
@@ -140,6 +141,7 @@ Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Var
    ```
 
    (Use `<prefix>-api` if you chose another prefix.) Only someone with this code can become the instance admin; if it is ever lost before the first admin signs in, see `SETUP_TOKEN` in docs/configuration.md.
+
 3. **Vault key.** The wizard checks that `MASTER_KEY` opens the vault (step 5 above). If it does not, it says how to set it, as a **Secret**, never a plain-text variable.
 4. **Connect BuildBase.** Enter BuildBase's details ([buildbase.md](buildbase.md)); the wizard shows the redirect URL to add to the auth client, with a Copy button, and tests the details with BuildBase before it saves them.
 5. **First admin.** Sign in from the same browser to become the instance admin.
@@ -157,13 +159,13 @@ Instead of running `--deploy` yourself, Cloudflare's Workers Builds can deploy b
 
 Deploy once with `--deploy` first so both Workers exist, then for each of them: **Workers & Pages** > the Worker > **Settings** > **Builds** > **Connect**, pick your repository, and enter:
 
-| Setting | `coldmailer-api` | `coldmailer-app` |
-| --- | --- | --- |
-| Production branch | `main` | `main` |
-| Root directory | `apps/api` | `apps/app` |
-| Build command | `pnpm verify` | `pnpm verify && pnpm build` |
-| Deploy command | `pnpm run deploy:self-host` | `pnpm run deploy:self-host` |
-| Build variables | `NODE_VERSION` = `22`, `TURBO_TELEMETRY_DISABLED` = `1`, `WRANGLER_SEND_METRICS` = `false` | the same |
+| Setting           | `coldmailer-api`                                                                           | `coldmailer-app`            |
+| ----------------- | ------------------------------------------------------------------------------------------ | --------------------------- |
+| Production branch | `main`                                                                                     | `main`                      |
+| Root directory    | `apps/api`                                                                                 | `apps/app`                  |
+| Build command     | `pnpm verify`                                                                              | `pnpm verify && pnpm build` |
+| Deploy command    | `pnpm run deploy:self-host`                                                                | `pnpm run deploy:self-host` |
+| Build variables   | `NODE_VERSION` = `22`, `TURBO_TELEMETRY_DISABLED` = `1`, `WRANGLER_SEND_METRICS` = `false` | the same                    |
 
 Turn **non-production branch builds** off: the API's deploy command migrates your production database. Let Cloudflare create the build token, then edit it under **My Profile** > **API Tokens** and add **D1: Edit**, **Queues: Edit** and **Vectorize: Edit**, which the API's deploy needs. `pnpm verify` runs every check before a deploy (about ten minutes); drop it from the build commands if you would rather deploy faster. docs/deploy.md explains the same settings for the project's own staging Workers.
 
@@ -171,31 +173,35 @@ Turn **non-production branch builds** off: the API's deploy command migrates you
 
 Cloudflare's one-click button deploys one Worker from one folder that holds everything it needs. coldmailer is two Workers built from shared packages in one repository, which the button does not support yet, so `node scripts/setup-cloudflare.mjs --deploy` is the one command that does the same job.
 
+## Archived workspaces
+
+When BuildBase deletes a workspace, coldmailer archives it: nobody can act in it, its background work stops and its mailbox credentials are revoked and wiped at once. Everything else (contacts, threads, campaigns, the audit log, raw messages and exports in R2) is kept untouched for `ARCHIVED_WORKSPACE_RETENTION_DAYS` (90 days), so an archive made by mistake can still be undone from a database restore without losing data. After that, the `archived_workspace_purge` job of the every-minute Cron Trigger deletes the workspace's rows (up to `ARCHIVED_WORKSPACE_PURGE_ROWS` per table per run, each workspace visited once an hour), its objects under `raw/<ws_id>/` and `exports/<ws_id>/` in R2, and finally its record, writing an instance audit entry `workspace.purged`. The do-not-contact list keeps the addresses that opted out. Nothing needs setting up: the job runs with the existing Cron Trigger. To keep data longer, take a copy first ([operations/restore.md](../operations/restore.md)).
+
 ## When something goes wrong
 
-| What you see | What to do |
-| --- | --- |
-| `Set CLOUDFLARE_API_TOKEN in your shell first` | Step 2. A new terminal does not keep it. |
-| `the API token sees 2 accounts; pass --account-id …` | Add `--account-id <id>` with the one you want, on every run. |
-| `Cloudflare answered 403 …` or `Authentication error` | The token lacks a permission from step 2, or is limited to another account. |
-| An error from `r2/buckets` mentioning R2 | Turn on R2 once in the dashboard (R2 Object Storage), then run the script again. |
-| An error from `queues` or a deploy error about Workflows | The account needs the Workers Paid plan. |
-| `… does not know how to set up yet` | A newer version added a kind of resource this script does not create; see [upgrades.md](upgrades.md). |
-| The setup wizard says the vault key is missing or wrong | Step 5, then **Check again** on the wizard's vault key step. |
-| The app says it could not find its API | Keep the Workers named `<prefix>-app` and `<prefix>-api` on the same subdomain, or set the app's `API_BASE_URL` (docs/configuration.md). |
-| The sign-in page says "This instance's sign-in client is refused." | BuildBase refused the saved client secret (it was rotated, or the auth client was replaced). See "Locked out" below. |
-| A save in the wizard or Settings asks you to sign in again | That change needs a recent sign-in: the app says so, sends you through BuildBase's sign-in and brings you back to the same step; press the button again. |
+| What you see                                                       | What to do                                                                                                                                               |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Set CLOUDFLARE_API_TOKEN in your shell first`                     | Step 2. A new terminal does not keep it.                                                                                                                 |
+| `the API token sees 2 accounts; pass --account-id …`               | Add `--account-id <id>` with the one you want, on every run.                                                                                             |
+| `Cloudflare answered 403 …` or `Authentication error`              | The token lacks a permission from step 2, or is limited to another account.                                                                              |
+| An error from `r2/buckets` mentioning R2                           | Turn on R2 once in the dashboard (R2 Object Storage), then run the script again.                                                                         |
+| An error from `queues` or a deploy error about Workflows           | The account needs the Workers Paid plan.                                                                                                                 |
+| `… does not know how to set up yet`                                | A newer version added a kind of resource this script does not create; see [upgrades.md](upgrades.md).                                                    |
+| The setup wizard says the vault key is missing or wrong            | Step 5, then **Check again** on the wizard's vault key step.                                                                                             |
+| The app says it could not find its API                             | Keep the Workers named `<prefix>-app` and `<prefix>-api` on the same subdomain, or set the app's `API_BASE_URL` (docs/configuration.md).                 |
+| The sign-in page says "This instance's sign-in client is refused." | BuildBase refused the saved client secret (it was rotated, or the auth client was replaced). See "Locked out" below.                                     |
+| A save in the wizard or Settings asks you to sign in again         | That change needs a recent sign-in: the app says so, sends you through BuildBase's sign-in and brings you back to the same step; press the button again. |
 
 ## Locked out
 
 Once the first admin has signed in, the setup code stops working, and changing BuildBase's details needs a signed-in instance admin. If the saved client secret goes stale (rotated in the BuildBase console), nobody can sign in, so nobody could change it. The sign-in page then says the sign-in client is refused instead of sending you back to BuildBase. To recover:
 
 1. In BuildBase's console, open the web auth client and copy its current client secret (make a new one on its edit sheet if you no longer have it).
-2. In the Cloudflare dashboard open Workers & Pages, the API Worker (`<prefix>-api`), Settings, Variables and Secrets, and add a secret named `SETUP_TOKEN` with a long random value (for example from `openssl rand -base64 32`). Deploy.
+2. In the Cloudflare dashboard open Workers & Pages, the API Worker (`<prefix>-api`), Settings, Variables and Secrets, and add a secret named `SETUP_TOKEN` with a long random value of at least 32 characters (for example from `openssl rand -hex 32`; a shorter one is refused). Deploy.
 3. Open `https://<your app>/setup?recover=1`, enter that `SETUP_TOKEN` and BuildBase's current details, and press **Test and save**. BuildBase checks them first (the client secret included); nothing is saved if it refuses them.
 4. Sign in again, then delete the `SETUP_TOKEN` secret.
 
-`SETUP_TOKEN` reopens only this one change: BuildBase's details. It cannot claim admin, change the app addresses or anything else, it needs `recover` asked for explicitly, and the change is audited with the actor `setup_token`. Only someone who can set secrets on the API Worker can use it.
+`SETUP_TOKEN` reopens only this one change: the sign-in client's id and secret and the organisation API token. It cannot change the BuildBase address or organisation (an instance admin may), claim admin, change the app addresses or anything else, it needs `recover` asked for explicitly, and the change is audited with the actor `setup_token`. Only someone who can set secrets on the API Worker can use it.
 
 ## Automated checks and recent sign-in
 

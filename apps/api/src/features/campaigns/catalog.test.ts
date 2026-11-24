@@ -23,6 +23,7 @@ const TYPES = [
   ["campaign.paused", 1],
   ["campaign.resumed", 1],
   ["campaign.archived", 1],
+  ["campaign.batch_queued", 1],
   ["company.claimed", 1],
   ["enrollment.moved", 1],
   ["enrollment.stopped", 2],
@@ -56,6 +57,7 @@ describe("campaign events", () => {
       { type: "campaign.launched", handler: CAMPAIGN_HANDLERS.enrollmentsWoken },
       { type: "campaign.resumed", handler: CAMPAIGN_HANDLERS.enrollmentsWoken },
       { type: "campaign.archived", handler: CAMPAIGN_HANDLERS.enrollmentsStopped },
+      { type: "campaign.batch_queued", handler: CAMPAIGN_HANDLERS.batchContinued },
     ]);
     const { workspaceId } = await provisionedWorkspace();
     const deps = handlerDeps();

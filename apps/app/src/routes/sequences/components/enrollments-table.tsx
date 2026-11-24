@@ -17,7 +17,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "./messages.ts";
 import type { Enrolment, Mailbox } from "../queries.ts";
 import { dateOf, stateOf } from "./labels.ts";
 
@@ -34,8 +34,8 @@ function stateText(enrolment: Enrolment): string | undefined {
   const state = stateOf(enrolment);
   if (state.reason === null) return undefined;
   if (enrolment.pauseReason === "out_of_office" && enrolment.resumeAt !== null)
-    return t("sequences.pause.until", { date: dateOf(enrolment.resumeAt) });
-  return t(state.reason);
+    return sqw("sequences.pause.until", { date: dateOf(enrolment.resumeAt) });
+  return sqw(state.reason);
 }
 
 export function EnrollmentsTable({
@@ -47,18 +47,18 @@ export function EnrollmentsTable({
 }: EnrollmentsTableProps) {
   const addressOf = (id: string) =>
     mailboxes.find((mailbox) => mailbox.id === id)?.address ??
-    t("sequences.enrolments.mailboxGone");
+    sqw("sequences.enrolments.mailboxGone");
   return (
     <Table>
-      <TableCaption>{t("sequences.enrolments.caption")}</TableCaption>
+      <TableCaption>{sqw("sequences.enrolments.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("sequences.enrolments.column.contact")}</TableHead>
-          <TableHead>{t("sequences.enrolments.column.status")}</TableHead>
-          <TableHead>{t("sequences.enrolments.column.steps")}</TableHead>
-          <TableHead>{t("sequences.enrolments.column.mailbox")}</TableHead>
-          <TableHead>{t("sequences.enrolments.column.lastSent")}</TableHead>
-          <TableHead aria-label={t("sequences.enrolments.column.actions")} />
+          <TableHead>{sqw("sequences.enrolments.column.contact")}</TableHead>
+          <TableHead>{sqw("sequences.enrolments.column.status")}</TableHead>
+          <TableHead>{sqw("sequences.enrolments.column.steps")}</TableHead>
+          <TableHead>{sqw("sequences.enrolments.column.mailbox")}</TableHead>
+          <TableHead>{sqw("sequences.enrolments.column.lastSent")}</TableHead>
+          <TableHead aria-label={sqw("sequences.enrolments.column.actions")} />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -77,7 +77,7 @@ export function EnrollmentsTable({
               </TableCell>
               <TableCell>
                 <TableStack
-                  primary={<StatusChip tone={state.tone}>{t(state.label)}</StatusChip>}
+                  primary={<StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>}
                   secondary={stateText(enrolment)}
                 />
               </TableCell>
@@ -85,10 +85,10 @@ export function EnrollmentsTable({
                 <TableStack
                   primary={
                     total === null
-                      ? t("sequences.enrolments.sent", { sent: enrolment.stepsSent })
-                      : t("sequences.enrolments.sentOf", { sent: enrolment.stepsSent, total })
+                      ? sqw("sequences.enrolments.sent", { sent: enrolment.stepsSent })
+                      : sqw("sequences.enrolments.sentOf", { sent: enrolment.stepsSent, total })
                   }
-                  secondary={t("sequences.enrolments.version", {
+                  secondary={sqw("sequences.enrolments.version", {
                     version: enrolment.sequenceVersion,
                   })}
                 />
@@ -96,7 +96,7 @@ export function EnrollmentsTable({
               <TableCell>{addressOf(enrolment.mailboxId)}</TableCell>
               <TableCell>
                 {enrolment.lastSentAt === null
-                  ? t("sequences.enrolments.notYet")
+                  ? sqw("sequences.enrolments.notYet")
                   : dateOf(enrolment.lastSentAt)}
               </TableCell>
               <TableCell>
@@ -104,12 +104,12 @@ export function EnrollmentsTable({
                   <Button
                     variant="quiet"
                     disabled={busy}
-                    aria-label={t("sequences.enrolments.stopFor", { who })}
+                    aria-label={sqw("sequences.enrolments.stopFor", { who })}
                     onClick={() => {
                       onStop(enrolment);
                     }}
                   >
-                    {t("sequences.enrolments.stop")}
+                    {sqw("sequences.enrolments.stop")}
                   </Button>
                 ) : null}
               </TableCell>

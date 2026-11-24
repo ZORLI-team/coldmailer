@@ -10,6 +10,7 @@ export const CONTACT_ID = "ct_01JD0000000000000000000001";
 export const COMPANY_ID = "co_01JD0000000000000000000001";
 export const ANGLE_KEY = "hiring a billing role";
 export const MODEL = "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+export const MODEL_LABEL = "Workers AI, large";
 
 const NOW = Date.UTC(2026, 10, 17);
 
@@ -66,8 +67,22 @@ export function results(overrides: Record<string, unknown> = {}) {
       },
     ],
     byModel: [
-      { key: `reply:${MODEL}`, kind: "reply", model: MODEL, drafts: 48, unedited: 25 },
-      { key: `first_email:${MODEL}`, kind: "first_email", model: MODEL, drafts: 60, unedited: 41 },
+      {
+        key: `reply:${MODEL}`,
+        kind: "reply",
+        model: MODEL,
+        label: MODEL_LABEL,
+        drafts: 48,
+        unedited: 25,
+      },
+      {
+        key: `first_email:${MODEL}`,
+        kind: "first_email",
+        model: MODEL,
+        label: MODEL_LABEL,
+        drafts: 60,
+        unedited: 41,
+      },
     ],
     busyDomains: [],
     ...overrides,

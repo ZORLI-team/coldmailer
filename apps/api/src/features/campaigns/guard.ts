@@ -4,7 +4,9 @@
  *
  * - a company whose domain is on the do-not-contact list is refused, in a
  *   campaign or not (AC-F042-3);
- * - an archived campaign enrols no one (T-080);
+ * - an archived campaign enrols no one (T-080): it gives up its sequence,
+ *   so enrolling there by hand is an enrolment outside any campaign
+ *   (CR-123, FLOW-8), and approving into it is refused where it is named;
  * - a contact whose enrolment finished less than
  *   COOLDOWN_AFTER_SEQUENCE_DAYS ago in another sequence cannot join the
  *   campaign; the refusal names the day they may (T-080, `cooldown/`);
@@ -36,7 +38,6 @@ export const campaignGuard: EnrollmentGuard = async (runtime, enrolment) => {
 
   const campaign = await campaignOfSequence(runtime.db, workspaceId, enrolment.sequenceId);
   if (campaign === null) return NOTHING;
-  if (campaign.status === "archived") throw new AppError(CAMPAIGN_ERRORS.archived);
   await assertNotCoolingDown(workspace, enrolment.address, campaign.sequenceId, runtime.now());
   if (companyDomain === null) return NOTHING;
   const claim = await claimOf(workspace, companyDomain);

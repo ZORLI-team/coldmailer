@@ -7,15 +7,15 @@
 import { Button, toast } from "@ce/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../../messages/index.ts";
+import { pew } from "../messages.ts";
 import { LibrarySheet } from "./library-sheet.tsx";
 import { usePersonaTemplates, useStartPersonaTemplate, type PersonaTemplate } from "./queries.ts";
 
 function summaryOf(template: PersonaTemplate): string {
   const titles = template.persona.titles.values;
   return titles.length === 0
-    ? t("templates.persona.noTitles")
-    : t("templates.persona.titles", { titles: titles.join(", ") });
+    ? pew("templates.persona.noTitles")
+    : pew("templates.persona.titles", { titles: titles.join(", ") });
 }
 
 function PersonaLibrary({ onClose }: { onClose: () => void }) {
@@ -25,10 +25,10 @@ function PersonaLibrary({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   return (
     <LibrarySheet
-      title={t("templates.persona.title")}
-      text={t("templates.persona.text")}
-      emptyTitle={t("templates.persona.emptyTitle")}
-      emptyText={t("templates.persona.emptyText")}
+      title={pew("templates.persona.title")}
+      text={pew("templates.persona.text")}
+      emptyTitle={pew("templates.persona.emptyTitle")}
+      emptyText={pew("templates.persona.emptyText")}
       templates={templates}
       industry={industry}
       onIndustry={setIndustry}
@@ -40,7 +40,7 @@ function PersonaLibrary({ onClose }: { onClose: () => void }) {
           { path: { id: template.id }, body: {} },
           {
             onSuccess: (persona) => {
-              toast(t("templates.persona.started", { name: persona.name }));
+              toast(pew("templates.persona.started", { name: persona.name }));
               onClose();
               void navigate({ to: "/personas/$id", params: { id: persona.id } });
             },
@@ -61,7 +61,7 @@ export function PersonaTemplatePicker() {
           setOpen(true);
         }}
       >
-        {t("templates.open")}
+        {pew("templates.open")}
       </Button>
       {open ? (
         <PersonaLibrary

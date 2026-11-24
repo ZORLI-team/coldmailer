@@ -47,15 +47,23 @@ describe("focus screens on a phone", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
-  it("CR-118 the inbox list keeps its tabs", async () => {
+  it("CR-118 CR-123 UI-23 the inbox list keeps its tabs, whose More replaces the top bar's menu", async () => {
     installNetwork(readyRoutes());
     const { container } = renderAppAt("/inbox");
     await screen.findByRole("heading", { level: 1, name: "Inbox" });
     expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
     expect(container.querySelector(".ce-app")?.hasAttribute("data-tabs")).toBe(true);
+    const banner = screen.getByRole("banner");
+    expect(within(banner).queryByRole("button", { name: "Menu" })).toBeNull();
   });
 
-  it("CR-118 only an open thread is a focus screen", () => {
+  it("CR-123 UI-8 the wizards are focus screens too; their lists are not", () => {
+    expect(isFocusScreen({ pathname: "/campaigns/new", search: {} })).toBe(true);
+    expect(isFocusScreen({ pathname: "/mailboxes/connect/", search: {} })).toBe(true);
+    expect(isFocusScreen({ pathname: "/campaigns", search: {} })).toBe(false);
+  });
+
+  it("CR-118 in the inbox, only an open thread is a focus screen", () => {
     expect(isFocusScreen({ pathname: "/inbox", search: { thread: "thr_1" } })).toBe(true);
     expect(isFocusScreen({ pathname: "/inbox", search: {} })).toBe(false);
     expect(isFocusScreen({ pathname: "/inbox", search: { thread: "" } })).toBe(false);

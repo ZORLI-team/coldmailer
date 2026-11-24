@@ -1,4 +1,5 @@
 /** The offers API (F-033), registered in `src/http/routes/index.ts` at `/v1/offers`. */
+import { archiveRoutes } from "../../archiving/routes.ts";
 import type { ApiRoute } from "../../../http/registry.ts";
 import { addAnswerRoute, removeAnswerRoute } from "./answer-routes.ts";
 import { draftOfferRoute } from "./draft-route.ts";
@@ -19,4 +20,5 @@ export const offerRoutes: readonly ApiRoute[] = [
   saveOfferRoute,
   addAnswerRoute,
   removeAnswerRoute,
+  ...archiveRoutes("offer"),
 ];

@@ -99,6 +99,20 @@ describe("POST /v1/webhooks/gmail/{account}/{providerAppId}", () => {
     );
   });
 
+  it("CR-123 SEC-6 refuses a push signed by a service account of another project", async () => {
+    const { workspaceId, account, app, address } = await pushingMailbox();
+    const outsider = await pushFor(address, account, app.id, {
+      serviceAccount: "push@someone-else.iam.gserviceaccount.com",
+    });
+    const refused = await deliver(outsider);
+    expect(refused.status).toBe(401);
+    expect(await errorOf(refused)).toMatchObject({
+      code: "gmail.push_unverified",
+      details: { reason: "project" },
+    });
+    expect(await wakes(workspaceId)).toEqual([]);
+  });
+
   it("CL-SEC-03 a push received before wakes nothing more", async () => {
     const { workspaceId, account, app, address } = await pushingMailbox();
     const push = await pushFor(address, account, app.id);
@@ -122,6 +136,8 @@ describe("POST /v1/webhooks/gmail/{account}/{providerAppId}", () => {
     const address = "sam@trybrightside.example";
     const off = await deliver(await pushFor(address, workspaceId, polling.id));
     expect(off.status).toBe(404);
+    // The app and its signer are checked before the body is read (CR-123, SEC-6).
+    await turnPushOn(workspaceId, polling.id);
     const signed = await pushFor(address, workspaceId, polling.id);
     const empty = new Request(signed.url, {
       method: "POST",

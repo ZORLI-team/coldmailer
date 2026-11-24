@@ -9,7 +9,7 @@
 }
 .ce-app-card {
   padding: var(--space-8) var(--space-6);
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
 }
@@ -21,7 +21,7 @@
 }
 .ce-app-setup .ce-app-form {
   padding-top: var(--space-6);
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-app-form__actions {
   display: flex;
@@ -42,7 +42,7 @@
 .ce-app-settings__list {
   margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   list-style: none;
 }
@@ -55,7 +55,7 @@
   padding: var(--space-3) var(--space-4);
 }
 .ce-app-settings__row + .ce-app-settings__row {
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-app-settings__text {
   display: flex;

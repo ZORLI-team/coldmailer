@@ -122,6 +122,50 @@ export interface Operations {
     output: Schemas.Campaign;
     errorStatus: 401 | 403 | 404 | 409;
   };
+  /** Archive the company: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/companies/{id}/archive`, needs `campaigns.launch`. */
+  archiveCompany: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchiveState;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Archive the offer: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/offers/{id}/archive`, needs `offers.update`. */
+  archiveOffer: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchiveState;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Archive the persona: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/personas/{id}/archive`, needs `offers.update`. */
+  archivePersona: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchiveState;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
+  /** Archive the sequence: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/sequences/{id}/archive`, needs `campaigns.launch`. */
+  archiveSequence: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchiveState;
+    errorStatus: 401 | 403 | 404 | 409;
+  };
   /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
   backfillProvisioning: {
     input: Record<string, never>;
@@ -312,7 +356,7 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.Enrolment;
-    errorStatus: 400 | 401 | 403 | 404 | 409 | 503;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422 | 503;
   };
   /** Forget the Cloudflare API token: `DELETE /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
   forgetCloudflareToken: {
@@ -563,6 +607,17 @@ export interface Operations {
     output: Schemas.PersonaAgentConversation;
     errorStatus: 401 | 403 | 404;
   };
+  /** How many companies wait for research for the persona, and its latest research request: `GET /v1/personas/{id}/research`, needs `resources.read`. */
+  getPersonaResearch: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PersonaResearch;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
   getProspectDirectory: {
     input: {
@@ -751,6 +806,8 @@ export interface Operations {
       query?: {
         /** The `next` of the previous page. */
         before?: string;
+        /** `true` lists the archived items instead of the others. */
+        archived?: "true" | "false";
       };
     };
     inputRequired: false;
@@ -922,6 +979,8 @@ export interface Operations {
       query?: {
         /** The `next` of the previous page. */
         before?: string;
+        /** `true` lists the archived items instead of the others. */
+        archived?: "true" | "false";
       };
     };
     inputRequired: false;
@@ -949,6 +1008,8 @@ export interface Operations {
       query?: {
         /** The `next` of the previous page. */
         after?: string;
+        /** `true` lists the archived items instead of the others. */
+        archived?: "true" | "false";
       };
     };
     inputRequired: false;
@@ -1043,6 +1104,8 @@ export interface Operations {
       query?: {
         /** The `next` of the previous page. */
         before?: string;
+        /** `true` lists the archived items instead of the others. */
+        archived?: "true" | "false";
       };
     };
     inputRequired: false;
@@ -1198,6 +1261,13 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.ImportPreview;
     errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Read what you may do in this workspace: `GET /v1/auth/access`, public. */
+  readAccess: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.MemberAccess;
+    errorStatus: 400 | 401 | 503;
   };
   /** Read the signed-in session: `GET /v1/auth/session`, public. */
   readSession: {
@@ -1441,6 +1511,18 @@ export interface Operations {
     output: Schemas.DataExport;
     errorStatus: 401 | 403;
   };
+  /** Research companies for the persona's current version, a few at a time: `POST /v1/personas/{id}/research`, needs `offers.update`. */
+  researchCompanies: {
+    input: {
+      path: {
+        id: string;
+      };
+      body?: Schemas.ResearchCompaniesInput;
+    };
+    inputRequired: true;
+    output: Schemas.PersonaResearch;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
   /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
   resetPersonaAgent: {
     input: {
@@ -1451,6 +1533,50 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.PersonaAgentConversation;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Restore an archived company to the lists: `POST /v1/companies/{id}/restore`, needs `campaigns.launch`. */
+  restoreCompany: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchiveState;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Restore an archived offer to the lists: `POST /v1/offers/{id}/restore`, needs `offers.update`. */
+  restoreOffer: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchiveState;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Restore an archived persona to the lists: `POST /v1/personas/{id}/restore`, needs `offers.update`. */
+  restorePersona: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchiveState;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Restore an archived sequence to the lists: `POST /v1/sequences/{id}/restore`, needs `campaigns.launch`. */
+  restoreSequence: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.ArchiveState;
     errorStatus: 401 | 403 | 404;
   };
   /** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
@@ -1907,6 +2033,17 @@ export interface Operations {
     output: Schemas.Enrolment;
     errorStatus: 401 | 403 | 404;
   };
+  /** Stop researching the persona's companies; runs already going finish: `POST /v1/personas/{id}/research/stop`, needs `offers.update`. */
+  stopPersonaResearch: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PersonaResearch;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
   testWebhookEndpoint: {
     input: {
@@ -1945,6 +2082,18 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.DraftAnswer;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
+  undoRejection: {
+    input: {
+      path: {
+        contactId: string;
+      };
+      body: Schemas.UndoRejectionInput;
+    };
+    inputRequired: true;
+    output: Schemas.UndoneRejection;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
@@ -2174,6 +2323,46 @@ export const operations = {
   archiveCampaign: {
     method: "POST",
     path: "/v1/campaigns/{id}/archive",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  archiveCompany: {
+    method: "POST",
+    path: "/v1/companies/{id}/archive",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  archiveOffer: {
+    method: "POST",
+    path: "/v1/offers/{id}/archive",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  archivePersona: {
+    method: "POST",
+    path: "/v1/personas/{id}/archive",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  archiveSequence: {
+    method: "POST",
+    path: "/v1/sequences/{id}/archive",
     pathParams: ["id"],
     queryParams: [],
     body: false,
@@ -2611,6 +2800,16 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  getPersonaResearch: {
+    method: "GET",
+    path: "/v1/personas/{id}/research",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   getProspectDirectory: {
     method: "GET",
     path: "/v1/campaigns/directory",
@@ -2785,7 +2984,7 @@ export const operations = {
     method: "GET",
     path: "/v1/companies",
     pathParams: [],
-    queryParams: ["before"],
+    queryParams: ["before", "archived"],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -2935,7 +3134,7 @@ export const operations = {
     method: "GET",
     path: "/v1/offers",
     pathParams: [],
-    queryParams: ["before"],
+    queryParams: ["before", "archived"],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -2955,7 +3154,7 @@ export const operations = {
     method: "GET",
     path: "/v1/personas",
     pathParams: [],
-    queryParams: ["after"],
+    queryParams: ["after", "archived"],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3035,7 +3234,7 @@ export const operations = {
     method: "GET",
     path: "/v1/sequences",
     pathParams: [],
-    queryParams: ["before"],
+    queryParams: ["before", "archived"],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3159,6 +3358,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  readAccess: {
+    method: "GET",
+    path: "/v1/auth/access",
+    pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
     recentSignIn: false,
   },
   readSession: {
@@ -3381,6 +3590,16 @@ export const operations = {
     permission: "data.export",
     recentSignIn: true,
   },
+  researchCompanies: {
+    method: "POST",
+    path: "/v1/personas/{id}/research",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 202,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   resetPersonaAgent: {
     method: "DELETE",
     path: "/v1/personas/{id}/agent",
@@ -3389,6 +3608,46 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "offers.update",
+    recentSignIn: false,
+  },
+  restoreCompany: {
+    method: "POST",
+    path: "/v1/companies/{id}/restore",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  restoreOffer: {
+    method: "POST",
+    path: "/v1/offers/{id}/restore",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  restorePersona: {
+    method: "POST",
+    path: "/v1/personas/{id}/restore",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  restoreSequence: {
+    method: "POST",
+    path: "/v1/sequences/{id}/restore",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   resumeCampaign: {
@@ -3771,6 +4030,16 @@ export const operations = {
     permission: "campaigns.launch",
     recentSignIn: false,
   },
+  stopPersonaResearch: {
+    method: "POST",
+    path: "/v1/personas/{id}/research/stop",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
   testWebhookEndpoint: {
     method: "POST",
     path: "/v1/webhook-endpoints/{id}/test",
@@ -3797,6 +4066,16 @@ export const operations = {
     pathParams: ["id"],
     queryParams: [],
     body: false,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  undoRejection: {
+    method: "POST",
+    path: "/v1/review/{contactId}/reject/undo",
+    pathParams: ["contactId"],
+    queryParams: [],
+    body: true,
     successStatus: 200,
     permission: "drafts.approve",
     recentSignIn: false,

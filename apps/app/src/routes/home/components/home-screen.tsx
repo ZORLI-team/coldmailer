@@ -2,65 +2,32 @@
  * Home (`/`, T-092, CR-114; boards Main, MobileHome and Patterns): what the
  * workspace needs before it can send, worked out from the server; the next
  * step, with its button here and the prompt for an agent; the agent card
- * with the MCP address; and the guides. While a campaign is sending, Pause
- * all sending sits in the header. On a desktop the agent card and guides are
- * the help column; below 1200 px one Help row opens them, and a phone gets a
- * Connect an agent row too.
+ * with the MCP address and the prompt for the whole set-up; and the guides.
+ * On a desktop the agent card and guides are the help column; below 1200 px
+ * one Help row opens them. Each thing shows once (CR-123, UI-18): the agent
+ * lives in the help column, the next step's button on its card, and Pause
+ * all sending in the navigation. A member who does not set the workspace up
+ * sees only their own step, connecting their mailbox, and where they will
+ * work (CR-123, UI-4).
  */
-import { Button, Icon, Sheet, SheetContent, Skeleton } from "@ce/ui";
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { AgentPrompt } from "../../../components/guide/agent-prompt.tsx";
-import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
+import { Skeleton } from "@ce/ui";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { PageWithHelp } from "../../../components/layout/page-with-help.tsx";
-import { PauseAllButton } from "../../../components/layout/pause-all.tsx";
-import { useViewport } from "../../../components/layout/viewport.ts";
-import { t } from "../../../messages/index.ts";
-import { useHomeReads } from "../queries.ts";
+import { useHomeReads, useSetsUp } from "../queries.ts";
 import { AgentCard } from "./agent-card.tsx";
 import { Checklist } from "./checklist.tsx";
 import { GuidesList, HomeGuide } from "./guides.tsx";
 import { ht } from "./messages.ts";
+import { needsAttention } from "./attention.ts";
+import { NeedsYou } from "./needs-you.tsx";
 import { NextStep } from "./next-step.tsx";
-import {
-  allAnswered,
-  anySending,
-  homeSteps,
-  nextStep,
-  STEP_COUNT,
-  type HomeStep,
-} from "./steps.ts";
+import { allAnswered, homeSteps, nextStep, STEP_COUNT, type HomeStep } from "./steps.ts";
 import "./home.css";
 
-function WithAgent() {
-  const [open, setOpen] = useState(false);
+function Help({ prompt }: { prompt: string | null }) {
   return (
     <>
-      <Button
-        variant="secondary"
-        aria-haspopup="dialog"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        <Icon name="agentAction" />
-        {ht("withAgent")}
-      </Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent title={ht("withAgent.title")} closeLabel={t("app.close")}>
-          <p className="ui-body ce-home-muted">{ht("withAgent.text")}</p>
-          <AgentPrompt prompt={ht("prompt.all")} headingLevel={2} />
-        </SheetContent>
-      </Sheet>
-    </>
-  );
-}
-
-function Help() {
-  return (
-    <>
-      <AgentCard />
+      <AgentCard prompt={prompt} />
       <HomeGuide />
       <GuidesList />
     </>
@@ -85,44 +52,40 @@ function headline(steps: readonly HomeStep[], ready: boolean): { title: string; 
   };
 }
 
+/** A member's own steps: their mailbox; the rest is the admins' (CR-123, UI-4). */
+const MEMBER_STEPS: ReadonlySet<string> = new Set(["mailbox"]);
+
 export function HomeScreen() {
   const reads = useHomeReads();
-  const phoneOrTablet = useViewport() !== "desktop";
-  const answered = allAnswered(reads);
-  const steps = answered ? homeSteps(reads) : [];
+  const setsUp = useSetsUp();
+  const answered = allAnswered(reads) && setsUp !== null;
+  const all = answered ? homeSteps(reads) : [];
+  const steps = setsUp === false ? all.filter((step) => MEMBER_STEPS.has(step.id)) : all;
   const next = answered ? nextStep(steps) : null;
-  const ready = answered && next === null;
-  const sending = anySending(reads.campaigns.data);
-  const { title, text } = headline(steps, ready);
+  const attention = answered ? needsAttention(reads) : [];
+  const ready = answered && next === null && attention.length === 0;
+  const { title, text } =
+    setsUp === false
+      ? { title: ht(ready ? "member.title.ready" : "member.title"), text: ht("member.text") }
+      : answered && next === null && attention.length > 0
+        ? { title: ht("title.held"), text: ht("text.held") }
+        : headline(steps, ready);
   return (
     <div className="ce-app-page ce-home">
-      <PageHeader
-        title={title}
-        text={text}
-        actions={
-          sending || !ready ? (
-            <>
-              {sending ? <PauseAllButton inPage /> : null}
-              {ready ? null : <WithAgent />}
-            </>
-          ) : undefined
-        }
-      />
-      <PageWithHelp id="home" help={<Help />}>
+      <PageHeader title={title} text={text} />
+      <PageWithHelp
+        id="home"
+        help={<Help prompt={ready || setsUp === false ? null : ht("prompt.all")} />}
+      >
         {answered ? (
           <>
+            <NeedsYou items={attention} />
             <NextStep step={next} total={steps.length} />
             <Checklist steps={steps} next={next} />
           </>
         ) : (
           <Skeleton className="ce-app-skeleton--row" aria-label={ht("loading")} />
         )}
-        {phoneOrTablet ? (
-          <Link to={AGENT_PATH} className="ce-home-agent-row">
-            <Icon name="agentAction" />
-            <span>{ht("agent.connect")}</span>
-          </Link>
-        ) : null}
       </PageWithHelp>
     </div>
   );
