@@ -10,12 +10,12 @@
 import type { ApiError } from "@ce/client";
 import { Button, CheckboxField, Field, Input } from "@ce/ui";
 import { useEffect, useState, type SyntheticEvent } from "react";
-import { t } from "../../../messages/index.ts";
+import { pew } from "./messages.ts";
 import { CompaniesField } from "./companies-field.tsx";
 import { problemsOf, type LinePart, type PersonaDraft } from "./draft.ts";
 import { LinePartField } from "./line-part-field.tsx";
 import { OfferField } from "./offer-field.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ResearchField } from "./research-field.tsx";
 import { SeniorityField } from "./seniority-field.tsx";
 
@@ -53,7 +53,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
   const changed = JSON.stringify(draft) !== JSON.stringify(initial);
   const problem = (key: string) => {
     const found = tried ? problems[key] : undefined;
-    return found === undefined ? undefined : t(found);
+    return found === undefined ? undefined : pew(found);
   };
   const change = (next: Partial<PersonaDraft>) => {
     setDraft({ ...draft, ...next });
@@ -77,12 +77,12 @@ export function PersonaEditor(props: PersonaEditorProps) {
   return (
     <form
       className="ce-persona__form"
-      aria-label={t("personas.editor.label")}
+      aria-label={pew("personas.editor.label")}
       onSubmit={onSubmit}
       noValidate
     >
       <div className="ce-persona__top">
-        <Field label={t("personas.editor.name")} error={problem("name")}>
+        <Field label={pew("personas.editor.name")} error={problem("name")}>
           <Input
             value={draft.name}
             onChange={(event) => {
@@ -100,14 +100,14 @@ export function PersonaEditor(props: PersonaEditorProps) {
       </div>
       {isNew ? (
         <CheckboxField
-          label={t("personas.editor.share")}
+          label={pew("personas.editor.share")}
           checked={shared}
           onCheckedChange={(checked) => {
             setShared(checked === true);
           }}
         />
       ) : null}
-      <Problem error={error} />
+      <ApiProblem area="personas" error={error} />
       <div className="ce-app-form__actions">
         <Button type="submit" variant="primary" disabled={saving || (!changed && !isNew)}>
           {saveLabel}
@@ -120,7 +120,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
               setTried(false);
             }}
           >
-            {t("personas.editor.discard")}
+            {pew("personas.editor.discard")}
           </Button>
         ) : null}
       </div>

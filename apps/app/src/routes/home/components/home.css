@@ -13,7 +13,7 @@
 }
 .ce-home-panel {
   box-sizing: border-box;
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
 }
@@ -64,7 +64,7 @@
   align-items: center;
   gap: var(--space-3) var(--space-4);
   padding: var(--space-5) var(--space-6);
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-home-step[data-next] {
   background: var(--surface-muted);
@@ -77,7 +77,7 @@
   box-sizing: border-box;
   width: var(--space-7);
   height: var(--space-7);
-  border: 1px solid var(--control-border);
+  border: var(--border-width) solid var(--control-border);
   border-radius: var(--radius-pill);
   color: var(--ink-secondary);
   font-weight: 700;
@@ -111,7 +111,7 @@
   width: 100%;
   min-height: var(--control-lg);
   padding: 0 var(--space-4);
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
@@ -158,13 +158,6 @@
   align-items: center;
   gap: var(--space-2) var(--space-4);
 }
-.ce-home-link,
-.ce-home-guides a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-lg);
-  color: var(--accent-ink);
-}
 .ce-home-guides ul {
   width: 100%;
   margin: 0;
@@ -172,21 +165,7 @@
   list-style: none;
 }
 .ce-home-guides li + li {
-  border-top: 1px solid var(--line);
-}
-
-/* Below 1200px: Connect an agent as one row, as on the phone board. */
-.ce-home-agent-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--space-12);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-  font-weight: 600;
-  text-decoration: none;
+  border-top: var(--border-width) solid var(--line);
 }
 
 @media (max-width: 833.98px) {
@@ -203,4 +182,12 @@
   .ce-home-step__action {
     flex: 1 1 100%;
   }
+}
+.ce-home-attention {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

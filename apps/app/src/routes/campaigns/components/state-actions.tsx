@@ -5,7 +5,7 @@
  * archived campaign has no action left.
  */
 import { Button, toast } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { lw } from "./messages.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
 import { ArchiveCampaign } from "./archive-campaign.tsx";
 import "./campaigns.css";
@@ -27,11 +27,11 @@ function PrimaryAction({
         disabled={busy || !campaign.ready}
         onClick={() => {
           changes.launch.mutate(path, {
-            onSuccess: () => toast(t("campaigns.launched", { name: campaign.name })),
+            onSuccess: () => toast(lw("campaigns.launched", { name: campaign.name })),
           });
         }}
       >
-        {t("campaigns.launch")}
+        {lw("campaigns.launch")}
       </Button>
     );
   if (campaign.status === "active")
@@ -41,11 +41,11 @@ function PrimaryAction({
         disabled={busy}
         onClick={() => {
           changes.pause.mutate(path, {
-            onSuccess: () => toast(t("campaigns.paused", { name: campaign.name })),
+            onSuccess: () => toast(lw("campaigns.paused", { name: campaign.name })),
           });
         }}
       >
-        {t("campaigns.pause")}
+        {lw("campaigns.pause")}
       </Button>
     );
   return (
@@ -54,11 +54,11 @@ function PrimaryAction({
       disabled={busy}
       onClick={() => {
         changes.resume.mutate(path, {
-          onSuccess: () => toast(t("campaigns.resumed", { name: campaign.name })),
+          onSuccess: () => toast(lw("campaigns.resumed", { name: campaign.name })),
         });
       }}
     >
-      {t("campaigns.resume")}
+      {lw("campaigns.resume")}
     </Button>
   );
 }

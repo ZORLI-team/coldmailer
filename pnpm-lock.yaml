@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@ce/brand':
+        specifier: workspace:*
+        version: link:packages/brand
       '@ce/client':
         specifier: workspace:*
         version: link:packages/client
@@ -50,12 +53,18 @@ importers:
       '@ce/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
+      '@ce/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@ce/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@ce/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@ce/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@hono/zod-openapi':
         specifier: ^1.6.3
         version: 1.6.3(hono@4.13.18)(zod@4.6.7)
@@ -99,6 +108,9 @@ importers:
       '@buildbase/sdk':
         specifier: ~1.2.0
         version: 1.2.0(@standard-schema/spec@1.1.0)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@ce/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@ce/client':
         specifier: workspace:*
         version: link:../../packages/client
@@ -190,6 +202,9 @@ importers:
       '@astrojs/starlight':
         specifier: 0.43.1
         version: 0.43.1(astro@7.4.13(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(typescript@5.9.3)
+      '@ce/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@ce/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -218,6 +233,9 @@ importers:
 
   packages/adapters:
     dependencies:
+      '@ce/brand':
+        specifier: workspace:*
+        version: link:../brand
       '@ce/core':
         specifier: workspace:*
         version: link:../core
@@ -240,6 +258,21 @@ importers:
       '@vitest/coverage-v8':
         specifier: ~4.1.12
         version: 4.1.12(vitest@4.1.12)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ~4.1.12
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(jsdom@31.0.1)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/brand:
+    devDependencies:
+      '@ce/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
@@ -436,6 +469,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@ce/brand':
+        specifier: workspace:*
+        version: link:../brand
       '@radix-ui/react-checkbox':
         specifier: ^1.4.1
         version: 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

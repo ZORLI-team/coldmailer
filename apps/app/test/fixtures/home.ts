@@ -11,6 +11,7 @@ export const HOME = {
   companies: `GET ${API}/v1/companies`,
   campaigns: `GET ${API}/v1/campaigns`,
   connection: `GET ${API}/v1/mcp/connection`,
+  access: `GET ${API}/v1/auth/access`,
 } as const;
 
 export const MCP_ENDPOINT = `${API}/mcp`;

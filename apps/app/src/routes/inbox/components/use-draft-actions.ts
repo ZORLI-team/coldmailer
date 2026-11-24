@@ -8,7 +8,7 @@
 import { useApproveDraft, useUndoDraftApproval } from "@ce/client";
 import { toast } from "@ce/ui";
 import { useCallback } from "react";
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import { useDraftChanges, useInboxRefresh, type Draft } from "../queries.ts";
 
 const MS_PER_SECOND = 1000;
@@ -20,7 +20,7 @@ export function useDraftActions(draft: Draft) {
 
   const undoChange = useUndoDraftApproval({
     onSuccess: () => {
-      toast(t("inbox.composer.undone"));
+      toast(iw("inbox.composer.undone"));
       return refresh();
     },
   });
@@ -32,9 +32,9 @@ export function useDraftActions(draft: Draft) {
     onSuccess: (answer) => {
       const sendAt = answer.draft?.approval?.sendAt ?? Date.now();
       const left = Math.max(0, sendAt - Date.now());
-      toast(t("inbox.composer.approved", { seconds: Math.round(left / MS_PER_SECOND) }), {
+      toast(iw("inbox.composer.approved", { seconds: Math.round(left / MS_PER_SECOND) }), {
         duration: left,
-        action: { label: t("inbox.composer.undo"), onClick: undo },
+        action: { label: iw("inbox.composer.undo"), onClick: undo },
       });
       return refresh();
     },

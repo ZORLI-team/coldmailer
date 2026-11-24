@@ -12,9 +12,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
-import { t } from "../../../../messages/index.ts";
+import { sqw } from "../../../sequences/components/messages.ts";
+import { lw } from "../../components/messages.ts";
 import { LaunchChecks } from "../../components/launch-checks.tsx";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { CampaignChanges } from "../../queries.ts";
 import { ct } from "./messages.ts";
 import type { StepId } from "./step-ids.ts";
@@ -45,7 +46,7 @@ export function ReviewStep({
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const addressOf = (id: string) =>
-    mailboxes.find((each) => each.id === id)?.address ?? t("sequences.enrolments.mailboxGone");
+    mailboxes.find((each) => each.id === id)?.address ?? sqw("sequences.enrolments.mailboxGone");
   const unnamed = ct("persona.unnamed");
   const lines: Line[] = [
     { step: "sequence", label: ct("review.name"), value: draft.name },
@@ -91,7 +92,7 @@ export function ReviewStep({
           setAsking(false);
         },
         onSuccess: () => {
-          toast(t("campaigns.launched", { name: draft.name }));
+          toast(lw("campaigns.launched", { name: draft.name }));
           void navigate({ to: "/campaigns/$id", params: { id: draft.id } });
         },
       },
@@ -121,7 +122,7 @@ export function ReviewStep({
                 setAsking(true);
               }}
             >
-              {t("campaigns.launch")}
+              {lw("campaigns.launch")}
             </Button>
           }
         />
@@ -147,13 +148,13 @@ export function ReviewStep({
         ))}
       </ul>
       <LaunchChecks campaign={draft} addressOf={addressOf} />
-      <Problem error={changes.launch.error} />
+      <ApiProblem area="campaigns" error={changes.launch.error} />
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
         title={ct("review.confirmTitle", { name: draft.name })}
         text={ct("review.confirmText")}
-        confirmLabel={t("campaigns.launch")}
+        confirmLabel={lw("campaigns.launch")}
         busy={busy}
         onConfirm={launch}
       />

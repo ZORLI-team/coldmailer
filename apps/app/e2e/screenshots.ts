@@ -1,7 +1,6 @@
 /**
  * `pnpm screenshots` (scripts/screenshots.mjs starts this file): every app screen, light and
- * dark at 375 and 1280 px (the redesigned screens also at 834 px), to docs/screenshots/<screen>/
- * (D-024), from the browser checks'
+ * dark at 375, 834 and 1280 px (UI-24), to docs/screenshots/<screen>/ (D-024), from the browser checks'
  * local stack (`stack.ts`, every value fake and made per run), after setup with the code
  * from the API's logs and sign-in (Chromium, PNG at device scale 1).
  */
@@ -17,6 +16,7 @@ import { shootMailboxes } from "./mailboxes-shots.ts";
 import { shootModels } from "./models-shots.ts";
 import { shootOffers } from "./offers-shots.ts";
 import { shootPersonas } from "./personas-shots.ts";
+import { RESEARCH_WIDTHS, shootResearch } from "./research-shots.ts";
 import { RESPONSIVE_WIDTHS } from "./responsive-shots.ts";
 import { shootResults } from "./results-shots.ts";
 import { shootReview } from "./review-shots.ts";
@@ -36,7 +36,7 @@ import { shootCampaignWizard, shootMailboxWizard } from "./wizards-shots.ts";
 
 const OUT = fileURLToPath(new URL("../../../docs/screenshots", import.meta.url));
 const THEMES = ["light", "dark"] as const;
-const WIDTHS = [375, 1280];
+const WIDTHS = RESPONSIVE_WIDTHS;
 const HEIGHT = 900;
 // The inbox is not here: inbox-shots.ts names each of its states (list-*, thread-*), CR-118.
 const SECTIONS = ["companies", "campaigns", "personas", "mailboxes"];
@@ -104,6 +104,20 @@ async function addProviderApp(page: Page, app: ProviderAppInput): Promise<void> 
   await page.getByRole("row").filter({ hasText: app.name }).waitFor();
 }
 
+/**
+ * Signs the instance admin in again in the same browser context: the session
+ * cookie goes, the rest (the chosen workspace, the theme) stays.
+ */
+async function signInAgain(context: BrowserContext): Promise<void> {
+  await context.clearCookies();
+  const page = await context.newPage();
+  await page.goto(`${stack.appOrigin}/settings`);
+  await page.getByRole("button", { name: "Continue to sign in" }).click();
+  await page.waitForURL(`${stack.appOrigin}/settings`);
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.close();
+}
+
 try {
   const fresh = () => browser.newContext();
   // First-run setup (T-091): every step of the wizard at 375, 834 and 1280 px, in order.
@@ -150,7 +164,7 @@ try {
       await page.goto(`${stack.appOrigin}/${section}`);
       await page.getByRole("heading", { level: 1 }).waitFor();
       await page
-        .getByRole("button", { name: /^Menu$|Switch workspace/ })
+        .getByRole("button", { name: /^(More|Menu)$|Switch workspace/ })
         .first()
         .waitFor();
     });
@@ -230,9 +244,7 @@ try {
   );
   await shootMailboxes(stack, (state, open) => shoot(asAdmin, "mailboxes", state, open));
   await shootSequences(stack, (state, open) => shoot(asAdmin, "sequences", state, open));
-  await shootOffers(stack, (screen, state, open) =>
-    shoot(asAdmin, screen, state, open, screen === "inbox" ? RESPONSIVE_WIDTHS : WIDTHS),
-  );
+  await shootOffers(stack, (screen, state, open) => shoot(asAdmin, screen, state, open));
   await shootPersonas(stack, (state, open) => shoot(asAdmin, "personas", state, open));
   await shootCompanies(stack, (state, open) => shoot(asAdmin, "companies", state, open));
   await shootReview(stack, (state, open) =>
@@ -245,12 +257,19 @@ try {
   await shootCampaignWizard(stack, wizardPage, (state, widths, open) =>
     shoot(asAdmin, "campaign-wizard", state, open, widths),
   );
+  // Research the rest (CR-121): the persona screen's research section at 375, 834 and 1280 px.
+  await shootResearch(stack, wizardPage, (state, open) =>
+    shoot(asAdmin, "persona-research", state, open, RESEARCH_WIDTHS),
+  );
   await wizardPage.close();
   await shootResults(stack, (state, open) => shoot(asAdmin, "results", state, open));
   const byScreen = (screen: string, state: string, open: (page: Page) => Promise<void>) =>
     shoot(asAdmin, screen, state, open);
+  // Saving a key or a secret needs a recent sign-in (AC-F011-4), and the run is older by now.
+  await signInAgain(admin);
   await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
+  await signInAgain(admin);
   // The settings screens, Connect an agent and the deployment (T-095), at 375, 834 and 1280 px.
   await shootSettings(
     stack,

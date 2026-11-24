@@ -4,7 +4,7 @@
  * the highest reply rate and labelled directly (no colour-only legend).
  * Each label opens the threads it counts (AC-F043-3).
  */
-import { t } from "../../../messages/index.ts";
+import { rsw } from "./messages.ts";
 import type { Period, ResultGroup } from "../queries.ts";
 import { ratioOf, shareOf } from "./format.ts";
 import { ThreadLink } from "./thread-link.tsx";
@@ -21,7 +21,7 @@ function Bar({ ratio, top, tone }: { ratio: number; top: number; tone: "medium" 
 export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period: Period }) {
   const top = Math.max(0, ...groups.map((group) => ratioOf(group.replied, group.sent)));
   return (
-    <ul className="ce-results__chart" aria-label={t("results.persona.chart")}>
+    <ul className="ce-results__chart" aria-label={rsw("results.persona.chart")}>
       {groups.map((group) => {
         const target = { dimension: "persona" as const, key: group.key, label: group.label };
         const replied = shareOf(group.replied, group.sent);
@@ -36,9 +36,9 @@ export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period
                   period={period}
                   target={target}
                   measure="replied"
-                  label={t("results.persona.openReplied", { name: group.label, share: replied })}
+                  label={rsw("results.persona.openReplied", { name: group.label, share: replied })}
                 >
-                  {t("results.persona.replied", { share: replied })}
+                  {rsw("results.persona.replied", { share: replied })}
                 </ThreadLink>
               </span>
               <span className="ce-results__chart-line">
@@ -47,9 +47,12 @@ export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period
                   period={period}
                   target={target}
                   measure="positive"
-                  label={t("results.persona.openPositive", { name: group.label, share: positive })}
+                  label={rsw("results.persona.openPositive", {
+                    name: group.label,
+                    share: positive,
+                  })}
                 >
-                  <strong>{t("results.persona.positive", { share: positive })}</strong>
+                  <strong>{rsw("results.persona.positive", { share: positive })}</strong>
                 </ThreadLink>
               </span>
             </span>

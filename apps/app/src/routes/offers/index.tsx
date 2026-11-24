@@ -17,57 +17,62 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { t } from "../../messages/index.ts";
-import { Problem } from "./components/problem.tsx";
+import { PageHeader } from "../../components/layout/page-header.tsx";
+import { useState } from "react";
+import { ShowArchived } from "../../components/archive-control.tsx";
+import { ofw } from "./components/messages.ts";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import "./components/offers.css";
 import { useOffers } from "./queries.ts";
+import { formatDate } from "../../lib/format.ts";
 
 export const Route = createFileRoute("/offers/")({
   component: OffersScreen,
 });
 
-const dateOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-
 function OffersScreen() {
-  const offers = useOffers();
+  const [archived, setArchived] = useState(false);
+  const offers = useOffers(archived);
   let body;
   if (offers.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("offers.loading")} />;
-  else if (offers.isError) body = <Problem error={offers.error} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={ofw("offers.loading")} />;
+  else if (offers.isError) body = <ApiProblem area="offers" error={offers.error} />;
   else if (offers.data.items.length === 0)
-    body = <EmptyState title={t("offers.emptyTitle")} text={t("offers.emptyText")} />;
+    body = <EmptyState title={ofw("offers.emptyTitle")} text={ofw("offers.emptyText")} />;
   else
     body = (
       <Table>
-        <TableCaption>{t("offers.caption")}</TableCaption>
+        <TableCaption>{ofw("offers.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("offers.column.name")}</TableHead>
-            <TableHead>{t("offers.column.version")}</TableHead>
-            <TableHead>{t("offers.column.drafts")}</TableHead>
-            <TableHead>{t("offers.column.updated")}</TableHead>
+            <TableHead>{ofw("offers.column.name")}</TableHead>
+            <TableHead>{ofw("offers.column.version")}</TableHead>
+            <TableHead>{ofw("offers.column.drafts")}</TableHead>
+            <TableHead>{ofw("offers.column.updated")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {offers.data.items.map((offer) => (
             <TableRow key={offer.id}>
               <TableCell>
-                <Link to="/offers/$id" params={{ id: offer.id }}>
-                  {offer.name}
-                </Link>
+                <TextLink asChild>
+                  <Link to="/offers/$id" params={{ id: offer.id }}>
+                    {offer.name}
+                  </Link>
+                </TextLink>
               </TableCell>
-              <TableCell>{t("offers.versionNumber", { version: offer.version })}</TableCell>
+              <TableCell>{ofw("offers.versionNumber", { version: offer.version })}</TableCell>
               <TableCell>
                 {offer.usedForDrafts ? (
-                  <StatusChip tone="positive">{t("offers.usedForDrafts")}</StatusChip>
+                  <StatusChip tone="positive">{ofw("offers.usedForDrafts")}</StatusChip>
                 ) : (
-                  <StatusChip quiet>{t("offers.notUsedForDrafts")}</StatusChip>
+                  <StatusChip quiet>{ofw("offers.notUsedForDrafts")}</StatusChip>
                 )}
               </TableCell>
-              <TableCell>{dateOf(offer.updatedAt)}</TableCell>
+              <TableCell>{formatDate(offer.updatedAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -75,15 +80,16 @@ function OffersScreen() {
     );
   return (
     <div className="ce-app-page">
-      <div className="ce-offer__head">
-        <div className="ce-offer__title">
-          <h1 className="ui-display">{t("offers.title")}</h1>
-          <p className="ui-body">{t("offers.text")}</p>
-        </div>
-        <Button asChild variant="primary">
-          <Link to="/offers/new">{t("offers.new")}</Link>
-        </Button>
-      </div>
+      <PageHeader
+        title={ofw("offers.title")}
+        text={ofw("offers.text")}
+        actions={
+          <Button asChild variant="primary">
+            <Link to="/offers/new">{ofw("offers.new")}</Link>
+          </Button>
+        }
+      />
+      <ShowArchived archived={archived} onChange={setArchived} />
       {body}
     </div>
   );

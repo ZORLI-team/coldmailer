@@ -46,6 +46,8 @@ function statusOf(owner: ResourceRow, health: MailboxHealth | null): MailboxStat
 
 async function healthOf(context: MailboxesContext, row: MailboxRow): Promise<MailboxHealth | null> {
   if (row.provider === "smtp") return null;
+  // Kept on the row since CR-123 (PERF-6); only a mailbox never changed wakes its coordinator.
+  if (row.health !== null) return row.health;
   const status = await coordinatorFor(context.coordinators, row.id as Id<"mbx">).status();
   return status?.health ?? null;
 }

@@ -242,6 +242,17 @@ export type AuthVerify = {
   code: string;
 };
 
+export type MemberAccess = {
+  access: {
+    /** The role, or null when not a member. */
+    role: string | null;
+    /** The workspace's owner holds every key. */
+    isOwner: boolean;
+    /** Our permission keys held, sorted. */
+    permissions: string[];
+  };
+};
+
 export type SignOutAnswer = {
   signedOut: true;
 };
@@ -1037,6 +1048,8 @@ export type SequenceSummary = {
   name: string;
   version: number;
   updatedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type Sequence = {
@@ -1052,6 +1065,8 @@ export type Sequence = {
   }[];
   createdAt: number;
   updatedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type SequenceInput = {
@@ -1084,7 +1099,7 @@ export type Enrolment = {
   name: string | null;
   timeZone: string;
   status: "active" | "paused" | "stopped" | "completed";
-  pauseReason: "reply" | "out_of_office" | "mailbox_removed" | null;
+  pauseReason: "reply" | "out_of_office" | "mailbox_removed" | "sending_blocked" | null;
   resumeAt: number | null;
   stopReason:
     | "replied"
@@ -1132,6 +1147,12 @@ export type EnrolmentInput = {
 export type EnrolmentPage = {
   items: Enrolment[];
   next: string | null;
+};
+
+export type ArchiveState = {
+  kind: "offer" | "persona" | "sequence" | "company";
+  id: string;
+  archivedAt: number | null;
 };
 
 export type MailboxHealthList = {
@@ -1185,6 +1206,8 @@ export type OfferSummary = {
   version: number;
   usedForDrafts: boolean;
   updatedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type Offer = {
@@ -1210,6 +1233,8 @@ export type Offer = {
   /** Whether reply drafts use this offer (the workspace's first, until campaigns choose). */
   usedForDrafts: boolean;
   createdAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type ApprovedAnswer = {
@@ -1293,6 +1318,8 @@ export type PersonaSummary = {
   /** Whether you own it (and may share or un-share it). */
   mine: boolean;
   updatedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type Persona = {
@@ -1358,6 +1385,8 @@ export type Persona = {
   savedBy: string;
   savedAt: number;
   createdAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
 };
 
 export type NewPersonaInput = PersonaInput & {
@@ -1712,6 +1741,8 @@ export type CompanySummary = {
   importId: string | null;
   addedBy: string;
   addedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
   people: number;
 };
 
@@ -1727,6 +1758,8 @@ export type Company = {
   importId: string | null;
   addedBy: string;
   addedAt: number;
+  /** When it was archived; absent while it is not. */
+  archivedAt?: number;
   people: Contact[];
 };
 
@@ -2057,6 +2090,16 @@ export type RejectAngleInput = {
   reason: "not_a_fit" | "wrong_person" | "already_customer";
 };
 
+export type UndoneRejection = {
+  contactId: string;
+  runId: string;
+};
+
+export type UndoRejectionInput = {
+  /** The run of the rejected angle. */
+  runId: string;
+};
+
 export type Calibration = {
   personaId: string;
   /** The persona's current version. */
@@ -2106,6 +2149,50 @@ export type PersonaProposalApplied = {
 
 export type PersonaProposalKey = {
   key: string;
+};
+
+export type PersonaResearch = {
+  personaId: string;
+  /** The persona's current version. */
+  personaVersion: number;
+  /** Companies that still wait for research for this version (at most 100). */
+  waiting: number;
+  /** More companies wait than `waiting` says. */
+  waitingMore: boolean;
+  /** Most companies one request researches. */
+  perRequest: number;
+  batch: ResearchBatch;
+};
+
+/** The persona's latest research request, or null before the first. */
+export type ResearchBatch = {
+  id: string;
+  personaVersion: number;
+  /** `running` until every queued company is researched; `stopped` early, with `stopReason`. */
+  status: "running" | "finished" | "stopped";
+  stopReason: "no_credits" | "workspace_archived" | "stopped_by_person" | "persona_gone" | null;
+  requestedAt: number;
+  finishedAt: number | null;
+  counts: {
+    queued: number;
+    running: number;
+    researched: number;
+    failed: number;
+    skipped: number;
+  };
+  items: {
+    companyId: string;
+    name: string | null;
+    domain: string | null;
+    outcome: "queued" | "running" | "researched" | "failed" | "skipped";
+    /** Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, or the batch's stop reason), why its run failed, or why its research is thin. */
+    reason: string | null;
+  }[];
+} | null;
+
+export type ResearchCompaniesInput = {
+  /** The companies to research (at most 100). Left out: every company that still waits for research for the persona's current version, newest first, up to 100. */
+  companyIds?: string[];
 };
 
 export type CampaignPage = {
@@ -2331,6 +2418,8 @@ export type ResultModelGroup = {
   kind: "reply" | "first_email";
   /** `<provider>/<model>`. */
   model: string;
+  /** The model's name for people, such as `Workers AI, large`. */
+  label: string;
   drafts: number;
   unedited: number;
 };

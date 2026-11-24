@@ -1,0 +1,16 @@
+{
+  "settings.crm.heading": "CRM",
+  "settings.crm.title": "HubSpot",
+  "settings.crm.text": "Send interested replies to your own HubSpot, and import its do-not-contact list.",
+  "settings.crm.action": "Open CRM",
+  "crm.title": "CRM",
+  "crm.text": "Interested replies go to your CRM as a company, a contact and a deal. Nothing is sent until the CRM is on and has this workspace's own token.",
+  "crm.loading": "Loading",
+  "crm.providers": "CRMs",
+  "crm.role": "Gets each interested reply. Use a {name} private app token that can read and write companies, contacts and deals.",
+  "crm.dnc.heading": "Do-not-contact list",
+  "crm.dnc.text": "Adds the domains of your {name} opportunities and customers to this workspace's do-not-contact list, so campaigns skip those companies.",
+  "crm.dnc.import": "Import do-not-contact list",
+  "crm.dnc.done": "Import finished",
+  "crm.dnc.result": "Company domains added: {added}. Already listed: {alreadyListed}. Not a domain: {invalid}."
+}

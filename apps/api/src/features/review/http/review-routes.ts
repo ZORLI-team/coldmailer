@@ -1,7 +1,8 @@
 /**
  * The review queue API (F-041), registered as `/v1/review`: the queue
  * (best fit first), one contact's angle with its evidence, and approving
- * (with edits, then enrolling) or rejecting it with a reason. Reading
+ * (with edits, then enrolling) or rejecting it with a reason, and undoing
+ * one's own rejection within REVIEW_UNDO_SECONDS (CR-123). Reading
  * needs `resources.read`; deciding needs `drafts.approve`, as approving a
  * reply draft does (Reviewers approve too; docs/REFERENCE.md).
  */
@@ -11,7 +12,7 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { approveAngle } from "../approve.ts";
 import { reviewDetail } from "../detail.ts";
 import { reviewQueue } from "../queue.ts";
-import { rejectAngle } from "../reject.ts";
+import { rejectAngle, undoRejection } from "../reject.ts";
 import { approveContextOf, reviewContextOf } from "./context.ts";
 import {
   approveSchema,
@@ -21,6 +22,8 @@ import {
   queueQuerySchema,
   rejectSchema,
   reviewItemSchema,
+  undoneSchema,
+  undoSchema,
 } from "./schemas.ts";
 
 export const RESOURCES_READ = "resources.read";
@@ -145,5 +148,37 @@ export const rejectRoute = defineRoute({
       ...c.req.valid("json"),
     });
     return c.json(decision, 200);
+  },
+});
+
+export const undoRejectRoute = defineRoute({
+  permission: DRAFTS_APPROVE,
+  route: createRoute({
+    method: "post",
+    path: "/{contactId}/reject/undo",
+    operationId: "undoRejection",
+    tags: TAGS,
+    summary: "Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS",
+    request: { params: contactParamsSchema, body: body(undoSchema) },
+    responses: {
+      200: json("Undone; the contact waits for review again.", undoneSchema),
+      400: errorResponse("The body is not valid."),
+      ...refusals(DRAFTS_APPROVE),
+      404: errorResponse(
+        "This contact's angle from that run is not rejected (`review.not_found`).",
+      ),
+      409: errorResponse(
+        "Too late, or someone else rejected it: only the reviewer may undo, within REVIEW_UNDO_SECONDS (`review.undo_expired`).",
+      ),
+    },
+  }),
+  handler: async (c) => {
+    const context = await reviewContextOf(c);
+    const { contactId } = c.req.valid("param");
+    const undone = await undoRejection(context, context.member, {
+      contactId,
+      runId: c.req.valid("json").runId,
+    });
+    return c.json(undone, 200);
   },
 });

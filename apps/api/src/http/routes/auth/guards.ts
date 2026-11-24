@@ -6,6 +6,8 @@
  *   first-run setup (F-009). Every other key is a workspace permission: the
  *   request names its BuildBase workspace in `X-Workspace-Id`, and BuildBase
  *   says what the person may do there (cached for SESSION_CACHE_SECONDS).
+ *   A member whose role holds none of our keys is refused with the reason
+ *   `no_permission_keys`, so the app can say what an admin must do.
  * - `requireRecentSignIn`: sensitive routes need a sign-in younger than
  *   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES (AC-F011-4).
  * - `sessionCaller`: the shared caller resolver (CR-022, CR-024): the
@@ -21,6 +23,7 @@ import {
   buildBaseWorkspaceIdSchema,
   localWorkspaceId,
   WORKSPACE_HEADER,
+  type MemberAccess,
   type Session,
 } from "../../../platform/buildbase/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -31,6 +34,9 @@ import type { Caller, CallerResolver } from "../events/caller.ts";
 import { currentSession, facadeFor } from "./current.ts";
 
 const INSTANCE_PERMISSION_PREFIX = "instance_";
+
+/** The `reason` of a refusal to a member whose role holds none of our permission keys. */
+export const NO_PERMISSION_KEYS = "no_permission_keys";
 
 export function isInstancePermission(permission: string): boolean {
   return permission.startsWith(INSTANCE_PERMISSION_PREFIX);
@@ -48,8 +54,23 @@ function requestedWorkspace(c: Context<AppEnv>): string | null {
   return parsed.data;
 }
 
+/** Member access already asked for in a request, by workspace (CR-123, PERF-5). */
+const accessByRequest = new WeakMap<Request, Map<string, Promise<MemberAccess>>>();
+
+function memberAccessOf(c: Context<AppEnv>, session: Session, workspace: string) {
+  const known = accessByRequest.get(c.req.raw) ?? new Map<string, Promise<MemberAccess>>();
+  accessByRequest.set(c.req.raw, known);
+  const asked = known.get(workspace);
+  if (asked !== undefined) return asked;
+  const access = facadeFor(c)
+    .sessions()
+    .then((sessions) => sessions.access(session, workspace));
+  known.set(workspace, access);
+  return access;
+}
+
 async function isMember(c: Context<AppEnv>, session: Session, workspace: string) {
-  const access = await (await facadeFor(c).sessions()).access(session, workspace);
+  const access = await memberAccessOf(c, session, workspace);
   return { access, member: access.isOwner || access.role !== null };
 }
 
@@ -65,9 +86,21 @@ export const requirePermission: PermissionGuard = async (c, permission) => {
   // The workspace's creator holds every workspace key, even before the organisation has
   // defined its permission keys in the BuildBase console, so a new owner can start at once.
   if (access.isOwner) return;
-  if (!access.permissions.includes(permission))
-    throw new AppError(CORE_ERRORS.forbidden, { details: { permission } });
+  if (access.permissions.includes(permission)) return;
+  // Holding none of our keys at all means the organisation has not added them in
+  // BuildBase yet (or this role was granted none): the answer says so (CR-123, FLOW-7).
+  const details: Record<string, string> = { permission };
+  if (access.permissions.length === 0) details["reason"] = NO_PERMISSION_KEYS;
+  throw new AppError(CORE_ERRORS.forbidden, { details });
 };
+
+/** What the signed-in person may do in the workspace the request names (CR-123, UI-4). */
+export async function accessHere(c: Context<AppEnv>) {
+  const session = await currentSession(c);
+  const workspace = requestedWorkspace(c);
+  if (workspace === null) throw new AppError(BUILDBASE_ERRORS.workspaceRequired);
+  return (await isMember(c, session, workspace)).access;
+}
 
 export const requireRecentSignIn: RecentSignInGuard = async (c) => {
   const session = await currentSession(c);

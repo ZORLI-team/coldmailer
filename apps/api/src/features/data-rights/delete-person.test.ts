@@ -8,7 +8,8 @@
 import { companyClaims, eq, inboxThreads, suppressions, threadCounters } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { addressHashOf } from "../suppression/index.ts";
+import { setBillingOverrides } from "../../platform/billing/index.ts";
+import { addressHashOf, isSuppressed } from "../suppression/index.ts";
 import {
   auditOf,
   checked,
@@ -171,6 +172,19 @@ describe("deleting a person", () => {
       messages: 0,
     });
     expect(await mentions(workspaceId, termsOf(dana))).toEqual([]);
+  });
+
+  it("CR-123 SEC-5 in hosted mode an address the workspace never held is not suppressed for everyone", async () => {
+    const previous = setBillingOverrides({ mode: "hosted" });
+    try {
+      const { as } = await setUp();
+      const answer = await send("POST", DELETE, as, { email: "someone@rival-target.example" });
+      expect(answer.status).toBe(200);
+      expect(await answer.json()).toMatchObject({ contacts: 0, suppressed: 0 });
+      expect(await isSuppressed(db(), "someone@rival-target.example")).toBe(false);
+    } finally {
+      setBillingOverrides(previous);
+    }
   });
 
   it("AC-F052-2 deletes the stored pages of their company's site only when asked", async () => {

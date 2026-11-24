@@ -10,10 +10,11 @@ import {
   asc,
   desc,
   eq,
+  isNotNull,
   isNull,
   lt,
-  offerVersions,
   offers,
+  offerVersions,
   type Row,
   type ScopedRepository,
 } from "@ce/db";
@@ -70,9 +71,13 @@ export async function activeAnswers(
 export async function offerPage(
   repository: ScopedRepository,
   before: string | null,
+  archived = false,
 ): Promise<OfferRow[]> {
   return await repository.select(offers, {
-    ...(before === null ? {} : { where: lt(offers.id, before) }),
+    where: and(
+      before === null ? undefined : lt(offers.id, before),
+      archived ? isNotNull(offers.archivedAt) : isNull(offers.archivedAt),
+    ),
     orderBy: [desc(offers.id)],
     limit: OFFERS_PAGE_SIZE,
   });

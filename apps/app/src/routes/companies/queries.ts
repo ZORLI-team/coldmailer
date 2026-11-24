@@ -27,10 +27,15 @@ function useWorkspaceChosen(): boolean {
 }
 
 /** One page of companies: the first, or the one after `before`. */
-export function useCompanyPage(before: string | null, enabled = true) {
+export function useCompanyPage(before: string | null, enabled = true, archived = false) {
   const chosen = useWorkspaceChosen();
   return useListCompanies(
-    { query: before === null ? {} : { before } },
+    {
+      query: {
+        ...(before === null ? {} : { before }),
+        ...(archived ? { archived: "true" as const } : {}),
+      },
+    },
     { enabled: chosen && enabled },
   );
 }

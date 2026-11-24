@@ -26,11 +26,18 @@ export function sequenceView({
     })),
     createdAt: sequence.createdAt,
     updatedAt: sequence.updatedAt,
+    ...(sequence.archivedAt === null ? {} : { archivedAt: sequence.archivedAt }),
   };
 }
 
 export function sequenceSummary(row: SequenceRow): z.infer<typeof sequenceSummarySchema> {
-  return { id: row.id, name: row.name, version: row.version, updatedAt: row.updatedAt };
+  return {
+    id: row.id,
+    name: row.name,
+    version: row.version,
+    updatedAt: row.updatedAt,
+    ...(row.archivedAt === null ? {} : { archivedAt: row.archivedAt }),
+  };
 }
 
 const isStopReason = (value: string | null): value is StopReason =>

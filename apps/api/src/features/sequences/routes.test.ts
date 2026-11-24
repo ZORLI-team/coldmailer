@@ -7,6 +7,7 @@ import { createLogger } from "@ce/core/logger";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { recordingQueues } from "../../events/fixtures/queues.ts";
+import { complianceFooterFor } from "./fixtures/footer.ts";
 import { teamWithMailboxes, useNotifications } from "../notifications/fixtures/notifications.ts";
 import { suppressAddress } from "../suppression/index.ts";
 import { recordingRuns } from "./fixtures/sequences.ts";
@@ -35,6 +36,7 @@ async function post(team: Team, user: Team["member"], path: string, body: unknow
 }
 
 async function created(team: Team): Promise<{ id: string; version: number }> {
+  await complianceFooterFor(team.workspaceId);
   const response = await post(team, team.member, "/v1/sequences", {
     name: "Payments",
     steps: STEPS,
@@ -106,6 +108,30 @@ describe("sequences", () => {
 });
 
 describe("manual enrolment", () => {
+  it("CR-123 DATA-1 two enrolments of one address at once leave one running; the other is told it is already enrolled", async () => {
+    const team = await teamWithMailboxes(api, ["shared"]);
+    const sequence = await created(team);
+    const [box] = team.boxes;
+    if (box === undefined) throw new Error("no mailbox");
+    const email = prospect();
+    const body = {
+      email,
+      mailboxId: box.id,
+      timeZone: "Europe/Berlin",
+      values: { data: { first_name: "Priya", company: "Northwind" } },
+    };
+    const path = `/v1/sequences/${sequence.id}/enrollments`;
+    const answers = await Promise.all([1, 2, 3].map(() => post(team, team.admin, path, body)));
+    const statuses = answers.map((answer) => answer.status).sort();
+    expect(statuses).toEqual([201, 409, 409]);
+    const listed = await (
+      await team.as(team.admin, path)
+    ).json<{ items: { email: string; status: string }[] }>();
+    expect(
+      listed.items.filter((item) => item.email === email && item.status === "active"),
+    ).toHaveLength(1);
+  });
+
   it("AC-F032-1 enrols a contact by address in the current version and starts its Workflow with the API origin", async () => {
     const team = await teamWithMailboxes(api, ["shared"]);
     const sequence = await created(team);
@@ -159,6 +185,27 @@ describe("manual enrolment", () => {
           mailboxId: box.id,
         })
       ).status,
+    ).toBe(201);
+  });
+
+  it("CR-123 FLOW-2 refuses to enrol outside a campaign until the workspace has a compliance footer", async () => {
+    const team = await teamWithMailboxes(api, ["shared"]);
+    const [box] = team.boxes;
+    if (box === undefined) throw new Error("no mailbox");
+    const saved = await post(team, team.member, "/v1/sequences", {
+      name: "No footer",
+      steps: STEPS,
+    });
+    const { id } = await saved.json<{ id: string }>();
+    const path = `/v1/sequences/${id}/enrollments`;
+    const startedBefore = runs.started.length;
+    const refused = await post(team, team.admin, path, { email: prospect(), mailboxId: box.id });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ error: { code: "sequence.footer_required" } });
+    expect(runs.started).toHaveLength(startedBefore);
+    await complianceFooterFor(team.workspaceId);
+    expect(
+      (await post(team, team.admin, path, { email: prospect(), mailboxId: box.id })).status,
     ).toBe(201);
   });
 

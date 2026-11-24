@@ -1,11 +1,11 @@
 /** How a mailbox's health reads on the Mailboxes screen: one status, in words. */
-import type { MessageKey } from "../../../../messages/index.ts";
+import type { MailboxScreensWord } from "../../components/messages.ts";
 import type { MailboxHealth } from "../queries.ts";
 
 type Tone = "positive" | "accent" | "caution" | "waiting" | "neutral" | "critical";
 
 export interface StatusLabel {
-  readonly label: MessageKey;
+  readonly label: MailboxScreensWord;
   readonly tone: Tone;
 }
 
@@ -28,7 +28,7 @@ export function statusOf(mailbox: MailboxHealth): StatusLabel {
   return { label: "mailboxes.status.healthy", tone: "positive" };
 }
 
-export const PROVIDER: Readonly<Record<MailboxHealth["provider"], MessageKey>> = {
+export const PROVIDER: Readonly<Record<MailboxHealth["provider"], MailboxScreensWord>> = {
   google: "mailboxes.provider.google",
   microsoft: "mailboxes.provider.microsoft",
   smtp: "mailboxes.provider.smtp",

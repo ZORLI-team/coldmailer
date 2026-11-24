@@ -35,6 +35,7 @@ export function offerView(
     answers: answers.map(answerView),
     usedForDrafts,
     createdAt: offer.createdAt,
+    ...(offer.archivedAt === null ? {} : { archivedAt: offer.archivedAt }),
   };
 }
 
@@ -48,6 +49,7 @@ export function offerSummary(
     version: row.version,
     usedForDrafts,
     updatedAt: row.updatedAt,
+    ...(row.archivedAt === null ? {} : { archivedAt: row.archivedAt }),
   };
 }
 

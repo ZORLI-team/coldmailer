@@ -17,9 +17,9 @@ import {
   toast,
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "./messages.ts";
 import type { Mailbox, Sequence, SequenceChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { slotLabel, slotsOf, type Slot } from "./slots.ts";
 
 export interface EnrolFormProps {
@@ -69,7 +69,7 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
       },
       {
         onSuccess: () => {
-          toast(t("sequences.enrol.done", { email: email.trim() }));
+          toast(sqw("sequences.enrol.done", { email: email.trim() }));
           setEmail("");
           setName("");
           setValues({});
@@ -81,13 +81,13 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
   return (
     <form
       className="ce-app-form ce-sequence__enrol"
-      aria-label={t("sequences.enrol.heading")}
+      aria-label={sqw("sequences.enrol.heading")}
       onSubmit={onSubmit}
     >
-      <h3 className="ce-step__title">{t("sequences.enrol.heading")}</h3>
-      <p className="ui-small">{t("sequences.enrol.text")}</p>
+      <h3 className="ce-step__title">{sqw("sequences.enrol.heading")}</h3>
+      <p className="ui-small">{sqw("sequences.enrol.text")}</p>
       <div className="ce-sequence__fields">
-        <Field label={t("sequences.enrol.email")}>
+        <Field label={sqw("sequences.enrol.email")}>
           <Input
             type="email"
             required
@@ -98,7 +98,7 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
             }}
           />
         </Field>
-        <Field label={t("sequences.enrol.name")}>
+        <Field label={sqw("sequences.enrol.name")}>
           <Input
             value={name}
             onChange={(event) => {
@@ -106,11 +106,11 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
             }}
           />
         </Field>
-        <Field label={t("sequences.enrol.mailbox")}>
+        <Field label={sqw("sequences.enrol.mailbox")}>
           {(control) => (
             <Select value={mailboxId} onValueChange={setMailboxId}>
               <SelectTrigger {...control}>
-                <SelectValue placeholder={t("sequences.enrol.noMailbox")} />
+                <SelectValue placeholder={sqw("sequences.enrol.noMailbox")} />
               </SelectTrigger>
               <SelectContent>
                 {usable.map((mailbox) => (
@@ -122,7 +122,7 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
             </Select>
           )}
         </Field>
-        <Field label={t("sequences.enrol.timeZone")} hint={t("sequences.enrol.timeZoneHint")}>
+        <Field label={sqw("sequences.enrol.timeZone")} hint={sqw("sequences.enrol.timeZoneHint")}>
           <Input
             value={timeZone}
             spellCheck={false}
@@ -138,10 +138,10 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
               key={keyOf(slot)}
               label={
                 slot.kind === "ai"
-                  ? t("sequences.enrol.aiSlot", { name: label })
-                  : t("sequences.enrol.slot", { name: label })
+                  ? sqw("sequences.enrol.aiSlot", { name: label })
+                  : sqw("sequences.enrol.slot", { name: label })
               }
-              hint={slot.optional ? t("sequences.enrol.optional") : undefined}
+              hint={slot.optional ? sqw("sequences.enrol.optional") : undefined}
             >
               <Input
                 required={!slot.optional}
@@ -156,10 +156,10 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
       </div>
       <div className="ce-app-form__actions">
         <Button type="submit" disabled={enrol.isPending || mailboxId === "" || email.trim() === ""}>
-          {t("sequences.enrol.submit")}
+          {sqw("sequences.enrol.submit")}
         </Button>
       </div>
-      <Problem error={enrol.error} />
+      <ApiProblem area="sequences" error={enrol.error} />
     </form>
   );
 }

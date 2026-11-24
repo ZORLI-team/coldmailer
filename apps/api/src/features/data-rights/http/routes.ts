@@ -5,6 +5,7 @@
  * route needs `data.export`; asking, downloading and deleting also need a
  * recent sign-in, and each is audited (AC-F052-3).
  */
+import { BRAND } from "@ce/brand";
 import { createRoute, z } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
@@ -14,6 +15,7 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { DATA_RIGHTS_ERRORS } from "../errors.ts";
 import { exportOf, requestExport } from "../export-job.ts";
+import { workerBilling } from "../../../platform/billing/index.ts";
 import { deletePerson } from "../people.ts";
 import { DATA_EXPORT, dataRightsOf } from "./context.ts";
 import {
@@ -148,7 +150,7 @@ export const downloadExportRoute = defineRoute({
     ]);
     return c.body(object.body, 200, {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="coldmailer-export-${row.id}.zip"`,
+      "Content-Disposition": `attachment; filename="${BRAND.slug}-export-${row.id}.zip"`,
       "Cache-Control": "no-store",
     });
   },
@@ -187,6 +189,7 @@ export const deletePersonRoute = defineRoute({
       contactId: (body.contactId ?? null) as Id<"ct"> | null,
       userId: body.userId ?? null,
       researchPages: body.researchPages,
+      suppressUnknown: (await workerBilling().mode()) === "self_host",
     });
     return c.json(deleted, 200);
   },

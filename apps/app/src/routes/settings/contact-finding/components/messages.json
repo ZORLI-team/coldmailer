@@ -1,0 +1,21 @@
+{
+  "contactFinding.title": "Contact finding",
+  "contactFinding.text": "People are found on the pages research saved, and addresses are checked for syntax, the domain's mail servers and the address pattern it uses. An outside finder and verifier can add to that, each with this workspace's own key.",
+  "contactFinding.loading": "Loading contact finding",
+  "contactFinding.rules": "Addresses that may be enrolled",
+  "contactFinding.rulesText": "Valid addresses can always be enrolled. These choices apply to every campaign in this workspace.",
+  "contactFinding.risky": "Risky addresses",
+  "contactFinding.riskyText": "Addresses no check could confirm, such as those at domains that accept any address. Enrolling them raises the chance of bounces.",
+  "contactFinding.riskyLabel": "Enrol risky addresses",
+  "contactFinding.riskyOn": "Risky addresses can be enrolled.",
+  "contactFinding.riskyOff": "Only valid addresses can be enrolled.",
+  "contactFinding.freeMail": "Free mail addresses",
+  "contactFinding.freeMailText": "Addresses at free mail services such as gmail.com. They are usually personal, so they are left out unless you allow them.",
+  "contactFinding.freeMailLabel": "Enrol free mail addresses",
+  "contactFinding.freeMailOn": "Free mail addresses can be enrolled.",
+  "contactFinding.freeMailOff": "Free mail addresses are left out.",
+  "contactFinding.providers": "Finder and verifier",
+  "contactFinding.providersText": "Each runs only when it is on and this workspace's own key is saved. Lookups are paid for on your own account with the provider.",
+  "contactFinding.finder": "Finds a person's work address when the saved pages do not show it.",
+  "contactFinding.verifier": "Checks whether an address accepts mail before anyone is enrolled."
+}

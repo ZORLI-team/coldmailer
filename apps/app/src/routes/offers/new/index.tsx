@@ -5,7 +5,8 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
+import { ofw } from "../components/messages.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { OfferEditor } from "../components/offer-editor.tsx";
 import "../components/offers.css";
@@ -20,17 +21,15 @@ function NewOfferScreen() {
   const navigate = useNavigate();
   return (
     <div className="ce-app-page">
-      <Link to="/offers" className="ui-small">
-        {t("offers.back")}
-      </Link>
-      <div className="ce-offer__title">
-        <h1 className="ui-display">{t("offers.newTitle")}</h1>
-        <p className="ui-body">{t("offers.newText")}</p>
-      </div>
+      <PageHeader
+        back={<Link to="/offers">{ofw("offers.back")}</Link>}
+        title={ofw("offers.newTitle")}
+        text={ofw("offers.newText")}
+      />
       <OfferEditor
         initial={EMPTY_DRAFT}
         isNew
-        saveLabel={t("offers.editor.create")}
+        saveLabel={ofw("offers.editor.create")}
         saving={changes.create.isPending}
         error={changes.create.error}
         agent={changes.draft}
@@ -39,7 +38,7 @@ function NewOfferScreen() {
             { body: bodyOf(draft) },
             {
               onSuccess: (offer) => {
-                toast(t("offers.editor.created", { name: offer.name }));
+                toast(ofw("offers.editor.created", { name: offer.name }));
                 void navigate({ to: "/offers/$id", params: { id: offer.id } });
               },
             },

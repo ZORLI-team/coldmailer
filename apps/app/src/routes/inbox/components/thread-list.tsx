@@ -9,7 +9,6 @@
  */
 import { Button, EmptyState, List, ListRow, Skeleton, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
 import {
   useMailboxes,
   useProspects,
@@ -22,17 +21,17 @@ import {
 import { rowTime } from "./format.ts";
 import { iw } from "./messages.ts";
 import { filterKey, intentKey, intentTone, isIntent } from "./labels.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 function Chips({ thread }: { thread: InboxThread }) {
   const { intent } = thread;
   return (
     <>
       {thread.triageStatus === "needs_review" ? (
-        <StatusChip tone="caution">{t("inbox.filter.needs_review")}</StatusChip>
+        <StatusChip tone="caution">{iw("inbox.filter.needs_review")}</StatusChip>
       ) : null}
       {isIntent(intent) ? (
-        <StatusChip tone={intentTone(intent)}>{t(intentKey(intent))}</StatusChip>
+        <StatusChip tone={intentTone(intent)}>{iw(intentKey(intent))}</StatusChip>
       ) : null}
     </>
   );
@@ -41,14 +40,14 @@ function Chips({ thread }: { thread: InboxThread }) {
 function emptyText(filters: ViewFilters): { title: string; text: string } {
   if (filters.query !== null)
     return {
-      title: t("inbox.empty.searchTitle", { query: filters.query }),
-      text: t("inbox.empty.searchText"),
+      title: iw("inbox.empty.searchTitle", { query: filters.query }),
+      text: iw("inbox.empty.searchText"),
     };
   if (filters.filter === "all")
-    return { title: t("inbox.empty.allTitle"), text: t("inbox.empty.allText") };
+    return { title: iw("inbox.empty.allTitle"), text: iw("inbox.empty.allText") };
   return {
-    title: t("inbox.empty.filterTitle", { filter: t(filterKey(filters.filter)) }),
-    text: t("inbox.empty.filterText"),
+    title: iw("inbox.empty.filterTitle", { filter: iw(filterKey(filters.filter)) }),
+    text: iw("inbox.empty.filterText"),
   };
 }
 
@@ -58,11 +57,11 @@ function whoOf(thread: InboxThread, directory: ProspectDirectory | undefined): s
   const company = directory?.companies.find(
     (each) => each.id === (thread.companyId ?? contact?.companyId),
   );
-  const address = thread.participants[0] ?? t("inbox.row.nobody");
+  const address = thread.participants[0] ?? iw("inbox.row.nobody");
   const name = contact?.name ?? null;
   const firm = company?.name ?? null;
-  if (name !== null && firm !== null) return t("inbox.row.named", { name, company: firm });
-  return name ?? (firm === null ? address : t("inbox.row.atCompany", { address, company: firm }));
+  if (name !== null && firm !== null) return iw("inbox.row.named", { name, company: firm });
+  return name ?? (firm === null ? address : iw("inbox.row.atCompany", { address, company: firm }));
 }
 
 export interface ThreadListProps {
@@ -95,7 +94,7 @@ function EmptyList({ filters, search }: ThreadListProps) {
   if (!searching && noMailbox)
     return (
       <EmptyState
-        title={t("inbox.empty.allTitle")}
+        title={iw("inbox.empty.allTitle")}
         text={iw("empty.noMailboxText")}
         action={action}
       />
@@ -107,8 +106,8 @@ export function ThreadList({ filters, search }: ThreadListProps) {
   const pages = useThreadPages(filters);
   const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
   if (pages.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("inbox.loading")} />;
-  if (pages.isError) return <Problem error={pages.error} />;
+    return <Skeleton className="ce-app-skeleton--row" aria-label={iw("inbox.loading")} />;
+  if (pages.isError) return <ApiProblem area="inbox" error={pages.error} />;
   const threads = pages.data.pages.flatMap((page) => page.items);
   if (threads.length === 0) return <EmptyList filters={filters} search={search} />;
   return (
@@ -120,7 +119,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
             asChild
             title={whoOf(thread, prospects.data)}
             meta={rowTime(thread.lastActivityAt)}
-            sub={thread.subject === "" ? t("inbox.row.noSubject") : thread.subject}
+            sub={thread.subject === "" ? iw("inbox.row.noSubject") : thread.subject}
             chips={<Chips thread={thread} />}
             current={thread.id === search.thread}
             unread={thread.needsReply}
@@ -135,7 +134,7 @@ export function ThreadList({ filters, search }: ThreadListProps) {
           disabled={pages.isFetchingNextPage}
           onClick={() => void pages.fetchNextPage()}
         >
-          {t("inbox.list.older")}
+          {iw("inbox.list.older")}
         </Button>
       ) : null}
     </>

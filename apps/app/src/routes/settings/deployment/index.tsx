@@ -12,7 +12,7 @@
 import { useReadSession } from "@ce/client";
 import { Button, Notice, Skeleton } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { t } from "../../../messages/index.ts";
+import { suw } from "../../setup/components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { OriginsStep } from "../../setup/components/origins-step.tsx";
 import { WebhookStep } from "../../setup/components/webhook-step.tsx";
@@ -20,7 +20,7 @@ import { AgentClientForm } from "./components/agent-client-form.tsx";
 import { BillingForm, modeLabel } from "./components/billing-form.tsx";
 import { BuildBaseForm } from "./components/buildbase-form.tsx";
 import { CheckLine } from "./components/check-line.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { Backfill } from "./components/provisioning.tsx";
 import { useReauthReturn } from "./components/reauth-return.tsx";
 import { Section } from "./components/section.tsx";
@@ -62,7 +62,8 @@ function DeploymentScreen() {
         {dt("notAdmin.text")}
       </Notice>
     );
-  else if (overview.isError) body = <Problem title={dt("loadFailed")} error={overview.error} />;
+  else if (overview.isError)
+    body = <ApiProblem area="deployment" title={dt("loadFailed")} error={overview.error} />;
   else if (overview.data === undefined)
     body = <Skeleton className="ce-app-skeleton--row" aria-label={dt("loading")} />;
   else {
@@ -152,9 +153,9 @@ function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
       <Section
         back={back}
         id="deployment-origins"
-        title={t("setup.origins.label")}
+        title={suw("setup.origins.label")}
         text={dt("origins.text")}
-        check={test("app_origins", t("setup.origins.label"), (details) =>
+        check={test("app_origins", suw("setup.origins.label"), (details) =>
           dt("origins.pass", { origin: text(details["origin"]) }),
         )}
       >
@@ -187,7 +188,7 @@ function Sections({ data, changes, checks, apiBaseUrl, back }: SectionsProps) {
         id="deployment-provisioning"
         title={dt("provisioning.title")}
         text={dt("provisioning.text")}
-        check={test("api_token", t("setup.buildbase.apiToken.label"), (details) =>
+        check={test("api_token", dt("setup.buildbase.apiToken.label"), (details) =>
           dt("provisioning.pass", { workspaces: text(details["workspaces"]) }),
         )}
       >

@@ -18,10 +18,10 @@ import {
   TableHeader,
   TableRow,
   TableStack,
+  TextLink,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { Viewport } from "../../../components/layout/viewport.ts";
-import { t } from "../../../messages/index.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import type { CampaignSummary } from "../queries.ts";
 import { STATUS, targetLine } from "./labels.ts";
@@ -34,19 +34,21 @@ function nameId(campaign: CampaignSummary): string {
 
 function Status({ campaign }: { campaign: CampaignSummary }) {
   const status = STATUS[campaign.status];
-  return <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>;
+  return <StatusChip tone={status.tone}>{lw(status.label)}</StatusChip>;
 }
 
 function NameLink({ campaign }: { campaign: CampaignSummary }) {
   return (
-    <Link id={nameId(campaign)} to="/campaigns/$id" params={{ id: campaign.id }}>
-      {campaign.name}
-    </Link>
+    <TextLink asChild>
+      <Link id={nameId(campaign)} to="/campaigns/$id" params={{ id: campaign.id }}>
+        {campaign.name}
+      </Link>
+    </TextLink>
   );
 }
 
 function launched(campaign: CampaignSummary): string {
-  return campaign.launchedAt === null ? t("campaigns.notLaunched") : dateOf(campaign.launchedAt);
+  return campaign.launchedAt === null ? lw("campaigns.notLaunched") : dateOf(campaign.launchedAt);
 }
 
 /** The row's one action: continue a draft in the wizard, or open the campaign. */
@@ -59,7 +61,7 @@ function RowAction({ campaign }: { campaign: CampaignSummary }) {
           search={{ draft: campaign.id }}
           aria-describedby={nameId(campaign)}
         >
-          {t("campaigns.continueSetup")}
+          {lw("campaigns.continueSetup")}
         </Link>
       </Button>
     );
@@ -84,7 +86,7 @@ function CampaignCards({ campaigns }: { campaigns: readonly CampaignSummary[] })
             <Status campaign={campaign} />
           </div>
           <span className="ui-small ce-campaign-card__sub">
-            {targetLine(campaign)} · {campaign.sequence.name ?? t("campaigns.unnamed")}
+            {targetLine(campaign)} · {campaign.sequence.name ?? lw("campaigns.unnamed")}
           </span>
           <span className="ui-small ce-campaign-card__sub">
             {campaign.launchedAt === null
@@ -98,7 +100,7 @@ function CampaignCards({ campaigns }: { campaigns: readonly CampaignSummary[] })
                 search={{ draft: campaign.id }}
                 aria-describedby={nameId(campaign)}
               >
-                {t("campaigns.continueSetup")}
+                {lw("campaigns.continueSetup")}
               </Link>
             </Button>
           ) : null}
@@ -118,14 +120,14 @@ function CampaignTable({
 }) {
   return (
     <Table className="ce-campaign__table">
-      <TableCaption>{t("campaigns.caption")}</TableCaption>
+      <TableCaption>{lw("campaigns.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("campaigns.column.name")}</TableHead>
-          <TableHead>{t("campaigns.column.status")}</TableHead>
-          {every ? <TableHead>{t("campaigns.column.target")}</TableHead> : null}
-          {every ? <TableHead>{t("campaigns.column.sequence")}</TableHead> : null}
-          <TableHead>{t("campaigns.column.launched")}</TableHead>
+          <TableHead>{lw("campaigns.column.name")}</TableHead>
+          <TableHead>{lw("campaigns.column.status")}</TableHead>
+          {every ? <TableHead>{lw("campaigns.column.target")}</TableHead> : null}
+          {every ? <TableHead>{lw("campaigns.column.sequence")}</TableHead> : null}
+          <TableHead>{lw("campaigns.column.launched")}</TableHead>
           <TableHead>
             <span className="sr-only">{lw("list.action")}</span>
           </TableHead>
@@ -149,7 +151,7 @@ function CampaignTable({
             </TableCell>
             {every ? <TableCell>{targetLine(campaign)}</TableCell> : null}
             {every ? (
-              <TableCell>{campaign.sequence.name ?? t("campaigns.unnamed")}</TableCell>
+              <TableCell>{campaign.sequence.name ?? lw("campaigns.unnamed")}</TableCell>
             ) : null}
             <TableCell>{launched(campaign)}</TableCell>
             <TableCell className="ce-campaign__action">

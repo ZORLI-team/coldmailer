@@ -85,3 +85,51 @@ function rewriteOne(
 export function focusableScrollRegions(html: string): string {
   return html.replace(/<(pre|table)(?=[\s>])(?![^>]*\stabindex=)/g, '<$1 tabindex="0"');
 }
+
+/** A build-plan id: a task, feature, decision, change request, acceptance criterion or check. */
+const PLAN_ID = String.raw`(?:CR-\d+|[TFD]-\d+|AC-F\d+-\d+|CL-[A-Z]+-\d+)`;
+/** A parenthesis holding only plan ids, such as "(T-075, F-051)". */
+const ID_ONLY = new RegExp(String.raw` ?\(${PLAN_ID}(?:(?:, | and |; |/)${PLAN_ID})*\)`, "g");
+/** Plan ids leading a parenthesis that goes on, such as "(CR-123; every finding ...)". */
+const ID_LEAD = new RegExp(String.raw`\(${PLAN_ID}(?:(?:, | and |/)${PLAN_ID})*(?:; |: |, )`, "g");
+/** A decision named in passing, such as " (decision D-024)" or "Decision D-024: ". */
+const DECISION = new RegExp(String.raw` ?\(decision ${PLAN_ID}\)|\bdecision ${PLAN_ID}, `, "gi");
+/** A paragraph that opens with a decision, such as "Decision D-024: a deployment ...". */
+const DECISION_START = new RegExp(String.raw`^Decision ${PLAN_ID}: (\p{Ll})`, "gmu");
+/** Plan ids ending a parenthesis that says more first, such as "(AES-256-GCM, F-008)". */
+const ID_TRAIL = new RegExp(String.raw`(?:, |; )${PLAN_ID}(?:, ${PLAN_ID})*\)`, "g");
+/** Plan ids that start a list item, such as "- CR-123: ...". */
+const ID_START = new RegExp(String.raw`^(\s*[-*] )${PLAN_ID}(?:, ${PLAN_ID})*: `, "gm");
+
+/**
+ * Takes the build plan's ids out of prose for the public site (CR-123,
+ * UI-14): readers outside the project cannot look them up. Code blocks and
+ * inline code are left alone.
+ */
+export function withoutInternalIds(markdown: string): string {
+  let inFence = false;
+  return markdown
+    .split("\n")
+    .map((line) => {
+      if (FENCE.test(line.trimStart())) {
+        inFence = !inFence;
+        return line;
+      }
+      if (inFence) return line;
+      return line
+        .split(/(`[^`]*`)/)
+        .map((part, at) =>
+          at % 2 === 1
+            ? part
+            : part
+                .replace(DECISION, "")
+                .replace(DECISION_START, (_, first: string) => first.toUpperCase())
+                .replace(ID_ONLY, "")
+                .replace(ID_LEAD, "(")
+                .replace(ID_TRAIL, ")")
+                .replace(ID_START, "$1"),
+        )
+        .join("");
+    })
+    .join("\n");
+}

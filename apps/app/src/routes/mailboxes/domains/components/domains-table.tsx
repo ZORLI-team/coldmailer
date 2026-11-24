@@ -20,7 +20,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { mxw } from "../../components/messages.ts";
 import type { SendingDomain } from "../queries.ts";
 import { RECORD_LABEL, RESULT, statusOf } from "./labels.ts";
 
@@ -36,30 +36,30 @@ export interface DomainsTableProps {
 function mailboxesOf(domain: SendingDomain): string {
   const { addresses, max } = domain.mailboxes;
   if (addresses.length > max)
-    return t("sendingDomains.mailboxes.over", { count: addresses.length, max });
-  return t("sendingDomains.mailboxes.count", { count: addresses.length, max });
+    return mxw("sendingDomains.mailboxes.over", { count: addresses.length, max });
+  return mxw("sendingDomains.mailboxes.count", { count: addresses.length, max });
 }
 
 function ResultCell({ domain, kind }: { domain: SendingDomain; kind: (typeof KINDS)[number] }) {
   const record = domain.records.find((each) => each.kind === kind);
   if (record === undefined)
-    return <StatusChip quiet>{t("sendingDomains.result.unchecked")}</StatusChip>;
+    return <StatusChip quiet>{mxw("sendingDomains.result.unchecked")}</StatusChip>;
   const result = RESULT[record.status];
-  return <StatusChip tone={result.tone}>{t(result.label)}</StatusChip>;
+  return <StatusChip tone={result.tone}>{mxw(result.label)}</StatusChip>;
 }
 
 export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableProps) {
   return (
     <Table>
-      <TableCaption>{t("sendingDomains.caption")}</TableCaption>
+      <TableCaption>{mxw("sendingDomains.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("sendingDomains.column.domain")}</TableHead>
+          <TableHead>{mxw("sendingDomains.column.domain")}</TableHead>
           {KINDS.map((kind) => (
-            <TableHead key={kind}>{t(RECORD_LABEL[kind])}</TableHead>
+            <TableHead key={kind}>{mxw(RECORD_LABEL[kind])}</TableHead>
           ))}
-          <TableHead>{t("sendingDomains.column.status")}</TableHead>
-          <TableHead aria-label={t("sendingDomains.column.actions")} />
+          <TableHead>{mxw("sendingDomains.column.status")}</TableHead>
+          <TableHead aria-label={mxw("sendingDomains.column.actions")} />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -76,7 +76,7 @@ export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableP
                 </TableCell>
               ))}
               <TableCell>
-                <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
+                <StatusChip tone={status.tone}>{mxw(status.label)}</StatusChip>
               </TableCell>
               <TableCell>
                 <DropdownMenu>
@@ -85,7 +85,7 @@ export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableP
                       variant="quiet"
                       size="sm"
                       disabled={busy}
-                      aria-label={t("sendingDomains.actionsFor", { domain: domain.domain })}
+                      aria-label={mxw("sendingDomains.actionsFor", { domain: domain.domain })}
                     >
                       <Icon name="moreActions" />
                     </Button>
@@ -96,14 +96,14 @@ export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableP
                         onCheck(domain);
                       }}
                     >
-                      {t("sendingDomains.checkNow")}
+                      {mxw("sendingDomains.checkNow")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() => {
                         onRemove(domain);
                       }}
                     >
-                      {t("sendingDomains.remove")}
+                      {mxw("sendingDomains.remove")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

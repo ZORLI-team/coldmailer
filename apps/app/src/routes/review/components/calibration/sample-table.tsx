@@ -13,16 +13,16 @@ import {
   TableHeader,
   TableRow,
 } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { rw } from "../messages.ts";
 import type { CalibrationChanges, SampleCompany } from "../../queries.ts";
 
 function found(company: SampleCompany): string {
-  if (company.research === "running" || company.research === null) return t("calibration.reading");
+  if (company.research === "running" || company.research === null) return rw("calibration.reading");
   if (company.research === "failed" || company.research === "stopped")
-    return t("calibration.failed");
-  const said = company.brief ?? company.fit?.reason ?? t("calibration.thin");
+    return rw("calibration.failed");
+  const said = company.brief ?? company.fit?.reason ?? rw("calibration.thin");
   const score = company.fit?.score ?? null;
-  return score === null ? said : t("calibration.found", { said, score });
+  return score === null ? said : rw("calibration.found", { said, score });
 }
 
 const MARKS = [
@@ -41,12 +41,12 @@ export function SampleTable({
 }) {
   return (
     <Table>
-      <TableCaption>{t("calibration.caption")}</TableCaption>
+      <TableCaption>{rw("calibration.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("calibration.company")}</TableHead>
-          <TableHead>{t("calibration.foundTitle")}</TableHead>
-          <TableHead>{t("calibration.call")}</TableHead>
+          <TableHead>{rw("calibration.company")}</TableHead>
+          <TableHead>{rw("calibration.foundTitle")}</TableHead>
+          <TableHead>{rw("calibration.call")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -60,7 +60,7 @@ export function SampleTable({
                 <span
                   className="ce-calibration__call"
                   role="group"
-                  aria-label={t("calibration.callFor", { company: company.name })}
+                  aria-label={rw("calibration.callFor", { company: company.name })}
                 >
                   {MARKS.map((each) => (
                     <Button
@@ -74,7 +74,7 @@ export function SampleTable({
                         });
                       }}
                     >
-                      {t(each.label)}
+                      {rw(each.label)}
                     </Button>
                   ))}
                 </span>

@@ -225,6 +225,55 @@
       "when": 1795174479056,
       "tag": "0032_tracking_removed_hostnames",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1795322286676,
+      "tag": "0033_research_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1795338607246,
+      "tag": "0034_enrollments_live_address",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1795348194071,
+      "tag": "0035_mailbox_health",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1795348629047,
+      "tag": "0036_campaigns_live_sequence",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1795349286400,
+      "tag": "0037_events_type_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1795353484544,
+      "tag": "0038_idempotency_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1795354245079,
+      "tag": "0039_archived_items",
+      "breakpoints": true
     }
   ]
 }

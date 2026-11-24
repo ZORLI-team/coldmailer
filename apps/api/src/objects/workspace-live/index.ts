@@ -49,13 +49,13 @@ export class WorkspaceLive extends DurableObject {
     for (const socket of this.ctx.getWebSockets()) {
       const viewer = socket.deserializeAttachment() as LiveViewer | null;
       if (viewer === null) continue;
-      if (viewer.until <= now) {
-        socket.close(LIVE_RENEW_CLOSE_CODE, "renew");
-        continue;
+      if (viewer.mailboxIds.includes(change.mailboxId)) {
+        socket.send(JSON.stringify({ type: "thread.changed", ...change }));
+        told += 1;
       }
-      if (!viewer.mailboxIds.includes(change.mailboxId)) continue;
-      socket.send(JSON.stringify({ type: "thread.changed", ...change }));
-      told += 1;
+      // A socket due to renew still gets this change first, so the renewal loses nothing
+      // (CR-123, PERF-14); the app then opens a new one with a fresh ticket.
+      if (viewer.until <= now) socket.close(LIVE_RENEW_CLOSE_CODE, "renew");
     }
     return told;
   }

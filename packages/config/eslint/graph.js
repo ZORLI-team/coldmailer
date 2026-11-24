@@ -14,6 +14,7 @@ export const PACKAGE_DIRS = /** @type {const} */ ({
   "@ce/db": "packages/db",
   "@ce/adapters": "packages/adapters",
   "@ce/ui": "packages/ui",
+  "@ce/brand": "packages/brand",
   "@ce/client": "packages/client",
   "@ce/testing": "packages/testing",
   "@ce/config": "packages/config",
@@ -21,8 +22,9 @@ export const PACKAGE_DIRS = /** @type {const} */ ({
 
 /**
  * How a package may use another: "any" import, "types" (type-only imports),
- * or "types+constants" (type-only, plus values from the /constants subpath).
- * @typedef {"any" | "types" | "types+constants"} EdgeKind
+ * "types+constants" (type-only, plus values from the /constants subpath), or
+ * "token-values" (only the generated design-token values, no React).
+ * @typedef {"any" | "types" | "types+constants" | "token-values"} EdgeKind
  */
 
 /**
@@ -31,13 +33,25 @@ export const PACKAGE_DIRS = /** @type {const} */ ({
  * @type {Record<string, Record<string, EdgeKind>>}
  */
 export const ALLOWED_EDGES = {
-  "@ce/app": { "@ce/ui": "any", "@ce/client": "any", "@ce/core": "types+constants" },
-  "@ce/api": { "@ce/core": "any", "@ce/db": "any", "@ce/adapters": "any" },
-  "@ce/site": { "@ce/ui": "any" },
+  "@ce/app": {
+    "@ce/ui": "any",
+    "@ce/client": "any",
+    "@ce/core": "types+constants",
+    "@ce/brand": "any",
+  },
+  "@ce/api": {
+    "@ce/core": "any",
+    "@ce/db": "any",
+    "@ce/adapters": "any",
+    "@ce/brand": "any",
+    "@ce/ui": "token-values",
+  },
+  "@ce/site": { "@ce/ui": "any", "@ce/brand": "any" },
   "@ce/core": {},
   "@ce/db": { "@ce/core": "any" },
-  "@ce/adapters": { "@ce/core": "any" },
-  "@ce/ui": {},
+  "@ce/adapters": { "@ce/core": "any", "@ce/brand": "any" },
+  "@ce/ui": { "@ce/brand": "any" },
+  "@ce/brand": {},
   "@ce/client": { "@ce/core": "types" },
   "@ce/testing": { "@ce/core": "any", "@ce/db": "any" },
   "@ce/config": {},
@@ -47,6 +61,7 @@ export const ALLOWED_EDGES = {
     "@ce/adapters": "any",
     "@ce/testing": "any",
     "@ce/client": "any",
+    "@ce/brand": "any",
   },
 };
 

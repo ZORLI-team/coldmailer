@@ -262,6 +262,10 @@ describe("Settings: contact finding", () => {
   it("CL-UI-04 shows a problem when contact finding cannot load", async () => {
     installNetwork(routes({ [CONTACT_SETTING]: () => apiError(500, "internal.unexpected") }));
     renderAppAt("/settings/contact-finding");
-    expect(await screen.findByText("internal.unexpected happened.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Try again in a moment. If it keeps happening, quote reference cor_test when you ask for help.",
+      ),
+    ).toBeTruthy();
   });
 });

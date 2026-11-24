@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { rsw } from "./messages.ts";
 import type { Dimension, Period, RateMeasure, ResultGroup } from "../queries.ts";
 import { countOf, shareOf } from "./format.ts";
 import { ThreadLink } from "./thread-link.tsx";
@@ -48,11 +48,13 @@ export function RateTable({
       <TableHeader>
         <TableRow>
           <TableHead>{nameHeader}</TableHead>
-          <TableHead>{t("results.column.sent")}</TableHead>
-          <TableHead>{t("results.column.replied")}</TableHead>
-          <TableHead>{t("results.column.positive")}</TableHead>
+          <TableHead>{rsw("results.column.sent")}</TableHead>
+          <TableHead>{rsw("results.column.replied")}</TableHead>
+          <TableHead>{rsw("results.column.positive")}</TableHead>
           <TableHead>
-            {kind === "steps" ? t("results.column.replyShare") : t("results.column.positiveRate")}
+            {kind === "steps"
+              ? rsw("results.column.replyShare")
+              : rsw("results.column.positiveRate")}
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -69,7 +71,7 @@ export function RateTable({
                     period={period}
                     target={target}
                     measure={measure}
-                    label={t(`results.open.${measure}`, { name, count: countOf(group[measure]) })}
+                    label={rsw(`results.open.${measure}`, { name, count: countOf(group[measure]) })}
                   >
                     {countOf(group[measure])}
                   </ThreadLink>

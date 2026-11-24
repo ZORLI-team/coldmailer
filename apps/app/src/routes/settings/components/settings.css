@@ -4,15 +4,6 @@
    834 px. Tokens only; media queries name the canvas's breakpoints (834 and
    1200 px), as shell.css does. */
 
-.ce-settings__back {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  min-height: var(--control-lg);
-  margin-bottom: calc(-1 * var(--space-4));
-  color: var(--accent-ink);
-}
-
 /* The settings page: each group a heading over a card of rows. */
 .ce-settings .ce-app-settings__list {
   background: var(--surface-panel);
@@ -94,7 +85,7 @@
     padding: var(--space-3) var(--space-4);
   }
   .ce-settings .ce-table tr + tr {
-    border-top: 1px solid var(--line);
+    border-top: var(--border-width) solid var(--line);
   }
   .ce-settings .ce-table td {
     padding: var(--space-1) 0;
@@ -120,7 +111,7 @@
   gap: var(--space-2);
   box-sizing: border-box;
   padding: 0 0 0 var(--space-3);
-  border: 1px solid var(--control-border);
+  border: var(--border-width) solid var(--control-border);
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
 }

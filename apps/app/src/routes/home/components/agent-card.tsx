@@ -3,10 +3,13 @@
  * add to an AI agent, ready to copy, and whether agent sign-in is ready
  * (`GET /v1/mcp/connection`). It says what an agent does and that it never
  * sends, launches or approves. The server keeps no record of which agents
- * connected, so the card shows whether they can.
+ * connected, so the card shows whether they can. While the workspace is
+ * being set up it also gives the prompt that works through every missing
+ * step (CR-123, UI-18: the one place Home offers an agent).
  */
-import { Button, Field, Icon, Input, Notice, Skeleton, StatusChip, toast } from "@ce/ui";
+import { Button, Field, Icon, Input, Notice, Skeleton, StatusChip, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { AgentPrompt } from "../../../components/guide/agent-prompt.tsx";
 import { GUIDES } from "../../../components/guide/links.ts";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
 import { t } from "../../../messages/index.ts";
@@ -31,7 +34,7 @@ function Connection() {
   if (connection.isError)
     return (
       <Notice tone="caution" title={ht("unknown")}>
-        {ht("problem", { message: connection.error.message })}
+        {ht("problem")}
         {connection.error.correlationId === null ? null : (
           <span className="ce-app-reference">
             {t("errors.reference", { id: connection.error.correlationId })}
@@ -70,7 +73,7 @@ function Connection() {
   );
 }
 
-export function AgentCard() {
+export function AgentCard({ prompt }: { prompt: string | null }) {
   return (
     <section className="ce-home-agent" aria-labelledby="home-agent">
       <div className="ce-home-agent__head">
@@ -81,18 +84,25 @@ export function AgentCard() {
       </div>
       <p className="ui-small ce-home-muted">{ht("agent.text")}</p>
       <Connection />
+      {prompt === null ? null : (
+        <>
+          <p className="ui-small ce-home-muted">{ht("withAgent.text")}</p>
+          <AgentPrompt prompt={prompt} />
+        </>
+      )}
       <div className="ce-home-agent__actions">
         <Button asChild variant="secondary">
           <Link to={AGENT_PATH}>{ht("agent.connect")}</Link>
         </Button>
-        <a
-          className="ui-label ce-home-link"
+        <TextLink
+          standalone
+          size="label"
           href={GUIDES.agentTools}
-          target="_blank"
-          rel="noreferrer"
+          external
+          externalHint={t("link.newTab")}
         >
           {ht("agent.can")}
-        </a>
+        </TextLink>
       </div>
     </section>
   );

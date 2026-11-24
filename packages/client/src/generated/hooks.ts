@@ -32,6 +32,18 @@ export const useApproveDraft = createMutationHook("approveDraft");
 /** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
 export const useArchiveCampaign = createMutationHook("archiveCampaign");
 
+/** Archive the company: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/companies/{id}/archive`, needs `campaigns.launch`. */
+export const useArchiveCompany = createMutationHook("archiveCompany");
+
+/** Archive the offer: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/offers/{id}/archive`, needs `offers.update`. */
+export const useArchiveOffer = createMutationHook("archiveOffer");
+
+/** Archive the persona: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/personas/{id}/archive`, needs `offers.update`. */
+export const useArchivePersona = createMutationHook("archivePersona");
+
+/** Archive the sequence: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/sequences/{id}/archive`, needs `campaigns.launch`. */
+export const useArchiveSequence = createMutationHook("archiveSequence");
+
 /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
 export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
 
@@ -162,6 +174,9 @@ export const useGetPersona = createQueryHook("getPersona");
 
 /** Your conversation with the persona agent about a persona, and its draft: `GET /v1/personas/{id}/agent`, needs `resources.read`. */
 export const useGetPersonaAgent = createQueryHook("getPersonaAgent");
+
+/** How many companies wait for research for the persona, and its latest research request: `GET /v1/personas/{id}/research`, needs `resources.read`. */
+export const useGetPersonaResearch = createQueryHook("getPersonaResearch");
 
 /** Names of contacts and companies by id, and the campaign holding each company: `GET /v1/campaigns/directory`, needs `resources.read`. */
 export const useGetProspectDirectory = createQueryHook("getProspectDirectory");
@@ -328,6 +343,9 @@ export const usePickThreadIntent = createMutationHook("pickThreadIntent");
 /** What an import would add and skip, with reasons; nothing is saved: `POST /v1/imports/preview`, needs `campaigns.launch`. */
 export const usePreviewImport = createMutationHook("previewImport");
 
+/** Read what you may do in this workspace: `GET /v1/auth/access`, public. */
+export const useReadAccess = createQueryHook("readAccess");
+
 /** Read the signed-in session: `GET /v1/auth/session`, public. */
 export const useReadSession = createQueryHook("readSession");
 
@@ -394,8 +412,23 @@ export const useReplayWebhookDelivery = createMutationHook("replayWebhookDeliver
 /** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
 export const useRequestExport = createMutationHook("requestExport");
 
+/** Research companies for the persona's current version, a few at a time: `POST /v1/personas/{id}/research`, needs `offers.update`. */
+export const useResearchCompanies = createMutationHook("researchCompanies");
+
 /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
 export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
+
+/** Restore an archived company to the lists: `POST /v1/companies/{id}/restore`, needs `campaigns.launch`. */
+export const useRestoreCompany = createMutationHook("restoreCompany");
+
+/** Restore an archived offer to the lists: `POST /v1/offers/{id}/restore`, needs `offers.update`. */
+export const useRestoreOffer = createMutationHook("restoreOffer");
+
+/** Restore an archived persona to the lists: `POST /v1/personas/{id}/restore`, needs `offers.update`. */
+export const useRestorePersona = createMutationHook("restorePersona");
+
+/** Restore an archived sequence to the lists: `POST /v1/sequences/{id}/restore`, needs `campaigns.launch`. */
+export const useRestoreSequence = createMutationHook("restoreSequence");
 
 /** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
 export const useResumeCampaign = createMutationHook("resumeCampaign");
@@ -511,6 +544,9 @@ export const useStartThreadDraft = createMutationHook("startThreadDraft");
 /** Stop an enrolment: no further step is sent: `POST /v1/enrollments/{id}/stop`, needs `campaigns.launch`. */
 export const useStopEnrollment = createMutationHook("stopEnrollment");
 
+/** Stop researching the persona's companies; runs already going finish: `POST /v1/personas/{id}/research/stop`, needs `offers.update`. */
+export const useStopPersonaResearch = createMutationHook("stopPersonaResearch");
+
 /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
 export const useTestWebhookEndpoint = createMutationHook("testWebhookEndpoint");
 
@@ -519,6 +555,9 @@ export const useTransferItems = createMutationHook("transferItems");
 
 /** Undo a draft's approval while its undo window is open: `POST /v1/drafts/{id}/undo`, needs `drafts.approve`. */
 export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
+
+/** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
+export const useUndoRejection = createMutationHook("undoRejection");
 
 /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
 export const useUpdateCampaign = createMutationHook("updateCampaign");

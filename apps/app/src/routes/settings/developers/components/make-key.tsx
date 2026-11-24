@@ -15,9 +15,9 @@ import {
   SelectValue,
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../../messages/index.ts";
+import { dvw } from "./messages.ts";
 import type { DeveloperChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ShownOnce } from "./shown-once.tsx";
 
 export interface MakeKeyProps {
@@ -42,20 +42,20 @@ export function MakeKey({ create, roles }: MakeKeyProps) {
     );
   };
   return (
-    <section className="ce-app-settings" aria-label={t("developers.key.heading")}>
-      <h3 className="ui-heading">{t("developers.key.heading")}</h3>
+    <section className="ce-app-settings" aria-label={dvw("developers.key.heading")}>
+      <h3 className="ui-heading">{dvw("developers.key.heading")}</h3>
       {token === null ? null : (
         <ShownOnce
-          title={t("developers.key.tokenTitle")}
-          label={t("developers.key.token")}
+          title={dvw("developers.key.tokenTitle")}
+          label={dvw("developers.key.token")}
           value={token}
           onDone={() => {
             setToken(null);
           }}
         />
       )}
-      <form className="ce-app-form" aria-label={t("developers.key.heading")} onSubmit={onSubmit}>
-        <Field label={t("developers.key.name")}>
+      <form className="ce-app-form" aria-label={dvw("developers.key.heading")} onSubmit={onSubmit}>
+        <Field label={dvw("developers.key.name")}>
           <Input
             value={name}
             onChange={(event) => {
@@ -63,11 +63,11 @@ export function MakeKey({ create, roles }: MakeKeyProps) {
             }}
           />
         </Field>
-        <Field label={t("developers.key.role")} hint={t("developers.key.roleHint")}>
+        <Field label={dvw("developers.key.role")} hint={dvw("developers.key.roleHint")}>
           {(wiring) => (
             <Select value={role} onValueChange={setRole}>
               <SelectTrigger {...wiring}>
-                <SelectValue placeholder={t("developers.key.rolePick")} />
+                <SelectValue placeholder={dvw("developers.key.rolePick")} />
               </SelectTrigger>
               <SelectContent>
                 {roles.map((each) => (
@@ -86,11 +86,11 @@ export function MakeKey({ create, roles }: MakeKeyProps) {
             disabled={create.isPending || name.trim() === "" || role === ""}
           >
             <Icon name="keys" />
-            {t("developers.key.submit")}
+            {dvw("developers.key.submit")}
           </Button>
         </div>
       </form>
-      <Problem error={create.error} />
+      <ApiProblem area="developers" error={create.error} />
     </section>
   );
 }

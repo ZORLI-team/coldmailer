@@ -12,11 +12,12 @@
 import { Button, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { PageHeader } from "../../../components/layout/page-header.tsx";
+import { cow } from "../components/messages.ts";
 import "../components/companies.css";
 import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
-import { Problem } from "../components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SourceStep, type SourceKind } from "../components/source-step.tsx";
 import { useImportSteps, type ImportInput, type ImportMapping } from "../queries.ts";
 import { FindCompanies } from "./components/find-companies.tsx";
@@ -44,16 +45,14 @@ function ImportScreen() {
     steps.run.reset();
   };
   const mapping: ImportMapping | null = preview?.mapping ?? null;
+  const back = <Link to="/companies">{cow("companies.back")}</Link>;
 
   if (result !== undefined)
     return (
       <div className="ce-app-page">
-        <Link to="/companies" className="ui-small">
-          {t("companies.back")}
-        </Link>
-        <h1 className="ui-display">{t("companies.import.title")}</h1>
-        <Notice title={t("companies.done.title")} role="status">
-          {t("companies.done.text", {
+        <PageHeader back={back} title={cow("companies.import.title")} />
+        <Notice title={cow("companies.done.title")} role="status">
+          {cow("companies.done.text", {
             companies: result.companiesAdded,
             contacts: result.contactsAdded,
           })}
@@ -68,9 +67,9 @@ function ImportScreen() {
           }}
         />
         <div className="ce-app-form__actions">
-          <Button onClick={restart}>{t("companies.done.again")}</Button>
+          <Button onClick={restart}>{cow("companies.done.again")}</Button>
           <Button asChild variant="primary">
-            <Link to="/companies">{t("companies.done.view")}</Link>
+            <Link to="/companies">{cow("companies.done.view")}</Link>
           </Button>
         </div>
       </div>
@@ -78,13 +77,11 @@ function ImportScreen() {
 
   return (
     <div className="ce-app-page">
-      <Link to="/companies" className="ui-small">
-        {t("companies.back")}
-      </Link>
-      <div className="ce-companies__intro">
-        <h1 className="ui-display">{t("companies.import.title")}</h1>
-        <p className="ui-body">{t("companies.import.text")}</p>
-      </div>
+      <PageHeader
+        back={back}
+        title={cow("companies.import.title")}
+        text={cow("companies.import.text")}
+      />
       <div className="ce-import">
         <SourceStep
           kind={kind}
@@ -106,9 +103,9 @@ function ImportScreen() {
             check({ source: "discovery", domains });
           }}
         />
-        <Problem error={steps.preview.error ?? steps.run.error} />
+        <ApiProblem area="companies" error={steps.preview.error ?? steps.run.error} />
         {input?.source === "csv" && input.fileName !== null && input.fileName !== undefined ? (
-          <p className="ui-small">{t("companies.import.file", { name: input.fileName })}</p>
+          <p className="ui-small">{cow("companies.import.file", { name: input.fileName })}</p>
         ) : null}
         {input?.source === "csv" && preview !== undefined && mapping !== null ? (
           <MappingFields
@@ -125,7 +122,7 @@ function ImportScreen() {
             <ImportSummary done={false} counts={preview} />
             <div className="ce-app-form__actions">
               <Button onClick={restart} disabled={busy}>
-                {t("companies.import.cancel")}
+                {cow("companies.import.cancel")}
               </Button>
               <Button
                 variant="primary"
@@ -136,7 +133,7 @@ function ImportScreen() {
                   });
                 }}
               >
-                {t("companies.import.run", { count: preview.companies })}
+                {cow("companies.import.run", { count: preview.companies })}
               </Button>
             </div>
           </>

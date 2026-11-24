@@ -19,6 +19,7 @@ import {
   versionQuerySchema,
 } from "./schemas.ts";
 import { pageOf, sequenceSummary, sequenceView } from "./views.ts";
+import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
 
 export const RESOURCES_READ = "resources.read";
 export const CAMPAIGNS_LAUNCH = "campaigns.launch";
@@ -38,7 +39,7 @@ export const listSequencesRoute = defineRoute({
     operationId: "listSequences",
     tags: TAGS,
     summary: "The workspace's sequences, newest first",
-    request: { query: pageQuerySchema },
+    request: { query: pageQuerySchema.extend(archivedQuery) },
     responses: {
       200: json("A page of sequences.", sequencePageSchema),
       401: signedOut,
@@ -47,12 +48,19 @@ export const listSequencesRoute = defineRoute({
   }),
   handler: async (c) => {
     const { runtime, workspaceId } = await sequencesOf(c);
-    const rows = await sequencePage(runtime.db, workspaceId, c.req.valid("query").before ?? null);
+    const query = c.req.valid("query");
+    const rows = await sequencePage(
+      runtime.db,
+      workspaceId,
+      query.before ?? null,
+      wantsArchived(query),
+    );
     return c.json(pageOf(rows, sequenceSummary), 200);
   },
 });
 
 export const createSequenceRoute = defineRoute({
+  idempotent: true,
   permission: CAMPAIGNS_LAUNCH,
   route: createRoute({
     method: "post",

@@ -114,7 +114,7 @@ describe("the provider apps screen", () => {
     expect(rows.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual([
       "Brightside GoogleGoogle, Internal, secret ending 4f2a",
       "Client X GoogleGoogle, External, secret ending 91c0",
-      "Footnote MicrosoftMicrosoft, multi-tenant, secret expires Dec 8, 2026",
+      "Footnote MicrosoftMicrosoft, multi-tenant, secret expires 8 Dec 2026",
     ]);
     expect(within(rows[0] as HTMLElement).getByText("This workspace")).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText("Instance")).toBeTruthy();
@@ -225,7 +225,7 @@ describe("the provider apps screen", () => {
     const network = installNetwork(
       routes(APPS, {
         [path]: () =>
-          apiError(409, "provider_app.name_taken", {}, "Another provider app here has this name."),
+          apiError(409, "provider_app.name_taken", {}, "Server words the app does not show."),
       }),
     );
     renderAppAt("/settings/provider-apps");
@@ -244,7 +244,7 @@ describe("the provider apps screen", () => {
     await userEvent.clear(name);
     await userEvent.type(name, "Client X Google");
     await userEvent.click(within(sheet).getByRole("button", { name: "Save app" }));
-    expect(await within(sheet).findByText("Another provider app here has this name.")).toBeTruthy();
+    expect(await within(sheet).findByText(/Another provider app here has this name/)).toBeTruthy();
     expect(network.sent(path)[0]?.body).toEqual({
       name: "Client X Google",
       clientId: APPS[0]?.clientId,

@@ -1,0 +1,15 @@
+---
+/* The wordmark (design system: ce-wordmark) from the brand config in
+   @ce/brand, the same name and mark the app's @ce/ui Wordmark draws (CR-120). */
+import { BRAND } from "@ce/brand";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<a class:list={["ce-wordmark", className]} href="/"
+  >{BRAND.name}{BRAND.mark.length > 0 ? <sup>{BRAND.mark}</sup> : null}</a
+>

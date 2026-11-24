@@ -601,7 +601,7 @@ Acceptance criteria:
 
 - [ ] `AC-F032-1` Each step waits until the next send window in the prospect's time zone (SEND_WINDOW_START to SEND_WINDOW_END, SEND_WINDOW_DAYS).
 - [ ] `AC-F032-2` Between steps the Workflow waits for reply, bounce or unsubscribe events with the step delay as timeout.
-- [ ] `AC-F032-3` Pre-send checks stop the run on reply, suppression, company stop or an unhealthy mailbox and record the reason.
+- [ ] `AC-F032-3` Pre-send checks stop the run on reply, suppression or company stop and record the reason; an unhealthy mailbox or a failing or removed domain holds the run (paused, with its reason) and it tries again later or as soon as the mailbox or domain is back (reworded by CR-123).
 - [ ] `AC-F032-4` Follow-ups reply in the same thread; edits to a sequence create a new version used by new enrolments.
 - [ ] `AC-F032-5` Across 500 simulated enrolments with replies injected at random times, no step is sent after a reply was stored.
 
@@ -1069,7 +1069,7 @@ Acceptance criteria:
 - [ ] `AC-F015-2` The app reads /config.json at startup and has no deployment values baked into the build.
 - [ ] `AC-F015-3` Unauthenticated routes redirect to BuildBase sign-in and return to the original page.
 - [ ] `AC-F015-4` Account, security, members, plan and notification preferences open BuildBase's pre-built screens.
-- [ ] `AC-F015-5` Navigation matches the design: Inbox, Review, Companies, Campaigns, Personas, Mailboxes, Results.
+- [ ] `AC-F015-5` Navigation matches the design: Inbox, Review, Companies, Campaigns, Personas, Mailboxes, Results (CR-123: Home first, Sequences after Campaigns and Offers after Personas, approved by the owner).
 
 - BuildBase: React SDK, Pre-built UI
 - Cloudflare: Workers static assets

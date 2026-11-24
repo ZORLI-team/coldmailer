@@ -14,6 +14,15 @@
  * - `persona_proposals`: the persona changes worked out from the marks and
  *   the review rejections (AC-F041-2), keyed by what they change, open until
  *   a person applies or dismisses one.
+ * - `research_batches` (CR-121): one request to research a persona's
+ *   companies beyond calibration. Its id is the `evt_` id of its
+ *   `research.batch_requested` event; `items` lists every company the
+ *   request named or picked, in order, each `queued`, `started` (with the
+ *   run's `cor_` id) or `skipped` (with why). At most
+ *   RESEARCH_BATCH_CONCURRENCY of its runs go at once; the batch is
+ *   `running` until every item is started and finished, or `stopped` (no
+ *   credits, the workspace archived, a person stopped it). `revision` grows
+ *   with each change, so two writers never undo each other's.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
@@ -124,5 +133,44 @@ export const personaProposals = sqliteTable(
       table.personaId,
       table.key,
     ),
+  ],
+);
+
+/** One company of a research batch and where it stands. */
+export interface ResearchBatchItem {
+  companyId: string;
+  state: "queued" | "started" | "skipped";
+  /** The run started for it (`cor_`), once started. */
+  runId: string | null;
+  /** Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, ...), or null. */
+  reason: string | null;
+}
+
+export const researchBatches = sqliteTable(
+  "research_batches",
+  {
+    ...scopeColumns(),
+    /** The `evt_` id of the batch's `research.batch_requested` event. */
+    id: text("id").primaryKey(),
+    personaId: text("persona_id").notNull(),
+    personaVersion: integer("persona_version").notNull(),
+    /** The request's correlation id; every run the batch starts carries it. */
+    correlationId: text("correlation_id").notNull(),
+    status: text("status", { enum: ["running", "finished", "stopped"] }).notNull(),
+    /** Why it stopped (`no_credits`, `workspace_archived`, `stopped_by_person`), or null. */
+    stopReason: text("stop_reason"),
+    items: text("items", { mode: "json" }).$type<ResearchBatchItem[]>().notNull(),
+    revision: integer("revision").notNull(),
+    /** BuildBase user id of who asked for it. */
+    requestedBy: text("requested_by").notNull(),
+    finishedAt: integer("finished_at"),
+  },
+  (table) => [
+    index("research_batches_workspace_persona_created").on(
+      table.workspaceId,
+      table.personaId,
+      table.createdAt,
+    ),
+    index("research_batches_workspace_correlation").on(table.workspaceId, table.correlationId),
   ],
 );

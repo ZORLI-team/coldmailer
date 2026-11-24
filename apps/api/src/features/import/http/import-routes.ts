@@ -64,6 +64,7 @@ export const previewImportRoute = defineRoute({
 });
 
 export const runImportRoute = defineRoute({
+  idempotent: true,
   permission: IMPORT_PROSPECTS,
   route: createRoute({
     method: "post",

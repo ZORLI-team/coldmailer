@@ -3,18 +3,23 @@
  * contact's angle, the campaigns to enrol in (and who holds its company), a persona's
  * calibration, and the decisions, which refresh what they touch.
  */
+import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import {
   useApplyPersonaProposal,
   useApproveAngle,
   useDismissPersonaProposal,
   useGetCalibration,
+  useGetPersonaResearch,
   useGetProspectDirectory,
   useGetReviewItem,
   useListCampaigns,
   useListReviewQueue,
   useMarkCalibrationCompany,
   useRejectAngle,
+  useUndoRejection,
+  useResearchCompanies,
   useStartCalibration,
+  useStopPersonaResearch,
   type Schemas,
 } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
@@ -26,6 +31,10 @@ export type Calibration = Schemas.Calibration;
 export type Proposal = Calibration["proposals"][number];
 export type SampleCompany = NonNullable<Calibration["calibration"]>["sample"][number];
 export type RejectReason = Schemas.RejectAngleInput["reason"];
+export type PersonaResearch = Schemas.PersonaResearch;
+export type ResearchBatch = NonNullable<PersonaResearch["batch"]>;
+
+const MS_PER_SECOND = 1000;
 
 function useWorkspaceChosen(): boolean {
   return useSaaSWorkspaces().currentWorkspace !== null;
@@ -66,6 +75,7 @@ export function useDecisions() {
   return {
     approve: useApproveAngle({ onSuccess: refresh }),
     reject: useRejectAngle({ onSuccess: refresh }),
+    undoReject: useUndoRejection({ onSuccess: refresh }),
   };
 }
 
@@ -87,3 +97,27 @@ export function useCalibrationChanges() {
 }
 
 export type CalibrationChanges = ReturnType<typeof useCalibrationChanges>;
+
+/** A persona's research beyond calibration (CR-121), read again while a request runs. */
+export function usePersonaResearch(personaId: string, enabled = true) {
+  return useGetPersonaResearch(
+    { path: { id: personaId } },
+    {
+      enabled: useWorkspaceChosen() && enabled,
+      refetchInterval: (query) =>
+        query.state.data?.batch?.status === "running"
+          ? RESEARCH_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND
+          : false,
+    },
+  );
+}
+
+export function useResearchChanges() {
+  const refresh = useRefresh("getPersonaResearch", "getCalibration");
+  return {
+    start: useResearchCompanies({ onSuccess: refresh }),
+    stop: useStopPersonaResearch({ onSuccess: refresh }),
+  };
+}
+
+export type ResearchChanges = ReturnType<typeof useResearchChanges>;

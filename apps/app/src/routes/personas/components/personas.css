@@ -1,19 +1,6 @@
 /* The persona screens: the head with the version, then the parts in two
    columns that wrap to one (design/screens/Persona.dc.html). Tokens only. */
 
-.ce-persona__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.ce-persona__title {
-  display: flex;
-  flex: 1 1 320px;
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .ce-persona__version {
   flex: 0 0 auto;
   width: auto;

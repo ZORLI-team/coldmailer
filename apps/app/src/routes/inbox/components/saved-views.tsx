@@ -16,7 +16,7 @@ import {
   toast,
 } from "@ce/ui";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import {
   savedFilters,
   useSavedViewChanges,
@@ -24,7 +24,7 @@ import {
   type SavedView,
   type ViewFilters,
 } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TextDialog } from "./text-dialog.tsx";
 
 /** The API's limit on a saved view's name (`PUT /v1/saved-views/{name}`). */
@@ -53,15 +53,15 @@ export function SavedViews({ current, onOpen }: SavedViewsProps) {
         <DropdownMenuTrigger asChild>
           <Button size="sm">
             {open === undefined
-              ? t("inbox.views.menu")
-              : t("inbox.views.menuOpen", { name: open.name })}
+              ? iw("inbox.views.menu")
+              : iw("inbox.views.menuOpen", { name: open.name })}
             <Icon name="openMenu" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuLabel>{t("inbox.views.heading")}</DropdownMenuLabel>
+          <DropdownMenuLabel>{iw("inbox.views.heading")}</DropdownMenuLabel>
           {items.length === 0 ? (
-            <DropdownMenuItem disabled>{t("inbox.views.none")}</DropdownMenuItem>
+            <DropdownMenuItem disabled>{iw("inbox.views.none")}</DropdownMenuItem>
           ) : (
             items.map((view) => (
               <DropdownMenuItem
@@ -80,7 +80,7 @@ export function SavedViews({ current, onOpen }: SavedViewsProps) {
               setNaming(true);
             }}
           >
-            {t("inbox.views.save")}
+            {iw("inbox.views.save")}
           </DropdownMenuItem>
           {open === undefined ? null : (
             <DropdownMenuItem
@@ -88,23 +88,23 @@ export function SavedViews({ current, onOpen }: SavedViewsProps) {
               onSelect={() => {
                 changes.remove.mutate(
                   { path: { name: open.name } },
-                  { onSuccess: () => toast(t("inbox.views.removed", { name: open.name })) },
+                  { onSuccess: () => toast(iw("inbox.views.removed", { name: open.name })) },
                 );
               }}
             >
-              {t("inbox.views.remove", { name: open.name })}
+              {iw("inbox.views.remove", { name: open.name })}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Problem error={changes.save.error ?? changes.remove.error} />
+      <ApiProblem area="inbox" error={changes.save.error ?? changes.remove.error} />
       <TextDialog
         open={naming}
         onOpenChange={setNaming}
-        title={t("inbox.views.saveTitle")}
-        text={t("inbox.views.saveText")}
-        label={t("inbox.views.name")}
-        submitLabel={t("inbox.views.saveAction")}
+        title={iw("inbox.views.saveTitle")}
+        text={iw("inbox.views.saveText")}
+        label={iw("inbox.views.name")}
+        submitLabel={iw("inbox.views.saveAction")}
         maxLength={VIEW_NAME_CHARACTERS}
         busy={changes.save.isPending}
         onSubmit={(name) => {
@@ -113,7 +113,7 @@ export function SavedViews({ current, onOpen }: SavedViewsProps) {
             {
               onSuccess: () => {
                 setNaming(false);
-                toast(t("inbox.views.saved", { name }));
+                toast(iw("inbox.views.saved", { name }));
               },
             },
           );

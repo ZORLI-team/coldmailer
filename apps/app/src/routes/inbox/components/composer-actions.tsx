@@ -30,8 +30,9 @@ import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import { useThread, type Draft } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface SaveAnswerProps {
   draft: Draft;
@@ -73,7 +74,7 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
       {
         onSuccess: () => {
           setOpen(false);
-          toast(t("inbox.answer.saved", { offer: target.name }));
+          toast(iw("inbox.answer.saved", { offer: target.name }));
         },
       },
     );
@@ -81,16 +82,16 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
   return (
     <>
       <div>
-        <Button onClick={start}>{t("inbox.answer.open")}</Button>
+        <Button onClick={start}>{iw("inbox.answer.open")}</Button>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <form onSubmit={submit} aria-label={t("inbox.answer.title")}>
+          <form onSubmit={submit} aria-label={iw("inbox.answer.title")}>
             <DialogBody>
-              <DialogTitle>{t("inbox.answer.title")}</DialogTitle>
-              <DialogDescription>{t("inbox.answer.text")}</DialogDescription>
+              <DialogTitle>{iw("inbox.answer.title")}</DialogTitle>
+              <DialogDescription>{iw("inbox.answer.text")}</DialogDescription>
               {items.length > 1 ? (
-                <Field label={t("inbox.answer.offer")}>
+                <Field label={iw("inbox.answer.offer")}>
                   {(control) => (
                     <Select value={target.id} onValueChange={setOfferId}>
                       <SelectTrigger {...control}>
@@ -107,7 +108,7 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
                   )}
                 </Field>
               ) : null}
-              <Field label={t("inbox.answer.question")}>
+              <Field label={iw("inbox.answer.question")}>
                 <Textarea
                   rows={2}
                   value={question}
@@ -117,7 +118,7 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
                   }}
                 />
               </Field>
-              <Field label={t("inbox.answer.answer")} hint={t("inbox.answer.answerHint")}>
+              <Field label={iw("inbox.answer.answer")} hint={iw("inbox.answer.answerHint")}>
                 <Textarea
                   rows={6}
                   value={answer}
@@ -127,7 +128,7 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
                   }}
                 />
               </Field>
-              <Problem error={save.error} />
+              <ApiProblem area="inbox" error={save.error} />
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>
@@ -136,7 +137,7 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
                 </Button>
               </DialogClose>
               <Button type="submit" variant="primary" disabled={!ready || save.isPending}>
-                {t("inbox.answer.save", { offer: target.name })}
+                {iw("inbox.answer.save", { offer: target.name })}
               </Button>
             </DialogFooter>
           </form>

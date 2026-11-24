@@ -1,6 +1,8 @@
 ---
 /* The hero's AnnotatedLetter: an example email whose footnotes point to the
    quotes behind them (design/screens/Home.dc.html). Example names only. */
+import { BRAND } from "@ce/brand";
+
 const notes = [
   { id: "note-1", quote: "monthly retainers for 120+ brands", source: "northwindstudio.example/services, saved Oct 30" },
   { id: "note-2", quote: "Now hiring: Billing Coordinator", source: "northwindstudio.example/careers, saved Oct 30" },
@@ -52,7 +54,7 @@ const notes = [
     </aside>
   </div>
   <p class="ui-small site-muted">
-    Each number points to a quote saved from the prospect's own site. If Footnote cannot source a
+    Each number points to a quote saved from the prospect's own site. If {BRAND.name} cannot source a
     claim, the claim does not go out.
   </p>
 </div>

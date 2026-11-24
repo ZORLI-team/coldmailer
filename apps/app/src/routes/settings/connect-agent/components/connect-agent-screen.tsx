@@ -71,7 +71,7 @@ export function ConnectAgentScreen() {
   if (connection.isError)
     body = (
       <Notice tone="caution" title={aw("problem.title")} role="alert">
-        {aw("problem", { message: connection.error.message })}
+        {aw("problem")}
         {connection.error.correlationId === null ? null : (
           <span className="ce-app-reference">
             {t("errors.reference", { id: connection.error.correlationId })}

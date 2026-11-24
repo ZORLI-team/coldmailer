@@ -7,7 +7,7 @@
   gap: var(--space-4);
   box-sizing: border-box;
   padding: var(--space-6);
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
 }
@@ -32,7 +32,7 @@
   gap: var(--space-3);
 }
 .ce-agent__not-ready p {
-  flex: 1 1 320px;
+  flex: 1 1 var(--pane-min);
 }
 
 .ce-agent__columns {
@@ -49,7 +49,7 @@
 }
 .ce-agent__clients-head {
   padding: var(--space-5) var(--space-6);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--border-width) solid var(--line);
 }
 .ce-agent__tabs {
   flex-wrap: nowrap;
@@ -94,7 +94,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-4) var(--space-6);
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-agent__link {
   display: inline-flex;
@@ -106,7 +106,7 @@
 
 .ce-agent__side {
   display: flex;
-  flex: 1 1 320px;
+  flex: 1 1 var(--pane-min);
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;

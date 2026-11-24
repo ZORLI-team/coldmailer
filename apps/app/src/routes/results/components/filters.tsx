@@ -1,7 +1,7 @@
 /** Which campaign (or every one) and which period the results cover. */
 import { RESULTS_PERIOD_DAYS_DEFAULT, RESULTS_PERIOD_DAYS_MAX } from "@ce/core/constants";
 import { Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { rsw } from "./messages.ts";
 import { useCampaignChoices, type Period } from "../queries.ts";
 
 const EVERY_CAMPAIGN = "all";
@@ -18,7 +18,7 @@ export function Filters({
   const days = period.days ?? RESULTS_PERIOD_DAYS_DEFAULT;
   return (
     <div className="ce-results__filters">
-      <Field label={t("results.filter.campaign")} className="ce-results__filter">
+      <Field label={rsw("results.filter.campaign")} className="ce-results__filter">
         {(wiring) => (
           <Select
             value={period.campaign ?? EVERY_CAMPAIGN}
@@ -30,7 +30,7 @@ export function Filters({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={EVERY_CAMPAIGN}>{t("results.filter.everyCampaign")}</SelectItem>
+              <SelectItem value={EVERY_CAMPAIGN}>{rsw("results.filter.everyCampaign")}</SelectItem>
               {(campaigns.data?.items ?? []).map((campaign) => (
                 <SelectItem key={campaign.id} value={campaign.id}>
                   {campaign.name}
@@ -39,13 +39,13 @@ export function Filters({
               {period.campaign === undefined ||
               campaigns.data?.items.some((campaign) => campaign.id === period.campaign) ===
                 true ? null : (
-                <SelectItem value={period.campaign}>{t("results.filter.oneCampaign")}</SelectItem>
+                <SelectItem value={period.campaign}>{rsw("results.filter.oneCampaign")}</SelectItem>
               )}
             </SelectContent>
           </Select>
         )}
       </Field>
-      <Field label={t("results.filter.period")} className="ce-results__filter">
+      <Field label={rsw("results.filter.period")} className="ce-results__filter">
         {(wiring) => (
           <Select
             value={String(days)}
@@ -63,7 +63,7 @@ export function Filters({
             <SelectContent>
               {PERIODS.map((each) => (
                 <SelectItem key={each} value={String(each)}>
-                  {t("results.filter.lastDays", { days: each })}
+                  {rsw("results.filter.lastDays", { days: each })}
                 </SelectItem>
               ))}
             </SelectContent>

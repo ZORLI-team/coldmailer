@@ -7,13 +7,13 @@
 import { Button, List, ListRow } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { rw } from "./messages.ts";
 import { useQueuePage, type QueueItem } from "../queries.ts";
 
 function who(item: QueueItem): string {
-  if (item.email === null || item.email.status === "invalid") return t("review.list.noEmail");
+  if (item.email === null || item.email.status === "invalid") return rw("review.list.noEmail");
   const name = item.contactName ?? item.email.address;
-  return item.title === null ? name : t("review.list.who", { name, title: item.title });
+  return item.title === null ? name : rw("review.list.who", { name, title: item.title });
 }
 
 function Rows({ items, current }: { items: readonly QueueItem[]; current: string | undefined }) {
@@ -46,7 +46,7 @@ function NextPage({ offset, current }: { offset: number; current: string | undef
           setShown(true);
         }}
       >
-        {t("review.list.more")}
+        {rw("review.list.more")}
       </Button>
     );
   if (page.data === undefined) return null;
@@ -68,7 +68,7 @@ export function QueueList({
   current: string | undefined;
 }) {
   return (
-    <List aria-label={t("review.list.label")}>
+    <List aria-label={rw("review.list.label")}>
       <Rows items={items} current={current} />
       {next === null ? null : <NextPage offset={next} current={current} />}
     </List>

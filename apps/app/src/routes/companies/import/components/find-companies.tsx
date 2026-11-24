@@ -7,11 +7,20 @@
  * no provider on, it says where an admin turns one on; nothing outside is
  * called then.
  */
-import { Button, CheckboxField, Field, Input, Notice, Skeleton, StatusChip } from "@ce/ui";
+import {
+  Button,
+  CheckboxField,
+  Field,
+  Input,
+  Notice,
+  Skeleton,
+  StatusChip,
+  TextLink,
+} from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../../messages/index.ts";
-import { Problem } from "../../components/problem.tsx";
+import { cow } from "../../components/messages.ts";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { useDiscoveryProviders, useDiscoverySearch, type Suggestion } from "./discovery-queries.ts";
 
 export interface FindCompaniesProps {
@@ -23,7 +32,7 @@ export interface FindCompaniesProps {
 function labelOf(suggestion: Suggestion): string {
   return suggestion.name === null
     ? suggestion.domain
-    : t("companies.find.suggestion", { name: suggestion.name, domain: suggestion.domain });
+    : cow("companies.find.suggestion", { name: suggestion.name, domain: suggestion.domain });
 }
 
 function Suggestions({
@@ -38,10 +47,10 @@ function Suggestions({
   const [picked, setPicked] = useState<readonly string[]>(() =>
     items.filter((item) => !item.inWorkspace).map((item) => item.domain),
   );
-  if (items.length === 0) return <p className="ui-body">{t("companies.find.none")}</p>;
+  if (items.length === 0) return <p className="ui-body">{cow("companies.find.none")}</p>;
   return (
     <fieldset className="ce-app-form">
-      <legend className="ui-label">{t("companies.find.results", { count: items.length })}</legend>
+      <legend className="ui-label">{cow("companies.find.results", { count: items.length })}</legend>
       {items.map((item) => (
         <span key={item.domain} className="ce-app-form__actions">
           <CheckboxField
@@ -54,7 +63,7 @@ function Suggestions({
             }}
           />
           {item.inWorkspace ? (
-            <StatusChip quiet>{t("companies.find.inWorkspace")}</StatusChip>
+            <StatusChip quiet>{cow("companies.find.inWorkspace")}</StatusChip>
           ) : null}
         </span>
       ))}
@@ -65,7 +74,7 @@ function Suggestions({
             onCheck(picked.join("\n"));
           }}
         >
-          {t("companies.find.check", { count: picked.length })}
+          {cow("companies.find.check", { count: picked.length })}
         </Button>
       </div>
     </fieldset>
@@ -79,15 +88,17 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
 
   let body;
   if (providers.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("companies.find.loading")} />;
-  else if (providers.isError) body = <Problem error={providers.error} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={cow("companies.find.loading")} />;
+  else if (providers.isError) body = <ApiProblem area="companies" error={providers.error} />;
   else {
     const provider = providers.data.items.find((each) => each.ready);
     if (provider === undefined)
       body = (
-        <Notice title={t("companies.find.offTitle")} role="status">
-          {t("companies.find.offText")}{" "}
-          <Link to="/settings/discovery">{t("companies.find.offLink")}</Link>
+        <Notice title={cow("companies.find.offTitle")} role="status">
+          {cow("companies.find.offText")}{" "}
+          <TextLink asChild>
+            <Link to="/settings/discovery">{cow("companies.find.offLink")}</Link>
+          </TextLink>
         </Notice>
       );
     else {
@@ -100,10 +111,10 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
         <>
           <form
             className="ce-app-form"
-            aria-label={t("companies.find.form", { name: provider.name })}
+            aria-label={cow("companies.find.form", { name: provider.name })}
             onSubmit={onSubmit}
           >
-            <Field label={t("companies.find.query")} hint={t("companies.find.queryHint")}>
+            <Field label={cow("companies.find.query")} hint={cow("companies.find.queryHint")}>
               <Input
                 value={query}
                 onChange={(event) => {
@@ -113,11 +124,11 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
             </Field>
             <div className="ce-app-form__actions">
               <Button type="submit" disabled={search.isPending || query.trim() === ""}>
-                {t("companies.find.search", { name: provider.name })}
+                {cow("companies.find.search", { name: provider.name })}
               </Button>
             </div>
           </form>
-          <Problem error={search.error} />
+          <ApiProblem area="companies" error={search.error} />
           {search.data === undefined ? null : (
             <Suggestions
               key={search.submittedAt}
@@ -132,9 +143,9 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
   }
 
   return (
-    <section className="ce-import__step" aria-label={t("companies.find.title")}>
-      <h2 className="ui-title">{t("companies.find.title")}</h2>
-      <p className="ui-body">{t("companies.find.text")}</p>
+    <section className="ce-import__step" aria-label={cow("companies.find.title")}>
+      <h2 className="ui-title">{cow("companies.find.title")}</h2>
+      <p className="ui-body">{cow("companies.find.text")}</p>
       {body}
     </section>
   );

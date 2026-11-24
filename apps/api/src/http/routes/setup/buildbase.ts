@@ -7,7 +7,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, PUBLIC } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";
-import { buildBaseAccess, statusOf } from "./access.ts";
+import { assertRecoveryScope, buildBaseAccess, statusOf } from "./access.ts";
 import { buildBaseBodySchema, setupAnswerSchema } from "./schemas.ts";
 
 export const saveBuildBaseRoute = defineRoute({
@@ -41,6 +41,7 @@ export const saveBuildBaseRoute = defineRoute({
   handler: async (c) => {
     const body = c.req.valid("json");
     const access = await buildBaseAccess(c, body.token, body.recover === true);
+    if (access.actor.via === "token") assertRecoveryScope(access.stored, body.buildbase);
     const returnUrl = signInReturnUrl(c.req.header("origin"), c.req.url);
     const stored = await access.setup.saveBuildBase(body.buildbase, access.actor, returnUrl);
     const status = await statusOf(c, { ...access, stored });

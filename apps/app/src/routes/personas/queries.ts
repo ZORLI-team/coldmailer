@@ -25,8 +25,10 @@ function useWorkspaceChosen(): boolean {
   return useSaaSWorkspaces().currentWorkspace !== null;
 }
 
-export function usePersonas() {
-  return useListPersonas({}, { enabled: useWorkspaceChosen() });
+export function usePersonas(archived = false) {
+  return useListPersonas(archived ? { query: { archived: "true" } } : {}, {
+    enabled: useWorkspaceChosen(),
+  });
 }
 
 export function usePersona(id: string, version: number | undefined, enabled = true) {

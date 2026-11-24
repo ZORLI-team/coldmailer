@@ -12,6 +12,17 @@ export const HTTP_ERRORS = Object.freeze({
     status: 500,
     description: "A route was registered twice.",
   }),
+  idempotencyKeyReused: defineErrorCode("idempotency.key_reused", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "This Idempotency-Key was already used with another route or body; send a new key for a new request.",
+  }),
+  idempotencyInProgress: defineErrorCode("idempotency.in_progress", {
+    kind: "retryable",
+    status: 409,
+    description: "A request with this Idempotency-Key is still running; try again in a moment.",
+  }),
   notConfigured: defineErrorCode("config.not_configured", {
     kind: "permanent",
     status: 503,

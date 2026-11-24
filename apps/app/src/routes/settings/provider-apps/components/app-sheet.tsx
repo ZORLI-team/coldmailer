@@ -7,6 +7,7 @@
 import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
+import { paw } from "./messages.ts";
 import { useAddApp, useUpdateApp, type ProviderApp } from "../queries.ts";
 import { Choice } from "./choice.tsx";
 import {
@@ -18,7 +19,7 @@ import {
   newAppOf,
   type AppForm,
 } from "./form-state.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ProviderFields, TextField } from "./provider-fields.tsx";
 
 const FORM_ID = "provider-app-form";
@@ -44,7 +45,7 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
   const error = mutations.find((each) => each.error !== null)?.error ?? null;
 
   const done = (name: string) => {
-    toast(adding ? t("providerApps.added", { name }) : t("providerApps.saved", { name }));
+    toast(adding ? paw("providerApps.added", { name }) : paw("providerApps.saved", { name }));
     onClose();
   };
 
@@ -77,10 +78,10 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
       <SheetContent
         title={
           adding
-            ? t("providerApps.form.addTitle")
-            : t("providerApps.form.editTitle", { name: app.name })
+            ? paw("providerApps.form.addTitle")
+            : paw("providerApps.form.editTitle", { name: app.name })
         }
-        description={t("providerApps.form.description")}
+        description={paw("providerApps.form.description")}
         closeLabel={t("app.close")}
         footer={
           <>
@@ -94,30 +95,33 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
               disabled={busy || !isComplete(form, adding)}
             >
               {busy
-                ? t("providerApps.form.saving")
+                ? paw("providerApps.form.saving")
                 : adding
-                  ? t("providerApps.form.add")
-                  : t("providerApps.form.save")}
+                  ? paw("providerApps.form.add")
+                  : paw("providerApps.form.save")}
             </Button>
           </>
         }
       >
         <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
-          <Field label={t("providerApps.form.redirect")} hint={t("providerApps.form.redirectHint")}>
+          <Field
+            label={paw("providerApps.form.redirect")}
+            hint={paw("providerApps.form.redirectHint")}
+          >
             <Input readOnly value={app?.redirectUri ?? redirectUri} />
           </Field>
           {app?.pushEndpoint === undefined || app.pushEndpoint === null ? null : (
-            <Field label={t("providerApps.form.push")} hint={t("providerApps.form.pushHint")}>
+            <Field label={paw("providerApps.form.push")} hint={paw("providerApps.form.pushHint")}>
               <Input readOnly value={app.pushEndpoint} />
             </Field>
           )}
           <Choice
-            label={t("providerApps.form.provider")}
+            label={paw("providerApps.form.provider")}
             value={form.provider}
             disabled={!adding}
             options={[
-              { value: "google", label: t("providerApps.provider.google") },
-              { value: "microsoft", label: t("providerApps.provider.microsoft") },
+              { value: "google", label: paw("providerApps.provider.google") },
+              { value: "microsoft", label: paw("providerApps.provider.microsoft") },
             ]}
             onChange={(provider) => {
               change({ provider, audience: DEFAULT_AUDIENCE[provider] });
@@ -125,11 +129,11 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
           />
           {adding && instanceAdmin ? (
             <Choice
-              label={t("providerApps.form.level")}
+              label={paw("providerApps.form.level")}
               value={form.level}
               options={[
-                { value: "workspace", label: t("providerApps.form.level.workspace") },
-                { value: "instance", label: t("providerApps.form.level.instance") },
+                { value: "workspace", label: paw("providerApps.form.level.workspace") },
+                { value: "instance", label: paw("providerApps.form.level.instance") },
               ]}
               onChange={(level) => {
                 change({ level });
@@ -137,15 +141,15 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
             />
           ) : null}
           <TextField
-            label={t("providerApps.form.name")}
-            hint={t("providerApps.form.nameHint")}
+            label={paw("providerApps.form.name")}
+            hint={paw("providerApps.form.nameHint")}
             value={form.name}
             onChange={(name) => {
               change({ name });
             }}
           />
           <TextField
-            label={t("providerApps.form.clientId")}
+            label={paw("providerApps.form.clientId")}
             value={form.clientId}
             onChange={(clientId) => {
               change({ clientId });
@@ -153,11 +157,11 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
           />
           <TextField
             type="password"
-            label={t("providerApps.form.clientSecret")}
+            label={paw("providerApps.form.clientSecret")}
             hint={
               adding
-                ? t("providerApps.form.clientSecretHint")
-                : t("providerApps.form.clientSecretKeep", { masked: app.secretMasked })
+                ? paw("providerApps.form.clientSecretHint")
+                : paw("providerApps.form.clientSecretKeep", { masked: app.secretMasked })
             }
             value={form.clientSecret}
             onChange={(clientSecret) => {
@@ -165,7 +169,7 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
             }}
           />
           <ProviderFields form={form} change={change} />
-          <Problem error={error} />
+          <ApiProblem area="providerApps" error={error} />
         </form>
       </SheetContent>
     </Sheet>

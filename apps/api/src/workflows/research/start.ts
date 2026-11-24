@@ -37,6 +37,8 @@ export interface StartResearchInput {
   /** BuildBase user id of who starts it, or null for the system. */
   readonly actor: string | null;
   readonly correlationId: string;
+  /** The run's `cor_` id, when the caller recorded it first (research batches, CR-121); else a new one. */
+  readonly runId?: Id<"cor"> | undefined;
 }
 
 /** Starts a run; answers its parameters (its `runId` names the run and its Workflow). */
@@ -68,7 +70,7 @@ export async function startResearch(
     companyId: input.companyId,
     personaId: input.personaId,
     personaVersion: version,
-    runId: runtime.newId("cor"),
+    runId: input.runId ?? runtime.newId("cor"),
     actor: input.actor,
     correlationId: input.correlationId,
   };

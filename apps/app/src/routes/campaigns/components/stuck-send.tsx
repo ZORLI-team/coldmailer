@@ -6,7 +6,7 @@
  * thread, a draft or an enrolment, found by thread or idempotency keys.
  */
 import { Button, Notice, toast } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { lw } from "./messages.ts";
 import { useSettleStuck, useStuckSends } from "../queries.ts";
 
 export function StuckSends({ threadId, keys }: { threadId?: string; keys?: readonly string[] }) {
@@ -24,7 +24,7 @@ export function StuckSends({ threadId, keys }: { threadId?: string; keys?: reado
           key={message.id}
           tone="caution"
           role="status"
-          title={t("campaigns.stuck.title")}
+          title={lw("campaigns.stuck.title")}
           actions={
             <>
               <Button
@@ -33,11 +33,11 @@ export function StuckSends({ threadId, keys }: { threadId?: string; keys?: reado
                 onClick={() => {
                   settle.mutate(
                     { path: { id: message.id }, body: { outcome: "sent" } },
-                    { onSuccess: () => toast(t("campaigns.stuck.markedSent")) },
+                    { onSuccess: () => toast(lw("campaigns.stuck.markedSent")) },
                   );
                 }}
               >
-                {t("campaigns.stuck.markSent")}
+                {lw("campaigns.stuck.markSent")}
               </Button>
               <Button
                 size="sm"
@@ -46,16 +46,16 @@ export function StuckSends({ threadId, keys }: { threadId?: string; keys?: reado
                 onClick={() => {
                   settle.mutate(
                     { path: { id: message.id }, body: { outcome: "failed" } },
-                    { onSuccess: () => toast(t("campaigns.stuck.markedFailed")) },
+                    { onSuccess: () => toast(lw("campaigns.stuck.markedFailed")) },
                   );
                 }}
               >
-                {t("campaigns.stuck.markFailed")}
+                {lw("campaigns.stuck.markFailed")}
               </Button>
             </>
           }
         >
-          {t("campaigns.stuck.text")}
+          {lw("campaigns.stuck.text")}
         </Notice>
       ))}
     </>

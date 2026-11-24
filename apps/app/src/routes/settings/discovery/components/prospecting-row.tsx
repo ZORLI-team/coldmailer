@@ -5,29 +5,29 @@
  */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t } from "../../../../messages/index.ts";
+import { diw } from "./messages.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
 
 export function ProspectingSettings() {
   return (
-    <section className="ce-app-settings" aria-label={t("settings.prospecting.heading")}>
-      <h2 className="ui-title">{t("settings.prospecting.heading")}</h2>
+    <section className="ce-app-settings" aria-label={diw("settings.prospecting.heading")}>
+      <h2 className="ui-title">{diw("settings.prospecting.heading")}</h2>
       <ul className="ce-app-settings__list">
         <SettingsRow
-          title={t("settings.discovery.title")}
-          text={t("settings.discovery.text")}
+          title={diw("settings.discovery.title")}
+          text={diw("settings.discovery.text")}
           action={
             <Button asChild>
-              <Link to="/settings/discovery">{t("settings.discovery.action")}</Link>
+              <Link to="/settings/discovery">{diw("settings.discovery.action")}</Link>
             </Button>
           }
         />
         <SettingsRow
-          title={t("settings.contactFinding.title")}
-          text={t("settings.contactFinding.text")}
+          title={diw("settings.contactFinding.title")}
+          text={diw("settings.contactFinding.text")}
           action={
             <Button asChild>
-              <Link to="/settings/contact-finding">{t("settings.contactFinding.action")}</Link>
+              <Link to="/settings/contact-finding">{diw("settings.contactFinding.action")}</Link>
             </Button>
           }
         />

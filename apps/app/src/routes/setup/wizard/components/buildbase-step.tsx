@@ -20,7 +20,7 @@ import {
   type SetupStatus,
 } from "../../components/access.ts";
 import { OriginsStep } from "../../components/origins-step.tsx";
-import { SetupProblem } from "../../components/setup-problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { CopyValue } from "./copy-value.tsx";
 import { Check, StepBody, StuckPanel } from "./frame.tsx";
 import { wt, type WizardKey } from "./messages.ts";
@@ -123,7 +123,10 @@ export function BuildBaseForm({
         </Field>
       ))}
       {/* A refused redirect URL is told beside its copy field, in the wizard's words (CR-117). */}
-      <SetupProblem error={isApiError(save.error, RETURN_URL_REFUSED) ? null : save.error} />
+      <ApiProblem
+        area="setup"
+        error={isApiError(save.error, RETURN_URL_REFUSED) ? null : save.error}
+      />
       <div className="ce-app-form__actions">
         <Button type="submit" disabled={save.isPending || !complete}>
           {save.isPending ? wt("buildbase.busy") : wt("buildbase.action")}

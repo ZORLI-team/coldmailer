@@ -8,18 +8,17 @@
  * the prompt for an agent. On a phone, while any campaign sends, the safety
  * stop sits under the list.
  */
-import { Button, Skeleton } from "@ce/ui";
+import { Button, Skeleton, TextLink } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TwoWays } from "../../components/guide/two-ways.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { PauseAllButton } from "../../components/layout/pause-all.tsx";
 import { useViewport } from "../../components/layout/viewport.ts";
-import { t } from "../../messages/index.ts";
 import "../sequences/components/sequences.css";
 import { CampaignList } from "./components/campaign-list.tsx";
 import "./components/campaigns.css";
 import { lw } from "./components/messages.ts";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { ct } from "./new/components/messages.ts";
 import { useCampaigns, type CampaignSummary } from "./queries.ts";
 
@@ -46,17 +45,17 @@ function CampaignsScreen() {
   const viewport = useViewport();
   const newCampaign = (
     <Button asChild variant="primary">
-      <Link to="/campaigns/new">{t("campaigns.new")}</Link>
+      <Link to="/campaigns/new">{lw("campaigns.new")}</Link>
     </Button>
   );
   let body;
   if (campaigns.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("campaigns.loading")} />;
-  else if (campaigns.isError) body = <Problem error={campaigns.error} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={lw("campaigns.loading")} />;
+  else if (campaigns.isError) body = <ApiProblem area="campaigns" error={campaigns.error} />;
   else if (campaigns.data.items.length === 0)
     body = (
       <TwoWays
-        title={t("campaigns.emptyTitle")}
+        title={lw("campaigns.emptyTitle")}
         text={lw("empty.text")}
         action={newCampaign}
         prompt={ct("prompt.draft")}
@@ -71,14 +70,18 @@ function CampaignsScreen() {
     );
   return (
     <div className="ce-app-page ce-campaigns">
-      <PageHeader title={t("campaigns.title")} text={t("campaigns.text")} actions={newCampaign} />
+      <PageHeader title={lw("campaigns.title")} text={lw("campaigns.text")} actions={newCampaign} />
       {body}
       <ul className="ce-sequence__list ui-small">
         <li>
-          <Link to="/campaigns/do-not-contact">{t("campaigns.dnc.link")}</Link>
+          <TextLink asChild standalone size="small">
+            <Link to="/campaigns/do-not-contact">{lw("campaigns.dnc.link")}</Link>
+          </TextLink>
         </li>
         <li>
-          <Link to="/sequences">{t("campaigns.sequencesLink")}</Link>
+          <TextLink asChild standalone size="small">
+            <Link to="/sequences">{lw("campaigns.sequencesLink")}</Link>
+          </TextLink>
         </li>
       </ul>
     </div>

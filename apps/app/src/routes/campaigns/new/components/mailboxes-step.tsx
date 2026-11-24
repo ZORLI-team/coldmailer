@@ -6,14 +6,14 @@
  */
 import type { Schemas } from "@ce/client";
 import { DAILY_CAP_WARMED } from "@ce/core/constants";
-import { Button, Field, Input } from "@ce/ui";
+import { Button, Field, Input, TextLink } from "@ce/ui";
+import { CheckCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
-import { CheckCards } from "../../../../components/wizard/choice-cards.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
-import { t } from "../../../../messages/index.ts";
-import { Problem } from "../../components/problem.tsx";
+import { lw } from "../../components/messages.ts";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { CampaignChanges } from "../../queries.ts";
 import { mailboxLine } from "./labels.ts";
 import { ct } from "./messages.ts";
@@ -33,7 +33,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
   const [pool, setPool] = useState<string[]>([...draft.mailboxIds]);
   const [postal, setPostal] = useState(draft.footer?.postalAddress ?? "");
   const [optOut, setOptOut] = useState(
-    draft.footer?.optOutLine ?? t("campaigns.rules.optOutDefault"),
+    draft.footer?.optOutLine ?? lw("campaigns.rules.optOutDefault"),
   );
   const shown = mailboxes.filter((each) => SENDS.has(each.status) || pool.includes(each.id));
   const busy = changes.update.isPending;
@@ -87,7 +87,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
         />
       }
     >
-      <Problem error={changes.update.error} />
+      <ApiProblem area="campaigns" error={changes.update.error} />
       {shown.length === 0 ? (
         <TwoWays
           title={ct("mailboxes.emptyTitle")}
@@ -102,7 +102,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
       ) : (
         <>
           <CheckCards
-            legend={t("campaigns.rules.sendFrom")}
+            legend={lw("campaigns.rules.sendFrom")}
             values={pool}
             onChange={setPool}
             options={shown.map((each) => ({
@@ -111,14 +111,17 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
               detail: mailboxLine(each),
             }))}
           />
-          <Link to="/mailboxes/connect" className="ui-body">
-            {ct("mailboxes.another")}
-          </Link>
+          {shown.some((each) => pool.includes(each.id) && each.visibility !== "shared") ? (
+            <p className="ui-small">{lw("campaigns.rules.personalHint")}</p>
+          ) : null}
+          <TextLink asChild standalone>
+            <Link to="/mailboxes/connect">{ct("mailboxes.another")}</Link>
+          </TextLink>
         </>
       )}
       <div className="ce-wz__section">
         <h2 className="ui-heading">{ct("mailboxes.footer")}</h2>
-        <Field label={t("campaigns.rules.postalAddress")} hint={t("campaigns.rules.postalHint")}>
+        <Field label={lw("campaigns.rules.postalAddress")} hint={lw("campaigns.rules.postalHint")}>
           <Input
             value={postal}
             autoComplete="street-address"
@@ -127,7 +130,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
             }}
           />
         </Field>
-        <Field label={t("campaigns.rules.optOut")}>
+        <Field label={lw("campaigns.rules.optOut")}>
           <Input
             value={optOut}
             onChange={(event) => {

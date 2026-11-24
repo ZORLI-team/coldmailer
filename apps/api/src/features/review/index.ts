@@ -13,6 +13,10 @@
  * - campaigns (T-053) approve into the campaign's sequence and pool with
  *   `approveAngle` instead of a sequence the person picks;
  * - results (T-054) read `angle.approved` (persona version, angle, edited).
+ *
+ * Beyond calibration (CR-121), a person asks to research the rest of the
+ * workspace's companies for a persona: a research batch, started a few
+ * runs at a time from the research queue by `researchBatchAdvancer`.
  */
 export { approveAngle, type ApproveContext, type ApproveInput } from "./approve.ts";
 export { startCalibration } from "./calibration/start.ts";
@@ -25,6 +29,7 @@ export {
   type RejectReason,
 } from "./events.ts";
 export { calibrationRoutes, reviewRoutes, setReviewResearchRuns } from "./http/index.ts";
+export { researchBatchAdvancer, RESEARCH_BATCH_HANDLER } from "./research/handler.ts";
 export {
   proposalsFromMarks,
   proposalsFromRejections,

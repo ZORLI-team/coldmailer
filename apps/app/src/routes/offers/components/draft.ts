@@ -4,7 +4,7 @@
  * takes. Empty value props and proof points are left out when saving.
  */
 import { OFFER_LIST_ITEMS_MAX } from "@ce/core/constants";
-import type { MessageKey } from "../../../messages/index.ts";
+import type { OffersWord } from "./messages.ts";
 import type { OfferInput } from "../queries.ts";
 
 export interface OfferDraft {
@@ -73,8 +73,8 @@ export function isProductAddress(text: string): boolean {
 }
 
 /** What stops the draft being saved, by field, or an empty object. */
-export function problemsOf(draft: OfferDraft): Record<string, MessageKey> {
-  const problems: Record<string, MessageKey> = {};
+export function problemsOf(draft: OfferDraft): Record<string, OffersWord> {
+  const problems: Record<string, OffersWord> = {};
   if (draft.name.trim() === "") problems["name"] = "offers.check.name";
   if (draft.oneLiner.trim() === "") problems["oneLiner"] = "offers.check.oneLiner";
   if (draft.productUrl.trim() !== "" && !isProductAddress(draft.productUrl))

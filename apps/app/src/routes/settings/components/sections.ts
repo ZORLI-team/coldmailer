@@ -3,16 +3,16 @@
  * (AC-F015-4): each row opens the SDK's settings dialog at its section.
  */
 import type { WorkspaceSettingsSection } from "@buildbase/sdk/react";
-import type { MessageKey } from "../../../messages/index.ts";
+import type { SettingsKey } from "./messages.ts";
 
 export interface BuildBaseScreen {
   readonly section: WorkspaceSettingsSection;
-  readonly title: MessageKey;
-  readonly text: MessageKey;
+  readonly title: SettingsKey;
+  readonly text: SettingsKey;
 }
 
 export interface BuildBaseScreenGroup {
-  readonly heading: MessageKey;
+  readonly heading: SettingsKey;
   readonly screens: readonly BuildBaseScreen[];
 }
 

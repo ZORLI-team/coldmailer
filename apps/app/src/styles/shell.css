@@ -1,9 +1,12 @@
 /* The redesign's three shapes and page rules (T-090, CR-114; the approved
    canvas's Responsive, Patterns and Review boards). Tokens only. A phone is
-   under 834px, a tablet 834 to 1199px, a desktop 1200px and up: the canvas's
-   breakpoints, written out because media queries cannot read custom
-   properties (src/components/layout/viewport.ts uses the same numbers). The
-   shell marks its shape on .ce-app as data-shape. */
+   under bp-app-tablet (834px), a tablet under bp-app-desktop (1200px), a
+   desktop from there: the breakpoint tokens in design/system/tokens.json,
+   written out because media queries cannot read custom properties. Every
+   app stylesheet uses only these (max-width: 833.98px and 1199.98px), and
+   src/components/layout/viewport.ts the same numbers; a test in
+   packages/config holds them to the tokens (CR-123). The shell marks its
+   shape on .ce-app as data-shape. */
 
 /* Pages: 32px from the top and 40px at the sides on a desktop, 24px at the
    sides on a tablet, 24px and 16px on a phone; content tops out at 1200px. */
@@ -22,9 +25,13 @@
   justify-content: space-between;
   gap: var(--space-4);
 }
+/* The link back to the list, on its own line above the title. */
+.ce-app-page-head__back {
+  flex: 0 0 100%;
+}
 .ce-app-page-head__text {
   display: flex;
-  flex: 1 1 320px;
+  flex: 1 1 var(--pane-min);
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
@@ -51,20 +58,20 @@
 }
 .ce-app-with-help__main {
   display: flex;
-  flex: 999 1 480px;
+  flex: 999 1 var(--main-min);
   flex-direction: column;
   gap: var(--space-6);
   min-width: 0;
 }
 .ce-app-help {
   display: flex;
-  flex: 1 1 320px;
+  flex: 1 1 var(--pane-min);
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-4);
   box-sizing: border-box;
   padding: var(--space-5);
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
 }
@@ -90,7 +97,7 @@
   width: 100%;
 }
 .ce-app-nav__agent {
-  border: 1px solid var(--control-border);
+  border: var(--border-width) solid var(--control-border);
   font-weight: 600;
 }
 
@@ -145,7 +152,7 @@
   border-radius: var(--radius-sm);
   background: var(--inverse);
   color: var(--on-inverse);
-  font: 600 12px/16px var(--font-sans);
+  font: var(--type-ui-micro);
   white-space: nowrap;
   transform: translateY(-50%);
   clip-path: inset(50%);
@@ -174,7 +181,7 @@
   gap: var(--space-1);
   min-height: calc(var(--space-12) + var(--space-2));
   padding: 0 var(--space-2) 0 var(--space-3);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--border-width) solid var(--line);
   background: var(--surface-panel);
 }
 .ce-app-topbar__workspace {
@@ -201,7 +208,7 @@
   min-height: var(--space-16);
   box-sizing: border-box;
   padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
   background: var(--surface-panel);
 }
 .ce-app-tabs__tab {
@@ -213,7 +220,8 @@
   border: 0;
   background: transparent;
   color: var(--ink-secondary);
-  font: 500 12px/16px var(--font-sans);
+  font: var(--type-ui-micro);
+  font-weight: 500;
   text-align: center;
   cursor: pointer;
 }
@@ -235,7 +243,7 @@
   width: 100%;
   height: auto;
   max-height: 88vh;
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
   border-left: 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   animation-name: ce-app-slide-up;
@@ -273,10 +281,6 @@
   }
   .ce-app-setup {
     padding: var(--space-6) var(--space-4);
-  }
-  .ce-app__main .ui-display {
-    font-size: 24px;
-    line-height: 32px;
   }
   .ce-app-page-head__actions {
     width: 100%;

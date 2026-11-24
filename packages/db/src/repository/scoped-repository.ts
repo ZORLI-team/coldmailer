@@ -45,6 +45,16 @@ export type RowChanges<T extends ScopedTable> = {
 };
 export type Row<T extends ScopedTable> = InferSelectModel<T>;
 
+/** The value an aggregate field reads: a column's type, or the type given to `sql<T>`. */
+export type AggregateValue<Field> =
+  Field extends SQL<infer Value>
+    ? Value
+    : Field extends SQLiteColumn
+      ? Field["_"]["notNull"] extends true
+        ? Field["_"]["data"]
+        : Field["_"]["data"] | null
+      : never;
+
 export interface SelectOptions {
   where?: SQL | undefined;
   orderBy?: readonly (SQL | SQLiteColumn)[];
@@ -100,6 +110,27 @@ export class ScopedRepository {
     return registry.track(query);
   }
 
+  /**
+   * Grouped values of `table` in this scope, worked out by the database:
+   * `select <fields> from table where <scope> and where group by ...`. Each
+   * field is a column or an SQL expression typed with `sql<T>` (`sum`,
+   * `min`), so a summary reads one row per group rather than every row.
+   */
+  aggregate<Fields extends Record<string, SQL | SQLiteColumn>>(
+    table: ScopedTable,
+    fields: Fields,
+    options: { where?: SQL | undefined; groupBy: readonly (SQL | SQLiteColumn)[]; limit?: number },
+  ): ScopedQuery<{ [Key in keyof Fields]: AggregateValue<Fields[Key]> }[]> {
+    const { db, registry } = this.#context;
+    const selected: Record<string, SQL | SQLiteColumn> = fields;
+    const grouped = db
+      .select(selected)
+      .from(table)
+      .where(this.#filter(table, options.where))
+      .groupBy(...options.groupBy);
+    return registry.track(options.limit === undefined ? grouped : grouped.limit(options.limit));
+  }
+
   insert<T extends ScopedTable>(
     table: T,
     rows: NewRow<T> | readonly NewRow<T>[],
@@ -143,6 +174,30 @@ export class ScopedRepository {
   delete<T extends ScopedTable>(table: T, where?: SQL): ScopedQuery<Row<T>[]> {
     const { db, registry } = this.#context;
     return registry.track(db.delete(table).where(this.#filter(table, where)).returning());
+  }
+
+  /**
+   * Deletes at most `limit` matching rows, in the order they were written:
+   * for purging a large table a part at a time. Answers one entry per row.
+   */
+  deleteSome(
+    table: ScopedTable,
+    limit: number,
+    where?: SQL,
+  ): ScopedQuery<{ createdAt: unknown }[]> {
+    const { db, registry } = this.#context;
+    const some = db
+      .select({ row: sql`rowid` })
+      .from(table)
+      .where(this.#filter(table, where))
+      .orderBy(sql`rowid`)
+      .limit(limit);
+    return registry.track(
+      db
+        .delete(table)
+        .where(sql`rowid in (${some})`)
+        .returning({ createdAt: table.createdAt }),
+    );
   }
 
   /**

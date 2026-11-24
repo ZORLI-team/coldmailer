@@ -9,68 +9,128 @@
  * the person who archived it, releases any claim an enrolment made while
  * the archive committed, and wakes the stopped ones' Workflows so they end;
  * a redelivery finds nothing left to stop.
+ *
+ * Each queue message handles at most CAMPAIGN_FANOUT_BATCH_SIZE enrolments
+ * (CR-123, PERF-9): when more are left, `campaign.batch_queued` names where
+ * the next batch starts, and its handler goes on the same way.
  */
+import { CAMPAIGN_FANOUT_BATCH_SIZE } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
-import { idSchema } from "@ce/core/ids";
+import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
-import { companyClaims, enrollments, eq } from "@ce/db";
+import { and, asc, companyClaims, enrollments, eq, gt, inArray } from "@ce/db";
 import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { workerDeps, type SequenceDeps } from "../sequences/deps.ts";
 import { wakeAll, workspaceOf } from "../sequences/handlers.ts";
-import { changeEach, stopEnrollment, type ChangeContext } from "../sequences/transitions.ts";
+import { LIVE_STATUSES, type EnrollmentRow } from "../sequences/store.ts";
+import { stopEnrollment, type ChangeContext } from "../sequences/transitions.ts";
 
 export const CAMPAIGN_HANDLERS = Object.freeze({
   enrollmentsWoken: "campaigns.enrollments_woken",
   enrollmentsStopped: "campaigns.enrollments_stopped",
+  batchContinued: "campaigns.batch_continued",
 });
 
-const payloadSchema = z.object({ campaignId: idSchema("cmp"), sequenceId: idSchema("seq") });
+type Action = "wake" | "stop";
 
-export function enrollmentWaker(deps: SequenceDeps = workerDeps): EventHandler {
+const payloadSchema = z.object({ campaignId: idSchema("cmp"), sequenceId: idSchema("seq") });
+const batchSchema = payloadSchema.extend({
+  action: z.enum(["wake", "stop"]),
+  after: idSchema("enr"),
+});
+
+interface Batch {
+  readonly campaignId: string;
+  readonly sequenceId: string;
+  readonly action: Action;
+  readonly after: string | null;
+}
+
+/** One batch of the sequence's live enrolments, after `after`, in id order. */
+async function liveBatch(
+  deps: SequenceDeps,
+  workspaceId: Id<"ws">,
+  batch: Batch,
+): Promise<EnrollmentRow[]> {
+  const runtime = await deps.runtime();
+  return await runtime.db.forWorkspace(workspaceId).select(enrollments, {
+    where: and(
+      eq(enrollments.sequenceId, batch.sequenceId),
+      inArray(enrollments.status, LIVE_STATUSES),
+      batch.after === null ? undefined : gt(enrollments.id, batch.after),
+    ),
+    orderBy: [asc(enrollments.id)],
+    limit: CAMPAIGN_FANOUT_BATCH_SIZE,
+  });
+}
+
+/** Wakes or stops one batch; queues the next when this one was full, else finishes. */
+async function runBatch(
+  deps: SequenceDeps,
+  event: EventEnvelope,
+  context: HandlerContext,
+  batch: Batch,
+) {
+  const runtime = await deps.runtime();
+  const workspaceId = workspaceOf(event);
+  const rows = await liveBatch(deps, workspaceId, batch);
+  const change: ChangeContext = {
+    runtime,
+    logger: context.logger,
+    cause: { correlationId: event.correlationId, causationId: event.id, actor: event.actor },
+  };
+  const changed: Id<"enr">[] = [];
+  for (const row of rows) {
+    const done =
+      batch.action === "wake" ? row : await stopEnrollment(change, row, "stopped_by_person");
+    if (done !== null) changed.push(row.id as Id<"enr">);
+  }
+  const last = rows.at(-1);
+  if (last !== undefined && rows.length === CAMPAIGN_FANOUT_BATCH_SIZE)
+    context.emit(
+      context.followUp("campaign.batch_queued", {
+        subject: `campaign:${batch.campaignId}`,
+        payload: {
+          campaignId: batch.campaignId,
+          sequenceId: batch.sequenceId,
+          action: batch.action,
+          after: last.id,
+        },
+      }),
+    );
+  else if (batch.action === "stop")
+    context.add(
+      context.repository.delete(companyClaims, eq(companyClaims.campaignId, batch.campaignId)),
+    );
+  await wakeAll(deps, context, changed);
+}
+
+function firstBatch(name: string, action: Action, deps: SequenceDeps): EventHandler {
   return Object.freeze({
-    name: CAMPAIGN_HANDLERS.enrollmentsWoken,
+    name,
     async handle(event: EventEnvelope, context: HandlerContext) {
-      const { sequenceId } = parseWith(payloadSchema, event.payload, {
-        source: `${event.type} payload`,
-      });
-      const runtime = await deps.runtime();
-      const live = await changeEach(
-        runtime,
-        workspaceOf(event),
-        eq(enrollments.sequenceId, sequenceId),
-        (row) => Promise.resolve(row),
-      );
-      await wakeAll(deps, context, live);
+      const parsed = parseWith(payloadSchema, event.payload, { source: `${event.type} payload` });
+      await runBatch(deps, event, context, { ...parsed, action, after: null });
     },
   } satisfies EventHandler);
 }
 
+export function enrollmentWaker(deps: SequenceDeps = workerDeps): EventHandler {
+  return firstBatch(CAMPAIGN_HANDLERS.enrollmentsWoken, "wake", deps);
+}
+
 export function enrollmentsStopper(deps: SequenceDeps = workerDeps): EventHandler {
+  return firstBatch(CAMPAIGN_HANDLERS.enrollmentsStopped, "stop", deps);
+}
+
+/** `campaign.batch_queued`: the next batch of a launch, resume or archive. */
+export function batchContinuer(deps: SequenceDeps = workerDeps): EventHandler {
   return Object.freeze({
-    name: CAMPAIGN_HANDLERS.enrollmentsStopped,
+    name: CAMPAIGN_HANDLERS.batchContinued,
     async handle(event: EventEnvelope, context: HandlerContext) {
-      const { campaignId, sequenceId } = parseWith(payloadSchema, event.payload, {
-        source: `${event.type} payload`,
-      });
-      const runtime = await deps.runtime();
-      const workspaceId = workspaceOf(event);
-      const change: ChangeContext = {
-        runtime,
-        logger: context.logger,
-        cause: { correlationId: event.correlationId, causationId: event.id, actor: event.actor },
-      };
-      const stopped = await changeEach(
-        runtime,
-        workspaceId,
-        eq(enrollments.sequenceId, sequenceId),
-        (row) => stopEnrollment(change, row, "stopped_by_person"),
-      );
-      const workspace = runtime.db.forWorkspace(workspaceId);
-      await runtime.db.batch([
-        workspace.delete(companyClaims, eq(companyClaims.campaignId, campaignId)),
-      ]);
-      await wakeAll(deps, context, stopped);
+      const batch = parseWith(batchSchema, event.payload, { source: `${event.type} payload` });
+      await runBatch(deps, event, context, batch);
     },
   } satisfies EventHandler);
 }

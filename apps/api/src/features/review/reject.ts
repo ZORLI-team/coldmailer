@@ -2,16 +2,27 @@
  * Rejecting an angle (AC-F041-1): the person picks a reason from a fixed
  * list (not a fit, wrong person, already a customer); the decision and
  * `angle.rejected` commit together. The proposals handler reads the
- * reasons back to suggest persona changes (AC-F041-2).
+ * reasons back to suggest persona changes (AC-F041-2). The person who
+ * rejected may undo it within REVIEW_UNDO_SECONDS (CR-123, UI-11): the
+ * decision is removed with `angle.rejection_undone`, so the contact is back
+ * in the queue and the proposals are worked out again without its reason.
  */
+import { REVIEW_UNDO_SECONDS } from "@ce/core/constants";
+import { AppError } from "@ce/core/errors";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { Logger } from "@ce/core/logger";
 import type { PersonaViewer } from "../personas/visible.ts";
 import { decidableAngle } from "./approve.ts";
 import { decisionOf } from "./detail.ts";
-import { angleRejected, type RejectReason } from "./events.ts";
-import { insertReviewQuery } from "./store.ts";
+import { REVIEW_ERRORS } from "./errors.ts";
+import {
+  angleRejected,
+  angleRejectionUndone,
+  REJECT_REASONS,
+  type RejectReason,
+} from "./events.ts";
+import { deleteReviewQuery, insertReviewQuery, reviewOf } from "./store.ts";
 
 export interface DecisionContext {
   readonly runtime: EventRuntime;
@@ -53,4 +64,29 @@ export async function rejectAngle(
   );
   logger.info("angle rejected", { contactId: angle.contactId, reason: input.reason });
   return decisionOf({ ...fields, workspaceId: member.workspaceId, createdAt: now, updatedAt: now });
+}
+
+/** Undoes the member's own rejection of this contact's angle, while it is recent enough. */
+export async function undoRejection(
+  context: DecisionContext,
+  member: PersonaViewer,
+  input: { readonly contactId: string; readonly runId: string },
+): Promise<{ contactId: string; runId: string }> {
+  const { runtime, logger } = context;
+  const workspace = runtime.db.forWorkspace(member.workspaceId);
+  const review = await reviewOf(workspace, input.contactId, input.runId);
+  const reason = REJECT_REASONS.find((each) => each === review?.reason);
+  if (review?.decision !== "rejected" || reason === undefined)
+    throw new AppError(REVIEW_ERRORS.notFound);
+  const late = runtime.now() - review.reviewedAt > REVIEW_UNDO_SECONDS * 1000;
+  if (late || review.reviewedBy !== member.userId) throw new AppError(REVIEW_ERRORS.undoExpired);
+  const events = { ...runtime, actor: member.userId, correlationId: context.correlationId };
+  await commitAndDispatch(
+    runtime,
+    workspace.unitOfWork().add(deleteReviewQuery(workspace, review.contactId, review.runId)),
+    [angleRejectionUndone(events, member.workspaceId, review, reason)],
+    logger,
+  );
+  logger.info("angle rejection undone", { contactId: review.contactId });
+  return { contactId: review.contactId, runId: review.runId };
 }

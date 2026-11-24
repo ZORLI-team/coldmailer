@@ -1,0 +1,2 @@
+DROP INDEX `campaigns_workspace_sequence`;--> statement-breakpoint
+CREATE UNIQUE INDEX `campaigns_workspace_live_sequence` ON `campaigns` (`workspace_id`,`sequence_id`) WHERE "campaigns"."status" != 'archived';

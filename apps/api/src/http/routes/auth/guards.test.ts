@@ -121,6 +121,41 @@ describe("requirePermission", () => {
     expect((await listEvents(sessions.owner, buildBaseId)).status).toBe(200);
   });
 
+  it("CR-123 FLOW-7 a member whose role holds none of our keys is told why", async () => {
+    const { buildBaseId, sessions } = await team();
+    expect(
+      (await errorOf(await listEvents(sessions.viewer, buildBaseId))).details,
+    ).not.toHaveProperty("reason");
+    const seeded = seedWorkspace(api.fake, {
+      name: `Unset ${crypto.randomUUID()}`,
+      owner: { email: `owner-${crypto.randomUUID()}@example.com` },
+      members: [{ email: `member-${crypto.randomUUID()}@example.com`, role: "editor" }],
+      permissions: {},
+    });
+    provision(api, seeded.workspace._id);
+    const member = [...seeded.members.values()][1];
+    if (member === undefined) throw new Error("seed failed");
+    const refused = await listEvents((await api.signIn(member)).sessionId, seeded.workspace._id);
+    expect(refused.status).toBe(403);
+    expect(await errorOf(refused)).toMatchObject({
+      code: "auth.forbidden",
+      details: { permission: "events.read", reason: "no_permission_keys" },
+    });
+  });
+
+  it("CR-123 UI-4 GET /v1/auth/access answers the person's own role and keys in the workspace", async () => {
+    const { buildBaseId, sessions } = await team();
+    const read = async (session: string) =>
+      (await api.call("/v1/auth/access", session, { workspace: buildBaseId })).json<{
+        access: { role: string | null; isOwner: boolean; permissions: string[] };
+      }>();
+    expect(await read(sessions.editor)).toEqual({
+      access: { role: "editor", isOwner: false, permissions: ["events.read", "mailboxes.connect"] },
+    });
+    expect((await read(sessions.owner)).access.isOwner).toBe(true);
+    expect((await api.call("/v1/auth/access", sessions.viewer)).status).toBe(400);
+  });
+
   it("CL-SEC-01 a workspace route needs the workspace named, in BuildBase's id format", async () => {
     const { sessions } = await team();
     const missing = await listEvents(sessions.editor);

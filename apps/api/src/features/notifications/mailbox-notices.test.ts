@@ -143,7 +143,7 @@ describe("mailbox and system notifications", () => {
       event: "system_alert",
       userId: seeded.owner._id,
       data: {
-        title: "coldmailer needs a look",
+        title: "Footnote needs a look",
         message: "The mail queue is 12 minutes behind, with 40 events waiting.",
         alert: "queue_lag",
       },

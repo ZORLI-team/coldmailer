@@ -6,10 +6,9 @@
  */
 import { Button, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t, type MessageKey } from "../../../../messages/index.ts";
+import { dt, type DeploymentKey } from "./messages.ts";
 import { refusedFields } from "../../../setup/components/access.ts";
-import { dt } from "./messages.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { Deployment, DeploymentChanges } from "../queries.ts";
 
 type FieldName = "serverUrl" | "orgId" | "clientId" | "clientSecret" | "apiToken";
@@ -23,13 +22,13 @@ const FIELDS: readonly { name: FieldName; secret: boolean }[] = [
   { name: "apiToken", secret: true },
 ];
 
-const label = (name: FieldName): MessageKey => `setup.buildbase.${name}.label`;
-const hint = (name: FieldName): MessageKey => `setup.buildbase.${name}.hint`;
+const label = (name: FieldName): DeploymentKey => `setup.buildbase.${name}.label`;
+const hint = (name: FieldName): DeploymentKey => `setup.buildbase.${name}.hint`;
 
 function hintOf(name: FieldName, saved: Saved): string {
-  if (name !== "clientSecret" && name !== "apiToken") return t(hint(name));
+  if (name !== "clientSecret" && name !== "apiToken") return dt(hint(name));
   const masked = saved[name];
-  return masked === null ? t(hint(name)) : dt("buildbase.keep", { masked });
+  return masked === null ? dt(hint(name)) : dt("buildbase.keep", { masked });
 }
 
 export interface BuildBaseFormProps {
@@ -84,9 +83,9 @@ export function BuildBaseForm({ saved, save }: BuildBaseFormProps) {
       {FIELDS.map(({ name, secret }) => (
         <Field
           key={name}
-          label={t(label(name))}
+          label={dt(label(name))}
           hint={hintOf(name, saved)}
-          error={refused.has(name) ? t("setup.buildbase.refused") : undefined}
+          error={refused.has(name) ? dt("setup.buildbase.refused") : undefined}
         >
           <Input
             name={name}
@@ -101,10 +100,10 @@ export function BuildBaseForm({ saved, save }: BuildBaseFormProps) {
           />
         </Field>
       ))}
-      <Problem title={dt("notSaved")} error={save.error} />
+      <ApiProblem area="deployment" title={dt("notSaved")} error={save.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" disabled={save.isPending || !complete}>
-          {save.isPending ? t("setup.buildbase.busy") : t("setup.buildbase.action")}
+          {save.isPending ? dt("setup.buildbase.busy") : dt("setup.buildbase.action")}
         </Button>
       </div>
     </form>

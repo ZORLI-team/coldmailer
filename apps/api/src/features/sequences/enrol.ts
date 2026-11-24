@@ -9,14 +9,25 @@
  * (`usableMailbox`), another member's private mailbox, an unknown sequence,
  * a suppressed address, an address already running in this workspace, or a
  * guard's refusal (`enrollmentGuards`: campaigns refuse do-not-contact
- * domains and companies another campaign holds, T-053); a guard's rows
- * commit in the enrolment's batch. A colleague of people held for a reply
+ * domains and companies another campaign holds, T-053); a guard's rows, and
+ * the caller's `alongside` rows, commit in the enrolment's batch. A colleague of people held for a reply
  * that waits for triage is held by it too (CR-061).
  */
-import { AppError, isAppError, toAppError } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { enrollments, sequenceAddresses, type EnrollmentValues, type NewRow } from "@ce/db";
+import {
+  and,
+  campaignMailboxes,
+  enrollments,
+  eq,
+  sequenceAddresses,
+  type Database,
+  type EnrollmentValues,
+  type NewRow,
+  type ScopedQuery,
+} from "@ce/db";
+import type { EventInput } from "@ce/core/events";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { findResource } from "../../platform/ownership/index.ts";
@@ -45,6 +56,17 @@ export interface EnrolRequest {
   readonly values: EnrollmentValues;
   readonly contactId?: Id<"ct"> | null;
   readonly companyId?: Id<"co"> | null;
+  /**
+   * The campaign whose pool the mailbox was picked from: a member's personal
+   * mailbox in a pool was put there by that member, so anyone approving into
+   * the campaign may send from it (CR-123, FLOW-6).
+   */
+  readonly poolOf?: string;
+  /** Rows and events that commit in the enrolment's own batch (a review decision, CR-123 FLOW-9). */
+  readonly alongside?: (row: EnrollmentRow) => {
+    readonly queries: readonly ScopedQuery<unknown>[];
+    readonly events: readonly EventInput[];
+  };
 }
 
 export interface EnrolContext {
@@ -58,15 +80,37 @@ export interface EnrolContext {
   readonly userId: string;
 }
 
-async function assertMayUse(context: EnrolContext, workspaceId: Id<"ws">, mailboxId: Id<"mbx">) {
+async function assertMayUse(
+  context: EnrolContext,
+  workspaceId: Id<"ws">,
+  request: Pick<EnrolRequest, "mailboxId" | "poolOf">,
+) {
   const { db } = context.runtime;
+  const { mailboxId } = request;
   await usableMailbox(db, workspaceId, mailboxId);
   const owner = await findResource(db, workspaceId, {
     resourceType: "mailbox",
     resourceId: mailboxId,
   });
-  if (owner === null || (owner.scope === "personal" && owner.ownerId !== context.userId))
-    throw new AppError(SEQUENCE_ERRORS.mailboxNotAllowed, { details: { mailboxId } });
+  if (owner !== null && (owner.scope !== "personal" || owner.ownerId === context.userId)) return;
+  if (owner !== null && request.poolOf !== undefined && (await inPool(db, workspaceId, request)))
+    return;
+  throw new AppError(SEQUENCE_ERRORS.mailboxNotAllowed, { details: { mailboxId } });
+}
+
+async function inPool(
+  db: Database,
+  workspaceId: Id<"ws">,
+  request: Pick<EnrolRequest, "mailboxId" | "poolOf">,
+): Promise<boolean> {
+  const rows = await db.forWorkspace(workspaceId).select(campaignMailboxes, {
+    where: and(
+      eq(campaignMailboxes.campaignId, request.poolOf ?? ""),
+      eq(campaignMailboxes.mailboxId, request.mailboxId),
+    ),
+    limit: 1,
+  });
+  return rows.length > 0;
 }
 
 export async function enrol(
@@ -75,7 +119,7 @@ export async function enrol(
   request: EnrolRequest,
 ): Promise<EnrollmentRow> {
   const { runtime, logger } = context;
-  await assertMayUse(context, workspaceId, request.mailboxId);
+  await assertMayUse(context, workspaceId, request);
   const sequence = await findSequence(runtime.db, workspaceId, request.sequenceId);
   if (sequence === null) throw new AppError(SEQUENCE_ERRORS.notFound);
   const address = normalizedAddress(request.address);
@@ -140,18 +184,27 @@ export async function enrol(
         enrollmentId: id,
       }),
     );
-  for (const query of guarded.queries) uow.add(query);
+  const extra = request.alongside?.(row) ?? { queries: [], events: [] };
+  for (const query of [...guarded.queries, ...extra.queries]) uow.add(query);
   const cause: Cause = {
     correlationId: context.correlationId,
     causationId: null,
     actor: context.userId,
   };
-  await commitAndDispatch(
-    runtime,
-    uow,
-    [enrollmentStarted(runtime, row, cause), ...guarded.events],
-    logger,
-  );
+  try {
+    await commitAndDispatch(
+      runtime,
+      uow,
+      [enrollmentStarted(runtime, row, cause), ...guarded.events, ...extra.events],
+      logger,
+    );
+  } catch (error) {
+    // Two enrolments of one address at once: the database keeps one (CR-123, DATA-1).
+    const raced = isAppError(error) && error.code === CORE_ERRORS.conflict.code;
+    const winner = raced ? await liveEnrollmentOf(runtime.db, workspaceId, address) : null;
+    if (winner === null) throw error;
+    throw new AppError(SEQUENCE_ERRORS.alreadyEnrolled, { details: { enrollmentId: winner.id } });
+  }
   logger.info("contact enrolled", { enrollmentId: id, sequenceId: sequence.id });
 
   try {

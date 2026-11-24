@@ -65,14 +65,30 @@ export async function removeMailbox(
   actor: Actor,
   mailboxId: Id<"mbx">,
 ): Promise<Removed> {
-  const { runtime, logger } = context;
-  const { db } = runtime;
-  const { workspaceId, userId, correlationId } = actor;
+  const { db } = context.runtime;
+  const { workspaceId, userId } = actor;
   const mailbox = await findMailbox(db, workspaceId, mailboxId);
   if (mailbox === null) throw new AppError(CORE_ERRORS.notFound, { details: { mailboxId } });
   const ref = { resourceType: MAILBOX_RESOURCE, resourceId: mailboxId };
   const owner = await findResource(db, workspaceId, ref);
   if (owner?.ownerId !== userId) throw new AppError(MAILBOX_ERRORS.notOwner);
+  return await retireMailbox(context, actor, mailbox);
+}
+
+/**
+ * Everything removing does, without the owner check: for the owner's removal
+ * above, and for a workspace's archive (`retireWorkspaceMailboxes`).
+ */
+export async function retireMailbox(
+  context: MailboxesContext,
+  actor: Actor,
+  mailbox: MailboxRow,
+): Promise<Removed> {
+  const { runtime, logger } = context;
+  const { db } = runtime;
+  const { workspaceId, userId, correlationId } = actor;
+  const mailboxId = mailbox.id as Id<"mbx">;
+  const ref = { resourceType: MAILBOX_RESOURCE, resourceId: mailboxId };
   const credential = await findCredential(db, workspaceId, mailboxId);
 
   await coordinatorFor(context.coordinators, mailboxId).stop({ correlationId, causationId: null });

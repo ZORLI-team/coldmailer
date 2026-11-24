@@ -209,19 +209,18 @@ describe("Settings: tracking domains", () => {
     const network = installNetwork(
       routes({
         [ADD]: () =>
-          apiError(
-            409,
-            "tracking_domain.already_added",
-            {},
-            "This hostname is already a tracking domain.",
-          ),
+          apiError(409, "tracking_domain.already_added", {}, "Server words the app does not show."),
       }),
     );
     const first = renderAppAt("/settings/tracking-domains");
     const form = await screen.findByRole("form", { name: "Add a tracking domain" });
     await userEvent.type(within(form).getByLabelText("Hostname"), "track.taken.example");
     await userEvent.click(within(form).getByRole("button", { name: "Add tracking domain" }));
-    expect(await screen.findByText("This hostname is already a tracking domain.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "This hostname is already a tracking domain. Pick another subdomain.",
+      ),
+    ).toBeTruthy();
     first.unmount();
     network.routes[LIST] = () => apiError(500, "internal.unexpected", {}, "Something broke.");
     renderAppAt("/settings/tracking-domains");

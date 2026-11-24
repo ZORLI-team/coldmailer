@@ -6,27 +6,27 @@
  */
 import { TRIAGE_CONFIDENCE_MIN } from "@ce/core/constants";
 import { Notice, WhyDisclosure } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import type { Triage } from "../queries.ts";
 import { intentKey, isIntent } from "./labels.ts";
 
 function reason(triage: Triage): string {
-  if (triage.source === "rules") return t("inbox.why.rules");
-  if (triage.source === "person") return t("inbox.why.person");
-  if (triage.confidence === null) return t("inbox.why.model");
+  if (triage.source === "rules") return iw("inbox.why.rules");
+  if (triage.source === "person") return iw("inbox.why.person");
+  if (triage.confidence === null) return iw("inbox.why.model");
   const values = { confidence: triage.confidence.toFixed(2), min: TRIAGE_CONFIDENCE_MIN };
   return triage.confidence >= TRIAGE_CONFIDENCE_MIN
-    ? t("inbox.why.confident", values)
-    : t("inbox.why.unsure", values);
+    ? iw("inbox.why.confident", values)
+    : iw("inbox.why.unsure", values);
 }
 
 export function TriageSummary({ triage }: { triage: Triage | null }) {
   if (triage === null) return null;
   const { intent } = triage;
-  const label = isIntent(intent) ? t(intentKey(intent)) : null;
+  const label = isIntent(intent) ? iw(intentKey(intent)) : null;
   const review = triage.status === "needs_review" || label === null;
   // A summary that already opens with its label ("Interested. Asks...") is not given it twice.
-  const full = triage.summary ?? t("inbox.triage.noSummary");
+  const full = triage.summary ?? iw("inbox.triage.noSummary");
   const summary =
     label !== null && full.startsWith(label)
       ? full.slice(label.length).replace(/^[.\s]+/, "")
@@ -34,24 +34,26 @@ export function TriageSummary({ triage }: { triage: Triage | null }) {
   return (
     <div className="ce-inbox__triage">
       {review ? (
-        <Notice tone="caution" title={t("inbox.triage.reviewTitle")}>
-          {triage.summary ?? t("inbox.triage.reviewText")} {t("inbox.triage.pick")}
+        <Notice tone="caution" title={iw("inbox.triage.reviewTitle")}>
+          {triage.summary ?? iw("inbox.triage.reviewText")} {iw("inbox.triage.pick")}
         </Notice>
       ) : (
-        <Notice tone="agent" title={t("inbox.triage.labelTitle", { label })}>
+        <Notice tone="agent" title={iw("inbox.triage.labelTitle", { label })}>
           {summary}
         </Notice>
       )}
       <WhyDisclosure
-        summary={label === null ? t("inbox.why.summaryUnsure") : t("inbox.why.summary", { label })}
+        summary={
+          label === null ? iw("inbox.why.summaryUnsure") : iw("inbox.why.summary", { label })
+        }
       >
         <p>{reason(triage)}</p>
         {triage.questions.length === 0 ? null : (
           <>
-            <p>{t("inbox.why.questions")}</p>
+            <p>{iw("inbox.why.questions")}</p>
             {triage.questions.map((question) => (
               <p key={question} className="letter-quote">
-                {t("inbox.why.quoted", { text: question })}
+                {iw("inbox.why.quoted", { text: question })}
               </p>
             ))}
           </>

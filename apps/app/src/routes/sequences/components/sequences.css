@@ -2,19 +2,6 @@
    rail beside the sending rules, as flex children that wrap, then the
    enrolments. Tokens only. */
 
-.ce-sequence__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.ce-sequence__title {
-  display: flex;
-  flex: 1 1 320px;
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .ce-sequence__version {
   min-width: var(--space-24);
 }
@@ -26,7 +13,7 @@
 }
 .ce-sequence__main {
   display: flex;
-  flex: 999 1 480px;
+  flex: 999 1 var(--main-min);
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
@@ -50,6 +37,12 @@
 }
 .ce-sequence__days {
   max-width: var(--space-24);
+}
+/* A campaign's subject line: the field, how it reads, and Add a slot (UI-13). */
+.ce-sequence__subject {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .ce-sequence__slots {
   display: flex;
@@ -84,7 +77,7 @@
 }
 .ce-sequence__enrol {
   padding-top: var(--space-5);
-  border-top: 1px solid var(--line);
+  border-top: var(--border-width) solid var(--line);
 }
 .ce-sequence__enrol h3 {
   margin: 0;

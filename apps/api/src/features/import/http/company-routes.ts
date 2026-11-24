@@ -16,6 +16,7 @@ import {
   pageQuerySchema,
 } from "./schemas.ts";
 import { companySummary, companyView } from "./views.ts";
+import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
 
 const TAGS = ["companies"];
 const json = <Schema>(description: string, schema: Schema) => ({
@@ -31,7 +32,7 @@ export const listCompaniesRoute = defineRoute({
     operationId: "listCompanies",
     tags: TAGS,
     summary: "The workspace's companies, newest first",
-    request: { query: pageQuerySchema },
+    request: { query: pageQuerySchema.extend(archivedQuery) },
     responses: {
       200: json("A page of companies, with the number of people known at each.", companyPageSchema),
       401: errorResponse("Not signed in."),
@@ -40,9 +41,11 @@ export const listCompaniesRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, db } = await importsOf(c);
+    const query = c.req.valid("query");
     const page = await companyPage(
       db.forWorkspace(member.workspaceId),
-      c.req.valid("query").before ?? null,
+      query.before ?? null,
+      wantsArchived(query),
     );
     return c.json({ items: page.items.map(companySummary), next: page.next }, 200);
   },

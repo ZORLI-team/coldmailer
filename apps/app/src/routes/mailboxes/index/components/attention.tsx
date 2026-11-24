@@ -7,7 +7,7 @@
  */
 import { Banner, Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { t } from "../../../../messages/index.ts";
+import { mxw } from "../../components/messages.ts";
 import type { MailboxHealth } from "../queries.ts";
 import { needsAction, percent } from "./labels.ts";
 
@@ -24,12 +24,12 @@ export function Attention({ mailboxes, busy, onResume }: AttentionProps) {
         key={mailbox.id}
         actions={
           <Button asChild variant="caution">
-            <Link to="/mailboxes/connect">{t("mailboxes.reconnect")}</Link>
+            <Link to="/mailboxes/connect">{mxw("mailboxes.reconnect")}</Link>
           </Button>
         }
       >
-        <strong>{t("mailboxes.signedOut.title", { address: mailbox.address })}</strong>{" "}
-        {t("mailboxes.signedOut.text")}
+        <strong>{mxw("mailboxes.signedOut.title", { address: mailbox.address })}</strong>{" "}
+        {mxw("mailboxes.signedOut.text")}
       </Banner>
     ) : (
       <Banner
@@ -42,12 +42,12 @@ export function Attention({ mailboxes, busy, onResume }: AttentionProps) {
               onResume(mailbox);
             }}
           >
-            {t("mailboxes.resume")}
+            {mxw("mailboxes.resume")}
           </Button>
         }
       >
-        <strong>{t("mailboxes.paused.title", { address: mailbox.address })}</strong>{" "}
-        {t("mailboxes.paused.text", {
+        <strong>{mxw("mailboxes.paused.title", { address: mailbox.address })}</strong>{" "}
+        {mxw("mailboxes.paused.text", {
           bounced: mailbox.sending.bounces.bounced,
           sent: mailbox.sending.bounces.sent,
           rate: percent(mailbox.sending.bounces.rate),

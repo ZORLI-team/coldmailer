@@ -26,8 +26,10 @@ function useWorkspaceChosen(): boolean {
   return useSaaSWorkspaces().currentWorkspace !== null;
 }
 
-export function useOffers() {
-  return useListOffers({}, { enabled: useWorkspaceChosen() });
+export function useOffers(archived = false) {
+  return useListOffers(archived ? { query: { archived: "true" } } : {}, {
+    enabled: useWorkspaceChosen(),
+  });
 }
 
 export function useOffer(id: string, version: number | undefined, enabled = true) {

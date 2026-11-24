@@ -4,7 +4,7 @@
 @import "./app.css" layer(components);
 @import "./pages.css" layer(components);
 @import "./buildbase.css";
-/* Unlayered, like the tokens' type styles, so the phone's smaller titles win (T-090). */
+/* Unlayered, like the tokens' type styles, so the shell's page rules win (T-090). */
 @import "./shell.css";
 
 @source "../";

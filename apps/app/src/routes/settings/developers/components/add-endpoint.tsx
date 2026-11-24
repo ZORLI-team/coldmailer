@@ -5,9 +5,10 @@
  */
 import { Button, CheckboxField, Field, Icon, Input } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../../messages/index.ts";
+import { dvw } from "./messages.ts";
 import type { DeveloperChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { eventDescription } from "./labels.ts";
 import { ShownOnce } from "./shown-once.tsx";
 
 export interface AddEndpointProps {
@@ -33,20 +34,20 @@ export function AddEndpoint({ add, events }: AddEndpointProps) {
     );
   };
   return (
-    <section className="ce-app-settings" aria-label={t("developers.add.heading")}>
-      <h3 className="ui-heading">{t("developers.add.heading")}</h3>
+    <section className="ce-app-settings" aria-label={dvw("developers.add.heading")}>
+      <h3 className="ui-heading">{dvw("developers.add.heading")}</h3>
       {secret === null ? null : (
         <ShownOnce
-          title={t("developers.add.secretTitle")}
-          label={t("developers.add.secret")}
+          title={dvw("developers.add.secretTitle")}
+          label={dvw("developers.add.secret")}
           value={secret}
           onDone={() => {
             setSecret(null);
           }}
         />
       )}
-      <form className="ce-app-form" aria-label={t("developers.add.heading")} onSubmit={onSubmit}>
-        <Field label={t("developers.add.url")} hint={t("developers.add.urlHint")}>
+      <form className="ce-app-form" aria-label={dvw("developers.add.heading")} onSubmit={onSubmit}>
+        <Field label={dvw("developers.add.url")} hint={dvw("developers.add.urlHint")}>
           <Input
             type="url"
             value={url}
@@ -58,11 +59,11 @@ export function AddEndpoint({ add, events }: AddEndpointProps) {
           />
         </Field>
         <fieldset className="ce-developers__events">
-          <legend className="ui-small">{t("developers.add.events")}</legend>
+          <legend className="ui-small">{dvw("developers.add.events")}</legend>
           {events.map((type) => (
             <CheckboxField
               key={type}
-              label={type}
+              label={<EventLabel type={type} />}
               checked={picked.includes(type)}
               onCheckedChange={(checked) => {
                 setPicked(
@@ -79,11 +80,23 @@ export function AddEndpoint({ add, events }: AddEndpointProps) {
             disabled={add.isPending || url.trim() === "" || picked.length === 0}
           >
             <Icon name="add" />
-            {t("developers.add.submit")}
+            {dvw("developers.add.submit")}
           </Button>
         </div>
       </form>
-      <Problem error={add.error} />
+      <ApiProblem area="developers" error={add.error} />
     </section>
+  );
+}
+
+/** "An email was sent" with `message.sent` beside it, so the id is still there to match. */
+function EventLabel({ type }: { type: string }) {
+  const description = eventDescription(type);
+  if (description === undefined) return <code>{type}</code>;
+  return (
+    <span className="ce-developers__event">
+      <span>{description}</span>
+      <code className="ui-small ce-developers__event-id">{type}</code>
+    </span>
   );
 }

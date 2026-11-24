@@ -6,6 +6,7 @@
  */
 import type { TcpConnect } from "@ce/adapters";
 import { connect } from "cloudflare:sockets";
+import { timedFetch } from "../../observability/outgoing.ts";
 
 export interface MailNetwork {
   readonly fetch: typeof fetch;
@@ -13,7 +14,8 @@ export interface MailNetwork {
 }
 
 const WORKER_NETWORK: MailNetwork = Object.freeze({
-  fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+  // Gmail, Graph and their token endpoints: never wait on a provider for ever (CR-123, API-2).
+  fetch: timedFetch((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)),
   connect: ((address, options) => connect(address, options)) satisfies TcpConnect,
 });
 

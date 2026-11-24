@@ -1,3 +1,4 @@
+import { brandVite } from "@ce/brand/build";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -42,6 +43,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     appConfigInDev(),
+    brandVite(),
   ],
   server: { port: 5173, strictPort: true },
   build: { outDir: "dist", sourcemap: true },

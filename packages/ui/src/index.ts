@@ -45,3 +45,6 @@ export { FileDrop, type FileDropProps } from "./components/file-drop.tsx";
 export * from "./components/segmented-control.tsx";
 export { Skeleton } from "./components/skeleton.tsx";
 export { Avatar, type AvatarProps } from "./components/avatar.tsx";
+export { Wordmark, type WordmarkProps } from "./components/wordmark.tsx";
+export { TextLink, type TextLinkProps } from "./components/text-link.tsx";
+// ActionCard, ChoiceCards and WizardSteps are in "@ce/ui/patterns" (see there why).

@@ -4,7 +4,7 @@ The rules features point to. Numbers in capitals are constants in `docs/plan/CON
 
 ## Onboarding order
 
-1. Sign in (BuildBase). 2. Create or join a workspace (BuildBase; our webhook provisions it). 3. Connect a mailbox. 4. Pass domain checks. 5. Describe the offer. 6. Build a persona. 7. Calibrate on CALIBRATION_SAMPLE_SIZE companies. 8. Launch a campaign. Nothing sends until a mailbox, its domain checks and the compliance footer (postal address, opt-out line) all pass. On first connect no mail history is read; sync starts at the connect moment.
+1. Sign in (BuildBase). 2. Create or join a workspace (BuildBase; our webhook provisions it). 3. Connect a mailbox. 4. Pass domain checks. 5. Describe the offer. 6. Build a persona. 7. Calibrate on CALIBRATION_SAMPLE_SIZE companies, then research the rest: "Research the rest" on the persona screen (or in the campaign wizard's companies step) researches every company still waiting for the persona's current version, at most RESEARCH_BATCH_MAX_COMPANIES a request and RESEARCH_BATCH_CONCURRENCY runs at a time, skipping do-not-contact domains and companies with a run going (CR-121). 8. Launch a campaign. Nothing sends until a mailbox, its domain checks and the compliance footer (postal address, opt-out line) all pass. On first connect no mail history is read; sync starts at the connect moment.
 
 ## Mailbox sync
 

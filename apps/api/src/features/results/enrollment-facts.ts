@@ -21,6 +21,7 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import { angleKeyOf, modelKeyOf } from "./keys.ts";
+import { enrollmentCampaign } from "../sequences/index.ts";
 
 export type EnrollmentFacts = Row<typeof resultEnrollments>;
 
@@ -78,12 +79,7 @@ async function derive(
   );
   if (enrollment === null) return null;
   const [campaign, angle] = await Promise.all([
-    first(
-      workspace.select(campaigns, {
-        where: eq(campaigns.sequenceId, enrollment.sequenceId),
-        limit: 1,
-      }),
-    ),
+    first(workspace.select(campaigns, enrollmentCampaign(enrollment))),
     approvedAngle(workspace, enrollmentId),
   ]);
   return {

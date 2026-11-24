@@ -10,7 +10,8 @@ import { Button, EmptyState, Skeleton, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
-import { t } from "../../../messages/index.ts";
+import { WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
+import { dvw } from "./components/messages.ts";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
 import { sw } from "../components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
@@ -20,7 +21,7 @@ import "./components/developers.css";
 import { EndpointsTable } from "./components/endpoints-table.tsx";
 import { KeysTable } from "./components/keys-table.tsx";
 import { MakeKey } from "./components/make-key.tsx";
-import { Problem } from "./components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import {
   useDeveloperChanges,
   useEndpoints,
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/settings/developers/")({
 type Pending = { kind: "endpoint"; endpoint: WebhookEndpoint } | { kind: "key"; key: ApiKey };
 
 function Loading() {
-  return <Skeleton className="ce-app-skeleton--row" aria-label={t("developers.loading")} />;
+  return <Skeleton className="ce-app-skeleton--row" aria-label={dvw("developers.loading")} />;
 }
 
 function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void }) {
@@ -44,7 +45,7 @@ function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void 
   const changes = useDeveloperChanges();
   const [shown, setShown] = useState<string | null>(null);
   if (endpoints.isPending) return <Loading />;
-  if (endpoints.isError) return <Problem error={endpoints.error} />;
+  if (endpoints.isError) return <ApiProblem area="developers" error={endpoints.error} />;
   const { items, events } = endpoints.data;
   const showing = items.find((each) => each.id === shown) ?? null;
   return (
@@ -52,8 +53,8 @@ function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void 
       <AddEndpoint add={changes.addEndpoint} events={events} />
       {items.length === 0 ? (
         <EmptyState
-          title={t("developers.endpoints.emptyTitle")}
-          text={t("developers.endpoints.emptyText")}
+          title={dvw("developers.endpoints.emptyTitle")}
+          text={dvw("developers.endpoints.emptyText")}
         />
       ) : (
         <EndpointsTable
@@ -69,7 +70,7 @@ function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void 
               {
                 onSuccess: (answer) => {
                   toast(
-                    t(
+                    dvw(
                       answer.delivery.status === "delivered"
                         ? "developers.test.ok"
                         : "developers.test.failed",
@@ -88,7 +89,10 @@ function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void 
           onRemove={onRemove}
         />
       )}
-      <Problem error={changes.testEndpoint.error ?? changes.updateEndpoint.error} />
+      <ApiProblem
+        area="developers"
+        error={changes.testEndpoint.error ?? changes.updateEndpoint.error}
+      />
       {showing === null ? null : <Deliveries endpoint={showing} replay={changes.replay} />}
     </>
   );
@@ -98,13 +102,16 @@ function Keys({ onRevoke }: { onRevoke: (key: ApiKey) => void }) {
   const keys = useKeys();
   const changes = useDeveloperChanges();
   if (keys.isPending) return <Loading />;
-  if (keys.isError) return <Problem error={keys.error} />;
+  if (keys.isError) return <ApiProblem area="developers" error={keys.error} />;
   const { items, roles } = keys.data;
   return (
     <>
       <MakeKey create={changes.createKey} roles={roles} />
       {items.length === 0 ? (
-        <EmptyState title={t("developers.keys.emptyTitle")} text={t("developers.keys.emptyText")} />
+        <EmptyState
+          title={dvw("developers.keys.emptyTitle")}
+          text={dvw("developers.keys.emptyText")}
+        />
       ) : (
         <KeysTable keys={items} busy={changes.revokeKey.isPending} onRevoke={onRevoke} />
       )}
@@ -120,33 +127,38 @@ function DevelopersScreen() {
   return (
     <div className="ce-app-page ce-settings">
       <SettingsHeader
-        title={t("developers.title")}
-        text={t("developers.text")}
+        title={dvw("developers.title")}
+        text={dvw("developers.text")}
         actions={
           <Button asChild variant="secondary">
             <Link to={AGENT_PATH}>{sw("agent.action")}</Link>
           </Button>
         }
       />
-      <section className="ce-app-settings" aria-label={t("developers.webhooks.heading")}>
-        <h2 className="ui-title">{t("developers.webhooks.heading")}</h2>
-        <p className="ui-small">{t("developers.webhooks.text")}</p>
+      <section className="ce-app-settings" aria-label={dvw("developers.webhooks.heading")}>
+        <h2 className="ui-title">{dvw("developers.webhooks.heading")}</h2>
+        <p className="ui-small">
+          {dvw("developers.webhooks.text", { hours: WEBHOOK_OUT_MAX_HOURS })}
+        </p>
         <Webhooks
           onRemove={(each) => {
             setPending({ kind: "endpoint", endpoint: each });
           }}
         />
       </section>
-      <section className="ce-app-settings" aria-label={t("developers.keys.heading")}>
-        <h2 className="ui-title">{t("developers.keys.heading")}</h2>
-        <p className="ui-small">{t("developers.keys.text")}</p>
+      <section className="ce-app-settings" aria-label={dvw("developers.keys.heading")}>
+        <h2 className="ui-title">{dvw("developers.keys.heading")}</h2>
+        <p className="ui-small">{dvw("developers.keys.text")}</p>
         <Keys
           onRevoke={(each) => {
             setPending({ kind: "key", key: each });
           }}
         />
       </section>
-      <Problem error={changes.removeEndpoint.error ?? changes.revokeKey.error} />
+      <ApiProblem
+        area="developers"
+        error={changes.removeEndpoint.error ?? changes.revokeKey.error}
+      />
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(open) => {
@@ -154,13 +166,13 @@ function DevelopersScreen() {
         }}
         title={
           endpoint === null
-            ? t("developers.keys.revokeTitle", { name: key?.name ?? "" })
-            : t("developers.endpoints.removeTitle", { url: endpoint.url })
+            ? dvw("developers.keys.revokeTitle", { name: key?.name ?? "" })
+            : dvw("developers.endpoints.removeTitle", { url: endpoint.url })
         }
-        text={t(
+        text={dvw(
           endpoint === null ? "developers.keys.revokeText" : "developers.endpoints.removeText",
         )}
-        confirmLabel={t(
+        confirmLabel={dvw(
           endpoint === null ? "developers.keys.revoke" : "developers.endpoints.remove",
         )}
         caution

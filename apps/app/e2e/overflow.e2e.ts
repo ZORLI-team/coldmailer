@@ -1,0 +1,125 @@
+/**
+ * No sideways overflow on any screen (UI-24): every app screen, with the
+ * demo seeded, at 375, 834 and 1280 px in Chromium, against the real API
+ * Worker, the App Worker and the fake BuildBase. A screen fails when the
+ * page scrolls sideways or when a table's content is wider than its wrapper
+ * (the wrapper would scroll, cutting columns off at that width).
+ */
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { scrollsSideways } from "./browser.ts";
+import { seedDemoDatabase } from "./demo-seed.ts";
+import { RESPONSIVE_WIDTHS } from "./responsive-shots.ts";
+import { finishSetup } from "./setup-flow.ts";
+import { startStack, type Stack } from "./stack.ts";
+
+const HEIGHT = 900;
+const SCREENS = [
+  "/home",
+  "/inbox",
+  "/review",
+  "/campaigns",
+  "/campaigns/new",
+  "/campaigns/do-not-contact",
+  "/companies",
+  "/companies/import",
+  "/offers",
+  "/offers/new",
+  "/personas",
+  "/personas/new",
+  "/sequences",
+  "/sequences/new",
+  "/mailboxes",
+  "/mailboxes/connect",
+  "/mailboxes/domains",
+  "/results",
+  "/results/threads",
+  "/settings",
+  "/settings/connect-agent",
+  "/settings/contact-finding",
+  "/settings/crm",
+  "/settings/deployment",
+  "/settings/developers",
+  "/settings/discovery",
+  "/settings/models",
+  "/settings/provider-apps",
+  "/settings/tracking-domains",
+  "/404",
+];
+/** List screens whose first item opens a screen of its own. */
+const DETAILS = ["campaigns", "companies", "offers", "personas", "sequences"];
+
+let stack: Stack;
+let browser: Browser;
+let founder: BrowserContext;
+
+beforeAll(async () => {
+  stack = await startStack();
+  browser = await chromium.launch();
+  founder = await browser.newContext();
+  const page = await founder.newPage();
+  await finishSetup(stack, page);
+  await page.close();
+  seedDemoDatabase(stack);
+});
+
+afterAll(async () => {
+  await browser.close();
+  await stack.close();
+});
+
+/** Waits for the screen's title and for its loading placeholders to go. */
+async function settle(page: Page): Promise<void> {
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.waitForFunction(() => document.querySelector('[data-slot="skeleton"]') === null);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** Table wrappers whose content is wider than the wrapper, by their table's name. */
+function overflowingTables(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-slot="table-container"]')]
+      .filter((wrap) => wrap.offsetParent !== null && wrap.scrollWidth > wrap.clientWidth + 1)
+      .map((wrap) => {
+        const caption = wrap.querySelector("caption")?.textContent ?? "";
+        return `${caption.trim() || "table"}: ${String(wrap.scrollWidth)} > ${String(wrap.clientWidth)}`;
+      }),
+  );
+}
+
+async function problemsAt(page: Page, path: string): Promise<string[]> {
+  const found = (await overflowingTables(page)).map((table) => `${path} ${table}`);
+  if (await scrollsSideways(page)) found.push(`${path} page scrolls sideways`);
+  return found;
+}
+
+/** The address of the first item a list screen links to, e.g. /offers/off_1. */
+async function firstDetail(page: Page, section: string): Promise<string> {
+  await page.goto(`${stack.appOrigin}/${section}`);
+  await settle(page);
+  const href = await page.evaluate((name) => {
+    const pattern = new RegExp(`^/${name}/(?!new$|import$|do-not-contact$)[^/?#]+$`);
+    const links = [...document.querySelectorAll<HTMLAnchorElement>("main a[href]")];
+    return links.map((link) => link.getAttribute("href") ?? "").find((at) => pattern.test(at));
+  }, section);
+  if (href === undefined) throw new Error(`no ${section} item to open`);
+  return href;
+}
+
+describe("no sideways overflow", () => {
+  for (const width of RESPONSIVE_WIDTHS)
+    it(`UI-24 CL-UI-05 no screen scrolls sideways, in the page or a table, at ${String(width)}px`, async () => {
+      const page = await founder.newPage();
+      await page.setViewportSize({ width, height: HEIGHT });
+      const problems: string[] = [];
+      const details: string[] = [];
+      for (const section of DETAILS) details.push(await firstDetail(page, section));
+      for (const path of [...SCREENS, ...details]) {
+        await page.goto(`${stack.appOrigin}${path}`);
+        await settle(page);
+        problems.push(...(await problemsAt(page, path)));
+      }
+      await page.close();
+      expect(problems).toEqual([]);
+    }, 600_000);
+});

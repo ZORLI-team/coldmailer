@@ -6,7 +6,6 @@
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
-import { t } from "../../../messages/index.ts";
 import { sw } from "./messages.ts";
 import { SettingsRow } from "./settings-row.tsx";
 
@@ -25,11 +24,11 @@ export function AgentSettings() {
           }
         />
         <SettingsRow
-          title={t("settings.developers.title")}
-          text={t("settings.developers.text")}
+          title={sw("settings.developers.title")}
+          text={sw("settings.developers.text")}
           action={
             <Button asChild>
-              <Link to="/settings/developers">{t("settings.developers.action")}</Link>
+              <Link to="/settings/developers">{sw("settings.developers.action")}</Link>
             </Button>
           }
         />

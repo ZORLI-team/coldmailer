@@ -6,7 +6,7 @@
 import { EmptyState, Skeleton, toast } from "@ce/ui";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
-import { t } from "../../../messages/index.ts";
+import { sqw } from "./messages.ts";
 import {
   useEnrolments,
   useSendingMailboxes,
@@ -16,7 +16,7 @@ import {
 } from "../queries.ts";
 import { EnrolForm } from "./enrol-form.tsx";
 import { EnrollmentsTable } from "./enrollments-table.tsx";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface EnrolmentsProps {
   sequence: Sequence;
@@ -32,14 +32,14 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
   let body;
   if (enrolments.isPending)
     body = (
-      <Skeleton className="ce-app-skeleton--row" aria-label={t("sequences.enrolments.loading")} />
+      <Skeleton className="ce-app-skeleton--row" aria-label={sqw("sequences.enrolments.loading")} />
     );
-  else if (enrolments.isError) body = <Problem error={enrolments.error} />;
+  else if (enrolments.isError) body = <ApiProblem area="sequences" error={enrolments.error} />;
   else if (enrolments.data.items.length === 0)
     body = (
       <EmptyState
-        title={t("sequences.enrolments.emptyTitle")}
-        text={t("sequences.enrolments.emptyText")}
+        title={sqw("sequences.enrolments.emptyTitle")}
+        text={sqw("sequences.enrolments.emptyText")}
       />
     );
   else
@@ -54,21 +54,21 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
     );
 
   return (
-    <section className="ce-app-settings" aria-label={t("sequences.enrolments.heading")}>
-      <h2 className="ui-title">{t("sequences.enrolments.heading")}</h2>
+    <section className="ce-app-settings" aria-label={sqw("sequences.enrolments.heading")}>
+      <h2 className="ui-title">{sqw("sequences.enrolments.heading")}</h2>
       {body}
-      <Problem error={changes.stop.error} />
+      <ApiProblem area="sequences" error={changes.stop.error} />
       <EnrolForm sequence={sequence} mailboxes={known} enrol={changes.enrol} />
       <ConfirmDialog
         open={stopping !== null}
         onOpenChange={(open) => {
           if (!open) setStopping(null);
         }}
-        title={t("sequences.enrolments.stopTitle", {
+        title={sqw("sequences.enrolments.stopTitle", {
           who: stopping?.name ?? stopping?.email ?? "",
         })}
-        text={t("sequences.enrolments.stopText")}
-        confirmLabel={t("sequences.enrolments.stop")}
+        text={sqw("sequences.enrolments.stopText")}
+        confirmLabel={sqw("sequences.enrolments.stop")}
         caution
         busy={changes.stop.isPending}
         onConfirm={() => {
@@ -81,7 +81,7 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
                 setStopping(null);
               },
               onSuccess: () => {
-                toast(t("sequences.enrolments.stopped", { who }));
+                toast(sqw("sequences.enrolments.stopped", { who }));
               },
             },
           );

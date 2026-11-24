@@ -1,6 +1,6 @@
 /** Which companies fit a persona: industries, a staff range and where they are, with the why note. */
 import { Field, Input } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { pew } from "./messages.ts";
 import type { PersonaDraft } from "./draft.ts";
 import { LinesField } from "./lines-field.tsx";
 import { Part } from "./part.tsx";
@@ -34,7 +34,7 @@ export function CompaniesField({
         }}
       />
       <div className="ce-persona__pair">
-        <Field label={t("personas.companies.employeesMin")} error={problem}>
+        <Field label={pew("personas.companies.employeesMin")} error={problem}>
           <Input
             inputMode="numeric"
             value={value.employeesMin}
@@ -43,7 +43,7 @@ export function CompaniesField({
             }}
           />
         </Field>
-        <Field label={t("personas.companies.employeesMax")}>
+        <Field label={pew("personas.companies.employeesMax")}>
           <Input
             inputMode="numeric"
             value={value.employeesMax}

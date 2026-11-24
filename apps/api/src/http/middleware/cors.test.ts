@@ -1,6 +1,7 @@
 // T-008: CORS allows only configured app origins on the API's registrable
 // domain, with credentials (AC-F007-4). T-077: with no variables, a default
 // derived from the API's address (D-024).
+import { CORS_PREFLIGHT_CACHE_SECONDS } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { API_ORIGIN, APP_ORIGIN, CONFIGURED, get, testApp } from "../fixtures/http.ts";
 import { CORRELATION_HEADER } from "./correlation.ts";
@@ -39,6 +40,13 @@ describe("CORS", () => {
     expect(response.headers.get("Access-Control-Allow-Credentials")).toBe("true");
     expect(response.headers.get("Access-Control-Allow-Methods")).toContain("POST");
     expect(response.headers.get("Access-Control-Allow-Headers")).toContain(CORRELATION_HEADER);
+  });
+
+  it("CR-123 PERF-4 a browser may reuse an allowed preflight's answer instead of asking again", async () => {
+    const response = await preflight("https://console.example.com");
+    expect(response.headers.get("Access-Control-Max-Age")).toBe(
+      String(CORS_PREFLIGHT_CACHE_SECONDS),
+    );
   });
 
   it("AC-F007-4 an origin that is not configured gets no CORS headers, even on the same domain", async () => {

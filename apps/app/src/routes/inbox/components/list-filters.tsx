@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
+import { iw } from "./messages.ts";
 import { useMailboxes, useThreadCounts, type InboxFilter, type ViewFilters } from "../queries.ts";
 import { filterKey, INTENTS, LEADING_FILTERS, VIEWS, viewKey } from "./labels.ts";
 
@@ -39,8 +39,8 @@ export function ScopeFilters({ filters, onChange }: ListFiltersProps) {
   return (
     <>
       <SegmentedControl
-        label={t("inbox.view.label")}
-        options={VIEWS.map((view) => ({ value: view, label: t(viewKey(view)) }))}
+        label={iw("inbox.view.label")}
+        options={VIEWS.map((view) => ({ value: view, label: iw(viewKey(view)) }))}
         value={filters.view}
         onValueChange={(view) => {
           onChange({ view });
@@ -53,11 +53,11 @@ export function ScopeFilters({ filters, onChange }: ListFiltersProps) {
             onChange({ mailboxId: value === ALL_MAILBOXES ? null : value });
           }}
         >
-          <SelectTrigger aria-label={t("inbox.mailbox.label")}>
+          <SelectTrigger aria-label={iw("inbox.mailbox.label")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL_MAILBOXES}>{t("inbox.mailbox.all")}</SelectItem>
+            <SelectItem value={ALL_MAILBOXES}>{iw("inbox.mailbox.all")}</SelectItem>
             {listed.map((mailbox) => (
               <SelectItem key={mailbox.id} value={mailbox.id}>
                 {mailbox.address}
@@ -75,7 +75,7 @@ export function LabelPills({ filters, onChange }: ListFiltersProps) {
   const counts = useThreadCounts(filters);
   const known = counts.data?.counts ?? {};
   return (
-    <FilterPillRow aria-label={t("inbox.filter.label")} className="ce-inbox__pills">
+    <FilterPillRow aria-label={iw("inbox.filter.label")} className="ce-inbox__pills">
       {pillsFor(known, filters.filter).map((filter) => (
         <FilterPill
           key={filter}
@@ -85,7 +85,7 @@ export function LabelPills({ filters, onChange }: ListFiltersProps) {
             onChange({ filter });
           }}
         >
-          {t(filterKey(filter))}
+          {iw(filterKey(filter))}
         </FilterPill>
       ))}
     </FilterPillRow>

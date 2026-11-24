@@ -20,7 +20,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { tdw } from "./messages.ts";
 import type { TrackingDomain } from "../queries.ts";
 import { STATUS } from "./labels.ts";
 
@@ -34,12 +34,12 @@ export interface DomainsTableProps {
 export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableProps) {
   return (
     <Table>
-      <TableCaption>{t("trackingDomains.caption")}</TableCaption>
+      <TableCaption>{tdw("trackingDomains.caption")}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("trackingDomains.column.hostname")}</TableHead>
-          <TableHead>{t("trackingDomains.column.status")}</TableHead>
-          <TableHead aria-label={t("trackingDomains.column.actions")} />
+          <TableHead>{tdw("trackingDomains.column.hostname")}</TableHead>
+          <TableHead>{tdw("trackingDomains.column.status")}</TableHead>
+          <TableHead aria-label={tdw("trackingDomains.column.actions")} />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -50,11 +50,11 @@ export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableP
               <TableCell>
                 <TableStack
                   primary={domain.hostname}
-                  secondary={t("trackingDomains.website", { website: domain.websiteUrl })}
+                  secondary={tdw("trackingDomains.website", { website: domain.websiteUrl })}
                 />
               </TableCell>
               <TableCell>
-                <StatusChip tone={status.tone}>{t(status.label)}</StatusChip>
+                <StatusChip tone={status.tone}>{tdw(status.label)}</StatusChip>
               </TableCell>
               <TableCell>
                 <DropdownMenu>
@@ -63,7 +63,7 @@ export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableP
                       variant="quiet"
                       size="sm"
                       disabled={busy}
-                      aria-label={t("trackingDomains.actionsFor", { hostname: domain.hostname })}
+                      aria-label={tdw("trackingDomains.actionsFor", { hostname: domain.hostname })}
                     >
                       <Icon name="moreActions" />
                     </Button>
@@ -74,14 +74,14 @@ export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableP
                         onCheck(domain);
                       }}
                     >
-                      {t("trackingDomains.checkNow")}
+                      {tdw("trackingDomains.checkNow")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() => {
                         onRemove(domain);
                       }}
                     >
-                      {t("trackingDomains.remove")}
+                      {tdw("trackingDomains.remove")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

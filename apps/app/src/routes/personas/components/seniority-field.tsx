@@ -1,10 +1,10 @@
 /** The seniority levels a persona writes to, one box each, and their why note. */
 import { CheckboxField } from "@ce/ui";
-import { t } from "../../../messages/index.ts";
 import type { SeniorityLevel } from "../queries.ts";
 import { SENIORITY, SENIORITY_ORDER, type PersonaDraft } from "./draft.ts";
 import { Part } from "./part.tsx";
 import { WhyField } from "./why-field.tsx";
+import { pew } from "./messages.ts";
 
 type Seniority = PersonaDraft["seniority"];
 
@@ -25,7 +25,7 @@ export function SeniorityField({
         {SENIORITY_ORDER.map((level) => (
           <CheckboxField
             key={level}
-            label={t(SENIORITY[level])}
+            label={pew(SENIORITY[level])}
             checked={value.values.includes(level)}
             onCheckedChange={(checked) => {
               toggle(level, checked === true);

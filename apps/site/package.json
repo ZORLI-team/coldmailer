@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.1",
+    "@ce/brand": "workspace:*",
     "@ce/ui": "workspace:*",
     "astro": "7.4.13"
   },

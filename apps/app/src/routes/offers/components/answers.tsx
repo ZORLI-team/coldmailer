@@ -7,9 +7,9 @@
 import { OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { Button, EmptyState, Field, Input, Textarea, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { t } from "../../../messages/index.ts";
+import { ofw } from "./messages.ts";
 import type { Offer, OfferChanges } from "../queries.ts";
-import { Problem } from "./problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
 export interface AnswersProps {
   offer: Offer;
@@ -34,7 +34,7 @@ function AddAnswer({ offer, changes }: { offer: Offer; changes: OfferChanges }) 
         onSuccess: () => {
           setQuestion("");
           setAnswer("");
-          toast(t("offers.answers.added"));
+          toast(ofw("offers.answers.added"));
         },
       },
     );
@@ -42,10 +42,10 @@ function AddAnswer({ offer, changes }: { offer: Offer; changes: OfferChanges }) 
   return (
     <form
       className="ce-offer__answer-form"
-      aria-label={t("offers.answers.addLabel")}
+      aria-label={ofw("offers.answers.addLabel")}
       onSubmit={submit}
     >
-      <Field label={t("offers.answers.question")}>
+      <Field label={ofw("offers.answers.question")}>
         <Input
           value={question}
           maxLength={OFFER_TEXT_MAX_CHARACTERS}
@@ -54,7 +54,7 @@ function AddAnswer({ offer, changes }: { offer: Offer; changes: OfferChanges }) 
           }}
         />
       </Field>
-      <Field label={t("offers.answers.answer")}>
+      <Field label={ofw("offers.answers.answer")}>
         <Textarea
           rows={3}
           value={answer}
@@ -66,7 +66,7 @@ function AddAnswer({ offer, changes }: { offer: Offer; changes: OfferChanges }) 
       </Field>
       <div>
         <Button type="submit" variant="add" disabled={!ready || changes.addAnswer.isPending}>
-          {t("offers.answers.add")}
+          {ofw("offers.answers.add")}
         </Button>
       </div>
     </form>
@@ -77,11 +77,14 @@ export function Answers({ offer, changes, readOnly }: AnswersProps) {
   return (
     <section className="ce-offer__answers" aria-labelledby="offer-answers">
       <h2 id="offer-answers" className="ui-title">
-        {t("offers.answers.heading")}
+        {ofw("offers.answers.heading")}
       </h2>
-      <p className="ui-body">{t("offers.answers.text")}</p>
+      <p className="ui-body">{ofw("offers.answers.text")}</p>
       {offer.answers.length === 0 ? (
-        <EmptyState title={t("offers.answers.emptyTitle")} text={t("offers.answers.emptyText")} />
+        <EmptyState
+          title={ofw("offers.answers.emptyTitle")}
+          text={ofw("offers.answers.emptyText")}
+        />
       ) : (
         <ul className="ce-offer__answer-list">
           {offer.answers.map((answer) => (
@@ -90,8 +93,8 @@ export function Answers({ offer, changes, readOnly }: AnswersProps) {
               <p className="ui-body">{answer.answer}</p>
               <p className="ui-small ce-offer__muted">
                 {answer.draftId === null
-                  ? t("offers.answers.written")
-                  : t("offers.answers.fromInbox")}
+                  ? ofw("offers.answers.written")
+                  : ofw("offers.answers.fromInbox")}
               </p>
               {readOnly ? null : (
                 <div>
@@ -101,11 +104,11 @@ export function Answers({ offer, changes, readOnly }: AnswersProps) {
                     onClick={() => {
                       changes.removeAnswer.mutate(
                         { path: { id: offer.id, number: answer.number } },
-                        { onSuccess: () => toast(t("offers.answers.removed")) },
+                        { onSuccess: () => toast(ofw("offers.answers.removed")) },
                       );
                     }}
                   >
-                    {t("offers.answers.remove")}
+                    {ofw("offers.answers.remove")}
                   </Button>
                 </div>
               )}
@@ -114,7 +117,7 @@ export function Answers({ offer, changes, readOnly }: AnswersProps) {
         </ul>
       )}
       {readOnly ? null : <AddAnswer offer={offer} changes={changes} />}
-      <Problem error={changes.addAnswer.error ?? changes.removeAnswer.error} />
+      <ApiProblem area="offers" error={changes.addAnswer.error ?? changes.removeAnswer.error} />
     </section>
   );
 }

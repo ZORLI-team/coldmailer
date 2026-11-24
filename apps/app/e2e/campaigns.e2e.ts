@@ -68,7 +68,7 @@ describe("campaigns", () => {
     await row.getByText("InvoiceBot to Agency finance lead, version 3").waitFor();
     await row.getByText("Running").waitFor();
     await openDemoCampaign(stack, page);
-    await enrolled(page).getByText("Nobody enrolled yet").waitFor();
+    await enrolled(page).getByText("No one is enrolled yet").waitFor();
 
     const dialog = await approve(page, "James Holt");
     await dialog.getByRole("button", { name: "Approve and enrol" }).click();
@@ -175,7 +175,7 @@ describe("campaigns", () => {
           await page.goto(`${stack.appOrigin}${path}`);
           await page.getByRole("heading", { level: 1 }).waitFor();
           await page
-            .getByRole("button", { name: /^Menu$|Switch workspace/ })
+            .getByRole("button", { name: /^(More|Menu)$|Switch workspace/ })
             .first()
             .waitFor();
           expect(await axeViolations(page), path).toEqual([]);

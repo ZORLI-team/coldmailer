@@ -5,14 +5,16 @@
  * checks it (`POST /v1/setup/verify`, AC-F009-3). The code stays in this
  * page's memory, never in storage.
  */
+import { DEFAULT_RESOURCE_PREFIX } from "@ce/brand";
 import { useVerifySetup, type Schemas } from "@ce/client";
-import { Button, Field, Input } from "@ce/ui";
+import { Button, Field, Input, TextLink } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
-import { SetupProblem } from "../../components/setup-problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { SetupStatus } from "../../components/access.ts";
 import { Check, StepBody, StuckPanel, withNode } from "./frame.tsx";
 import { CLOUDFLARE_DASHBOARD } from "./links.ts";
 import { wt } from "./messages.ts";
+import { t } from "../../../../messages/index.ts";
 
 export type AccessKind = Schemas.PublicSetupStatus["access"];
 
@@ -57,7 +59,7 @@ export function CodeForm({ kind, onAccepted }: CodeFormProps) {
           }}
         />
       </Field>
-      <SetupProblem error={verify.error} />
+      <ApiProblem area="setup" error={verify.error} />
       <div className="ce-app-form__actions">
         <Button type="submit" disabled={verify.isPending || token.trim() === ""}>
           {verify.isPending ? wt("code.busy") : wt("code.action")}
@@ -81,8 +83,11 @@ export interface CodeStepProps extends CodeFormProps {
   worker: string | null;
 }
 
+/** The API Worker's name when the instance kept the default prefix. */
+const DEFAULT_WORKER = `${DEFAULT_RESOURCE_PREFIX}-api`;
+
 function CodeHelp() {
-  const command = wt("code.help.terminal.command", { worker: wt("code.workerFallback") });
+  const command = wt("code.help.terminal.command", { worker: DEFAULT_WORKER });
   return (
     <StuckPanel
       items={[
@@ -117,9 +122,15 @@ export function CodeStep({ accepted, saved, worker, kind, onAccepted }: CodeStep
             <span className="ui-small ce-wizard__muted">
               {withNode(wt("code.one.text"), "worker", <WorkerName name={worker} />)}
             </span>
-            <a className="ui-small" href={CLOUDFLARE_DASHBOARD} target="_blank" rel="noreferrer">
+            <TextLink
+              standalone
+              size="small"
+              href={CLOUDFLARE_DASHBOARD}
+              external
+              externalHint={t("link.newTab")}
+            >
               {wt("code.one.link")}
-            </a>
+            </TextLink>
           </div>
         </li>
         <li>

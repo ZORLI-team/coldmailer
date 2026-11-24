@@ -34,6 +34,7 @@ import {
   send,
   type As,
 } from "../../mailboxes/fixtures/mailboxes-api.ts";
+import { complianceFooterFor } from "../../sequences/fixtures/footer.ts";
 
 export {
   clock,
@@ -92,7 +93,10 @@ export async function personaOf(as: As, content: Partial<typeof CONTENT> = {}, s
 }
 
 /** A shared mailbox `as` connected, which their enrolments may send from. */
-export async function mailboxFor(as: As): Promise<Id<"mbx">> {
+export async function mailboxFor(
+  as: As,
+  scope: "shared" | "personal" = "shared",
+): Promise<Id<"mbx">> {
   const id = newId("mbx");
   const data = db();
   await data.batch([
@@ -110,7 +114,7 @@ export async function mailboxFor(as: As): Promise<Id<"mbx">> {
       resourceType: "mailbox",
       resourceId: id,
       ownerId: as.userId,
-      scope: "shared",
+      scope,
     }),
   ]);
   return id;
@@ -118,6 +122,7 @@ export async function mailboxFor(as: As): Promise<Id<"mbx">> {
 
 /** A sequence whose emails use the angle's slots (`slots` replaces the first email's body). */
 export async function sequenceFor(as: As, body = DEFAULT_FIRST_EMAIL.body): Promise<Id<"seq">> {
+  await complianceFooterFor(as.workspaceId);
   const response = await send("POST", "/v1/sequences", as, {
     name: "Researched first email",
     steps: [

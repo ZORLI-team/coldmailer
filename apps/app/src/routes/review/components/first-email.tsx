@@ -5,7 +5,7 @@
  */
 import { EvidenceRef, Letter } from "@ce/ui";
 import type { ReactNode } from "react";
-import { t } from "../../../messages/index.ts";
+import { rw } from "./messages.ts";
 import type { ReviewItem } from "../queries.ts";
 
 type Claim = ReviewItem["claims"][number];
@@ -30,7 +30,7 @@ function annotated(text: string, claims: readonly Claim[]): ReactNode[] {
         key={mark.number}
         number={mark.number}
         target={evidenceId(mark.number)}
-        label={t("review.evidence.ref", { number: mark.number })}
+        label={rw("review.evidence.ref", { number: mark.number })}
       />,
     );
     from = mark.end;
@@ -51,7 +51,7 @@ export function FirstEmail({
     .map((part) => part.trim())
     .filter((part) => part !== "");
   return (
-    <Letter subject={t("review.email.subject", { subject: email.subject })}>
+    <Letter subject={rw("review.email.subject", { subject: email.subject })}>
       {parts.map((part, at) => (
         <p key={at}>{annotated(part, claims)}</p>
       ))}

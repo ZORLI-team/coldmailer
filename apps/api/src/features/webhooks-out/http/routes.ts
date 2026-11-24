@@ -7,7 +7,7 @@
  */
 import { WEBHOOK_ENDPOINTS_MAX } from "@ce/core/constants";
 import { createRoute } from "@hono/zod-openapi";
-import { defineRoute } from "../../../http/registry.ts";
+import { defineRoute, requireRecentSignInFor } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { WEBHOOK_EVENT_TYPES } from "../catalog.ts";
 import { addEndpoint, listEndpoints, removeEndpoint, updateEndpoint } from "../endpoints.ts";
@@ -100,6 +100,8 @@ export const updateEndpointRoute = defineRoute({
     operationId: "updateWebhookEndpoint",
     tags: TAGS,
     summary: "Change a webhook endpoint, or turn it off or on",
+    description:
+      "Changing `url` needs a recent sign-in, as adding an endpoint does: the delivery log can be replayed to the new address.",
     request: {
       params: endpointIdParamsSchema,
       body: { required: true, content: { "application/json": { schema: endpointChangesSchema } } },
@@ -113,7 +115,9 @@ export const updateEndpointRoute = defineRoute({
   }),
   handler: async (c) => {
     const { id } = c.req.valid("param");
-    const row = await updateEndpoint(webhooksOf(c), id, c.req.valid("json"), await changeOf(c));
+    const changes = c.req.valid("json");
+    if (changes.url !== undefined) await requireRecentSignInFor(c);
+    const row = await updateEndpoint(webhooksOf(c), id, changes, await changeOf(c));
     return c.json({ endpoint: endpointView(row) }, 200);
   },
 });

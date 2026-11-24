@@ -19,6 +19,7 @@ const VERSION = "1";
 const NO_MESSAGE = "-";
 const SEPARATOR = ".";
 const PARTS = 5;
+// An identifier, not the brand: it must not follow a rebrand (CR-120).
 const KEY_INFO = "coldmailer:unsubscribe-token:1";
 export interface UnsubscribeToken {
   workspaceId: Id<"ws">;

@@ -24,6 +24,7 @@ import {
   type TrackingControlTarget,
 } from "@ce/db";
 import type { TrackingSettings } from "./settings.ts";
+import { enrollmentCampaign } from "../sequences/index.ts";
 
 export type ControlRow = Row<typeof trackingControls>;
 
@@ -54,10 +55,7 @@ export async function sourceOf(
     limit: 1,
   });
   if (enrollment === undefined) return null;
-  const [campaign] = await workspace.select(campaigns, {
-    where: eq(campaigns.sequenceId, enrollment.sequenceId),
-    limit: 1,
-  });
+  const [campaign] = await workspace.select(campaigns, enrollmentCampaign(enrollment));
   return {
     enrollmentId: enrollmentId.data,
     sequenceId: enrollment.sequenceId,

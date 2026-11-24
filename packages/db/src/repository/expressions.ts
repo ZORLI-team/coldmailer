@@ -41,3 +41,21 @@ export function containsAny(column: SQLiteColumn, values: readonly string[]): SQ
 
 /** The order rows were written in (SQLite's rowid), for paging through a whole table. */
 export const rowOrder: SQL = sql`rowid`;
+
+/** The sum of a numeric column over a group, 0 for no rows: for `ScopedRepository.aggregate`. */
+export function sumOf(column: SQLiteColumn): SQL<number> {
+  return sql<number>`coalesce(sum(${column}), 0)`;
+}
+
+/** The smallest value of a column over a group (nulls left out), or null: for `aggregate`. */
+export function minOf(column: SQLiteColumn): SQL<string | null> {
+  return sql<string | null>`min(${column})`;
+}
+
+/** The largest value of a column over a group (nulls left out), or null: for `aggregate`. */
+export function maxOf(column: SQLiteColumn): SQL<number | null> {
+  return sql<number | null>`max(${column})`;
+}
+
+/** How many rows a group holds: for `aggregate`. */
+export const countAll: SQL<number> = sql<number>`count(*)`;

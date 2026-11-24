@@ -3,7 +3,7 @@
   "info": {
     "title": "coldmailer API",
     "version": "0.1.0",
-    "description": "The coldmailer API Worker. Every operation names its permission in `x-permission` (`public` or a permission key)."
+    "description": "The coldmailer API Worker. Every operation names its permission in `x-permission` (`public` or a permission key).\n\nPaging: a list answers `{ items, next }`, a page at a time of a size the route fixes. Pass `next` back unchanged as the query parameter the route names (`after` or `before` for a cursor, `offset` for a numbered page) to read the next page; `next: null` means there is none.\n\nRetries: create routes that list the `Idempotency-Key` header accept a key you choose; the same key and body within its time answer the first answer again instead of creating twice."
   },
   "components": {
     "securitySchemes": {
@@ -548,6 +548,31 @@
         },
         "required": ["code"],
         "additionalProperties": false
+      },
+      "MemberAccess": {
+        "type": "object",
+        "properties": {
+          "access": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": ["string", "null"],
+                "description": "The role, or null when not a member."
+              },
+              "isOwner": {
+                "type": "boolean",
+                "description": "The workspace's owner holds every key."
+              },
+              "permissions": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Our permission keys held, sorted."
+              }
+            },
+            "required": ["role", "isOwner", "permissions"]
+          }
+        },
+        "required": ["access"]
       },
       "SignOutAnswer": {
         "type": "object",
@@ -1192,7 +1217,7 @@
                 "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$",
                 "example": "smtp.fastmail.com"
               },
-              "port": { "type": "integer", "exclusiveMinimum": 0, "example": 465 }
+              "port": { "type": "integer", "exclusiveMinimum": 0, "maximum": 65535, "example": 465 }
             },
             "required": ["host", "port"],
             "additionalProperties": false,
@@ -1208,7 +1233,7 @@
                 "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$",
                 "example": "smtp.fastmail.com"
               },
-              "port": { "type": "integer", "exclusiveMinimum": 0, "example": 465 }
+              "port": { "type": "integer", "exclusiveMinimum": 0, "maximum": 65535, "example": 465 }
             },
             "required": ["host", "port"],
             "additionalProperties": false,
@@ -2187,7 +2212,11 @@
           "id": { "type": "string" },
           "name": { "type": "string" },
           "version": { "type": "integer", "exclusiveMinimum": 0 },
-          "updatedAt": { "type": "integer" }
+          "updatedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": ["id", "name", "version", "updatedAt"]
       },
@@ -2212,7 +2241,11 @@
             }
           },
           "createdAt": { "type": "integer" },
-          "updatedAt": { "type": "integer" }
+          "updatedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": ["id", "name", "version", "stepsVersion", "steps", "createdAt", "updatedAt"]
       },
@@ -2285,7 +2318,7 @@
           "status": { "type": "string", "enum": ["active", "paused", "stopped", "completed"] },
           "pauseReason": {
             "type": ["string", "null"],
-            "enum": ["reply", "out_of_office", "mailbox_removed", null]
+            "enum": ["reply", "out_of_office", "mailbox_removed", "sending_blocked", null]
           },
           "resumeAt": { "type": ["integer", "null"] },
           "stopReason": {
@@ -2383,6 +2416,15 @@
           "next": { "type": ["string", "null"] }
         },
         "required": ["items", "next"]
+      },
+      "ArchiveState": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["offer", "persona", "sequence", "company"] },
+          "id": { "type": "string" },
+          "archivedAt": { "type": ["integer", "null"] }
+        },
+        "required": ["kind", "id", "archivedAt"]
       },
       "MailboxHealthList": {
         "type": "object",
@@ -2486,7 +2528,11 @@
           "name": { "type": "string" },
           "version": { "type": "integer", "exclusiveMinimum": 0 },
           "usedForDrafts": { "type": "boolean" },
-          "updatedAt": { "type": "integer" }
+          "updatedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": ["id", "name", "version", "usedForDrafts", "updatedAt"]
       },
@@ -2528,7 +2574,11 @@
             "type": "boolean",
             "description": "Whether reply drafts use this offer (the workspace's first, until campaigns choose)."
           },
-          "createdAt": { "type": "integer" }
+          "createdAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": [
           "id",
@@ -2713,7 +2763,11 @@
             "type": "boolean",
             "description": "Whether you own it (and may share or un-share it)."
           },
-          "updatedAt": { "type": "integer" }
+          "updatedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": ["id", "name", "version", "offer", "scope", "mine", "updatedAt"]
       },
@@ -2840,7 +2894,11 @@
           },
           "savedBy": { "type": "string", "description": "Who saved this version." },
           "savedAt": { "type": "integer" },
-          "createdAt": { "type": "integer" }
+          "createdAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          }
         },
         "required": [
           "id",
@@ -3754,6 +3812,10 @@
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
           "addedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          },
           "people": { "type": "integer" }
         },
         "required": [
@@ -3785,6 +3847,10 @@
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
           "addedAt": { "type": "integer" },
+          "archivedAt": {
+            "type": "integer",
+            "description": "When it was archived; absent while it is not."
+          },
           "people": { "type": "array", "items": { "$ref": "#/components/schemas/Contact" } }
         },
         "required": [
@@ -4420,6 +4486,23 @@
         "required": ["runId", "reason"],
         "additionalProperties": false
       },
+      "UndoneRejection": {
+        "type": "object",
+        "properties": { "contactId": { "type": "string" }, "runId": { "type": "string" } },
+        "required": ["contactId", "runId"]
+      },
+      "UndoRejectionInput": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "pattern": "^cor_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The run of the rejected angle."
+          }
+        },
+        "required": ["runId"],
+        "additionalProperties": false
+      },
       "Calibration": {
         "type": "object",
         "properties": {
@@ -4509,6 +4592,102 @@
         "type": "object",
         "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 300 } },
         "required": ["key"],
+        "additionalProperties": false
+      },
+      "PersonaResearch": {
+        "type": "object",
+        "properties": {
+          "personaId": { "type": "string" },
+          "personaVersion": { "type": "integer", "description": "The persona's current version." },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Companies that still wait for research for this version (at most 100)."
+          },
+          "waitingMore": {
+            "type": "boolean",
+            "description": "More companies wait than `waiting` says."
+          },
+          "perRequest": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Most companies one request researches."
+          },
+          "batch": { "$ref": "#/components/schemas/ResearchBatch" }
+        },
+        "required": ["personaId", "personaVersion", "waiting", "waitingMore", "perRequest", "batch"]
+      },
+      "ResearchBatch": {
+        "type": ["object", "null"],
+        "properties": {
+          "id": { "type": "string" },
+          "personaVersion": { "type": "integer" },
+          "status": {
+            "type": "string",
+            "enum": ["running", "finished", "stopped"],
+            "description": "`running` until every queued company is researched; `stopped` early, with `stopReason`."
+          },
+          "stopReason": {
+            "type": ["string", "null"],
+            "enum": ["no_credits", "workspace_archived", "stopped_by_person", "persona_gone", null]
+          },
+          "requestedAt": { "type": "integer" },
+          "finishedAt": { "type": ["integer", "null"] },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "queued": { "type": "integer", "minimum": 0 },
+              "running": { "type": "integer", "minimum": 0 },
+              "researched": { "type": "integer", "minimum": 0 },
+              "failed": { "type": "integer", "minimum": 0 },
+              "skipped": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["queued", "running", "researched", "failed", "skipped"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "companyId": { "type": "string" },
+                "name": { "type": ["string", "null"] },
+                "domain": { "type": ["string", "null"] },
+                "outcome": {
+                  "type": "string",
+                  "enum": ["queued", "running", "researched", "failed", "skipped"]
+                },
+                "reason": {
+                  "type": ["string", "null"],
+                  "description": "Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, or the batch's stop reason), why its run failed, or why its research is thin."
+                }
+              },
+              "required": ["companyId", "name", "domain", "outcome", "reason"]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "personaVersion",
+          "status",
+          "stopReason",
+          "requestedAt",
+          "finishedAt",
+          "counts",
+          "items"
+        ],
+        "description": "The persona's latest research request, or null before the first."
+      },
+      "ResearchCompaniesInput": {
+        "type": "object",
+        "properties": {
+          "companyIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "The companies to research (at most 100). Left out: every company that still waits for research for the persona's current version, newest first, up to 100."
+          }
+        },
         "additionalProperties": false
       },
       "CampaignPage": {
@@ -4961,10 +5140,14 @@
           "key": { "type": "string" },
           "kind": { "type": "string", "enum": ["reply", "first_email"] },
           "model": { "type": "string", "description": "`<provider>/<model>`." },
+          "label": {
+            "type": "string",
+            "description": "The model's name for people, such as `Workers AI, large`."
+          },
           "drafts": { "type": "integer" },
           "unedited": { "type": "integer" }
         },
-        "required": ["key", "kind", "model", "drafts", "unedited"]
+        "required": ["key", "kind", "model", "label", "drafts", "unedited"]
       },
       "ResultThreadPage": {
         "type": "object",
@@ -6496,6 +6679,40 @@
             "description": "The signed-in person and their session.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/SessionAnswer" } }
+            }
+          },
+          "401": {
+            "description": "Nobody is signed in, or BuildBase ended the session.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "BuildBase did not answer.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/access": {
+      "get": {
+        "operationId": "readAccess",
+        "tags": ["auth"],
+        "summary": "Read what you may do in this workspace",
+        "x-permission": "public",
+        "responses": {
+          "200": {
+            "description": "Your role and permission keys in the workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MemberAccess" } }
+            }
+          },
+          "400": {
+            "description": "No workspace named, or not in BuildBase's id format.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "401": {
@@ -9032,6 +9249,7 @@
             "schema": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 500,
               "description": "Words to find in subjects, people and message text; `from:`, `to:`, `mailbox:` (id or address) and `company:` (id or domain) filter.",
               "example": "pricing from:priya@copperleaf.co"
             },
@@ -10007,6 +10225,17 @@
             "description": "The `next` of the previous page.",
             "name": "before",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
+            "in": "query"
           }
         ],
         "responses": {
@@ -10034,6 +10263,15 @@
         "operationId": "createSequence",
         "tags": ["sequences"],
         "summary": "Create a sequence (its version 1)",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
         "x-permission": "campaigns.launch",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
@@ -10190,9 +10428,14 @@
         "operationId": "enrolContact",
         "tags": ["sequences"],
         "summary": "Enrol a contact by email address; its first step waits for the send window",
-        "x-permission": "campaigns.launch",
-        "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          },
           {
             "schema": { "type": "string", "pattern": "^seq_[0-9A-HJKMNP-TV-Z]{26}$" },
             "required": true,
@@ -10200,6 +10443,8 @@
             "in": "path"
           }
         ],
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -10239,6 +10484,12 @@
           },
           "409": {
             "description": "The address is suppressed, or already in a running sequence here.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -10297,6 +10548,98 @@
           },
           "404": {
             "description": "No such sequence in this workspace.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sequences/{id}/archive": {
+      "post": {
+        "operationId": "archiveSequence",
+        "tags": ["sequences"],
+        "summary": "Archive the sequence: hidden from lists (`?archived=true` shows it), kept whole; refused while in use",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sequence's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such sequence you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Still in use (`archive.in_use`, with the reason).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sequences/{id}/restore": {
+      "post": {
+        "operationId": "restoreSequence",
+        "tags": ["sequences"],
+        "summary": "Restore an archived sequence to the lists",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sequence's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such sequence you may see.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -10443,6 +10786,17 @@
             "description": "The `next` of the previous page.",
             "name": "before",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
+            "in": "query"
           }
         ],
         "responses": {
@@ -10470,6 +10824,15 @@
         "operationId": "createOffer",
         "tags": ["offers"],
         "summary": "Create an offer (its version 1), shared with the workspace",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
         "x-permission": "offers.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
@@ -10782,6 +11145,98 @@
         }
       }
     },
+    "/v1/offers/{id}/archive": {
+      "post": {
+        "operationId": "archiveOffer",
+        "tags": ["offers"],
+        "summary": "Archive the offer: hidden from lists (`?archived=true` shows it), kept whole; refused while in use",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The offer's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such offer you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Still in use (`archive.in_use`, with the reason).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/offers/{id}/restore": {
+      "post": {
+        "operationId": "restoreOffer",
+        "tags": ["offers"],
+        "summary": "Restore an archived offer to the lists",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The offer's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such offer you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/personas": {
       "get": {
         "operationId": "listPersonas",
@@ -10799,6 +11254,17 @@
             "required": false,
             "description": "The `next` of the previous page.",
             "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
             "in": "query"
           }
         ],
@@ -10827,6 +11293,15 @@
         "operationId": "createPersona",
         "tags": ["personas"],
         "summary": "Create a persona (its version 1), personal unless shared",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
         "x-permission": "offers.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
@@ -10981,6 +11456,98 @@
           },
           "422": {
             "description": "The offer named is not in this workspace (`persona.offer_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/archive": {
+      "post": {
+        "operationId": "archivePersona",
+        "tags": ["personas"],
+        "summary": "Archive the persona: hidden from lists (`?archived=true` shows it), kept whole; refused while in use",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The persona's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Still in use (`archive.in_use`, with the reason).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/restore": {
+      "post": {
+        "operationId": "restorePersona",
+        "tags": ["personas"],
+        "summary": "Restore an archived persona to the lists",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The persona's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -11440,6 +12007,17 @@
             "description": "The `next` of the previous page.",
             "name": "before",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
+            "in": "query"
           }
         ],
         "responses": {
@@ -11507,6 +12085,98 @@
         }
       }
     },
+    "/v1/companies/{id}/archive": {
+      "post": {
+        "operationId": "archiveCompany",
+        "tags": ["companies"],
+        "summary": "Archive the company: hidden from lists (`?archived=true` shows it), kept whole; refused while in use",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Still in use (`archive.in_use`, with the reason).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/restore": {
+      "post": {
+        "operationId": "restoreCompany",
+        "tags": ["companies"],
+        "summary": "Restore an archived company to the lists",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company's archive state.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ArchiveState" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/imports/preview": {
       "post": {
         "operationId": "previewImport",
@@ -11559,6 +12229,15 @@
         "operationId": "runImport",
         "tags": ["imports"],
         "summary": "Import companies and people from a CSV or a domain list",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
         "x-permission": "campaigns.launch",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
@@ -12399,6 +13078,67 @@
         }
       }
     },
+    "/v1/review/{contactId}/reject/undo": {
+      "post": {
+        "operationId": "undoRejection",
+        "tags": ["review"],
+        "summary": "Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS",
+        "x-permission": "drafts.approve",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "contactId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/UndoRejectionInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Undone; the contact waits for review again.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/UndoneRejection" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `drafts.approve`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "This contact's angle from that run is not rejected (`review.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Too late, or someone else rejected it: only the reviewer may undo, within REVIEW_UNDO_SECONDS (`review.undo_expired`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/personas/{id}/calibration": {
       "get": {
         "operationId": "getCalibration",
@@ -12682,6 +13422,160 @@
         }
       }
     },
+    "/v1/personas/{id}/research": {
+      "get": {
+        "operationId": "getPersonaResearch",
+        "tags": ["review"],
+        "summary": "How many companies wait for research for the persona, and its latest research request",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The companies waiting and the latest request (null before the first).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PersonaResearch" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see (`persona.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "researchCompanies",
+        "tags": ["review"],
+        "summary": "Research companies for the persona's current version, a few at a time",
+        "description": "Queues the companies named, or every company that still waits for research for the persona's current version (newest first), at most RESEARCH_BATCH_MAX_COMPANIES. Companies not in the workspace, on the do-not-contact list, with a run going or researched for this version already are skipped with the reason. The runs start from the research queue, RESEARCH_BATCH_CONCURRENCY at a time; in hosted mode each costs credits, and the request stops (`no_credits`) when they run out.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResearchCompaniesInput" }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The request: each company queued or skipped, with why.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PersonaResearch" } }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see (`persona.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The workspace is archived (`research.workspace_inactive`), or the persona's companies are being researched already (`research_batch.running`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No company waits for research (`research_batch.nothing_to_research`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/research/stop": {
+      "post": {
+        "operationId": "stopPersonaResearch",
+        "tags": ["review"],
+        "summary": "Stop researching the persona's companies; runs already going finish",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stopped request.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PersonaResearch" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona, or nothing is being researched for it (`research_batch.not_running`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/campaigns": {
       "get": {
         "operationId": "listCampaigns",
@@ -12727,6 +13621,15 @@
         "operationId": "createCampaign",
         "tags": ["campaigns"],
         "summary": "Create a draft campaign: offer, persona version, sequence, mailbox pool",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`."
+          }
+        ],
         "x-permission": "campaigns.launch",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
@@ -14328,6 +15231,7 @@
         "operationId": "updateWebhookEndpoint",
         "tags": ["webhooks"],
         "summary": "Change a webhook endpoint, or turn it off or on",
+        "description": "Changing `url` needs a recent sign-in, as adding an endpoint does: the delivery log can be replayed to the new address.",
         "x-permission": "settings.update",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [

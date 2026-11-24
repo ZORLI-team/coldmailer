@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { Gallery } from "../src/gallery/index.ts";
 
 const root = join(import.meta.dirname, "..");
-const styles = ["src/styles/components.css", "src/styles/ui.css"]
+const styles = ["src/styles/components.css", "src/styles/ui.css", "src/styles/patterns.css"]
   .map((file) => readFileSync(join(root, file), "utf8"))
   .join("\n")
   .replace(/\/\*[\s\S]*?\*\//g, "");
@@ -36,6 +36,10 @@ const focusRules = [
   ".ce-why summary:focus-visible",
   ".ce-notification:focus-visible",
   ".ce-sort:focus-visible",
+  ".ce-link:focus-visible",
+  ".ce-action-card:focus-visible",
+  "button.ce-wizard-steps__step:focus-visible",
+  ".ce-choice-card:has(input:focus-visible)",
   ".ce-segmented input:focus-visible + span",
   ".ce-bulkbar__action:focus-visible",
   ".ce-toast__action:focus-visible",
@@ -58,7 +62,15 @@ describe("accessibility", () => {
   });
 
   it.each(focusRules)("AC-F014-4 %s draws a visible 2px focus ring", (selector) => {
-    expect(rulesFor(selector)).toMatch(/outline:\s*2px solid var\(--(focus|on-inverse)\)/);
+    expect(rulesFor(selector)).toMatch(
+      /outline:\s*(2px|var\(--focus-width\)) solid var\(--(focus|on-inverse)\)/,
+    );
+  });
+
+  it("AC-F014-4 the focus-width token is 2px", () => {
+    expect(readFileSync(join(root, "src/tokens/tokens.css"), "utf8")).toContain(
+      "--focus-width: 2px;",
+    );
   });
 
   it("AC-F014-4 buttons and nav items are at least control-lg (44px) tall", () => {

@@ -11,7 +11,15 @@
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { campaignMailboxes, campaigns, eq, type CampaignFooter, type NewRow } from "@ce/db";
+import {
+  and,
+  campaignMailboxes,
+  campaigns,
+  eq,
+  ne,
+  type CampaignFooter,
+  type NewRow,
+} from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { findResource } from "../../platform/ownership/index.ts";
@@ -64,7 +72,8 @@ async function assertSequenceFree(
   if ((await findSequence(db, workspaceId, sequenceId)) === null)
     throw new AppError(CAMPAIGN_ERRORS.referenceNotFound, { details: { sequenceId } });
   const [taken] = await db.forWorkspace(workspaceId).select(campaigns, {
-    where: eq(campaigns.sequenceId, sequenceId),
+    // An archived campaign gives its sequence up (CR-123, FLOW-8).
+    where: and(eq(campaigns.sequenceId, sequenceId), ne(campaigns.status, "archived")),
     limit: 1,
   });
   if (taken !== undefined && taken.id !== campaignId)

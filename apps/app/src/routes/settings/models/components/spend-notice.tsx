@@ -5,7 +5,7 @@
  */
 import { AI_SPEND_ALERT_RATIO } from "@ce/core/constants";
 import { Notice } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { mow } from "./messages.ts";
 import type { ModelsOverview } from "../queries.ts";
 
 const MICRO_USD_PER_USD = 1_000_000;
@@ -18,7 +18,7 @@ function dollars(micros: number): string {
 export function SpendNotice({ usage }: { usage: ModelsOverview["usage"] }) {
   const spent = dollars(usage.spentMicros);
   if (usage.capMicros === null)
-    return <Notice role="status">{t("models.spend.noCap", { spent })}</Notice>;
+    return <Notice role="status">{mow("models.spend.noCap", { spent })}</Notice>;
   const values = {
     spent,
     cap: dollars(usage.capMicros),
@@ -27,17 +27,17 @@ export function SpendNotice({ usage }: { usage: ModelsOverview["usage"] }) {
   };
   if (usage.reached)
     return (
-      <Notice tone="caution" role="status" title={t("models.spend.reachedTitle")}>
-        {t("models.spend.reached", values)}
+      <Notice tone="caution" role="status" title={mow("models.spend.reachedTitle")}>
+        {mow("models.spend.reached", values)}
       </Notice>
     );
   return (
     <Notice
       tone={usage.alert ? "caution" : undefined}
       role="status"
-      title={t("models.spend.title", values)}
+      title={mow("models.spend.title", values)}
     >
-      {t("models.spend.text", values)}
+      {mow("models.spend.text", values)}
     </Notice>
   );
 }

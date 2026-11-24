@@ -4,11 +4,14 @@
  * also members' private mailboxes, whose content they see only when the
  * workspace allows (each read audited) and otherwise only counts. The list
  * is cached in KV for VISIBLE_MAILBOX_CACHE_SECONDS (docs/REFERENCE.md,
- * Unified inbox query), so a share or role change applies within that time.
+ * Unified inbox query), so a role change applies within that time. The key
+ * carries the workspace's mailbox version (how many mailboxes it has and
+ * when one last changed scope), so a newly connected, shared or removed
+ * mailbox shows at once (CR-123 FLOW-9).
  */
 import { VISIBLE_MAILBOX_CACHE_SECONDS } from "@ce/core/constants";
 import { parseWith } from "@ce/core/validation";
-import type { Database } from "@ce/db";
+import { countAll, eq, maxOf, resourceScopes, type Database } from "@ce/db";
 import { z } from "zod";
 import { visibleResources, type Viewer } from "../../platform/ownership/index.ts";
 
@@ -26,9 +29,22 @@ export type InboxView = (typeof INBOX_VIEWS)[number];
 
 export type MailboxCache = Pick<KVNamespace, "get" | "put">;
 
-function cacheKey(viewer: Viewer): string {
+function cacheKey(viewer: Viewer, version: string): string {
   const standing = `${viewer.isAdmin ? "admin" : "member"}:${viewer.adminsReadPrivateContent ? "audited" : "plain"}`;
-  return `inbox:visible-mailboxes:${viewer.workspaceId}:${viewer.userId}:${standing}`;
+  return `inbox:visible-mailboxes:${viewer.workspaceId}:${viewer.userId}:${standing}:${version}`;
+}
+
+/** The workspace's mailbox version: its mailbox count and latest scope change, one indexed read. */
+export async function mailboxVersion(db: Database, workspaceId: string): Promise<string> {
+  const [row] = await db.forWorkspace(workspaceId).aggregate(
+    resourceScopes,
+    { count: countAll, latest: maxOf(resourceScopes.updatedAt) },
+    {
+      where: eq(resourceScopes.resourceType, "mailbox"),
+      groupBy: [resourceScopes.resourceType],
+    },
+  );
+  return row === undefined ? "0" : `${String(row.count)}-${String(row.latest ?? 0)}`;
 }
 
 async function readAll(db: Database, viewer: Viewer): Promise<VisibleMailbox[]> {
@@ -55,12 +71,17 @@ export async function visibleMailboxes(
   cache: MailboxCache,
   viewer: Viewer,
 ): Promise<VisibleMailbox[]> {
-  const key = cacheKey(viewer);
+  const key = cacheKey(viewer, await mailboxVersion(db, viewer.workspaceId));
   const cached = await cache.get(key, "json");
   if (cached !== null)
     return parseWith(z.array(visibleMailboxSchema), cached, { source: "visible mailboxes cache" });
   const found = await readAll(db, viewer);
-  await cache.put(key, JSON.stringify(found), { expirationTtl: VISIBLE_MAILBOX_CACHE_SECONDS });
+  // Best effort: the inbox's requests arrive together (list, counts, thread, live ticket) and
+  // all miss when the entry expires; KV refuses a second write to a key within a second (429),
+  // and a missed write only means the next request reads D1 again.
+  await cache
+    .put(key, JSON.stringify(found), { expirationTtl: VISIBLE_MAILBOX_CACHE_SECONDS })
+    .catch(() => undefined);
   return found;
 }
 

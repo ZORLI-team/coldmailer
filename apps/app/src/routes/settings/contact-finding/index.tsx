@@ -10,10 +10,11 @@
 import { Skeleton, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { t } from "../../../messages/index.ts";
+import { cfw } from "./components/messages.ts";
+import { sw } from "../components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { KeySheet } from "../discovery/components/key-sheet.tsx";
-import { Problem } from "../discovery/components/problem.tsx";
+import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ProviderRow } from "../discovery/components/provider-row.tsx";
 import { AddressRules } from "./components/address-rules.tsx";
 import {
@@ -41,9 +42,9 @@ function ContactFindingScreen() {
 
   let body;
   if (providers.isPending || setting.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("contactFinding.loading")} />;
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={cfw("contactFinding.loading")} />;
   else if (providers.isError || setting.isError)
-    body = <Problem error={providers.error ?? setting.error} />;
+    body = <ApiProblem area="outsideProviders" error={providers.error ?? setting.error} />;
   else {
     const stored = setting.data.setting;
     const rules = rulesOf(stored.value);
@@ -59,22 +60,22 @@ function ContactFindingScreen() {
     body = (
       <>
         <AddressRules rules={rules} busy={busy} onChange={save} />
-        <section className="ce-app-settings" aria-label={t("contactFinding.providers")}>
-          <h2 className="ui-title">{t("contactFinding.providers")}</h2>
-          <p className="ui-body">{t("contactFinding.providersText")}</p>
+        <section className="ce-app-settings" aria-label={cfw("contactFinding.providers")}>
+          <h2 className="ui-title">{cfw("contactFinding.providers")}</h2>
+          <p className="ui-body">{cfw("contactFinding.providersText")}</p>
           <ul className="ce-app-settings__list">
             {providers.data.items.map((provider) => (
               <ProviderRow
                 key={provider.provider}
                 provider={provider}
-                role={t(
+                role={cfw(
                   provider.kind === "finder" ? "contactFinding.finder" : "contactFinding.verifier",
                 )}
                 busy={busy}
                 onToggle={(on) => {
                   save(
                     withProvider(rules, provider, on),
-                    t(on ? "outsideProviders.turnedOn" : "outsideProviders.turnedOff", {
+                    sw(on ? "outsideProviders.turnedOn" : "outsideProviders.turnedOff", {
                       name: provider.name,
                     }),
                   );
@@ -88,7 +89,7 @@ function ContactFindingScreen() {
                     { path: { provider: provider.provider } },
                     {
                       onSuccess: () =>
-                        toast(t("outsideProviders.forgotten", { name: provider.name })),
+                        toast(sw("outsideProviders.forgotten", { name: provider.name })),
                     },
                   );
                 }}
@@ -96,14 +97,17 @@ function ContactFindingScreen() {
             ))}
           </ul>
         </section>
-        <Problem error={changes.saveSetting.error ?? changes.forgetKey.error} />
+        <ApiProblem
+          area="outsideProviders"
+          error={changes.saveSetting.error ?? changes.forgetKey.error}
+        />
       </>
     );
   }
 
   return (
     <div className="ce-app-page ce-settings">
-      <SettingsHeader title={t("contactFinding.title")} text={t("contactFinding.text")} />
+      <SettingsHeader title={cfw("contactFinding.title")} text={cfw("contactFinding.text")} />
       {body}
       {editing === null ? null : (
         <KeySheet
@@ -118,7 +122,7 @@ function ContactFindingScreen() {
               { path: { provider: editing.provider }, body: { key } },
               {
                 onSuccess: () => {
-                  toast(t("outsideProviders.saved", { name: editing.name }));
+                  toast(sw("outsideProviders.saved", { name: editing.name }));
                   setEditing(null);
                 },
               },

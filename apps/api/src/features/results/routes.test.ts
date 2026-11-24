@@ -42,7 +42,14 @@ interface Results {
   byAngle: Group[];
   byStep: Group[];
   byMailbox: Group[];
-  byModel: { key: string; kind: string; model: string; drafts: number; unedited: number }[];
+  byModel: {
+    key: string;
+    kind: string;
+    model: string;
+    label: string;
+    drafts: number;
+    unedited: number;
+  }[];
   busyDomains: { domain: string; sent: number; limit: number }[];
   partial: boolean;
 }

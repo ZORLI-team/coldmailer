@@ -6,12 +6,12 @@
  */
 import type { Schemas } from "@ce/client";
 import { Button, Field, Input, toast } from "@ce/ui";
+import { ChoiceCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
-import { ChoiceCards } from "../../../../components/wizard/choice-cards.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
-import { Problem } from "../../components/problem.tsx";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { CampaignChanges } from "../../queries.ts";
 import { ct } from "./messages.ts";
 import type { StepProps } from "./step-props.ts";
@@ -128,7 +128,7 @@ export function SequenceStep({
         />
       }
     >
-      <Problem error={changes.create.error ?? changes.update.error} />
+      <ApiProblem area="campaigns" error={changes.create.error ?? changes.update.error} />
       {sequences.length === 0 ? (
         <TwoWays
           title={ct("sequence.emptyTitle")}

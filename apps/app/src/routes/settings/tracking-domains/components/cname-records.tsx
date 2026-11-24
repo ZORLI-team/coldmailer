@@ -5,17 +5,17 @@
  * (AC-F045-3).
  */
 import { Button, Field, Input, Notice, toast } from "@ce/ui";
-import { t } from "../../../../messages/index.ts";
+import { tdw } from "./messages.ts";
 import type { TrackingDomain } from "../queries.ts";
 import { adviceOf } from "./labels.ts";
 
 function copy(text: string): void {
   void navigator.clipboard.writeText(text).then(
     () => {
-      toast(t("trackingDomains.copied"));
+      toast(tdw("trackingDomains.copied"));
     },
     () => {
-      toast(t("trackingDomains.copyFailed"));
+      toast(tdw("trackingDomains.copyFailed"));
     },
   );
 }
@@ -26,14 +26,14 @@ function CnameRecord({ domain }: { domain: TrackingDomain }) {
     <li className="ce-app-settings__row">
       <div className="ce-app-settings__text">
         <span className="ce-app-settings__title">
-          {t("trackingDomains.fix.title", { hostname: domain.hostname })}
+          {tdw("trackingDomains.fix.title", { hostname: domain.hostname })}
         </span>
-        <span className="ui-small">{t(adviceOf(domain))}</span>
-        <Field label={t("trackingDomains.fix.host")}>
+        <span className="ui-small">{tdw(adviceOf(domain))}</span>
+        <Field label={tdw("trackingDomains.fix.host")}>
           <Input readOnly value={cname.host} spellCheck={false} />
         </Field>
         {cname.value === null ? null : (
-          <Field label={t("trackingDomains.fix.value")}>
+          <Field label={tdw("trackingDomains.fix.value")}>
             <Input readOnly value={cname.value} spellCheck={false} />
           </Field>
         )}
@@ -44,9 +44,9 @@ function CnameRecord({ domain }: { domain: TrackingDomain }) {
             onClick={() => {
               copy(cname.value ?? "");
             }}
-            aria-label={t("trackingDomains.fix.copyNamed", { hostname: domain.hostname })}
+            aria-label={tdw("trackingDomains.fix.copyNamed", { hostname: domain.hostname })}
           >
-            {t("trackingDomains.fix.copy")}
+            {tdw("trackingDomains.fix.copy")}
           </Button>
         </div>
       )}
@@ -59,9 +59,9 @@ export function CnameRecords({ domains }: { domains: readonly TrackingDomain[] }
   if (waiting.length === 0) return null;
   const paused = waiting.some((domain) => domain.status === "paused");
   return (
-    <section className="ce-app-settings" aria-label={t("trackingDomains.fix.heading")}>
-      <h2 className="ui-title">{t("trackingDomains.fix.heading")}</h2>
-      {paused ? <Notice tone="caution">{t("trackingDomains.fix.paused")}</Notice> : null}
+    <section className="ce-app-settings" aria-label={tdw("trackingDomains.fix.heading")}>
+      <h2 className="ui-title">{tdw("trackingDomains.fix.heading")}</h2>
+      {paused ? <Notice tone="caution">{tdw("trackingDomains.fix.paused")}</Notice> : null}
       <ul className="ce-app-settings__list">
         {waiting.map((domain) => (
           <CnameRecord key={domain.id} domain={domain} />

@@ -138,15 +138,15 @@ describe("enrolling after archive and cooldown", () => {
 
   it("T-080 a contact still cooling down is refused with the day they may join another campaign", async () => {
     const message =
-      "This contact finished a sequence less than 90 days ago, so they may join another campaign from 2027-02-15.";
+      "This contact finished a sequence recently, so they may join another campaign from 15 Feb 2027.";
     installNetwork(
       reviewRoutes({
         [APPROVE]: () =>
           apiError(
             409,
             "campaign.contact_cooling_down",
-            { mayJoinAt: Date.UTC(2027, 1, 15) },
-            message,
+            { mayJoinAt: Date.UTC(2027, 1, 15, 12) },
+            "Server text the app does not show.",
           ),
       }),
     );

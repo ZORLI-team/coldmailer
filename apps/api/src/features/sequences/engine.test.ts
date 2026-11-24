@@ -1,15 +1,18 @@
 // T-039: one check of an enrolment, as its SequenceWorkflow makes it (F-032).
 // Local D1, R2 and the mailbox's coordinator with the fake SMTP and IMAP
 // servers and a fake clock; no real mail host is reached.
-import { SEND_SPACING_MAX_SECONDS } from "@ce/core/constants";
+import { SEND_SPACING_MAX_SECONDS, SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
+import { eq, sendingDomains } from "@ce/db";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
+import { complianceFooterFor, WORKSPACE_FOOTER } from "./fixtures/footer.ts";
 import { createSettings, createSettingsRegistry } from "../../platform/settings/index.ts";
 import { suppressAddress } from "../suppression/index.ts";
 import {
   check,
   clock,
+  db,
   enrolled,
   enrollmentEvents,
   enrollmentNow,
@@ -184,7 +187,7 @@ describe("pre-send checks", () => {
     ]);
   });
 
-  it("AC-F032-3 an unhealthy mailbox or a failing domain stops the run with its reason", async () => {
+  it("AC-F032-3 CR-123 an unhealthy mailbox or a failing domain holds the run, which tries again later", async () => {
     const { workspaceId, sequenceId } = await setup();
     moveToMonday(9);
     const pausedBox = await smtpMailbox(workspaceId);
@@ -199,15 +202,56 @@ describe("pre-send checks", () => {
     });
     clock.advance(SEND_SPACING_MAX_SECONDS * MS_PER_SECOND);
     const onPaused = await enrolled(pausedBox, sequenceId);
-    expect(await check(onPaused)).toEqual({ done: true, status: "stopped" });
-    expect(await enrollmentNow(onPaused)).toMatchObject({ stopReason: "mailbox_unhealthy" });
+    const retry = SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR;
+    expect(await check(onPaused)).toEqual({ done: false, waitMs: retry });
+    expect(await enrollmentNow(onPaused)).toMatchObject({
+      status: "paused",
+      pauseReason: "sending_blocked",
+      stopReason: null,
+    });
     expect(servers.submissions(pausedBox.address)).toHaveLength(1);
 
     const failing = await smtpMailbox(workspaceId, { domainStatus: "failing" });
     const onFailing = await enrolled(failing, sequenceId);
-    expect(await check(onFailing)).toEqual({ done: true, status: "stopped" });
-    expect(await enrollmentNow(onFailing)).toMatchObject({ stopReason: "domain_not_ready" });
+    expect(await check(onFailing)).toEqual({ done: false, waitMs: retry });
+    expect(await enrollmentNow(onFailing)).toMatchObject({
+      status: "paused",
+      pauseReason: "sending_blocked",
+    });
     expect(servers.submissions(failing.address)).toHaveLength(0);
+
+    // The domain passes again; at the retry time the step goes.
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(workspaceId)
+        .update(
+          sendingDomains,
+          { status: "passing", failingSince: null },
+          eq(sendingDomains.domain, failing.address.split("@")[1] ?? ""),
+        ),
+    ]);
+    clock.advance(retry);
+    await check(onFailing, 2);
+    expect(await enrollmentNow(onFailing)).toMatchObject({ status: "active", pauseReason: null });
+    expect(servers.submissions(failing.address)).toHaveLength(1);
+  });
+
+  it("CR-123 FLOW-2 an email sent for no campaign ends with the workspace's compliance footer", async () => {
+    const { workspaceId, mailbox, sequenceId } = await setup();
+    moveToMonday(9);
+    await complianceFooterFor(workspaceId);
+    const row = await enrolled(mailbox, sequenceId);
+    await check(row);
+    const [message] = servers.submissions(mailbox.address).map((each) => each.raw);
+    const encoded = (message ?? "")
+      .slice((message ?? "").indexOf("\r\n\r\n") + 4)
+      .replace(/\s/g, "");
+    const body = new TextDecoder().decode(
+      Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0)),
+    );
+    expect(body).toContain(WORKSPACE_FOOTER.optOutLine);
+    expect(body.trimEnd().endsWith(WORKSPACE_FOOTER.postalAddress)).toBe(true);
   });
 
   it("AC-F012-2 an archived workspace's enrolments stop before any step", async () => {

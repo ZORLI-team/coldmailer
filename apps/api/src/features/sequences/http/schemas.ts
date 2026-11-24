@@ -139,6 +139,11 @@ export const sequenceSchema = z
     steps: z.array(stepView),
     createdAt: z.number().int(),
     updatedAt: z.number().int(),
+    archivedAt: z
+      .number()
+      .int()
+      .optional()
+      .openapi({ description: "When it was archived; absent while it is not." }),
   })
   .openapi("Sequence");
 
@@ -148,6 +153,11 @@ export const sequenceSummarySchema = z
     name: z.string(),
     version: z.number().int().positive(),
     updatedAt: z.number().int(),
+    archivedAt: z
+      .number()
+      .int()
+      .optional()
+      .openapi({ description: "When it was archived; absent while it is not." }),
   })
   .openapi("SequenceSummary");
 
