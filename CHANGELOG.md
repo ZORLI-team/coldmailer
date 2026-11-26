@@ -53,4 +53,5 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- The browser no longer reports "Failed to register a ServiceWorker … unsupported MIME type ('text/html')": the app now ships BuildBase's push service worker (`/push-sw.js`), generated from the SDK at build time.
 - CR-123: one address can no longer get two running enrolments from a double click or two reviewers at once (migration 0034 also stops any duplicates already there).
