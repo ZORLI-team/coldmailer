@@ -63,6 +63,12 @@ describe("the static build", () => {
     expect(built.some((path) => /_worker|functions\//.test(path))).toBe(false);
   });
 
+  it("BuildBase's push service worker is served as JavaScript, not the app page", async () => {
+    const answer = await fetch(`${stack.appOrigin}/push-sw.js`);
+    expect(answer.headers.get("content-type")).toMatch(/javascript/);
+    expect(await answer.text()).toContain("BuildBase Push Notification Service Worker");
+  });
+
   it("AC-F015-2 no deployment value is baked into the build", () => {
     for (const path of files(DIST)) {
       const text = readFileSync(path, "utf8");
