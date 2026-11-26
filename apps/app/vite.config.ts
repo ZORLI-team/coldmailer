@@ -1,3 +1,4 @@
+import { PUSH_SERVICE_WORKER_SCRIPT } from "@buildbase/sdk";
 import { brandVite } from "@ce/brand/build";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
@@ -28,6 +29,34 @@ function appConfigInDev(): Plugin {
   };
 }
 
+/** Where BuildBase's push provider registers its service worker (its default). */
+const PUSH_WORKER_PATH = "/push-sw.js";
+
+/**
+ * BuildBase's push service worker, from the SDK itself, as its docs ask (a
+ * copy never picks up the SDK's fixes): served by the dev server and written
+ * into every build. Without it the App Worker's single-page fallback answers
+ * the registration with index.html, which browsers refuse.
+ */
+function pushServiceWorker(): Plugin {
+  return {
+    name: "ce-push-service-worker",
+    configureServer(server) {
+      server.middlewares.use(PUSH_WORKER_PATH, (_request, response) => {
+        response.setHeader("Content-Type", "text/javascript");
+        response.end(PUSH_SERVICE_WORKER_SCRIPT);
+      });
+    },
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: PUSH_WORKER_PATH.slice(1),
+        source: PUSH_SERVICE_WORKER_SCRIPT,
+      });
+    },
+  };
+}
+
 /** The app: a static build in dist/ (AC-F015-1), routes from src/routes/ (file routing). */
 export default defineConfig({
   plugins: [
@@ -43,6 +72,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     appConfigInDev(),
+    pushServiceWorker(),
     brandVite(),
   ],
   server: { port: 5173, strictPort: true },
