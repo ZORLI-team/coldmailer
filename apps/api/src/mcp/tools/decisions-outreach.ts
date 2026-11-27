@@ -2,13 +2,19 @@
  * Agent decisions (CR-122) for setting up and running outreach: offers,
  * personas, templates, sequences, companies, discovery, fit, contacts,
  * review, calibration and research, campaigns, sends, results and tracking.
- * What starts email (launch, resume, enrol, approve) is a person's click.
+ * What starts email (launch, resume, enrol, approve) is a person's click;
+ * rejecting and undoing a rejection, settling a stuck message and taking a
+ * domain off do-not-contact are an agent's too (CR-125).
  */
-import { link, read, tool, write, WHY, type AgentDecision } from "./decision-kinds.ts";
+import { action, link, read, tool, write, WHY, type AgentDecision } from "./decision-kinds.ts";
 
 const PERSONA = "/personas/{id}";
 const REVIEW = "/review";
 const DNC = "/campaigns/do-not-contact";
+const REJECTION = {
+  name: "reject_angle",
+  title: "Reject a contact's angle, or undo your rejection",
+};
 
 export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
   // Offers (T-043).
@@ -70,12 +76,12 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   saveContactProviderKey: link("/settings/contact-finding", WHY.secret),
   removeContactProviderKey: link("/settings/contact-finding", WHY.secret),
   listContactEmails: read(),
-  // Review (T-052): approving enrols contacts; rejecting is the same person's review.
+  // Review (T-052): approving enrols contacts, a person's click; rejecting sends nothing (CR-125).
   listReviewQueue: tool("read", "list_review_queue"),
   getReviewItem: read({ name: "get_review_item" }),
   approveAngle: tool("link", "get_handoff_link"),
-  rejectAngle: link(REVIEW, WHY.review),
-  undoRejection: link(REVIEW, WHY.review),
+  rejectAngle: write(REVIEW, { group: action(REJECTION, "reject") }),
+  undoRejection: write(REVIEW, { group: action(REJECTION, "undo") }),
   // Calibration and research (T-052, CR-121).
   getCalibration: read(),
   startCalibration: write(PERSONA, { credits: true }),
@@ -98,10 +104,10 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   getProspectDirectory: read(),
   listDoNotContact: read(),
   importDoNotContact: write(DNC),
-  removeDoNotContact: link(DNC, WHY.visibility),
-  // Stuck sends (Needs a look): whether a message went out is a person's judgement.
+  removeDoNotContact: write(DNC, { destructive: true }),
+  // Stuck sends (Needs a look): settled either way, a message is never sent again automatically.
   listStuckSends: read({ name: "list_stuck_messages" }),
-  settleStuckSend: link("/campaigns", "only a person can tell whether a stuck message went out"),
+  settleStuckSend: write("/campaigns", { name: "settle_stuck_message" }),
   // Results (T-054).
   getResults: tool("read", "get_results"),
   listResultThreads: read(),
