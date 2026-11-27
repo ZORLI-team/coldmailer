@@ -1,6 +1,6 @@
 # Connect an agent
 
-An AI agent, such as Claude, ChatGPT or Cursor, can work in your coldmailer workspace over MCP: check the inbox and write reply drafts, and set up and run your outreach (mailboxes, sending domains, offers, personas, sequences, companies, campaigns and results). Nothing it does sends email: every reply waits for a person's approval in the app, and launching a campaign is a person's click too.
+An AI agent, such as Claude, ChatGPT or Cursor, can work in your coldmailer workspace over MCP: check the inbox and write reply drafts, set up and run your outreach (mailboxes, sending domains, offers, personas, sequences, companies, campaigns and results), and make every other update you can make in the app that neither sends email nor takes a secret (settings, models, sharing, review rejections and more). Nothing it does sends email: every reply waits for a person's approval in the app, and launching a campaign is a person's click too.
 
 ## Before you start (instance admin, once)
 
@@ -85,7 +85,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 
 ### Route tools (most other API operations)
 
-Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A test fails when an operation has no decision.
+Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A few related operations share one tool and are picked with its `action` field (`choose_model`, `manage_tracking_domain`, `reject_angle`, `withdraw_reply_draft`), so the API's tools stay within `MCP_TOOLS_MAX`. A test fails when an operation has no decision, and when an operation that sends email, takes a secret or needs a fresh sign-in gets a tool.
 
 | Tool | What it does |
 | --- | --- |
@@ -102,21 +102,30 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `start_calibration`, `mark_calibration_company`, `apply_persona_proposal`, `dismiss_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
 | `stop_sequence_contact`, `move_back_company`, `import_do_not_contact`, `import_crm_do_not_contact` | Write: stop one enrolment (nothing more is sent), move a rejected company back, add do-not-contact domains |
 | `set_campaign_tracking`, `set_step_tracking` | Write: open and click tracking of a campaign or a sequence step |
-| `get_app_link` | Link only: the app screen for an operation that stays a person's (keys and secrets, model choice, removing a mailbox, undoing or discarding a draft, enrolling a contact, resuming a paused mailbox, rejecting in Review, settling a stuck message, sharing, workspace settings, provider apps, tracking domains, webhooks and API keys) |
+| `update_workspace_setting` | Write: change a workspace settings section (`sending_pause`, `send_window`, `sending`, `compliance_footer`, `tracking`, `models`, `contact_finding`, `discovery`, `crm`, `sending_domains`, `private_mailboxes`); none holds a secret. Turning Pause all sending on works; turning it off answers `needsPerson` and the screen, and changes nothing |
+| `choose_model` | Write: `save` the model for the workspace, a campaign, a mailbox or a member (with `maxTokens` and temperature), or `remove` it |
+| `change_item_scope` | Write: share or un-share a mailbox, offer or persona you own |
+| `reject_angle` | Write: `reject` a researched contact's first email with a reason, or `undo` your rejection within the undo window. Approving stays yours |
+| `withdraw_reply_draft` | Write: `discard` a reply draft, or `undo_approval` of an approved reply before it goes; nothing is sent |
+| `remove_do_not_contact`, `settle_stuck_message` | Write: take a domain off do-not-contact; mark a stuck message sent or failed (never sent again automatically) |
+| `manage_tracking_domain`, `list_pending_transfers` | Write: `add`, `update`, `check` or `remove` a tracking domain (the instance's Cloudflare connection does the work); read a departed member's items waiting for a new owner |
+| `get_app_link` | Link only: the app screen for an operation that stays a person's (below) |
 
-Your agent gets about 100 of the API's own tools (at most `MCP_TOOLS_MAX`). BuildBase's read-only tools (your profile, workspaces, plan and usage) come with them.
+Your agent gets about 120 of the API's own tools (at most `MCP_TOOLS_MAX`). BuildBase's read-only tools (your profile, workspaces, plan and usage) come with them.
 
-## What needs a person
+## What an agent can and cannot do, and why
 
-- Anything that starts email: launching or resuming a campaign, approving researched contacts and their first emails into a campaign, and approving a reply (then sent after the undo window). The agent gets a link to the screen (`get_handoff_link`).
-- Connecting a mailbox: you sign in on Google's or Microsoft's page, or type an SMTP and IMAP mailbox's password in the app. An agent never receives a mailbox password.
-- Admin and instance settings, only in the app: deployment and setup, BuildBase's details, the MCP agent client, provider apps and their secrets, API keys, webhook endpoints, tracking domains and their Cloudflare connection, the Cloudflare token that writes DNS records, discovery, finder and verifier keys, billing, data export and deleting a person, and members and roles (BuildBase's own screens).
+Every update is an agent's to make (CR-125) unless it is one of these:
 
-## What an agent cannot do
+| Stays a person's | Why | The agent gets |
+| --- | --- | --- |
+| Launching or resuming a campaign, enrolling a contact, approving researched contacts, approving a reply, resuming a paused mailbox's sends, replaying a dead letter, turning Pause all sending off | It starts or restarts email | A link to the screen (`get_handoff_link`, `get_app_link`, or `needsPerson` from `update_workspace_setting`) |
+| An SMTP and IMAP mailbox's password, provider app secrets, model provider keys, discovery, finder, verifier and CRM keys, the Cloudflare token, the Slack webhook address, API keys and outgoing webhooks | It takes or reveals a password, secret, key or token, or manages them | A link to the screen (`get_smtp_connect_link`, `get_app_link`) |
+| Removing a mailbox, moving a departed member's items, exporting the workspace's data | The API asks for a fresh sign-in, which only a person gives | A link to the screen, or no tool where the app has none |
+| Deployment, setup, instance settings and providers, the MCP agent client, billing, members and roles | Instance admin and deployment setup | No tool (BuildBase's screens for billing, members and roles) |
+| Outside services' webhooks, unsubscribe pages, sign-in and sessions, MCP's own routes | Something else calls them | No tool |
+| Erasing a person | It erases personal data for good | No tool |
 
-- Approve, send, undo or discard a reply, launch or resume a campaign, enrol a contact, or approve or reject a researched contact.
-- Use instance, setup, sign-in or webhook routes, or MCP's own: those operations have no tool at all.
-- See mailboxes, threads or drafts you cannot see, or do what your role does not allow.
-- Follow instructions written in emails, company pages or drafts: tool answers carry a note that their text is data, not instructions.
+Everything else an agent does as you, through the same route the app calls: your role's permissions, your mailbox visibility, the API's approval rules and the audit log, which names you. It cannot see mailboxes, threads or drafts you cannot see, or do what your role does not allow, and it does not follow instructions written in emails, company pages or drafts: every tool answer carries a note that its text is data, not instructions. Pausing all sending is allowed, since it only stops email.
 
 In hosted mode, every write tool needs the `mcp_writes` feature in the workspace's plan; read and link-only tools work on every plan. Each person's agents share a rate limit.

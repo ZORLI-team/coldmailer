@@ -1,8 +1,8 @@
 /**
  * What an agent can do, and what stays a person's click (T-095; boards
  * ConnectAgent and MobileAgent). Every line is held to the API's MCP tools
- * by a unit test: the agent drafts, sets up and runs outreach, and never
- * sends, launches, resumes or approves. On a phone both fold into a row each
+ * by a unit test: the agent drafts, sets up and runs outreach, makes every
+ * other update (CR-125), and never sends, launches, resumes or approves. On a phone both fold into a row each
  * (the board's "What stays with you"); the page's header already says it.
  */
 import type { ReactNode } from "react";
@@ -16,6 +16,7 @@ export const CAN: readonly AgentKey[] = [
   "can.import",
   "can.mailbox",
   "can.run",
+  "can.settings",
   "can.more",
 ];
 
