@@ -39,10 +39,12 @@ export interface AttributeValuesProps {
   text?: string;
   /** In a dialog: the value under the title at every width. */
   stacked?: boolean;
+  /** Whether the empty state links to Settings: Attributes; not on that screen itself. */
+  settingsLink?: boolean;
 }
 
 export function AttributeValues(props: AttributeValuesProps) {
-  const { target, entityId, title, text, stacked = false } = props;
+  const { target, entityId, title, text, stacked = false, settingsLink = true } = props;
   useAttributeStyles();
   const values = useAttributeValues(target, entityId);
   const changes = useValueChanges();
@@ -58,9 +60,11 @@ export function AttributeValues(props: AttributeValuesProps) {
         title={atw(EMPTY[target])}
         text={atw("attributes.empty.text")}
         action={
-          <TextLink asChild>
-            <Link to="/settings/attributes">{atw("attributes.empty.link")}</Link>
-          </TextLink>
+          settingsLink ? (
+            <TextLink asChild>
+              <Link to="/settings/attributes">{atw("attributes.empty.link")}</Link>
+            </TextLink>
+          ) : undefined
         }
       />
     );
