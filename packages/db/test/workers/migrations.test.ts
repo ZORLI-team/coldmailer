@@ -8,6 +8,8 @@ const TABLES = [
   "account_note_versions",
   "account_notes",
   "account_relationships",
+  "attribute_definitions",
+  "attribute_values",
   "angle_reviews",
   "api_keys",
   "angles",
@@ -162,6 +164,7 @@ describe("migrations on local D1", () => {
       "0038_idempotency_keys.sql",
       "0039_archived_items.sql",
       "0040_account_memory.sql",
+      "0041_attributes.sql",
     ]);
   });
 

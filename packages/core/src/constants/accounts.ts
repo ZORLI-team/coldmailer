@@ -16,3 +16,5 @@ export const DRAFT_ACCOUNT_COMMITMENTS_MAX = POLICY_CONSTANTS.DRAFT_ACCOUNT_COMM
 export const DRAFT_ACCOUNT_NOTES_MAX = POLICY_CONSTANTS.DRAFT_ACCOUNT_NOTES_MAX.value;
 export const DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS =
   POLICY_CONSTANTS.DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS.value;
+// Attributes of companies, contacts and members (CR-127), in their own file.
+export * from "./attributes.ts";
