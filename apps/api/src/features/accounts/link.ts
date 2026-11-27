@@ -263,11 +263,17 @@ export async function linkMessage(
     thread.companyId === null ? companyDomainOf(message.fromAddress) : (known?.domain ?? null);
   const parties = await partiesOf(repository, message, text, companyDomain);
   const prospectDomain = parties.prospect === null ? null : companyDomainOf(parties.prospect);
-  const plan = await planPeople(repository, (query) => context.add(query), {
-    addresses: parties.outsiders,
-    makeCompanyFor: thread.companyId === null ? prospectDomain : null,
-    names: namesOf(read?.headers),
-  });
+  const plan = await planPeople(
+    repository,
+    (query) => {
+      context.add(query);
+    },
+    {
+      addresses: parties.outsiders,
+      makeCompanyFor: thread.companyId === null ? prospectDomain : null,
+      names: namesOf(read?.headers),
+    },
+  );
   linkThread(context, thread, plan, parties);
   const companyId =
     thread.companyId ??

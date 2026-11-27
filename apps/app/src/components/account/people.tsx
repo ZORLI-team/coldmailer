@@ -81,7 +81,12 @@ function RelationshipDialog(props: {
     );
   };
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <DialogContent>
         <form onSubmit={submit} aria-label={aw("account.people.dialogTitle")}>
           <DialogBody>
@@ -95,7 +100,12 @@ function RelationshipDialog(props: {
             />
             <Field label={aw("account.people.kind")}>
               {(wiring) => (
-                <Select value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
+                <Select
+                  value={kind}
+                  onValueChange={(value) => {
+                    setKind(value as typeof kind);
+                  }}
+                >
                   <SelectTrigger {...wiring}>
                     <SelectValue />
                   </SelectTrigger>
@@ -156,7 +166,13 @@ export function People({ account, changes }: { account: Account; changes: Accoun
           {aw("account.people.title")}
         </h3>
         {total < 2 ? null : (
-          <Button size="sm" variant="add" onClick={() => setAdding(true)}>
+          <Button
+            size="sm"
+            variant="add"
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
             {aw("account.people.add")}
           </Button>
         )}
@@ -185,11 +201,11 @@ export function People({ account, changes }: { account: Account; changes: Accoun
                           aria-label={aw("account.people.removeLink", {
                             line: lineOf(link, people),
                           })}
-                          onClick={() =>
+                          onClick={() => {
                             changes.removeRelationship.mutate({
                               path: { id: account.companyId, relationshipId: link.id },
-                            })
-                          }
+                            });
+                          }}
                         >
                           {aw("account.remove")}
                         </Button>
@@ -202,7 +218,13 @@ export function People({ account, changes }: { account: Account; changes: Accoun
         ))
       )}
       {adding ? (
-        <RelationshipDialog account={account} changes={changes} onClose={() => setAdding(false)} />
+        <RelationshipDialog
+          account={account}
+          changes={changes}
+          onClose={() => {
+            setAdding(false);
+          }}
+        />
       ) : null}
     </section>
   );

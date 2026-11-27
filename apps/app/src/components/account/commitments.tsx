@@ -55,7 +55,11 @@ function CommitmentDialog({ account, changes, editing, open, onOpenChange }: Dia
   const [person, setPerson] = useState(editing?.contactId ?? NOBODY);
   const people = account.people.flatMap((group) => group.people);
   const busy = changes.addCommitment.isPending || changes.updateCommitment.isPending;
-  const done = { onSuccess: () => onOpenChange(false) };
+  const done = {
+    onSuccess: () => {
+      onOpenChange(false);
+    },
+  };
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     const body = { kind, text: text.trim(), contactId: person === NOBODY ? null : person };
@@ -78,7 +82,12 @@ function CommitmentDialog({ account, changes, editing, open, onOpenChange }: Dia
             <DialogDescription>{aw("account.told.dialogText")}</DialogDescription>
             <Field label={aw("account.told.kind")}>
               {(wiring) => (
-                <Select value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
+                <Select
+                  value={kind}
+                  onValueChange={(value) => {
+                    setKind(value as typeof kind);
+                  }}
+                >
                   <SelectTrigger {...wiring}>
                     <SelectValue />
                   </SelectTrigger>
@@ -97,7 +106,9 @@ function CommitmentDialog({ account, changes, editing, open, onOpenChange }: Dia
                 value={text}
                 rows={3}
                 maxLength={COMMITMENT_TEXT_MAX_CHARACTERS}
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => {
+                  setText(event.target.value);
+                }}
               />
             </Field>
             <Field label={aw("account.told.person")}>
@@ -148,7 +159,13 @@ export function Commitments({ account, changes }: { account: Account; changes: A
         <h3 id="account-told" className="ui-heading">
           {aw("account.told.title")}
         </h3>
-        <Button size="sm" variant="add" onClick={() => setAdding(true)}>
+        <Button
+          size="sm"
+          variant="add"
+          onClick={() => {
+            setAdding(true);
+          }}
+        >
           {aw("account.told.add")}
         </Button>
       </div>
@@ -181,10 +198,22 @@ export function Commitments({ account, changes }: { account: Account; changes: A
                   .join(" · ")}
               </p>
               <div className="ce-account__actions">
-                <Button size="sm" variant="quiet" onClick={() => setEditing(item)}>
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  onClick={() => {
+                    setEditing(item);
+                  }}
+                >
                   {aw("account.edit")}
                 </Button>
-                <Button size="sm" variant="quiet" onClick={() => setRemoving(item)}>
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  onClick={() => {
+                    setRemoving(item);
+                  }}
+                >
                   {aw("account.remove")}
                 </Button>
               </div>
@@ -208,7 +237,9 @@ export function Commitments({ account, changes }: { account: Account; changes: A
       ) : null}
       <ConfirmDialog
         open={removing !== null}
-        onOpenChange={(open) => (open ? undefined : setRemoving(null))}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
         title={aw("account.removeTitle")}
         text={aw("account.removeText")}
         confirmLabel={aw("account.remove")}
@@ -218,7 +249,11 @@ export function Commitments({ account, changes }: { account: Account; changes: A
           if (removing === null) return;
           changes.removeCommitment.mutate(
             { path: { id: account.companyId, commitmentId: removing.id } },
-            { onSuccess: () => setRemoving(null) },
+            {
+              onSuccess: () => {
+                setRemoving(null);
+              },
+            },
           );
         }}
       />

@@ -1,8 +1,8 @@
-// CR-124: a company's account over the API: what we told it, its people by
-// domain, who introduced whom, notes with their versions and the threads;
-// people and agents add, edit and remove commitments, notes and
-// relationships; and a private mailbox's commitments reach only those who
-// may read it, in the API and in another mailbox's drafts.
+// CR-124: a company's account over the API. It answers what we told the
+// company, its people by domain, who introduced whom, the notes with their
+// versions and the threads. People and agents add, edit and remove
+// commitments, notes and relationships. A private mailbox's commitments
+// reach only those who may read it, in the API and in other drafts.
 import type { Id } from "@ce/core/ids";
 import { and, companies, eq, resourceScopes } from "@ce/db";
 import { describe, expect, it } from "vitest";
@@ -182,7 +182,7 @@ describe("the account API", () => {
       repository: db().forWorkspace(workspaceId),
       workspaceId,
       mailboxId: other.mailboxId,
-      threadId: "thr_none" as Id<"thr">,
+      threadId: "thr_none",
       contactId: null,
       companyId: companyId as Id<"co">,
       prospectAddress: "someone@example.com",

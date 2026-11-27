@@ -53,7 +53,12 @@ function NoteDialog({ account, changes, editing, onClose }: NoteDialogProps) {
       );
   };
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <DialogContent>
         <form onSubmit={submit} aria-label={aw("account.notes.dialogTitle")}>
           <DialogBody>
@@ -64,7 +69,9 @@ function NoteDialog({ account, changes, editing, onClose }: NoteDialogProps) {
                 value={text}
                 rows={5}
                 maxLength={ACCOUNT_NOTE_MAX_CHARACTERS}
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => {
+                  setText(event.target.value);
+                }}
               />
             </Field>
             {changes.addNote.isError || changes.updateNote.isError ? (
@@ -97,7 +104,13 @@ export function Notes({ account, changes }: { account: Account; changes: Account
         <h3 id="account-notes" className="ui-heading">
           {aw("account.notes.title")}
         </h3>
-        <Button size="sm" variant="add" onClick={() => setAdding(true)}>
+        <Button
+          size="sm"
+          variant="add"
+          onClick={() => {
+            setAdding(true);
+          }}
+        >
           {aw("account.notes.add")}
         </Button>
       </div>
@@ -132,10 +145,22 @@ export function Notes({ account, changes }: { account: Account; changes: Account
                 </WhyDisclosure>
               )}
               <div className="ce-account__actions">
-                <Button size="sm" variant="quiet" onClick={() => setEditing(note)}>
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  onClick={() => {
+                    setEditing(note);
+                  }}
+                >
                   {aw("account.edit")}
                 </Button>
-                <Button size="sm" variant="quiet" onClick={() => setRemoving(note)}>
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  onClick={() => {
+                    setRemoving(note);
+                  }}
+                >
                   {aw("account.remove")}
                 </Button>
               </div>
@@ -157,7 +182,9 @@ export function Notes({ account, changes }: { account: Account; changes: Account
       ) : null}
       <ConfirmDialog
         open={removing !== null}
-        onOpenChange={(open) => (open ? undefined : setRemoving(null))}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
         title={aw("account.removeTitle")}
         text={aw("account.removeText")}
         confirmLabel={aw("account.remove")}
@@ -167,7 +194,11 @@ export function Notes({ account, changes }: { account: Account; changes: Account
           if (removing === null) return;
           changes.removeNote.mutate(
             { path: { id: account.companyId, noteId: removing.id } },
-            { onSuccess: () => setRemoving(null) },
+            {
+              onSuccess: () => {
+                setRemoving(null);
+              },
+            },
           );
         }}
       />
