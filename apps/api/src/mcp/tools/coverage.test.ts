@@ -69,7 +69,27 @@ const WRITES = [
   "restore_sequence",
   "archive_company",
   "restore_company",
+  // CR-125: every update that neither sends nor takes a secret.
+  "reject_angle",
+  "withdraw_reply_draft",
+  "settle_stuck_message",
+  "remove_do_not_contact",
+  "choose_model",
+  "update_workspace_setting",
+  "change_item_scope",
+  "manage_tracking_domain",
 ];
+
+/** What a credential's field is called. */
+const SECRET_NAME = /password|secret|token|api_?key|credential/i;
+
+/**
+ * Field names that match SECRET_NAME but hold no credential, each with what
+ * it is (CR-125). Each must be a number wherever a tool takes it.
+ */
+const NOT_SECRETS: Readonly<Record<string, string>> = {
+  maxTokens: "the most tokens a model may write (choose_model)",
+};
 
 interface ListedTool {
   name: string;
@@ -78,16 +98,40 @@ interface ListedTool {
   annotations?: Record<string, boolean>;
 }
 
-/** Every property name anywhere in a JSON schema. */
-function propertyNames(schema: unknown): string[] {
-  if (Array.isArray(schema)) return schema.flatMap(propertyNames);
+type Property = [name: string, schema: Record<string, unknown>];
+
+/** Every property anywhere in a JSON schema, with its own schema. */
+function properties(schema: unknown): Property[] {
+  if (Array.isArray(schema)) return schema.flatMap(properties);
   if (typeof schema !== "object" || schema === null) return [];
-  const own = Object.entries(schema as Record<string, unknown>).flatMap(([key, value]) =>
+  return Object.entries(schema as Record<string, unknown>).flatMap(([key, value]) =>
     key === "properties" && typeof value === "object" && value !== null
-      ? [...Object.keys(value), ...propertyNames(Object.values(value as Record<string, unknown>))]
-      : propertyNames(value),
+      ? [
+          ...Object.entries(value as Record<string, Record<string, unknown>>),
+          ...properties(Object.values(value as Record<string, unknown>)),
+        ]
+      : properties(value),
   );
-  return own;
+}
+
+/** The JSON types a property's schema allows, through anyOf (a nullable number). */
+function typesOf(schema: Record<string, unknown>): unknown[] {
+  const own = schema["type"];
+  const variants = Array.isArray(schema["anyOf"])
+    ? (schema["anyOf"] as Record<string, unknown>[])
+    : [];
+  return [
+    ...(Array.isArray(own) ? (own as unknown[]) : own === undefined ? [] : [own]),
+    ...variants.flatMap(typesOf),
+  ];
+}
+
+/** A property that names a credential: SECRET_NAME, unless NOT_SECRETS lists it as a number. */
+function namesSecret([name, schema]: Property): boolean {
+  if (!SECRET_NAME.test(name)) return false;
+  if (NOT_SECRETS[name] === undefined) return true;
+  const types = typesOf(schema).filter((type) => type !== "null");
+  return types.length === 0 || types.some((type) => type !== "integer" && type !== "number");
 }
 
 async function listedTools(): Promise<ListedTool[]> {
@@ -104,9 +148,32 @@ describe("what an agent may do", () => {
     expect(tools).toHaveLength(agentToolsOf(api.app).length);
     for (const tool of tools) {
       expect(tool.inputSchema, tool.name).toBeDefined();
-      for (const name of propertyNames(tool.inputSchema))
-        expect(name, tool.name).not.toMatch(/password|secret|token|api_?key|credential/i);
+      for (const property of properties(tool.inputSchema))
+        expect(namesSecret(property), `${tool.name}: ${property[0]}`).toBe(false);
     }
+  });
+
+  it("CR-125 a field allowed past the secret-name check is a number where a tool takes it, and is used", async () => {
+    const all = (await listedTools()).flatMap((tool) => properties(tool.inputSchema));
+    for (const name of Object.keys(NOT_SECRETS)) {
+      const uses = all.filter(([used]) => used === name);
+      expect(uses.length, name).toBeGreaterThan(0);
+      for (const use of uses)
+        expect(typesOf(use[1]).filter((type) => type !== "null")).toEqual(["integer"]);
+    }
+    for (const name of [
+      "apiToken",
+      "accessToken",
+      "token",
+      "smtpPassword",
+      "apiKey",
+      "webhookSecret",
+    ])
+      expect(namesSecret([name, { type: "string" }]), name).toBe(true);
+    expect(namesSecret(["maxTokens", { type: "string" }])).toBe(true);
+    expect(namesSecret(["maxTokens", { anyOf: [{ type: "integer" }, { type: "null" }] }])).toBe(
+      false,
+    );
   });
 
   it("T-089 no tool launches, resumes, approves, enrols or sends; link-only tools say where a person does it", async () => {
@@ -143,7 +210,7 @@ describe("what an agent may do", () => {
       expect(tools.find((tool) => tool.name === name)?.description, name).toMatch(/credits/);
   });
 
-  it("AC-F050-3 T-089 CR-122 a plan without agent writes refuses write tools, route tools too, and keeps reads and links", async () => {
+  it("AC-F050-3 T-089 CR-122 CR-125 a plan without agent writes refuses write tools, route tools too, and keeps reads and links", async () => {
     const billing = hosted();
     const t = await outreachTeam(api);
     billing.fake.setPlan(t.buildBaseId, { planSlug: "free", features: {}, limits: {} });
@@ -157,6 +224,15 @@ describe("what an agent may do", () => {
       body: { filters: { view: "mine", mailboxId: null, filter: "all", query: null } },
     });
     expect(refusal(routeWrite)).toMatchObject({ details: { code: "billing.feature_not_in_plan" } });
+    for (const [name, args] of [
+      ["update_workspace_setting", { section: "sending_pause", body: { value: { paused: true } } }],
+      ["choose_model", { action: "remove", level: "workspace" }],
+    ] as const) {
+      const refused = await callTool(api, t.ownerToken, name, args);
+      expect(refusal(refused), name).toMatchObject({
+        details: { code: "billing.feature_not_in_plan" },
+      });
+    }
     await answered(api, t.memberToken, "list_sequences", {});
     await answered(api, t.memberToken, "list_saved_views", {});
     await answered(api, t.memberToken, "get_smtp_connect_link", {});
