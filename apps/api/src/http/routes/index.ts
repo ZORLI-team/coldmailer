@@ -49,6 +49,7 @@ import {
 } from "../../features/import/index.ts";
 import { contactFindingSection, contactRoutes } from "../../features/contacts/index.ts";
 import { fitRoutes } from "../../features/fit/index.ts";
+import { attributeRoutes } from "../../features/attributes/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
@@ -101,7 +102,6 @@ import {
 } from "../../features/sequences/index.ts";
 import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { doNotContactLists } from "../../features/import/index.ts";
-import { resourceUsage } from "../../platform/ownership/index.ts";
 import { UNSUBSCRIBE_PATH } from "../../features/suppression/index.ts";
 import {
   UNSUBSCRIBE_HOST_PATH,
@@ -111,7 +111,7 @@ import { workspaceMailboxes } from "../../objects/mailbox-coordinator/archive.ts
 import { tokenRefreshers } from "../../objects/mailbox-coordinator/refresher.ts";
 import { setWorkspaceDirectory } from "../../platform/buildbase/index.ts";
 import { ownershipRoutes, resourceRoutes } from "../../platform/ownership/http/index.ts";
-import { privateMailboxesSection } from "../../platform/ownership/index.ts";
+import { privateMailboxesSection, resourceUsage } from "../../platform/ownership/index.ts";
 import { provisionedWorkspaces } from "../../platform/provisioning/index.ts";
 import { settingsSections } from "../../platform/settings/index.ts";
 import { setupConfigSource } from "../../platform/setup/index.ts";
@@ -261,6 +261,7 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/companies", companyRoutes);
   register(api, "/v1/imports", importRoutes);
   register(api, "/v1/discovery", discoveryRoutes);
+  register(api, "/v1/attributes", attributeRoutes); // Attributes of companies, contacts, members (CR-127).
   // Fit scoring (T-049): the rejected list, a company's fit, and moving a rejected company back.
   register(api, "/v1/fit", fitRoutes);
   // Contact finding (T-050): finders and verifiers with the workspace's own key, and a company's checked addresses.

@@ -147,6 +147,18 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Archive an attribute: its values are kept, and reply drafts stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
+  archiveAttribute: {
+    input: {
+      path: {
+        /** The attribute's id, from the list. */
+        attributeId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Attribute;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
   archiveCampaign: {
     input: {
@@ -249,6 +261,22 @@ export interface Operations {
     output: Schemas.TrackingDomainAnswer;
     errorStatus: 401 | 403 | 404 | 409 | 422 | 502;
   };
+  /** Clear one attribute of a company, contact or member: `DELETE /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
+  clearAttributeValue: {
+    input: {
+      path: {
+        /** What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends). */
+        target: "company" | "contact" | "member";
+        /** The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes. */
+        entityId: string;
+        /** The attribute's id, from the list. */
+        attributeId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AttributeValue;
+    errorStatus: 401 | 403 | 404 | 422;
+  };
   /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
   connectSmtpMailbox: {
     input: {
@@ -280,6 +308,15 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.NewApiKeyAnswer;
     errorStatus: 400 | 401 | 403 | 422;
+  };
+  /** Define an attribute: its key, title, what it means to the AI, target and type: `POST /v1/attributes`, needs `settings.update`. */
+  createAttribute: {
+    input: {
+      body: Schemas.AttributeInput;
+    };
+    inputRequired: true;
+    output: Schemas.Attribute;
+    errorStatus: 400 | 401 | 403 | 409 | 422;
   };
   /** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
   createCampaign: {
@@ -430,7 +467,7 @@ export interface Operations {
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 401 | 403;
   };
-  /** What we have told a company: commitments, notes, people and conversations: `GET /v1/companies/{id}/account`, needs `resources.read`. */
+  /** What we have told a company: commitments, notes, people, conversations and attributes: `GET /v1/companies/{id}/account`, needs `resources.read`. */
   getAccount: {
     input: {
       path: {
@@ -447,6 +484,20 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.AgentConnection;
     errorStatus: 401 | 403;
+  };
+  /** Read a company's, contact's or member's attributes, set or not: `GET /v1/attributes/values/{target}/{entityId}`, needs `resources.read`. */
+  getAttributeValues: {
+    input: {
+      path: {
+        /** What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends). */
+        target: "company" | "contact" | "member";
+        /** The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes. */
+        entityId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AttributeValues;
+    errorStatus: 401 | 403 | 404;
   };
   /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
   getCalibration: {
@@ -818,6 +869,20 @@ export interface Operations {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.ApiKeyList;
+    errorStatus: 401 | 403;
+  };
+  /** List the attributes the workspace records about companies, contacts and members: `GET /v1/attributes`, needs `resources.read`. */
+  listAttributes: {
+    input: {
+      query?: {
+        /** Only the attributes of one kind of record. */
+        appliesTo?: "company" | "contact" | "member";
+        /** `true` lists the archived items instead of the others. */
+        archived?: "true" | "false";
+      };
+    };
+    inputRequired: false;
+    output: Schemas.AttributePage;
     errorStatus: 401 | 403;
   };
   /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
@@ -1618,6 +1683,18 @@ export interface Operations {
     output: Schemas.PersonaAgentConversation;
     errorStatus: 401 | 403 | 404;
   };
+  /** Restore an archived attribute, with the values it had: `POST /v1/attributes/{attributeId}/restore`, needs `settings.update`. */
+  restoreAttribute: {
+    input: {
+      path: {
+        /** The attribute's id, from the list. */
+        attributeId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Attribute;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Restore an archived company to the lists: `POST /v1/companies/{id}/restore`, needs `campaigns.launch`. */
   restoreCompany: {
     input: {
@@ -2003,6 +2080,23 @@ export interface Operations {
     output: Schemas.PersonaAgentConversation;
     errorStatus: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 503;
   };
+  /** Set one attribute of a company, contact or member; reply drafts read it: `PUT /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
+  setAttributeValue: {
+    input: {
+      path: {
+        /** What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends). */
+        target: "company" | "contact" | "member";
+        /** The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes. */
+        entityId: string;
+        /** The attribute's id, from the list. */
+        attributeId: string;
+      };
+      body: Schemas.AttributeValueInput;
+    };
+    inputRequired: true;
+    output: Schemas.AttributeValue;
+    errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
   /** Set whether a campaign's emails track opens and clicks, and links never tracked: `PUT /v1/tracking/controls/campaigns/{campaignId}`, needs `campaigns.launch`. */
   setCampaignTracking: {
     input: {
@@ -2204,6 +2298,19 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.AccountNote;
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Change an attribute's key, title, meaning or choices: `PATCH /v1/attributes/{attributeId}`, needs `settings.update`. */
+  updateAttribute: {
+    input: {
+      path: {
+        /** The attribute's id, from the list. */
+        attributeId: string;
+      };
+      body: Schemas.AttributeChange;
+    };
+    inputRequired: true;
+    output: Schemas.Attribute;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
   updateCampaign: {
@@ -2459,6 +2566,16 @@ export const operations = {
     permission: "drafts.approve",
     recentSignIn: false,
   },
+  archiveAttribute: {
+    method: "POST",
+    path: "/v1/attributes/{attributeId}/archive",
+    pathParams: ["attributeId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   archiveCampaign: {
     method: "POST",
     path: "/v1/campaigns/{id}/archive",
@@ -2549,6 +2666,16 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: false,
   },
+  clearAttributeValue: {
+    method: "DELETE",
+    path: "/v1/attributes/values/{target}/{entityId}/{attributeId}",
+    pathParams: ["target", "entityId", "attributeId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
   connectSmtpMailbox: {
     method: "POST",
     path: "/v1/mailboxes/smtp",
@@ -2578,6 +2705,16 @@ export const operations = {
     successStatus: 201,
     permission: "settings.update",
     recentSignIn: true,
+  },
+  createAttribute: {
+    method: "POST",
+    path: "/v1/attributes",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: false,
   },
   createCampaign: {
     method: "POST",
@@ -2743,6 +2880,16 @@ export const operations = {
     method: "GET",
     path: "/v1/mcp/connection",
     pathParams: [],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getAttributeValues: {
+    method: "GET",
+    path: "/v1/attributes/values/{target}/{entityId}",
+    pathParams: ["target", "entityId"],
     queryParams: [],
     body: false,
     successStatus: 200,
@@ -3107,6 +3254,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "settings.update",
+    recentSignIn: false,
+  },
+  listAttributes: {
+    method: "GET",
+    path: "/v1/attributes",
+    pathParams: [],
+    queryParams: ["appliesTo", "archived"],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listCampaignEnrollments: {
@@ -3789,6 +3946,16 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  restoreAttribute: {
+    method: "POST",
+    path: "/v1/attributes/{attributeId}/restore",
+    pathParams: ["attributeId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
+  },
   restoreCompany: {
     method: "POST",
     path: "/v1/companies/{id}/restore",
@@ -4109,6 +4276,16 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  setAttributeValue: {
+    method: "PUT",
+    path: "/v1/attributes/values/{target}/{entityId}/{attributeId}",
+    pathParams: ["target", "entityId", "attributeId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
   setCampaignTracking: {
     method: "PUT",
     path: "/v1/tracking/controls/campaigns/{campaignId}",
@@ -4277,6 +4454,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "threads.label",
+    recentSignIn: false,
+  },
+  updateAttribute: {
+    method: "PATCH",
+    path: "/v1/attributes/{attributeId}",
+    pathParams: ["attributeId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: false,
   },
   updateCampaign: {

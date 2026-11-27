@@ -1790,6 +1790,7 @@ export type Account = {
   notes: AccountNote[];
   /** The conversations with the company you may read, newest first. */
   threads: AccountThread[];
+  attributes: AccountAttributes;
 };
 
 export type AccountPerson = {
@@ -1868,6 +1869,30 @@ export type AccountThread = {
   contactId: string | null;
   participants: string[];
   lastActivityAt: number;
+};
+
+/** The attributes set on the company and its people (CR-127). */
+export type AccountAttributes = {
+  /** The company's values that are set. */
+  company: AttributeValue[];
+  /** Each person's values that are set; people with none are left out. */
+  contacts: {
+    contactId: string;
+    values: AttributeValue[];
+  }[];
+};
+
+export type AttributeValue = {
+  attributeId: string;
+  key: string;
+  title: string;
+  description: string;
+  valueType: "text" | "number" | "yes_no" | "choice";
+  choices: string[] | null;
+  /** The value set, or null when none is. */
+  value: string | number | boolean | null;
+  setBy: string | null;
+  setAt: number | null;
 };
 
 export type AccountCommitmentInput = {
@@ -2022,6 +2047,63 @@ export type DiscoveryResults = {
 export type DiscoverySearch = {
   query: string;
   limit?: number;
+};
+
+export type AttributePage = {
+  items: Attribute[];
+  next: null;
+};
+
+export type Attribute = {
+  id: string;
+  key: string;
+  title: string;
+  description: string;
+  appliesTo: "company" | "contact" | "member";
+  valueType: "text" | "number" | "yes_no" | "choice";
+  choices: string[] | null;
+  archivedAt: number | null;
+  changedBy: string;
+  changedAt: number;
+};
+
+export type AttributeInput = {
+  /** Lower snake_case that says what it holds, unique for its kind of record: `preferred_meeting_length_minutes`, `price_quote_currency`. */
+  key: string;
+  /** A short name people see: `Meeting length`. */
+  title: string;
+  /** What it means and how reply drafts should use it: `Quote prices in this currency. Only mention it if they ask about price.` */
+  description: string;
+  /** What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends). */
+  appliesTo: "company" | "contact" | "member";
+  /** `text`, `number`, `yes_no` (true or false) or `choice` (one of `choices`). */
+  valueType: "text" | "number" | "yes_no" | "choice";
+  /** The choices of a `choice` attribute; other types take none. */
+  choices?: string[] | null;
+};
+
+/** What it applies to and its type are fixed once it is made. */
+export type AttributeChange = {
+  /** Lower snake_case that says what it holds, unique for its kind of record: `preferred_meeting_length_minutes`, `price_quote_currency`. */
+  key?: string;
+  /** A short name people see: `Meeting length`. */
+  title?: string;
+  /** What it means and how reply drafts should use it: `Quote prices in this currency. Only mention it if they ask about price.` */
+  description?: string;
+  /** The choices of a `choice` attribute; other types take none. */
+  choices?: string[] | null;
+};
+
+export type AttributeValues = {
+  target: "company" | "contact" | "member";
+  entityId: string;
+  /** Every attribute in use for this kind of record, oldest first, set or not. */
+  items: AttributeValue[];
+};
+
+export type AttributeValueInput = {
+  /** Text or a choice as a string, a number, or true for yes and false for no. */
+  value: string | number | boolean;
 };
 
 export type RejectedCompanies = {
