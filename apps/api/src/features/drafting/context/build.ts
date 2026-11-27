@@ -1,6 +1,6 @@
 /**
  * Assembling the drafting context (AC-F029-1): the ten layers of
- * docs/REFERENCE.md in their order, from the mailbox, its signature, the
+ * docs/REFERENCE.md in their order and the company's account (CR-124), from the mailbox, its signature, the
  * thread and its triage row, and the sources later features define; labels
  * are given to evidence (E), offer facts (F) and questions (Q) here, memory
  * is kept to MEMORY_TOP_K, and the whole is fitted into
@@ -113,7 +113,7 @@ export async function buildContext(deps: BuildDeps, target: DraftTarget): Promis
     prospectAddress: basis.fromAddress.toLowerCase(),
     questions,
   };
-  const [loaded, signature, voice, offer, angle, company, contact, memory, scheduling] =
+  const [loaded, signature, voice, offer, angle, company, contact, memory, scheduling, account] =
     await Promise.all([
       loadThread(repository, blobs, thread, target.messageId),
       signatureOf(repository, target.mailboxId, mailbox.connectedBy),
@@ -124,6 +124,7 @@ export async function buildContext(deps: BuildDeps, target: DraftTarget): Promis
       sources.load("contact", request),
       sources.load("memory", request),
       sources.load("scheduling", request),
+      sources.load("account", request),
     ]);
   const context: DraftingContext = {
     rules: {
@@ -163,6 +164,16 @@ export async function buildContext(deps: BuildDeps, target: DraftTarget): Promis
     },
     memory: memory === null ? null : { items: memory.items.slice(0, MEMORY_TOP_K) },
     scheduling: scheduling ?? NO_SCHEDULING,
+    account:
+      account === null
+        ? null
+        : {
+            ...account,
+            commitments: account.commitments.map((item, at) => ({
+              ...item,
+              label: `A${String(at + 1)}`,
+            })),
+          },
     trims: [],
   };
   return { context: fitContext(context), thread, basis };

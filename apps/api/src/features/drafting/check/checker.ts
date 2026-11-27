@@ -6,11 +6,14 @@
  * context does not give; no price unless the offer's pricing is published;
  * only the booking link and the product site as links; every question
  * answered or listed; the length of the intent's reply; the prospect's
- * language; no signature in the body (`send` adds it); one next step.
+ * language; no signature in the body (`send` adds it); one next step; and
+ * no price, discount or term that contradicts what was already said to
+ * someone at the company (CR-124, `commitments.ts`).
  */
 import { inCheckOrder, type DraftCheck } from "../events.ts";
 import type { DraftingContext } from "../context/layers.ts";
 import type { DraftAnswer } from "../schema.ts";
+import { commitmentFailures } from "./commitments.ts";
 import {
   baseLanguage,
   figuresOf,
@@ -40,7 +43,8 @@ function labelsOf(context: DraftingContext) {
 
 /** Every text the model was given, for the figures a draft may name. */
 export function contextCorpus(context: DraftingContext): string {
-  const { voice, offer, angle, company, contact, thread, triage, memory, scheduling } = context;
+  const { voice, offer, angle, company, contact, thread, triage, memory, scheduling, account } =
+    context;
   return [
     voice.signature ?? "",
     ...(offer?.facts.flatMap((fact) => [fact.text, fact.question ?? ""]) ?? []),
@@ -52,12 +56,17 @@ export function contextCorpus(context: DraftingContext): string {
     thread.subject,
     // Not the messages' times: they would let any day or month number through.
     ...thread.messages.map((entry) => (entry.summarised ? entry.summary : entry.text)),
-    ...thread.colleagues.map((each) => `${each.subject} ${each.summary}`),
+    ...thread.colleagues.map(
+      (each) => `${each.subject} ${each.summary} ${each.with ?? ""} ${each.lastSent ?? ""}`,
+    ),
     triage.summary ?? "",
     ...triage.questions.map((question) => question.text),
     ...triage.proposedTimes,
     ...(memory?.items.map((item) => item.text) ?? []),
     scheduling.bookingLink ?? "",
+    ...(account?.commitments.map((item) => `${item.text} ${item.to ?? ""}`) ?? []),
+    ...(account?.notes ?? []),
+    ...(account?.relationships ?? []),
   ].join("\n");
 }
 
@@ -146,6 +155,7 @@ export function checkDraft(answer: DraftAnswer, context: DraftingContext): Check
   return [
     ...claimFailures(answer, context),
     ...textFailures(answer, context),
+    ...commitmentFailures(answer.body, context.account),
     ...questionFailures(answer, context),
     ...formFailures(answer, context),
   ];
