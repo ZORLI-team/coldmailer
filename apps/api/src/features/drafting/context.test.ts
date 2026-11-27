@@ -14,7 +14,7 @@ import { createDraftingSources } from "./context/sources.ts";
 import { fitContext } from "./context/trim.ts";
 import { contextFixture } from "./fixtures/context.ts";
 import { clock, db, triagedReply, useDrafting } from "./fixtures/drafting.ts";
-import { renderContext } from "./prompts/context-v1.ts";
+import { renderContext } from "./prompts/context-v2.ts";
 
 useDrafting();
 

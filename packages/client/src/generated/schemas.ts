@@ -1737,7 +1737,8 @@ export type CompanySummary = {
   industry: string | null;
   location: string | null;
   status: string;
-  source: "csv" | "domains" | "discovery";
+  /** `mail` when it was made from an address's domain as the first thread opened. */
+  source: "csv" | "domains" | "discovery" | "mail";
   importId: string | null;
   addedBy: string;
   addedAt: number;
@@ -1754,7 +1755,8 @@ export type Company = {
   industry: string | null;
   location: string | null;
   status: string;
-  source: "csv" | "domains" | "discovery";
+  /** `mail` when it was made from an address's domain as the first thread opened. */
+  source: "csv" | "domains" | "discovery" | "mail";
   importId: string | null;
   addedBy: string;
   addedAt: number;
@@ -1771,6 +1773,139 @@ export type Contact = {
   title: string | null;
   timeZone: string | null;
   status: string;
+};
+
+export type Account = {
+  companyId: string;
+  domain: string;
+  /** The people at the company, grouped by their address's domain. */
+  people: {
+    domain: string | null;
+    people: AccountPerson[];
+  }[];
+  relationships: AccountRelationship[];
+  /** Newest first. */
+  commitments: AccountCommitment[];
+  /** Newest first. */
+  notes: AccountNote[];
+  /** The conversations with the company you may read, newest first. */
+  threads: AccountThread[];
+};
+
+export type AccountPerson = {
+  id: string;
+  name: string | null;
+  title: string | null;
+  email: string | null;
+};
+
+export type AccountRelationship = {
+  id: string;
+  kind: "introduced_by" | "reports_to";
+  contactId: string;
+  relatedContactId: string;
+  threadId: string | null;
+  source: "extracted" | "manual";
+  changedBy: string;
+  changedAt: number;
+};
+
+export type AccountCommitment = {
+  id: string;
+  kind: "price" | "discount" | "term" | "promise" | "next_step";
+  text: string;
+  value: CommitmentValue;
+  contactId: string | null;
+  toAddress: string | null;
+  saidAt: number;
+  threadId: string | null;
+  messageId: string | null;
+  /** `extracted` when read from a message we sent; `manual` when a person or agent recorded it. */
+  source: "extracted" | "manual";
+  changedBy: string;
+  changedAt: number;
+};
+
+/** What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months). */
+export type CommitmentValue =
+  | {
+      type: "price";
+      currency: string;
+      amount: number;
+      period: string | null;
+    }
+  | {
+      type: "discount";
+      percent: number;
+    }
+  | {
+      type: "term";
+      term: "payment_days" | "trial_days" | "contract_months";
+      amount: number;
+    }
+  | null;
+
+export type AccountNote = {
+  id: string;
+  text: string;
+  version: number;
+  changedBy: string;
+  changedAt: number;
+  /** Earlier versions, newest first. */
+  versions: AccountNoteVersion[];
+};
+
+export type AccountNoteVersion = {
+  version: number;
+  text: string;
+  changedBy: string;
+  changedAt: number;
+};
+
+export type AccountThread = {
+  threadId: string;
+  subject: string;
+  contactId: string | null;
+  participants: string[];
+  lastActivityAt: number;
+};
+
+export type AccountCommitmentInput = {
+  kind: "price" | "discount" | "term" | "promise" | "next_step";
+  /** What was said, as it was said: `Team plan at $49 per user per month`. */
+  text: string;
+  /** The person at the company it was said to. */
+  contactId?: string | null;
+  /** When it was said (Unix ms); now when left out. */
+  saidAt?: number;
+};
+
+export type AccountCommitmentChange = {
+  kind?: "price" | "discount" | "term" | "promise" | "next_step";
+  /** What was said, as it was said: `Team plan at $49 per user per month`. */
+  text?: string;
+  /** The person at the company it was said to. */
+  contactId?: string | null;
+  /** When it was said (Unix ms); now when left out. */
+  saidAt?: number;
+};
+
+export type AccountNoteInput = {
+  text: string;
+};
+
+export type AccountNoteChange = {
+  text: string;
+  /** The version you edited; a newer saved version answers 409. */
+  version?: number;
+};
+
+export type AccountRelationshipInput = {
+  kind: "introduced_by" | "reports_to";
+  /** The person introduced, or who reports. */
+  contactId: string;
+  /** Who introduced them, or whom they report to. */
+  relatedContactId: string;
 };
 
 export type ImportPreview = {

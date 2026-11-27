@@ -122,6 +122,7 @@
   "inbox.check.product_claim_unmatched": "A claim about your product matches no offer fact or approved answer.",
   "inbox.check.unsupported_figure": "It uses a number no source gives.",
   "inbox.check.price_not_published": "It mentions a price that is not published.",
+  "inbox.check.commitment_conflict": "It states a price, discount or term that differs from what someone at this company was already told.",
   "inbox.check.link_not_allowed": "It has a link other than your booking link or product site.",
   "inbox.check.question_unanswered": "It leaves one of their questions unanswered.",
   "inbox.check.too_long": "It is longer than a reply may be.",

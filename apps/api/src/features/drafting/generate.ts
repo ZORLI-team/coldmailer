@@ -14,7 +14,7 @@ import type { ModelCall, ModelRunner } from "../models/index.ts";
 import { checkDraft, type CheckFailure } from "./check/checker.ts";
 import type { DraftingContext } from "./context/layers.ts";
 import type { DraftInputReason } from "./events.ts";
-import { DRAFT_PROMPT_VERSION, DRAFT_SYSTEM, draftUserMessage } from "./prompts/draft-v1.ts";
+import { DRAFT_PROMPT_VERSION, DRAFT_SYSTEM, draftUserMessage } from "./prompts/draft-v2.ts";
 import { draftAnswerSchema, type DraftAnswer } from "./schema.ts";
 
 export type DraftCall = Omit<ModelCall, "task" | "promptVersion">;

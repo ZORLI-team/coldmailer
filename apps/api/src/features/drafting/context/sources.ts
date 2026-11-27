@@ -7,12 +7,15 @@
  * phrases, sequences (T-049) the angle, research (T-048) the company brief
  * and evidence ranked best first, prospects (T-047) the contact, workspace
  * memory its items by similarity, and the scheduling settings the booking
- * link. Until a source is defined its layer is empty (or, for the contact,
+ * link, and account memory (CR-124) the company's commitments, notes and
+ * relationships. Until a source is defined its layer is empty (or, for the contact,
  * read from the prospect's own email). The first source that answers wins.
  */
 import type { Id } from "@ce/core/ids";
 import type { ScopedRepository } from "@ce/db";
 import type {
+  AccountCommitment,
+  AccountLayer,
   AngleLayer,
   ContactLayer,
   EvidenceItem,
@@ -56,6 +59,10 @@ export interface SourceAnswers {
   /** Most similar first; drafting keeps MEMORY_TOP_K. */
   readonly memory: { readonly items: readonly MemoryItem[] };
   readonly scheduling: SchedulingLayer;
+  /** Newest first; drafting labels the commitments A1, A2... (CR-124). */
+  readonly account: Omit<AccountLayer, "commitments"> & {
+    readonly commitments: readonly Omit<AccountCommitment, "label">[];
+  };
 }
 export type SourceLayer = keyof SourceAnswers;
 

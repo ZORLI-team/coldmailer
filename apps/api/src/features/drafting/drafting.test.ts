@@ -68,7 +68,7 @@ describe("drafting a reply", () => {
       failedChecks: [],
       trims: [],
       instruction: null,
-      promptVersion: "drafting.reply.v1",
+      promptVersion: "drafting.reply.v2",
       requestedBy: "system",
     });
     // The cited labels are kept with the stored ids behind them.
@@ -133,7 +133,7 @@ describe("drafting a reply", () => {
     const usage = await usageRows(workspaceId);
     expect(usage.map((each) => [each.task, each.promptVersion, each.outcome])).toEqual([
       ["triage", "triage.classify.v1", "ok"],
-      ["drafting", "drafting.reply.v1", "ok"],
+      ["drafting", "drafting.reply.v2", "ok"],
     ]);
   });
 

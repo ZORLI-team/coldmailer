@@ -77,6 +77,7 @@ export const DRAFT_CHECKS = [
   "product_claim_unmatched",
   "unsupported_figure",
   "price_not_published",
+  "commitment_conflict",
   "link_not_allowed",
   "question_unanswered",
   "too_long",

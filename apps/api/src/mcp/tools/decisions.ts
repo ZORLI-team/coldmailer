@@ -7,6 +7,7 @@
  * are in `decision-kinds.ts`.
  */
 import type { AgentDecision } from "./decision-kinds.ts";
+import { ACCOUNT_DECISIONS } from "./decisions-accounts.ts";
 import { ADMIN_DECISIONS } from "./decisions-admin.ts";
 import { OUTREACH_DECISIONS } from "./decisions-outreach.ts";
 import { WORKSPACE_DECISIONS } from "./decisions-workspace.ts";
@@ -14,5 +15,6 @@ import { WORKSPACE_DECISIONS } from "./decisions-workspace.ts";
 export const AGENT_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
   ...WORKSPACE_DECISIONS,
   ...OUTREACH_DECISIONS,
+  ...ACCOUNT_DECISIONS,
   ...ADMIN_DECISIONS,
 });

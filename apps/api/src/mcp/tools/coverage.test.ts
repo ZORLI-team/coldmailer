@@ -69,6 +69,15 @@ const WRITES = [
   "restore_sequence",
   "archive_company",
   "restore_company",
+  // CR-124: a company's account memory.
+  "add_account_commitment",
+  "update_account_commitment",
+  "remove_account_commitment",
+  "add_account_note",
+  "update_account_note",
+  "remove_account_note",
+  "add_account_relationship",
+  "remove_account_relationship",
 ];
 
 interface ListedTool {
