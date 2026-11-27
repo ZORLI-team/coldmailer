@@ -30,7 +30,7 @@ import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
 import { bodyOf, draftOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import { PersonaView } from "../components/persona-view.tsx";
-import "../components/personas.css";
+import { usePersonasStyles } from "../components/personas-styles.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { Sharing } from "../components/sharing.tsx";
 import { usePersona, usePersonaChanges, type Persona } from "../queries.ts";
@@ -90,6 +90,7 @@ function Subtitle({ persona }: { persona: Persona }) {
 }
 
 function PersonaScreen() {
+  usePersonasStyles();
   const { id } = Route.useParams();
   const [viewing, setViewing] = useState<number | undefined>(undefined);
   const current = usePersona(id, undefined);

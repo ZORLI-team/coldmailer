@@ -13,7 +13,7 @@ import { AgentSettings } from "./components/agent-row.tsx";
 import { AppearanceSettings } from "./components/appearance-settings.tsx";
 import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
 import { InstanceSettings } from "./components/instance-settings.tsx";
-import "./components/settings.css";
+import { useSettingsStyles } from "./components/settings-styles.ts";
 import { CrmSettings } from "./crm/components/crm-row.tsx";
 import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx";
 import { ModelsSettings } from "./models/components/models-row.tsx";
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/settings/")({
 });
 
 function SettingsScreen() {
+  useSettingsStyles();
   return (
     <div className="ce-app-page ce-settings ce-settings--index">
       <PageHeader title={sw("settings.title")} text={sw("settings.text")} />

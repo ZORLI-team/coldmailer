@@ -25,7 +25,7 @@ import { Backfill } from "./components/provisioning.tsx";
 import { useReauthReturn } from "./components/reauth-return.tsx";
 import { Section } from "./components/section.tsx";
 import { TestAll } from "./components/test-all.tsx";
-import "./components/deployment.css";
+import { useDeploymentStyles } from "./components/deployment-styles.ts";
 import { dt } from "./components/messages.ts";
 import {
   useChecks,
@@ -45,6 +45,7 @@ export const Route = createFileRoute("/settings/deployment/")({
 const text = (value: string | number | undefined) => String(value ?? "");
 
 function DeploymentScreen() {
+  useDeploymentStyles();
   const { deployment: app } = Route.useRouteContext();
   const session = useReadSession();
   const admin = session.data?.session.instanceAdmin === true;

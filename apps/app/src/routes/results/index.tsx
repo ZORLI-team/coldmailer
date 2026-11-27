@@ -15,7 +15,7 @@ import { ModelTable } from "./components/model-table.tsx";
 import { PersonaChart } from "./components/persona-chart.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { RateTable } from "./components/rate-table.tsx";
-import "./components/results.css";
+import { useResultsStyles } from "./components/results-styles.ts";
 import { Summary } from "./components/summary.tsx";
 import { countOf } from "./components/format.ts";
 import { rsw } from "./components/messages.ts";
@@ -109,6 +109,7 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
 }
 
 function ResultsScreen() {
+  useResultsStyles();
   const period = Route.useSearch();
   const navigate = useNavigate({ from: "/results/" });
   const results = useResults(period);

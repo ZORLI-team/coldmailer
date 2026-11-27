@@ -26,7 +26,7 @@ import { Enrolments } from "../components/enrolments.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SendingRules } from "../components/sending-rules.tsx";
 import { SequenceEditor } from "../components/sequence-editor.tsx";
-import "../components/sequences.css";
+import { useSequencesStyles } from "../components/sequences-styles.ts";
 import { StepsView } from "../components/steps-view.tsx";
 import { useSequence, useSequenceChanges, type Sequence } from "../queries.ts";
 
@@ -67,6 +67,7 @@ function VersionPicker({
 }
 
 function SequenceScreen() {
+  useSequencesStyles();
   const { id } = Route.useParams();
   const [viewing, setViewing] = useState<number | undefined>(undefined);
   const current = useSequence(id, undefined);

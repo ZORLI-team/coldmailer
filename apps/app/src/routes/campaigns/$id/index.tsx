@@ -17,7 +17,7 @@ import { lw } from "../components/messages.ts";
 import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
-import "../../sequences/components/sequences.css";
+import { useSequencesStyles } from "../../sequences/components/sequences-styles.ts";
 import { useSendingMailboxes, useSequence } from "../../sequences/queries.ts";
 import { CampaignEnrolments } from "../components/campaign-enrolments.tsx";
 import { CampaignRules } from "../components/campaign-rules.tsx";
@@ -52,6 +52,7 @@ function Steps({ campaign }: { campaign: Campaign }) {
 }
 
 function CampaignScreen() {
+  useSequencesStyles();
   const { id } = Route.useParams();
   const campaign = useCampaign(id);
   const changes = useCampaignChanges();
