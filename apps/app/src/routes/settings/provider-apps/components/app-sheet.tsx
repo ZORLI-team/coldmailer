@@ -21,6 +21,7 @@ import {
 } from "./form-state.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ProviderFields, TextField } from "./provider-fields.tsx";
+import { RedirectUri } from "./redirect-uri.tsx";
 
 const FORM_ID = "provider-app-form";
 
@@ -104,12 +105,7 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
         }
       >
         <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
-          <Field
-            label={paw("providerApps.form.redirect")}
-            hint={paw("providerApps.form.redirectHint")}
-          >
-            <Input readOnly value={app?.redirectUri ?? redirectUri} />
-          </Field>
+          <RedirectUri value={app?.redirectUri ?? redirectUri} provider={form.provider} />
           {app?.pushEndpoint === undefined || app.pushEndpoint === null ? null : (
             <Field label={paw("providerApps.form.push")} hint={paw("providerApps.form.pushHint")}>
               <Input readOnly value={app.pushEndpoint} />

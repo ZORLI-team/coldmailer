@@ -271,4 +271,17 @@ describe("the provider apps screen", () => {
       await screen.findByText("Client X Google is disabled. No new mailbox connects through it."),
     ).toBeTruthy();
   });
+
+  it("CR-126 the redirect URI has Copy beside it and the provider's step-by-step guide", async () => {
+    installNetwork(routes([]));
+    renderAppAt("/settings/provider-apps");
+    await userEvent.click(await screen.findByRole("button", { name: "Add a provider app" }));
+    const sheet = await screen.findByRole("dialog", { name: "Add a provider app" });
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Copy the redirect URI" }));
+    expect(writeText).toHaveBeenCalledWith(REDIRECT);
+    const guide = within(sheet).getByRole("link", { name: /Step by step in Google Cloud/ });
+    expect(guide.getAttribute("href")).toMatch(/docs\/self-hosting\/google\.md$/);
+  });
 });
