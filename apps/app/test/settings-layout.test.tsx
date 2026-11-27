@@ -51,6 +51,7 @@ describe("the settings page", () => {
       "Notifications",
       "Finding prospects",
       "CRM",
+      "Attributes",
       "Agents and API keys",
       "AI",
       "Appearance",

@@ -1,0 +1,62 @@
+/* Attributes (CR-127): a record's values on the company page, beside an
+   inbox thread and in Settings: Attributes. Tokens only. */
+
+.ce-attributes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ce-attributes__text {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+.ce-attributes__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+.ce-attributes__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ce-attributes__item dd {
+  margin: 0;
+}
+.ce-attributes__value[data-set="false"] {
+  color: var(--ink-secondary);
+}
+.ce-attributes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+.ce-attributes__line {
+  display: block;
+  color: var(--ink-secondary);
+}
+
+/* A narrow panel or a phone: the value under the title, the actions under both. */
+.ce-account[data-compact="true"] .ce-attributes__item,
+.ce-attributes[data-stacked="true"] .ce-attributes__item {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ce-account[data-compact="true"] .ce-attributes__actions,
+.ce-attributes[data-stacked="true"] .ce-attributes__actions {
+  justify-content: flex-start;
+}
+@media (width < 834px) {
+  .ce-attributes__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-attributes__actions {
+    justify-content: flex-start;
+  }
+}

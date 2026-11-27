@@ -80,10 +80,20 @@ export function account(overrides: Record<string, unknown> = {}) {
         lastActivityAt: SAID,
       },
     ],
+    attributes: { company: [], contacts: [] },
     ...overrides,
   };
 }
 
+/** `GET` of one record's attribute values (CR-127). */
+export const attributeValuesOf = (target: string, entityId: string) =>
+  `GET ${API}/v1/attributes/values/${target}/${entityId}`;
+
 export function accountRoutes(extra: Routes = {}): Routes {
-  return { [ACCOUNT]: () => json(200, account()), ...extra };
+  return {
+    [ACCOUNT]: () => json(200, account()),
+    [attributeValuesOf("company", ACCOUNT_COMPANY)]: () =>
+      json(200, { target: "company", entityId: ACCOUNT_COMPANY, items: [] }),
+    ...extra,
+  };
 }
