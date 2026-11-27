@@ -3,12 +3,15 @@
  * thread: what anyone here has told the company first (so a salesperson
  * sees at once what was quoted, to whom), then the notes, the people by
  * domain with who introduced whom, and, on the company page, the
- * conversations. Everyone who may see the company shares it; what came
+ * conversations. Its attributes (CR-127) follow what we have told it, and,
+ * beside a thread, the attributes of the person written to. Everyone who may see the company shares it; what came
  * from a mailbox shows only to those who may read that mailbox.
  */
 import { EmptyState, Skeleton, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { formatDate } from "../../lib/format.ts";
+import { AttributeValues } from "../attributes/attribute-values.tsx";
+import { atw } from "../attributes/messages.ts";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { useAccountStyles } from "./account-styles.ts";
 import { Commitments } from "./commitments.tsx";
@@ -49,9 +52,11 @@ export interface AccountPanelProps {
   companyId: string;
   /** Beside a thread: no conversations list, the thread is already open. */
   compact?: boolean;
+  /** Beside a thread: the person written to, whose attributes show too (CR-127). */
+  contact?: { id: string; name: string } | undefined;
 }
 
-export function AccountPanel({ companyId, compact = false }: AccountPanelProps) {
+export function AccountPanel({ companyId, compact = false, contact }: AccountPanelProps) {
   useAccountStyles();
   const account = useAccount(companyId);
   const changes = useAccountChanges();
@@ -61,6 +66,18 @@ export function AccountPanel({ companyId, compact = false }: AccountPanelProps) 
   return (
     <div className="ce-account" data-compact={compact ? "true" : undefined}>
       <Commitments account={account.data} changes={changes} />
+      <AttributeValues
+        target="company"
+        entityId={companyId}
+        title={atw("attributes.company.title")}
+      />
+      {contact === undefined ? null : (
+        <AttributeValues
+          target="contact"
+          entityId={contact.id}
+          title={atw("attributes.contact.title", { name: contact.name })}
+        />
+      )}
       <Notes account={account.data} changes={changes} />
       <People account={account.data} changes={changes} />
       {compact ? null : <Conversations account={account.data} />}

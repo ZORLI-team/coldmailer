@@ -4,7 +4,8 @@
  * place once imported, and the campaign holding it, CR-057), the contact
  * and who is in the thread, the mailbox it came to and how long it runs,
  * then the company's account (CR-124): what anyone here has told it, notes
- * and who introduced whom, so a reply stays consistent. Before a company is
+ * and who introduced whom, so a reply stays consistent, with the attributes
+ * of the company and the contact (CR-127). Before a company is
  * known it says research appears once it is researched.
  */
 import { EmptyState, TextLink } from "@ce/ui";
@@ -111,7 +112,15 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
             </Link>
           </TextLink>
           <h2 className="ui-heading">{iw("inbox.context.account")}</h2>
-          <AccountPanel companyId={company.id} compact />
+          <AccountPanel
+            companyId={company.id}
+            compact
+            contact={
+              contact === undefined
+                ? undefined
+                : { id: contact.id, name: contact.name ?? iw("inbox.context.unknown") }
+            }
+          />
         </>
       )}
     </>

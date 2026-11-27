@@ -36,7 +36,13 @@ describe("Connect an agent and the MCP tools", () => {
         "withdraw_reply_draft",
       ],
       // CR-122: route tools, and get_app_link for the screens that stay a person's.
-      "can.more": ["add_offer_answer", "list_campaign_contacts", "get_app_link"],
+      // CR-127: attributes, one tool by action.
+      "can.more": [
+        "add_offer_answer",
+        "list_campaign_contacts",
+        "manage_attributes",
+        "get_app_link",
+      ],
     };
     expect([...CAN].sort()).toEqual(Object.keys(needs).sort());
     for (const [key, list] of Object.entries(needs))

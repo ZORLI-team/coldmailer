@@ -1,11 +1,12 @@
 // T-053 (CR-057, CR-049): the inbox names its rows from contacts and
 // companies, its context pane shows the company with the campaign holding
 // it, and a reply stuck in sending in the open thread needs a look; the
-// pane shows the company's account too (CR-124).
+// pane shows the company's account too (CR-124), and the attributes of the
+// company and the contact (CR-127).
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { accountRoutes } from "./fixtures/account.ts";
+import { accountRoutes, attributeValuesOf } from "./fixtures/account.ts";
 import { API, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   DANIEL_THREAD,
@@ -103,6 +104,41 @@ describe("the inbox with contacts, companies and campaigns", () => {
     await pane.findByText("The Team plan is $49 per user per month.");
     expect(pane.getByText("Introduced by Raj Patel")).toBeTruthy();
     expect(pane.queryByRole("heading", { name: "Conversations" })).toBeNull();
+  });
+
+  it("CR-127 the pane shows the attributes of the company and of the person written to", async () => {
+    installNetwork({
+      ...routes(),
+      [attributeValuesOf("contact", CONTACT)]: () =>
+        json(200, {
+          target: "contact",
+          entityId: CONTACT,
+          items: [
+            {
+              attributeId: "atr_01JD0000000000000000000003",
+              key: "preferred_meeting_length_minutes",
+              title: "Meeting length",
+              description: "Propose meetings of this many minutes.",
+              valueType: "number",
+              choices: null,
+              value: 30,
+              setBy: "u1",
+              setAt: 1,
+            },
+          ],
+        }),
+    });
+    renderAppAt(`/inbox?thread=${PRIYA}`);
+    const pane = within(await screen.findByRole("complementary", { name: "Company" }));
+    await pane.findByRole("heading", { name: "About this company" });
+    const person = within(
+      (await pane.findByRole("heading", { name: "About Priya Raman" })).closest(
+        "section",
+      ) as HTMLElement,
+    );
+    expect(await person.findByText("Meeting length")).toBeTruthy();
+    expect(person.getByText("30")).toBeTruthy();
+    expect(person.getByRole("button", { name: "Change Meeting length" })).toBeTruthy();
   });
 
   it("CR-049 a message of the thread stuck in sending needs a look, and is marked not sent", async () => {
