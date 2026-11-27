@@ -64,12 +64,28 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 | 4 Angle | Use case and pain from the sequence | Never trimmed |
 | 5 Company | Brief and numbered evidence | Top EVIDENCE_TOP_K |
 | 6 Contact | Name, title, timezone, outcomes | Never trimmed |
-| 7 Thread | Every message oldest first, quotes stripped, ours or theirs, dates; one-line summaries of colleagues' threads | Older summarised; last THREAD_FULL_MESSAGES in full |
+| 7 Thread | Every message oldest first, quotes stripped, ours or theirs, dates; colleagues' threads at the company (this or shared mailboxes): who it is with, a one-line summary and the start of our last message to them (DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS) | Older summarised; last THREAD_FULL_MESSAGES in full; colleagues' last messages dropped |
 | 8 Triage | Intent, questions, proposed times | Never trimmed |
 | 9 Memory | Saved facts and approved replies by similarity | Dropped first (MEMORY_TOP_K) |
 | 10 Scheduling | Booking link | Never trimmed |
+| 11 Account (CR-124) | What was already said to anyone at the company: commitments labelled A1, A2 (kind, words, to whom, when; at most DRAFT_ACCOUNT_COMMITMENTS_MAX), the newest DRAFT_ACCOUNT_NOTES_MAX notes, who introduced or reports to whom; from this or shared mailboxes, or recorded by hand | Never trimmed |
 
-Model returns: body, questions with answered and source layer, claims with evidence or offer-fact ids, next step, unanswerable questions. Code checks: every prospect claim cites stored evidence; every product claim matches an offer fact or approved answer; no price unless published; only the booking link and product site as links; every question answered or listed; length, language, signature. One regeneration (DRAFT_MAX_REGENERATIONS), then Needs your input.
+Model returns: body, questions with answered and source layer, claims with evidence or offer-fact ids, next step, unanswerable questions. Code checks: every prospect claim cites stored evidence; every product claim matches an offer fact or approved answer; no price unless published; no price, discount or term that contradicts the account (`commitment_conflict`: a price in the same currency with the same period or none, a discount, or the same term, recorded with another value); only the booking link and product site as links; every question answered or listed; length, language, signature. One regeneration (DRAFT_MAX_REGENERATIONS), then Needs your input.
+
+## Account memory (CR-124)
+
+One company per business domain in a workspace; personal mail domains (`companyDomainOf`) never group.
+
+| When | What happens |
+| --- | --- |
+| Mail from or to an address at a known company's domain | The outreach filter knows it (`company_domains` lookup); a new thread opens on the company |
+| A thread opens with a business address whose domain has no company | The company is made from the domain (source `mail`, named from the domain until research names it); the person becomes a contact |
+| A new business address at a known company in a thread | It becomes a contact at the company |
+| Their reply copies in a colleague at the same domain, or names their address | The colleague becomes a contact, "introduced by" the sender (at most INTRODUCTIONS_PER_MESSAGE_MAX per reply) |
+| We send a message (a reply, a sequence step, or mail sent from the mail client and read from Sent) | Prices (currency, amount, period), discounts, terms (payment days, trial days, contract months), promises and next steps in our text become commitments to the person written to, read without a model (at most COMMITMENTS_PER_MESSAGE_MAX) |
+| A person or agent | Adds, edits and removes commitments, notes (each save a new version) and relationships on the company page, beside an inbox thread, or over the API and MCP |
+
+Privacy: a commitment or introduction read from a mailbox carries that mailbox; it shows only to people who may read that mailbox in full, and reaches only drafts in that mailbox or shared ones. Manual entries and notes are everyone's who may see the company. Existing threads without a company were linked once by migration 0040 (the participants' domains, sender first). Deleting a person deletes what was recorded as said to them and their relationships.
 
 ## Approval
 
