@@ -92,6 +92,7 @@ function AttributesScreen() {
           entityId={ME}
           title={aaw("attributes.you.title")}
           text={aaw("attributes.you.text")}
+          settingsLink={false}
         />
       </section>
       {editing === null ? null : (
