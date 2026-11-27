@@ -85,7 +85,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 
 ### Route tools (most other API operations)
 
-Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A few related operations share one tool and are picked with its `action` field (`choose_model`, `manage_account_memory`, `manage_tracking_domain`, `reject_angle`, `withdraw_reply_draft`), so the API's tools stay within `MCP_TOOLS_MAX`. A test fails when an operation has no decision, and when an operation that sends email, takes a secret or needs a fresh sign-in gets a tool.
+Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.ts`): `read` or `write` gets a tool built from the operation's own schemas, named after it in snake_case (path parameters and query as fields, the JSON body as `body`), which calls that same route as you, so the app's permissions, approval rules and audit apply; `link` points to the app screen; `never` has no tool. A few related operations share one tool and are picked with its `action` field (`choose_model`, `manage_account_memory`, `manage_attributes`, `manage_saved_view`, `manage_tracking_domain`, `reject_angle`, `withdraw_reply_draft`), so the API's tools stay within `MCP_TOOLS_MAX`. A test fails when an operation has no decision, and when an operation that sends email, takes a secret or needs a fresh sign-in gets a tool.
 
 | Tool | What it does |
 | --- | --- |
@@ -96,7 +96,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `get_import`, `list_rejected_companies`, `get_company_fit`, `list_contact_emails`, `get_prospect_directory`, `list_do_not_contact` | An import's skipped rows, fit scoring, a company's checked addresses, names by id, the do-not-contact list |
 | `get_review_item`, `get_calibration` | A researched contact's first email with its claims, a persona's calibration sample |
 | `list_result_threads`, `list_tracking_controls`, `get_message_tracking_activity` | The threads behind a result, tracking controls, a sent message's opens and clicks |
-| `set_thread_intent`, `save_saved_view`, `remove_saved_view` | Write: pick a reply's intent, save or remove an inbox view |
+| `set_thread_intent`, `manage_saved_view` | Write: pick a reply's intent; `save` or `remove` an inbox view (one tool by `action` since CR-127, formerly `save_saved_view` and `remove_saved_view`) |
 | `remove_domain`, `write_domain_records` | Write: remove a sending domain; write its missing SPF and DMARC records through the saved Cloudflare token |
 | `add_offer_answer`, `remove_offer_answer`, `reset_persona_builder` | Write: approved answers on an offer, start the persona builder over |
 | `start_calibration`, `mark_calibration_company`, `apply_persona_proposal`, `dismiss_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
@@ -109,6 +109,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `withdraw_reply_draft` | Write: `discard` a reply draft, or `undo_approval` of an approved reply before it goes; nothing is sent |
 | `remove_do_not_contact`, `settle_stuck_message` | Write: take a domain off do-not-contact; mark a stuck message sent or failed (never sent again automatically) |
 | `manage_account_memory` | Write: `add_commitment`, `update_commitment`, `remove_commitment`, `add_note`, `update_note`, `remove_note`, `add_relationship` or `remove_relationship` on a company's account (CR-124); reply drafts stay consistent with it |
+| `manage_attributes` | Read: `list` the attributes the workspace keeps about companies, contacts and members (each with its key, title and what it means to the AI), and `get_values` of one company, contact or member (`target` and `entityId`; `me` for yourself). Write: `create`, `update`, `archive` or `restore` an attribute (Owners and Admins), and `set_value` or `clear_value` on a record (CR-127). Reply drafts read the values set. `get_company` also answers the values set on a company and its people |
 | `manage_tracking_domain`, `list_pending_transfers` | Write: `add`, `update`, `check` or `remove` a tracking domain (the instance's Cloudflare connection does the work); read a departed member's items waiting for a new owner |
 | `get_app_link` | Link only: the app screen for an operation that stays a person's (below) |
 
