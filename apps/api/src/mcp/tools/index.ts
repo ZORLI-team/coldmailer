@@ -2,7 +2,7 @@
  * The MCP tool registry (docs/ARCHITECTURE.md, Extension points): the
  * outreach tools an agent gets beside BuildBase's read-only built-ins
  * (AC-F049-2). A tool plugs in with one `defineOutreachTool(...)` entry
- * here. None approves, undoes or sends a reply (AC-F049-3); none launches or
+ * here. None approves or sends a reply (AC-F049-3); none launches or
  * resumes a campaign, approves a reviewed contact or takes a mailbox password
  * (T-089, CR-112): for those a link-only tool answers the app's screen.
  * Every other route an agent may use gets a route tool built from its own
