@@ -50,23 +50,23 @@ describe("Home", () => {
     expect(screen.queryByLabelText("Checking what is set up")).toBeNull();
   });
 
-  it("T-092 a new workspace has 0 of 7 done; the next step is a mailbox, here or with the agent's prompt", async () => {
+  it("T-092 a new workspace has 0 of 8 done; the next step is a mailbox, here or with the agent's prompt", async () => {
     installNetwork(emptyWorkspace());
     const setup = await openHome();
-    expect(within(setup).getByText("0 of 7 done")).toBeTruthy();
-    expect(screen.getByText(/^7 steps\. Do each one here/)).toBeTruthy();
+    expect(within(setup).getByText("0 of 8 done")).toBeTruthy();
+    expect(screen.getByText(/^8 steps\. Do each one here/)).toBeTruthy();
     expect(within(setup).getByRole("progressbar", { name: "Setup progress" })).toHaveProperty(
       "ariaValueNow",
       "0",
     );
     const list = within(setup).getByRole("list");
-    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(8);
     // CR-123 UI-18: the next step's button is on its card, not again in the list.
     expect(within(list).queryByRole("link", { name: /Connect a mailbox/ })).toBeNull();
     expect(
       within(list).getByRole("link", { name: "Add a sending domain: Add a sending domain" }),
     ).toBeTruthy();
-    const next = screen.getByRole("region", { name: "Next step · 1 of 7" });
+    const next = screen.getByRole("region", { name: "Next step · 1 of 8" });
     expect(within(next).getByRole("heading", { name: "Connect a mailbox" })).toBeTruthy();
     expect(within(next).getByRole("link", { name: "Connect a mailbox" }).getAttribute("href")).toBe(
       "/mailboxes/connect",
@@ -113,10 +113,10 @@ describe("Home", () => {
       }),
     );
     const setup = await openHome();
-    expect(within(setup).getByText("1 of 7 done")).toBeTruthy();
+    expect(within(setup).getByText("1 of 8 done")).toBeTruthy();
     // CR-118: the header counts what is left.
-    expect(screen.getByText(/^6 of 7 steps left\./)).toBeTruthy();
-    const [first, second, , , , , last] = within(setup).getAllByRole("listitem");
+    expect(screen.getByText(/^7 of 8 steps left\./)).toBeTruthy();
+    const [first, second, , , , , , last] = within(setup).getAllByRole("listitem");
     expect(first?.textContent).toContain("sam@brightside.example, Google, and 1 more");
     expect(first?.textContent).toContain("Done");
     expect(
@@ -132,7 +132,7 @@ describe("Home", () => {
         .getByRole("link", { name: "Review and launch: Launch your first campaign" })
         .getAttribute("href"),
     ).toBe("/campaigns/cmp_draft");
-    const next = screen.getByRole("region", { name: "Next step · 2 of 7" });
+    const next = screen.getByRole("region", { name: "Next step · 2 of 8" });
     expect(within(next).getByRole("heading", { name: "Add a sending domain" })).toBeTruthy();
     expect(
       within(next).getByText(/In Footnote, add brightside.example as a sending domain/),
@@ -158,11 +158,11 @@ describe("Home", () => {
     );
     renderAppAt("/");
     const setup = await screen.findByRole("region", { name: "Setup" });
-    expect(within(setup).getByText("6 of 7 done")).toBeTruthy();
+    expect(within(setup).getByText("7 of 8 done")).toBeTruthy();
     expect(
       within(setup).getByText("Could not check this just now. Reload the page to try again."),
     ).toBeTruthy();
-    const next = screen.getByRole("region", { name: "Next step · 2 of 7" });
+    const next = screen.getByRole("region", { name: "Next step · 2 of 8" });
     expect(within(next).getByText("Check this step")).toBeTruthy();
   });
 
@@ -171,7 +171,11 @@ describe("Home", () => {
       emptyWorkspace({
         [HOME.access]: () =>
           json(200, {
-            access: { role: "member", isOwner: false, permissions: ["resources.read"] },
+            access: {
+              role: "member",
+              isOwner: false,
+              permissions: ["mailboxes.connect", "resources.read"],
+            },
           }),
       }),
     );
@@ -235,7 +239,7 @@ describe("Home", () => {
     );
     renderAppAt("/");
     await screen.findByRole("heading", { level: 1, name: "Your workspace is ready to send" });
-    expect(screen.getByText("7 of 7 done")).toBeTruthy();
+    expect(screen.getByText("8 of 8 done")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the inbox" }).getAttribute("href")).toBe(
       "/inbox",
     );
@@ -246,10 +250,10 @@ describe("Home", () => {
     expect(within(main).queryByRole("button", { name: "Set up with your agent" })).toBeNull();
     const setup = screen.getByRole("region", { name: "Setup" });
     expect(within(setup).queryByRole("listitem")).toBeNull();
-    const unfold = within(setup).getByRole("button", { name: "Show the 7 done steps" });
+    const unfold = within(setup).getByRole("button", { name: "Show the 8 done steps" });
     expect(unfold.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(unfold);
-    expect(within(setup).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(8);
     expect(within(setup).getByRole("button", { name: "Hide the done steps" })).toBeTruthy();
     expect(network.sent(`${HOME.campaigns}?before=cmp_new`)).toHaveLength(1);
   });
