@@ -14,7 +14,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { cow } from "../components/messages.ts";
-import "../components/companies.css";
+import { useCompaniesStyles } from "../components/companies-styles.ts";
 import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/companies/import/")({
 });
 
 function ImportScreen() {
+  useCompaniesStyles();
   const steps = useImportSteps();
   const [kind, setKind] = useState<SourceKind>("csv");
   const [input, setInput] = useState<ImportInput | null>(null);

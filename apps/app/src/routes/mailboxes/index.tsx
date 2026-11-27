@@ -13,7 +13,7 @@ import { mxw } from "./components/messages.ts";
 import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
-import "./index/components/mailboxes.css";
+import { useMailboxesStyles } from "./index/components/mailboxes-styles.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useMailboxHealth, useResume, type MailboxHealth } from "./index/queries.ts";
 
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/mailboxes/")({
 });
 
 function MailboxesScreen() {
+  useMailboxesStyles();
   const health = useMailboxHealth();
   const resume = useResume();
   const onResume = (mailbox: MailboxHealth) => {

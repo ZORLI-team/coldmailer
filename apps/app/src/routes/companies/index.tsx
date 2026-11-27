@@ -13,7 +13,7 @@ import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
 import { cow } from "./components/messages.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
-import "./components/companies.css";
+import { useCompaniesStyles } from "./components/companies-styles.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useCompanyPage } from "./queries.ts";
 
@@ -30,6 +30,7 @@ function ImportButton() {
 }
 
 function CompaniesScreen() {
+  useCompaniesStyles();
   const [archived, setArchived] = useState(false);
   const first = useCompanyPage(null, true, archived);
   let body;

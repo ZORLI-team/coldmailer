@@ -21,7 +21,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { cow } from "../components/messages.ts";
-import "../components/companies.css";
+import { useCompaniesStyles } from "../components/companies-styles.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useCompany, type Company } from "../queries.ts";
 
@@ -83,6 +83,7 @@ function People({ company }: { company: Company }) {
 }
 
 function CompanyScreen() {
+  useCompaniesStyles();
   const { id } = Route.useParams();
   const company = useCompany(id);
   const back = <Link to="/companies">{cow("companies.back")}</Link>;

@@ -40,10 +40,8 @@ export function CompactFilters({ filters, onSearch, show }: CompactFiltersProps)
       <div className="ce-inbox__title-row">
         <h1 className="ui-display">{iw("inbox.title")}</h1>
         <div className="ce-inbox__title-actions">
+          {/* Worded, so it is not taken for the app's own search (CR-123, UI-23). */}
           <Button
-            variant="quiet"
-            className="ce-inbox__icon-btn"
-            aria-label={iw("search.open")}
             aria-expanded={searchShown}
             onClick={() => {
               if (searchShown && filters.query !== null) onSearch(null);
@@ -51,6 +49,7 @@ export function CompactFilters({ filters, onSearch, show }: CompactFiltersProps)
             }}
           >
             <Icon name="search" />
+            {iw("search.button")}
           </Button>
           <Button
             aria-haspopup="dialog"

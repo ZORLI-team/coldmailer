@@ -13,7 +13,7 @@ import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { rsw } from "../components/messages.ts";
 import { iw } from "../../inbox/components/messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import "../components/results.css";
+import { useResultsStyles } from "../components/results-styles.ts";
 import {
   useNames,
   useResultThreads,
@@ -107,6 +107,7 @@ function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
 }
 
 function ResultThreadsScreen() {
+  useResultsStyles();
   const search = Route.useSearch();
   const [pages, setPages] = useState<number[]>([0]);
   const period: Period = { campaign: search.campaign, days: search.days };

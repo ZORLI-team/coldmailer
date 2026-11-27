@@ -26,7 +26,7 @@ import { SearchBox } from "./components/search-box.tsx";
 import { ThreadList } from "./components/thread-list.tsx";
 import { ThreadPane } from "./components/thread-pane.tsx";
 import { useCoalesced, useLiveUpdates } from "./components/use-live-updates.ts";
-import "./components/inbox.css";
+import { useInboxStyles } from "./components/inbox-styles.ts";
 import {
   DEFAULT_FILTER,
   DEFAULT_VIEW,
@@ -54,6 +54,7 @@ function searchFor(filters: ViewFilters, thread: string | undefined): InboxSearc
 }
 
 function InboxScreen() {
+  useInboxStyles();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/inbox/" });
   const filters = filtersOf(search);
