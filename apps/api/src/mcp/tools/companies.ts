@@ -30,14 +30,20 @@ export const listCompaniesTool = defineOutreachTool({
 export const getCompanyTool = defineOutreachTool({
   name: "get_company",
   title: "Read a company",
-  description: "Reads one company and the people known there.",
+  description:
+    "Reads one company and the people known there, with its account (CR-124): what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom, and the conversations you may read. Stay consistent with it when you write to anyone there.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
     companyId: z.string().regex(COMPANY_ID).describe("The company's id, from list_companies."),
   }),
-  run: async ({ companyId }, api) =>
-    linked(await api.get(`/v1/companies/${companyId}`), api.appUrl(APP_PATHS.company(companyId))),
+  run: async ({ companyId }, api) => {
+    const [company, account] = await Promise.all([
+      api.get(`/v1/companies/${companyId}`),
+      api.get(`/v1/companies/${companyId}/account`),
+    ]);
+    return linked({ ...company, account }, api.appUrl(APP_PATHS.company(companyId)));
+  },
 });
 
 export const listImportsTool = defineOutreachTool({

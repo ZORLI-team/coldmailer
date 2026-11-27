@@ -26,6 +26,15 @@ describe("Connect an agent and the MCP tools", () => {
       "can.import": ["import_companies", "search_discovery", "check_domain"],
       "can.mailbox": ["start_mailbox_connection"],
       "can.run": ["pause_campaign", "archive_campaign", "get_results"],
+      // CR-125: every update that neither sends nor takes a secret.
+      "can.settings": [
+        "update_workspace_setting",
+        "choose_model",
+        "change_item_scope",
+        "manage_tracking_domain",
+        "reject_angle",
+        "withdraw_reply_draft",
+      ],
       // CR-122: route tools, and get_app_link for the screens that stay a person's.
       "can.more": ["add_offer_answer", "list_campaign_contacts", "get_app_link"],
     };

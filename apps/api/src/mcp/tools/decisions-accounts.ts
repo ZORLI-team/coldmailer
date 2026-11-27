@@ -1,20 +1,28 @@
 /**
- * Agent decisions (CR-122) for account memory (CR-124): an agent reads what
- * the workspace has told a company and records commitments, notes and
- * relationships, as a person does on the company page. None sends email.
+ * Agent decisions (CR-122) for account memory (CR-124): `get_company` also
+ * answers the company's account, and one grouped tool,
+ * `manage_account_memory`, records, corrects and removes commitments, notes
+ * and relationships by `action` (CR-125's pattern, under MCP_TOOLS_MAX), as
+ * a person does on the company page. None sends email.
  */
-import { read, write, type AgentDecision } from "./decision-kinds.ts";
+import { action, tool, write, type AgentDecision } from "./decision-kinds.ts";
 
 const COMPANY = "/companies/{id}";
+const MEMORY = {
+  name: "manage_account_memory",
+  title: "Record, correct or remove what was told to a company, a note or who is who there",
+};
+const as = (name: string, destructive = false) =>
+  write(COMPANY, { group: action(MEMORY, name), ...(destructive ? { destructive } : {}) });
 
 export const ACCOUNT_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
-  getAccount: read(),
-  addAccountCommitment: write(COMPANY),
-  updateAccountCommitment: write(COMPANY),
-  removeAccountCommitment: write(COMPANY, { destructive: true }),
-  addAccountNote: write(COMPANY),
-  updateAccountNote: write(COMPANY),
-  removeAccountNote: write(COMPANY, { destructive: true }),
-  addAccountRelationship: write(COMPANY),
-  removeAccountRelationship: write(COMPANY, { destructive: true }),
+  getAccount: tool("read", "get_company"),
+  addAccountCommitment: as("add_commitment"),
+  updateAccountCommitment: as("update_commitment"),
+  removeAccountCommitment: as("remove_commitment", true),
+  addAccountNote: as("add_note"),
+  updateAccountNote: as("update_note"),
+  removeAccountNote: as("remove_note", true),
+  addAccountRelationship: as("add_relationship"),
+  removeAccountRelationship: as("remove_relationship", true),
 });

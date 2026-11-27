@@ -140,6 +140,8 @@ export interface RegisteredRoute {
   readonly path: string;
   readonly permission: Permission;
   readonly config: RouteConfig | null;
+  /** True for a sensitive route, which needs a recent sign-in only a person gives (CR-125). */
+  readonly recentSignIn: boolean;
 }
 
 export function defineRoute<R extends RouteConfig>(definition: RouteDefinition<R>): ApiRoute {
@@ -232,6 +234,7 @@ export function register(api: Api, prefix: string, routes: readonly ApiRoute[]):
       path,
       permission: route.permission,
       config: route.config ?? null,
+      recentSignIn: route.recentSignIn === true,
     });
   }
   registered.set(api, seen);
