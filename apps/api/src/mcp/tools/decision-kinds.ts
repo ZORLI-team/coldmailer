@@ -9,10 +9,26 @@
  *   route tool is generated for it.
  * - `link`: the agent gets the app screen where a person does it
  *   (`get_app_link`): it takes a password, secret or key, starts or
- *   restarts email, or changes who may see or contact what.
+ *   restarts email, or needs a fresh sign-in.
  * - `never`: no tool at all: instance and deployment admin, outside
- *   services' webhooks, sign-in and sessions, and MCP's own routes.
+ *   services' webhooks, sign-in and sessions, MCP's own routes, and
+ *   exporting or erasing the workspace's data.
+ *
+ * Every other update is an agent's to make (CR-125, the owner's "allow
+ * everything to be updated as a part of MCP tools").
  */
+
+/** Routes that share one generated tool, each as an `action` of it (CR-125, MCP_TOOLS_MAX). */
+export interface RouteGroup {
+  /** The shared tool's name. */
+  readonly name: string;
+  readonly title: string;
+  /** This route's action in the shared tool. */
+  readonly action: string;
+}
+
+/** The tool's arguments as the agent sent them. */
+export type ToolArgs = Readonly<Record<string, unknown>>;
 export interface RouteToolDecision {
   readonly access: "read" | "write";
   readonly tool?: undefined;
@@ -25,6 +41,14 @@ export interface RouteToolDecision {
   readonly openWorld?: boolean;
   /** Runs a model or research that costs credits in hosted mode. */
   readonly credits?: boolean;
+  /** Shares a tool with other routes as one of its actions. */
+  readonly group?: RouteGroup;
+  /**
+   * Why this one call is a person's after all (a value that restarts
+   * email), else undefined: the tool then answers the screen and changes
+   * nothing.
+   */
+  readonly needsPerson?: (args: ToolArgs) => string | undefined;
 }
 
 export interface HandWrittenDecision {
@@ -52,10 +76,9 @@ export type AgentDecision = RouteToolDecision | HandWrittenDecision | LinkDecisi
 /** Why a route is a person's, in a few words each. */
 export const WHY = Object.freeze({
   secret: "it takes a password, secret or key",
+  keys: "the screen manages the workspace's keys and signing secrets",
   sends: "it starts or restarts email",
-  review: "reviewing researched contacts is a person's",
-  visibility: "it changes who may see or contact what",
-  admin: "workspace admin settings are a person's",
+  fresh: "the API asks for a fresh sign-in, which only a person gives",
   instance: "instance and deployment admin",
   inbound: "an outside service calls it",
   auth: "sign-in and sessions",
@@ -82,6 +105,12 @@ export const link = (screen: string, why: string): LinkDecision => ({
 });
 
 export const never = (why: string): NeverDecision => ({ access: "never", why });
+
+/** A shared tool's action: `write(screen, { group: action(TRACKING, "add") })`. */
+export const action = (group: Omit<RouteGroup, "action">, name: string): RouteGroup => ({
+  ...group,
+  action: name,
+});
 
 export const tool = (access: HandWrittenDecision["access"], name: string): HandWrittenDecision => ({
   access,

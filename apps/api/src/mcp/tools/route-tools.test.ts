@@ -1,14 +1,22 @@
 // CR-122: every API route has one agent decision, and the MCP route tools are
 // built from them. The guard here fails when a route is added without a
 // decision, or a decision outlives its route; what stays a person's (email,
-// secrets, admin, outside callers, sign-in, MCP itself) never becomes a tool.
+// secrets, a fresh sign-in, instance admin, outside callers, sign-in, MCP
+// itself) never becomes a tool. CR-125: every other update does, some as an
+// action of a grouped tool, and turning Pause all sending off stays a person's.
 import { MCP_TOOLS_MAX } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createApp } from "../../http/app.ts";
 import { registeredRoutes, type RegisteredRoute } from "../../http/registry.ts";
+import { settingsSections } from "../../platform/settings/index.ts";
 import { ADMIN_DECISIONS } from "./decisions-admin.ts";
 import { OUTREACH_DECISIONS } from "./decisions-outreach.ts";
-import { WORKSPACE_DECISIONS } from "./decisions-workspace.ts";
+import {
+  resumesSending,
+  SENDING_PAUSE_SECTION,
+  WORKSPACE_DECISIONS,
+} from "./decisions-workspace.ts";
 import { AGENT_DECISIONS, OUTREACH_TOOLS, routeToolsOf, snakeCase } from "./index.ts";
 
 const routes = registeredRoutes(createApp());
@@ -22,12 +30,18 @@ const SENDS_EMAIL = [
   "resumeCampaign",
   "approveAngle",
   "approveDraft",
-  "undoDraftApproval",
   "enrolContact",
   "resumeMailboxSends",
   "replayDeadLetter",
-  "updateSetting",
 ];
+
+/** The tool a generated decision gives its route: its group's, its name, else the operationId's. */
+function toolNameOf(route: RegisteredRoute): string | undefined {
+  const decision = decisionOf(route);
+  if (decision?.tool !== undefined || (decision?.access !== "read" && decision?.access !== "write"))
+    return undefined;
+  return decision.group?.name ?? decision.name ?? snakeCase(idOf(route));
+}
 
 describe("every route's agent decision", () => {
   it("CR-122 every registered route has an operationId and exactly one decision", () => {
@@ -78,6 +92,7 @@ describe("every route's agent decision", () => {
         expect(generated, id).toBe(false);
       if (SENDS_EMAIL.includes(id)) expect(generated, id).toBe(false);
       if (SENDS_EMAIL.includes(id)) expect(["link", "never"]).toContain(decision?.access);
+      if (route.recentSignIn) expect(generated, `${id} needs a fresh sign-in`).toBe(false);
     }
     expect(AGENT_DECISIONS["connectSmtpMailbox"]).toEqual({
       access: "link",
@@ -89,25 +104,34 @@ describe("every route's agent decision", () => {
 describe("the route tools", () => {
   const tools = routeToolsOf(routes);
 
-  it("CR-122 one tool per read or write decision without a hand-written tool, and get_app_link for the links", () => {
-    const expected = routes.filter((route) => {
-      const decision = decisionOf(route);
-      return (
-        decision?.tool === undefined &&
-        (decision?.access === "read" || decision?.access === "write")
-      );
-    });
+  it("CR-122 CR-125 one tool per read or write decision or group without a hand-written tool, and get_app_link for the links", () => {
+    const expected = new Set(routes.map(toolNameOf).filter((name) => name !== undefined));
     const names = tools.map((tool) => tool.name);
-    expect(names).toHaveLength(expected.length + 1);
+    expect(names).toHaveLength(expected.size + 1);
     expect(names).toContain("get_app_link");
-    for (const route of expected) {
-      const decision = decisionOf(route);
-      const name =
-        decision?.tool === undefined &&
-        (decision?.access === "read" || decision?.access === "write")
-          ? decision.name
-          : undefined;
-      expect(names, idOf(route)).toContain(name ?? snakeCase(idOf(route)));
+    for (const name of expected) expect(names).toContain(name);
+  });
+
+  it("CR-125 a grouped tool takes each of its routes as an action, with the union of their fields", () => {
+    const groups = new Map<string, string[]>();
+    for (const decision of Object.values(AGENT_DECISIONS))
+      if (decision.tool === undefined && decision.access === "write" && decision.group)
+        groups.set(decision.group.name, [
+          ...(groups.get(decision.group.name) ?? []),
+          decision.group.action,
+        ]);
+    expect([...groups.keys()].sort()).toEqual([
+      "choose_model",
+      "manage_tracking_domain",
+      "reject_angle",
+      "withdraw_reply_draft",
+    ]);
+    for (const [name, actions] of groups) {
+      const tool = tools.find((listed) => listed.name === name);
+      const schema = tool?.inputSchema as { properties?: Record<string, { enum?: string[] }> };
+      expect(schema.properties?.["action"]?.enum?.toSorted(), name).toEqual(actions.toSorted());
+      expect(new Set(actions).size, name).toBe(actions.length);
+      expect(tool?.annotations?.readOnlyHint, name).toBe(false);
     }
   });
 
@@ -116,5 +140,32 @@ describe("the route tools", () => {
     expect(new Set(all).size).toBe(all.length);
     expect(all.length).toBeLessThanOrEqual(MCP_TOOLS_MAX);
     expect(snakeCase("listCampaignEnrollments")).toBe("list_campaign_enrollments");
+  });
+});
+
+describe("Pause all sending (CR-125)", () => {
+  const pause = (value: unknown) => ({ section: "sending_pause", body: { value, version: 3 } });
+
+  it("CR-125 turning it on is an agent's; turning it off, or any other value of it, is a person's", () => {
+    expect(resumesSending(pause({ paused: true }))).toBeUndefined();
+    for (const value of [{ paused: false }, {}, { paused: "true" }, null, undefined])
+      expect(resumesSending(pause(value)), JSON.stringify(value)).toMatch(/restarts email/);
+    expect(resumesSending({ section: "sending_pause" })).toMatch(/restarts email/);
+    expect(resumesSending({ section: "send_window", body: { value: {} } })).toBeUndefined();
+    expect(AGENT_DECISIONS["updateSetting"]).toMatchObject({
+      access: "write",
+      name: "update_workspace_setting",
+      needsPerson: resumesSending,
+    });
+  });
+
+  it("CR-125 no workspace section update_workspace_setting changes holds a secret", () => {
+    const workspace = settingsSections.list().filter((section) => section.scope === "workspace");
+    expect(workspace.map((section) => section.key)).toContain(SENDING_PAUSE_SECTION);
+    for (const section of workspace) {
+      const schema = JSON.stringify(z.toJSONSchema(section.schema, { unrepresentable: "any" }));
+      expect(schema, section.key).toContain('"properties"');
+      expect(schema, section.key).not.toMatch(/"\w*(password|secret|token|api_?key)\w*":/i);
+    }
   });
 });
