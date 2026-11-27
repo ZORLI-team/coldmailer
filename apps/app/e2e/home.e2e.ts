@@ -34,14 +34,14 @@ afterAll(async () => {
 });
 
 describe("Home", () => {
-  it("T-092 a fresh workspace has 0 of 7 done, and the next step opens the mailbox screen", async () => {
+  it("T-092 a fresh workspace has 0 of 8 done, and the next step opens the mailbox screen", async () => {
     const page = await themedPage(founder, 1280, "light");
     await openHome(stack, page);
     const setup = page.getByRole("region", { name: "Setup" });
-    await setup.getByText("0 of 7 done").waitFor();
-    expect(await setup.getByRole("listitem").count()).toBe(7);
+    await setup.getByText("0 of 8 done").waitFor();
+    expect(await setup.getByRole("listitem").count()).toBe(8);
     expect(await page.getByRole("button", { name: "Pause all sending" }).count()).toBe(1);
-    const next = page.getByRole("region", { name: "Next step · 1 of 7" });
+    const next = page.getByRole("region", { name: "Next step · 1 of 8" });
     await next.getByText("Or ask your agent").waitFor();
     await next.getByRole("link", { name: "Connect a mailbox" }).click();
     await page.waitForURL(/\/mailboxes\/connect$/);
@@ -71,7 +71,7 @@ describe("Home", () => {
     const page = await themedPage(founder, 1280, "light");
     await openHome(stack, page);
     const setup = page.getByRole("region", { name: "Setup" });
-    const progress = (await setup.getByText(/^\d of 7 done$/).textContent()) ?? "";
+    const progress = (await setup.getByText(/^\d of 8 done$/).textContent()) ?? "";
     const done = Number(progress.split(" ")[0]);
     expect(done).toBeGreaterThan(0);
     expect(await setup.locator('li[data-status="done"]').count()).toBe(done);
