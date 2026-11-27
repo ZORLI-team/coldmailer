@@ -21,6 +21,7 @@ describe("the demo account memory", () => {
     const db = createDatabase(sqlite.d1, { now });
     await seedDemoDatabase(db, { now });
     const result = await seedDemoDatabase(db, { now });
+    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 6 });
     const workspace = db.forWorkspace(result.workspaceId);
     const priya = result.data.contacts.find((contact) => contact.name === "Priya Raman");
     const told = await workspace.select(accountCommitments);

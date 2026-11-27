@@ -17,7 +17,7 @@ import {
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoWriteContext, DemoWriter } from "./writers.ts";
 
-const DAY_MS = 86_400_000;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export const accountsWriter: DemoWriter = {
   name: "accounts",
@@ -32,7 +32,7 @@ export const accountsWriter: DemoWriter = {
     const ids = createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(7) });
     const [price, promise, note] = [ids("cmt"), ids("cmt"), ids("acn")];
     const owner = target.ownerId;
-    const said = DEMO_EPOCH - 2 * DAY_MS;
+    const said = DEMO_EPOCH - 2 * MS_PER_DAY;
     const commitment = { companyId: company.id, threadId: null, messageId: null, mailboxId: null };
     const told = { contactId: priya.id, toAddress: priya.email.toLowerCase(), saidAt: said };
     const queries = [
