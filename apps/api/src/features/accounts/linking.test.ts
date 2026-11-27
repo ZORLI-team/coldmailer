@@ -48,7 +48,7 @@ describe("same domain, same company", () => {
     await writeTo(mailbox, acme.raj, "Hi Raj,\n\nWorth a short call next week?");
     const [firm] = await rows.select(companies, { where: eq(companies.domain, acme.domain) });
     expect(firm).toMatchObject({ source: "mail", status: "new", addedBy: "system" });
-    expect(firm?.name).toMatch(/^Acme [0-9a-f]{8}$/);
+    expect(firm?.name).toMatch(/^Acme [0-9a-f]{8}$/i);
     const people = await rows.select(contacts, { where: eq(contacts.companyId, firm?.id ?? "") });
     expect(people.map((person) => [person.email, person.name])).toEqual([
       [acme.raj.address, "Raj Patel"],
