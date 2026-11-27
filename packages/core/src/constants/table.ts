@@ -264,6 +264,14 @@ export const POLICY_CONSTANTS = Object.freeze({
   DRAFT_ACCOUNT_COMMITMENTS_MAX: policy(20, "commitments", "fixed"),
   DRAFT_ACCOUNT_NOTES_MAX: policy(5, "notes", "fixed"),
   DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS: policy(600, "characters", "fixed"),
+  // Attributes
+  ATTRIBUTES_MAX: policy(100, "attributes", "fixed"),
+  ATTRIBUTE_KEY_MAX_CHARACTERS: policy(64, "characters", "fixed"),
+  ATTRIBUTE_TITLE_MAX_CHARACTERS: policy(80, "characters", "fixed"),
+  ATTRIBUTE_DESCRIPTION_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  ATTRIBUTE_CHOICES_MAX: policy(20, "choices", "fixed"),
+  ATTRIBUTE_VALUE_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  DRAFT_ATTRIBUTES_MAX: policy(30, "attributes", "fixed"),
   // Budgets
   API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
   APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),

@@ -55,6 +55,7 @@ describe("newId", () => {
       "cmt",
       "acn",
       "rel",
+      "atr",
     ]);
   });
 
