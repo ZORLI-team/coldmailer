@@ -16,7 +16,10 @@ import { scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
 const IMPORT_SOURCES = ["csv", "domains", "discovery"] as const;
+// `mail`: made from an address's domain when the first thread with it opened (CR-124).
+const COMPANY_SOURCES = [...IMPORT_SOURCES, "mail"] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
+export type CompanySource = (typeof COMPANY_SOURCES)[number];
 
 /** A row an import left out: its number in the file (1 is the first data row) and why. */
 export interface ImportSkip {
@@ -40,7 +43,7 @@ export const companies = sqliteTable(
     industry: text("industry"),
     location: text("location"),
     status: text("status").notNull(),
-    source: text("source", { enum: IMPORT_SOURCES }).notNull(),
+    source: text("source", { enum: COMPANY_SOURCES }).notNull(),
     /** The import that added it, or null when it was added another way. */
     importId: text("import_id"),
     /** BuildBase user id of who added it. */

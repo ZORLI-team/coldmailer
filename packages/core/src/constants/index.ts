@@ -3,7 +3,7 @@
  * Code reads these instead of writing literals (CL-CODE-03).
  */
 import { POLICY_CONSTANTS } from "./table.ts";
-
+export * from "./accounts.ts";
 export { POLICY_CONSTANTS, type PolicyConstantName } from "./table.ts";
 export type { ConstantScope, Measured, MeasuredValue, PolicyConstant } from "./define.ts";
 
