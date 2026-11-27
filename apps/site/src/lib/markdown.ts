@@ -69,12 +69,31 @@ function rewriteOne(
   target: string,
   source: string,
 ): string {
-  if (isImage || OUTSIDE.test(target)) return match;
+  if (OUTSIDE.test(target)) return match;
   const [file = "", hash] = target.split("#");
   const resolved = posix.normalize(posix.join(posix.dirname(source), file));
+  if (isImage) return isScreenshot(resolved) ? `![${text}](/${resolved})` : match;
   const doc = publishedFor(resolved);
   if (!doc) return text;
   return `[${text}](${pathOf(doc.slug)}${hash ? `#${hash}` : ""})`;
+}
+
+/** The app's screenshots, which the site serves at their repository path (CR-126). */
+export const SCREENSHOTS = "docs/screenshots/";
+
+function isScreenshot(path: string): boolean {
+  return path.startsWith(SCREENSHOTS) && path.endsWith(".png");
+}
+
+/**
+ * Every app screenshot `markdown` (read from `source`) shows, as repository
+ * paths, so the site serves each one where its page points (CR-126).
+ */
+export function screenshotsIn(markdown: string, source: string): string[] {
+  return [...markdown.matchAll(LINK)]
+    .filter((match) => match[1] === "!" && !OUTSIDE.test(match[3] ?? ""))
+    .map((match) => posix.normalize(posix.join(posix.dirname(source), match[3] ?? "")))
+    .filter(isScreenshot);
 }
 
 /**

@@ -16,7 +16,13 @@ export interface PublishedDoc {
 }
 
 /** Sidebar groups, in the order the sidebar shows them. */
-export const DOC_GROUPS = ["Start here", "Self-hosting", "Running an instance", "Project"] as const;
+export const DOC_GROUPS = [
+  "Start here",
+  "Using the app",
+  "Self-hosting",
+  "Running an instance",
+  "Project",
+] as const;
 export type DocGroup = (typeof DOC_GROUPS)[number];
 
 /** Folders under docs/ that never reach the site, whatever the list below says. */
@@ -64,6 +70,16 @@ export const PUBLISHED_DOCS: readonly PublishedDoc[] = [
     source: "docs/self-hosting/branding.md",
     slug: "docs/self-hosting/branding",
     group: "Self-hosting",
+  },
+  {
+    source: "docs/guide/getting-started.md",
+    slug: "docs/guide/getting-started",
+    group: "Using the app",
+  },
+  {
+    source: "docs/guide/working-with-your-agent.md",
+    slug: "docs/guide/working-with-your-agent",
+    group: "Using the app",
   },
   { source: "docs/configuration.md", slug: "docs/configuration", group: "Running an instance" },
   { source: "docs/DOMAINS.md", slug: "docs/domains", group: "Running an instance" },

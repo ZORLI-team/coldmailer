@@ -41,7 +41,7 @@ function docsHome(pages: LoadedPage[]): LoadedPage {
     });
     return items.length === 0 ? "" : `## ${group}\n\n${items.join("\n")}\n`;
   });
-  const intro = `${BRAND.name} is open source and runs on your own Cloudflare account. These pages come from the \`docs/\` folder of the repository, so they change with the code. Start with the self-hosting guide; it takes about an hour.`;
+  const intro = `${BRAND.name} is open source and runs on your own Cloudflare account. These pages come from the \`docs/\` folder of the repository, so they change with the code. Start with the self-hosting guide; it takes about an hour. Once your instance runs, [Getting started](${pathOf("docs/guide/getting-started")}) walks you through your first campaign, step by step.`;
   return {
     slug: DOCS_HOME_SLUG,
     title: "Documentation",

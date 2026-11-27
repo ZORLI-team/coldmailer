@@ -12,7 +12,30 @@ export const HOME = {
   campaigns: `GET ${API}/v1/campaigns`,
   connection: `GET ${API}/v1/mcp/connection`,
   access: `GET ${API}/v1/auth/access`,
+  calibration: `GET ${API}/v1/personas/per_1/calibration`,
 } as const;
+
+/** The first persona's calibration (CR-126): `rated` of two sample companies marked. */
+export function calibration(rated: number | null) {
+  const company = (id: string) => ({
+    companyId: id,
+    name: id,
+    domain: `${id}.example`,
+    research: "completed",
+    brief: null,
+    fit: null,
+    mark: null,
+  });
+  return {
+    personaId: "per_1",
+    personaVersion: 1,
+    calibration:
+      rated === null
+        ? null
+        : { personaVersion: 1, startedAt: 1, rated, sample: [company("co_1"), company("co_2")] },
+    proposals: [],
+  };
+}
 
 export const MCP_ENDPOINT = `${API}/mcp`;
 
@@ -93,6 +116,7 @@ export function readyWorkspace(extra: Routes = {}): Routes {
         items: [{ id: "co_1", name: "Northwind", domain: "northwind.example" }],
         next: null,
       }),
+    [HOME.calibration]: () => json(200, calibration(2)),
     [HOME.campaigns]: () => json(200, { items: [campaignSummary()], next: null }),
     ...extra,
   });

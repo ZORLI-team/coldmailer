@@ -3,6 +3,7 @@ import {
   focusableScrollRegions,
   pageParts,
   rewriteLinks,
+  screenshotsIn,
   withoutInternalIds,
 } from "../src/lib/markdown.ts";
 import { publishedFor } from "../src/lib/published-docs.ts";
@@ -94,5 +95,14 @@ describe("plan ids on the public site (CR-123, UI-14)", () => {
     expect(withoutInternalIds("Run `T-075` as is.\n```\nCR-1\n```")).toBe(
       "Run `T-075` as is.\n```\nCR-1\n```",
     );
+  });
+
+  it("CR-126 points app screenshots at the site's copy, and lists the ones a page shows", () => {
+    const source = "docs/guide/getting-started.md";
+    const text = "![Home](../screenshots/home/start-1280-light.png) ![logo](logo.png)";
+    expect(rewriteLinks(text, source)).toBe(
+      "![Home](/docs/screenshots/home/start-1280-light.png) ![logo](logo.png)",
+    );
+    expect(screenshotsIn(text, source)).toEqual(["docs/screenshots/home/start-1280-light.png"]);
   });
 });

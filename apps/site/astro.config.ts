@@ -12,6 +12,7 @@ import { BRAND } from "@ce/brand";
 import { brandAstro } from "@ce/brand/build";
 import { defineConfig } from "astro/config";
 import { DOC_GROUPS, DOCS_HOME_SLUG, PUBLISHED_DOCS } from "./src/lib/published-docs.ts";
+import { screenshotsIntegration } from "./src/lib/screenshots.ts";
 
 /** @ce/ui's src/ folder, found from one of its exported files. */
 const UI_SRC = join(
@@ -38,6 +39,7 @@ export default defineConfig({
   vite: { resolve: { alias: { "ce-ui-src": UI_SRC, "repo-docs": DOCS_DIR } } },
   integrations: [
     brandAstro(),
+    screenshotsIntegration(fileURLToPath(new URL("../../", import.meta.url))),
     starlight({
       title: BRAND.name,
       description: BRAND.description,

@@ -59,7 +59,7 @@ describe("provider apps in the browser", () => {
 
     await page.getByRole("button", { name: "Add a provider app" }).click();
     const sheet = page.getByRole("dialog", { name: "Add a provider app" });
-    expect(await sheet.getByLabel("Redirect URI").inputValue()).toBe(
+    expect(await sheet.getByLabel("Redirect URI", { exact: true }).inputValue()).toBe(
       `${stack.apiOrigin}/v1/mailboxes/oauth/callback`,
     );
     await sheet.getByLabel("Name", { exact: true }).fill("Client X Google");
