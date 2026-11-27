@@ -41,14 +41,15 @@ describe("route tools over MCP", () => {
   it("CR-122 put, read and delete reach their routes, with an encoded path parameter", async () => {
     const t = await outreachTeam(api);
     const name = "Needs reply / mine";
-    const saved = await answered(api, t.memberToken, "save_saved_view", {
+    const saved = await answered(api, t.memberToken, "manage_saved_view", {
+      action: "save",
       name,
       body: { filters: FILTERS },
     });
     expect(saved["app_url"]).toBe(`${APP}/inbox`);
     const listed = await answered(api, t.memberToken, "list_saved_views", {});
     expect(JSON.stringify(listed["items"])).toContain(name);
-    await answered(api, t.memberToken, "remove_saved_view", { name });
+    await answered(api, t.memberToken, "manage_saved_view", { action: "remove", name });
     expect((await answered(api, t.memberToken, "list_saved_views", {}))["items"]).toEqual([]);
   });
 
