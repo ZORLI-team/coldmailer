@@ -73,6 +73,7 @@ describe("the handler registry", () => {
       { type: "message.stored", handler: "drafting.drafts_outdated" },
       { type: "thread.matched", handler: "inbox.thread_indexed" },
       { type: "thread.matched", handler: "inbox.live_notified" },
+      { type: "thread.matched", handler: "accounts.message_linked" },
       { type: "triage.completed", handler: "inbox.label_indexed" },
       { type: "triage.completed", handler: "inbox.live_notified" },
       { type: "triage.completed", handler: "drafting.reply_drafted" },

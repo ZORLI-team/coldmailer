@@ -252,6 +252,18 @@ export const POLICY_CONSTANTS = Object.freeze({
   TRACKING_DELIVERY_BURST_SECONDS: policy(60, "seconds", "fixed"),
   TRACKING_CLICK_BURST_SECONDS: policy(2, "seconds", "fixed"),
   TRACKING_ACTIVITY_EVENTS_MAX: policy(100, "events", "fixed"),
+  // Accounts
+  ACCOUNT_COMMITMENTS_MAX: policy(100, "commitments", "fixed"),
+  ACCOUNT_NOTES_MAX: policy(50, "notes", "fixed"),
+  ACCOUNT_NOTE_VERSIONS_MAX: policy(10, "versions", "fixed"),
+  ACCOUNT_THREADS_MAX: policy(20, "threads", "fixed"),
+  COMMITMENT_TEXT_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  ACCOUNT_NOTE_MAX_CHARACTERS: policy(4000, "characters", "fixed"),
+  COMMITMENTS_PER_MESSAGE_MAX: policy(10, "commitments", "fixed"),
+  INTRODUCTIONS_PER_MESSAGE_MAX: policy(5, "people", "fixed"),
+  DRAFT_ACCOUNT_COMMITMENTS_MAX: policy(20, "commitments", "fixed"),
+  DRAFT_ACCOUNT_NOTES_MAX: policy(5, "notes", "fixed"),
+  DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS: policy(600, "characters", "fixed"),
   // Budgets
   API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
   APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),

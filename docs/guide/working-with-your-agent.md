@@ -1,0 +1,49 @@
+# Working with your AI agent
+
+An AI agent such as Claude, ChatGPT or Cursor can work in your coldmailer workspace as you: set up mailboxes, domains, offers, personas, sequences, companies and draft campaigns, read the inbox and write reply drafts. It never sends email, launches a campaign or approves anything. Those always stay your click in the app, and the agent gives you the link to the exact screen.
+
+Connect it early, right after you sign in: then every step of [Getting started](getting-started.md) can be done from its prompt.
+
+## Connect it (about 2 minutes)
+
+1. In the app, open **Connect an agent** in the navigation. It shows **Your MCP address** with **Copy**, and whether agent sign-in is ready.
+2. Copy the address and pick your agent on the same screen:
+   - **Claude**: **Settings → Connectors → Add custom connector**, paste the address, name it, then **Connect** and sign in.
+   - **ChatGPT**: turn on developer mode, then **Create** under **Apps and connectors**, and paste the address.
+   - **Cursor**: add the entry the screen shows (with your address already in it) to `mcp.json`.
+   - **Other** MCP clients: add a remote MCP server (Streamable HTTP with OAuth) with the address.
+3. BuildBase's sign-in opens. Sign in, pick your workspace and allow access. The agent gets your permissions in that workspace, and no more.
+4. Try it: ask *"How many threads need a reply?"*
+
+![Connect an agent: the MCP address with Copy, and each client's steps](../screenshots/connect-agent/1280-light.png)
+
+### If it says agent sign-in is not ready
+
+Agents sign in through their own BuildBase auth client, which the instance admin adds once (about 10 minutes). If you are the instance admin, **Set up agent sign-in** on Home's agent card (or **Open deployment** on **Connect an agent**) opens **Settings → Deployment** at **AI agents (MCP)**: it lists the values to enter in the BuildBase console, takes the client ID and secret, and **Test** checks it worked. The full steps are in [Connect an agent](../self-hosting/connect-an-agent.md). Anyone else: ask your instance admin.
+
+## A prompt for every step
+
+Home gives the exact prompt for the step you are on, with **Copy prompt**, and one that works through everything still missing:
+
+> Help me get coldmailer ready for my first campaign. Check what I already have (mailboxes, sending domains, offers, personas, sequences, companies and campaigns), then help me with what is missing, one step at a time. Leave launching to me: give me the link.
+
+| Step | Prompt |
+| --- | --- |
+| Connect a mailbox | `In coldmailer, start connecting my Google or Microsoft mailbox and give me the sign-in page to open.` |
+| Add a sending domain | `In coldmailer, add <your domain> as a sending domain, tell me which DNS records to set, and check it again once I have.` |
+| Describe your offer | `In coldmailer, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.` |
+| Build a persona | `In coldmailer, show me the persona templates, then start a persona for my offer from the one that fits best.` |
+| Write a sequence | `In coldmailer, show me the sequence templates, then start a sequence from the one that fits my persona.` |
+| Import companies | `In coldmailer, preview this import, then import it: <paste a CSV or a list of company domains>` |
+| Calibrate your persona | `In coldmailer, start calibration for my persona, show me the 10 sample companies with what research found, and help me mark each a fit or not.` |
+| Launch a campaign | `In coldmailer, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.` |
+| Every day | `In coldmailer, which threads need a reply? Draft an answer to each and queue it for my approval.` |
+
+## What stays your click
+
+- Approving and sending a reply, and approving a first email in Review.
+- Launching or resuming a campaign.
+- Typing an SMTP and IMAP mailbox's password.
+- Every admin setting: deployment, models, provider apps, API keys, webhooks, tracking domains, billing, members and roles.
+
+The agent sees only the mailboxes and threads you see and does only what your role allows. Tools that cost credits, such as research, say so first. The full list of tools is in [Connect an agent](../self-hosting/connect-an-agent.md#what-an-agent-can-do).

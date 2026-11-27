@@ -30,6 +30,7 @@ const SOURCES: Readonly<Record<CompanySummary["source"], CompaniesWord>> = {
   csv: "companies.source.csvImport",
   domains: "companies.source.domainList",
   discovery: "companies.source.discovery",
+  mail: "companies.source.mail",
 };
 
 function secondary(company: CompanySummary): string {

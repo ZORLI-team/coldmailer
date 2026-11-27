@@ -6,13 +6,16 @@
  * labels, tracked links and tracking events (with their labels, CR-087,
  * CR-088), drafts and their versions, approvals and reminders, enrolments
  * and their instance-wide address rows, results rows, angles and reviews,
- * evidence that quotes them, contact and addresses, threads and the
- * webhook deliveries whose body names any of them. Rows that only point at
+ * evidence that quotes them, what the account memory recorded as said to
+ * them or as their introductions (CR-124), contact and addresses, threads
+ * and the webhook deliveries whose body names any of them. Rows that only point at
  * them (approved answers saved from their draft, the company claim made by
  * their enrolment) lose the link and stay.
  */
 import type { Id } from "@ce/core/ids";
 import {
+  accountCommitments,
+  accountRelationships,
   and,
   angleReviews,
   angles,
@@ -180,6 +183,21 @@ export function eraseStatements(
     repository.delete(enrollments, inJsonList(enrollments.id, enrollmentIds)),
     repository.delete(angles, inJsonList(angles.contactId, contactIds)),
     repository.delete(angleReviews, inJsonList(angleReviews.contactId, contactIds)),
+    repository.delete(
+      accountCommitments,
+      or(
+        inJsonList(accountCommitments.contactId, contactIds),
+        inJsonList(accountCommitments.toAddress, addresses),
+        inJsonList(accountCommitments.threadId, threadIds),
+      ),
+    ),
+    repository.delete(
+      accountRelationships,
+      or(
+        inJsonList(accountRelationships.contactId, contactIds),
+        inJsonList(accountRelationships.relatedContactId, contactIds),
+      ),
+    ),
     ...(quotes.length === 0
       ? []
       : [repository.delete(evidence, containsAny(evidence.snippet, quotes))]),

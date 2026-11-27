@@ -1,13 +1,13 @@
 /**
- * The ten layers of drafting context (docs/REFERENCE.md, Drafting context),
- * in their order. Each layer's facts carry a label the model cites: `E1`
+ * The layers of drafting context (docs/REFERENCE.md, Drafting context), in
+ * their order: the ten of the plan, then the company's account (CR-124). Each layer's facts carry a label the model cites: `E1`
  * for the company's evidence, `M1` for the thread's messages, `F1` for offer
  * facts and approved answers, `Q1` for the prospect's questions. The checker
  * reads the same labels, so a citation is either in the context or it is
  * not. Memory and evidence come from pages and mail: they are quoted as
  * untrusted data when rendered.
  */
-import type { DraftReplyMode } from "@ce/db";
+import type { CommitmentValue, DraftReplyMode } from "@ce/db";
 
 export const LAYER_KEYS = Object.freeze([
   "rules",
@@ -20,6 +20,7 @@ export const LAYER_KEYS = Object.freeze([
   "triage",
   "memory",
   "scheduling",
+  "account",
 ] as const);
 export type LayerKey = (typeof LAYER_KEYS)[number];
 
@@ -106,6 +107,10 @@ export interface ColleagueThread {
   readonly subject: string;
   readonly at: string;
   readonly summary: string;
+  /** Who at the company the thread is with: their name, else their address. */
+  readonly with: string | null;
+  /** The newest text we sent them, cut to DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS; null once trimmed. */
+  readonly lastSent: string | null;
 }
 
 /** Layer 7: every message oldest first, and one line per colleague's thread. */
@@ -138,6 +143,27 @@ export interface MemoryLayer {
   readonly items: readonly MemoryItem[];
 }
 
+export interface AccountCommitment {
+  /** A1, A2...: what a draft must stay consistent with. */
+  readonly label: string;
+  readonly id: string;
+  readonly kind: string;
+  /** What was said, as written. */
+  readonly text: string;
+  readonly value: CommitmentValue | null;
+  /** To whom: their name and title, else their address. */
+  readonly to: string | null;
+  /** ISO 8601. */
+  readonly at: string;
+}
+
+/** Layer 11 (CR-124): what was already said to anyone at the company, and who is who there. */
+export interface AccountLayer {
+  readonly commitments: readonly AccountCommitment[];
+  readonly notes: readonly string[];
+  readonly relationships: readonly string[];
+}
+
 /** Layer 10: where a meeting is booked. */
 export interface SchedulingLayer {
   readonly bookingLink: string | null;
@@ -154,6 +180,7 @@ export interface DraftingContext {
   readonly triage: TriageLayer;
   readonly memory: MemoryLayer | null;
   readonly scheduling: SchedulingLayer;
+  readonly account: AccountLayer | null;
   /** The trims applied to fit DRAFT_CONTEXT_MAX_CHARACTERS, in the order they ran. */
   readonly trims: readonly TrimStep[];
 }

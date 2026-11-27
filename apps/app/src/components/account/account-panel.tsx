@@ -1,0 +1,69 @@
+/**
+ * The account section (CR-124), on the company page and beside an inbox
+ * thread: what anyone here has told the company first (so a salesperson
+ * sees at once what was quoted, to whom), then the notes, the people by
+ * domain with who introduced whom, and, on the company page, the
+ * conversations. Everyone who may see the company shares it; what came
+ * from a mailbox shows only to those who may read that mailbox.
+ */
+import { EmptyState, Skeleton, TextLink } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { formatDate } from "../../lib/format.ts";
+import { ApiProblem } from "../problem/api-problem.tsx";
+import { useAccountStyles } from "./account-styles.ts";
+import { Commitments } from "./commitments.tsx";
+import { aw } from "./messages.ts";
+import { Notes } from "./notes.tsx";
+import { People } from "./people.tsx";
+import { useAccount, useAccountChanges, type Account } from "./queries.ts";
+
+function Conversations({ account }: { account: Account }) {
+  return (
+    <section className="ce-account__section" aria-labelledby="account-threads">
+      <h3 id="account-threads" className="ui-heading">
+        {aw("account.threads.title")}
+      </h3>
+      {account.threads.length === 0 ? (
+        <EmptyState title={aw("account.threads.title")} text={aw("account.threads.emptyText")} />
+      ) : (
+        <ul className="ce-account__list">
+          {account.threads.map((thread) => (
+            <li key={thread.threadId} className="ce-account__item">
+              <TextLink asChild>
+                <Link to="/inbox" search={{ thread: thread.threadId }}>
+                  {thread.subject}
+                </Link>
+              </TextLink>
+              <span className="ui-small ce-account__meta">
+                {[thread.participants.join(", "), formatDate(thread.lastActivityAt)].join(" · ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export interface AccountPanelProps {
+  companyId: string;
+  /** Beside a thread: no conversations list, the thread is already open. */
+  compact?: boolean;
+}
+
+export function AccountPanel({ companyId, compact = false }: AccountPanelProps) {
+  useAccountStyles();
+  const account = useAccount(companyId);
+  const changes = useAccountChanges();
+  if (account.isPending)
+    return <Skeleton className="ce-app-skeleton--row" aria-label={aw("account.loading")} />;
+  if (account.isError) return <ApiProblem area="companies" error={account.error} />;
+  return (
+    <div className="ce-account" data-compact={compact ? "true" : undefined}>
+      <Commitments account={account.data} changes={changes} />
+      <Notes account={account.data} changes={changes} />
+      <People account={account.data} changes={changes} />
+      {compact ? null : <Conversations account={account.data} />}
+    </div>
+  );
+}

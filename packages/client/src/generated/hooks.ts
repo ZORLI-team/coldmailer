@@ -2,6 +2,15 @@
 import { createMutationHook } from "../hooks/mutation-hook.ts";
 import { createQueryHook } from "../hooks/query-hook.ts";
 
+/** Record what was told to the company: a price, discount, term, promise or next step: `POST /v1/companies/{id}/account/commitments`, needs `threads.label`. */
+export const useAddAccountCommitment = createMutationHook("addAccountCommitment");
+
+/** Add a note to the company's account; reply drafts read the newest notes: `POST /v1/companies/{id}/account/notes`, needs `threads.label`. */
+export const useAddAccountNote = createMutationHook("addAccountNote");
+
+/** Record who introduced someone at the company, or whom they report to: `POST /v1/companies/{id}/account/relationships`, needs `threads.label`. */
+export const useAddAccountRelationship = createMutationHook("addAccountRelationship");
+
 /** Save an approved answer to an offer; reply drafts may cite it from now on: `POST /v1/offers/{id}/answers`, needs `offers.update`. */
 export const useAddApprovedAnswer = createMutationHook("addApprovedAnswer");
 
@@ -111,6 +120,9 @@ export const useForgetModelProviderKey = createMutationHook("forgetModelProvider
 
 /** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
 export const useForgetTrackingDomainsSetup = createMutationHook("forgetTrackingDomainsSetup");
+
+/** What we have told a company: commitments, notes, people and conversations: `GET /v1/companies/{id}/account`, needs `resources.read`. */
+export const useGetAccount = createQueryHook("getAccount");
 
 /** The MCP URL and whether agents can sign in to it: `GET /v1/mcp/connection`, needs `resources.read`. */
 export const useGetAgentConnection = createQueryHook("getAgentConnection");
@@ -361,6 +373,15 @@ export const useReceiveGraphNotification = createMutationHook("receiveGraphNotif
 /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
 export const useRejectAngle = createMutationHook("rejectAngle");
 
+/** Remove a commitment; reply drafts stop using it: `DELETE /v1/companies/{id}/account/commitments/{commitmentId}`, needs `threads.label`. */
+export const useRemoveAccountCommitment = createMutationHook("removeAccountCommitment");
+
+/** Remove a note and its versions: `DELETE /v1/companies/{id}/account/notes/{noteId}`, needs `threads.label`. */
+export const useRemoveAccountNote = createMutationHook("removeAccountNote");
+
+/** Remove a relationship between two people at the company: `DELETE /v1/companies/{id}/account/relationships/{relationshipId}`, needs `threads.label`. */
+export const useRemoveAccountRelationship = createMutationHook("removeAccountRelationship");
+
 /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
 export const useRemoveApprovedAnswer = createMutationHook("removeApprovedAnswer");
 
@@ -558,6 +579,12 @@ export const useUndoDraftApproval = createMutationHook("undoDraftApproval");
 
 /** Undo your own rejection of a contact's angle, within REVIEW_UNDO_SECONDS: `POST /v1/review/{contactId}/reject/undo`, needs `drafts.approve`. */
 export const useUndoRejection = createMutationHook("undoRejection");
+
+/** Correct a commitment: its kind, text, person or date: `PATCH /v1/companies/{id}/account/commitments/{commitmentId}`, needs `threads.label`. */
+export const useUpdateAccountCommitment = createMutationHook("updateAccountCommitment");
+
+/** Save a new version of a note; earlier versions are kept: `PATCH /v1/companies/{id}/account/notes/{noteId}`, needs `threads.label`. */
+export const useUpdateAccountNote = createMutationHook("updateAccountNote");
 
 /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
 export const useUpdateCampaign = createMutationHook("updateCampaign");

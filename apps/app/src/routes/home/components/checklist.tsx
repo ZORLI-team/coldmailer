@@ -35,6 +35,9 @@ function Row({ step, next }: { step: HomeStep; next: boolean }) {
       <span className="ce-home-step__text">
         <span className="ui-label">{step.title}</span>
         <span className="ui-small ce-home-step__detail">{step.detail}</span>
+        {step.status === "done" ? null : (
+          <span className="ui-small ce-home-step__time">{step.guide.time}</span>
+        )}
       </span>
       <Chip step={step} />
       {next ? null : (

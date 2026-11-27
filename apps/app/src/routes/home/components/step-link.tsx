@@ -9,5 +9,7 @@ export function StepAnchor({
 }: { link: StepLink } & Omit<ComponentProps<"a">, "href">) {
   if (link.to === "/campaigns/$id")
     return <Link to="/campaigns/$id" params={{ id: link.id }} {...props} />;
+  if (link.to === "/personas/$id")
+    return <Link to="/personas/$id" params={{ id: link.id }} {...props} />;
   return <Link to={link.to} {...props} />;
 }

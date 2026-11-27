@@ -2,6 +2,8 @@
 // fake) deciding each person's keys: tools act as the granting person with
 // their visibility and permissions (AC-F049-2), and replies an agent writes
 // wait for a person's approval; no tool approves or sends (AC-F049-3).
+// CR-125: discarding a draft or undoing its approval is an agent's too, as
+// an action of withdraw_reply_draft; neither sends anything.
 import { draftApprovals, drafts, eq, outboxEvents } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { BODY, waitingDraftIn } from "../features/approval/fixtures/team.ts";
@@ -142,7 +144,7 @@ describe("replies wait for approval", () => {
     expect(row?.status).toBe("needs_approval");
   });
 
-  it("AC-F049-3 no tool approves, undoes, discards or sends; a stale version is a conflict to read again", async () => {
+  it("AC-F049-3 CR-125 no tool approves or sends, nor is named to undo or discard; a stale version is a conflict to read again", async () => {
     const t = await mcpTeam(api);
     const names = agentToolsOf(api.app).map((tool) => tool.name);
     for (const name of names) expect(name).not.toMatch(/approve|undo|send|discard|schedule|launch/);

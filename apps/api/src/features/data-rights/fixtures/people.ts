@@ -9,7 +9,7 @@
  * reserved `.example` domain; nothing reaches a mail host.
  */
 import { newId, type Id } from "@ce/core/ids";
-import { companies, companyClaims, contactEmails, contacts, evidence } from "@ce/db";
+import { companies, companyClaims, contactEmails, contacts, eq, evidence, threads } from "@ce/db";
 import {
   consume,
   labelled,
@@ -17,6 +17,7 @@ import {
   type StoredThread,
 } from "../../inbox/fixtures/threads.ts";
 import { database } from "../../inbox/fixtures/inbox.ts";
+import { accountRows } from "./account-rows.ts";
 import { MAILBOX, mailRows, outreachRows, T0, type RowContext } from "./rows.ts";
 
 export { MAILBOX } from "./rows.ts";
@@ -202,10 +203,15 @@ async function footprint(
     evidenceRank: (await db.forWorkspace(workspaceId).select(evidence)).length,
   };
   await db.batch([
+    // The account linker (CR-124) made them a contact as their thread was indexed: this one
+    // takes its place, with the id and title the tests name.
+    context.repository.delete(contacts, eq(contacts.email, email)),
     context.repository.insert(contacts, rows.contact),
+    context.repository.update(threads, { contactId }, eq(threads.id, thread.threadId)),
     context.repository.insert(contactEmails, rows.emails),
     ...mailRows(context),
     ...(await outreachRows(context)),
+    ...accountRows(context),
   ]);
   return {
     contactId,

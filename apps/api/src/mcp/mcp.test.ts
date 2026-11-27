@@ -109,10 +109,19 @@ describe("the tools an agent gets", () => {
     expect(builtIns.length).toBeGreaterThan(0);
     expect(builtIns.map((tool) => tool.name)).toContain("list_workspaces");
     for (const tool of builtIns) expect(tool.annotations?.["readOnlyHint"], tool.name).toBe(true);
-    // T-089, CR-122: archiving a campaign and removing a sending domain end something for good.
+    // T-089, CR-122, CR-125: archiving a campaign, removing a sending or tracking domain and
+    // discarding a reply draft end something for good; so does removing a company's commitment,
+    // note or relationship (CR-124).
+    const destructive = [
+      "archive_campaign",
+      "manage_account_memory",
+      "remove_domain",
+      "manage_tracking_domain",
+      "withdraw_reply_draft",
+    ];
     for (const tool of tools.filter((tool) => outreach.includes(tool.name)))
       expect(tool.annotations?.["destructiveHint"], tool.name).toBe(
-        ["archive_campaign", "remove_domain"].includes(tool.name),
+        destructive.includes(tool.name),
       );
   });
 

@@ -106,6 +106,7 @@ export function contextFixture(overrides: Partial<DraftingContext> = {}): Drafti
     },
     memory: { items: [{ id: "mem-1", text: "Agencies often ask about Xero." }] },
     scheduling: { bookingLink: "https://cal.example/sam" },
+    account: null,
     trims: [],
     ...overrides,
   };

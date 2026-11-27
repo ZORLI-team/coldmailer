@@ -91,17 +91,22 @@ describe("the guide pieces", () => {
 
   it("T-092 every agent prompt asks only for what the API's MCP tools do, and never to send, launch or approve", () => {
     const toolDir = join(process.cwd(), "../api/src/mcp/tools");
-    const tools = new Set(
-      readdirSync(toolDir)
-        .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-        .flatMap((file) =>
-          [...readFileSync(join(toolDir, file), "utf8").matchAll(/name: "([a-z_]+)"/g)].map(
-            (match) => match[1],
-          ),
-        ),
+    // Hand-written tools name themselves; a route's tool (CR-122) is its operation in snake case.
+    const snake = (operation: string) => operation.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+    const sources = readdirSync(toolDir)
+      .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+      .map((file) => readFileSync(join(toolDir, file), "utf8"));
+    const named = new Set(
+      sources.flatMap((source) =>
+        [...source.matchAll(/name: "([a-z_]+)"/g)].map((match) => match[1]),
+      ),
     );
-    // No tool sends, launches, resumes or approves: those stay a person's click.
-    expect([...tools].filter((tool) => /send|launch|resume|approve/.test(tool ?? ""))).toEqual([]);
+    const routes = sources.flatMap((source) =>
+      [...source.matchAll(/^ {2}(\w+): (?:read|write)\(/gm)].map((match) => snake(match[1] ?? "")),
+    );
+    const tools = new Set([...named, ...routes]);
+    // No hand-written tool sends, launches, resumes or approves: those stay a person's click.
+    expect([...named].filter((tool) => /send|launch|resume|approve/.test(tool ?? ""))).toEqual([]);
     const needs: Record<string, string[]> = {
       "prompt.mailbox": ["start_mailbox_connection"],
       "prompt.domain": ["add_domain", "check_domain"],
@@ -111,6 +116,13 @@ describe("the guide pieces", () => {
       "prompt.persona": ["list_persona_templates", "start_persona_from_template"],
       "prompt.sequence": ["list_sequence_templates", "start_sequence_from_template"],
       "prompt.companies": ["preview_import", "import_companies"],
+      "prompt.calibrate": ["start_calibration", "get_calibration", "mark_calibration_company"],
+      "prompt.calibrate.any": [
+        "list_personas",
+        "start_calibration",
+        "get_calibration",
+        "mark_calibration_company",
+      ],
       "prompt.campaign": ["create_campaign", "get_handoff_link"],
       "prompt.all": [
         "list_mailboxes",
