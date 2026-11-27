@@ -186,37 +186,22 @@
       "indexes": {
         "angles_workspace_contact_run": {
           "name": "angles_workspace_contact_run",
-          "columns": [
-            "workspace_id",
-            "contact_id",
-            "run_id"
-          ],
+          "columns": ["workspace_id", "contact_id", "run_id"],
           "isUnique": true
         },
         "angles_workspace_contact_written": {
           "name": "angles_workspace_contact_written",
-          "columns": [
-            "workspace_id",
-            "contact_id",
-            "written_at"
-          ],
+          "columns": ["workspace_id", "contact_id", "written_at"],
           "isUnique": false
         },
         "angles_workspace_company": {
           "name": "angles_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "company_id"],
           "isUnique": false
         },
         "angles_workspace_status_written": {
           "name": "angles_workspace_status_written",
-          "columns": [
-            "workspace_id",
-            "status",
-            "written_at"
-          ],
+          "columns": ["workspace_id", "status", "written_at"],
           "isUnique": false
         }
       },
@@ -379,19 +364,12 @@
       "indexes": {
         "draft_approvals_workspace_draft": {
           "name": "draft_approvals_workspace_draft",
-          "columns": [
-            "workspace_id",
-            "draft_id",
-            "approved_at"
-          ],
+          "columns": ["workspace_id", "draft_id", "approved_at"],
           "isUnique": false
         },
         "draft_approvals_workspace_live": {
           "name": "draft_approvals_workspace_live",
-          "columns": [
-            "workspace_id",
-            "draft_id"
-          ],
+          "columns": ["workspace_id", "draft_id"],
           "isUnique": true,
           "where": "\"draft_approvals\".\"state\" in ('pending', 'released')"
         }
@@ -471,10 +449,7 @@
       "indexes": {
         "draft_reminders_workspace_due": {
           "name": "draft_reminders_workspace_due",
-          "columns": [
-            "workspace_id",
-            "due_at"
-          ],
+          "columns": ["workspace_id", "due_at"],
           "isUnique": false
         }
       },
@@ -588,18 +563,12 @@
       "indexes": {
         "companies_workspace_domain": {
           "name": "companies_workspace_domain",
-          "columns": [
-            "workspace_id",
-            "domain"
-          ],
+          "columns": ["workspace_id", "domain"],
           "isUnique": true
         },
         "companies_workspace_id": {
           "name": "companies_workspace_id",
-          "columns": [
-            "workspace_id",
-            "id"
-          ],
+          "columns": ["workspace_id", "id"],
           "isUnique": false
         }
       },
@@ -706,18 +675,12 @@
       "indexes": {
         "contacts_workspace_email": {
           "name": "contacts_workspace_email",
-          "columns": [
-            "workspace_id",
-            "email"
-          ],
+          "columns": ["workspace_id", "email"],
           "isUnique": true
         },
         "contacts_workspace_company": {
           "name": "contacts_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "company_id"],
           "isUnique": false
         }
       },
@@ -817,10 +780,7 @@
       "indexes": {
         "imports_workspace_created": {
           "name": "imports_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         }
       },
@@ -948,26 +908,17 @@
       "indexes": {
         "contact_emails_workspace_address": {
           "name": "contact_emails_workspace_address",
-          "columns": [
-            "workspace_id",
-            "address"
-          ],
+          "columns": ["workspace_id", "address"],
           "isUnique": true
         },
         "contact_emails_workspace_company": {
           "name": "contact_emails_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "company_id"],
           "isUnique": false
         },
         "contact_emails_workspace_checked": {
           "name": "contact_emails_workspace_checked",
-          "columns": [
-            "workspace_id",
-            "checked_at"
-          ],
+          "columns": ["workspace_id", "checked_at"],
           "isUnique": false
         }
       },
@@ -1053,10 +1004,7 @@
       "indexes": {
         "audit_log_workspace_created": {
           "name": "audit_log_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         }
       },
@@ -1114,19 +1062,12 @@
       "indexes": {
         "campaign_mailboxes_workspace_campaign_mailbox": {
           "name": "campaign_mailboxes_workspace_campaign_mailbox",
-          "columns": [
-            "workspace_id",
-            "campaign_id",
-            "mailbox_id"
-          ],
+          "columns": ["workspace_id", "campaign_id", "mailbox_id"],
           "isUnique": true
         },
         "campaign_mailboxes_workspace_mailbox": {
           "name": "campaign_mailboxes_workspace_mailbox",
-          "columns": [
-            "workspace_id",
-            "mailbox_id"
-          ],
+          "columns": ["workspace_id", "mailbox_id"],
           "isUnique": false
         }
       },
@@ -1275,35 +1216,23 @@
       "indexes": {
         "campaigns_workspace_id": {
           "name": "campaigns_workspace_id",
-          "columns": [
-            "workspace_id",
-            "id"
-          ],
+          "columns": ["workspace_id", "id"],
           "isUnique": false
         },
         "campaigns_workspace_live_sequence": {
           "name": "campaigns_workspace_live_sequence",
-          "columns": [
-            "workspace_id",
-            "sequence_id"
-          ],
+          "columns": ["workspace_id", "sequence_id"],
           "isUnique": true,
           "where": "\"campaigns\".\"status\" != 'archived'"
         },
         "campaigns_workspace_persona": {
           "name": "campaigns_workspace_persona",
-          "columns": [
-            "workspace_id",
-            "persona_id"
-          ],
+          "columns": ["workspace_id", "persona_id"],
           "isUnique": false
         },
         "campaigns_workspace_offer": {
           "name": "campaigns_workspace_offer",
-          "columns": [
-            "workspace_id",
-            "offer_id"
-          ],
+          "columns": ["workspace_id", "offer_id"],
           "isUnique": false
         }
       },
@@ -1375,26 +1304,17 @@
       "indexes": {
         "company_claims_workspace_domain": {
           "name": "company_claims_workspace_domain",
-          "columns": [
-            "workspace_id",
-            "company_domain"
-          ],
+          "columns": ["workspace_id", "company_domain"],
           "isUnique": true
         },
         "company_claims_workspace_company": {
           "name": "company_claims_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "company_id"],
           "isUnique": false
         },
         "company_claims_workspace_campaign": {
           "name": "company_claims_workspace_campaign",
-          "columns": [
-            "workspace_id",
-            "campaign_id"
-          ],
+          "columns": ["workspace_id", "campaign_id"],
           "isUnique": false
         }
       },
@@ -1452,10 +1372,7 @@
       "indexes": {
         "dnc_domains_workspace_domain": {
           "name": "dnc_domains_workspace_domain",
-          "columns": [
-            "workspace_id",
-            "domain"
-          ],
+          "columns": ["workspace_id", "domain"],
           "isUnique": true
         }
       },
@@ -1520,17 +1437,12 @@
       "indexes": {
         "data_keys_workspace_version": {
           "name": "data_keys_workspace_version",
-          "columns": [
-            "workspace_id",
-            "version"
-          ],
+          "columns": ["workspace_id", "version"],
           "isUnique": true
         },
         "data_keys_instance_version": {
           "name": "data_keys_instance_version",
-          "columns": [
-            "version"
-          ],
+          "columns": ["version"],
           "isUnique": true,
           "where": "\"data_keys\".\"workspace_id\" is null"
         }
@@ -1589,10 +1501,7 @@
       "indexes": {
         "sending_domain_rechecks_workspace_due": {
           "name": "sending_domain_rechecks_workspace_due",
-          "columns": [
-            "workspace_id",
-            "due_at"
-          ],
+          "columns": ["workspace_id", "due_at"],
           "isUnique": false
         }
       },
@@ -1685,18 +1594,12 @@
       "indexes": {
         "sending_domains_workspace_domain": {
           "name": "sending_domains_workspace_domain",
-          "columns": [
-            "workspace_id",
-            "domain"
-          ],
+          "columns": ["workspace_id", "domain"],
           "isUnique": true
         },
         "sending_domains_workspace_status": {
           "name": "sending_domains_workspace_status",
-          "columns": [
-            "workspace_id",
-            "status"
-          ],
+          "columns": ["workspace_id", "status"],
           "isUnique": false
         }
       },
@@ -1831,11 +1734,7 @@
       "indexes": {
         "draft_versions_workspace_draft_version": {
           "name": "draft_versions_workspace_draft_version",
-          "columns": [
-            "workspace_id",
-            "draft_id",
-            "version"
-          ],
+          "columns": ["workspace_id", "draft_id", "version"],
           "isUnique": true
         }
       },
@@ -1970,28 +1869,17 @@
       "indexes": {
         "drafts_workspace_message": {
           "name": "drafts_workspace_message",
-          "columns": [
-            "workspace_id",
-            "message_id"
-          ],
+          "columns": ["workspace_id", "message_id"],
           "isUnique": true
         },
         "drafts_workspace_thread": {
           "name": "drafts_workspace_thread",
-          "columns": [
-            "workspace_id",
-            "thread_id",
-            "status"
-          ],
+          "columns": ["workspace_id", "thread_id", "status"],
           "isUnique": false
         },
         "drafts_workspace_status": {
           "name": "drafts_workspace_status",
-          "columns": [
-            "workspace_id",
-            "status",
-            "updated_at"
-          ],
+          "columns": ["workspace_id", "status", "updated_at"],
           "isUnique": false
         }
       },
@@ -2140,19 +2028,12 @@
       "indexes": {
         "fit_scores_workspace_company": {
           "name": "fit_scores_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "company_id"],
           "isUnique": true
         },
         "fit_scores_workspace_status_company": {
           "name": "fit_scores_workspace_status_company",
-          "columns": [
-            "workspace_id",
-            "status",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "status", "company_id"],
           "isUnique": false
         }
       },
@@ -2245,18 +2126,12 @@
       "indexes": {
         "inbox_search_documents_workspace_message": {
           "name": "inbox_search_documents_workspace_message",
-          "columns": [
-            "workspace_id",
-            "message_id"
-          ],
+          "columns": ["workspace_id", "message_id"],
           "isUnique": true
         },
         "inbox_search_documents_workspace_thread": {
           "name": "inbox_search_documents_workspace_thread",
-          "columns": [
-            "workspace_id",
-            "thread_id"
-          ],
+          "columns": ["workspace_id", "thread_id"],
           "isUnique": false
         }
       },
@@ -2391,21 +2266,12 @@
       "indexes": {
         "inbox_threads_workspace_activity": {
           "name": "inbox_threads_workspace_activity",
-          "columns": [
-            "workspace_id",
-            "last_activity_at",
-            "thread_id"
-          ],
+          "columns": ["workspace_id", "last_activity_at", "thread_id"],
           "isUnique": false
         },
         "inbox_threads_workspace_mailbox_activity": {
           "name": "inbox_threads_workspace_mailbox_activity",
-          "columns": [
-            "workspace_id",
-            "mailbox_id",
-            "last_activity_at",
-            "thread_id"
-          ],
+          "columns": ["workspace_id", "mailbox_id", "last_activity_at", "thread_id"],
           "isUnique": false
         }
       },
@@ -2464,11 +2330,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "saved_views_workspace_id_user_id_name_pk": {
-          "columns": [
-            "workspace_id",
-            "user_id",
-            "name"
-          ],
+          "columns": ["workspace_id", "user_id", "name"],
           "name": "saved_views_workspace_id_user_id_name_pk"
         }
       },
@@ -2524,11 +2386,7 @@
       "indexes": {
         "thread_counters_workspace_mailbox_counter": {
           "name": "thread_counters_workspace_mailbox_counter",
-          "columns": [
-            "workspace_id",
-            "mailbox_id",
-            "counter"
-          ],
+          "columns": ["workspace_id", "mailbox_id", "counter"],
           "isUnique": true
         }
       },
@@ -2635,17 +2493,12 @@
       "indexes": {
         "dead_letters_workspace_created": {
           "name": "dead_letters_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         },
         "dead_letters_unreplayed": {
           "name": "dead_letters_unreplayed",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false,
           "where": "\"dead_letters\".\"replayed_at\" is null"
         }
@@ -2653,10 +2506,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "dead_letters_event_id_handler_pk": {
-          "columns": [
-            "event_id",
-            "handler"
-          ],
+          "columns": ["event_id", "handler"],
           "name": "dead_letters_event_id_handler_pk"
         }
       },
@@ -2712,20 +2562,14 @@
       "indexes": {
         "mailbox_app_links_workspace_app": {
           "name": "mailbox_app_links_workspace_app",
-          "columns": [
-            "workspace_id",
-            "provider_app_id"
-          ],
+          "columns": ["workspace_id", "provider_app_id"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "mailbox_app_links_provider_app_id_mailbox_id_pk": {
-          "columns": [
-            "provider_app_id",
-            "mailbox_id"
-          ],
+          "columns": ["provider_app_id", "mailbox_id"],
           "name": "mailbox_app_links_provider_app_id_mailbox_id_pk"
         }
       },
@@ -2823,10 +2667,7 @@
       "indexes": {
         "mailbox_credentials_workspace": {
           "name": "mailbox_credentials_workspace",
-          "columns": [
-            "workspace_id",
-            "mailbox_id"
-          ],
+          "columns": ["workspace_id", "mailbox_id"],
           "isUnique": false
         }
       },
@@ -2933,26 +2774,18 @@
       "indexes": {
         "mailboxes_connected_address": {
           "name": "mailboxes_connected_address",
-          "columns": [
-            "address"
-          ],
+          "columns": ["address"],
           "isUnique": true,
           "where": "\"mailboxes\".\"removed_at\" is null"
         },
         "mailboxes_workspace_address": {
           "name": "mailboxes_workspace_address",
-          "columns": [
-            "workspace_id",
-            "address"
-          ],
+          "columns": ["workspace_id", "address"],
           "isUnique": false
         },
         "mailboxes_workspace_app": {
           "name": "mailboxes_workspace_app",
-          "columns": [
-            "workspace_id",
-            "provider_app_id"
-          ],
+          "columns": ["workspace_id", "provider_app_id"],
           "isUnique": false
         }
       },
@@ -3136,36 +2969,22 @@
       "indexes": {
         "messages_workspace_idempotency": {
           "name": "messages_workspace_idempotency",
-          "columns": [
-            "workspace_id",
-            "idempotency_key"
-          ],
+          "columns": ["workspace_id", "idempotency_key"],
           "isUnique": true
         },
         "messages_workspace_rfc_message_id": {
           "name": "messages_workspace_rfc_message_id",
-          "columns": [
-            "workspace_id",
-            "rfc_message_id"
-          ],
+          "columns": ["workspace_id", "rfc_message_id"],
           "isUnique": false
         },
         "messages_workspace_mailbox_created": {
           "name": "messages_workspace_mailbox_created",
-          "columns": [
-            "workspace_id",
-            "mailbox_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "mailbox_id", "created_at"],
           "isUnique": false
         },
         "messages_workspace_thread": {
           "name": "messages_workspace_thread",
-          "columns": [
-            "workspace_id",
-            "thread_id",
-            "sent_at"
-          ],
+          "columns": ["workspace_id", "thread_id", "sent_at"],
           "isUnique": false
         }
       },
@@ -3237,10 +3056,7 @@
       "indexes": {
         "signatures_workspace_owner": {
           "name": "signatures_workspace_owner",
-          "columns": [
-            "workspace_id",
-            "owner_key"
-          ],
+          "columns": ["workspace_id", "owner_key"],
           "isUnique": true
         }
       },
@@ -3319,10 +3135,7 @@
       "indexes": {
         "templates_workspace_name": {
           "name": "templates_workspace_name",
-          "columns": [
-            "workspace_id",
-            "name"
-          ],
+          "columns": ["workspace_id", "name"],
           "isUnique": false
         }
       },
@@ -3450,17 +3263,12 @@
       "indexes": {
         "model_profiles_workspace_slot": {
           "name": "model_profiles_workspace_slot",
-          "columns": [
-            "workspace_id",
-            "slot"
-          ],
+          "columns": ["workspace_id", "slot"],
           "isUnique": true
         },
         "model_profiles_instance_slot": {
           "name": "model_profiles_instance_slot",
-          "columns": [
-            "slot"
-          ],
+          "columns": ["slot"],
           "isUnique": true,
           "where": "\"model_profiles\".\"workspace_id\" is null"
         }
@@ -3540,11 +3348,7 @@
       "indexes": {
         "model_spend_workspace_period_task": {
           "name": "model_spend_workspace_period_task",
-          "columns": [
-            "workspace_id",
-            "period",
-            "task"
-          ],
+          "columns": ["workspace_id", "period", "task"],
           "isUnique": true
         }
       },
@@ -3693,10 +3497,7 @@
       "indexes": {
         "model_usage_workspace_created": {
           "name": "model_usage_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         }
       },
@@ -3789,11 +3590,7 @@
       "indexes": {
         "approved_answers_workspace_offer_number": {
           "name": "approved_answers_workspace_offer_number",
-          "columns": [
-            "workspace_id",
-            "offer_id",
-            "number"
-          ],
+          "columns": ["workspace_id", "offer_id", "number"],
           "isUnique": true
         }
       },
@@ -3900,11 +3697,7 @@
       "indexes": {
         "offer_versions_workspace_offer_version": {
           "name": "offer_versions_workspace_offer_version",
-          "columns": [
-            "workspace_id",
-            "offer_id",
-            "version"
-          ],
+          "columns": ["workspace_id", "offer_id", "version"],
           "isUnique": true
         }
       },
@@ -3990,10 +3783,7 @@
       "indexes": {
         "offers_workspace_id": {
           "name": "offers_workspace_id",
-          "columns": [
-            "workspace_id",
-            "id"
-          ],
+          "columns": ["workspace_id", "id"],
           "isUnique": false
         }
       },
@@ -4100,34 +3890,22 @@
       "indexes": {
         "outbox_events_workspace_created": {
           "name": "outbox_events_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         },
         "outbox_events_workspace_correlation": {
           "name": "outbox_events_workspace_correlation",
-          "columns": [
-            "workspace_id",
-            "correlation_id"
-          ],
+          "columns": ["workspace_id", "correlation_id"],
           "isUnique": false
         },
         "outbox_events_workspace_type_created": {
           "name": "outbox_events_workspace_type_created",
-          "columns": [
-            "workspace_id",
-            "type",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "type", "created_at"],
           "isUnique": false
         },
         "outbox_events_unsent": {
           "name": "outbox_events_unsent",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false,
           "where": "\"outbox_events\".\"dispatched_at\" is null"
         }
@@ -4263,11 +4041,7 @@
       "indexes": {
         "persona_versions_workspace_persona_version": {
           "name": "persona_versions_workspace_persona_version",
-          "columns": [
-            "workspace_id",
-            "persona_id",
-            "version"
-          ],
+          "columns": ["workspace_id", "persona_id", "version"],
           "isUnique": true
         }
       },
@@ -4353,10 +4127,7 @@
       "indexes": {
         "personas_workspace_id": {
           "name": "personas_workspace_id",
-          "columns": [
-            "workspace_id",
-            "id"
-          ],
+          "columns": ["workspace_id", "id"],
           "isUnique": false
         }
       },
@@ -4429,39 +4200,24 @@
       "indexes": {
         "resource_scopes_workspace_type": {
           "name": "resource_scopes_workspace_type",
-          "columns": [
-            "workspace_id",
-            "resource_type",
-            "resource_id"
-          ],
+          "columns": ["workspace_id", "resource_type", "resource_id"],
           "isUnique": false
         },
         "resource_scopes_workspace_owner": {
           "name": "resource_scopes_workspace_owner",
-          "columns": [
-            "workspace_id",
-            "owner_id",
-            "state"
-          ],
+          "columns": ["workspace_id", "owner_id", "state"],
           "isUnique": false
         },
         "resource_scopes_workspace_state": {
           "name": "resource_scopes_workspace_state",
-          "columns": [
-            "workspace_id",
-            "state",
-            "resource_id"
-          ],
+          "columns": ["workspace_id", "state", "resource_id"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "resource_scopes_resource_type_resource_id_pk": {
-          "columns": [
-            "resource_type",
-            "resource_id"
-          ],
+          "columns": ["resource_type", "resource_id"],
           "name": "resource_scopes_resource_type_resource_id_pk"
         }
       },
@@ -4510,20 +4266,14 @@
       "indexes": {
         "processed_events_workspace_created": {
           "name": "processed_events_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "processed_events_event_id_handler_pk": {
-          "columns": [
-            "event_id",
-            "handler"
-          ],
+          "columns": ["event_id", "handler"],
           "name": "processed_events_event_id_handler_pk"
         }
       },
@@ -4579,22 +4329,14 @@
       "indexes": {
         "provider_app_refresh_failures_workspace_app": {
           "name": "provider_app_refresh_failures_workspace_app",
-          "columns": [
-            "workspace_id",
-            "provider_app_id",
-            "failed_at"
-          ],
+          "columns": ["workspace_id", "provider_app_id", "failed_at"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "provider_app_refresh_failures_provider_app_id_mailbox_id_failed_at_pk": {
-          "columns": [
-            "provider_app_id",
-            "mailbox_id",
-            "failed_at"
-          ],
+          "columns": ["provider_app_id", "mailbox_id", "failed_at"],
           "name": "provider_app_refresh_failures_provider_app_id_mailbox_id_failed_at_pk"
         }
       },
@@ -4728,17 +4470,12 @@
       "indexes": {
         "provider_apps_workspace_unique_name": {
           "name": "provider_apps_workspace_unique_name",
-          "columns": [
-            "workspace_id",
-            "name"
-          ],
+          "columns": ["workspace_id", "name"],
           "isUnique": true
         },
         "provider_apps_instance_unique_name": {
           "name": "provider_apps_instance_unique_name",
-          "columns": [
-            "name"
-          ],
+          "columns": ["name"],
           "isUnique": true,
           "where": "\"provider_apps\".\"workspace_id\" is null"
         }
@@ -4839,12 +4576,7 @@
       "indexes": {
         "evidence_workspace_company_run_rank": {
           "name": "evidence_workspace_company_run_rank",
-          "columns": [
-            "workspace_id",
-            "company_id",
-            "run",
-            "rank"
-          ],
+          "columns": ["workspace_id", "company_id", "run", "rank"],
           "isUnique": true
         }
       },
@@ -5014,18 +4746,12 @@
       "indexes": {
         "research_briefs_workspace_company": {
           "name": "research_briefs_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "company_id"],
           "isUnique": true
         },
         "research_briefs_workspace_status": {
           "name": "research_briefs_workspace_status",
-          "columns": [
-            "workspace_id",
-            "status"
-          ],
+          "columns": ["workspace_id", "status"],
           "isUnique": false
         }
       },
@@ -5160,20 +4886,12 @@
       "indexes": {
         "angle_reviews_workspace_contact_run": {
           "name": "angle_reviews_workspace_contact_run",
-          "columns": [
-            "workspace_id",
-            "contact_id",
-            "run_id"
-          ],
+          "columns": ["workspace_id", "contact_id", "run_id"],
           "isUnique": true
         },
         "angle_reviews_workspace_persona_reviewed": {
           "name": "angle_reviews_workspace_persona_reviewed",
-          "columns": [
-            "workspace_id",
-            "persona_id",
-            "reviewed_at"
-          ],
+          "columns": ["workspace_id", "persona_id", "reviewed_at"],
           "isUnique": false
         }
       },
@@ -5252,20 +4970,12 @@
       "indexes": {
         "calibration_marks_workspace_persona_company": {
           "name": "calibration_marks_workspace_persona_company",
-          "columns": [
-            "workspace_id",
-            "persona_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "persona_id", "company_id"],
           "isUnique": true
         },
         "calibration_marks_workspace_persona_marked": {
           "name": "calibration_marks_workspace_persona_marked",
-          "columns": [
-            "workspace_id",
-            "persona_id",
-            "marked_at"
-          ],
+          "columns": ["workspace_id", "persona_id", "marked_at"],
           "isUnique": false
         }
       },
@@ -5337,10 +5047,7 @@
       "indexes": {
         "calibrations_workspace_persona": {
           "name": "calibrations_workspace_persona",
-          "columns": [
-            "workspace_id",
-            "persona_id"
-          ],
+          "columns": ["workspace_id", "persona_id"],
           "isUnique": true
         }
       },
@@ -5433,11 +5140,7 @@
       "indexes": {
         "persona_proposals_workspace_persona_key": {
           "name": "persona_proposals_workspace_persona_key",
-          "columns": [
-            "workspace_id",
-            "persona_id",
-            "key"
-          ],
+          "columns": ["workspace_id", "persona_id", "key"],
           "isUnique": true
         }
       },
@@ -5544,19 +5247,12 @@
       "indexes": {
         "research_batches_workspace_persona_created": {
           "name": "research_batches_workspace_persona_created",
-          "columns": [
-            "workspace_id",
-            "persona_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "persona_id", "created_at"],
           "isUnique": false
         },
         "research_batches_workspace_correlation": {
           "name": "research_batches_workspace_correlation",
-          "columns": [
-            "workspace_id",
-            "correlation_id"
-          ],
+          "columns": ["workspace_id", "correlation_id"],
           "isUnique": false
         }
       },
@@ -5775,62 +5471,38 @@
       "indexes": {
         "enrollments_workspace_sequence": {
           "name": "enrollments_workspace_sequence",
-          "columns": [
-            "workspace_id",
-            "sequence_id",
-            "id"
-          ],
+          "columns": ["workspace_id", "sequence_id", "id"],
           "isUnique": false
         },
         "enrollments_workspace_address": {
           "name": "enrollments_workspace_address",
-          "columns": [
-            "workspace_id",
-            "address"
-          ],
+          "columns": ["workspace_id", "address"],
           "isUnique": false
         },
         "enrollments_workspace_live_address": {
           "name": "enrollments_workspace_live_address",
-          "columns": [
-            "workspace_id",
-            "address"
-          ],
+          "columns": ["workspace_id", "address"],
           "isUnique": true,
           "where": "\"enrollments\".\"status\" in ('active', 'paused')"
         },
         "enrollments_workspace_company": {
           "name": "enrollments_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_domain"
-          ],
+          "columns": ["workspace_id", "company_domain"],
           "isUnique": false
         },
         "enrollments_workspace_first_message": {
           "name": "enrollments_workspace_first_message",
-          "columns": [
-            "workspace_id",
-            "first_message_id"
-          ],
+          "columns": ["workspace_id", "first_message_id"],
           "isUnique": false
         },
         "enrollments_workspace_mailbox": {
           "name": "enrollments_workspace_mailbox",
-          "columns": [
-            "workspace_id",
-            "mailbox_id",
-            "status"
-          ],
+          "columns": ["workspace_id", "mailbox_id", "status"],
           "isUnique": false
         },
         "enrollments_workspace_status": {
           "name": "enrollments_workspace_status",
-          "columns": [
-            "workspace_id",
-            "status",
-            "id"
-          ],
+          "columns": ["workspace_id", "status", "id"],
           "isUnique": false
         }
       },
@@ -5888,10 +5560,7 @@
       "indexes": {
         "sequence_addresses_workspace_hash": {
           "name": "sequence_addresses_workspace_hash",
-          "columns": [
-            "workspace_id",
-            "address_hash"
-          ],
+          "columns": ["workspace_id", "address_hash"],
           "isUnique": false
         }
       },
@@ -5970,12 +5639,7 @@
       "indexes": {
         "sequence_steps_workspace_sequence_version_position": {
           "name": "sequence_steps_workspace_sequence_version_position",
-          "columns": [
-            "workspace_id",
-            "sequence_id",
-            "version",
-            "position"
-          ],
+          "columns": ["workspace_id", "sequence_id", "version", "position"],
           "isUnique": true
         }
       },
@@ -6054,10 +5718,7 @@
       "indexes": {
         "sequences_workspace_id": {
           "name": "sequences_workspace_id",
-          "columns": [
-            "workspace_id",
-            "id"
-          ],
+          "columns": ["workspace_id", "id"],
           "isUnique": false
         }
       },
@@ -6123,17 +5784,12 @@
       "indexes": {
         "settings_workspace_section": {
           "name": "settings_workspace_section",
-          "columns": [
-            "workspace_id",
-            "section"
-          ],
+          "columns": ["workspace_id", "section"],
           "isUnique": true
         },
         "settings_instance_section": {
           "name": "settings_instance_section",
-          "columns": [
-            "section"
-          ],
+          "columns": ["section"],
           "isUnique": true,
           "where": "\"settings\".\"workspace_id\" is null"
         }
@@ -6199,10 +5855,7 @@
       "indexes": {
         "suppressions_workspace_suppressed": {
           "name": "suppressions_workspace_suppressed",
-          "columns": [
-            "workspace_id",
-            "suppressed_at"
-          ],
+          "columns": ["workspace_id", "suppressed_at"],
           "isUnique": false
         }
       },
@@ -6281,10 +5934,7 @@
       "indexes": {
         "mailbox_syncs_workspace": {
           "name": "mailbox_syncs_workspace",
-          "columns": [
-            "workspace_id",
-            "mailbox_id"
-          ],
+          "columns": ["workspace_id", "mailbox_id"],
           "isUnique": false
         }
       },
@@ -6349,19 +5999,12 @@
       "indexes": {
         "thread_participants_workspace_thread_address": {
           "name": "thread_participants_workspace_thread_address",
-          "columns": [
-            "workspace_id",
-            "thread_id",
-            "address"
-          ],
+          "columns": ["workspace_id", "thread_id", "address"],
           "isUnique": true
         },
         "thread_participants_workspace_address": {
           "name": "thread_participants_workspace_address",
-          "columns": [
-            "workspace_id",
-            "address"
-          ],
+          "columns": ["workspace_id", "address"],
           "isUnique": false
         }
       },
@@ -6475,37 +6118,22 @@
       "indexes": {
         "threads_workspace_origin": {
           "name": "threads_workspace_origin",
-          "columns": [
-            "workspace_id",
-            "origin_message_id"
-          ],
+          "columns": ["workspace_id", "origin_message_id"],
           "isUnique": true
         },
         "threads_workspace_mailbox_provider_thread": {
           "name": "threads_workspace_mailbox_provider_thread",
-          "columns": [
-            "workspace_id",
-            "mailbox_id",
-            "provider_thread_id"
-          ],
+          "columns": ["workspace_id", "mailbox_id", "provider_thread_id"],
           "isUnique": false
         },
         "threads_workspace_mailbox_subject": {
           "name": "threads_workspace_mailbox_subject",
-          "columns": [
-            "workspace_id",
-            "mailbox_id",
-            "subject_key"
-          ],
+          "columns": ["workspace_id", "mailbox_id", "subject_key"],
           "isUnique": false
         },
         "threads_workspace_mailbox_last_message": {
           "name": "threads_workspace_mailbox_last_message",
-          "columns": [
-            "workspace_id",
-            "mailbox_id",
-            "last_message_at"
-          ],
+          "columns": ["workspace_id", "mailbox_id", "last_message_at"],
           "isUnique": false
         }
       },
@@ -6626,20 +6254,12 @@
       "indexes": {
         "triage_results_workspace_thread": {
           "name": "triage_results_workspace_thread",
-          "columns": [
-            "workspace_id",
-            "thread_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "thread_id", "created_at"],
           "isUnique": false
         },
         "triage_results_workspace_status": {
           "name": "triage_results_workspace_status",
-          "columns": [
-            "workspace_id",
-            "status",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "status", "created_at"],
           "isUnique": false
         }
       },
@@ -6725,17 +6345,12 @@
       "indexes": {
         "vault_entries_workspace_name": {
           "name": "vault_entries_workspace_name",
-          "columns": [
-            "workspace_id",
-            "name"
-          ],
+          "columns": ["workspace_id", "name"],
           "isUnique": true
         },
         "vault_entries_instance_name": {
           "name": "vault_entries_instance_name",
-          "columns": [
-            "name"
-          ],
+          "columns": ["name"],
           "isUnique": true,
           "where": "\"vault_entries\".\"workspace_id\" is null"
         }
@@ -6850,13 +6465,7 @@
       "indexes": {
         "result_counts_workspace_campaign_day_key": {
           "name": "result_counts_workspace_campaign_day_key",
-          "columns": [
-            "workspace_id",
-            "campaign",
-            "day",
-            "dimension",
-            "key"
-          ],
+          "columns": ["workspace_id", "campaign", "day", "dimension", "key"],
           "isUnique": true
         }
       },
@@ -6956,18 +6565,12 @@
       "indexes": {
         "result_drafts_workspace_key": {
           "name": "result_drafts_workspace_key",
-          "columns": [
-            "workspace_id",
-            "key"
-          ],
+          "columns": ["workspace_id", "key"],
           "isUnique": true
         },
         "result_drafts_workspace_at": {
           "name": "result_drafts_workspace_at",
-          "columns": [
-            "workspace_id",
-            "at"
-          ],
+          "columns": ["workspace_id", "at"],
           "isUnique": false
         }
       },
@@ -7144,26 +6747,17 @@
       "indexes": {
         "result_enrollments_workspace_enrollment": {
           "name": "result_enrollments_workspace_enrollment",
-          "columns": [
-            "workspace_id",
-            "enrollment_id"
-          ],
+          "columns": ["workspace_id", "enrollment_id"],
           "isUnique": false
         },
         "result_enrollments_workspace_replied": {
           "name": "result_enrollments_workspace_replied",
-          "columns": [
-            "workspace_id",
-            "replied_at"
-          ],
+          "columns": ["workspace_id", "replied_at"],
           "isUnique": false
         },
         "result_enrollments_workspace_unsubscribed": {
           "name": "result_enrollments_workspace_unsubscribed",
-          "columns": [
-            "workspace_id",
-            "unsubscribed_at"
-          ],
+          "columns": ["workspace_id", "unsubscribed_at"],
           "isUnique": false
         }
       },
@@ -7270,18 +6864,12 @@
       "indexes": {
         "result_sends_workspace_sent": {
           "name": "result_sends_workspace_sent",
-          "columns": [
-            "workspace_id",
-            "sent_at"
-          ],
+          "columns": ["workspace_id", "sent_at"],
           "isUnique": false
         },
         "result_sends_workspace_enrollment": {
           "name": "result_sends_workspace_enrollment",
-          "columns": [
-            "workspace_id",
-            "enrollment_id"
-          ],
+          "columns": ["workspace_id", "enrollment_id"],
           "isUnique": false
         }
       },
@@ -7402,18 +6990,12 @@
       "indexes": {
         "tracking_domains_workspace_hostname": {
           "name": "tracking_domains_workspace_hostname",
-          "columns": [
-            "workspace_id",
-            "hostname"
-          ],
+          "columns": ["workspace_id", "hostname"],
           "isUnique": true
         },
         "tracking_domains_workspace_status": {
           "name": "tracking_domains_workspace_status",
-          "columns": [
-            "workspace_id",
-            "status"
-          ],
+          "columns": ["workspace_id", "status"],
           "isUnique": false
         }
       },
@@ -7499,18 +7081,12 @@
       "indexes": {
         "tracking_hostnames_workspace_due": {
           "name": "tracking_hostnames_workspace_due",
-          "columns": [
-            "workspace_id",
-            "due_at"
-          ],
+          "columns": ["workspace_id", "due_at"],
           "isUnique": false
         },
         "tracking_hostnames_workspace_domain": {
           "name": "tracking_hostnames_workspace_domain",
-          "columns": [
-            "workspace_id",
-            "domain_id"
-          ],
+          "columns": ["workspace_id", "domain_id"],
           "isUnique": false
         }
       },
@@ -7568,11 +7144,7 @@
       "indexes": {
         "tracked_links_workspace_message_position": {
           "name": "tracked_links_workspace_message_position",
-          "columns": [
-            "workspace_id",
-            "message_id",
-            "position"
-          ],
+          "columns": ["workspace_id", "message_id", "position"],
           "isUnique": true
         }
       },
@@ -7658,12 +7230,7 @@
       "indexes": {
         "tracking_controls_workspace_target": {
           "name": "tracking_controls_workspace_target",
-          "columns": [
-            "workspace_id",
-            "target",
-            "target_id",
-            "position"
-          ],
+          "columns": ["workspace_id", "target", "target_id", "position"],
           "isUnique": true
         }
       },
@@ -7798,19 +7365,12 @@
       "indexes": {
         "tracking_events_workspace_message": {
           "name": "tracking_events_workspace_message",
-          "columns": [
-            "workspace_id",
-            "message_id",
-            "occurred_at"
-          ],
+          "columns": ["workspace_id", "message_id", "occurred_at"],
           "isUnique": false
         },
         "tracking_events_workspace_expires": {
           "name": "tracking_events_workspace_expires",
-          "columns": [
-            "workspace_id",
-            "expires_at"
-          ],
+          "columns": ["workspace_id", "expires_at"],
           "isUnique": false
         }
       },
@@ -7861,10 +7421,7 @@
       "indexes": {
         "tracking_expiry_workspace_due": {
           "name": "tracking_expiry_workspace_due",
-          "columns": [
-            "workspace_id",
-            "due_at"
-          ],
+          "columns": ["workspace_id", "due_at"],
           "isUnique": false
         }
       },
@@ -7971,10 +7528,7 @@
       "indexes": {
         "api_keys_workspace_created": {
           "name": "api_keys_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         }
       },
@@ -8116,29 +7670,18 @@
       "indexes": {
         "webhook_deliveries_workspace_endpoint_created": {
           "name": "webhook_deliveries_workspace_endpoint_created",
-          "columns": [
-            "workspace_id",
-            "endpoint_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "endpoint_id", "created_at"],
           "isUnique": false
         },
         "webhook_deliveries_workspace_event_endpoint": {
           "name": "webhook_deliveries_workspace_event_endpoint",
-          "columns": [
-            "workspace_id",
-            "event_id",
-            "endpoint_id"
-          ],
+          "columns": ["workspace_id", "event_id", "endpoint_id"],
           "isUnique": true,
           "where": "replay_of is null"
         },
         "webhook_deliveries_workspace_created": {
           "name": "webhook_deliveries_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         }
       },
@@ -8224,10 +7767,7 @@
       "indexes": {
         "webhook_endpoints_workspace_created": {
           "name": "webhook_endpoints_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         }
       },
@@ -8278,10 +7818,7 @@
       "indexes": {
         "webhook_log_expiry_workspace_due": {
           "name": "webhook_log_expiry_workspace_due",
-          "columns": [
-            "workspace_id",
-            "due_at"
-          ],
+          "columns": ["workspace_id", "due_at"],
           "isUnique": false
         }
       },
@@ -8339,10 +7876,7 @@
       "indexes": {
         "webhook_retries_workspace_due": {
           "name": "webhook_retries_workspace_due",
-          "columns": [
-            "workspace_id",
-            "due_at"
-          ],
+          "columns": ["workspace_id", "due_at"],
           "isUnique": false
         }
       },
@@ -8442,10 +7976,7 @@
       "indexes": {
         "data_exports_workspace_created": {
           "name": "data_exports_workspace_created",
-          "columns": [
-            "workspace_id",
-            "created_at"
-          ],
+          "columns": ["workspace_id", "created_at"],
           "isUnique": false
         }
       },
@@ -8496,11 +8027,7 @@
       "indexes": {
         "persona_agent_conversations_workspace_user_key": {
           "name": "persona_agent_conversations_workspace_user_key",
-          "columns": [
-            "workspace_id",
-            "user_id",
-            "persona_key"
-          ],
+          "columns": ["workspace_id", "user_id", "persona_key"],
           "isUnique": true
         }
       },
@@ -8572,10 +8099,7 @@
       "indexes": {
         "idempotency_keys_workspace_key": {
           "name": "idempotency_keys_workspace_key",
-          "columns": [
-            "workspace_id",
-            "key"
-          ],
+          "columns": ["workspace_id", "key"],
           "isUnique": true
         }
       },
@@ -8710,19 +8234,12 @@
       "indexes": {
         "account_commitments_workspace_dedupe": {
           "name": "account_commitments_workspace_dedupe",
-          "columns": [
-            "workspace_id",
-            "dedupe_key"
-          ],
+          "columns": ["workspace_id", "dedupe_key"],
           "isUnique": true
         },
         "account_commitments_workspace_company": {
           "name": "account_commitments_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id",
-            "said_at"
-          ],
+          "columns": ["workspace_id", "company_id", "said_at"],
           "isUnique": false
         }
       },
@@ -8787,11 +8304,7 @@
       "indexes": {
         "account_note_versions_workspace_note_version": {
           "name": "account_note_versions_workspace_note_version",
-          "columns": [
-            "workspace_id",
-            "note_id",
-            "version"
-          ],
+          "columns": ["workspace_id", "note_id", "version"],
           "isUnique": true
         }
       },
@@ -8863,10 +8376,7 @@
       "indexes": {
         "account_notes_workspace_company": {
           "name": "account_notes_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "company_id"],
           "isUnique": false
         }
       },
@@ -8966,20 +8476,12 @@
       "indexes": {
         "account_relationships_workspace_pair": {
           "name": "account_relationships_workspace_pair",
-          "columns": [
-            "workspace_id",
-            "contact_id",
-            "kind",
-            "related_contact_id"
-          ],
+          "columns": ["workspace_id", "contact_id", "kind", "related_contact_id"],
           "isUnique": true
         },
         "account_relationships_workspace_company": {
           "name": "account_relationships_workspace_company",
-          "columns": [
-            "workspace_id",
-            "company_id"
-          ],
+          "columns": ["workspace_id", "company_id"],
           "isUnique": false
         }
       },
