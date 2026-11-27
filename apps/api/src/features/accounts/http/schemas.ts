@@ -1,6 +1,7 @@
 /** Request and answer schemas of `/v1/companies/{id}/account` (CR-124). */
 import { ACCOUNT_NOTE_MAX_CHARACTERS, COMMITMENT_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
+import { accountAttributesSchema } from "../../attributes/index.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
@@ -162,6 +163,9 @@ export const accountSchema = z
     notes: z.array(noteSchema).openapi({ description: "Newest first." }),
     threads: z.array(threadSchema).openapi({
       description: "The conversations with the company you may read, newest first.",
+    }),
+    attributes: accountAttributesSchema.openapi({
+      description: "The attributes set on the company and its people (CR-127).",
     }),
   })
   .openapi("Account");

@@ -53,8 +53,8 @@ export { DRAFTING_ERRORS } from "./errors.ts";
 export { DRAFT_CHECKS, DRAFT_INPUT_REASONS, type DraftCheck } from "./events.ts";
 export { generateDraft } from "./generate.ts";
 export { DRAFTING_HANDLERS, drafter, outdater } from "./handlers.ts";
-export { renderContext } from "./prompts/context-v2.ts";
-export { DRAFT_PROMPT_VERSION } from "./prompts/draft-v2.ts";
+export { renderContext } from "./prompts/context-v3.ts";
+export { DRAFT_PROMPT_VERSION } from "./prompts/draft-v3.ts";
 export type { DraftRequest } from "./request.ts";
 export type { RewriteContext, RewriteRequest } from "./rewrite.ts";
 

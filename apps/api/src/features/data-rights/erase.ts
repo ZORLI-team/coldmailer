@@ -7,7 +7,8 @@
  * CR-088), drafts and their versions, approvals and reminders, enrolments
  * and their instance-wide address rows, results rows, angles and reviews,
  * evidence that quotes them, what the account memory recorded as said to
- * them or as their introductions (CR-124), contact and addresses, threads
+ * them or as their introductions (CR-124), the attributes set on their
+ * contact (CR-127), contact and addresses, threads
  * and the webhook deliveries whose body names any of them. Rows that only point at
  * them (approved answers saved from their draft, the company claim made by
  * their enrolment) lose the link and stay.
@@ -20,6 +21,7 @@ import {
   angleReviews,
   angles,
   approvedAnswers,
+  attributeValues,
   companyClaims,
   contactEmails,
   contacts,
@@ -196,6 +198,13 @@ export function eraseStatements(
       or(
         inJsonList(accountRelationships.contactId, contactIds),
         inJsonList(accountRelationships.relatedContactId, contactIds),
+      ),
+    ),
+    repository.delete(
+      attributeValues,
+      and(
+        eq(attributeValues.appliesTo, "contact"),
+        inJsonList(attributeValues.entityId, contactIds),
       ),
     ),
     ...(quotes.length === 0

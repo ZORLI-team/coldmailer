@@ -29,7 +29,7 @@ import {
   type EventSink,
 } from "./events.ts";
 import type { Generation } from "./generate.ts";
-import { DRAFT_PROMPT_VERSION } from "./prompts/draft-v2.ts";
+import { DRAFT_PROMPT_VERSION } from "./prompts/draft-v3.ts";
 import { toDetails } from "./schema.ts";
 
 export type DraftRow = Row<typeof drafts>;

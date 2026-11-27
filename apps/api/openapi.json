@@ -3927,7 +3927,8 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/AccountThread" },
             "description": "The conversations with the company you may read, newest first."
-          }
+          },
+          "attributes": { "$ref": "#/components/schemas/AccountAttributes" }
         },
         "required": [
           "companyId",
@@ -3936,7 +3937,8 @@
           "relationships",
           "commitments",
           "notes",
-          "threads"
+          "threads",
+          "attributes"
         ]
       },
       "AccountPerson": {
@@ -4082,6 +4084,66 @@
           "lastActivityAt": { "type": "integer" }
         },
         "required": ["threadId", "subject", "contactId", "participants", "lastActivityAt"]
+      },
+      "AccountAttributes": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AttributeValue" },
+            "description": "The company's values that are set."
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": { "type": "string" },
+                "values": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/AttributeValue" }
+                }
+              },
+              "required": ["contactId", "values"]
+            },
+            "description": "Each person's values that are set; people with none are left out."
+          }
+        },
+        "required": ["company", "contacts"],
+        "description": "The attributes set on the company and its people (CR-127)."
+      },
+      "AttributeValue": {
+        "type": "object",
+        "properties": {
+          "attributeId": { "type": "string" },
+          "key": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "valueType": { "type": "string", "enum": ["text", "number", "yes_no", "choice"] },
+          "choices": { "type": ["array", "null"], "items": { "type": "string" } },
+          "value": {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean" },
+              { "type": "null" }
+            ],
+            "description": "The value set, or null when none is."
+          },
+          "setBy": { "type": ["string", "null"] },
+          "setAt": { "type": ["integer", "null"] }
+        },
+        "required": [
+          "attributeId",
+          "key",
+          "title",
+          "description",
+          "valueType",
+          "choices",
+          "value",
+          "setBy",
+          "setAt"
+        ]
       },
       "AccountCommitmentInput": {
         "type": "object",
@@ -4378,6 +4440,139 @@
           "limit": { "type": "integer", "minimum": 1, "maximum": 25, "default": 25 }
         },
         "required": ["query"],
+        "additionalProperties": false
+      },
+      "AttributePage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Attribute" } },
+          "next": { "type": "null" }
+        },
+        "required": ["items", "next"]
+      },
+      "Attribute": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "key": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "appliesTo": { "type": "string", "enum": ["company", "contact", "member"] },
+          "valueType": { "type": "string", "enum": ["text", "number", "yes_no", "choice"] },
+          "choices": { "type": ["array", "null"], "items": { "type": "string" } },
+          "archivedAt": { "type": ["integer", "null"] },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "key",
+          "title",
+          "description",
+          "appliesTo",
+          "valueType",
+          "choices",
+          "archivedAt",
+          "changedBy",
+          "changedAt"
+        ]
+      },
+      "AttributeInput": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+            "description": "Lower snake_case that says what it holds, unique for its kind of record: `preferred_meeting_length_minutes`, `price_quote_currency`."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "A short name people see: `Meeting length`."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What it means and how reply drafts should use it: `Quote prices in this currency. Only mention it if they ask about price.`"
+          },
+          "appliesTo": {
+            "type": "string",
+            "enum": ["company", "contact", "member"],
+            "description": "What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends)."
+          },
+          "valueType": {
+            "type": "string",
+            "enum": ["text", "number", "yes_no", "choice"],
+            "description": "`text`, `number`, `yes_no` (true or false) or `choice` (one of `choices`)."
+          },
+          "choices": {
+            "type": ["array", "null"],
+            "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "maxItems": 20,
+            "description": "The choices of a `choice` attribute; other types take none."
+          }
+        },
+        "required": ["key", "title", "description", "appliesTo", "valueType"],
+        "additionalProperties": false
+      },
+      "AttributeChange": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+            "description": "Lower snake_case that says what it holds, unique for its kind of record: `preferred_meeting_length_minutes`, `price_quote_currency`."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "A short name people see: `Meeting length`."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What it means and how reply drafts should use it: `Quote prices in this currency. Only mention it if they ask about price.`"
+          },
+          "choices": {
+            "type": ["array", "null"],
+            "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "maxItems": 20,
+            "description": "The choices of a `choice` attribute; other types take none."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What it applies to and its type are fixed once it is made."
+      },
+      "AttributeValues": {
+        "type": "object",
+        "properties": {
+          "target": { "type": "string", "enum": ["company", "contact", "member"] },
+          "entityId": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AttributeValue" },
+            "description": "Every attribute in use for this kind of record, oldest first, set or not."
+          }
+        },
+        "required": ["target", "entityId", "items"]
+      },
+      "AttributeValueInput": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }],
+            "description": "Text or a choice as a string, a number, or true for yes and false for no."
+          }
+        },
+        "required": ["value"],
         "additionalProperties": false
       },
       "RejectedCompanies": {
@@ -12473,8 +12668,8 @@
       "get": {
         "operationId": "getAccount",
         "tags": ["companies"],
-        "summary": "What we have told a company: commitments, notes, people and conversations",
-        "description": "Commitments and introductions read from a mailbox show only to people who may read that mailbox; notes and manual entries show to everyone who may see the company.",
+        "summary": "What we have told a company: commitments, notes, people, conversations and attributes",
+        "description": "Commitments and introductions read from a mailbox show only to people who may read that mailbox; notes, manual entries and the attributes set on the company and its people (CR-127) show to everyone who may see the company.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -13350,6 +13545,501 @@
           },
           "503": {
             "description": "The provider is unreachable or busy (`discovery.unavailable`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/attributes": {
+      "get": {
+        "operationId": "listAttributes",
+        "tags": ["attributes"],
+        "summary": "List the attributes the workspace records about companies, contacts and members",
+        "description": "Each has a key that says what it holds, a title, and what it means to the AI; reply drafts read the values set. Archived ones only with `?archived=true`.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["company", "contact", "member"],
+              "description": "Only the attributes of one kind of record."
+            },
+            "required": false,
+            "description": "Only the attributes of one kind of record.",
+            "name": "appliesTo",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "`true` lists the archived items instead of the others."
+            },
+            "required": false,
+            "description": "`true` lists the archived items instead of the others.",
+            "name": "archived",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attributes, oldest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AttributePage" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAttribute",
+        "tags": ["attributes"],
+        "summary": "Define an attribute: its key, title, what it means to the AI, target and type",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AttributeInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The attribute.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Attribute" } }
+            }
+          },
+          "400": {
+            "description": "A field is missing, too long, or the key is not lower snake_case.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Another attribute for the same records has this key (`attribute.key_taken`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The choices do not suit the type, or the workspace has ATTRIBUTES_MAX (`attribute.invalid_definition`, `attribute.too_many`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/attributes/{attributeId}": {
+      "patch": {
+        "operationId": "updateAttribute",
+        "tags": ["attributes"],
+        "summary": "Change an attribute's key, title, meaning or choices",
+        "description": "What it applies to and its type stay as they were made. Values already set stay as they are.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The attribute's id, from the list."
+            },
+            "required": true,
+            "description": "The attribute's id, from the list.",
+            "name": "attributeId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AttributeChange" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The attribute.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Attribute" } }
+            }
+          },
+          "400": {
+            "description": "A field is too long, or the key is not lower snake_case.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such attribute in this workspace (`attribute.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Another attribute for the same records has this key (`attribute.key_taken`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The choices do not suit the type (`attribute.invalid_definition`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/attributes/{attributeId}/archive": {
+      "post": {
+        "operationId": "archiveAttribute",
+        "tags": ["attributes"],
+        "summary": "Archive an attribute: its values are kept, and reply drafts stop reading them",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The attribute's id, from the list."
+            },
+            "required": true,
+            "description": "The attribute's id, from the list.",
+            "name": "attributeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attribute.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Attribute" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such attribute in this workspace (`attribute.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/attributes/{attributeId}/restore": {
+      "post": {
+        "operationId": "restoreAttribute",
+        "tags": ["attributes"],
+        "summary": "Restore an archived attribute, with the values it had",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The attribute's id, from the list."
+            },
+            "required": true,
+            "description": "The attribute's id, from the list.",
+            "name": "attributeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attribute.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Attribute" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such attribute in this workspace (`attribute.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/attributes/values/{target}/{entityId}": {
+      "get": {
+        "operationId": "getAttributeValues",
+        "tags": ["attributes"],
+        "summary": "Read a company's, contact's or member's attributes, set or not",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["company", "contact", "member"],
+              "description": "What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends)."
+            },
+            "required": true,
+            "description": "What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends).",
+            "name": "target",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes."
+            },
+            "required": true,
+            "description": "The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes.",
+            "name": "entityId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every attribute in use for this kind of record, with its value.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AttributeValues" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such attribute, company or contact in this workspace (`attribute.not_found`, `attribute.entity_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/attributes/values/{target}/{entityId}/{attributeId}": {
+      "put": {
+        "operationId": "setAttributeValue",
+        "tags": ["attributes"],
+        "summary": "Set one attribute of a company, contact or member; reply drafts read it",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["company", "contact", "member"],
+              "description": "What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends)."
+            },
+            "required": true,
+            "description": "What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends).",
+            "name": "target",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes."
+            },
+            "required": true,
+            "description": "The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes.",
+            "name": "entityId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The attribute's id, from the list."
+            },
+            "required": true,
+            "description": "The attribute's id, from the list.",
+            "name": "attributeId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AttributeValueInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The attribute with its value.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AttributeValue" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`; another member's also need `settings.update` (`attribute.member_not_you`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such attribute, company or contact in this workspace (`attribute.not_found`, `attribute.entity_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The attribute is archived (`attribute.archived`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The attribute applies to other records, or the value does not fit its type (`attribute.wrong_target`, `attribute.invalid_value`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "clearAttributeValue",
+        "tags": ["attributes"],
+        "summary": "Clear one attribute of a company, contact or member",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["company", "contact", "member"],
+              "description": "What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends)."
+            },
+            "required": true,
+            "description": "What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends).",
+            "name": "target",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes."
+            },
+            "required": true,
+            "description": "The company (`co_…`), the contact (`ct_…`), or the member's user id; `me` for your own member attributes.",
+            "name": "entityId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^atr_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The attribute's id, from the list."
+            },
+            "required": true,
+            "description": "The attribute's id, from the list.",
+            "name": "attributeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attribute, now without a value.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AttributeValue" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`; another member's also need `settings.update` (`attribute.member_not_you`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such attribute, company or contact in this workspace (`attribute.not_found`, `attribute.entity_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The attribute applies to other records, or the value does not fit its type (`attribute.wrong_target`, `attribute.invalid_value`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
