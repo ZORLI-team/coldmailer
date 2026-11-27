@@ -133,6 +133,7 @@ describe("seedDemoDatabase", () => {
       { writer: "review", rows: 14 },
       { writer: "campaigns", rows: 9 },
       { writer: "results", rows: 370 },
+      { writer: "accounts", rows: 6 },
     ]);
   });
   it("T-023 seeds the owner's sending mailbox, connected with SMTP and IMAP and shared", async () => {

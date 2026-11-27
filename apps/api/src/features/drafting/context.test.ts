@@ -96,7 +96,7 @@ describe("the context layers", () => {
     const empty = renderContext(
       contextFixture({ offer: null, angle: null, company: null, memory: null }),
     );
-    expect(headings(empty)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(headings(empty)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(empty).toContain("None saved: make no claim about the product.");
   });
 
