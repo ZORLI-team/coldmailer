@@ -6,20 +6,33 @@
  */
 import { useGetConfig, type ApiClient } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo } from "react";
 import { readyDeployment, waitsForSetup, type Deployment } from "../../lib/deployment.ts";
 import { createSessionStore } from "../../lib/session.ts";
 import { AppRouter } from "./app-router.tsx";
 import { LoadingScreen } from "./loading-screen.tsx";
 import { StartError } from "./start-error.tsx";
 
-/** BuildBase's SDK is large, so it loads after start-up (budget: APP_INITIAL_JS_MAX_KB). */
+/**
+ * BuildBase's SDK is large, so it is its own chunk (budget:
+ * APP_INITIAL_JS_MAX_KB). Its download starts when the gate mounts, at the
+ * same time as the config request, not after it (CR-123, PERF-15).
+ */
+let providerModule: Promise<typeof import("./buildbase-provider.tsx")> | null = null;
+function loadProvider() {
+  providerModule ??= import("./buildbase-provider.tsx");
+  return providerModule;
+}
+
 const BuildBaseProvider = lazy(() =>
-  import("./buildbase-provider.tsx").then((module) => ({ default: module.BuildBaseProvider })),
+  loadProvider().then((module) => ({ default: module.BuildBaseProvider })),
 );
 
 export function DeploymentGate({ api }: { api: ApiClient }) {
   const queryClient = useQueryClient();
+  useEffect(() => {
+    void loadProvider();
+  }, []);
   const config = useGetConfig(undefined, { retry: false, staleTime: Infinity });
   const session = useMemo(() => createSessionStore(api), [api]);
   const setupPending = config.isError && waitsForSetup(config.error);
