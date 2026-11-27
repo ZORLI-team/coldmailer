@@ -41,7 +41,20 @@ const CALENDAR_ID = "atr_01JD0000000000000000000002";
 const SET_CURRENCY = `PUT ${API}/v1/attributes/values/company/${ACCOUNT_COMPANY}/${CURRENCY_ID}`;
 const SET_CALENDAR = `PUT ${API}/v1/attributes/values/member/me/${CALENDAR_ID}`;
 
-const currency = {
+interface Definition {
+  id: string;
+  key: string;
+  title: string;
+  description: string;
+  appliesTo: string;
+  valueType: string;
+  choices: string[] | null;
+  archivedAt: number | null;
+  changedBy: string;
+  changedAt: number;
+}
+
+const currency: Definition = {
   id: CURRENCY_ID,
   key: "price_quote_currency",
   title: "Quote currency",
@@ -53,7 +66,7 @@ const currency = {
   changedBy: "u1",
   changedAt: 1,
 };
-const calendar = {
+const calendar: Definition = {
   ...currency,
   id: CALENDAR_ID,
   key: "calendar_link",
@@ -64,7 +77,7 @@ const calendar = {
   choices: null,
 };
 
-function valueOf(definition: typeof currency, value: unknown) {
+function valueOf(definition: Definition, value: unknown) {
   const { id, key, title, description, valueType, choices } = definition;
   return {
     attributeId: id,
