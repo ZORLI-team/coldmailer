@@ -25,7 +25,7 @@ import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
 import { ofw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
-import "./components/offers.css";
+import { useOffersStyles } from "./components/offers-styles.ts";
 import { useOffers } from "./queries.ts";
 import { formatDate } from "../../lib/format.ts";
 
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/offers/")({
 });
 
 function OffersScreen() {
+  useOffersStyles();
   const [archived, setArchived] = useState(false);
   const offers = useOffers(archived);
   let body;

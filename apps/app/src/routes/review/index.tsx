@@ -12,7 +12,7 @@ import { AnglePane } from "./components/angle-pane.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { rw } from "./components/messages.ts";
 import { QueueList } from "./components/queue-list.tsx";
-import "./components/review.css";
+import { useReviewStyles } from "./components/review-styles.ts";
 import { useQueuePage } from "./queries.ts";
 
 interface ReviewSearch {
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/review/")({
 });
 
 function ReviewScreen() {
+  useReviewStyles();
   const { contact } = Route.useSearch();
   const first = useQueuePage(null);
   const shown = contact ?? first.data?.items[0]?.contactId;

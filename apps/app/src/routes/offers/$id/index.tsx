@@ -24,7 +24,7 @@ import { Answers } from "../components/answers.tsx";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { OfferEditor } from "../components/offer-editor.tsx";
 import { OfferView } from "../components/offer-view.tsx";
-import "../components/offers.css";
+import { useOffersStyles } from "../components/offers-styles.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useOffer, useOfferChanges, type Offer } from "../queries.ts";
 
@@ -65,6 +65,7 @@ function VersionPicker({
 }
 
 function OfferScreen() {
+  useOffersStyles();
   const { id } = Route.useParams();
   const [viewing, setViewing] = useState<number | undefined>(undefined);
   const current = useOffer(id, undefined);
