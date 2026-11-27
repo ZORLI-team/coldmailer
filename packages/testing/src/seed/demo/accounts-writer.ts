@@ -3,7 +3,8 @@
  * example's first agency: the price quoted to Priya and a promise, a note
  * the team keeps, and who is who there (Priya introduced James, the
  * Managing Director, and reports to him). Recorded by the workspace's
- * owner, so every member sees them. Rewritten on every seed.
+ * owner, so every member sees them. Beside them, the demo's attributes
+ * (CR-127, `attributes-rows.ts`). Rewritten on every seed.
  */
 import { createIdFactory } from "@ce/core/ids";
 import {
@@ -14,6 +15,7 @@ import {
   eq,
   inArray,
 } from "@ce/db";
+import { attributeRows } from "./attributes-rows.ts";
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoWriteContext, DemoWriter } from "./writers.ts";
 
@@ -108,8 +110,14 @@ export const accountsWriter: DemoWriter = {
         },
       ]),
     ];
-    for (const query of queries) context.uow.add(query);
-    // Two commitments, a note and its first version, and two relationships.
-    return 6;
+    const attributes = attributeRows(workspace, ids, {
+      companyId: company.id,
+      contactId: priya.id,
+      ownerId: owner,
+      setAt: said,
+    });
+    for (const query of [...queries, ...attributes.queries]) context.uow.add(query);
+    // Two commitments, a note and its first version, and two relationships; then the attributes.
+    return 6 + attributes.rows;
   },
 };

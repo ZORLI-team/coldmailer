@@ -1,11 +1,14 @@
 // CR-124: the demo's account memory for Copperleaf Digital: a price and a
 // promise told to Priya, a note with its first version, and who is who,
-// rewritten (never doubled) when the seed runs again.
+// rewritten (never doubled) when the seed runs again. CR-127: the demo's
+// attributes beside them.
 import {
   accountCommitments,
   accountNotes,
   accountNoteVersions,
   accountRelationships,
+  attributeDefinitions,
+  attributeValues,
   createDatabase,
 } from "@ce/db";
 import { describe, expect, it } from "vitest";
@@ -21,7 +24,7 @@ describe("the demo account memory", () => {
     const db = createDatabase(sqlite.d1, { now });
     await seedDemoDatabase(db, { now });
     const result = await seedDemoDatabase(db, { now });
-    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 6 });
+    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 12 });
     const workspace = db.forWorkspace(result.workspaceId);
     const priya = result.data.contacts.find((contact) => contact.name === "Priya Raman");
     const told = await workspace.select(accountCommitments);
@@ -41,5 +44,27 @@ describe("the demo account memory", () => {
       "introduced_by",
       "reports_to",
     ]);
+  });
+
+  it("CR-127 seeds a company, a contact and a member attribute with their values, once", async () => {
+    const sqlite = sqliteD1();
+    const db = createDatabase(sqlite.d1, { now });
+    await seedDemoDatabase(db, { now });
+    const result = await seedDemoDatabase(db, { now });
+    const workspace = db.forWorkspace(result.workspaceId);
+    const definitions = await workspace.select(attributeDefinitions);
+    expect(definitions.map((row) => [row.appliesTo, row.key]).sort()).toEqual([
+      ["company", "price_quote_currency"],
+      ["contact", "preferred_meeting_length_minutes"],
+      ["member", "calendar_link"],
+    ]);
+    const priya = result.data.contacts.find((contact) => contact.name === "Priya Raman");
+    const values = await workspace.select(attributeValues);
+    expect(values.map((row) => [row.appliesTo, row.value]).sort()).toEqual([
+      ["company", "USD"],
+      ["contact", 30],
+      ["member", "https://cal.example/founder"],
+    ]);
+    expect(values.find((row) => row.appliesTo === "contact")?.entityId).toBe(priya?.id);
   });
 });
