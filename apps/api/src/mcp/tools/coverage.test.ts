@@ -42,8 +42,8 @@ const WRITES = [
   "archive_campaign",
   // CR-122: route tools whose decision is `write` (decisions-*.ts).
   "set_thread_intent",
-  "save_saved_view",
-  "remove_saved_view",
+  // CR-127: saving and removing a view became one tool by action.
+  "manage_saved_view",
   "remove_domain",
   "write_domain_records",
   "add_offer_answer",
@@ -80,6 +80,8 @@ const WRITES = [
   "manage_tracking_domain",
   // CR-124: a company's account memory, one tool by action.
   "manage_account_memory",
+  // CR-127: attributes of companies, contacts and members, one tool by action.
+  "manage_attributes",
 ];
 
 /** What a credential's field is called. */
@@ -221,7 +223,8 @@ describe("what an agent may do", () => {
       code: "forbidden",
       details: { code: "billing.feature_not_in_plan" },
     });
-    const routeWrite = await callTool(api, t.memberToken, "save_saved_view", {
+    const routeWrite = await callTool(api, t.memberToken, "manage_saved_view", {
+      action: "save",
       name: "Mine",
       body: { filters: { view: "mine", mailboxId: null, filter: "all", query: null } },
     });

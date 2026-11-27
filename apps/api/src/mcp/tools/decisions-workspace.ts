@@ -27,6 +27,8 @@ const WITHDRAW = {
   title: "Discard a reply draft, or undo its approval before it goes; nothing is sent",
 };
 const MODEL = { name: "choose_model", title: "Choose or clear the model for a slot" };
+// CR-127: saving and removing a view share one tool, so attributes fit within MCP_TOOLS_MAX.
+const SAVED_VIEW = { name: "manage_saved_view", title: "Save or remove one of your inbox views" };
 
 /** The workspace's safety stop (`features/sequences/settings.ts`). */
 export const SENDING_PAUSE_SECTION = "sending_pause";
@@ -51,8 +53,8 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   searchThreads: tool("read", "search_threads"),
   pickThreadIntent: write("/inbox?thread={id}", { name: "set_thread_intent" }),
   listSavedViews: read(),
-  saveSavedView: write(INBOX),
-  removeSavedView: write(INBOX),
+  saveSavedView: write(INBOX, { group: action(SAVED_VIEW, "save") }),
+  removeSavedView: write(INBOX, { group: action(SAVED_VIEW, "remove") }),
   issueLiveTicket: never(WHY.browser),
   openLive: never(WHY.browser),
   // Reply drafts (T-036, T-088): approving stays in the inbox; discarding and undoing send nothing.
