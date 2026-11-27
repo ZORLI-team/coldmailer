@@ -1,33 +1,36 @@
 /**
- * Home (`/`, T-092, CR-114; boards Main, MobileHome and Patterns): what the
- * workspace needs before it can send, worked out from the server; the next
- * step, with its button here and the prompt for an agent; the agent card
- * with the MCP address and the prompt for the whole set-up; and the guides.
- * On a desktop the agent card and guides are the help column; below 1200 px
- * one Help row opens them. Each thing shows once (CR-123, UI-18): the agent
- * lives in the help column, the next step's button on its card, and Pause
- * all sending in the navigation. A member who does not set the workspace up
- * sees only their own step, connecting their mailbox, and where they will
- * work (CR-123, UI-4).
+ * Home (`/`, T-092, CR-114, CR-126; boards Main, MobileHome and Patterns):
+ * the single place that says what is next. What the workspace needs before
+ * it can send, worked out from the server; the next step, with why, how
+ * long and what to have ready, its button here and the prompt for an
+ * agent; the agent card with the MCP address and the prompt for the whole
+ * set-up; and the guides. On a desktop the agent card and guides are the
+ * help column; below 1200 px one Help row opens them. Each thing shows once
+ * (CR-123, UI-18). A member who does not set the workspace up sees only
+ * their own step, connecting their mailbox when their role may, and where
+ * they will work (CR-123, UI-4). Signed in with no workspace yet, Home says
+ * how to make the first one (CR-126).
  */
 import { Skeleton } from "@ce/ui";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { PageWithHelp } from "../../../components/layout/page-with-help.tsx";
-import { useHomeReads, useSetsUp } from "../queries.ts";
+import { useConnectsMailboxes, useHomeReads, useNoWorkspace, useSetsUp } from "../queries.ts";
 import { AgentCard } from "./agent-card.tsx";
+import { needsAttention } from "./attention.ts";
 import { Checklist } from "./checklist.tsx";
+import { FirstWorkspace } from "./first-workspace.tsx";
 import { GuidesList, HomeGuide } from "./guides.tsx";
 import { ht } from "./messages.ts";
-import { needsAttention } from "./attention.ts";
 import { NeedsYou } from "./needs-you.tsx";
 import { NextStep } from "./next-step.tsx";
 import { allAnswered, homeSteps, nextStep, STEP_COUNT, type HomeStep } from "./steps.ts";
 import "./home.css";
 
-function Help({ prompt }: { prompt: string | null }) {
+/** The help column; the agent card needs a workspace to sign in to. */
+function Help({ prompt, agent }: { prompt: string | null; agent: boolean }) {
   return (
     <>
-      <AgentCard prompt={prompt} />
+      {agent ? <AgentCard prompt={prompt} /> : null}
       <HomeGuide />
       <GuidesList />
     </>
@@ -35,7 +38,7 @@ function Help({ prompt }: { prompt: string | null }) {
 }
 
 /**
- * The header follows the progress (CR-118): seven steps to start, how many
+ * The header follows the progress (CR-118): every step to start, how many
  * are left once some are done, and "Finish setting up" once a campaign has
  * launched with a step still open.
  */
@@ -52,40 +55,56 @@ function headline(steps: readonly HomeStep[], ready: boolean): { title: string; 
   };
 }
 
-/** A member's own steps: their mailbox; the rest is the admins' (CR-123, UI-4). */
+/** A member's own steps: their mailbox, when their role may connect one (CR-123, UI-4). */
 const MEMBER_STEPS: ReadonlySet<string> = new Set(["mailbox"]);
+
+function memberHeadline(ready: boolean, connects: boolean): { title: string; text: string } {
+  if (!connects) return { title: ht("member.title.ready"), text: ht("member.text.review") };
+  return { title: ht(ready ? "member.title.ready" : "member.title"), text: ht("member.text") };
+}
 
 export function HomeScreen() {
   const reads = useHomeReads();
   const setsUp = useSetsUp();
+  const connects = useConnectsMailboxes();
+  const noWorkspace = useNoWorkspace();
   const answered = allAnswered(reads) && setsUp !== null;
   const all = answered ? homeSteps(reads) : [];
-  const steps = setsUp === false ? all.filter((step) => MEMBER_STEPS.has(step.id)) : all;
+  const steps =
+    setsUp === false ? all.filter((step) => connects && MEMBER_STEPS.has(step.id)) : all;
   const next = answered ? nextStep(steps) : null;
   const attention = answered ? needsAttention(reads) : [];
   const ready = answered && next === null && attention.length === 0;
-  const { title, text } =
-    setsUp === false
-      ? { title: ht(ready ? "member.title.ready" : "member.title"), text: ht("member.text") }
+  const launched = all.some((step) => step.id === "campaign" && step.status === "done");
+  const { title, text } = noWorkspace
+    ? { title: ht("noWorkspace.title"), text: ht("noWorkspace.text") }
+    : setsUp === false
+      ? memberHeadline(ready, connects)
       : answered && next === null && attention.length > 0
         ? { title: ht("title.held"), text: ht("text.held") }
         : headline(steps, ready);
+  let body;
+  if (noWorkspace) body = <FirstWorkspace />;
+  else if (!answered)
+    body = <Skeleton className="ce-app-skeleton--row" aria-label={ht("loading")} />;
+  else
+    body = (
+      <>
+        <NeedsYou items={attention} />
+        <NextStep step={next} total={steps.length} launched={setsUp && launched} />
+        {steps.length === 0 ? null : <Checklist steps={steps} next={next} />}
+      </>
+    );
   return (
     <div className="ce-app-page ce-home">
       <PageHeader title={title} text={text} />
       <PageWithHelp
         id="home"
-        help={<Help prompt={ready || setsUp === false ? null : ht("prompt.all")} />}
+        help={
+          <Help prompt={ready || setsUp === false ? null : ht("prompt.all")} agent={!noWorkspace} />
+        }
       >
-        {answered ? (
-          <>
-            <NeedsYou items={attention} />
-            <NextStep step={next} total={steps.length} />
-            <Checklist steps={steps} next={next} />
-          </>
-        ) : (
-          <Skeleton className="ce-app-skeleton--row" aria-label={ht("loading")} />
-        )}
+        {body}
       </PageWithHelp>
     </div>
   );

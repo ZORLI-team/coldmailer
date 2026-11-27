@@ -9,6 +9,8 @@ import { ht, type HomeKey } from "./messages.ts";
 import { t } from "../../../messages/index.ts";
 
 const LIST: readonly (readonly [HomeKey, string])[] = [
+  ["guides.start", GUIDES.gettingStarted],
+  ["guides.agent", GUIDES.workingWithAgent],
   ["guides.domains", GUIDES.domains],
   ["guides.google", GUIDES.google],
   ["guides.microsoft", GUIDES.microsoft],
