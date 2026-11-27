@@ -117,7 +117,7 @@ describe("drafting a reply", () => {
     const [call] = draftingCalls();
     const prompt = call?.prompt ?? "";
     const headings = [...prompt.matchAll(/^## (\d+) /gm)].map((match) => Number(match[1]));
-    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(prompt).toContain("F2 [value_prop] Works with QuickBooks Online, Xero and Zoho Books.");
     expect(prompt).toContain('E1 (Careers):\n<untrusted label="E1">');
     expect(prompt).toContain("Use case: Retainer billing reminders");

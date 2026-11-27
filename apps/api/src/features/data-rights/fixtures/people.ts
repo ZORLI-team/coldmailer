@@ -17,6 +17,7 @@ import {
   type StoredThread,
 } from "../../inbox/fixtures/threads.ts";
 import { database } from "../../inbox/fixtures/inbox.ts";
+import { accountRows } from "./account-rows.ts";
 import { MAILBOX, mailRows, outreachRows, T0, type RowContext } from "./rows.ts";
 
 export { MAILBOX } from "./rows.ts";
@@ -206,6 +207,7 @@ async function footprint(
     context.repository.insert(contactEmails, rows.emails),
     ...mailRows(context),
     ...(await outreachRows(context)),
+    ...accountRows(context),
   ]);
   return {
     contactId,
