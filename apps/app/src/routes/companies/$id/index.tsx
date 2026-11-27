@@ -1,8 +1,10 @@
 /**
  * `/companies/$id` (F-036; T-047): one company, with what its import named
  * (domain, team size, industry, location) and the people known there, each
- * with their title, address and time zone. Research, fit and campaigns join
- * it with the tasks that bring them (T-048 to T-053).
+ * with their title, address and time zone, then its account (CR-124): what
+ * anyone here has told the company, notes, who introduced whom and the
+ * conversations. Research, fit and campaigns join it with the tasks that
+ * bring them (T-048 to T-053).
  */
 import {
   TextLink,
@@ -23,6 +25,7 @@ import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { cow } from "../components/messages.ts";
 import { useCompaniesStyles } from "../components/companies-styles.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { useCompany, type Company } from "../queries.ts";
 
 export const Route = createFileRoute("/companies/$id/")({
@@ -112,6 +115,8 @@ function CompanyScreen() {
             </>
           }
         />
+        <h2 className="ui-heading">{cow("companies.account.title")}</h2>
+        <AccountPanel companyId={id} />
         <h2 className="ui-heading">{cow("companies.people.title")}</h2>
         <People company={company.data} />
       </>

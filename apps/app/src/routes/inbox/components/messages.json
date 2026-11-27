@@ -179,6 +179,7 @@
   "inbox.context.campaign": "Campaign",
   "inbox.context.noCampaign": "No campaign holds it yet",
   "inbox.context.openCompany": "Open {company}",
+  "inbox.context.account": "Account",
   "inbox.answer.open": "Save as an approved answer",
   "inbox.answer.title": "Save as an approved answer",
   "inbox.answer.text": "Later reply drafts may give this answer when a prospect asks the same thing.",

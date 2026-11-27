@@ -17,13 +17,7 @@ import { API_ORIGIN, APP_ORIGIN, CONFIGURED, testApp } from "../../../http/fixtu
 import { setPermissionGuard, type PermissionGuard } from "../../../http/registry.ts";
 import { setCallerResolver, type CallerResolver } from "../../../http/routes/events/caller.ts";
 import { useDrafting } from "../../drafting/fixtures/drafting.ts";
-import {
-  clock,
-  db,
-  runHandlers,
-  server,
-  type ReadableMailbox,
-} from "../../triage/fixtures/triage.ts";
+import { clock, db, runHandlers, type ReadableMailbox } from "../../triage/fixtures/triage.ts";
 import {
   coldEmail,
   masterKey,
@@ -33,12 +27,16 @@ import {
 } from "../../send/fixtures/send.ts";
 import { send } from "../../send/index.ts";
 
+export { connectedSmtp, provisionedWorkspace, runHandlers } from "../../triage/fixtures/triage.ts";
 export {
-  connectedSmtp,
-  provisionedWorkspace,
-  runHandlers,
-  server,
-} from "../../triage/fixtures/triage.ts";
+  defineSource,
+  draftAnswer,
+  draftingCalls,
+  draftRows,
+  draftWith,
+  labelAs,
+  offerFacts,
+} from "../../drafting/fixtures/drafting.ts";
 export { clock, db };
 
 const WORKSPACE = "X-Test-Workspace";
@@ -157,13 +155,4 @@ export async function threadOf(workspaceId: Id<"ws">, threadId: string) {
     .forWorkspace(workspaceId)
     .select(threads, { where: eq(threads.id, threadId), limit: 1 });
   return row;
-}
-
-/** Scripts the drafting model's next answers. */
-export function draftsAre(...answers: Record<string, unknown>[]): void {
-  for (const content of answers)
-    server.reply({
-      match: (request) => JSON.stringify(request.messages).includes("You draft replies"),
-      content,
-    });
 }
