@@ -6,19 +6,21 @@
  *
  * 1. memory (layer 9) is dropped first;
  * 2. the thread (layer 7) keeps its last THREAD_FULL_MESSAGES messages in
- *    full and sends older ones as one-line summaries;
+ *    full and sends older ones as one-line summaries, and the colleague
+ *    threads lose the text we last sent them (CR-124);
  * 3. the company (layer 5) keeps its top EVIDENCE_TOP_K evidence;
  * 4. the offer (layer 3) keeps only the approved answers that match the
  *    prospect's questions.
  *
- * Rules, voice, angle, contact, triage and scheduling are never trimmed.
+ * Rules, voice, angle, contact, triage, scheduling and the account (what
+ * was already said at the company, CR-124) are never trimmed.
  */
 import {
   DRAFT_CONTEXT_MAX_CHARACTERS,
   EVIDENCE_TOP_K,
   THREAD_FULL_MESSAGES,
 } from "@ce/core/constants";
-import { renderContext } from "../prompts/context-v1.ts";
+import { renderContext } from "../prompts/context-v2.ts";
 import { TRIM_STEPS, type DraftingContext, type TrimStep } from "./layers.ts";
 
 function wordsOf(text: string): Set<string> {
@@ -45,11 +47,13 @@ function trimmed(context: DraftingContext, step: TrimStep): DraftingContext | nu
         : { ...context, memory: null };
     case "thread": {
       const keep = context.thread.messages.length - THREAD_FULL_MESSAGES;
-      if (keep <= 0) return null;
+      const sent = context.thread.colleagues.some((each) => each.lastSent !== null);
+      if (keep <= 0 && !sent) return null;
       const messages = context.thread.messages.map((entry, at) =>
         at < keep ? { ...entry, summarised: true } : entry,
       );
-      return { ...context, thread: { ...context.thread, messages } };
+      const colleagues = context.thread.colleagues.map((each) => ({ ...each, lastSent: null }));
+      return { ...context, thread: { ...context.thread, messages, colleagues } };
     }
     case "company": {
       const company = context.company;

@@ -1,9 +1,11 @@
 // T-053 (CR-057, CR-049): the inbox names its rows from contacts and
 // companies, its context pane shows the company with the campaign holding
-// it, and a reply stuck in sending in the open thread needs a look.
+// it, and a reply stuck in sending in the open thread needs a look; the
+// pane shows the company's account too (CR-124).
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { accountRoutes } from "./fixtures/account.ts";
 import { API, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   DANIEL_THREAD,
@@ -40,6 +42,7 @@ const SETTLE = `POST ${API}/v1/sends/${MESSAGE}/settle`;
 
 function routes() {
   return inboxRoutes({
+    ...accountRoutes(),
     [LIST]: () => json(200, { items: [KNOWN, DANIEL_THREAD], next: null }),
     [THREAD]: () => json(200, threadView({ thread: KNOWN })),
     [DIRECTORY]: () =>
@@ -90,6 +93,16 @@ describe("the inbox with contacts, companies and campaigns", () => {
     expect(pane.getByRole("link", { name: "Agency finance leads" }).getAttribute("href")).toBe(
       `/campaigns/${CAMPAIGN}`,
     );
+  });
+
+  it("CR-124 the pane shows what anyone told the company, and who introduced whom", async () => {
+    installNetwork(routes());
+    renderAppAt(`/inbox?thread=${PRIYA}`);
+    const pane = within(await screen.findByRole("complementary", { name: "Company" }));
+    await pane.findByRole("heading", { name: "Account" });
+    await pane.findByText("The Team plan is $49 per user per month.");
+    expect(pane.getByText("Introduced by Raj Patel")).toBeTruthy();
+    expect(pane.queryByRole("heading", { name: "Conversations" })).toBeNull();
   });
 
   it("CR-049 a message of the thread stuck in sending needs a look, and is marked not sent", async () => {

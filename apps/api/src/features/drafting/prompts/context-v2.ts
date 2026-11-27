@@ -1,12 +1,17 @@
 /**
- * How the ten context layers read in the drafting prompt, version 1 (part of
- * `drafting.reply.v1`; a change to the wording is a new file with the next
- * version, CL-AI-02). Mail, pages, memory and what triage read from a reply
+ * How the context layers read in the drafting prompt, version 2 (part of
+ * `drafting.reply.v2`; a change to the wording is a new file with the next
+ * version, CL-AI-02). Version 2 (CR-124) adds layer 11, the company's
+ * account (what was already said to anyone there, labelled A), the rule to
+ * stay consistent with it, and who each colleague thread is with and the
+ * start of what we last sent them. Mail, pages, memory and what triage read from a reply
  * are quoted as untrusted data (CL-AI-04); the workspace's own offer facts,
  * voice and rules are not.
  */
 import { quoteUntrusted, UNTRUSTED_TEXT_RULE } from "@ce/core/models";
 import type {
+  AccountLayer,
+  ColleagueThread,
   DraftingContext,
   OfferLayer,
   RulesLayer,
@@ -44,6 +49,8 @@ function rulesSection(rules: RulesLayer): string {
     "- Claim nothing about the prospect or their company unless evidence (E) or their own message (M) says it; cite it.",
     "- Claim nothing about the product unless an offer fact or approved answer (F) says it; cite it.",
     "- Name no price unless the offer's pricing may be named; use no figure the context does not give.",
+    "- Stay consistent with what was already said to anyone at this company (A, and our messages to colleagues): the same prices, discounts, terms and promises. Never quote a different price; if you are unsure, say you will confirm.",
+    '- When it helps, name the colleague it was said to, as in "as I mentioned to Raj".',
     "- Links: only the booking link and the product site.",
     "- Do not sign: the signature below is added under your body.",
     `- ${UNTRUSTED_TEXT_RULE}`,
@@ -82,6 +89,32 @@ function messageLine(entry: ThreadEntry): string {
   return entry.summarised
     ? `${head} (summary): ${quoteUntrusted(entry.label, entry.summary)}`
     : `${head}:\n${quoteUntrusted(entry.label, entry.text)}`;
+}
+
+function colleagueLines(each: ColleagueThread): string[] {
+  const head = `- ${each.at}${each.with === null ? "" : ` with ${quoteUntrusted("name", each.with)}`}`;
+  return [
+    `${head}: ${quoteUntrusted("colleague", `${each.subject}: ${each.summary}`)}`,
+    ...(each.lastSent === null ? [] : [`  Last we sent: ${quoteUntrusted("sent", each.lastSent)}`]),
+  ];
+}
+
+function accountSection(account: AccountLayer | null): string {
+  if (account === null) return "## 11 Account\nNothing recorded for this company yet.";
+  return [
+    "## 11 Account",
+    "What we already told people at this company; stay consistent with it:",
+    ...account.commitments.map(
+      (item) =>
+        `${item.label} [${item.kind}] ${item.at}${item.to === null ? "" : `, to ${quoteUntrusted("to", item.to)}`}: ${quoteUntrusted(item.label, item.text)}`,
+    ),
+    ...(account.notes.length === 0
+      ? []
+      : ["Notes:", ...account.notes.map((note) => `- ${quoteUntrusted("note", note)}`)]),
+    ...(account.relationships.length === 0
+      ? []
+      : ["People:", ...account.relationships.map((line) => `- ${quoteUntrusted("people", line)}`)]),
+  ].join("\n");
 }
 
 /** The context as the model reads it, layer by layer in the documented order. */
@@ -124,10 +157,7 @@ export function renderContext(context: DraftingContext): string {
       ...(thread.colleagues.length > 0
         ? [
             "Threads with colleagues at the same company:",
-            ...thread.colleagues.map(
-              (each) =>
-                `- ${each.at}: ${quoteUntrusted("colleague", `${each.subject}: ${each.summary}`)}`,
-            ),
+            ...thread.colleagues.flatMap(colleagueLines),
           ]
         : []),
     ].join("\n"),
@@ -148,6 +178,7 @@ export function renderContext(context: DraftingContext): string {
           "\n",
         ),
     `## 10 Scheduling\n${scheduling.bookingLink === null ? "No booking link: ask for a time that suits them." : `Booking link: ${scheduling.bookingLink}`}`,
+    accountSection(context.account),
   ];
   return sections.join("\n\n");
 }

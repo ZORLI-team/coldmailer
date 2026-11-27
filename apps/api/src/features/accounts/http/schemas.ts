@@ -1,0 +1,167 @@
+/** Request and answer schemas of `/v1/companies/{id}/account` (CR-124). */
+import { ACCOUNT_NOTE_MAX_CHARACTERS, COMMITMENT_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
+import { z } from "@hono/zod-openapi";
+
+const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
+const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
+
+const COMMITMENT_KINDS = ["price", "discount", "term", "promise", "next_step"] as const;
+const RELATIONSHIP_KINDS = ["introduced_by", "reports_to"] as const;
+const SOURCES = ["extracted", "manual"] as const;
+
+export const accountParamsSchema = z.object({ id: id("co") });
+export const commitmentParamsSchema = z.object({ id: id("co"), commitmentId: id("cmt") });
+export const noteParamsSchema = z.object({ id: id("co"), noteId: id("acn") });
+export const relationshipParamsSchema = z.object({ id: id("co"), relationshipId: id("rel") });
+
+const valueSchema = z
+  .discriminatedUnion("type", [
+    z.object({
+      type: z.literal("price"),
+      currency: z.string(),
+      amount: z.number(),
+      period: z.string().nullable(),
+    }),
+    z.object({ type: z.literal("discount"), percent: z.number() }),
+    z.object({
+      type: z.literal("term"),
+      term: z.enum(["payment_days", "trial_days", "contract_months"]),
+      amount: z.number(),
+    }),
+  ])
+  .openapi("CommitmentValue", {
+    description:
+      "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months).",
+  });
+
+const commitmentText = z.string().trim().min(1).max(COMMITMENT_TEXT_MAX_CHARACTERS);
+
+export const commitmentInputSchema = z
+  .strictObject({
+    kind: z.enum(COMMITMENT_KINDS),
+    text: commitmentText.openapi({
+      description: "What was said, as it was said: `Team plan at $49 per user per month`.",
+    }),
+    contactId: id("ct").nullable().optional().openapi({
+      description: "The person at the company it was said to.",
+    }),
+    saidAt: z.number().int().positive().optional().openapi({
+      description: "When it was said (Unix ms); now when left out.",
+    }),
+  })
+  .openapi("AccountCommitmentInput");
+
+export const commitmentChangeSchema = commitmentInputSchema
+  .partial()
+  .openapi("AccountCommitmentChange");
+
+export const commitmentSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(COMMITMENT_KINDS),
+    text: z.string(),
+    value: valueSchema.nullable(),
+    contactId: z.string().nullable(),
+    toAddress: z.string().nullable(),
+    saidAt: z.number().int(),
+    threadId: z.string().nullable(),
+    messageId: z.string().nullable(),
+    source: z.enum(SOURCES).openapi({
+      description:
+        "`extracted` when read from a message we sent; `manual` when a person or agent recorded it.",
+    }),
+    changedBy: z.string(),
+    changedAt: z.number().int(),
+  })
+  .openapi("AccountCommitment");
+
+const noteText = z.string().trim().min(1).max(ACCOUNT_NOTE_MAX_CHARACTERS);
+export const noteInputSchema = z.strictObject({ text: noteText }).openapi("AccountNoteInput");
+export const noteChangeSchema = z
+  .strictObject({
+    text: noteText,
+    version: z.number().int().positive().optional().openapi({
+      description: "The version you edited; a newer saved version answers 409.",
+    }),
+  })
+  .openapi("AccountNoteChange");
+
+const noteVersionSchema = z
+  .object({
+    version: z.number().int(),
+    text: z.string(),
+    changedBy: z.string(),
+    changedAt: z.number().int(),
+  })
+  .openapi("AccountNoteVersion");
+
+export const noteSchema = z
+  .object({
+    id: z.string(),
+    text: z.string(),
+    version: z.number().int(),
+    changedBy: z.string(),
+    changedAt: z.number().int(),
+    versions: z
+      .array(noteVersionSchema)
+      .openapi({ description: "Earlier versions, newest first." }),
+  })
+  .openapi("AccountNote");
+
+export const relationshipInputSchema = z
+  .strictObject({
+    kind: z.enum(RELATIONSHIP_KINDS),
+    contactId: id("ct").openapi({ description: "The person introduced, or who reports." }),
+    relatedContactId: id("ct").openapi({
+      description: "Who introduced them, or whom they report to.",
+    }),
+  })
+  .openapi("AccountRelationshipInput");
+
+export const relationshipSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(RELATIONSHIP_KINDS),
+    contactId: z.string(),
+    relatedContactId: z.string(),
+    threadId: z.string().nullable(),
+    source: z.enum(SOURCES),
+    changedBy: z.string(),
+    changedAt: z.number().int(),
+  })
+  .openapi("AccountRelationship");
+
+const personSchema = z
+  .object({
+    id: z.string(),
+    name: z.string().nullable(),
+    title: z.string().nullable(),
+    email: z.string().nullable(),
+  })
+  .openapi("AccountPerson");
+
+const threadSchema = z
+  .object({
+    threadId: z.string(),
+    subject: z.string(),
+    contactId: z.string().nullable(),
+    participants: z.array(z.string()),
+    lastActivityAt: z.number().int(),
+  })
+  .openapi("AccountThread");
+
+export const accountSchema = z
+  .object({
+    companyId: z.string(),
+    domain: z.string(),
+    people: z
+      .array(z.object({ domain: z.string().nullable(), people: z.array(personSchema) }))
+      .openapi({ description: "The people at the company, grouped by their address's domain." }),
+    relationships: z.array(relationshipSchema),
+    commitments: z.array(commitmentSchema).openapi({ description: "Newest first." }),
+    notes: z.array(noteSchema).openapi({ description: "Newest first." }),
+    threads: z.array(threadSchema).openapi({
+      description: "The conversations with the company you may read, newest first.",
+    }),
+  })
+  .openapi("Account");

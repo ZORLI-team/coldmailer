@@ -14,7 +14,7 @@ import { createDraftingSources } from "./context/sources.ts";
 import { fitContext } from "./context/trim.ts";
 import { contextFixture } from "./fixtures/context.ts";
 import { clock, db, triagedReply, useDrafting } from "./fixtures/drafting.ts";
-import { renderContext } from "./prompts/context-v1.ts";
+import { renderContext } from "./prompts/context-v2.ts";
 
 useDrafting();
 
@@ -81,7 +81,7 @@ function crowded(): DraftingContext {
 describe("the context layers", () => {
   it("AC-F029-1 renders rules, voice, offer facts, angle, company, contact, thread, triage, memory and scheduling in order", () => {
     const text = renderContext(contextFixture());
-    expect(headings(text)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(headings(text)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(text).toContain("## 1 Rules\n- You write as Sam Rivera <sam@invoicebot.example>");
     expect(text).toContain("Write in their language: en.");
     expect(text).toContain("Never write: circle back");
@@ -96,7 +96,7 @@ describe("the context layers", () => {
     const empty = renderContext(
       contextFixture({ offer: null, angle: null, company: null, memory: null }),
     );
-    expect(headings(empty)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(headings(empty)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(empty).toContain("None saved: make no claim about the product.");
   });
 

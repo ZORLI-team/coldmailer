@@ -1,0 +1,71 @@
+/**
+ * Grouped MCP route tools (CR-125): routes whose decisions name the same
+ * group share one tool, so the API's tools stay within MCP_TOOLS_MAX. The
+ * agent picks the route with `action`; the other fields are the union of the
+ * routes' own (path parameters and query by name, the bodies as one of
+ * them), and the route chosen checks its input itself, as its own tool
+ * would. Each action keeps its decision: its screen, `needsPerson` and notes.
+ */
+import { z } from "zod";
+import { AgentToolError, type AgentTool } from "../../platform/buildbase/index.ts";
+import { defineRawOutreachTool, workspaceField } from "./define.ts";
+import { callRoute, CREDITS_NOTE, jsonSchemaOf, WRITE_NOTE, type RouteCall } from "./route-call.ts";
+
+function actionOf(call: RouteCall): string {
+  return call.decision.group?.action ?? "";
+}
+
+/** The routes' fields as one input: by name, and the bodies as one of them. */
+function groupShape(calls: readonly RouteCall[]): Record<string, z.ZodType> {
+  const actions = calls.map(actionOf) as [string, ...string[]];
+  const shape: Record<string, z.ZodType> = {
+    workspaceId: workspaceField,
+    action: z.enum(actions).describe("Which of the tool's actions to take."),
+  };
+  const bodies: z.ZodType[] = [];
+  for (const call of calls)
+    for (const [name, field] of Object.entries(call.input.fields)) {
+      if (name === "body") bodies.push(field);
+      else if (!(name in shape)) shape[name] = field.optional();
+    }
+  const [first, second, ...rest] = bodies;
+  if (first !== undefined)
+    shape["body"] = (second === undefined ? first : z.union([first, second, ...rest]))
+      .optional()
+      .describe("The chosen action's body, as its route takes it.");
+  return shape;
+}
+
+/** One tool for `calls`, all of one group, each as an action. */
+export function groupedToolOf(calls: readonly RouteCall[]): AgentTool {
+  const group = calls[0]?.decision.group;
+  if (group === undefined) throw new Error("a grouped tool needs a group");
+  const byAction = new Map(calls.map((call) => [actionOf(call), call]));
+  if (byAction.size !== calls.length) throw new Error(`${group.name}: an action is used twice`);
+  const decisions = calls.map((call) => call.decision);
+  const writes = decisions.some((decision) => decision.access === "write");
+  const notes = [
+    `${group.title}.`,
+    ...calls.map((call) => `${actionOf(call)}: ${call.summary}.`),
+    writes ? WRITE_NOTE : "",
+    decisions.some((decision) => decision.credits === true) ? CREDITS_NOTE : "",
+  ];
+  return defineRawOutreachTool({
+    name: group.name,
+    title: group.title,
+    description: notes.filter((note) => note !== "").join(" "),
+    access: writes ? "write" : "read",
+    ...(decisions.some((decision) => decision.destructive === true) ? { destructive: true } : {}),
+    ...(decisions.some((decision) => decision.openWorld === true) ? { openWorld: true } : {}),
+    inputSchema: jsonSchemaOf(groupShape(calls)),
+    run: (args, api) => {
+      const call = byAction.get(String(args["action"]));
+      if (call === undefined)
+        throw new AgentToolError(`Give action: one of ${[...byAction.keys()].join(", ")}.`, {
+          code: "bad_request",
+          details: { code: "mcp.field_required", field: "action" },
+        });
+      return callRoute(call, args, api);
+    },
+  });
+}

@@ -113,7 +113,9 @@ const companyFields = {
   industry: z.string().nullable(),
   location: z.string().nullable(),
   status: z.string(),
-  source: z.enum(["csv", "domains", "discovery"]),
+  source: z.enum(["csv", "domains", "discovery", "mail"]).openapi({
+    description: "`mail` when it was made from an address's domain as the first thread opened.",
+  }),
   importId: z.string().nullable(),
   addedBy: z.string(),
   addedAt: z.number().int(),

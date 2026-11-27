@@ -1,0 +1,214 @@
+/**
+ * Reading commitments out of text we wrote, without a model (CR-124):
+ * prices (a currency and an amount, with the period or unit after it),
+ * discounts (a percentage off), terms (payment days, trial days, contract
+ * length), and sentences that promise something or name a next step. The
+ * same readers find the prices, discounts and terms a draft states, so the
+ * checker compares like with like. Plain functions over strings.
+ */
+import { COMMITMENT_TEXT_MAX_CHARACTERS, COMMITMENTS_PER_MESSAGE_MAX } from "@ce/core/constants";
+import type { CommitmentKind, CommitmentTerm, CommitmentValue } from "@ce/db";
+
+export type PriceValue = Extract<CommitmentValue, { type: "price" }>;
+export type TermValue = Extract<CommitmentValue, { type: "term" }>;
+
+export interface ParsedCommitment {
+  readonly kind: CommitmentKind;
+  readonly text: string;
+  readonly value: CommitmentValue | null;
+  /** What makes it the same commitment again: its kind and value, or its words. */
+  readonly key: string;
+}
+
+const SYMBOLS: Readonly<Record<string, string>> = {
+  $: "USD",
+  "€": "EUR",
+  "£": "GBP",
+  "₹": "INR",
+  "¥": "JPY",
+};
+const CODES: Readonly<Record<string, string>> = {
+  usd: "USD",
+  dollar: "USD",
+  dollars: "USD",
+  eur: "EUR",
+  euro: "EUR",
+  euros: "EUR",
+  gbp: "GBP",
+  pound: "GBP",
+  pounds: "GBP",
+  inr: "INR",
+  aud: "AUD",
+  cad: "CAD",
+  chf: "CHF",
+};
+const PERIODS: Readonly<Record<string, string>> = {
+  month: "month",
+  mo: "month",
+  monthly: "month",
+  year: "year",
+  yr: "year",
+  annum: "year",
+  annually: "year",
+  yearly: "year",
+  week: "week",
+  weekly: "week",
+  user: "user",
+  seat: "user",
+  license: "user",
+  licence: "user",
+  invoice: "invoice",
+};
+
+const AMOUNT = String.raw`(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s?(k\b)?`;
+const CODE = String.raw`(usd|eur|gbp|inr|aud|cad|chf|dollars?|euros?|pounds?)\b`;
+// Not a price: "$2M in revenue", "$3 billion".
+const NOT_A_PRICE = String.raw`(?!\d|[.,]\d|\s?(?:m|mm|bn|b|million|billion)\b)`;
+const PRICE = new RegExp(
+  [
+    String.raw`([$€£₹¥])\s?${AMOUNT}${NOT_A_PRICE}`,
+    String.raw`\b${CODE}\s?${AMOUNT}${NOT_A_PRICE}`,
+    String.raw`\b${AMOUNT}${NOT_A_PRICE}\s?${CODE}`,
+  ].join("|"),
+  "gi",
+);
+const UNIT = String.raw`(?:\s?(?:\/|per\b|a\b|an\b|each\b)\s?(month|mo|year|yr|annum|week|user|seat|license|licence|invoice)\b|\s(monthly|annually|yearly|weekly)\b)`;
+const UNIT_AT_START = new RegExp(`^${UNIT}`, "i");
+
+const DISCOUNT =
+  /(\d{1,2}(?:\.\d+)?)\s?(?:%|percent)\s?(?:off|discount)\b|\bdiscount of (\d{1,2}(?:\.\d+)?)\s?(?:%|percent)/gi;
+const TERMS: readonly { readonly term: CommitmentTerm; readonly pattern: RegExp }[] = [
+  { term: "payment_days", pattern: /\bnet[\s-]?(\d{1,3})\b/gi },
+  { term: "trial_days", pattern: /\b(\d{1,3})[\s-]?days?\s(?:free\s)?trial\b/gi },
+  {
+    term: "contract_months",
+    pattern:
+      /\b(\d{1,2})[\s-]?(months?|years?)(?:'s)?\s(?:contract|term|commitment|agreement)\b|\b(annual|yearly)\s(?:contract|commitment|agreement)\b/gi,
+  },
+];
+const PROMISE =
+  /\b(?:we|i)\s?(?:['’]ll|will|can)\s(?:guarantee|include|waive|honou?r|throw in|match|lock|extend|give you|provide)\b|\b(?:we|i)\s(?:promise|guarantee)\b/i;
+const NEXT_STEP =
+  /\bnext steps?\b|\b(?:we|i)\s?(?:['’]ll|will)\s(?:send|follow up|share|call|set up|get back)\b|\blet['’]s\s(?:schedule|book|set up|meet|talk)\b/i;
+
+function amountOf(digits: string, thousands: string | undefined): number {
+  const amount = Number(digits.replace(/,/g, ""));
+  return thousands === undefined ? amount : amount * 1000;
+}
+
+/** "per user per month" is `user/month`; one unit is itself; none is null. */
+function periodAfter(rest: string): string | null {
+  const units: string[] = [];
+  let remaining = rest;
+  for (let at = 0; at < 2; at += 1) {
+    const match = UNIT_AT_START.exec(remaining);
+    const word = (match?.[1] ?? match?.[2])?.toLowerCase();
+    if (match === null || word === undefined) break;
+    units.push(PERIODS[word] ?? word);
+    remaining = remaining.slice(match[0].length);
+  }
+  if (units.length === 0) return null;
+  return [...new Set(units)].sort((a, b) => (a === "user" ? -1 : b === "user" ? 1 : 0)).join("/");
+}
+
+/** The prices in the text, each with its currency, amount and period (or null). */
+export function pricesIn(text: string): PriceValue[] {
+  const found: PriceValue[] = [];
+  for (const match of text.matchAll(PRICE)) {
+    const [, symbol, symbolDigits, symbolK, code, codeDigits, codeK, digits, k, trailing] = match;
+    const currency =
+      symbol !== undefined ? SYMBOLS[symbol] : CODES[(code ?? trailing ?? "").toLowerCase()];
+    const amountDigits = symbolDigits ?? codeDigits ?? digits;
+    if (currency === undefined || amountDigits === undefined) continue;
+    found.push({
+      type: "price",
+      currency,
+      amount: amountOf(amountDigits, symbolK ?? codeK ?? k),
+      period: periodAfter(text.slice(match.index + match[0].length)),
+    });
+  }
+  return found;
+}
+
+/** The percentages the text offers off. */
+export function discountsIn(text: string): number[] {
+  return [...text.matchAll(DISCOUNT)].map((match) => Number(match[1] ?? match[2]));
+}
+
+/** Payment days, trial days and contract months the text names. */
+export function termsIn(text: string): TermValue[] {
+  return TERMS.flatMap(({ term, pattern }) =>
+    [...text.matchAll(pattern)].map((match) => {
+      const [, count, unit, annual] = match;
+      const months = annual !== undefined ? 12 : /^year/i.test(unit ?? "") ? 12 : 1;
+      return { type: "term" as const, term, amount: Number(count ?? 1) * months };
+    }),
+  );
+}
+
+/** The email addresses in the text, lower case, each once. */
+export function addressesIn(text: string): string[] {
+  const found = text.match(/[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi) ?? [];
+  return [...new Set(found.map((address) => address.toLowerCase()))];
+}
+
+function sentencesOf(text: string): string[] {
+  return text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((sentence) => sentence.replace(/\s+/g, " ").trim())
+    .filter((sentence) => sentence !== "");
+}
+
+function clipped(sentence: string): string {
+  return sentence.length <= COMMITMENT_TEXT_MAX_CHARACTERS
+    ? sentence
+    : `${sentence.slice(0, COMMITMENT_TEXT_MAX_CHARACTERS - 3).trimEnd()}...`;
+}
+
+/** A value's identity: `price:USD:49:user/month`, `discount:20`, `term:trial_days:14`. */
+export function valueKey(value: CommitmentValue): string {
+  switch (value.type) {
+    case "price":
+      return `price:${value.currency}:${String(value.amount)}:${value.period ?? "-"}`;
+    case "discount":
+      return `discount:${String(value.percent)}`;
+    case "term":
+      return `term:${value.term}:${String(value.amount)}`;
+  }
+}
+
+function structured(sentence: string): ParsedCommitment[] {
+  const values: { kind: CommitmentKind; value: CommitmentValue }[] = [
+    ...pricesIn(sentence).map((value) => ({ kind: "price" as const, value })),
+    ...discountsIn(sentence).map((percent) => ({
+      kind: "discount" as const,
+      value: { type: "discount" as const, percent },
+    })),
+    ...termsIn(sentence).map((value) => ({ kind: "term" as const, value })),
+  ];
+  return values.map(({ kind, value }) => ({
+    kind,
+    text: clipped(sentence),
+    value,
+    key: valueKey(value),
+  }));
+}
+
+function phrased(sentence: string): ParsedCommitment | null {
+  const kind = PROMISE.test(sentence) ? "promise" : NEXT_STEP.test(sentence) ? "next_step" : null;
+  if (kind === null) return null;
+  const text = clipped(sentence);
+  return { kind, text, value: null, key: `${kind}:${text.toLowerCase().slice(0, 80)}` };
+}
+
+/** The commitments in text we wrote, each once, at most COMMITMENTS_PER_MESSAGE_MAX. */
+export function commitmentsIn(text: string): ParsedCommitment[] {
+  const found = new Map<string, ParsedCommitment>();
+  for (const sentence of sentencesOf(text)) {
+    const values = structured(sentence);
+    const each = values.length > 0 ? values : [phrased(sentence)];
+    for (const commitment of each)
+      if (commitment !== null && !found.has(commitment.key)) found.set(commitment.key, commitment);
+  }
+  return [...found.values()].slice(0, COMMITMENTS_PER_MESSAGE_MAX);
+}

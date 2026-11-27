@@ -2,10 +2,13 @@
  * The context beside a thread (design/screens/Main.dc.html's company
  * panel): the company the prospect writes from (its name, team size and
  * place once imported, and the campaign holding it, CR-057), the contact
- * and who is in the thread, the mailbox it came to and how long it runs.
- * Before a company is known it says research appears once it is researched.
+ * and who is in the thread, the mailbox it came to and how long it runs,
+ * then the company's account (CR-124): what anyone here has told it, notes
+ * and who introduced whom, so a reply stays consistent. Before a company is
+ * known it says research appears once it is researched.
  */
 import { EmptyState, TextLink } from "@ce/ui";
+import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { Link } from "@tanstack/react-router";
 import { iw } from "./messages.ts";
 import { useProspects, type InboxThread, type Mailbox } from "../queries.ts";
@@ -101,11 +104,15 @@ export function ContextDetails({ thread, mailbox }: ContextPaneProps) {
           text={iw("inbox.context.researchText")}
         />
       ) : (
-        <TextLink asChild standalone size="small">
-          <Link to="/companies/$id" params={{ id: company.id }}>
-            {iw("inbox.context.openCompany", { company: company.name ?? company.domain })}
-          </Link>
-        </TextLink>
+        <>
+          <TextLink asChild standalone size="small">
+            <Link to="/companies/$id" params={{ id: company.id }}>
+              {iw("inbox.context.openCompany", { company: company.name ?? company.domain })}
+            </Link>
+          </TextLink>
+          <h2 className="ui-heading">{iw("inbox.context.account")}</h2>
+          <AccountPanel companyId={company.id} compact />
+        </>
       )}
     </>
   );

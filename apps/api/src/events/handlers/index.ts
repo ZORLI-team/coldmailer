@@ -3,7 +3,13 @@
  * feature adds one line, `.on("<event.type>", handler)`. Handlers are small,
  * idempotent and never call each other; they emit.
  */
+import {
+  accountLinker,
+  accountSource,
+  companyDomainDirectory,
+} from "../../features/accounts/index.ts";
 import { angleSource } from "../../features/angles/index.ts";
+import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { inboundSync } from "../../features/inbound/context.ts";
 import {
   bounceRecorder,
@@ -75,6 +81,10 @@ catchUpSyncs.define(inboundSync());
 // contact's angle (T-051).
 draftingSources.define("company", "research", researchSource);
 draftingSources.define("angle", "angles", angleSource);
+// Account memory (CR-124): mail from any address at a known company's domain opens a thread on it,
+// and reply drafts read what was already said to anyone at the company.
+outreachDirectory.define(companyDomainDirectory);
+draftingSources.define("account", "accounts", accountSource);
 
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())
@@ -91,6 +101,8 @@ export const handlers = createHandlerRegistry()
   .on("triage.completed", labelIndexer())
   .on("triage.needs_review", labelIndexer())
   .on("thread.matched", liveNotifier())
+  // Account memory (CR-124): link the thread's company and people, introductions and commitments.
+  .on("thread.matched", accountLinker())
   .on("triage.completed", liveNotifier())
   .on("triage.needs_review", liveNotifier())
   // Reply drafting (T-035): outdate waiting drafts on a new reply, draft once it is triaged.

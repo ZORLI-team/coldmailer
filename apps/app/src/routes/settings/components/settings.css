@@ -137,3 +137,16 @@
   flex: none;
   margin: -1px -1px -1px 0;
 }
+
+/* Provider apps: the redirect URI, Copy beside it and the console guide (CR-126). */
+.ce-app-redirect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ce-app-redirect__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}

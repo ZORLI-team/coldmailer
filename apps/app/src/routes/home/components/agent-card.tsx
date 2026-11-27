@@ -8,6 +8,7 @@
  * step (CR-123, UI-18: the one place Home offers an agent).
  */
 import { Button, Field, Icon, Input, Notice, Skeleton, StatusChip, toast, TextLink } from "@ce/ui";
+import { useReadSession } from "@ce/client";
 import { Link } from "@tanstack/react-router";
 import { AgentPrompt } from "../../../components/guide/agent-prompt.tsx";
 import { GUIDES } from "../../../components/guide/links.ts";
@@ -68,7 +69,24 @@ function Connection() {
           {ht("agent.copy")}
         </Button>
       </div>
-      {ready ? null : <p className="ui-small ce-home-muted">{ht("agent.notReadyText")}</p>}
+      {ready ? null : <NotReady />}
+    </>
+  );
+}
+
+/** Who finishes agent sign-in: the instance admin, straight there (CR-126); others ask them. */
+function NotReady() {
+  const session = useReadSession();
+  if (session.data?.session.instanceAdmin !== true)
+    return <p className="ui-small ce-home-muted">{ht("agent.notReadyText")}</p>;
+  return (
+    <>
+      <p className="ui-small ce-home-muted">{ht("agent.notReadyAdmin")}</p>
+      <Button asChild variant="secondary">
+        <Link to="/settings/deployment" hash="deployment-mcp">
+          {ht("agent.setUp")}
+        </Link>
+      </Button>
     </>
   );
 }

@@ -2,14 +2,19 @@
  * Agent decisions (CR-122) for what stays with people: instance and
  * deployment admin, setup, sign-in, outside services' webhooks, MCP's own
  * routes, data rights, and the workspace admin screens that hold secrets
- * (provider apps, tracking domains, webhooks, API keys, CRM keys).
+ * (provider apps, webhooks, API keys, CRM keys). Tracking domains are an
+ * agent's to manage (CR-125): Cloudflare's token is the instance's.
  */
-import { link, never, read, WHY, type AgentDecision } from "./decision-kinds.ts";
+import { action, link, never, read, write, WHY, type AgentDecision } from "./decision-kinds.ts";
 
 const DEVELOPERS = "/settings/developers";
 const PROVIDER_APPS = "/settings/provider-apps";
 const TRACKING_DOMAINS = "/settings/tracking-domains";
 const CRM = "/settings/crm";
+const TRACKING = {
+  name: "manage_tracking_domain",
+  title: "Add, change, check or remove a tracking domain",
+};
 
 export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
   // The instance (T-003, T-013, T-087).
@@ -60,10 +65,10 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   agentProfile: never(WHY.mcp),
   revokeAgentGrant: never(WHY.mcp),
   getAgentConnection: never(WHY.mcp),
-  // Members' items (T-016).
-  listPendingTransfers: never(WHY.admin),
-  transferItems: never(WHY.admin),
-  // Data rights (T-065).
+  // Members' items (T-016): moving them needs a fresh sign-in, with no app screen yet.
+  listPendingTransfers: read(),
+  transferItems: never(WHY.fresh),
+  // Data rights (T-065): an export needs a fresh sign-in; erasing a person is irreversible.
   requestExport: never(WHY.data),
   getExport: never(WHY.data),
   downloadExport: never(WHY.data),
@@ -74,21 +79,28 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   updateProviderApp: link(PROVIDER_APPS, WHY.secret),
   // Tracking domains (T-057).
   listTrackingDomains: read(),
-  addTrackingDomain: link(TRACKING_DOMAINS, WHY.admin),
-  updateTrackingDomain: link(TRACKING_DOMAINS, WHY.admin),
-  removeTrackingDomain: link(TRACKING_DOMAINS, WHY.admin),
-  checkTrackingDomain: link(TRACKING_DOMAINS, WHY.admin),
+  addTrackingDomain: write(TRACKING_DOMAINS, { group: action(TRACKING, "add"), openWorld: true }),
+  updateTrackingDomain: write(TRACKING_DOMAINS, { group: action(TRACKING, "update") }),
+  removeTrackingDomain: write(TRACKING_DOMAINS, {
+    group: action(TRACKING, "remove"),
+    openWorld: true,
+    destructive: true,
+  }),
+  checkTrackingDomain: write(TRACKING_DOMAINS, {
+    group: action(TRACKING, "check"),
+    openWorld: true,
+  }),
   // Outgoing webhooks and API keys (T-061): signing secrets and keys.
-  listWebhookEndpoints: link(DEVELOPERS, WHY.secret),
-  addWebhookEndpoint: link(DEVELOPERS, WHY.secret),
-  updateWebhookEndpoint: link(DEVELOPERS, WHY.secret),
-  removeWebhookEndpoint: link(DEVELOPERS, WHY.secret),
-  testWebhookEndpoint: link(DEVELOPERS, WHY.secret),
-  listWebhookDeliveries: link(DEVELOPERS, WHY.secret),
-  replayWebhookDelivery: link(DEVELOPERS, WHY.secret),
-  listApiKeys: link(DEVELOPERS, WHY.secret),
+  listWebhookEndpoints: link(DEVELOPERS, WHY.keys),
+  addWebhookEndpoint: link(DEVELOPERS, WHY.keys),
+  updateWebhookEndpoint: link(DEVELOPERS, WHY.keys),
+  removeWebhookEndpoint: link(DEVELOPERS, WHY.keys),
+  testWebhookEndpoint: link(DEVELOPERS, WHY.keys),
+  listWebhookDeliveries: link(DEVELOPERS, WHY.keys),
+  replayWebhookDelivery: link(DEVELOPERS, WHY.keys),
+  listApiKeys: link(DEVELOPERS, WHY.keys),
   createApiKey: link(DEVELOPERS, WHY.secret),
-  revokeApiKey: link(DEVELOPERS, WHY.secret),
+  revokeApiKey: link(DEVELOPERS, WHY.keys),
   // CRM keys (T-062).
   saveCrmKey: link(CRM, WHY.secret),
   removeCrmKey: link(CRM, WHY.secret),

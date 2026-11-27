@@ -68,7 +68,7 @@ describe("drafting a reply", () => {
       failedChecks: [],
       trims: [],
       instruction: null,
-      promptVersion: "drafting.reply.v1",
+      promptVersion: "drafting.reply.v2",
       requestedBy: "system",
     });
     // The cited labels are kept with the stored ids behind them.
@@ -117,7 +117,7 @@ describe("drafting a reply", () => {
     const [call] = draftingCalls();
     const prompt = call?.prompt ?? "";
     const headings = [...prompt.matchAll(/^## (\d+) /gm)].map((match) => Number(match[1]));
-    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(prompt).toContain("F2 [value_prop] Works with QuickBooks Online, Xero and Zoho Books.");
     expect(prompt).toContain('E1 (Careers):\n<untrusted label="E1">');
     expect(prompt).toContain("Use case: Retainer billing reminders");
@@ -133,7 +133,7 @@ describe("drafting a reply", () => {
     const usage = await usageRows(workspaceId);
     expect(usage.map((each) => [each.task, each.promptVersion, each.outcome])).toEqual([
       ["triage", "triage.classify.v1", "ok"],
-      ["drafting", "drafting.reply.v1", "ok"],
+      ["drafting", "drafting.reply.v2", "ok"],
     ]);
   });
 

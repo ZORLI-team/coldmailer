@@ -3808,7 +3808,11 @@
           "industry": { "type": ["string", "null"] },
           "location": { "type": ["string", "null"] },
           "status": { "type": "string" },
-          "source": { "type": "string", "enum": ["csv", "domains", "discovery"] },
+          "source": {
+            "type": "string",
+            "enum": ["csv", "domains", "discovery", "mail"],
+            "description": "`mail` when it was made from an address's domain as the first thread opened."
+          },
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
           "addedAt": { "type": "integer" },
@@ -3843,7 +3847,11 @@
           "industry": { "type": ["string", "null"] },
           "location": { "type": ["string", "null"] },
           "status": { "type": "string" },
-          "source": { "type": "string", "enum": ["csv", "domains", "discovery"] },
+          "source": {
+            "type": "string",
+            "enum": ["csv", "domains", "discovery", "mail"],
+            "description": "`mail` when it was made from an address's domain as the first thread opened."
+          },
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
           "addedAt": { "type": "integer" },
@@ -3880,6 +3888,290 @@
           "status": { "type": "string" }
         },
         "required": ["id", "email", "name", "firstName", "title", "timeZone", "status"]
+      },
+      "Account": {
+        "type": "object",
+        "properties": {
+          "companyId": { "type": "string" },
+          "domain": { "type": "string" },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": { "type": ["string", "null"] },
+                "people": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/AccountPerson" }
+                }
+              },
+              "required": ["domain", "people"]
+            },
+            "description": "The people at the company, grouped by their address's domain."
+          },
+          "relationships": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountRelationship" }
+          },
+          "commitments": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountCommitment" },
+            "description": "Newest first."
+          },
+          "notes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountNote" },
+            "description": "Newest first."
+          },
+          "threads": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountThread" },
+            "description": "The conversations with the company you may read, newest first."
+          }
+        },
+        "required": [
+          "companyId",
+          "domain",
+          "people",
+          "relationships",
+          "commitments",
+          "notes",
+          "threads"
+        ]
+      },
+      "AccountPerson": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": ["string", "null"] },
+          "title": { "type": ["string", "null"] },
+          "email": { "type": ["string", "null"] }
+        },
+        "required": ["id", "name", "title", "email"]
+      },
+      "AccountRelationship": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["introduced_by", "reports_to"] },
+          "contactId": { "type": "string" },
+          "relatedContactId": { "type": "string" },
+          "threadId": { "type": ["string", "null"] },
+          "source": { "type": "string", "enum": ["extracted", "manual"] },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "kind",
+          "contactId",
+          "relatedContactId",
+          "threadId",
+          "source",
+          "changedBy",
+          "changedAt"
+        ]
+      },
+      "AccountCommitment": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["price", "discount", "term", "promise", "next_step"]
+          },
+          "text": { "type": "string" },
+          "value": { "$ref": "#/components/schemas/CommitmentValue" },
+          "contactId": { "type": ["string", "null"] },
+          "toAddress": { "type": ["string", "null"] },
+          "saidAt": { "type": "integer" },
+          "threadId": { "type": ["string", "null"] },
+          "messageId": { "type": ["string", "null"] },
+          "source": {
+            "type": "string",
+            "enum": ["extracted", "manual"],
+            "description": "`extracted` when read from a message we sent; `manual` when a person or agent recorded it."
+          },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "value",
+          "contactId",
+          "toAddress",
+          "saidAt",
+          "threadId",
+          "messageId",
+          "source",
+          "changedBy",
+          "changedAt"
+        ]
+      },
+      "CommitmentValue": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string", "enum": ["price"] },
+              "currency": { "type": "string" },
+              "amount": { "type": "number" },
+              "period": { "type": ["string", "null"] }
+            },
+            "required": ["type", "currency", "amount", "period"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string", "enum": ["discount"] },
+              "percent": { "type": "number" }
+            },
+            "required": ["type", "percent"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string", "enum": ["term"] },
+              "term": {
+                "type": "string",
+                "enum": ["payment_days", "trial_days", "contract_months"]
+              },
+              "amount": { "type": "number" }
+            },
+            "required": ["type", "term", "amount"]
+          },
+          { "type": "null" }
+        ],
+        "description": "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months)."
+      },
+      "AccountNote": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string" },
+          "version": { "type": "integer" },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" },
+          "versions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountNoteVersion" },
+            "description": "Earlier versions, newest first."
+          }
+        },
+        "required": ["id", "text", "version", "changedBy", "changedAt", "versions"]
+      },
+      "AccountNoteVersion": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "integer" },
+          "text": { "type": "string" },
+          "changedBy": { "type": "string" },
+          "changedAt": { "type": "integer" }
+        },
+        "required": ["version", "text", "changedBy", "changedAt"]
+      },
+      "AccountThread": {
+        "type": "object",
+        "properties": {
+          "threadId": { "type": "string" },
+          "subject": { "type": "string" },
+          "contactId": { "type": ["string", "null"] },
+          "participants": { "type": "array", "items": { "type": "string" } },
+          "lastActivityAt": { "type": "integer" }
+        },
+        "required": ["threadId", "subject", "contactId", "participants", "lastActivityAt"]
+      },
+      "AccountCommitmentInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["price", "discount", "term", "promise", "next_step"]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What was said, as it was said: `Team plan at $49 per user per month`."
+          },
+          "contactId": {
+            "type": ["string", "null"],
+            "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The person at the company it was said to."
+          },
+          "saidAt": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "When it was said (Unix ms); now when left out."
+          }
+        },
+        "required": ["kind", "text"],
+        "additionalProperties": false
+      },
+      "AccountCommitmentChange": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["price", "discount", "term", "promise", "next_step"]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What was said, as it was said: `Team plan at $49 per user per month`."
+          },
+          "contactId": {
+            "type": ["string", "null"],
+            "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The person at the company it was said to."
+          },
+          "saidAt": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "When it was said (Unix ms); now when left out."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AccountNoteInput": {
+        "type": "object",
+        "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 4000 } },
+        "required": ["text"],
+        "additionalProperties": false
+      },
+      "AccountNoteChange": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The version you edited; a newer saved version answers 409."
+          }
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      },
+      "AccountRelationshipInput": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["introduced_by", "reports_to"] },
+          "contactId": {
+            "type": "string",
+            "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The person introduced, or who reports."
+          },
+          "relatedContactId": {
+            "type": "string",
+            "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "Who introduced them, or whom they report to."
+          }
+        },
+        "required": ["kind", "contactId", "relatedContactId"],
+        "additionalProperties": false
       },
       "ImportPreview": {
         "type": "object",
@@ -12170,6 +12462,515 @@
           },
           "404": {
             "description": "No such company you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account": {
+      "get": {
+        "operationId": "getAccount",
+        "tags": ["companies"],
+        "summary": "What we have told a company: commitments, notes, people and conversations",
+        "description": "Commitments and introductions read from a mailbox show only to people who may read that mailbox; notes and manual entries show to everyone who may see the company.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company's account.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Account" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company in this workspace (`company.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/commitments": {
+      "post": {
+        "operationId": "addAccountCommitment",
+        "tags": ["companies"],
+        "summary": "Record what was told to the company: a price, discount, term, promise or next step",
+        "description": "Reply drafts for anyone at the company stay consistent with it, and a draft that states a different price, discount or term needs a look. The value is read from the text.",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AccountCommitmentInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The commitment.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountCommitment" } }
+            }
+          },
+          "400": {
+            "description": "The text is missing or too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company, or no such commitment on it that you may see (`company.not_found`, `account.commitment_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The person is not at this company (`account.contact_not_at_company`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/commitments/{commitmentId}": {
+      "patch": {
+        "operationId": "updateAccountCommitment",
+        "tags": ["companies"],
+        "summary": "Correct a commitment: its kind, text, person or date",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^cmt_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "commitmentId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AccountCommitmentChange" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The commitment as saved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountCommitment" } }
+            }
+          },
+          "400": {
+            "description": "The text is too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company, or no such commitment on it that you may see (`company.not_found`, `account.commitment_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The person is not at this company (`account.contact_not_at_company`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeAccountCommitment",
+        "tags": ["companies"],
+        "summary": "Remove a commitment; reply drafts stop using it",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^cmt_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "commitmentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The removed commitment.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountCommitment" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company, or no such commitment on it that you may see (`company.not_found`, `account.commitment_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/notes": {
+      "post": {
+        "operationId": "addAccountNote",
+        "tags": ["companies"],
+        "summary": "Add a note to the company's account; reply drafts read the newest notes",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AccountNoteInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The note, version 1.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountNote" } }
+            }
+          },
+          "400": {
+            "description": "The text is missing or too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company, or no such note on it (`company.not_found`, `account.note_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/notes/{noteId}": {
+      "patch": {
+        "operationId": "updateAccountNote",
+        "tags": ["companies"],
+        "summary": "Save a new version of a note; earlier versions are kept",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^acn_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "noteId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AccountNoteChange" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The note's new version.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountNote" } }
+            }
+          },
+          "400": {
+            "description": "The text is missing or too long.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company, or no such note on it (`company.not_found`, `account.note_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Someone saved a newer version first (`account.note_changed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeAccountNote",
+        "tags": ["companies"],
+        "summary": "Remove a note and its versions",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^acn_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "noteId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The removed note.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountNote" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company, or no such note on it (`company.not_found`, `account.note_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/relationships": {
+      "post": {
+        "operationId": "addAccountRelationship",
+        "tags": ["companies"],
+        "summary": "Record who introduced someone at the company, or whom they report to",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AccountRelationshipInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The relationship.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountRelationship" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company in this workspace (`company.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "They already have this relationship (`account.relationship_exists`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Both people must be at the company, and differ (`account.contact_not_at_company`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/relationships/{relationshipId}": {
+      "delete": {
+        "operationId": "removeAccountRelationship",
+        "tags": ["companies"],
+        "summary": "Remove a relationship between two people at the company",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^rel_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "relationshipId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The removed relationship.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountRelationship" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such relationship on this company that you may see (`account.relationship_not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

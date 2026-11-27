@@ -1,9 +1,8 @@
 /**
- * The demo writers: each turns part of the running example into rows,
- * through the scoped repository only. The seed runs them in order and
- * commits everything they return as one D1 batch, so a seed lands whole or
- * not at all. A feature that adds a table for part of the example (offers,
- * personas, companies, contacts, threads) adds one writer here.
+ * The demo writers: each turns part of the running example into rows, through the scoped
+ * repository only. The seed runs `DEMO_WRITERS` in order and commits what they return as one D1
+ * batch, so a seed lands whole or not at all. A feature that adds a table for part of the
+ * example (offers, personas, companies, contacts, threads, accounts) adds one writer here.
  */
 import { DOMAIN_RECHECK_HOURS } from "@ce/core/constants";
 import { createEvent, EVENT_CATALOG } from "@ce/core/events";
@@ -25,6 +24,7 @@ import {
 } from "@ce/db";
 import { DEMO_EPOCH } from "./build.ts";
 import type { DemoTarget } from "./target.ts";
+import { accountsWriter } from "./accounts-writer.ts";
 import { anglesWriter } from "./angles-writer.ts";
 import { campaignsWriter } from "./campaigns-writer.ts";
 import { companiesWriter } from "./companies-writer.ts";
@@ -272,7 +272,6 @@ export const sendingDomainWriter: DemoWriter = {
     return 2;
   },
 };
-/** The writers, in the order they run. */
 export const DEMO_WRITERS: readonly DemoWriter[] = [
   workspaceWriter,
   ownershipWriter,
@@ -295,6 +294,7 @@ export const DEMO_WRITERS: readonly DemoWriter[] = [
   reviewWriter,
   campaignsWriter,
   resultsWriter,
+  accountsWriter,
 ];
 /** Parts of the example that no table holds yet; each feature's writer removes its entry. */
 export const DEMO_NOT_STORED_YET: readonly (keyof DemoData)[] = [];

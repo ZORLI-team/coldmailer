@@ -18,6 +18,42 @@ export interface OperationSpec {
 
 /** Every operation of the API: what it takes, what it answers and its error statuses. */
 export interface Operations {
+  /** Record what was told to the company: a price, discount, term, promise or next step: `POST /v1/companies/{id}/account/commitments`, needs `threads.label`. */
+  addAccountCommitment: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.AccountCommitmentInput;
+    };
+    inputRequired: true;
+    output: Schemas.AccountCommitment;
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
+  /** Add a note to the company's account; reply drafts read the newest notes: `POST /v1/companies/{id}/account/notes`, needs `threads.label`. */
+  addAccountNote: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.AccountNoteInput;
+    };
+    inputRequired: true;
+    output: Schemas.AccountNote;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
+  /** Record who introduced someone at the company, or whom they report to: `POST /v1/companies/{id}/account/relationships`, needs `threads.label`. */
+  addAccountRelationship: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.AccountRelationshipInput;
+    };
+    inputRequired: true;
+    output: Schemas.AccountRelationship;
+    errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
   /** Save an approved answer to an offer; reply drafts may cite it from now on: `POST /v1/offers/{id}/answers`, needs `offers.update`. */
   addApprovedAnswer: {
     input: {
@@ -393,6 +429,17 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 401 | 403;
+  };
+  /** What we have told a company: commitments, notes, people and conversations: `GET /v1/companies/{id}/account`, needs `resources.read`. */
+  getAccount: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.Account;
+    errorStatus: 401 | 403 | 404;
   };
   /** The MCP URL and whether agents can sign in to it: `GET /v1/mcp/connection`, needs `resources.read`. */
   getAgentConnection: {
@@ -1321,6 +1368,42 @@ export interface Operations {
     output: Schemas.ReviewDecision;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Remove a commitment; reply drafts stop using it: `DELETE /v1/companies/{id}/account/commitments/{commitmentId}`, needs `threads.label`. */
+  removeAccountCommitment: {
+    input: {
+      path: {
+        id: string;
+        commitmentId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AccountCommitment;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Remove a note and its versions: `DELETE /v1/companies/{id}/account/notes/{noteId}`, needs `threads.label`. */
+  removeAccountNote: {
+    input: {
+      path: {
+        id: string;
+        noteId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AccountNote;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Remove a relationship between two people at the company: `DELETE /v1/companies/{id}/account/relationships/{relationshipId}`, needs `threads.label`. */
+  removeAccountRelationship: {
+    input: {
+      path: {
+        id: string;
+        relationshipId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AccountRelationship;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
   removeApprovedAnswer: {
     input: {
@@ -2096,6 +2179,32 @@ export interface Operations {
     output: Schemas.UndoneRejection;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Correct a commitment: its kind, text, person or date: `PATCH /v1/companies/{id}/account/commitments/{commitmentId}`, needs `threads.label`. */
+  updateAccountCommitment: {
+    input: {
+      path: {
+        id: string;
+        commitmentId: string;
+      };
+      body: Schemas.AccountCommitmentChange;
+    };
+    inputRequired: true;
+    output: Schemas.AccountCommitment;
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
+  /** Save a new version of a note; earlier versions are kept: `PATCH /v1/companies/{id}/account/notes/{noteId}`, needs `threads.label`. */
+  updateAccountNote: {
+    input: {
+      path: {
+        id: string;
+        noteId: string;
+      };
+      body: Schemas.AccountNoteChange;
+    };
+    inputRequired: true;
+    output: Schemas.AccountNote;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
   updateCampaign: {
     input: {
@@ -2230,6 +2339,36 @@ export type OperationId = keyof Operations;
 
 /** The runtime table the client sends from. */
 export const operations = {
+  addAccountCommitment: {
+    method: "POST",
+    path: "/v1/companies/{id}/account/commitments",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
+  addAccountNote: {
+    method: "POST",
+    path: "/v1/companies/{id}/account/notes",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
+  addAccountRelationship: {
+    method: "POST",
+    path: "/v1/companies/{id}/account/relationships",
+    pathParams: ["id"],
+    queryParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
   addApprovedAnswer: {
     method: "POST",
     path: "/v1/offers/{id}/answers",
@@ -2589,6 +2728,16 @@ export const operations = {
     successStatus: 200,
     permission: "instance_settings.update",
     recentSignIn: true,
+  },
+  getAccount: {
+    method: "GET",
+    path: "/v1/companies/{id}/account",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
   },
   getAgentConnection: {
     method: "GET",
@@ -3420,6 +3569,36 @@ export const operations = {
     permission: "drafts.approve",
     recentSignIn: false,
   },
+  removeAccountCommitment: {
+    method: "DELETE",
+    path: "/v1/companies/{id}/account/commitments/{commitmentId}",
+    pathParams: ["id", "commitmentId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
+  removeAccountNote: {
+    method: "DELETE",
+    path: "/v1/companies/{id}/account/notes/{noteId}",
+    pathParams: ["id", "noteId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
+  removeAccountRelationship: {
+    method: "DELETE",
+    path: "/v1/companies/{id}/account/relationships/{relationshipId}",
+    pathParams: ["id", "relationshipId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
   removeApprovedAnswer: {
     method: "DELETE",
     path: "/v1/offers/{id}/answers/{number}",
@@ -4078,6 +4257,26 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  updateAccountCommitment: {
+    method: "PATCH",
+    path: "/v1/companies/{id}/account/commitments/{commitmentId}",
+    pathParams: ["id", "commitmentId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
+  updateAccountNote: {
+    method: "PATCH",
+    path: "/v1/companies/{id}/account/notes/{noteId}",
+    pathParams: ["id", "noteId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.label",
     recentSignIn: false,
   },
   updateCampaign: {

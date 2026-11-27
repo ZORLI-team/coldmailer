@@ -4,6 +4,10 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 const TABLES = [
+  "account_commitments",
+  "account_note_versions",
+  "account_notes",
+  "account_relationships",
   "angle_reviews",
   "api_keys",
   "angles",
@@ -157,6 +161,7 @@ describe("migrations on local D1", () => {
       "0037_events_type_index.sql",
       "0038_idempotency_keys.sql",
       "0039_archived_items.sql",
+      "0040_account_memory.sql",
     ]);
   });
 

@@ -2,12 +2,15 @@
  * Layer 7, the thread (docs/REFERENCE.md, Drafting context): its newest
  * DRAFT_THREAD_MESSAGES_MAX messages oldest first, each with its newest
  * text (quotes and signatures cut, read from R2), who wrote it and when,
- * and a one-line summary for when the context must be trimmed; then one
- * line per thread with colleagues at the same company, newest first, from
- * this mailbox or shared mailboxes only (a private mailbox's threads never
- * reach another mailbox's drafts).
+ * and a one-line summary for when the context must be trimmed; then each
+ * thread with colleagues at the same company, newest first, from this
+ * mailbox or shared mailboxes only (a private mailbox's threads never reach
+ * another mailbox's drafts): who it is with, a one-line summary, and the
+ * start of the last message we sent them (CR-124), so a reply can stay
+ * consistent with what they were told.
  */
 import {
+  DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS,
   DRAFT_COLLEAGUE_THREADS_MAX,
   DRAFT_LINE_MAX_CHARACTERS,
   DRAFT_THREAD_MESSAGES_MAX,
@@ -15,12 +18,14 @@ import {
 import type { Id } from "@ce/core/ids";
 import {
   and,
+  contacts,
   desc,
   eq,
   inArray,
   messages,
   ne,
   resourceScopes,
+  threadParticipants,
   threads,
   triageResults,
   type Row,
@@ -54,8 +59,53 @@ export interface LoadedThread {
   readonly prospectName: string | null;
 }
 
+/** The start of `text`, at most DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS. */
+function clip(text: string): string {
+  const flat = text.trim();
+  return flat.length <= DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS
+    ? flat
+    : `${flat.slice(0, DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS - 3).trimEnd()}...`;
+}
+
+/** Who each colleague thread is with, and the start of the last message we sent there. */
+async function withAndSent(
+  repository: ScopedRepository,
+  blobs: BlobReader,
+  rows: readonly Row<typeof threads>[],
+) {
+  const ids = rows.map((row) => row.id);
+  const contactIds = rows.flatMap((row) => (row.contactId === null ? [] : [row.contactId]));
+  const [people, parties, sent] = await Promise.all([
+    contactIds.length === 0
+      ? []
+      : repository.select(contacts, { where: inArray(contacts.id, contactIds) }),
+    repository.select(threadParticipants, { where: inArray(threadParticipants.threadId, ids) }),
+    Promise.all(
+      ids.map(async (id) => {
+        const [last] = await repository.select(messages, {
+          where: and(
+            eq(messages.threadId, id),
+            eq(messages.direction, "outbound"),
+            eq(messages.status, "sent"),
+          ),
+          orderBy: [desc(messages.sentAt), desc(messages.createdAt)],
+          limit: 1,
+        });
+        const read = await readOrNull(blobs, last?.rawKey ?? null).catch(() => null);
+        return read === null || read.text.trim() === "" ? null : clip(read.text);
+      }),
+    ),
+  ]);
+  return rows.map((row, at) => {
+    const person = people.find((each) => each.id === row.contactId);
+    const address = parties.find((each) => each.threadId === row.id)?.address ?? null;
+    return { with: person?.name ?? person?.email ?? address, lastSent: sent[at] ?? null };
+  });
+}
+
 async function colleaguesOf(
   repository: ScopedRepository,
+  blobs: BlobReader,
   thread: Row<typeof threads>,
 ): Promise<ColleagueThread[]> {
   if (thread.companyId === null) return [];
@@ -77,14 +127,17 @@ async function colleaguesOf(
     limit: DRAFT_COLLEAGUE_THREADS_MAX,
   });
   if (rows.length === 0) return [];
-  const labels = await repository.select(triageResults, {
-    where: inArray(
-      triageResults.threadId,
-      rows.map((row) => row.id),
-    ),
-    orderBy: [desc(triageResults.createdAt)],
-  });
-  return rows.map((row) => {
+  const [labels, details] = await Promise.all([
+    repository.select(triageResults, {
+      where: inArray(
+        triageResults.threadId,
+        rows.map((row) => row.id),
+      ),
+      orderBy: [desc(triageResults.createdAt)],
+    }),
+    withAndSent(repository, blobs, rows),
+  ]);
+  return rows.map((row, at) => {
     const summary = labels.find((label) => label.threadId === row.id)?.summary ?? null;
     return {
       subject: oneLine(row.subject),
@@ -92,6 +145,8 @@ async function colleaguesOf(
       summary: oneLine(
         summary ?? (row.lastInboundAt === null ? "No reply yet." : "They replied; no summary."),
       ),
+      with: details[at]?.with ?? null,
+      lastSent: details[at]?.lastSent ?? null,
     };
   });
 }
@@ -117,7 +172,7 @@ export async function loadThread(
         ordered.map((row) => row.id),
       ),
     }),
-    colleaguesOf(repository, thread),
+    colleaguesOf(repository, blobs, thread),
   ]);
   const entries: ThreadEntry[] = ordered.map((row, at) => {
     const text = read[at]?.text ?? "";

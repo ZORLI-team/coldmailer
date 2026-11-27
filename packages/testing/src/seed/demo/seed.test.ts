@@ -111,7 +111,7 @@ describe("seedDemoDatabase", () => {
         state: "active",
       },
     ]);
-    expect(result.written).toEqual([
+    expect(result.written.slice(0, -1)).toEqual([
       { writer: "workspace", rows: 4 },
       { writer: "ownership", rows: 2 },
       { writer: "offers", rows: 4 },

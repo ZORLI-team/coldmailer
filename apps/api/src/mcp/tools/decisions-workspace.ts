@@ -1,14 +1,47 @@
 /**
  * Agent decisions (CR-122) for the inbox, reply drafts, mailboxes, sending
- * domains, models, notifications, events and workspace settings.
+ * domains, models, notifications, events and workspace settings. Every
+ * update that neither sends email nor takes a secret is an agent's
+ * (CR-125): discarding a draft or undoing its approval, choosing models,
+ * sharing, and workspace settings, except turning Pause all sending off.
  */
-import { link, never, read, tool, write, WHY, type AgentDecision } from "./decision-kinds.ts";
+import {
+  action,
+  link,
+  never,
+  read,
+  tool,
+  write,
+  WHY,
+  type AgentDecision,
+  type ToolArgs,
+} from "./decision-kinds.ts";
 
 const INBOX = "/inbox";
 const MAILBOXES = "/mailboxes";
 const DOMAINS = "/mailboxes/domains";
 const MODELS = "/settings/models";
 const SETTINGS = "/settings";
+const WITHDRAW = {
+  name: "withdraw_reply_draft",
+  title: "Discard a reply draft, or undo its approval before it goes; nothing is sent",
+};
+const MODEL = { name: "choose_model", title: "Choose or clear the model for a slot" };
+
+/** The workspace's safety stop (`features/sequences/settings.ts`). */
+export const SENDING_PAUSE_SECTION = "sending_pause";
+
+/**
+ * Pausing all sending is an agent's to do; turning it off restarts email, so
+ * any value of the section but `paused: true` is a person's (CR-125).
+ */
+export function resumesSending(args: ToolArgs): string | undefined {
+  if (args["section"] !== SENDING_PAUSE_SECTION) return undefined;
+  const body = args["body"];
+  const value = typeof body === "object" && body !== null ? (body as ToolArgs)["value"] : null;
+  const paused = typeof value === "object" && value !== null ? (value as ToolArgs)["paused"] : null;
+  return paused === true ? undefined : "Turning Pause all sending off restarts email";
+}
 
 export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
   // The inbox (T-034).
@@ -22,16 +55,16 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   removeSavedView: write(INBOX),
   issueLiveTicket: never(WHY.browser),
   openLive: never(WHY.browser),
-  // Reply drafts (T-036, T-088): approving, undoing and discarding stay in the inbox.
+  // Reply drafts (T-036, T-088): approving stays in the inbox; discarding and undoing send nothing.
   getThreadDraft: tool("read", "get_thread_draft"),
   listWaitingSharedDrafts: tool("read", "list_waiting_drafts"),
   getDraft: read({ name: "get_draft" }),
   listDraftVersions: read({ name: "list_draft_versions" }),
   approveDraft: tool("link", "get_handoff_link"),
-  undoDraftApproval: link(INBOX, WHY.sends),
+  undoDraftApproval: write(INBOX, { group: action(WITHDRAW, "undo_approval") }),
   editDraft: tool("write", "queue_reply_for_approval"),
   rewriteDraft: tool("write", "rewrite_draft"),
-  discardDraft: link(INBOX, "discarding a reply draft is a person's call"),
+  discardDraft: write(INBOX, { group: action(WITHDRAW, "discard"), destructive: true }),
   startThreadDraft: tool("write", "create_reply_draft"),
   // Mailboxes (T-023, T-025, T-026, T-040).
   listMailboxes: tool("read", "list_mailboxes"),
@@ -39,7 +72,7 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   startMailboxOAuth: tool("write", "start_mailbox_connection"),
   connectSmtpMailbox: tool("link", "get_smtp_connect_link"),
   completeMailboxOAuth: never(WHY.browser),
-  removeMailbox: link(MAILBOXES, "removing a mailbox stops its mail for good"),
+  removeMailbox: link(MAILBOXES, WHY.fresh),
   getMailboxHealth: tool("read", "get_mailbox_health"),
   resumeMailboxSends: link(MAILBOXES, WHY.sends),
   // Sending domains (T-028).
@@ -51,10 +84,10 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   writeSendingDomainRecords: write(DOMAINS, { name: "write_domain_records", openWorld: true }),
   saveCloudflareToken: link(DOMAINS, WHY.secret),
   forgetCloudflareToken: link(DOMAINS, WHY.secret),
-  // AI models (T-032): which model and its spend are an admin's; keys are typed in the app.
+  // AI models (T-032): choosing models is an agent's too (CR-125); keys are typed in the app.
   getModels: read(),
-  saveModelProfile: link(MODELS, WHY.admin),
-  removeModelProfile: link(MODELS, WHY.admin),
+  saveModelProfile: write(MODELS, { group: action(MODEL, "save") }),
+  removeModelProfile: write(MODELS, { group: action(MODEL, "remove") }),
   saveModelProviderKey: link(MODELS, WHY.secret),
   forgetModelProviderKey: link(MODELS, WHY.secret),
   // Notifications (T-038): a Slack incoming webhook's address is a secret.
@@ -66,10 +99,10 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   getEvent: read(),
   listDeadLetters: read(),
   replayDeadLetter: never("replaying a handler may send email; operations are a person's"),
-  // Workspace settings (T-016): sending rules include pause all and test mode.
+  // Workspace settings (T-016): no workspace section holds a secret; instance ones answer 409.
   getSetting: read({ name: "get_workspace_setting" }),
-  updateSetting: link(SETTINGS, "sending rules (pause all, send window, test mode) are a person's"),
-  // Sharing (T-016): who sees a person's mailbox and items.
+  updateSetting: write(SETTINGS, { name: "update_workspace_setting", needsPerson: resumesSending }),
+  // Sharing (T-016): who sees a person's mailbox and items; the owner's own call, as in the app.
   listResources: read({ name: "list_items_of_kind" }),
-  changeResourceScope: link(MAILBOXES, WHY.visibility),
+  changeResourceScope: write(MAILBOXES, { name: "change_item_scope" }),
 });
