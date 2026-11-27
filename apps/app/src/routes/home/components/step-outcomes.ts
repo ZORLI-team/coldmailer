@@ -4,6 +4,7 @@
  * browser remembers a click. A read that fails leaves its step unchecked.
  */
 import type { Schemas } from "@ce/client";
+import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { ht, type HomeKey } from "./messages.ts";
 import type { Outcome, Read, StepReads } from "./step-types.ts";
 
@@ -77,13 +78,13 @@ export function calibrationStep(reads: StepReads): Outcome {
   const persona = reads.personas.data?.items[0];
   const answer = reads.calibration.data;
   if (persona === undefined || answer === null || answer === undefined)
-    return { status: "todo", detail: ht("step.calibrate.todo") };
+    return { status: "todo", detail: ht("step.calibrate.todo", { size: CALIBRATION_SAMPLE_SIZE }) };
   const link = { to: "/personas/$id", id: persona.id } as const;
   const run = answer.calibration;
   if (run === null || run.sample.length === 0)
     return {
       status: "todo",
-      detail: ht("step.calibrate.persona", { name: persona.name }),
+      detail: ht("step.calibrate.persona", { name: persona.name, size: CALIBRATION_SAMPLE_SIZE }),
       link,
       label: ht("step.calibrate.action"),
     };

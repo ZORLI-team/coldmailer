@@ -40,6 +40,7 @@ describe("Home as the guide", () => {
     const setup = screen.getByRole("region", { name: "Setup" });
     // The offer and the companies take about 5 minutes each.
     expect(within(setup).getAllByText("About 5 minutes.")).toHaveLength(2);
+    expect(within(setup).getByText(/^Research 10 sample companies with your persona/)).toBeTruthy();
     expect(await violations()).toEqual([]);
   });
 
@@ -48,6 +49,9 @@ describe("Home as the guide", () => {
     renderAppAt("/");
     const next = await screen.findByRole("region", { name: "Next step · 7 of 8" });
     expect(within(next).getByRole("heading", { name: "Calibrate your persona" })).toBeTruthy();
+    expect(
+      within(next).getByText(/^Research 10 sample companies with Agency finance lead/),
+    ).toBeTruthy();
     expect(within(next).getByRole("link", { name: "Calibrate" }).getAttribute("href")).toBe(
       "/personas/per_1",
     );
