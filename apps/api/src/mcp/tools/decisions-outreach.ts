@@ -104,7 +104,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   getProspectDirectory: read(),
   listDoNotContact: read(),
   importDoNotContact: write(DNC),
-  removeDoNotContact: write(DNC, { destructive: true }),
+  removeDoNotContact: write(DNC),
   // Stuck sends (Needs a look): settled either way, a message is never sent again automatically.
   listStuckSends: read({ name: "list_stuck_messages" }),
   settleStuckSend: write("/campaigns", { name: "settle_stuck_message" }),
