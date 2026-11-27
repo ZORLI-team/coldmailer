@@ -4,7 +4,8 @@
  * sign-in ready (``) and with Cursor's steps open (`cursor`), to
  * docs/screenshots/connect-agent/; the settings page (``) and each settings
  * screen (`provider-apps`, `models`, `discovery`, `contact-finding`,
- * `tracking-domains`, `crm`, `developers`), to docs/screenshots/settings/;
+ * `tracking-domains`, `crm`, `attributes` (CR-127), `developers`), to
+ * docs/screenshots/settings/;
  * Settings: deployment (``, `tested`, `agent-client`), to
  * docs/screenshots/deployment/. Also the openers the browser checks share.
  * `pnpm screenshots` saves them with every screen; `node e2e/settings-shots.ts`
@@ -32,6 +33,7 @@ export const SETTINGS_SCREENS = [
   { path: "/settings/contact-finding", heading: "Contact finding", state: "contact-finding" },
   { path: "/settings/tracking-domains", heading: "Tracking domains", state: "tracking-domains" },
   { path: "/settings/crm", heading: "CRM", state: "crm" },
+  { path: "/settings/attributes", heading: "Attributes", state: "attributes" },
   { path: "/settings/developers", heading: "Developers", state: "developers" },
 ] as const;
 
