@@ -29,9 +29,6 @@
 }
 
 @media (width < 834px) {
-  .ce-attributes-settings .ce-attribute-row {
-    flex-direction: column;
-  }
   .ce-attributes-settings .ce-attribute-row__actions,
   .ce-attributes-settings .ce-attribute-row__actions .ce-btn {
     width: 100%;
