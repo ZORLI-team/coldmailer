@@ -203,15 +203,16 @@ describe("Connect an agent", () => {
     expect(within(never).getByText(/Launching or resuming a campaign/)).toBeTruthy();
   });
 
-  it("T-089 T-095 an agent sets up and runs outreach, but never starts email, takes a mailbox password or changes admin settings", async () => {
+  it("T-089 T-095 CR-125 an agent sets up and runs outreach and updates settings, but never starts email, takes a password or key, or turns pause all off", async () => {
     installNetwork(routes(() => json(200, READY)));
     await openScreen();
     const can = screen.getByRole("region", { name: "What your agent can do" });
     expect(within(can).getByText(/Start connecting a Google or Microsoft mailbox/)).toBeTruthy();
     expect(within(can).getByText(/draft campaigns/)).toBeTruthy();
     const never = screen.getByRole("region", { name: "Always you, here" });
-    expect(within(never).getByText(/SMTP and IMAP mailbox's password/)).toBeTruthy();
-    expect(within(never).getByText(/Every admin setting/)).toBeTruthy();
+    expect(within(can).getByText(/pause all sending, sending rules, models/)).toBeTruthy();
+    expect(within(never).getByText(/Every password, secret and key/)).toBeTruthy();
+    expect(within(never).getByText(/Turning pause all sending off/)).toBeTruthy();
   });
 
   it("T-088 T-095 says when agent sign-in is not ready and why; an instance admin gets the way to Deployment", async () => {
