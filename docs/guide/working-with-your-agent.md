@@ -39,6 +39,18 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | Launch a campaign | `In coldmailer, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.` |
 | Every day | `In coldmailer, which threads need a reply? Draft an answer to each and queue it for my approval.` |
 
+## Tell it what to keep in mind: attributes
+
+An attribute is one fact you keep about a company, a contact or someone on your team, with what it means to the AI. Reply drafts read the values you set, so you say a thing once instead of in every prompt. An Owner or Admin defines them in **Settings → Attributes**, or asks the agent:
+
+> In coldmailer, add a company attribute `price_quote_currency`, titled Quote currency, one of USD, GBP and EUR, meaning "Quote prices in this currency. Only mention it if they ask about price." Then set it to EUR for Copperleaf Digital.
+
+Anyone can set their own, such as a calendar link:
+
+> In coldmailer, set my `calendar_link` attribute to <your booking page>.
+
+The agent uses one tool, `manage_attributes`, and `get_company` shows what is set on a company and its people.
+
 ## What stays your click
 
 - Approving and sending a reply, and approving a first email in Review.

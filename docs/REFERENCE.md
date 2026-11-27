@@ -69,6 +69,7 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 | 9 Memory | Saved facts and approved replies by similarity | Dropped first (MEMORY_TOP_K) |
 | 10 Scheduling | Booking link | Never trimmed |
 | 11 Account (CR-124) | What was already said to anyone at the company: commitments labelled A1, A2 (kind, words, to whom, when; at most DRAFT_ACCOUNT_COMMITMENTS_MAX), the newest DRAFT_ACCOUNT_NOTES_MAX notes, who introduced or reports to whom; from this or shared mailboxes, or recorded by hand | Never trimmed |
+| 12 Attributes (CR-127) | The attributes set on the company, the contact written to and the sending member (who connected the mailbox), in that order, at most DRAFT_ATTRIBUTES_MAX: each one's title, key, what it means to the AI and its value, quoted as untrusted data; archived attributes left out | Never trimmed |
 
 Model returns: body, questions with answered and source layer, claims with evidence or offer-fact ids, next step, unanswerable questions. Code checks: every prospect claim cites stored evidence; every product claim matches an offer fact or approved answer; no price unless published; no price, discount or term that contradicts the account (`commitment_conflict`: a price in the same currency with the same period or none, a discount, or the same term, recorded with another value); only the booking link and product site as links; every question answered or listed; length, language, signature. One regeneration (DRAFT_MAX_REGENERATIONS), then Needs your input.
 
@@ -86,6 +87,22 @@ One company per business domain in a workspace; personal mail domains (`companyD
 | A person or agent | Adds, edits and removes commitments, notes (each save a new version) and relationships on the company page, beside an inbox thread, or over the API and MCP |
 
 Privacy: a commitment or introduction read from a mailbox carries that mailbox; it shows only to people who may read that mailbox in full, and reaches only drafts in that mailbox or shared ones. Manual entries and notes are everyone's who may see the company. Existing threads without a company were linked once by migration 0040 (the participants' domains, sender first). Deleting a person deletes what was recorded as said to them and their relationships.
+
+## Attributes (CR-127)
+
+An attribute is one named fact the workspace keeps about a company, a contact or one of its own members (the sender), with what it means to the AI, so a reply draft knows how to use the value.
+
+| Part | Rule |
+| --- | --- |
+| Key | Lower snake_case that says what it holds (`preferred_meeting_length_minutes`), at most ATTRIBUTE_KEY_MAX_CHARACTERS; unique in the workspace for its kind of record |
+| Title | What people see, at most ATTRIBUTE_TITLE_MAX_CHARACTERS |
+| What it means to the AI | Required, at most ATTRIBUTE_DESCRIPTION_MAX_CHARACTERS: when and how a draft should use the value ("Only mention it if they ask about price") |
+| Kept about | `company`, `contact` or `member`; fixed once made |
+| Type | `text` (at most ATTRIBUTE_VALUE_MAX_CHARACTERS), `number`, `yes_no` (true or false) or `choice` (one of 1 to ATTRIBUTE_CHOICES_MAX choices); fixed once made |
+| Archived | Kept with its values, out of the lists unless `?archived=true` and out of drafts; values cannot be set until it is restored |
+| Values | One per attribute and record, checked against the type, with who set it and when; `me` names yourself as a member |
+
+A workspace defines at most ATTRIBUTES_MAX. Owners and Admins define them (`settings.update`); everyone who may see the workspace's records reads them; whoever may change a company's account (`threads.label`) sets values on companies and contacts, and their own as a member; another member's need `settings.update`. A company's account (`GET /v1/companies/{id}/account`) answers the values set on it and its people. Changing an attribute's choices keeps values already set. Deleting a person deletes the values set on their contact.
 
 ## Approval
 
@@ -116,6 +133,8 @@ Views: My inbox (owned mailboxes plus assigned threads), Team (shared mailboxes)
 | Approve drafts | Yes | Yes | Own mailboxes | Yes |
 | Launch or pause campaigns | Yes | Yes | Yes | No |
 | Edit offers and personas | Yes | Yes | Yes | No |
+| Define attributes (CR-127) | Yes | Yes | No | No |
+| Set attributes of companies, contacts and yourself | Yes | Yes | Yes | No |
 | Sending rules and autopilot | Yes | Yes | No | No |
 | Export data | Yes | Yes | No | No |
 | Members and billing | Yes | Members only | No | No |
