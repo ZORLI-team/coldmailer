@@ -1,5 +1,6 @@
 {
   "search.open": "Search conversations",
+  "search.button": "Search mail",
   "filters.open": "Filters",
   "filters.openCount": "Filters, {count} on",
   "filters.title": "Filters",

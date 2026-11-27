@@ -108,7 +108,7 @@ describe("the inbox on a phone and a tablet", () => {
     );
     renderAppAt("/inbox");
     const list = await screen.findByRole("region", { name: "Conversations" });
-    const open = await within(list).findByRole("button", { name: "Search conversations" });
+    const open = await within(list).findByRole("button", { name: "Search mail" });
     expect(open.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(open);
     expect(open.getAttribute("aria-expanded")).toBe("true");
@@ -119,7 +119,7 @@ describe("the inbox on a phone and a tablet", () => {
     });
     expect(within(list).getByRole("search", { name: "Search conversations" })).toBeTruthy();
     // Closing Search clears it.
-    await userEvent.click(within(list).getByRole("button", { name: "Search conversations" }));
+    await userEvent.click(within(list).getByRole("button", { name: "Search mail" }));
     await waitFor(() => {
       expect(currentPath()).toBe("/inbox?filter=all");
     });
