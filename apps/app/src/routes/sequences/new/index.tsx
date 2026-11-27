@@ -11,7 +11,7 @@ import { sqw } from "../components/messages.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { SendingRules } from "../components/sending-rules.tsx";
 import { SequenceEditor } from "../components/sequence-editor.tsx";
-import "../components/sequences.css";
+import { useSequencesStyles } from "../components/sequences-styles.ts";
 import { SequenceTemplatePicker } from "../components/template-picker/template-picker.tsx";
 import { useSequenceChanges } from "../queries.ts";
 
@@ -20,6 +20,7 @@ export const Route = createFileRoute("/sequences/new/")({
 });
 
 function NewSequenceScreen() {
+  useSequencesStyles();
   const changes = useSequenceChanges();
   const navigate = useNavigate();
   return (

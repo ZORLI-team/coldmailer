@@ -16,6 +16,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- Faster start: the sign-in code downloads alongside the first request, and each screen's styles load with that screen (the first stylesheet is 12 KB instead of 15 KB gzipped). On a phone, the inbox's search button now reads Search mail.
 - Whole-app review (CR-123; every finding and its status in docs/reviews/2026-11-22-audit.md):
   - Pause all sending is now a server-side switch for the whole workspace, inside a campaign or not, with Resume sending; replies you approve still go.
   - Enrolling a contact by hand outside a campaign needs the workspace's compliance footer (postal address and opt-out line), set beside a sequence's sending rules.

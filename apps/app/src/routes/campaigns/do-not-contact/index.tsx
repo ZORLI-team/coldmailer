@@ -24,8 +24,8 @@ import { useState, type SyntheticEvent } from "react";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { lw } from "../components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
-import "../../sequences/components/sequences.css";
-import "../components/campaigns.css";
+import { useSequencesStyles } from "../../sequences/components/sequences-styles.ts";
+import { useCampaignsStyles } from "../components/campaigns-styles.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useDoNotContact, useDoNotContactChanges } from "../queries.ts";
 
@@ -34,6 +34,8 @@ export const Route = createFileRoute("/campaigns/do-not-contact/")({
 });
 
 function DoNotContactScreen() {
+  useSequencesStyles();
+  useCampaignsStyles();
   const list = useDoNotContact();
   const changes = useDoNotContactChanges();
   const [csv, setCsv] = useState("");

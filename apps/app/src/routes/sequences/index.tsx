@@ -24,7 +24,7 @@ import { ShowArchived } from "../../components/archive-control.tsx";
 import { sqw } from "./components/messages.ts";
 import { dateOf } from "./components/labels.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
-import "./components/sequences.css";
+import { useSequencesStyles } from "./components/sequences-styles.ts";
 import { useSequences } from "./queries.ts";
 
 export const Route = createFileRoute("/sequences/")({
@@ -32,6 +32,7 @@ export const Route = createFileRoute("/sequences/")({
 });
 
 function SequencesScreen() {
+  useSequencesStyles();
   const [archived, setArchived] = useState(false);
   const sequences = useSequences(archived);
   let body;

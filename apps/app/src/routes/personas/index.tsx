@@ -22,7 +22,7 @@ import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
 import { pew } from "./components/messages.ts";
-import "./components/personas.css";
+import { usePersonasStyles } from "./components/personas-styles.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { usePersonas, type PersonaSummary } from "./queries.ts";
 import { formatDate } from "../../lib/format.ts";
@@ -43,6 +43,7 @@ function offerOf(persona: PersonaSummary) {
 }
 
 function PersonasScreen() {
+  usePersonasStyles();
   const [archived, setArchived] = useState(false);
   const personas = usePersonas(archived);
   let body;

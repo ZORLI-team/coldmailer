@@ -14,9 +14,9 @@ import { TwoWays } from "../../components/guide/two-ways.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { PauseAllButton } from "../../components/layout/pause-all.tsx";
 import { useViewport } from "../../components/layout/viewport.ts";
-import "../sequences/components/sequences.css";
+import { useSequencesStyles } from "../sequences/components/sequences-styles.ts";
 import { CampaignList } from "./components/campaign-list.tsx";
-import "./components/campaigns.css";
+import { useCampaignsStyles } from "./components/campaigns-styles.ts";
 import { lw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { ct } from "./new/components/messages.ts";
@@ -41,6 +41,8 @@ function SendingRow({ campaigns }: { campaigns: readonly CampaignSummary[] }) {
 }
 
 function CampaignsScreen() {
+  useSequencesStyles();
+  useCampaignsStyles();
   const campaigns = useCampaigns();
   const viewport = useViewport();
   const newCampaign = (

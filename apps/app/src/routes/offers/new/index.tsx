@@ -9,7 +9,7 @@ import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { ofw } from "../components/messages.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { OfferEditor } from "../components/offer-editor.tsx";
-import "../components/offers.css";
+import { useOffersStyles } from "../components/offers-styles.ts";
 import { useOfferChanges } from "../queries.ts";
 
 export const Route = createFileRoute("/offers/new/")({
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/offers/new/")({
 });
 
 function NewOfferScreen() {
+  useOffersStyles();
   const changes = useOfferChanges();
   const navigate = useNavigate();
   return (
