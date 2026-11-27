@@ -52,6 +52,9 @@ describe("newId", () => {
       "sig",
       "whk",
       "dlv",
+      "cmt",
+      "acn",
+      "rel",
     ]);
   });
 

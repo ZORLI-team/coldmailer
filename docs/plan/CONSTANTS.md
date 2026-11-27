@@ -289,6 +289,22 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TRACKING_CLICK_BURST_SECONDS`          | `2`            | seconds           | fixed     | Clicks on different links of one message this close together are a machine (F-047).                                         |
 | `TRACKING_ACTIVITY_EVENTS_MAX`          | `100`          | events            | fixed     | Most opens and clicks of one message the activity report lists, newest first.                                               |
 
+## Accounts
+
+| Name                                  | Value  | Unit        | Scope | Meaning                                                                                                      |
+| ------------------------------------- | ------ | ----------- | ----- | ------------------------------------------------------------------------------------------------------------ |
+| `ACCOUNT_COMMITMENTS_MAX`             | `100`  | commitments | fixed | Most commitments the account of one company answers, newest first (CR-124).                                  |
+| `ACCOUNT_NOTES_MAX`                   | `50`   | notes       | fixed | Most account notes the account of one company answers, newest first (CR-124).                                |
+| `ACCOUNT_NOTE_VERSIONS_MAX`           | `10`   | versions    | fixed | Most earlier versions shown with each account note, newest first (CR-124).                                   |
+| `ACCOUNT_THREADS_MAX`                 | `20`   | threads     | fixed | Most conversations with a company its account lists, newest first (CR-124).                                  |
+| `COMMITMENT_TEXT_MAX_CHARACTERS`      | `500`  | characters  | fixed | Longest commitment text kept: what was said, as written (CR-124).                                            |
+| `ACCOUNT_NOTE_MAX_CHARACTERS`         | `4000` | characters  | fixed | Longest account note (CR-124).                                                                               |
+| `COMMITMENTS_PER_MESSAGE_MAX`         | `10`   | commitments | fixed | Most commitments read from one message we sent (CR-124).                                                     |
+| `INTRODUCTIONS_PER_MESSAGE_MAX`       | `5`    | people      | fixed | Most colleagues one reply can introduce, by copying them in or naming their address (CR-124).                |
+| `DRAFT_ACCOUNT_COMMITMENTS_MAX`       | `20`   | commitments | fixed | Most of a company's commitments in drafting context, newest first (CR-124).                                  |
+| `DRAFT_ACCOUNT_NOTES_MAX`             | `5`    | notes       | fixed | Most of a company's account notes in drafting context, newest first (CR-124).                                |
+| `DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS` | `600`  | characters  | fixed | Longest part of our last message to a colleague kept in drafting context; the thread trim drops it (CR-124). |
+
 ## Budgets
 
 | Name                    | Value  | Unit          | Scope | Meaning                        |
