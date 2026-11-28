@@ -9,7 +9,9 @@
  * 2. Each new business address at a company the workspace keeps becomes a
  *    contact, and a thread without a contact names its prospect.
  * 3. A reply that copies in a colleague, or names their address ("please
- *    contact ana@..."), records who introduced them.
+ *    contact ana@...") or only their name ("talk to Raj", CR-128,
+ *    `introductions.ts`), records who introduced them; a name no single
+ *    contact matches yet is kept and linked once one does.
  * 4. Prices, discounts, terms, promises and next steps in our own text
  *    become commitments, to the person we wrote to.
  *
@@ -36,8 +38,16 @@ import {
 } from "@ce/db";
 import { readStored, type BlobReader, type ReadMessage } from "../triage/read.ts";
 import { companyDomainOf } from "../sequences/company.ts";
+import { introductionWrites, namesIntroducedIn, type NamedIntroduction } from "./introductions.ts";
 import { addressesIn, commitmentsIn } from "./parse.ts";
-import { companyIdOf, namesOf, planPeople, type PeoplePlan } from "./people.ts";
+import {
+  companyIdOf,
+  namesOf,
+  plannedPeople,
+  planPeople,
+  settleCreated,
+  type PeoplePlan,
+} from "./people.ts";
 
 export interface LinkContext {
   readonly repository: ScopedRepository;
@@ -76,6 +86,7 @@ interface Parties {
   readonly outsiders: readonly string[];
   readonly prospect: string | null;
   readonly introduced: readonly string[];
+  readonly named: readonly NamedIntroduction[];
 }
 
 async function partiesOf(
@@ -96,7 +107,9 @@ async function partiesOf(
   const prospect = inbound ? from : (recipients[0] ?? null);
   const senderDomain = companyDomainOf(from);
   let introduced: string[] = [];
+  let named: NamedIntroduction[] = [];
   if (inbound && senderDomain !== null && senderDomain === companyDomain) {
+    named = namesIntroducedIn(text);
     const earlier = await earlierAddresses(repository, message);
     introduced = [...new Set([...recipients, ...addressesIn(text)])]
       .filter(
@@ -109,7 +122,7 @@ async function partiesOf(
       .slice(0, INTRODUCTIONS_PER_MESSAGE_MAX);
   }
   const outsiders = [...new Set([...(inbound ? [from] : []), ...recipients, ...introduced])];
-  return { from, outsiders, prospect, introduced };
+  return { from, outsiders, prospect, introduced, named };
 }
 
 /** Points the thread (and its inbox row) at `companyId` and its prospect, where it names none. */
@@ -220,25 +233,6 @@ function commitments(
     );
 }
 
-/** Rows this batch wrote with the company id it made, in case another batch made it first. */
-function settleCreated(context: LinkContext, plan: PeoplePlan) {
-  if (plan.created === null) return;
-  const { repository } = context;
-  const companyId = companyIdOf(repository, plan.created.domain);
-  const guessed = plan.created.id;
-  context.add(repository.update(contacts, { companyId }, eq(contacts.companyId, guessed)));
-  context.add(
-    repository.update(accountCommitments, { companyId }, eq(accountCommitments.companyId, guessed)),
-  );
-  context.add(
-    repository.update(
-      accountRelationships,
-      { companyId },
-      eq(accountRelationships.companyId, guessed),
-    ),
-  );
-}
-
 /** Adds what `messageId` tells its company's account to the handler's batch. */
 export async function linkMessage(
   context: LinkContext,
@@ -262,6 +256,7 @@ export async function linkMessage(
   const companyDomain =
     thread.companyId === null ? companyDomainOf(message.fromAddress) : (known?.domain ?? null);
   const parties = await partiesOf(repository, message, text, companyDomain);
+  const names = namesOf(read?.headers);
   const prospectDomain = parties.prospect === null ? null : companyDomainOf(parties.prospect);
   const plan = await planPeople(
     repository,
@@ -271,7 +266,7 @@ export async function linkMessage(
     {
       addresses: parties.outsiders,
       makeCompanyFor: thread.companyId === null ? prospectDomain : null,
-      names: namesOf(read?.headers),
+      names,
     },
   );
   linkThread(context, thread, plan, parties);
@@ -281,5 +276,24 @@ export async function linkMessage(
   if (companyId === null) return;
   if (message.direction === "inbound") introductions(context, message, companyId, plan, parties);
   else commitments(context, message, companyId, plan, parties, text);
-  settleCreated(context, plan);
+  const introducer =
+    message.direction === "inbound" ? plan.contactIds.get(parties.from) : undefined;
+  const { threadId, id: messageId, mailboxId } = message;
+  const writes = await introductionWrites(repository, {
+    companyId,
+    people: plannedPeople(plan, names, companyId),
+    named: parties.named,
+    from:
+      introducer === undefined
+        ? null
+        : { companyId, introducedBy: introducer, threadId, messageId, mailboxId },
+  });
+  for (const query of writes) context.add(query);
+  settleCreated(
+    repository,
+    (query) => {
+      context.add(query);
+    },
+    plan,
+  );
 }

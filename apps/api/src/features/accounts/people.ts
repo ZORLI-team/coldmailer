@@ -7,6 +7,9 @@
  */
 import { newId, type Id } from "@ce/core/ids";
 import {
+  accountCommitments,
+  accountIntroductions,
+  accountRelationships,
   companies,
   contacts,
   eq,
@@ -17,6 +20,7 @@ import {
 import type { MailHeaders } from "../triage/rules.ts";
 import { companyDomainOf } from "../sequences/company.ts";
 import { nameFromDomain } from "./directory.ts";
+import type { Person } from "./introductions.ts";
 
 /** The display names the From, To and Cc headers give, by lower-case address. */
 export function namesOf(headers: MailHeaders | undefined): Map<string, string> {
@@ -124,4 +128,29 @@ export async function planPeople(
 /** The company id of `domain` as the batch leaves it, for rows written with a guessed one. */
 export function companyIdOf(repository: ScopedRepository, domain: string) {
   return repository.first(companies, companies.id, { where: eq(companies.domain, domain) });
+}
+
+/** The plan's contacts at `companyId`, with the names the headers give, to match introductions by. */
+export function plannedPeople(
+  plan: PeoplePlan,
+  names: ReadonlyMap<string, string>,
+  companyId: string,
+): Person[] {
+  return [...plan.contactIds]
+    .filter(([address]) => plan.companyIds.get(companyDomainOf(address) ?? "") === companyId)
+    .map(([address, id]) => ({ id, name: names.get(address) ?? null, firstName: null }));
+}
+
+/** Rows a batch wrote with the company id it made, in case another batch made it first. */
+export function settleCreated(
+  repository: ScopedRepository,
+  add: (query: ScopedQuery<unknown>) => void,
+  plan: PeoplePlan,
+): void {
+  if (plan.created === null) return;
+  const companyId = companyIdOf(repository, plan.created.domain);
+  const guessed = plan.created.id;
+  add(repository.update(contacts, { companyId }, eq(contacts.companyId, guessed)));
+  for (const table of [accountCommitments, accountRelationships, accountIntroductions])
+    add(repository.update(table, { companyId }, eq(table.companyId, guessed)));
 }
