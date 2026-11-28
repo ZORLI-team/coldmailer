@@ -54,7 +54,7 @@ const title = z.string().trim().min(1).max(ATTRIBUTE_TITLE_MAX_CHARACTERS).opena
 });
 const description = z.string().trim().min(1).max(ATTRIBUTE_DESCRIPTION_MAX_CHARACTERS).openapi({
   description:
-    "What it means and how reply drafts should use it: `Quote prices in this currency. Only mention it if they ask about price.`",
+    "What it means and how reply drafts and first emails should use it: `Quote prices in this currency. Only mention it if they ask about price.`",
 });
 const choices = z
   .array(z.string().trim().min(1).max(ATTRIBUTE_VALUE_MAX_CHARACTERS))

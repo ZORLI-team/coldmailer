@@ -47,7 +47,7 @@ export const listAttributesRoute = defineRoute({
     tags: TAGS,
     summary: "List the attributes the workspace records about companies, contacts and members",
     description:
-      "Each has a key that says what it holds, a title, and what it means to the AI; reply drafts read the values set. Archived ones only with `?archived=true`.",
+      "Each has a key that says what it holds, a title, and what it means to the AI; reply drafts and first emails read the values set. Archived ones only with `?archived=true`.",
     request: { query: listQuerySchema },
     responses: {
       200: json("The attributes, oldest first.", definitionPageSchema),
@@ -138,7 +138,7 @@ function archiveRoute(archive: boolean) {
       operationId: archive ? "archiveAttribute" : "restoreAttribute",
       tags: TAGS,
       summary: archive
-        ? "Archive an attribute: its values are kept, and reply drafts stop reading them"
+        ? "Archive an attribute: its values are kept, and drafts and first emails stop reading them"
         : "Restore an archived attribute, with the values it had",
       request: { params: definitionParamsSchema },
       responses: {

@@ -105,6 +105,8 @@ An attribute is one named fact the workspace keeps about a company, a contact or
 
 A workspace defines at most ATTRIBUTES_MAX. Owners and Admins define them (`settings.update`); everyone who may see the workspace's records reads them; whoever may change a company's account (`threads.label`) sets values on companies and contacts, and their own as a member; another member's need `settings.update`. A company's account (`GET /v1/companies/{id}/account`) answers the values set on it and its people. Changing an attribute's choices keeps values already set. Deleting a person deletes the values set on their contact.
 
+The first-touch writer reads the same attributes (CR-128, prompt `angles.first_email.v2`): those set on the company, the contact written to and the member who started the research (the first email is written before a mailbox is chosen), at most DRAFT_ATTRIBUTES_MAX in that order, each with its title, key, meaning and value, quoted as untrusted data. An attribute guides the email and is not evidence a claim may cite; a figure an attribute gives is not counted as invented.
+
 ## Approval
 
 States: drafting, needs_input, needs_approval, approved, sending, sent, discarded. A new prospect message moves any waiting draft back to drafting.

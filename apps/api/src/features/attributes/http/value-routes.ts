@@ -67,7 +67,8 @@ export const setAttributeValueRoute = defineRoute({
     path: "/values/{target}/{entityId}/{attributeId}",
     operationId: "setAttributeValue",
     tags: TAGS,
-    summary: "Set one attribute of a company, contact or member; reply drafts read it",
+    summary:
+      "Set one attribute of a company, contact or member; reply drafts and first emails read it",
     request: {
       params: valueParamsSchema,
       body: { required: true, content: { "application/json": { schema: valueInputSchema } } },

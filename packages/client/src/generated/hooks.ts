@@ -38,7 +38,7 @@ export const useApproveAngle = createMutationHook("approveAngle");
 /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
 export const useApproveDraft = createMutationHook("approveDraft");
 
-/** Archive an attribute: its values are kept, and reply drafts stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
+/** Archive an attribute: its values are kept, and drafts and first emails stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
 export const useArchiveAttribute = createMutationHook("archiveAttribute");
 
 /** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
@@ -553,7 +553,7 @@ export const useSearchThreads = createQueryHook("searchThreads");
 /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
 export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
 
-/** Set one attribute of a company, contact or member; reply drafts read it: `PUT /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
+/** Set one attribute of a company, contact or member; reply drafts and first emails read it: `PUT /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
 export const useSetAttributeValue = createMutationHook("setAttributeValue");
 
 /** Set whether a campaign's emails track opens and clicks, and links never tracked: `PUT /v1/tracking/controls/campaigns/{campaignId}`, needs `campaigns.launch`. */

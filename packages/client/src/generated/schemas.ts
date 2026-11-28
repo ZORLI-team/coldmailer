@@ -2072,7 +2072,7 @@ export type AttributeInput = {
   key: string;
   /** A short name people see: `Meeting length`. */
   title: string;
-  /** What it means and how reply drafts should use it: `Quote prices in this currency. Only mention it if they ask about price.` */
+  /** What it means and how reply drafts and first emails should use it: `Quote prices in this currency. Only mention it if they ask about price.` */
   description: string;
   /** What the attribute describes: a `company`, a `contact` (a person at a company) or a `member` (a person in this workspace, who sends). */
   appliesTo: "company" | "contact" | "member";
@@ -2088,7 +2088,7 @@ export type AttributeChange = {
   key?: string;
   /** A short name people see: `Meeting length`. */
   title?: string;
-  /** What it means and how reply drafts should use it: `Quote prices in this currency. Only mention it if they ask about price.` */
+  /** What it means and how reply drafts and first emails should use it: `Quote prices in this currency. Only mention it if they ask about price.` */
   description?: string;
   /** The choices of a `choice` attribute; other types take none. */
   choices?: string[] | null;

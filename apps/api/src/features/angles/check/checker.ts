@@ -9,7 +9,8 @@
  *   word (whitespace folded) in the stored evidence or offer fact it names;
  * - every claim's words are in the first email;
  * - every figure in the first email appears in the stored evidence or the
- *   offer facts (or the data values), so no number is invented;
+ *   offer facts (or the data values, or an attribute value, CR-128), so no
+ *   number is invented;
  * - the first email, as the prospect would read it, passes the workspace's
  *   first-email lint (FIRST_EMAIL_MAX_WORDS, FIRST_EMAIL_MAX_LINKS).
  *
@@ -103,6 +104,12 @@ function figureFailures(context: AngleContext, emailText: string): AngleCheckFai
     ...context.evidence.map((item) => item.text),
     ...(context.offer?.facts ?? []).map((fact) => fact.text),
     ...Object.values(context.data).filter((value) => typeof value === "string"),
+    // The workspace recorded these (CR-128); a figure in one is not invented.
+    ...[
+      ...(context.attributes?.company ?? []),
+      ...(context.attributes?.contact ?? []),
+      ...(context.attributes?.sender ?? []),
+    ].map((item) => item.value),
   ];
   const known = new Set(corpus.flatMap((text) => figuresOf(text)));
   return [...new Set(figuresOf(emailText))]

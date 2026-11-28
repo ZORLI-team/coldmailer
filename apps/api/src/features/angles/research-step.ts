@@ -17,6 +17,7 @@ import type { KeptEvidence } from "../../workflows/research/extract/evidence.ts"
 import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
 import { evidenceId } from "../../workflows/research/source.ts";
+import { attributesLayerOf } from "../attributes/index.ts";
 import { fitOf } from "../fit/index.ts";
 import { sendingPolicy } from "../send/index.ts";
 import type { AngleContext } from "./context.ts";
@@ -99,6 +100,12 @@ export async function writeAnglesInRun(
       template: DEFAULT_FIRST_EMAIL,
       data: dataValuesOf({ contact: person, company }),
       lint,
+      // The sender is who started the research: no mailbox is chosen yet (CR-128).
+      attributes: await attributesLayerOf(workspace, {
+        companyId: params.companyId,
+        contactId: person.id,
+        memberId: params.actor,
+      }),
     };
     const writing = await writeAngle(
       research.runner,

@@ -4,12 +4,14 @@
  * brief and its stored evidence, best first, and the contact (both read
  * from the company's pages, so quoted as untrusted data when rendered),
  * the first-email template, its data values and the workspace's first-email
- * lint limits. Each fact carries the label the model cites: `E1` for
+ * lint limits, and the attributes set on the company, the contact and the
+ * sending member (CR-128). Each fact carries the label the model cites: `E1` for
  * evidence, `F1` for an offer fact. The checker reads the same labels, so
  * a citation is either in the context or it is not.
  */
 import type { LintLimits } from "@ce/core/templates";
 import type { AngleTemplate } from "@ce/db";
+import type { AttributesLayer } from "../drafting/index.ts";
 
 export interface LabelledText {
   readonly label: string;
@@ -37,6 +39,12 @@ export interface AngleContext {
   /** The values of the template's data slots. */
   readonly data: Readonly<Record<string, string | null>>;
   readonly lint: LintLimits;
+  /**
+   * The attributes set on the company, the contact and the sending member
+   * (the member who started the research: the email is written before a
+   * mailbox is chosen), as reply drafts read them; null when none is set.
+   */
+  readonly attributes: AttributesLayer | null;
 }
 
 /** Labels from 1, in the order given: `E1`, `E2`... */

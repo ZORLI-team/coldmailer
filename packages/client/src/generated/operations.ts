@@ -147,7 +147,7 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
-  /** Archive an attribute: its values are kept, and reply drafts stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
+  /** Archive an attribute: its values are kept, and drafts and first emails stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
   archiveAttribute: {
     input: {
       path: {
@@ -2080,7 +2080,7 @@ export interface Operations {
     output: Schemas.PersonaAgentConversation;
     errorStatus: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 503;
   };
-  /** Set one attribute of a company, contact or member; reply drafts read it: `PUT /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
+  /** Set one attribute of a company, contact or member; reply drafts and first emails read it: `PUT /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
   setAttributeValue: {
     input: {
       path: {
