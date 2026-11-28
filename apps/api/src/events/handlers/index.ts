@@ -9,6 +9,7 @@ import {
   companyDomainDirectory,
 } from "../../features/accounts/index.ts";
 import { angleSource } from "../../features/angles/index.ts";
+import { attributeSource } from "../../features/attributes/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { inboundSync } from "../../features/inbound/context.ts";
 import {
@@ -85,6 +86,8 @@ draftingSources.define("angle", "angles", angleSource);
 // and reply drafts read what was already said to anyone at the company.
 outreachDirectory.define(companyDomainDirectory);
 draftingSources.define("account", "accounts", accountSource);
+// Attributes (CR-127): reply drafts read the values set on the company, the contact and the sender.
+draftingSources.define("attributes", "attributes", attributeSource);
 
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())

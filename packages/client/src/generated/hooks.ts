@@ -38,6 +38,9 @@ export const useApproveAngle = createMutationHook("approveAngle");
 /** Approve a draft; it is sent in its thread when the undo window closes: `POST /v1/drafts/{id}/approve`, needs `drafts.approve`. */
 export const useApproveDraft = createMutationHook("approveDraft");
 
+/** Archive an attribute: its values are kept, and reply drafts stop reading them: `POST /v1/attributes/{attributeId}/archive`, needs `settings.update`. */
+export const useArchiveAttribute = createMutationHook("archiveAttribute");
+
 /** Archive a campaign: its enrolments stop, its companies are released, its results stay: `POST /v1/campaigns/{id}/archive`, needs `campaigns.launch`. */
 export const useArchiveCampaign = createMutationHook("archiveCampaign");
 
@@ -65,6 +68,9 @@ export const useCheckSendingDomain = createMutationHook("checkSendingDomain");
 /** Check the tracking domain's CNAME and certificate now: `POST /v1/tracking-domains/{id}/check`, needs `settings.update`. */
 export const useCheckTrackingDomain = createMutationHook("checkTrackingDomain");
 
+/** Clear one attribute of a company, contact or member: `DELETE /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
+export const useClearAttributeValue = createMutationHook("clearAttributeValue");
+
 /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 
@@ -73,6 +79,9 @@ export const useCountThreads = createQueryHook("countThreads");
 
 /** Make an API key for one role of the workspace: `POST /v1/api-keys`, needs `settings.update`, and a recent sign-in. */
 export const useCreateApiKey = createMutationHook("createApiKey");
+
+/** Define an attribute: its key, title, what it means to the AI, target and type: `POST /v1/attributes`, needs `settings.update`. */
+export const useCreateAttribute = createMutationHook("createAttribute");
 
 /** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
 export const useCreateCampaign = createMutationHook("createCampaign");
@@ -121,11 +130,14 @@ export const useForgetModelProviderKey = createMutationHook("forgetModelProvider
 /** Disconnect Cloudflare for SaaS: forget the token and the zone: `DELETE /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
 export const useForgetTrackingDomainsSetup = createMutationHook("forgetTrackingDomainsSetup");
 
-/** What we have told a company: commitments, notes, people and conversations: `GET /v1/companies/{id}/account`, needs `resources.read`. */
+/** What we have told a company: commitments, notes, people, conversations and attributes: `GET /v1/companies/{id}/account`, needs `resources.read`. */
 export const useGetAccount = createQueryHook("getAccount");
 
 /** The MCP URL and whether agents can sign in to it: `GET /v1/mcp/connection`, needs `resources.read`. */
 export const useGetAgentConnection = createQueryHook("getAgentConnection");
+
+/** Read a company's, contact's or member's attributes, set or not: `GET /v1/attributes/values/{target}/{entityId}`, needs `resources.read`. */
+export const useGetAttributeValues = createQueryHook("getAttributeValues");
 
 /** A persona's calibration sample with marks, and its proposed changes: `GET /v1/personas/{id}/calibration`, needs `resources.read`. */
 export const useGetCalibration = createQueryHook("getCalibration");
@@ -234,6 +246,9 @@ export const useLaunchCampaign = createMutationHook("launchCampaign");
 
 /** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
 export const useListApiKeys = createQueryHook("listApiKeys");
+
+/** List the attributes the workspace records about companies, contacts and members: `GET /v1/attributes`, needs `resources.read`. */
+export const useListAttributes = createQueryHook("listAttributes");
 
 /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
 export const useListCampaignEnrollments = createQueryHook("listCampaignEnrollments");
@@ -439,6 +454,9 @@ export const useResearchCompanies = createMutationHook("researchCompanies");
 /** Start the conversation with the persona agent over; saved versions stay: `DELETE /v1/personas/{id}/agent`, needs `offers.update`. */
 export const useResetPersonaAgent = createMutationHook("resetPersonaAgent");
 
+/** Restore an archived attribute, with the values it had: `POST /v1/attributes/{attributeId}/restore`, needs `settings.update`. */
+export const useRestoreAttribute = createMutationHook("restoreAttribute");
+
 /** Restore an archived company to the lists: `POST /v1/companies/{id}/restore`, needs `campaigns.launch`. */
 export const useRestoreCompany = createMutationHook("restoreCompany");
 
@@ -535,6 +553,9 @@ export const useSearchThreads = createQueryHook("searchThreads");
 /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
 export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
 
+/** Set one attribute of a company, contact or member; reply drafts read it: `PUT /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
+export const useSetAttributeValue = createMutationHook("setAttributeValue");
+
 /** Set whether a campaign's emails track opens and clicks, and links never tracked: `PUT /v1/tracking/controls/campaigns/{campaignId}`, needs `campaigns.launch`. */
 export const useSetCampaignTracking = createMutationHook("setCampaignTracking");
 
@@ -585,6 +606,9 @@ export const useUpdateAccountCommitment = createMutationHook("updateAccountCommi
 
 /** Save a new version of a note; earlier versions are kept: `PATCH /v1/companies/{id}/account/notes/{noteId}`, needs `threads.label`. */
 export const useUpdateAccountNote = createMutationHook("updateAccountNote");
+
+/** Change an attribute's key, title, meaning or choices: `PATCH /v1/attributes/{attributeId}`, needs `settings.update`. */
+export const useUpdateAttribute = createMutationHook("updateAttribute");
 
 /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
 export const useUpdateCampaign = createMutationHook("updateCampaign");

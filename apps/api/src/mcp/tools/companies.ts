@@ -31,7 +31,7 @@ export const getCompanyTool = defineOutreachTool({
   name: "get_company",
   title: "Read a company",
   description:
-    "Reads one company and the people known there, with its account (CR-124): what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom, and the conversations you may read. Stay consistent with it when you write to anyone there.",
+    "Reads one company and the people known there, with its account (CR-124): what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom, the conversations you may read, and the attributes set on the company and its people (CR-127), each with what it means. Stay consistent with it when you write to anyone there.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,

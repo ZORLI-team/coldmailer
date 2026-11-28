@@ -6,7 +6,7 @@
 import { WORKERS_AI_SMALL } from "@ce/adapters/models";
 import { referenceTriage } from "@ce/testing/fixtures/triage";
 import { describe, expect, it } from "vitest";
-import { DRAFT_SYSTEM } from "../drafting/prompts/draft-v2.ts";
+import { DRAFT_SYSTEM } from "../drafting/prompts/draft-v3.ts";
 import { cleanAnswer } from "../drafting/fixtures/context.ts";
 import { reportText } from "./eval/real/report.ts";
 import { REAL_PARTS, runRealEvaluation, type RealSets, type SetFile } from "./eval/real/run.ts";

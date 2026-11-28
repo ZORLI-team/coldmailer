@@ -8,6 +8,7 @@ import type {
   NoteVersionRow,
   RelationshipRow,
 } from "../store.ts";
+import type { accountAttributesSchema } from "../../attributes/index.ts";
 import type { accountSchema, commitmentSchema, noteSchema, relationshipSchema } from "./schemas.ts";
 
 export function commitmentView(row: CommitmentRow): z.infer<typeof commitmentSchema> {
@@ -86,7 +87,10 @@ function grouped(account: Account) {
     }));
 }
 
-export function accountView(account: Account): z.infer<typeof accountSchema> {
+export function accountView(
+  account: Account,
+  attributes: z.infer<typeof accountAttributesSchema>,
+): z.infer<typeof accountSchema> {
   const people = new Set(account.people.map((person) => person.id));
   return {
     companyId: account.company.id,
@@ -104,5 +108,6 @@ export function accountView(account: Account): z.infer<typeof accountSchema> {
       participants: row.participants,
       lastActivityAt: row.lastActivityAt,
     })),
+    attributes,
   };
 }

@@ -305,6 +305,18 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `DRAFT_ACCOUNT_NOTES_MAX`             | `5`    | notes       | fixed | Most of a company's account notes in drafting context, newest first (CR-124).                                |
 | `DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS` | `600`  | characters  | fixed | Longest part of our last message to a colleague kept in drafting context; the thread trim drops it (CR-124). |
 
+## Attributes
+
+| Name                                   | Value | Unit       | Scope | Meaning                                                                                                                                              |
+| -------------------------------------- | ----- | ---------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ATTRIBUTES_MAX`                       | `100` | attributes | fixed | Most attributes one workspace may define, archived ones included (CR-127).                                                                           |
+| `ATTRIBUTE_KEY_MAX_CHARACTERS`         | `64`  | characters | fixed | Longest attribute key: lower snake_case that says what it holds, such as `preferred_meeting_length_minutes` (CR-127).                                |
+| `ATTRIBUTE_TITLE_MAX_CHARACTERS`       | `80`  | characters | fixed | Longest attribute title, the short name people see (CR-127).                                                                                         |
+| `ATTRIBUTE_DESCRIPTION_MAX_CHARACTERS` | `500` | characters | fixed | Longest attribute description: what it means and how reply drafts should use it (CR-127).                                                            |
+| `ATTRIBUTE_CHOICES_MAX`                | `20`  | choices    | fixed | Most choices a `choice` attribute may offer (CR-127).                                                                                                |
+| `ATTRIBUTE_VALUE_MAX_CHARACTERS`       | `500` | characters | fixed | Longest attribute value; also the longest choice (CR-127).                                                                                           |
+| `DRAFT_ATTRIBUTES_MAX`                 | `30`  | attributes | fixed | Most attribute values in a reply draft's context: the company's, then the contact's, then the sending member's; the layer is never trimmed (CR-127). |
+
 ## Budgets
 
 | Name                    | Value  | Unit          | Scope | Meaning                        |

@@ -8,7 +8,8 @@
  * and evidence ranked best first, prospects (T-047) the contact, workspace
  * memory its items by similarity, and the scheduling settings the booking
  * link, and account memory (CR-124) the company's commitments, notes and
- * relationships. Until a source is defined its layer is empty (or, for the contact,
+ * relationships, and attributes (CR-127) the values set on the company,
+ * the contact and the sending member. Until a source is defined its layer is empty (or, for the contact,
  * read from the prospect's own email). The first source that answers wins.
  */
 import type { Id } from "@ce/core/ids";
@@ -17,6 +18,7 @@ import type {
   AccountCommitment,
   AccountLayer,
   AngleLayer,
+  AttributesLayer,
   ContactLayer,
   EvidenceItem,
   MemoryItem,
@@ -63,6 +65,8 @@ export interface SourceAnswers {
   readonly account: Omit<AccountLayer, "commitments"> & {
     readonly commitments: readonly Omit<AccountCommitment, "label">[];
   };
+  /** The company's, the contact's and the sender's, at most DRAFT_ATTRIBUTES_MAX (CR-127). */
+  readonly attributes: AttributesLayer;
 }
 export type SourceLayer = keyof SourceAnswers;
 

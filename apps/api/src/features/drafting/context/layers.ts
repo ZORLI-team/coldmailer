@@ -1,6 +1,7 @@
 /**
  * The layers of drafting context (docs/REFERENCE.md, Drafting context), in
- * their order: the ten of the plan, then the company's account (CR-124). Each layer's facts carry a label the model cites: `E1`
+ * their order: the ten of the plan, then the company's account (CR-124) and
+ * the attributes of the company, contact and sender (CR-127). Each layer's facts carry a label the model cites: `E1`
  * for the company's evidence, `M1` for the thread's messages, `F1` for offer
  * facts and approved answers, `Q1` for the prospect's questions. The checker
  * reads the same labels, so a citation is either in the context or it is
@@ -21,6 +22,7 @@ export const LAYER_KEYS = Object.freeze([
   "memory",
   "scheduling",
   "account",
+  "attributes",
 ] as const);
 export type LayerKey = (typeof LAYER_KEYS)[number];
 
@@ -164,6 +166,23 @@ export interface AccountLayer {
   readonly relationships: readonly string[];
 }
 
+/** One attribute set on a record (CR-127): what it is called, what it means, and its value. */
+export interface AttributeItem {
+  readonly key: string;
+  readonly title: string;
+  /** What it means and how a draft should use it, as the workspace wrote it. */
+  readonly description: string;
+  /** The value as text: yes and no in words. */
+  readonly value: string;
+}
+
+/** Layer 12 (CR-127): the attributes set on the company, the contact and the sending member. */
+export interface AttributesLayer {
+  readonly company: readonly AttributeItem[];
+  readonly contact: readonly AttributeItem[];
+  readonly sender: readonly AttributeItem[];
+}
+
 /** Layer 10: where a meeting is booked. */
 export interface SchedulingLayer {
   readonly bookingLink: string | null;
@@ -181,6 +200,7 @@ export interface DraftingContext {
   readonly memory: MemoryLayer | null;
   readonly scheduling: SchedulingLayer;
   readonly account: AccountLayer | null;
+  readonly attributes: AttributesLayer | null;
   /** The trims applied to fit DRAFT_CONTEXT_MAX_CHARACTERS, in the order they ran. */
   readonly trims: readonly TrimStep[];
 }

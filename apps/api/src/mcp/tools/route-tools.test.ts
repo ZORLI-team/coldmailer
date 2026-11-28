@@ -12,6 +12,7 @@ import { registeredRoutes, type RegisteredRoute } from "../../http/registry.ts";
 import { settingsSections } from "../../platform/settings/index.ts";
 import { ADMIN_DECISIONS } from "./decisions-admin.ts";
 import { ACCOUNT_DECISIONS } from "./decisions-accounts.ts";
+import { ATTRIBUTE_DECISIONS } from "./decisions-attributes.ts";
 import { OUTREACH_DECISIONS } from "./decisions-outreach.ts";
 import {
   resumesSending,
@@ -52,7 +53,13 @@ describe("every route's agent decision", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const missing = ids.filter((id) => AGENT_DECISIONS[id] === undefined);
     expect(missing, "routes without an agent decision").toEqual([]);
-    const groups = [WORKSPACE_DECISIONS, OUTREACH_DECISIONS, ACCOUNT_DECISIONS, ADMIN_DECISIONS];
+    const groups = [
+      WORKSPACE_DECISIONS,
+      OUTREACH_DECISIONS,
+      ACCOUNT_DECISIONS,
+      ATTRIBUTE_DECISIONS,
+      ADMIN_DECISIONS,
+    ];
     const sizes = groups.map((group) => Object.keys(group).length);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(Object.keys(AGENT_DECISIONS).length);
     expect(
@@ -116,7 +123,12 @@ describe("the route tools", () => {
   it("CR-125 a grouped tool takes each of its routes as an action, with the union of their fields", () => {
     const groups = new Map<string, string[]>();
     for (const decision of Object.values(AGENT_DECISIONS))
-      if (decision.tool === undefined && decision.access === "write" && decision.group)
+      // A group may hold reads beside its writes (CR-127's list and get_values).
+      if (
+        decision.tool === undefined &&
+        (decision.access === "read" || decision.access === "write") &&
+        decision.group
+      )
         groups.set(decision.group.name, [
           ...(groups.get(decision.group.name) ?? []),
           decision.group.action,
@@ -124,6 +136,8 @@ describe("the route tools", () => {
     expect([...groups.keys()].sort()).toEqual([
       "choose_model",
       "manage_account_memory",
+      "manage_attributes",
+      "manage_saved_view",
       "manage_tracking_domain",
       "reject_angle",
       "withdraw_reply_draft",

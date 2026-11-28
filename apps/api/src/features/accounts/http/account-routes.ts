@@ -6,6 +6,7 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
+import { accountAttributes } from "../../attributes/index.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { addRelationship, removeRelationship } from "../edits.ts";
 import { accountOf } from "../store.ts";
@@ -34,9 +35,10 @@ export const getAccountRoute = defineRoute({
     path: "/{id}/account",
     operationId: "getAccount",
     tags: TAGS,
-    summary: "What we have told a company: commitments, notes, people and conversations",
+    summary:
+      "What we have told a company: commitments, notes, people, conversations and attributes",
     description:
-      "Commitments and introductions read from a mailbox show only to people who may read that mailbox; notes and manual entries show to everyone who may see the company.",
+      "Commitments and introductions read from a mailbox show only to people who may read that mailbox; notes, manual entries and the attributes set on the company and its people (CR-127) show to everyone who may see the company.",
     request: { params: accountParamsSchema },
     responses: {
       200: json("The company's account.", accountSchema),
@@ -47,12 +49,14 @@ export const getAccountRoute = defineRoute({
   }),
   handler: async (c) => {
     const { viewer, db, mailboxIds } = await accountsOf(c);
-    const account = await accountOf(
-      db.forWorkspace(viewer.workspaceId),
-      c.req.valid("param").id,
-      mailboxIds,
+    const repository = db.forWorkspace(viewer.workspaceId);
+    const account = await accountOf(repository, c.req.valid("param").id, mailboxIds);
+    const attributes = await accountAttributes(
+      repository,
+      account.company.id,
+      account.people.map((person) => person.id),
     );
-    return c.json(accountView(account), 200);
+    return c.json(accountView(account, attributes), 200);
   },
 });
 

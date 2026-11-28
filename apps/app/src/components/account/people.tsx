@@ -1,7 +1,8 @@
 /**
  * The company's people (CR-124), grouped by the domain of their address,
  * each with who introduced them or whom they report to; a dialog records
- * one more such relationship, and each can be removed.
+ * one more such relationship, and each can be removed. Each person's
+ * attributes (CR-127) show under them, with a way to set them.
  */
 import {
   Button,
@@ -22,6 +23,7 @@ import {
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../messages/index.ts";
+import { PersonAttributes } from "../attributes/person-attributes.tsx";
 import { aw } from "./messages.ts";
 import {
   nameOf,
@@ -211,6 +213,14 @@ export function People({ account, changes }: { account: Account; changes: Accoun
                         </Button>
                       </span>
                     ))}
+                  <PersonAttributes
+                    contactId={person.id}
+                    name={nameOf(person, aw("account.people.noName"))}
+                    values={
+                      account.attributes.contacts.find((each) => each.contactId === person.id)
+                        ?.values ?? []
+                    }
+                  />
                 </li>
               ))}
             </ul>

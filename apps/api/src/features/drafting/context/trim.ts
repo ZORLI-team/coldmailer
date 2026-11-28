@@ -12,15 +12,16 @@
  * 4. the offer (layer 3) keeps only the approved answers that match the
  *    prospect's questions.
  *
- * Rules, voice, angle, contact, triage, scheduling and the account (what
- * was already said at the company, CR-124) are never trimmed.
+ * Rules, voice, angle, contact, triage, scheduling, the account (what
+ * was already said at the company, CR-124) and the attributes (CR-127,
+ * at most DRAFT_ATTRIBUTES_MAX) are never trimmed.
  */
 import {
   DRAFT_CONTEXT_MAX_CHARACTERS,
   EVIDENCE_TOP_K,
   THREAD_FULL_MESSAGES,
 } from "@ce/core/constants";
-import { renderContext } from "../prompts/context-v2.ts";
+import { renderContext } from "../prompts/context-v3.ts";
 import { TRIM_STEPS, type DraftingContext, type TrimStep } from "./layers.ts";
 
 function wordsOf(text: string): Set<string> {

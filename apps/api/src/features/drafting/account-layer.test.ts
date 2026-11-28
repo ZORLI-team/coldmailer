@@ -9,7 +9,7 @@ import { checkDraft } from "./check/checker.ts";
 import type { AccountLayer, DraftingContext } from "./context/layers.ts";
 import { fitContext } from "./context/trim.ts";
 import { cleanAnswer, contextFixture } from "./fixtures/context.ts";
-import { renderContext } from "./prompts/context-v2.ts";
+import { renderContext } from "./prompts/context-v3.ts";
 
 const ACCOUNT: AccountLayer = {
   commitments: [
@@ -92,10 +92,10 @@ describe("the account layer", () => {
     expect(failures.map((failure) => failure.check)).not.toContain("unsupported_figure");
   });
 
-  it("CR-124 renders the account last, and says when nothing is recorded", () => {
+  it("CR-124 renders the account after scheduling, and says when nothing is recorded", () => {
     const text = renderContext(withAccount());
     expect([...text.matchAll(/^## (\d+) /gm)].map((match) => Number(match[1]))).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
     ]);
     expect(text).toContain('A2 [discount] 2026-11-03T10:00:00.000Z, to <untrusted label="to">');
     expect(text).toContain("Never quote a different price");

@@ -44,6 +44,7 @@ import { Route as PersonasNewIndexRouteImport } from "./routes/personas/new/inde
 import { Route as ResultsThreadsIndexRouteImport } from "./routes/results/threads/index";
 import { Route as SequencesIdIndexRouteImport } from "./routes/sequences/$id/index";
 import { Route as SequencesNewIndexRouteImport } from "./routes/sequences/new/index";
+import { Route as SettingsAttributesIndexRouteImport } from "./routes/settings/attributes/index";
 import { Route as SettingsConnectAgentIndexRouteImport } from "./routes/settings/connect-agent/index";
 import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settings/contact-finding/index";
 import { Route as SettingsCrmIndexRouteImport } from "./routes/settings/crm/index";
@@ -229,6 +230,11 @@ const SequencesNewIndexRoute = SequencesNewIndexRouteImport.update({
   path: "/sequences/new/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const SettingsAttributesIndexRoute = SettingsAttributesIndexRouteImport.update({
+  id: "/settings/attributes/",
+  path: "/settings/attributes/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsConnectAgentIndexRoute = SettingsConnectAgentIndexRouteImport.update({
   id: "/settings/connect-agent/",
   path: "/settings/connect-agent/",
@@ -311,6 +317,7 @@ export interface FileRoutesByFullPath {
   "/results/threads/": typeof ResultsThreadsIndexRoute;
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
+  "/settings/attributes/": typeof SettingsAttributesIndexRoute;
   "/settings/connect-agent/": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
   "/settings/crm/": typeof SettingsCrmIndexRoute;
@@ -357,6 +364,7 @@ export interface FileRoutesByTo {
   "/results/threads": typeof ResultsThreadsIndexRoute;
   "/sequences/$id": typeof SequencesIdIndexRoute;
   "/sequences/new": typeof SequencesNewIndexRoute;
+  "/settings/attributes": typeof SettingsAttributesIndexRoute;
   "/settings/connect-agent": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding": typeof SettingsContactFindingIndexRoute;
   "/settings/crm": typeof SettingsCrmIndexRoute;
@@ -404,6 +412,7 @@ export interface FileRoutesById {
   "/results/threads/": typeof ResultsThreadsIndexRoute;
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
+  "/settings/attributes/": typeof SettingsAttributesIndexRoute;
   "/settings/connect-agent/": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
   "/settings/crm/": typeof SettingsCrmIndexRoute;
@@ -452,6 +461,7 @@ export interface FileRouteTypes {
     | "/results/threads/"
     | "/sequences/$id/"
     | "/sequences/new/"
+    | "/settings/attributes/"
     | "/settings/connect-agent/"
     | "/settings/contact-finding/"
     | "/settings/crm/"
@@ -498,6 +508,7 @@ export interface FileRouteTypes {
     | "/results/threads"
     | "/sequences/$id"
     | "/sequences/new"
+    | "/settings/attributes"
     | "/settings/connect-agent"
     | "/settings/contact-finding"
     | "/settings/crm"
@@ -544,6 +555,7 @@ export interface FileRouteTypes {
     | "/results/threads/"
     | "/sequences/$id/"
     | "/sequences/new/"
+    | "/settings/attributes/"
     | "/settings/connect-agent/"
     | "/settings/contact-finding/"
     | "/settings/crm/"
@@ -591,6 +603,7 @@ export interface RootRouteChildren {
   ResultsThreadsIndexRoute: typeof ResultsThreadsIndexRoute;
   SequencesIdIndexRoute: typeof SequencesIdIndexRoute;
   SequencesNewIndexRoute: typeof SequencesNewIndexRoute;
+  SettingsAttributesIndexRoute: typeof SettingsAttributesIndexRoute;
   SettingsConnectAgentIndexRoute: typeof SettingsConnectAgentIndexRoute;
   SettingsContactFindingIndexRoute: typeof SettingsContactFindingIndexRoute;
   SettingsCrmIndexRoute: typeof SettingsCrmIndexRoute;
@@ -849,6 +862,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SequencesNewIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/attributes/": {
+      id: "/settings/attributes/";
+      path: "/settings/attributes";
+      fullPath: "/settings/attributes/";
+      preLoaderRoute: typeof SettingsAttributesIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/connect-agent/": {
       id: "/settings/connect-agent/";
       path: "/settings/connect-agent";
@@ -951,6 +971,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResultsThreadsIndexRoute: ResultsThreadsIndexRoute,
   SequencesIdIndexRoute: SequencesIdIndexRoute,
   SequencesNewIndexRoute: SequencesNewIndexRoute,
+  SettingsAttributesIndexRoute: SettingsAttributesIndexRoute,
   SettingsConnectAgentIndexRoute: SettingsConnectAgentIndexRoute,
   SettingsContactFindingIndexRoute: SettingsContactFindingIndexRoute,
   SettingsCrmIndexRoute: SettingsCrmIndexRoute,

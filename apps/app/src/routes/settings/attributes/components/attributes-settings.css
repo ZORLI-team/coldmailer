@@ -1,0 +1,39 @@
+/* Settings: Attributes (CR-127): each attribute's key, type and meaning
+   under its title, the actions beside it (under it on a phone). Tokens only. */
+
+.ce-attributes-settings .ce-attribute-row {
+  align-items: flex-start;
+}
+.ce-attributes-settings .ce-attribute-row .ce-app-settings__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ce-attributes-settings .ce-attribute-row__key {
+  font-family: var(--font-code);
+  color: var(--ink-secondary);
+}
+.ce-attributes-settings .ce-attribute-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.ce-attributes-settings__you {
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-panel);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+@media (width < 834px) {
+  .ce-attributes-settings .ce-attribute-row__actions,
+  .ce-attributes-settings .ce-attribute-row__actions .ce-btn {
+    width: 100%;
+  }
+  .ce-attributes-settings__you {
+    padding: var(--space-4);
+  }
+}
