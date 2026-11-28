@@ -5,7 +5,8 @@
  * Owners and Admins (`settings.update`) add, edit, archive and restore
  * them. Values are set on the company page and beside inbox threads; each
  * member sets their own under About you, and an Owner or Admin picks anyone
- * on the team there to set theirs (CR-129).
+ * on the team there to set theirs (CR-129). Owners and Admins also re-read
+ * old account memory with today's rules here (CR-131).
  */
 import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
@@ -22,6 +23,7 @@ import { SettingsHeader } from "../components/settings-header.tsx";
 import { DefinitionDialog } from "./components/definition-dialog.tsx";
 import { ArchivedList, DefinitionList } from "./components/definition-list.tsx";
 import { MemberValues } from "./components/member-values.tsx";
+import { RereadMemory } from "./components/reread-memory.tsx";
 import { aaw } from "./components/messages.ts";
 import { useAttributesSettingsStyles } from "./components/attributes-settings-styles.ts";
 
@@ -94,6 +96,7 @@ function AttributesScreen() {
           setEditing("member");
         }}
       />
+      {admin ? <RereadMemory /> : null}
       {editing === null ? null : (
         <DefinitionDialog
           key={typeof editing === "string" ? editing : editing.id}

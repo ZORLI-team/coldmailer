@@ -3889,6 +3889,51 @@
         },
         "required": ["id", "email", "name", "firstName", "title", "timeZone", "status"]
       },
+      "AccountMemoryReread": {
+        "type": "object",
+        "properties": {
+          "priceLocks": {
+            "type": "integer",
+            "description": "Price locks kept as promises, now terms of `price_lock_months` (CR-130)."
+          },
+          "introductionsDropped": {
+            "type": "integer",
+            "description": "Colleagues named but not contacts yet who were members of your team, dropped."
+          },
+          "suggested": {
+            "type": "integer",
+            "description": "Commitments without figures found in old sent mail, waiting as suggestions for a person."
+          },
+          "messagesRead": { "type": "integer", "description": "Sent messages read in this call." },
+          "teamRead": {
+            "type": "boolean",
+            "description": "False when your team's names could not be read, so named colleagues were left as they are; run it again later."
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "Send it as `after` to read more old sent mail; null when all of it is read."
+          }
+        },
+        "required": [
+          "priceLocks",
+          "introductionsDropped",
+          "suggested",
+          "messagesRead",
+          "teamRead",
+          "next"
+        ]
+      },
+      "AccountMemoryRereadInput": {
+        "type": "object",
+        "properties": {
+          "after": {
+            "type": "string",
+            "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The `next` of the previous call; left out on the first."
+          }
+        },
+        "additionalProperties": false
+      },
       "Account": {
         "type": "object",
         "properties": {
@@ -3923,6 +3968,11 @@
             "items": { "$ref": "#/components/schemas/AccountCommitment" },
             "description": "Newest first."
           },
+          "suggestions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountCommitmentSuggestion" },
+            "description": "Commitments suggested from messages we sent that wait for a person, newest first (CR-131); not used until kept."
+          },
           "notes": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/AccountNote" },
@@ -3942,6 +3992,7 @@
           "relationships",
           "introductions",
           "commitments",
+          "suggestions",
           "notes",
           "threads",
           "attributes"
@@ -4064,6 +4115,55 @@
           { "type": "null" }
         ],
         "description": "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months, or how many months a price is locked for, CR-130)."
+      },
+      "AccountCommitmentSuggestion": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["price", "discount", "term", "promise", "next_step"]
+          },
+          "text": {
+            "type": "string",
+            "description": "The sentence from the message we sent, as written."
+          },
+          "value": { "$ref": "#/components/schemas/CommitmentValue" },
+          "contactId": { "type": ["string", "null"] },
+          "toAddress": { "type": ["string", "null"] },
+          "saidAt": { "type": "integer" },
+          "threadId": { "type": ["string", "null"] },
+          "messageId": { "type": "string" },
+          "origin": {
+            "type": "string",
+            "enum": ["model", "reread"],
+            "description": "`model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it."
+          },
+          "status": { "type": "string", "enum": ["suggested", "kept", "dismissed"] },
+          "decidedBy": { "type": ["string", "null"] },
+          "decidedAt": { "type": ["integer", "null"] },
+          "commitmentId": {
+            "type": ["string", "null"],
+            "description": "The commitment it became, once kept."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "value",
+          "contactId",
+          "toAddress",
+          "saidAt",
+          "threadId",
+          "messageId",
+          "origin",
+          "status",
+          "decidedBy",
+          "decidedAt",
+          "commitmentId"
+        ],
+        "description": "A commitment the fixed rules did not read in a message we sent (CR-131). Reply drafts and the checker ignore it until a person or agent keeps it."
       },
       "AccountNote": {
         "type": "object",
@@ -4251,6 +4351,243 @@
         },
         "required": ["kind", "contactId", "relatedContactId"],
         "additionalProperties": false
+      },
+      "AccountSuggestionList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountCommitmentSuggestion" },
+            "description": "Newest first."
+          }
+        },
+        "required": ["items"]
+      },
+      "AccountSuggestionKept": {
+        "type": "object",
+        "properties": {
+          "commitment": { "$ref": "#/components/schemas/AccountCommitment" },
+          "suggestion": { "$ref": "#/components/schemas/AccountCommitmentSuggestion" }
+        },
+        "required": ["commitment", "suggestion"]
+      },
+      "AccountSuggestionKeep": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["price", "discount", "term", "promise", "next_step"]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "The words to keep, when corrected."
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "type": "string", "enum": ["price"] },
+                  "currency": { "type": "string" },
+                  "amount": { "type": "number" },
+                  "period": { "type": ["string", "null"] }
+                },
+                "required": ["type", "currency", "amount", "period"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "type": "string", "enum": ["discount"] },
+                  "percent": { "type": "number" }
+                },
+                "required": ["type", "percent"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": { "type": "string", "enum": ["term"] },
+                  "term": {
+                    "type": "string",
+                    "enum": ["payment_days", "trial_days", "contract_months", "price_lock_months"]
+                  },
+                  "amount": { "type": "number" }
+                },
+                "required": ["type", "term", "amount"]
+              },
+              { "type": "null" }
+            ],
+            "description": "The figure it states, when corrected; null for none. Left out, it is read from the text, else the suggestion's own."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AccountTimeline": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountTimelineEntry" },
+            "description": "Newest first."
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next, older page; null on the last page."
+          }
+        },
+        "required": ["items", "next"]
+      },
+      "AccountTimelineEntry": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["message"] },
+              "messageId": { "type": "string" },
+              "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+              "from": { "type": "string" },
+              "to": { "type": "array", "items": { "type": "string" } },
+              "subject": { "type": "string" },
+              "snippet": {
+                "type": ["string", "null"],
+                "description": "The start of its newest text."
+              }
+            },
+            "required": [
+              "key",
+              "at",
+              "threadId",
+              "by",
+              "type",
+              "messageId",
+              "direction",
+              "from",
+              "to",
+              "subject",
+              "snippet"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["commitment_made", "commitment_kept", "commitment_dismissed"]
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["price", "discount", "term", "promise", "next_step"]
+              },
+              "text": { "type": "string" },
+              "to": { "type": ["string", "null"], "description": "To whom: a name or an address." }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "kind", "text", "to"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["note_added", "note_edited"] },
+              "noteId": { "type": "string" },
+              "version": { "type": "integer" },
+              "text": { "type": "string" }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "noteId", "version", "text"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["relationship_added"] },
+              "kind": { "type": "string", "enum": ["introduced_by", "reports_to"] },
+              "person": { "type": "string" },
+              "related": { "type": "string" }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "kind", "person", "related"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["introduction_added"] },
+              "name": { "type": "string" },
+              "introducedBy": { "type": "string" }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "name", "introducedBy"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["attribute_set"] },
+              "attribute": {
+                "type": "object",
+                "properties": { "key": { "type": "string" }, "title": { "type": "string" } },
+                "required": ["key", "title"]
+              },
+              "on": { "type": "string", "description": "The company's name, or the person's." },
+              "value": { "type": "string" }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "attribute", "on", "value"]
+          }
+        ]
       },
       "ImportPreview": {
         "type": "object",
@@ -12681,6 +13018,52 @@
         }
       }
     },
+    "/v1/companies/account-memory/reread": {
+      "post": {
+        "operationId": "rereadAccountMemory",
+        "tags": ["companies"],
+        "summary": "Re-read old account memory with today's rules",
+        "description": "Price locks kept as promises become locked-price terms, colleagues named who are members of your team are dropped, and promises without a figure in old sent mail become suggestions to keep or dismiss. Safe to run again.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AccountMemoryRereadInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What changed, kind by kind.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountMemoryReread" }
+              }
+            }
+          },
+          "400": {
+            "description": "`after` is not a message id.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update` (Owners and Admins).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/companies/{id}/account": {
       "get": {
         "operationId": "getAccount",
@@ -13251,6 +13634,242 @@
           },
           "404": {
             "description": "No such introduction on this company that you may see (`account.introduction_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/suggestions": {
+      "get": {
+        "operationId": "listAccountSuggestions",
+        "tags": ["companies"],
+        "summary": "List the commitments suggested from messages we sent that wait for a person",
+        "description": "The workspace's model reads each message we send for promises, prices and terms the fixed rules missed (CR-131). Reply drafts and the checker ignore a suggestion until it is kept. Only suggestions read in mailboxes you may read in full are listed.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The suggestions, newest first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountSuggestionList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company in this workspace (`company.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/suggestions/{suggestionId}/confirm": {
+      "post": {
+        "operationId": "confirmAccountSuggestion",
+        "tags": ["companies"],
+        "summary": "Keep a suggested commitment: it becomes a commitment reply drafts stay consistent with",
+        "description": "Send `kind`, `text` or `value` to correct it first. Left out, the figure is read from the text, else the suggestion's own is kept.",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^cms_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "suggestionId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AccountSuggestionKeep" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The commitment it became, and the suggestion as kept.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountSuggestionKept" }
+              }
+            }
+          },
+          "400": {
+            "description": "The text is too long, or the figure is not one a commitment states.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company, or no such suggestion on it that you may see (`company.not_found`, `account.suggestion_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Someone already kept or dismissed it (`account.suggestion_decided`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/suggestions/{suggestionId}/dismiss": {
+      "post": {
+        "operationId": "dismissAccountSuggestion",
+        "tags": ["companies"],
+        "summary": "Dismiss a suggested commitment: it is never used, nor suggested again",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^cms_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "suggestionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The suggestion as dismissed.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountCommitmentSuggestion" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company, or no such suggestion on it that you may see (`company.not_found`, `account.suggestion_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "Someone already kept or dismissed it (`account.suggestion_decided`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/timeline": {
+      "get": {
+        "operationId": "getCompanyTimeline",
+        "tags": ["companies"],
+        "summary": "Who said what to whom at a company, newest first",
+        "description": "Messages (subject and the start of the text), commitments made, kept or dismissed, notes and their versions, introductions and relationships, and attribute values set, across every thread and mailbox you may read in full; 25 a page.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The `next` of the previous page; left out for the newest."
+            },
+            "required": false,
+            "description": "The `next` of the previous page; left out for the newest.",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the timeline.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountTimeline" } }
+            }
+          },
+          "400": {
+            "description": "The cursor is not one a page gave (`account.timeline_cursor_invalid`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company in this workspace (`company.not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -5,10 +5,14 @@
  * Managing Director, and reports to him, and named Sofia, who is not a
  * contact yet: CR-130). Recorded by the workspace's
  * owner, so every member sees them. Beside them, the demo's attributes
- * (CR-127, `attributes-rows.ts`). Rewritten on every seed.
+ * (CR-127, `attributes-rows.ts`). CR-131: a commitment the AI suggested
+ * from the first email to Priya, waiting for someone to keep it, one the
+ * owner dismissed, and the note's second version, so the timeline has a
+ * history. Rewritten on every seed.
  */
 import { createIdFactory } from "@ce/core/ids";
 import {
+  accountCommitmentSuggestions,
   accountCommitments,
   accountIntroductions,
   accountNotes,
@@ -19,6 +23,7 @@ import {
 } from "@ce/db";
 import { attributeRows } from "./attributes-rows.ts";
 import { DEMO_EPOCH } from "./build.ts";
+import { demoMailboxId } from "./writers.ts";
 import type { DemoWriteContext, DemoWriter } from "./writers.ts";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -31,6 +36,8 @@ export const accountsWriter: DemoWriter = {
     const people = data.contacts.filter((each) => each.companyId === company?.id);
     const priya = people.find((each) => each.name === "Priya Raman");
     const james = people.find((each) => each.name === "James Holt");
+    const thread = data.threads.find((each) => each.contactId === priya?.id);
+    const first = thread?.messages.find((each) => each.direction === "outbound");
     if (company === undefined || priya === undefined || james === undefined) return 0;
     const workspace = db.forWorkspace(workspaceId);
     const ids = createIdFactory({ now: () => DEMO_EPOCH, random: (bytes) => bytes.fill(7) });
@@ -39,8 +46,29 @@ export const accountsWriter: DemoWriter = {
     const said = DEMO_EPOCH - 2 * MS_PER_DAY;
     const commitment = { companyId: company.id, threadId: null, messageId: null, mailboxId: null };
     const told = { contactId: priya.id, toAddress: priya.email.toLowerCase(), saidAt: said };
+    const suggested = (id: string, row: { kind: "discount" | "promise"; text: string }) => ({
+      id,
+      companyId: company.id,
+      ...row,
+      value: null,
+      ...told,
+      saidAt: first === undefined ? said : Date.parse(first.sentAt),
+      threadId: thread?.id ?? null,
+      messageId: first?.id ?? id,
+      mailboxId: demoMailboxId(),
+      origin: "model" as const,
+      promptVersion: "accounts.commitments.suggest.v1",
+      commitmentId: null,
+      dedupeKey: `${first?.id ?? id}:${row.kind}`,
+    });
+    const [waiting, dismissed] = [ids("cms"), ids("cms")];
+    const noteText = "Priya runs finance day to day; James signs anything over £5,000.";
     const queries = [
       workspace.delete(accountCommitments, eq(accountCommitments.companyId, company.id)),
+      workspace.delete(
+        accountCommitmentSuggestions,
+        eq(accountCommitmentSuggestions.companyId, company.id),
+      ),
       workspace.delete(accountRelationships, eq(accountRelationships.companyId, company.id)),
       workspace.delete(accountIntroductions, eq(accountIntroductions.companyId, company.id)),
       workspace.delete(
@@ -75,19 +103,42 @@ export const accountsWriter: DemoWriter = {
           dedupeKey: promise,
         },
       ]),
+      workspace.insert(accountCommitmentSuggestions, [
+        {
+          ...suggested(waiting, {
+            kind: "discount",
+            text: "Agencies on a retainer plan keep the usual partner discount for the first year.",
+          }),
+          status: "suggested",
+          decidedBy: null,
+          decidedAt: null,
+        },
+        {
+          ...suggested(dismissed, {
+            kind: "promise",
+            text: "InvoiceBot can take it off the list.",
+          }),
+          status: "dismissed",
+          decidedBy: owner,
+          decidedAt: (first === undefined ? said : Date.parse(first.sentAt)) + MS_PER_DAY,
+        },
+      ]),
       workspace.insert(accountNotes, {
         id: note,
         companyId: company.id,
-        text: "Priya runs finance day to day; James signs anything over £5,000.",
-        version: 1,
+        text: `${noteText} James wants a case study first.`,
+        version: 2,
         changedBy: owner,
       }),
-      workspace.insert(accountNoteVersions, {
-        noteId: note,
-        version: 1,
-        text: "Priya runs finance day to day; James signs anything over £5,000.",
-        changedBy: owner,
-      }),
+      workspace.insert(accountNoteVersions, [
+        { noteId: note, version: 1, text: noteText, changedBy: owner },
+        {
+          noteId: note,
+          version: 2,
+          text: `${noteText} James wants a case study first.`,
+          changedBy: owner,
+        },
+      ]),
       workspace.insert(accountRelationships, [
         {
           id: ids("rel"),
@@ -129,8 +180,8 @@ export const accountsWriter: DemoWriter = {
       setAt: said,
     });
     for (const query of [...queries, ...attributes.queries]) context.uow.add(query);
-    // Two commitments, a note and its first version, two relationships and a
-    // name no contact has yet; then the attributes.
-    return 7 + attributes.rows;
+    // Two commitments, two suggestions, a note and its two versions, two
+    // relationships and a name no contact has yet, then the attributes.
+    return 10 + attributes.rows;
   },
 };

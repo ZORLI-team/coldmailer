@@ -71,6 +71,9 @@ export const useCheckTrackingDomain = createMutationHook("checkTrackingDomain");
 /** Clear one attribute of a company, contact or member: `DELETE /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
 export const useClearAttributeValue = createMutationHook("clearAttributeValue");
 
+/** Keep a suggested commitment: it becomes a commitment reply drafts stay consistent with: `POST /v1/companies/{id}/account/suggestions/{suggestionId}/confirm`, needs `threads.label`. */
+export const useConfirmAccountSuggestion = createMutationHook("confirmAccountSuggestion");
+
 /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 
@@ -100,6 +103,9 @@ export const useDeletePerson = createMutationHook("deletePerson");
 
 /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
 export const useDiscardDraft = createMutationHook("discardDraft");
+
+/** Dismiss a suggested commitment: it is never used, nor suggested again: `POST /v1/companies/{id}/account/suggestions/{suggestionId}/dismiss`, needs `threads.label`. */
+export const useDismissAccountSuggestion = createMutationHook("dismissAccountSuggestion");
 
 /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
 export const useDismissPersonaProposal = createMutationHook("dismissPersonaProposal");
@@ -150,6 +156,9 @@ export const useGetCompany = createQueryHook("getCompany");
 
 /** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
 export const useGetCompanyFit = createQueryHook("getCompanyFit");
+
+/** Who said what to whom at a company, newest first: `GET /v1/companies/{id}/timeline`, needs `resources.read`. */
+export const useGetCompanyTimeline = createQueryHook("getCompanyTimeline");
 
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
@@ -243,6 +252,9 @@ export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
 
 /** Launch a draft campaign once its mailboxes, domains and footer pass the checks: `POST /v1/campaigns/{id}/launch`, needs `campaigns.launch`. */
 export const useLaunchCampaign = createMutationHook("launchCampaign");
+
+/** List the commitments suggested from messages we sent that wait for a person: `GET /v1/companies/{id}/account/suggestions`, needs `resources.read`. */
+export const useListAccountSuggestions = createQueryHook("listAccountSuggestions");
 
 /** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
 export const useListApiKeys = createQueryHook("listApiKeys");
@@ -450,6 +462,9 @@ export const useReplayWebhookDelivery = createMutationHook("replayWebhookDeliver
 
 /** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
 export const useRequestExport = createMutationHook("requestExport");
+
+/** Re-read old account memory with today's rules: `POST /v1/companies/account-memory/reread`, needs `settings.update`. */
+export const useRereadAccountMemory = createMutationHook("rereadAccountMemory");
 
 /** Research companies for the persona's current version, a few at a time: `POST /v1/personas/{id}/research`, needs `offers.update`. */
 export const useResearchCompanies = createMutationHook("researchCompanies");

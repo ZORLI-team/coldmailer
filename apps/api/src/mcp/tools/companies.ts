@@ -31,18 +31,30 @@ export const getCompanyTool = defineOutreachTool({
   name: "get_company",
   title: "Read a company",
   description:
-    "Reads one company and the people known there, with its account (CR-124): what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom (and colleagues someone named who are not contacts yet, CR-130), the conversations you may read, and the attributes set on the company and its people (CR-127), each with what it means. Stay consistent with it when you write to anyone there.",
+    "Reads one company and the people known there, with its account (CR-124): what anyone in the workspace told it (prices, discounts, terms, promises, next steps, to whom and when), notes, who introduced or reports to whom (and colleagues someone named who are not contacts yet, CR-130), the conversations you may read, the attributes set on the company and its people (CR-127), each with what it means, and commitments suggested from sent mail that wait for a person (CR-131; keep or dismiss them with manage_account_memory). With `timeline`, also one page of who said what to whom there, newest first (CR-131): messages, commitments made, kept or dismissed, notes and their versions, introductions and relationships, and attributes set; pass its `next` as `timelineCursor` for the page before. Stay consistent with it when you write to anyone there.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
     companyId: z.string().regex(COMPANY_ID).describe("The company's id, from list_companies."),
+    timeline: z.boolean().optional().describe("Also answer one page of the company's timeline."),
+    timelineCursor: z
+      .string()
+      .optional()
+      .describe("The timeline's `next` from the previous call, for the older page."),
   }),
-  run: async ({ companyId }, api) => {
-    const [company, account] = await Promise.all([
+  run: async ({ companyId, timeline, timelineCursor }, api) => {
+    const wantsTimeline = timeline === true || timelineCursor !== undefined;
+    const [company, account, history] = await Promise.all([
       api.get(`/v1/companies/${companyId}`),
       api.get(`/v1/companies/${companyId}/account`),
+      wantsTimeline
+        ? api.get(`/v1/companies/${companyId}/timeline`, { cursor: timelineCursor })
+        : Promise.resolve(undefined),
     ]);
-    return linked({ ...company, account }, api.appUrl(APP_PATHS.company(companyId)));
+    return linked(
+      { ...company, account, ...(history === undefined ? {} : { timeline: history }) },
+      api.appUrl(APP_PATHS.company(companyId)),
+    );
   },
 });
 

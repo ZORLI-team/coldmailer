@@ -55,7 +55,7 @@ Forward development means a feature plugs in by adding a folder and one line in 
 
 - **D1 through Drizzle.** One schema file per feature in `packages/db/src/schema/`. Every workspace table has `workspace_id`, `created_at`, `updated_at`.
 - **Scoped repository.** `db.forWorkspace(workspaceId)` returns query helpers that always filter by workspace. Raw `db` access is lint-blocked outside `packages/db`.
-- **Ids** are prefixed ULIDs from `@ce/core/ids`: `ws_`, `usr_`, `mbx_`, `dom_`, `thr_`, `msg_`, `drf_`, `cmp_`, `seq_`, `enr_`, `co_`, `ct_`, `prs_`, `ofr_`, `evt_`, `cor_`, `app_`, `key_`, `tpl_`, `sig_`, `whk_`, `dlv_`, `cmt_` (account commitments), `acn_` (account notes), `rel_` (account relationships), `atr_` (attributes).
+- **Ids** are prefixed ULIDs from `@ce/core/ids`: `ws_`, `usr_`, `mbx_`, `dom_`, `thr_`, `msg_`, `drf_`, `cmp_`, `seq_`, `enr_`, `co_`, `ct_`, `prs_`, `ofr_`, `evt_`, `cor_`, `app_`, `key_`, `tpl_`, `sig_`, `whk_`, `dlv_`, `cmt_` (account commitments), `acn_` (account notes), `rel_` (account relationships), `atr_` (attributes), `cms_` (suggested commitments, CR-131).
 - **Atomic writes** use `db.batch([...])`, which D1 runs as one transaction. A state change and its outbox event are always in the same batch.
 - **R2 keys:** `raw/<workspace>/<message>.eml`, `pages/<domain>/<hash>.html`, `exports/<workspace>/<id>.zip`.
 - **KV:** short-lived caches only (settings, sessions, OAuth state). Never the source of truth.

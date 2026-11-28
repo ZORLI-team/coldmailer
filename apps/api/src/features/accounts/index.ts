@@ -13,7 +13,12 @@
  */
 export { companyDomainDirectory, nameFromDomain } from "./directory.ts";
 export { ACCOUNT_ERRORS } from "./errors.ts";
-export { ACCOUNT_HANDLERS, accountLinker, introductionLinker } from "./handlers.ts";
+export {
+  ACCOUNT_HANDLERS,
+  accountLinker,
+  commitmentSuggester,
+  introductionLinker,
+} from "./handlers.ts";
 export { linkPendingIntroductions } from "./introductions.ts";
 export { accountRoutes } from "./http/index.ts";
 export { commitmentsIn, discountsIn, pricesIn, termsIn } from "./parse.ts";

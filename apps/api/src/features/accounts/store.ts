@@ -9,11 +9,13 @@ import {
   ACCOUNT_COMMITMENTS_MAX,
   ACCOUNT_NOTE_VERSIONS_MAX,
   ACCOUNT_NOTES_MAX,
+  ACCOUNT_SUGGESTIONS_MAX,
   ACCOUNT_THREADS_MAX,
   COMPANIES_PAGE_SIZE,
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import {
+  accountCommitmentSuggestions,
   accountCommitments,
   accountIntroductions,
   accountNotes,
@@ -52,12 +54,15 @@ export type NoteVersionRow = Row<typeof accountNoteVersions>;
 export type RelationshipRow = Row<typeof accountRelationships>;
 export type AccountThreadRow = Row<typeof inboxThreads>;
 export type IntroductionRow = Row<typeof accountIntroductions>;
+export type SuggestionRow = Row<typeof accountCommitmentSuggestions>;
 
 export interface Account {
   readonly company: CompanyRow;
   readonly people: readonly ContactRow[];
   readonly relationships: readonly RelationshipRow[];
   readonly commitments: readonly CommitmentRow[];
+  /** Suggested commitments waiting for a person (CR-131), newest first. */
+  readonly suggestions: readonly SuggestionRow[];
   readonly notes: readonly (NoteRow & { readonly versions: readonly NoteVersionRow[] })[];
   readonly threads: readonly AccountThreadRow[];
   /** Introductions by name only that no contact matches yet (CR-130), oldest first. */
@@ -81,6 +86,23 @@ export async function commitmentsOf(
   const rows = await repository.select(accountCommitments, {
     where: eq(accountCommitments.companyId, companyId),
     orderBy: [desc(accountCommitments.saidAt), desc(accountCommitments.id)],
+  });
+  return rows.filter((row) => readable(row.mailboxId)).slice(0, limit);
+}
+
+/** The company's suggested commitments waiting for a person that the reader may see, newest first (CR-131). */
+export async function suggestionsOf(
+  repository: ScopedRepository,
+  companyId: string,
+  readable: Readable,
+  limit: number = ACCOUNT_SUGGESTIONS_MAX,
+): Promise<SuggestionRow[]> {
+  const rows = await repository.select(accountCommitmentSuggestions, {
+    where: and(
+      eq(accountCommitmentSuggestions.companyId, companyId),
+      eq(accountCommitmentSuggestions.status, "suggested"),
+    ),
+    orderBy: [desc(accountCommitmentSuggestions.saidAt), desc(accountCommitmentSuggestions.id)],
   });
   return rows.filter((row) => readable(row.mailboxId)).slice(0, limit);
 }
@@ -161,28 +183,31 @@ export async function accountOf(
 ): Promise<Account> {
   const readable = fromMailboxes(mailboxIds);
   const company = await companyOf(repository, companyId);
-  const [people, relationships, introductions, commitments, notes, threads] = await Promise.all([
-    peopleOf(repository, companyId),
-    relationshipsOf(repository, companyId, readable),
-    introductionsOf(repository, companyId, readable),
-    commitmentsOf(repository, companyId, readable),
-    notesOf(repository, companyId),
-    mailboxIds.length === 0
-      ? []
-      : repository.select(inboxThreads, {
-          where: and(
-            eq(inboxThreads.companyId, companyId),
-            inJsonList(inboxThreads.mailboxId, [...mailboxIds]),
-          ),
-          orderBy: [desc(inboxThreads.lastActivityAt)],
-          limit: ACCOUNT_THREADS_MAX,
-        }),
-  ]);
+  const [people, relationships, introductions, commitments, notes, threads, suggestions] =
+    await Promise.all([
+      peopleOf(repository, companyId),
+      relationshipsOf(repository, companyId, readable),
+      introductionsOf(repository, companyId, readable),
+      commitmentsOf(repository, companyId, readable),
+      notesOf(repository, companyId),
+      mailboxIds.length === 0
+        ? []
+        : repository.select(inboxThreads, {
+            where: and(
+              eq(inboxThreads.companyId, companyId),
+              inJsonList(inboxThreads.mailboxId, [...mailboxIds]),
+            ),
+            orderBy: [desc(inboxThreads.lastActivityAt)],
+            limit: ACCOUNT_THREADS_MAX,
+          }),
+      suggestionsOf(repository, companyId, readable),
+    ]);
   return {
     company,
     people,
     relationships,
     commitments,
+    suggestions,
     notes: await versionsOf(repository, notes),
     threads,
     introductions,

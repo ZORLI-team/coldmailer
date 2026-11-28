@@ -1775,6 +1775,26 @@ export type Contact = {
   status: string;
 };
 
+export type AccountMemoryReread = {
+  /** Price locks kept as promises, now terms of `price_lock_months` (CR-130). */
+  priceLocks: number;
+  /** Colleagues named but not contacts yet who were members of your team, dropped. */
+  introductionsDropped: number;
+  /** Commitments without figures found in old sent mail, waiting as suggestions for a person. */
+  suggested: number;
+  /** Sent messages read in this call. */
+  messagesRead: number;
+  /** False when your team's names could not be read, so named colleagues were left as they are; run it again later. */
+  teamRead: boolean;
+  /** Send it as `after` to read more old sent mail; null when all of it is read. */
+  next: string | null;
+};
+
+export type AccountMemoryRereadInput = {
+  /** The `next` of the previous call; left out on the first. */
+  after?: string;
+};
+
 export type Account = {
   companyId: string;
   domain: string;
@@ -1788,6 +1808,8 @@ export type Account = {
   introductions: AccountIntroduction[];
   /** Newest first. */
   commitments: AccountCommitment[];
+  /** Commitments suggested from messages we sent that wait for a person, newest first (CR-131); not used until kept. */
+  suggestions: AccountCommitmentSuggestion[];
   /** Newest first. */
   notes: AccountNote[];
   /** The conversations with the company you may read, newest first. */
@@ -1857,6 +1879,27 @@ export type CommitmentValue =
       amount: number;
     }
   | null;
+
+/** A commitment the fixed rules did not read in a message we sent (CR-131). Reply drafts and the checker ignore it until a person or agent keeps it. */
+export type AccountCommitmentSuggestion = {
+  id: string;
+  kind: "price" | "discount" | "term" | "promise" | "next_step";
+  /** The sentence from the message we sent, as written. */
+  text: string;
+  value: CommitmentValue;
+  contactId: string | null;
+  toAddress: string | null;
+  saidAt: number;
+  threadId: string | null;
+  messageId: string;
+  /** `model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it. */
+  origin: "model" | "reread";
+  status: "suggested" | "kept" | "dismissed";
+  decidedBy: string | null;
+  decidedAt: number | null;
+  /** The commitment it became, once kept. */
+  commitmentId: string | null;
+};
 
 export type AccountNote = {
   id: string;
@@ -1944,6 +1987,141 @@ export type AccountRelationshipInput = {
   /** Who introduced them, or whom they report to. */
   relatedContactId: string;
 };
+
+export type AccountSuggestionList = {
+  /** Newest first. */
+  items: AccountCommitmentSuggestion[];
+};
+
+export type AccountSuggestionKept = {
+  commitment: AccountCommitment;
+  suggestion: AccountCommitmentSuggestion;
+};
+
+export type AccountSuggestionKeep = {
+  kind?: "price" | "discount" | "term" | "promise" | "next_step";
+  /** The words to keep, when corrected. */
+  text?: string;
+  /** The figure it states, when corrected; null for none. Left out, it is read from the text, else the suggestion's own. */
+  value?:
+    | {
+        type: "price";
+        currency: string;
+        amount: number;
+        period: string | null;
+      }
+    | {
+        type: "discount";
+        percent: number;
+      }
+    | {
+        type: "term";
+        term: "payment_days" | "trial_days" | "contract_months" | "price_lock_months";
+        amount: number;
+      }
+    | null;
+};
+
+export type AccountTimeline = {
+  /** Newest first. */
+  items: AccountTimelineEntry[];
+  /** Send as `cursor` for the next, older page; null on the last page. */
+  next: string | null;
+};
+
+export type AccountTimelineEntry =
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "message";
+      messageId: string;
+      direction: "inbound" | "outbound";
+      from: string;
+      to: string[];
+      subject: string;
+      /** The start of its newest text. */
+      snippet: string | null;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "commitment_made" | "commitment_kept" | "commitment_dismissed";
+      kind: "price" | "discount" | "term" | "promise" | "next_step";
+      text: string;
+      /** To whom: a name or an address. */
+      to: string | null;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "note_added" | "note_edited";
+      noteId: string;
+      version: number;
+      text: string;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "relationship_added";
+      kind: "introduced_by" | "reports_to";
+      person: string;
+      related: string;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "introduction_added";
+      name: string;
+      introducedBy: string;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "attribute_set";
+      attribute: {
+        key: string;
+        title: string;
+      };
+      /** The company's name, or the person's. */
+      on: string;
+      value: string;
+    };
 
 export type ImportPreview = {
   columns: {
