@@ -92,16 +92,21 @@ function Choose<T extends string>(props: {
 
 export interface DefinitionDialogProps {
   editing: Attribute | null;
+  /** What a new attribute is kept about at first; a company when left out. */
+  target?: AttributeTarget;
   changes: DefinitionChanges;
   onClose: () => void;
 }
 
-export function DefinitionDialog({ editing, changes, onClose }: DefinitionDialogProps) {
+export function DefinitionDialog(props: DefinitionDialogProps) {
+  const { editing, changes, onClose } = props;
   const [title, setTitle] = useState(editing?.title ?? "");
   const [key, setKey] = useState(editing?.key ?? "");
   const [keyEdited, setKeyEdited] = useState(editing !== null);
   const [description, setDescription] = useState(editing?.description ?? "");
-  const [target, setTarget] = useState<AttributeTarget>(editing?.appliesTo ?? "company");
+  const [target, setTarget] = useState<AttributeTarget>(
+    editing?.appliesTo ?? props.target ?? "company",
+  );
   const [type, setType] = useState<ValueType>(editing?.valueType ?? "text");
   const [choices, setChoices] = useState((editing?.choices ?? []).join("\n"));
   const list = choices

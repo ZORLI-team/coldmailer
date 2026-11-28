@@ -61,5 +61,7 @@
   "attributes.who.you": "You",
   "attributes.who.failed": "Your team could not be loaded, so only your own values show here. Reload the page to try again.",
   "attributes.member.title": "About {name}",
-  "attributes.member.text": "Reply drafts sent from mailboxes {name} connected read these."
+  "attributes.member.text": "Reply drafts sent from mailboxes {name} connected read these.",
+  "attributes.memberEmpty.you": "Add one for your team, such as a calendar link or time zone, then set yours here.",
+  "attributes.memberEmpty.member": "Add one for your team, such as a calendar link or time zone, then set {name}’s here."
 }

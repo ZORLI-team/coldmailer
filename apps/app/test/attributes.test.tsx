@@ -3,7 +3,9 @@
 // key suggested from the title), a member sees them without Add and sets
 // their own under About you. On the company page a person sets the
 // company's values and sees each person's; beside an inbox thread the
-// contact's show too.
+// contact's show too. CR-130: an Owner or Admin with no member attributes
+// yet is offered to add one under About you, and the dialog keeps it about
+// the team.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,9 +17,23 @@ import {
   RAJ,
 } from "./fixtures/account.ts";
 import { companyRoutes } from "./fixtures/companies.ts";
-import { API, installNetwork, json, readyRoutes } from "./fixtures/fake-api.ts";
+import { API, installNetwork, json } from "./fixtures/fake-api.ts";
+import {
+  calendar,
+  CREATE,
+  currency,
+  MINE,
+  SAM,
+  SAMS,
+  SET_CALENDAR,
+  SET_CURRENCY,
+  SET_SAMS_CALENDAR,
+  settingsRoutes,
+  team,
+  valueOf,
+} from "./fixtures/attributes.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
-import { resetSdk, sdkActions, setSdk, WORKSPACES, type FakeMember } from "./fixtures/sdk.ts";
+import { resetSdk, sdkActions, setSdk } from "./fixtures/sdk.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -30,104 +46,6 @@ if (!("scrollIntoView" in Element.prototype))
 beforeEach(() => {
   resetSdk();
 });
-
-const LIST = `GET ${API}/v1/attributes`;
-const ARCHIVED = `GET ${API}/v1/attributes?archived=true`;
-const CREATE = `POST ${API}/v1/attributes`;
-const ACCESS = `GET ${API}/v1/auth/access`;
-const MINE = attributeValuesOf("member", "me");
-const CURRENCY_ID = "atr_01JD0000000000000000000001";
-const CALENDAR_ID = "atr_01JD0000000000000000000002";
-const SET_CURRENCY = `PUT ${API}/v1/attributes/values/company/${ACCOUNT_COMPANY}/${CURRENCY_ID}`;
-const SET_CALENDAR = `PUT ${API}/v1/attributes/values/member/me/${CALENDAR_ID}`;
-const SAM = "u2";
-const SAMS = attributeValuesOf("member", SAM);
-const SET_SAMS_CALENDAR = `PUT ${API}/v1/attributes/values/member/${SAM}/${CALENDAR_ID}`;
-
-/** Fran (signed in, u1) and Sam on the first workspace, plus a membership BuildBase did not fill in. */
-function team(): FakeMember[] {
-  const workspace = WORKSPACES[0]?._id ?? "";
-  return [
-    {
-      _id: "m1",
-      workspace,
-      user: { _id: "u1", name: "Fran Founder", email: "founder@example.com" },
-      role: "admin",
-    },
-    {
-      _id: "m2",
-      workspace,
-      user: { _id: SAM, name: "Sam Seller", email: "sam@example.com" },
-      role: "user",
-    },
-    { _id: "m3", workspace, user: "u3", role: "user" },
-  ];
-}
-
-interface Definition {
-  id: string;
-  key: string;
-  title: string;
-  description: string;
-  appliesTo: string;
-  valueType: string;
-  choices: string[] | null;
-  archivedAt: number | null;
-  changedBy: string;
-  changedAt: number;
-}
-
-const currency: Definition = {
-  id: CURRENCY_ID,
-  key: "price_quote_currency",
-  title: "Quote currency",
-  description: "Quote prices in this currency. Only mention it if they ask about price.",
-  appliesTo: "company",
-  valueType: "choice",
-  choices: ["EUR", "USD"],
-  archivedAt: null,
-  changedBy: "u1",
-  changedAt: 1,
-};
-const calendar: Definition = {
-  ...currency,
-  id: CALENDAR_ID,
-  key: "calendar_link",
-  title: "Calendar link",
-  description: "Offer this link when they want to meet.",
-  appliesTo: "member",
-  valueType: "text",
-  choices: null,
-};
-
-function valueOf(definition: Definition, value: unknown) {
-  const { id, key, title, description, valueType, choices } = definition;
-  return {
-    attributeId: id,
-    key,
-    title,
-    description,
-    valueType,
-    choices,
-    value,
-    setBy: value === null ? null : "u1",
-    setAt: value === null ? null : 1,
-  };
-}
-
-function access(permissions: string[]) {
-  return () => json(200, { access: { role: "member", isOwner: false, permissions } });
-}
-
-function settingsRoutes(items: unknown[], permissions: string[]) {
-  return {
-    ...readyRoutes(),
-    [LIST]: () => json(200, { items, next: null }),
-    [ARCHIVED]: () => json(200, { items: [], next: null }),
-    [ACCESS]: access(permissions),
-    [MINE]: () => json(200, { target: "member", entityId: "u1", items: [valueOf(calendar, null)] }),
-  };
-}
 
 describe("Settings: Attributes", () => {
   it("CR-127 with none yet it says what an attribute is, with an example, and an admin adds one", async () => {
@@ -228,6 +146,61 @@ describe("Settings: Attributes, another member's values (CR-129)", () => {
     expect(await you.findByRole("button", { name: "Set Calendar link" })).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Whose values" })).toBeNull();
     expect(sdkActions.getUsers).not.toHaveBeenCalled();
+  });
+});
+
+describe("Settings: Attributes, an admin with no member attributes yet (CR-130)", () => {
+  it("CR-130 an Owner or Admin who picks a teammate is offered to add a member attribute, which works", async () => {
+    setSdk({ members: team() });
+    const network = installNetwork({
+      ...settingsRoutes([currency], ["settings.update", "resources.read", "threads.label"]),
+      [MINE]: () => json(200, { target: "member", entityId: "u1", items: [] }),
+      [SAMS]: () => json(200, { target: "member", entityId: SAM, items: [] }),
+      [CREATE]: () => json(201, calendar),
+    });
+    renderAppAt("/settings/attributes");
+    const mine = within(await screen.findByRole("region", { name: "About you" }));
+    expect(
+      await mine.findByText(
+        "Add one for your team, such as a calendar link or time zone, then set yours here.",
+      ),
+    ).toBeTruthy();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Whose values" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Sam Seller" }));
+    const sams = within(await screen.findByRole("region", { name: "About Sam Seller" }));
+    expect(await sams.findByText("No member attributes yet")).toBeTruthy();
+    expect(
+      sams.getByText(
+        "Add one for your team, such as a calendar link or time zone, then set Sam Seller’s here.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/An Owner or Admin defines them/)).toBeNull();
+    await userEvent.click(sams.getByRole("button", { name: "Add an attribute" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("combobox", { name: "Kept about" }).textContent).toBe(
+      "A member of your team",
+    );
+    await userEvent.type(dialog.getByRole("textbox", { name: "Title" }), "Calendar link");
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: "What it means to the AI" }),
+      "Offer this link when they want to meet.",
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Save attribute" }));
+    expect(network.sent(CREATE)[0]?.body).toMatchObject({
+      key: "calendar_link",
+      appliesTo: "member",
+    });
+  });
+
+  it("CR-130 a member with no member attributes yet is still told who defines them", async () => {
+    installNetwork({
+      ...settingsRoutes([currency], ["resources.read", "threads.label"]),
+      [MINE]: () => json(200, { target: "member", entityId: "u1", items: [] }),
+    });
+    renderAppAt("/settings/attributes");
+    const mine = within(await screen.findByRole("region", { name: "About you" }));
+    expect(await mine.findByText(/An Owner or Admin defines them/)).toBeTruthy();
+    expect(mine.queryByRole("button", { name: "Add an attribute" })).toBeNull();
   });
 });
 

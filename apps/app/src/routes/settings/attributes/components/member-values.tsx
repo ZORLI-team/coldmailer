@@ -3,9 +3,18 @@
  * open item): everyone sets their own member attributes; a person who may
  * define attributes (`settings.update`) also picks a member from the
  * workspace's members and sets theirs, as the API allows them
- * (`/v1/attributes/values/member/{userId}`).
+ * (`/v1/attributes/values/member/{userId}`). With no member attributes yet,
+ * that person is offered to add one here, not told who may (CR-130).
  */
-import { Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ce/ui";
+import {
+  Button,
+  Field,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ce/ui";
 import { useState } from "react";
 import { AttributeValues } from "../../../../components/attributes/attribute-values.tsx";
 import { ME } from "../../../../components/attributes/queries.ts";
@@ -42,7 +51,13 @@ function MemberPicker(props: {
   );
 }
 
-export function MemberValues({ admin }: { admin: boolean }) {
+export interface MemberValuesProps {
+  admin: boolean;
+  /** Opens a new member attribute (CR-130): what an admin sees when none exist yet. */
+  onAdd: () => void;
+}
+
+export function MemberValues({ admin, onAdd }: MemberValuesProps) {
   const members = useTeamMembers(admin);
   const [chosen, setChosen] = useState(ME);
   const team = members.data ?? [];
@@ -68,6 +83,21 @@ export function MemberValues({ admin }: { admin: boolean }) {
             : aaw("attributes.member.text", { name: member.name })
         }
         settingsLink={false}
+        {...(admin
+          ? {
+              empty: {
+                text:
+                  member === undefined
+                    ? aaw("attributes.memberEmpty.you")
+                    : aaw("attributes.memberEmpty.member", { name: member.name }),
+                action: (
+                  <Button size="sm" variant="add" onClick={onAdd}>
+                    {aaw("attributes.add")}
+                  </Button>
+                ),
+              },
+            }
+          : {})}
       />
     </section>
   );
