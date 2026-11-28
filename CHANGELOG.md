@@ -26,6 +26,13 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- The last open items of account memory and attributes (CR-130):
+  - Someone a company names who is not a contact yet ("talk to Sofia") now shows under People on the company page and beside an inbox thread: "Introduced by Priya Raman: “Sofia” (no contact yet)". Remove it there, over the API (`DELETE /v1/companies/{id}/account/introductions/{introducedBy}/{name}`) or with `manage_account_memory`, as you remove who introduced whom. `GET /v1/companies/{id}/account` and `get_company` answer them as `introductions`.
+  - A reply that names someone on your own team, a member of the workspace, no longer keeps them as someone introduced.
+  - "The price is locked for 12 months" is now kept with its length, so a draft that offers a different lock length is written again, then waits for you, like other terms that contradict what you said. A draft that states the same length is never flagged.
+  - Settings → Attributes: an Owner or Admin with no team attributes yet is offered **Add an attribute** under About you (and under a teammate's values), instead of being told that an Owner or Admin defines them.
+  - The design system gallery's sample says "Match 84 of 100".
+
 - The open items of the first-run walkthrough and of attributes, on the app screens (CR-129):
   - Sending domains: each record to fix has **Copy host** beside **Copy value**, and the screen links back to **All mailboxes and domains** wherever you came from (it said "Back to connect a mailbox").
   - Plainer words: a sequence's slots are now **fill-ins** (**Add a fill-in**), a fit score is now how well a company **matches** ("Match 82 of 100"; on a persona, "How well a company must match"), and an offer's value props are its **benefits**. The API and MCP field names are unchanged.
