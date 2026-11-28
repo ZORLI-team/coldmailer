@@ -89,7 +89,7 @@ export function OverlaysSection({ prefix }: SectionProps) {
             footer={<Button>Open company page</Button>}
           >
             <StatusChip tone="positive">Interested</StatusChip>
-            <p className="ui-body">Fit 84 of 100. About 40 people.</p>
+            <p className="ui-body">Match 84 of 100. About 40 people.</p>
             <MailboxSelect label="Send from" value="sam" />
           </SheetContent>
         </Sheet>
