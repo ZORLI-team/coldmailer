@@ -148,6 +148,17 @@ export function pricesIn(text: string): PriceValue[] {
   return found;
 }
 
+/**
+ * The currency code a value names ("EUR", "usd", "€", "euros"), as prices
+ * carry it; any other three letters are taken as a code; else null.
+ */
+export function currencyOf(value: string): string | null {
+  const text = value.trim();
+  const known = SYMBOLS[text] ?? CODES[text.toLowerCase()];
+  if (known !== undefined) return known;
+  return /^[a-z]{3}$/i.test(text) ? text.toUpperCase() : null;
+}
+
 /** The percentages the text offers off. */
 export function discountsIn(text: string): number[] {
   return [...text.matchAll(DISCOUNT)].map((match) => Number(match[1] ?? match[2]));

@@ -15,6 +15,7 @@ export const DRAFT_CHECKS = Object.freeze([
   "unsupported_figure",
   "price_not_published",
   "commitment_conflict",
+  "price_currency_differs",
   "link_not_allowed",
   "question_unanswered",
   "too_long",

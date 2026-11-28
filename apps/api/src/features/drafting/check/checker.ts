@@ -8,7 +8,8 @@
  * answered or listed; the length of the intent's reply; the prospect's
  * language; no signature in the body (`send` adds it); one next step; and
  * no price, discount or term that contradicts what was already said to
- * someone at the company (CR-124, `commitments.ts`).
+ * someone at the company (CR-124, `commitments.ts`), nor a price in a
+ * currency to be checked (CR-128).
  */
 import { inCheckOrder, type DraftCheck } from "../events.ts";
 import type { DraftingContext } from "../context/layers.ts";
@@ -155,7 +156,7 @@ export function checkDraft(answer: DraftAnswer, context: DraftingContext): Check
   return [
     ...claimFailures(answer, context),
     ...textFailures(answer, context),
-    ...commitmentFailures(answer.body, context.account),
+    ...commitmentFailures(answer.body, context.account, context.attributes),
     ...questionFailures(answer, context),
     ...formFailures(answer, context),
   ];

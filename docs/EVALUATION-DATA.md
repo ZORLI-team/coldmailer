@@ -23,7 +23,7 @@ Put real, anonymised draft cases in `data/eval/drafting/*.jsonl`, one case per l
 ```
 
 - `answer` is the draft: its `body` and the `claims` it makes, each with `about` (`prospect` or `product`) and the context labels it cites in `sources` (`E` evidence, `M` messages, `F` offer facts and approved answers, `Q` the prospect's questions). The labels refer to the drafting context the check runs against.
-- `expect` lists the checks the draft should fail, empty for a clean draft. The checks are: prospect_claim_uncited, product_claim_unmatched, unknown_source, unsupported_figure, price_not_published, commitment_conflict, link_not_allowed, question_unanswered, too_long, wrong_language, signature_in_body, no_next_step.
+- `expect` lists the checks the draft should fail, empty for a clean draft. The checks are: prospect_claim_uncited, product_claim_unmatched, unknown_source, unsupported_figure, price_not_published, commitment_conflict, price_currency_differs, link_not_allowed, question_unanswered, too_long, wrong_language, signature_in_body, no_next_step.
 - `context` (optional) changes the base context for that case: `rules` (`mode`, `maxWords`, `intent`, `language`), `triage` (`intent`, `summary`, `questions`, `proposedTimes`), `offer` (`pricingPublished`, `extraFacts`) and `company` (`evidenceKept`).
 - `kind` and `note` describe the case for people; leave out `synthetic`.
 - Replace names, companies, emails and phone numbers with placeholders.
