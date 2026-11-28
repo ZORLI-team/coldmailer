@@ -1,0 +1,72 @@
+/**
+ * Colleagues someone at the company named who are not contacts yet
+ * (CR-130), under People: who named them, and a way to remove one. Each is
+ * linked as soon as someone with that name writes in, research finds them
+ * or an import adds them.
+ */
+import { Button } from "@ce/ui";
+import { aw } from "./messages.ts";
+import {
+  nameOf,
+  type Account,
+  type AccountChanges,
+  type Introduction,
+  type Person,
+} from "./queries.ts";
+
+function pendingLineOf(introduction: Introduction, people: Map<string, Person>): string {
+  return aw("account.people.pending", {
+    person: nameOf(people.get(introduction.introducedBy), aw("account.people.noName")),
+    name: introduction.name,
+  });
+}
+
+export function Pending({
+  account,
+  changes,
+  people,
+}: {
+  account: Account;
+  changes: AccountChanges;
+  people: Map<string, Person>;
+}) {
+  if (account.introductions.length === 0) return null;
+  return (
+    <div className="ce-account__group">
+      <p className="ui-label">{aw("account.people.pendingTitle")}</p>
+      <p className="ui-small ce-account__meta">{aw("account.people.pendingText")}</p>
+      <ul className="ce-account__list">
+        {account.introductions.map((introduction) => {
+          const line = pendingLineOf(introduction, people);
+          return (
+            <li
+              key={`${introduction.introducedBy}:${introduction.name}`}
+              className="ce-account__item"
+            >
+              <span className="ce-account__line ui-small">
+                {line}
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  aria-label={aw("account.people.removeLink", { line })}
+                  disabled={changes.removeIntroduction.isPending}
+                  onClick={() => {
+                    changes.removeIntroduction.mutate({
+                      path: {
+                        id: account.companyId,
+                        introducedBy: introduction.introducedBy,
+                        name: introduction.name,
+                      },
+                    });
+                  }}
+                >
+                  {aw("account.remove")}
+                </Button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

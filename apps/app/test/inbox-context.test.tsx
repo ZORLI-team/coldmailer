@@ -6,7 +6,13 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { accountRoutes, attributeValuesOf } from "./fixtures/account.ts";
+import {
+  account,
+  ACCOUNT,
+  accountRoutes,
+  attributeValuesOf,
+  pendingJames,
+} from "./fixtures/account.ts";
 import { API, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   DANIEL_THREAD,
@@ -104,6 +110,21 @@ describe("the inbox with contacts, companies and campaigns", () => {
     await pane.findByText("The Team plan is $49 per user per month.");
     expect(pane.getByText("Introduced by Raj Patel")).toBeTruthy();
     expect(pane.queryByRole("heading", { name: "Conversations" })).toBeNull();
+  });
+
+  it("CR-130 the pane shows a colleague named who is not a contact yet", async () => {
+    installNetwork({
+      ...routes(),
+      [ACCOUNT]: () => json(200, account({ introductions: [pendingJames()] })),
+    });
+    renderAppAt(`/inbox?thread=${PRIYA}`);
+    const pane = within(await screen.findByRole("complementary", { name: "Company" }));
+    await pane.findByText("Introduced by Raj Patel: “James” (no contact yet)");
+    expect(
+      pane.getByRole("button", {
+        name: "Remove: Introduced by Raj Patel: “James” (no contact yet)",
+      }),
+    ).toBeTruthy();
   });
 
   it("CR-127 the pane shows the attributes of the company and of the person written to", async () => {

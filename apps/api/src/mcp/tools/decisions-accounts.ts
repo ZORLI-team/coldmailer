@@ -2,7 +2,7 @@
  * Agent decisions (CR-122) for account memory (CR-124): `get_company` also
  * answers the company's account, and one grouped tool,
  * `manage_account_memory`, records, corrects and removes commitments, notes
- * and relationships by `action` (CR-125's pattern, under MCP_TOOLS_MAX), as
+ * and relationships, and removes an introduction by name only (CR-130), by `action` (CR-125's pattern, under MCP_TOOLS_MAX), as
  * a person does on the company page. None sends email.
  */
 import { action, tool, write, type AgentDecision } from "./decision-kinds.ts";
@@ -25,4 +25,5 @@ export const ACCOUNT_DECISIONS: Readonly<Record<string, AgentDecision>> = Object
   removeAccountNote: as("remove_note", true),
   addAccountRelationship: as("add_relationship"),
   removeAccountRelationship: as("remove_relationship", true),
+  removeAccountIntroduction: as("remove_introduction", true),
 });

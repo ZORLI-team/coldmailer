@@ -8,17 +8,19 @@ import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { accountAttributes } from "../../attributes/index.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
-import { addRelationship, removeRelationship } from "../edits.ts";
+import { addRelationship, removeIntroduction, removeRelationship } from "../edits.ts";
 import { accountOf } from "../store.ts";
 import { ACCOUNT_UPDATE, accountsOf, RESOURCES_READ } from "./context.ts";
 import {
   accountParamsSchema,
   accountSchema,
+  introductionParamsSchema,
+  introductionSchema,
   relationshipInputSchema,
   relationshipParamsSchema,
   relationshipSchema,
 } from "./schemas.ts";
-import { accountView, relationshipView } from "./views.ts";
+import { accountView, introductionView, relationshipView } from "./views.ts";
 
 const TAGS = ["companies"];
 const json = <Schema>(description: string, schema: Schema) => ({
@@ -115,5 +117,32 @@ export const removeRelationshipRoute = defineRoute({
     const { edit } = await accountsOf(c);
     const { id, relationshipId } = c.req.valid("param");
     return c.json(relationshipView(await removeRelationship(edit, id, relationshipId)), 200);
+  },
+});
+
+export const removeIntroductionRoute = defineRoute({
+  permission: ACCOUNT_UPDATE,
+  route: createRoute({
+    method: "delete",
+    path: "/{id}/account/introductions/{introducedBy}/{name}",
+    operationId: "removeAccountIntroduction",
+    tags: TAGS,
+    summary: "Remove a colleague someone named who is not a contact yet",
+    description:
+      "An introduction by name only (CR-130) is kept until a contact with that name is at the company. Removing it forgets the name, so it is never linked.",
+    request: { params: introductionParamsSchema },
+    responses: {
+      200: json("The removed introduction.", introductionSchema),
+      401: signedOut,
+      403: forbidden,
+      404: errorResponse(
+        "No such introduction on this company that you may see (`account.introduction_not_found`).",
+      ),
+    },
+  }),
+  handler: async (c) => {
+    const { edit } = await accountsOf(c);
+    const { id, introducedBy, name } = c.req.valid("param");
+    return c.json(introductionView(await removeIntroduction(edit, id, introducedBy, name)), 200);
   },
 });

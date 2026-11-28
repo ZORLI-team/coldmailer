@@ -1,9 +1,11 @@
 // CR-124: the demo's account memory for Copperleaf Digital: a price and a
-// promise told to Priya, a note with its first version, and who is who,
+// promise told to Priya, a note with its first version, and who is who
+// (with a name Priya gave that is no contact yet, CR-130),
 // rewritten (never doubled) when the seed runs again. CR-127: the demo's
 // attributes beside them.
 import {
   accountCommitments,
+  accountIntroductions,
   accountNotes,
   accountNoteVersions,
   accountRelationships,
@@ -24,7 +26,7 @@ describe("the demo account memory", () => {
     const db = createDatabase(sqlite.d1, { now });
     await seedDemoDatabase(db, { now });
     const result = await seedDemoDatabase(db, { now });
-    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 12 });
+    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 13 });
     const workspace = db.forWorkspace(result.workspaceId);
     const priya = result.data.contacts.find((contact) => contact.name === "Priya Raman");
     const told = await workspace.select(accountCommitments);
@@ -44,6 +46,8 @@ describe("the demo account memory", () => {
       "introduced_by",
       "reports_to",
     ]);
+    const named = await workspace.select(accountIntroductions);
+    expect(named.map((row) => [row.name, row.introducedBy])).toEqual([["Sofia", priya?.id]]);
   });
 
   it("CR-127 seeds a company, a contact and a member attribute with their values, once", async () => {

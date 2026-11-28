@@ -1445,6 +1445,21 @@ export interface Operations {
     output: Schemas.AccountCommitment;
     errorStatus: 401 | 403 | 404;
   };
+  /** Remove a colleague someone named who is not a contact yet: `DELETE /v1/companies/{id}/account/introductions/{introducedBy}/{name}`, needs `threads.label`. */
+  removeAccountIntroduction: {
+    input: {
+      path: {
+        id: string;
+        /** The contact who named them. */
+        introducedBy: string;
+        /** The name they gave, as `introductions` lists it; case and spaces do not matter. */
+        name: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AccountIntroduction;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Remove a note and its versions: `DELETE /v1/companies/{id}/account/notes/{noteId}`, needs `threads.label`. */
   removeAccountNote: {
     input: {
@@ -3730,6 +3745,16 @@ export const operations = {
     method: "DELETE",
     path: "/v1/companies/{id}/account/commitments/{commitmentId}",
     pathParams: ["id", "commitmentId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
+  removeAccountIntroduction: {
+    method: "DELETE",
+    path: "/v1/companies/{id}/account/introductions/{introducedBy}/{name}",
+    pathParams: ["id", "introducedBy", "name"],
     queryParams: [],
     body: false,
     successStatus: 200,

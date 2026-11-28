@@ -1784,6 +1784,8 @@ export type Account = {
     people: AccountPerson[];
   }[];
   relationships: AccountRelationship[];
+  /** Introductions by name only that no contact matches yet, oldest first (CR-130). Names that match a member of the workspace are never kept. */
+  introductions: AccountIntroduction[];
   /** Newest first. */
   commitments: AccountCommitment[];
   /** Newest first. */
@@ -1809,6 +1811,16 @@ export type AccountRelationship = {
   source: "extracted" | "manual";
   changedBy: string;
   changedAt: number;
+};
+
+/** Someone at the company named a colleague without an address, and no contact there matches the name yet (CR-130). It becomes an `introduced_by` relationship once one does. */
+export type AccountIntroduction = {
+  /** The name as it was written: `James`. */
+  name: string;
+  /** The contact who named them. */
+  introducedBy: string;
+  threadId: string | null;
+  introducedAt: number;
 };
 
 export type AccountCommitment = {

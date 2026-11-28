@@ -30,6 +30,12 @@ export const ACCOUNT_ERRORS = Object.freeze({
     status: 409,
     description: "These two people already have this relationship.",
   }),
+  introductionNotFound: defineErrorCode("account.introduction_not_found", {
+    kind: "permanent",
+    status: 404,
+    description:
+      "No one at this company was introduced by that name by that person, or it was read in a mailbox you may not read.",
+  }),
   notAtCompany: defineErrorCode("account.contact_not_at_company", {
     kind: "permanent",
     status: 422,
