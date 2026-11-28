@@ -26,6 +26,12 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- The open items of the first-run walkthrough and of attributes, on the app screens (CR-129):
+  - Sending domains: each record to fix has **Copy host** beside **Copy value**, and the screen links back to **All mailboxes and domains** wherever you came from (it said "Back to connect a mailbox").
+  - Plainer words: a sequence's slots are now **fill-ins** (**Add a fill-in**), a fit score is now how well a company **matches** ("Match 82 of 100"; on a persona, "How well a company must match"), and an offer's value props are its **benefits**. The API and MCP field names are unchanged.
+  - Settings → Attributes: an Owner or Admin picks anyone on the team under **Whose values** and sets that member's attributes, as the API already allowed; everyone else still sets only their own under **About you**.
+  - The reply composer names the check for a price quoted in a different currency from the one the company was quoted in, or from its currency attribute.
+
 - Faster start: the sign-in code downloads alongside the first request, and each screen's styles load with that screen (the first stylesheet is 12 KB instead of 15 KB gzipped). On a phone, the inbox's search button now reads Search mail.
 - Whole-app review (CR-123; every finding and its status in docs/reviews/2026-11-22-audit.md):
   - Pause all sending is now a server-side switch for the whole workspace, inside a campaign or not, with Resume sending; replies you approve still go.
