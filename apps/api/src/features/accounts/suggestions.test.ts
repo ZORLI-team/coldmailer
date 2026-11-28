@@ -1,10 +1,10 @@
 // CR-131: after a message we send is recorded, the workspace's model reads
-// it for commitments the fixed rules missed ("the usual discount"). They are
-// kept as suggestions that reply drafts never read until a person keeps
-// one; Keep (with corrections) makes a normal commitment, Dismiss forgets it
-// for good, and a private mailbox's suggestions stay with its readers.
-// Against local D1 and R2, the fake mail servers and the fake model server;
-// fake values only.
+// it for commitments the fixed rules missed, such as the usual discount.
+// They are kept as suggestions that reply drafts never read until a person
+// keeps one. Keep, with corrections, makes a normal commitment, Dismiss
+// forgets it for good, and a private mailbox's suggestions stay with its
+// readers. Against local D1 and R2, the fake mail servers and the fake
+// model server, with fake values only.
 import {
   accountCommitmentSuggestions,
   accountCommitments,

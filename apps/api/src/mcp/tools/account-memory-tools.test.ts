@@ -19,7 +19,11 @@ describe("account memory's CR-131 actions over MCP", () => {
   it("CR-131 suggestions and the re-read are actions of manage_account_memory, the timeline is get_company's, within MCP_TOOLS_MAX", () => {
     const of = (operation: string) => {
       const decision = ACCOUNT_DECISIONS[operation];
-      return decision?.tool ?? [decision?.group?.action, decision?.access];
+      if (decision === undefined) return null;
+      if (decision.tool !== undefined) return decision.tool;
+      return decision.access === "read" || decision.access === "write"
+        ? [decision.group?.action, decision.access]
+        : null;
     };
     expect(of("listAccountSuggestions")).toEqual(["list_suggestions", "read"]);
     expect(of("confirmAccountSuggestion")).toEqual(["confirm_suggestion", "write"]);

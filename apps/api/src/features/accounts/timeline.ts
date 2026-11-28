@@ -61,10 +61,11 @@ async function messageEntries(
   repository: ScopedRepository,
   companyId: string,
   mailboxIds: readonly string[],
-): Promise<(TimelineEntry & { rawKey: string | null })[]> {
-  if (mailboxIds.length === 0) return [];
+): Promise<{ entries: TimelineEntry[]; rawKeys: Map<string, string | null> }> {
+  const none = { entries: [], rawKeys: new Map<string, string | null>() };
+  if (mailboxIds.length === 0) return none;
   const linked = await repository.select(threads, { where: eq(threads.companyId, companyId) });
-  if (linked.length === 0) return [];
+  if (linked.length === 0) return none;
   const rows = await repository.select(messages, {
     where: and(
       inJsonList(
@@ -74,9 +75,9 @@ async function messageEntries(
       inJsonList(messages.mailboxId, [...mailboxIds]),
     ),
   });
-  return rows
-    .filter((row) => row.direction === "inbound" || row.status === "sent")
-    .map((row) => ({
+  const shown = rows.filter((row) => row.direction === "inbound" || row.status === "sent");
+  return {
+    entries: shown.map((row) => ({
       type: "message" as const,
       key: `msg:${row.id}`,
       at: row.sentAt ?? row.createdAt,
@@ -88,8 +89,9 @@ async function messageEntries(
       to: [...row.addresses.to, ...row.addresses.cc],
       subject: row.subject,
       snippet: null,
-      rawKey: row.rawKey,
-    }));
+    })),
+    rawKeys: new Map(shown.map((row) => [`msg:${row.id}`, row.rawKey])),
+  };
 }
 
 async function memoryEntries(
@@ -246,16 +248,17 @@ export async function timelineOf(
     messageEntries(repository, company.id, input.mailboxIds),
     memoryEntries(repository, company, fromMailboxes(input.mailboxIds)),
   ]);
-  const all: (TimelineEntry & { rawKey?: string | null })[] = [...sent, ...memory];
+  const all: TimelineEntry[] = [...sent.entries, ...memory];
   const older = after === null ? all : all.filter((entry) => newestFirst(after, entry) < 0);
   const page = older.sort(newestFirst).slice(0, limit + 1);
   const shown = page.slice(0, limit);
-  const keys = shown.map((entry) => (entry.type === "message" ? (entry.rawKey ?? null) : null));
-  const texts = await textsOf(blobs, keys);
-  const items = shown.map((entry, at): TimelineEntry => {
-    const { rawKey: _rawKey, ...rest } = entry;
-    return rest.type === "message" ? { ...rest, snippet: snippetOf(texts[at] ?? null) } : rest;
-  });
+  const texts = await textsOf(
+    blobs,
+    shown.map((entry) => sent.rawKeys.get(entry.key) ?? null),
+  );
+  const items = shown.map((entry, at): TimelineEntry =>
+    entry.type === "message" ? { ...entry, snippet: snippetOf(texts[at] ?? null) } : entry,
+  );
   const last = shown.at(-1);
   return { items, next: page.length > limit && last !== undefined ? cursorOf(last) : null };
 }
