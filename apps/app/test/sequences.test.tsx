@@ -137,7 +137,9 @@ describe("writing and editing a sequence", () => {
     const form = await editor();
     expect(form.queryByText(/\{\{/)).toBeNull();
     await userEvent.type(form.getByLabelText("Email"), "Hi");
-    await userEvent.click(form.getByRole("button", { name: "Add a fill-in to the email of step 1" }));
+    await userEvent.click(
+      form.getByRole("button", { name: "Add a fill-in to the email of step 1" }),
+    );
     await userEvent.click(await screen.findByRole("menuitem", { name: "first name" }));
     expect(form.getByLabelText("Email")).toHaveProperty("value", "Hi {{first_name}}");
     await userEvent.click(form.getByRole("button", { name: "Add a fill-in to the subject" }));
