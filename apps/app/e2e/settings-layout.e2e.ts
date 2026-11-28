@@ -29,6 +29,8 @@ const THEMES = ["light", "dark"] as const;
 const HEIGHT = 900;
 const AGENT_CLIENT_ID = "e2e-layout-agent-client";
 const AGENT_CLIENT_SECRET = "fake-agent-secret-layout-e2e-7c1d";
+const TEAMMATE = "Sam Seller";
+const TEAMMATE_EMAIL = "sam.seller@example.com";
 
 let stack: Stack;
 let browser: Browser;
@@ -44,6 +46,13 @@ beforeAll(async () => {
   const page = await admin.newPage();
   await finishSetup(stack, page);
   await page.close();
+  // CR-129: someone else on the founder's workspace, whose values an Owner sets.
+  const founders = [...stack.buildbase.state.workspaces.values()].find(
+    (workspace) => workspace.name === "Founder workspace",
+  );
+  if (founders === undefined) throw new Error("the demo has no Founder workspace");
+  const sam = stack.buildbase.addUser({ email: TEAMMATE_EMAIL, name: TEAMMATE });
+  stack.buildbase.addMember(founders._id, sam._id, "editor");
 });
 
 afterAll(async () => {
@@ -190,6 +199,40 @@ describe("Settings: deployment in the new layout", () => {
     const wrap = page.locator(".ce-table-wrap").filter({ has: row });
     expect(await wrap.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await row.getByRole("button", { name: "Revoke key Layout key" }).waitFor();
+    await page.close();
+  });
+});
+
+describe("Settings: Attributes in the browser", () => {
+  it("CR-129 an Owner defines a member attribute, picks a teammate and sets their value", async () => {
+    const page = await sized(1280);
+    await openSettingsScreen(stack, page, "/settings/attributes", "Attributes");
+    await page.getByRole("button", { name: "Add an attribute" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: "Title" }).fill("Calendar link");
+    await dialog
+      .getByRole("textbox", { name: "What it means to the AI" })
+      .fill("Offer this link when they want to meet.");
+    await dialog.getByRole("combobox", { name: "Kept about" }).click();
+    await page.getByRole("option", { name: "A member of your team" }).click();
+    await dialog.getByRole("button", { name: "Save attribute" }).click();
+    await dialog.waitFor({ state: "detached" });
+
+    await page.getByRole("combobox", { name: "Whose values" }).click();
+    await page.getByRole("option", { name: TEAMMATE }).click();
+    const theirs = page.getByRole("region", { name: `About ${TEAMMATE}` });
+    await theirs.getByRole("button", { name: "Set Calendar link" }).click();
+    const value = page.getByRole("dialog");
+    await value.getByRole("textbox", { name: "Value" }).fill("https://cal.example/sam");
+    await value.getByRole("button", { name: "Save" }).click();
+    await theirs.getByText("https://cal.example/sam").waitFor();
+
+    // The Owner's own values are untouched.
+    await page.getByRole("combobox", { name: "Whose values" }).click();
+    await page.getByRole("option", { name: "You" }).click();
+    const mine = page.getByRole("region", { name: "About you" });
+    await mine.getByRole("button", { name: "Set Calendar link" }).waitFor();
+    expect(await axeViolations(page)).toEqual([]);
     await page.close();
   });
 });

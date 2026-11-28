@@ -15,7 +15,7 @@
   "attributes.target.member": "Your team",
   "attributes.targetText.company": "Set on the company page and beside its inbox threads.",
   "attributes.targetText.contact": "Set on each person at a company, and beside their inbox threads.",
-  "attributes.targetText.member": "Each member sets their own below, such as a calendar link or time zone.",
+  "attributes.targetText.member": "Each member sets their own below, such as a calendar link or time zone. An Owner or Admin can set anyone's.",
   "attributes.noneFor": "None yet.",
   "attributes.meaning": "What it means to the AI: {description}",
   "attributes.type.text": "Text",
@@ -55,5 +55,11 @@
   "attributes.saved": "Saved {title}",
   "attributes.failed": "That did not save. The key may be in use for the same records; try another.",
   "attributes.you.title": "About you",
-  "attributes.you.text": "Reply drafts sent from mailboxes you connected read these."
+  "attributes.you.text": "Reply drafts sent from mailboxes you connected read these.",
+  "attributes.who.label": "Whose values",
+  "attributes.who.hint": "As an Owner or Admin, you can set them for anyone on your team.",
+  "attributes.who.you": "You",
+  "attributes.who.failed": "Your team could not be loaded, so only your own values show here. Reload the page to try again.",
+  "attributes.member.title": "About {name}",
+  "attributes.member.text": "Reply drafts sent from mailboxes {name} connected read these."
 }

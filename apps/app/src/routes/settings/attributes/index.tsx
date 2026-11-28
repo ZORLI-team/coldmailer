@@ -4,14 +4,13 @@
  * it holds, a title and what it means to the AI. Everyone sees them;
  * Owners and Admins (`settings.update`) add, edit, archive and restore
  * them. Values are set on the company page and beside inbox threads; each
- * member sets their own under About you.
+ * member sets their own under About you, and an Owner or Admin picks anyone
+ * on the team there to set theirs (CR-129).
  */
 import { Button, EmptyState, Skeleton } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { AttributeValues } from "../../../components/attributes/attribute-values.tsx";
 import {
-  ME,
   TARGETS,
   useAttributeList,
   useDefinesAttributes,
@@ -22,6 +21,7 @@ import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { DefinitionDialog } from "./components/definition-dialog.tsx";
 import { ArchivedList, DefinitionList } from "./components/definition-list.tsx";
+import { MemberValues } from "./components/member-values.tsx";
 import { aaw } from "./components/messages.ts";
 import { useAttributesSettingsStyles } from "./components/attributes-settings-styles.ts";
 
@@ -86,15 +86,7 @@ function AttributesScreen() {
     <div className="ce-app-page ce-settings ce-attributes-settings">
       <SettingsHeader title={aaw("attributes.title")} text={aaw("attributes.text")} actions={add} />
       {body}
-      <section className="ce-app-settings ce-attributes-settings__you">
-        <AttributeValues
-          target="member"
-          entityId={ME}
-          title={aaw("attributes.you.title")}
-          text={aaw("attributes.you.text")}
-          settingsLink={false}
-        />
-      </section>
+      <MemberValues admin={admin} />
       {editing === null ? null : (
         <DefinitionDialog
           key={editing === "new" ? "new" : editing.id}

@@ -17,7 +17,7 @@ import {
 import { companyRoutes } from "./fixtures/companies.ts";
 import { API, installNetwork, json, readyRoutes } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
-import { resetSdk } from "./fixtures/sdk.ts";
+import { resetSdk, sdkActions, setSdk, WORKSPACES, type FakeMember } from "./fixtures/sdk.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -40,6 +40,29 @@ const CURRENCY_ID = "atr_01JD0000000000000000000001";
 const CALENDAR_ID = "atr_01JD0000000000000000000002";
 const SET_CURRENCY = `PUT ${API}/v1/attributes/values/company/${ACCOUNT_COMPANY}/${CURRENCY_ID}`;
 const SET_CALENDAR = `PUT ${API}/v1/attributes/values/member/me/${CALENDAR_ID}`;
+const SAM = "u2";
+const SAMS = attributeValuesOf("member", SAM);
+const SET_SAMS_CALENDAR = `PUT ${API}/v1/attributes/values/member/${SAM}/${CALENDAR_ID}`;
+
+/** Fran (signed in, u1) and Sam on the first workspace, plus a membership BuildBase did not fill in. */
+function team(): FakeMember[] {
+  const workspace = WORKSPACES[0]?._id ?? "";
+  return [
+    {
+      _id: "m1",
+      workspace,
+      user: { _id: "u1", name: "Fran Founder", email: "founder@example.com" },
+      role: "admin",
+    },
+    {
+      _id: "m2",
+      workspace,
+      user: { _id: SAM, name: "Sam Seller", email: "sam@example.com" },
+      role: "user",
+    },
+    { _id: "m3", workspace, user: "u3", role: "user" },
+  ];
+}
 
 interface Definition {
   id: string;
@@ -163,6 +186,48 @@ describe("Settings: Attributes", () => {
     await userEvent.type(dialog.getByRole("textbox", { name: "Value" }), "https://cal.example/u1");
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(network.sent(SET_CALENDAR)[0]?.body).toEqual({ value: "https://cal.example/u1" });
+  });
+});
+
+describe("Settings: Attributes, another member's values (CR-129)", () => {
+  it("CR-129 an Owner or Admin picks someone on the team and sets their value", async () => {
+    setSdk({ members: team() });
+    const network = installNetwork({
+      ...settingsRoutes([calendar], ["settings.update", "resources.read", "threads.label"]),
+      [SAMS]: () =>
+        json(200, { target: "member", entityId: SAM, items: [valueOf(calendar, null)] }),
+      [SET_SAMS_CALENDAR]: () => json(200, valueOf(calendar, "https://cal.example/sam")),
+    });
+    renderAppAt("/settings/attributes");
+    const who = await screen.findByRole("combobox", { name: "Whose values" });
+    expect(screen.getByRole("region", { name: "About you" })).toBeTruthy();
+    await userEvent.click(who);
+    // You first, then the team; the signed-in person and an unnamed membership are not repeated.
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+      "You",
+      "Sam Seller",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "Sam Seller" }));
+    const sams = within(await screen.findByRole("region", { name: "About Sam Seller" }));
+    expect(
+      sams.getByText("Reply drafts sent from mailboxes Sam Seller connected read these."),
+    ).toBeTruthy();
+    await userEvent.click(await sams.findByRole("button", { name: "Set Calendar link" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByRole("textbox", { name: "Value" }), "https://cal.example/sam");
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect(network.sent(SET_SAMS_CALENDAR)[0]?.body).toEqual({ value: "https://cal.example/sam" });
+    expect(network.sent(SET_CALENDAR)).toHaveLength(0);
+  });
+
+  it("CR-129 a member without settings.update sets only their own, with no one to pick", async () => {
+    setSdk({ members: team() });
+    installNetwork(settingsRoutes([calendar], ["resources.read", "threads.label"]));
+    renderAppAt("/settings/attributes");
+    const you = within(await screen.findByRole("region", { name: "About you" }));
+    expect(await you.findByRole("button", { name: "Set Calendar link" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Whose values" })).toBeNull();
+    expect(sdkActions.getUsers).not.toHaveBeenCalled();
   });
 });
 
