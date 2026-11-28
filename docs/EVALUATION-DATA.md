@@ -65,6 +65,19 @@ Put real, anonymised angle cases in `data/eval/angles/*.jsonl`, one case per lin
 - Replace names, companies, emails and phone numbers with placeholders.
 - A set needs at least ANGLE_CHECK_EVAL_MIN_CASES cases, both clean answers and answers with problems.
 
+## Suggested commitments (CR-131)
+
+Only a synthetic set exists so far: `data/eval/synthetic/accounts/suggestions.jsonl`, one case per line, run by `pnpm verify` (`apps/api/src/features/accounts/suggest-eval.test.ts`). Offline the model's answer is scripted, so the set checks the pipeline around the model: the strict answer schema, what the fixed rules already read, what the account already knows, and the narrowing (only sentences in the message, never a question, each once, at most COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX).
+
+```json
+{"id": "sug-001", "synthetic": true, "kind": "missed_discount", "message": "Hi Raj,\n\nAs agreed on the call, the usual discount applies to your first order.\n\nBest, Sam", "answer": [{"kind": "discount", "text": "the usual discount applies to your first order", "value": null}], "expect": [{"kind": "discount", "text": "the usual discount applies to your first order"}]}
+```
+
+- `message` is the email we sent; `recorded` (optional) what the company's account already holds or was already suggested, each `{text, value}`.
+- `answer` is the model's scripted answer, in the prompt's schema; `expect` the suggestions that should come out, in order (empty when nothing new is committed).
+- A set needs at least COMMITMENT_SUGGESTION_EVAL_MIN_CASES cases, both with and without suggestions; COMMITMENT_SUGGESTION_EVAL_ACCURACY_MIN of them must come out exactly right.
+- Real cases would go in `data/eval/accounts/*.jsonl` without `answer`, for a real model; `pnpm eval:real` does not read them yet.
+
 ## Running `pnpm eval:real`
 
 `pnpm eval:real` (decided at G2, CR-073) scores your sets in `data/eval/` with the real model, staging's Workers AI, outside `pnpm verify`. It lives in `apps/api/src/features/fit/eval/real/` and is started by `scripts/eval-real/run.mjs`. Run it from your own shell with two settings, never stored in a Worker or a file (D-024):
