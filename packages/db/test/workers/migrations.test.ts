@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 const TABLES = [
+  "account_commitment_suggestions",
   "account_commitments",
   "account_introductions",
   "account_note_versions",
