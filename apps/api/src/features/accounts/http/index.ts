@@ -17,6 +17,7 @@ import {
 } from "./commitment-routes.ts";
 import { addNoteRoute, removeNoteRoute, updateNoteRoute } from "./note-routes.ts";
 import { rereadRoute } from "./reread-route.ts";
+import { timelineRoute } from "./timeline-route.ts";
 import {
   dismissSuggestionRoute,
   keepSuggestionRoute,
@@ -39,4 +40,5 @@ export const accountRoutes: readonly ApiRoute[] = [
   listSuggestionsRoute,
   keepSuggestionRoute,
   dismissSuggestionRoute,
+  timelineRoute,
 ];

@@ -157,6 +157,9 @@ export const useGetCompany = createQueryHook("getCompany");
 /** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
 export const useGetCompanyFit = createQueryHook("getCompanyFit");
 
+/** Who said what to whom at a company, newest first: `GET /v1/companies/{id}/timeline`, needs `resources.read`. */
+export const useGetCompanyTimeline = createQueryHook("getCompanyTimeline");
+
 /** Runtime config for the app: `GET /config.json`, public. */
 export const useGetConfig = createQueryHook("getConfig");
 

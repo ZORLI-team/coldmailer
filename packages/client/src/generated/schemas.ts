@@ -2022,6 +2022,107 @@ export type AccountSuggestionKeep = {
     | null;
 };
 
+export type AccountTimeline = {
+  /** Newest first. */
+  items: AccountTimelineEntry[];
+  /** Send as `cursor` for the next, older page; null on the last page. */
+  next: string | null;
+};
+
+export type AccountTimelineEntry =
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "message";
+      messageId: string;
+      direction: "inbound" | "outbound";
+      from: string;
+      to: string[];
+      subject: string;
+      /** The start of its newest text. */
+      snippet: string | null;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "commitment_made" | "commitment_kept" | "commitment_dismissed";
+      kind: "price" | "discount" | "term" | "promise" | "next_step";
+      text: string;
+      /** To whom: a name or an address. */
+      to: string | null;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "note_added" | "note_edited";
+      noteId: string;
+      version: number;
+      text: string;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "relationship_added";
+      kind: "introduced_by" | "reports_to";
+      person: string;
+      related: string;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "introduction_added";
+      name: string;
+      introducedBy: string;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      by: string | null;
+      type: "attribute_set";
+      attribute: {
+        key: string;
+        title: string;
+      };
+      /** The company's name, or the person's. */
+      on: string;
+      value: string;
+    };
+
 export type ImportPreview = {
   columns: {
     index: number;

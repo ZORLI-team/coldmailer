@@ -24,6 +24,7 @@ const as = (name: string, destructive = false) =>
 
 export const ACCOUNT_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
   getAccount: tool("read", "get_company"),
+  getCompanyTimeline: tool("read", "get_company"),
   addAccountCommitment: as("add_commitment"),
   updateAccountCommitment: as("update_commitment"),
   removeAccountCommitment: as("remove_commitment", true),

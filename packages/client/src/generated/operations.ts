@@ -568,6 +568,21 @@ export interface Operations {
     output: Schemas.FitScore;
     errorStatus: 401 | 403 | 404;
   };
+  /** Who said what to whom at a company, newest first: `GET /v1/companies/{id}/timeline`, needs `resources.read`. */
+  getCompanyTimeline: {
+    input: {
+      path: {
+        id: string;
+      };
+      query?: {
+        /** The `next` of the previous page; left out for the newest. */
+        cursor?: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AccountTimeline;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Runtime config for the app: `GET /config.json`, public. */
   getConfig: {
     input: Record<string, never>;
@@ -3011,6 +3026,16 @@ export const operations = {
     path: "/v1/fit/{companyId}",
     pathParams: ["companyId"],
     queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  getCompanyTimeline: {
+    method: "GET",
+    path: "/v1/companies/{id}/timeline",
+    pathParams: ["id"],
+    queryParams: ["cursor"],
     body: false,
     successStatus: 200,
     permission: "resources.read",

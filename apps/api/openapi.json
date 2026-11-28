@@ -4423,6 +4423,172 @@
         },
         "additionalProperties": false
       },
+      "AccountTimeline": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountTimelineEntry" },
+            "description": "Newest first."
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "Send as `cursor` for the next, older page; null on the last page."
+          }
+        },
+        "required": ["items", "next"]
+      },
+      "AccountTimelineEntry": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["message"] },
+              "messageId": { "type": "string" },
+              "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+              "from": { "type": "string" },
+              "to": { "type": "array", "items": { "type": "string" } },
+              "subject": { "type": "string" },
+              "snippet": {
+                "type": ["string", "null"],
+                "description": "The start of its newest text."
+              }
+            },
+            "required": [
+              "key",
+              "at",
+              "threadId",
+              "by",
+              "type",
+              "messageId",
+              "direction",
+              "from",
+              "to",
+              "subject",
+              "snippet"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["commitment_made", "commitment_kept", "commitment_dismissed"]
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["price", "discount", "term", "promise", "next_step"]
+              },
+              "text": { "type": "string" },
+              "to": { "type": ["string", "null"], "description": "To whom: a name or an address." }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "kind", "text", "to"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["note_added", "note_edited"] },
+              "noteId": { "type": "string" },
+              "version": { "type": "integer" },
+              "text": { "type": "string" }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "noteId", "version", "text"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["relationship_added"] },
+              "kind": { "type": "string", "enum": ["introduced_by", "reports_to"] },
+              "person": { "type": "string" },
+              "related": { "type": "string" }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "kind", "person", "related"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["introduction_added"] },
+              "name": { "type": "string" },
+              "introducedBy": { "type": "string" }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "name", "introducedBy"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+              },
+              "type": { "type": "string", "enum": ["attribute_set"] },
+              "attribute": {
+                "type": "object",
+                "properties": { "key": { "type": "string" }, "title": { "type": "string" } },
+                "required": ["key", "title"]
+              },
+              "on": { "type": "string", "description": "The company's name, or the person's." },
+              "value": { "type": "string" }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "attribute", "on", "value"]
+          }
+        ]
+      },
       "ImportPreview": {
         "type": "object",
         "properties": {
@@ -13643,6 +13809,67 @@
           },
           "409": {
             "description": "Someone already kept or dismissed it (`account.suggestion_decided`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/timeline": {
+      "get": {
+        "operationId": "getCompanyTimeline",
+        "tags": ["companies"],
+        "summary": "Who said what to whom at a company, newest first",
+        "description": "Messages (subject and the start of the text), commitments made, kept or dismissed, notes and their versions, introductions and relationships, and attribute values set, across every thread and mailbox you may read in full; 25 a page.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The `next` of the previous page; left out for the newest."
+            },
+            "required": false,
+            "description": "The `next` of the previous page; left out for the newest.",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the timeline.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AccountTimeline" } }
+            }
+          },
+          "400": {
+            "description": "The cursor is not one a page gave (`account.timeline_cursor_invalid`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such company in this workspace (`company.not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

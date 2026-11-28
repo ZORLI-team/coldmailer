@@ -59,6 +59,7 @@ describe("the OpenAPI document", () => {
       "/v1/companies/{id}/account/suggestions/{suggestionId}/dismiss",
       "/v1/companies/{id}/archive",
       "/v1/companies/{id}/restore",
+      "/v1/companies/{id}/timeline",
       "/v1/contacts/emails",
       "/v1/contacts/providers",
       "/v1/contacts/providers/{provider}/key",
