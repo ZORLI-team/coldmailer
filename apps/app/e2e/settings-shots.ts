@@ -5,7 +5,8 @@
  * docs/screenshots/connect-agent/; the settings page (``) and each settings
  * screen (`provider-apps`, `models`, `discovery`, `contact-finding`,
  * `tracking-domains`, `crm`, `attributes` (CR-127), `developers`), to
- * docs/screenshots/settings/;
+ * docs/screenshots/settings/, and Attributes with a teammate picked under
+ * Whose values (`attributes-team`, CR-129);
  * Settings: deployment (``, `tested`, `agent-client`), to
  * docs/screenshots/deployment/. Also the openers the browser checks share.
  * `pnpm screenshots` saves them with every screen; `node e2e/settings-shots.ts`
@@ -44,6 +45,31 @@ export type ShootIn = (
   open: (page: Page) => Promise<void>,
 ) => Promise<void>;
 type OpenPage = () => Promise<Page>;
+
+export const TEAMMATE = "Sam Seller";
+const TEAMMATE_EMAIL = "sam.seller@example.com";
+
+/** CR-129: puts Sam Seller on the founder's workspace once, for an Owner to set their values. */
+export function addTeammate(stack: Stack): void {
+  const state = stack.buildbase.state;
+  if ([...state.users.values()].some((user) => user.email === TEAMMATE_EMAIL)) return;
+  const founders = [...state.workspaces.values()].find(
+    (workspace) => workspace.name === "Founder workspace",
+  );
+  if (founders === undefined) throw new Error("the demo has no Founder workspace");
+  const sam = stack.buildbase.addUser({ email: TEAMMATE_EMAIL, name: TEAMMATE });
+  stack.buildbase.addMember(founders._id, sam._id, "editor");
+}
+
+/** Settings: Attributes with the teammate picked under Whose values (CR-129). */
+export async function openTeammateValues(stack: Stack, page: Page): Promise<void> {
+  await openSettingsScreen(stack, page, "/settings/attributes", "Attributes");
+  await page.getByRole("combobox", { name: "Whose values" }).click();
+  await page.getByRole("option", { name: TEAMMATE }).click();
+  const theirs = page.getByRole("region", { name: `About ${TEAMMATE}` });
+  await theirs.waitFor();
+  await theirs.locator(".ce-skeleton").waitFor({ state: "detached" });
+}
 
 /** A settings screen once its title, its first read and the shell are on the page. */
 export async function openSettingsScreen(
@@ -85,6 +111,10 @@ export async function shootSettings(
     await shootIn("settings", state, SETTINGS_WIDTHS, (page) =>
       openSettingsScreen(stack, page, path, heading),
     );
+  addTeammate(stack);
+  await shootIn("settings", "attributes-team", SETTINGS_WIDTHS, (page) =>
+    openTeammateValues(stack, page),
+  );
   await shootDeployment(stack, newPage, (screen, state, open) =>
     shootIn(screen, state, SETTINGS_WIDTHS, open),
   );

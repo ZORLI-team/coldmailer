@@ -20,6 +20,8 @@ import {
   openSettingsScreen,
   SETTINGS_SCREENS,
   SETTINGS_WIDTHS,
+  TEAMMATE,
+  addTeammate,
 } from "./settings-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -29,8 +31,6 @@ const THEMES = ["light", "dark"] as const;
 const HEIGHT = 900;
 const AGENT_CLIENT_ID = "e2e-layout-agent-client";
 const AGENT_CLIENT_SECRET = "fake-agent-secret-layout-e2e-7c1d";
-const TEAMMATE = "Sam Seller";
-const TEAMMATE_EMAIL = "sam.seller@example.com";
 
 let stack: Stack;
 let browser: Browser;
@@ -47,12 +47,7 @@ beforeAll(async () => {
   await finishSetup(stack, page);
   await page.close();
   // CR-129: someone else on the founder's workspace, whose values an Owner sets.
-  const founders = [...stack.buildbase.state.workspaces.values()].find(
-    (workspace) => workspace.name === "Founder workspace",
-  );
-  if (founders === undefined) throw new Error("the demo has no Founder workspace");
-  const sam = stack.buildbase.addUser({ email: TEAMMATE_EMAIL, name: TEAMMATE });
-  stack.buildbase.addMember(founders._id, sam._id, "editor");
+  addTeammate(stack);
 });
 
 afterAll(async () => {
