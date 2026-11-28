@@ -35,7 +35,8 @@ function AttributesScreen() {
   const archived = useAttributeList(true);
   const admin = useDefinesAttributes();
   const changes = useDefinitionChanges();
-  const [editing, setEditing] = useState<Attribute | "new" | null>(null);
+  // "member": a new attribute about the team, from About you's empty state (CR-130).
+  const [editing, setEditing] = useState<Attribute | "new" | "member" | null>(null);
   const add = admin ? (
     <Button
       variant="primary"
@@ -86,11 +87,18 @@ function AttributesScreen() {
     <div className="ce-app-page ce-settings ce-attributes-settings">
       <SettingsHeader title={aaw("attributes.title")} text={aaw("attributes.text")} actions={add} />
       {body}
-      <MemberValues admin={admin} />
+      <MemberValues
+        admin={admin}
+        onAdd={() => {
+          changes.create.reset();
+          setEditing("member");
+        }}
+      />
       {editing === null ? null : (
         <DefinitionDialog
-          key={editing === "new" ? "new" : editing.id}
-          editing={editing === "new" ? null : editing}
+          key={typeof editing === "string" ? editing : editing.id}
+          editing={typeof editing === "string" ? null : editing}
+          {...(editing === "member" ? { target: "member" as const } : {})}
           changes={changes}
           onClose={() => {
             setEditing(null);

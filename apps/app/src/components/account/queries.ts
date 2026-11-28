@@ -1,5 +1,6 @@
 /**
- * A company's account (CR-124): what we told it, its notes, people and
+ * A company's account (CR-124): what we told it, its notes, people (with
+ * the colleagues someone named who are not contacts yet, CR-130) and
  * conversations, and the changes a person makes there. Every change
  * refreshes the account.
  */
@@ -9,6 +10,7 @@ import {
   useAddAccountRelationship,
   useGetAccount,
   useRemoveAccountCommitment,
+  useRemoveAccountIntroduction,
   useRemoveAccountNote,
   useRemoveAccountRelationship,
   useUpdateAccountCommitment,
@@ -23,6 +25,7 @@ export type Commitment = Schemas.AccountCommitment;
 export type CommitmentInput = Schemas.AccountCommitmentInput;
 export type Note = Schemas.AccountNote;
 export type Relationship = Schemas.AccountRelationship;
+export type Introduction = Schemas.AccountIntroduction;
 export type Person = Schemas.AccountPerson;
 
 export function useAccount(companyId: string) {
@@ -43,6 +46,7 @@ export function useAccountChanges() {
     removeNote: useRemoveAccountNote(refresh),
     addRelationship: useAddAccountRelationship(refresh),
     removeRelationship: useRemoveAccountRelationship(refresh),
+    removeIntroduction: useRemoveAccountIntroduction(refresh),
   };
 }
 export type AccountChanges = ReturnType<typeof useAccountChanges>;

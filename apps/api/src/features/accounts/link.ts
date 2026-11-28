@@ -11,7 +11,8 @@
  * 3. A reply that copies in a colleague, or names their address ("please
  *    contact ana@...") or only their name ("talk to Raj", CR-128,
  *    `introductions.ts`), records who introduced them; a name no single
- *    contact matches yet is kept and linked once one does.
+ *    contact matches yet is kept and linked once one does, unless it is
+ *    the name of someone on our own team (CR-130, `teammates.ts`).
  * 4. Prices, discounts, terms, promises and next steps in our own text
  *    become commitments, to the person we wrote to.
  *
@@ -52,6 +53,8 @@ import {
 export interface LinkContext {
   readonly repository: ScopedRepository;
   add(query: ScopedQuery<unknown>): void;
+  /** Our own team's names, never kept as introductions (CR-130); none when left out. */
+  readonly team?: () => Promise<readonly string[]>;
 }
 
 type MessageRow = Row<typeof messages>;
@@ -258,17 +261,14 @@ export async function linkMessage(
   const parties = await partiesOf(repository, message, text, companyDomain);
   const names = namesOf(read?.headers);
   const prospectDomain = parties.prospect === null ? null : companyDomainOf(parties.prospect);
-  const plan = await planPeople(
-    repository,
-    (query) => {
-      context.add(query);
-    },
-    {
-      addresses: parties.outsiders,
-      makeCompanyFor: thread.companyId === null ? prospectDomain : null,
-      names,
-    },
-  );
+  const add = (query: ScopedQuery<unknown>) => {
+    context.add(query);
+  };
+  const plan = await planPeople(repository, add, {
+    addresses: parties.outsiders,
+    makeCompanyFor: thread.companyId === null ? prospectDomain : null,
+    names,
+  });
   linkThread(context, thread, plan, parties);
   const companyId =
     thread.companyId ??
@@ -283,17 +283,12 @@ export async function linkMessage(
     companyId,
     people: plannedPeople(plan, names, companyId),
     named: parties.named,
+    ...(context.team === undefined ? {} : { team: context.team }),
     from:
       introducer === undefined
         ? null
         : { companyId, introducedBy: introducer, threadId, messageId, mailboxId },
   });
   for (const query of writes) context.add(query);
-  settleCreated(
-    repository,
-    (query) => {
-      context.add(query);
-    },
-    plan,
-  );
+  settleCreated(repository, add, plan);
 }

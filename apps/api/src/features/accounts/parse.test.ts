@@ -1,7 +1,8 @@
 // CR-124: commitments read from our own text without a model: prices with
 // their currency and period, discounts, terms, promises and next steps,
 // each once; and what is not a price. CR-128: promises and terms without a
-// figure, and what is not one.
+// figure, and what is not one. CR-130: a price locked for a length of
+// time is a term with that length in months.
 import { COMMITMENTS_PER_MESSAGE_MAX } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { addressesIn, commitmentsIn, discountsIn, pricesIn, termsIn } from "./parse.ts";
@@ -78,7 +79,12 @@ describe("reading commitments", () => {
     expect(found.map((each) => [each.kind, each.text, each.value])).toEqual([
       ["promise", "We'll include onboarding at no extra cost.", null],
       ["promise", "Setup is free of charge for teams that sign this quarter.", null],
-      ["promise", "The price is locked for 12 months.", null],
+      // A lock with its length is a term since CR-130.
+      [
+        "term",
+        "The price is locked for 12 months.",
+        { type: "term", term: "price_lock_months", amount: 12 },
+      ],
       ["promise", "Your pricing stays fixed until the renewal.", null],
       ["promise", "We can start the week after you sign.", null],
       ["promise", "I can have you live within two weeks.", null],
@@ -100,6 +106,22 @@ describe("reading commitments", () => {
         ].join("\n"),
       ),
     ).toEqual([]);
+  });
+
+  it("CR-130 reads how long a price is locked for, in months, as a term", () => {
+    const lock = (amount: number) => ({ type: "term", term: "price_lock_months", amount });
+    expect(termsIn("The price is locked for 12 months.")).toEqual([lock(12)]);
+    expect(termsIn("Your rate stays fixed for a year.")).toEqual([lock(12)]);
+    expect(termsIn("We'll lock your price for the next 6 months.")).toEqual([lock(6)]);
+    expect(termsIn("It comes with a 24-month price lock.")).toEqual([lock(24)]);
+    expect(termsIn("Prices are guaranteed for two years, on a 12-month contract.")).toEqual([
+      { type: "term", term: "contract_months", amount: 12 },
+      lock(24),
+    ]);
+    // Held without a length, or not a price: no lock.
+    expect(termsIn("Your pricing stays fixed until the renewal.")).toEqual([]);
+    expect(termsIn("Prices are locked in our billing system.")).toEqual([]);
+    expect(termsIn("We have worked with them for 12 months.")).toEqual([]);
   });
 
   it("CR-124 reads at most COMMITMENTS_PER_MESSAGE_MAX commitments from one message", () => {

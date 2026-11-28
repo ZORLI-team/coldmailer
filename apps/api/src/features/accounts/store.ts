@@ -15,6 +15,7 @@ import {
 import { AppError } from "@ce/core/errors";
 import {
   accountCommitments,
+  accountIntroductions,
   accountNotes,
   accountNoteVersions,
   accountRelationships,
@@ -50,6 +51,7 @@ export type NoteRow = Row<typeof accountNotes>;
 export type NoteVersionRow = Row<typeof accountNoteVersions>;
 export type RelationshipRow = Row<typeof accountRelationships>;
 export type AccountThreadRow = Row<typeof inboxThreads>;
+export type IntroductionRow = Row<typeof accountIntroductions>;
 
 export interface Account {
   readonly company: CompanyRow;
@@ -58,6 +60,8 @@ export interface Account {
   readonly commitments: readonly CommitmentRow[];
   readonly notes: readonly (NoteRow & { readonly versions: readonly NoteVersionRow[] })[];
   readonly threads: readonly AccountThreadRow[];
+  /** Introductions by name only that no contact matches yet (CR-130), oldest first. */
+  readonly introductions: readonly IntroductionRow[];
 }
 
 /** The company, or `company.not_found`. */
@@ -107,6 +111,19 @@ export async function relationshipsOf(
   return rows.filter((row) => readable(row.mailboxId));
 }
 
+/** The company's introductions by name only the reader may see, oldest first (CR-130). */
+export async function introductionsOf(
+  repository: ScopedRepository,
+  companyId: string,
+  readable: Readable,
+): Promise<IntroductionRow[]> {
+  const rows = await repository.select(accountIntroductions, {
+    where: eq(accountIntroductions.companyId, companyId),
+    orderBy: [asc(accountIntroductions.createdAt), asc(accountIntroductions.nameKey)],
+  });
+  return rows.filter((row) => readable(row.mailboxId));
+}
+
 /** The people at the company, oldest first, at most COMPANIES_PAGE_SIZE. */
 export async function peopleOf(
   repository: ScopedRepository,
@@ -144,9 +161,10 @@ export async function accountOf(
 ): Promise<Account> {
   const readable = fromMailboxes(mailboxIds);
   const company = await companyOf(repository, companyId);
-  const [people, relationships, commitments, notes, threads] = await Promise.all([
+  const [people, relationships, introductions, commitments, notes, threads] = await Promise.all([
     peopleOf(repository, companyId),
     relationshipsOf(repository, companyId, readable),
+    introductionsOf(repository, companyId, readable),
     commitmentsOf(repository, companyId, readable),
     notesOf(repository, companyId),
     mailboxIds.length === 0
@@ -167,5 +185,6 @@ export async function accountOf(
     commitments,
     notes: await versionsOf(repository, notes),
     threads,
+    introductions,
   };
 }

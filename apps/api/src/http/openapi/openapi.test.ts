@@ -48,6 +48,7 @@ describe("the OpenAPI document", () => {
       "/v1/companies/{id}/account",
       "/v1/companies/{id}/account/commitments",
       "/v1/companies/{id}/account/commitments/{commitmentId}",
+      "/v1/companies/{id}/account/introductions/{introducedBy}/{name}",
       "/v1/companies/{id}/account/notes",
       "/v1/companies/{id}/account/notes/{noteId}",
       "/v1/companies/{id}/account/relationships",

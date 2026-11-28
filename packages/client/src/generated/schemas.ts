@@ -1784,6 +1784,8 @@ export type Account = {
     people: AccountPerson[];
   }[];
   relationships: AccountRelationship[];
+  /** Introductions by name only that no contact matches yet, oldest first (CR-130). Names that match a member of the workspace are never kept. */
+  introductions: AccountIntroduction[];
   /** Newest first. */
   commitments: AccountCommitment[];
   /** Newest first. */
@@ -1811,6 +1813,16 @@ export type AccountRelationship = {
   changedAt: number;
 };
 
+/** Someone at the company named a colleague without an address, and no contact there matches the name yet (CR-130). It becomes an `introduced_by` relationship once one does. */
+export type AccountIntroduction = {
+  /** The name as it was written: `James`. */
+  name: string;
+  /** The contact who named them. */
+  introducedBy: string;
+  threadId: string | null;
+  introducedAt: number;
+};
+
 export type AccountCommitment = {
   id: string;
   kind: "price" | "discount" | "term" | "promise" | "next_step";
@@ -1827,7 +1839,7 @@ export type AccountCommitment = {
   changedAt: number;
 };
 
-/** What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months). */
+/** What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months, or how many months a price is locked for, CR-130). */
 export type CommitmentValue =
   | {
       type: "price";
@@ -1841,7 +1853,7 @@ export type CommitmentValue =
     }
   | {
       type: "term";
-      term: "payment_days" | "trial_days" | "contract_months";
+      term: "payment_days" | "trial_days" | "contract_months" | "price_lock_months";
       amount: number;
     }
   | null;

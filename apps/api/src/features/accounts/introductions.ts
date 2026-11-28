@@ -11,7 +11,8 @@
  *
  * Reading names is deterministic and narrow on purpose: only after an
  * introducing phrase, one or two capitalised words, never a team, a day or
- * a pronoun.
+ * a pronoun. A name that is one of our own team's (CR-130, `teammates.ts`)
+ * is never kept: they named us, not a colleague.
  */
 import { INTRODUCTIONS_PER_MESSAGE_MAX } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
@@ -115,6 +116,18 @@ export function personNamed(nameKey: string, people: readonly Person[]): string 
   return ids.size === 1 ? ([...ids][0] ?? null) : null;
 }
 
+/**
+ * Whether a name is someone on our own team (CR-130): a full name matches
+ * a member's full name, a first name alone any member's first name,
+ * ignoring case.
+ */
+export function namesTeammate(nameKey: string, team: readonly string[]): boolean {
+  const keys = team.map(nameKeyOf).filter((key) => key !== "");
+  return nameKey.includes(" ")
+    ? keys.includes(nameKey)
+    : keys.some((key) => key.split(" ")[0] === nameKey);
+}
+
 /** Where an introduction was read, which its relationship carries. */
 export interface IntroductionSource {
   readonly companyId: string;
@@ -142,17 +155,22 @@ function relationship(repository: ScopedRepository, contactId: string, from: Int
   );
 }
 
-/** The writes for the names a reply introduces: a relationship when one contact matches, else kept. */
+/**
+ * The writes for the names a reply introduces: a relationship when one
+ * contact matches, else kept, unless it names one of `team` (CR-130).
+ */
 export function introductionsByName(
   repository: ScopedRepository,
   names: readonly NamedIntroduction[],
   people: readonly Person[],
   from: IntroductionSource,
+  team: readonly string[] = [],
 ): ScopedQuery<unknown>[] {
   return names.flatMap(({ name, nameKey }): ScopedQuery<unknown>[] => {
     const contactId = personNamed(nameKey, people);
     if (contactId === from.introducedBy) return [];
     if (contactId !== null) return [relationship(repository, contactId, from)];
+    if (namesTeammate(nameKey, team)) return [];
     return [
       repository.insert(
         accountIntroductions,
@@ -193,6 +211,8 @@ export interface IntroductionRequest {
   readonly named: readonly NamedIntroduction[];
   /** Who named them and where; null when the message introduces no one. */
   readonly from: IntroductionSource | null;
+  /** Our own team's names (CR-130); read only when a name matches no contact. */
+  readonly team?: () => Promise<readonly string[]>;
 }
 
 /** For one message at a company: kept introductions it now links, and the names it introduces. */
@@ -207,9 +227,13 @@ export async function introductionWrites(
     where: eq(contacts.companyId, request.companyId),
   });
   const people = [...stored, ...request.people];
+  const unmatched = named.some(({ nameKey }) => personNamed(nameKey, people) === null);
+  const team = unmatched && request.team !== undefined ? await request.team() : [];
   return [
     ...pendingLinks(repository, pending, people),
-    ...(request.from === null ? [] : introductionsByName(repository, named, people, request.from)),
+    ...(request.from === null
+      ? []
+      : introductionsByName(repository, named, people, request.from, team)),
   ];
 }
 

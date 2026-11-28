@@ -1,7 +1,8 @@
 /**
  * Changing a company's account by hand or by an agent (CR-124): add, edit
  * and remove commitments, notes (each save a new version, kept with who
- * saved it and when) and relationships. A commitment's value (the price,
+ * saved it and when) and relationships, and remove an introduction by
+ * name only that no contact matches yet (CR-130). A commitment's value (the price,
  * discount or term it states) is read from its text, as extraction reads
  * it, so the checker compares drafts with it the same way. What came from
  * a mailbox the person may not read is not theirs to change.
@@ -10,6 +11,7 @@ import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
 import {
   accountCommitments,
+  accountIntroductions,
   accountNotes,
   accountNoteVersions,
   accountRelationships,
@@ -23,6 +25,7 @@ import {
   type RelationshipKind,
 } from "@ce/db";
 import { ACCOUNT_ERRORS } from "./errors.ts";
+import { nameKeyOf } from "./introductions.ts";
 import { commitmentsIn } from "./parse.ts";
 import { companyOf, type Readable } from "./store.ts";
 
@@ -238,5 +241,30 @@ export async function removeRelationship(context: EditContext, companyId: string
   if (row === undefined || !context.readable(row.mailboxId))
     throw new AppError(ACCOUNT_ERRORS.relationshipNotFound);
   await repository.delete(accountRelationships, eq(accountRelationships.id, id));
+  return row;
+}
+
+/**
+ * Removes an introduction by name only (CR-130): the name `introducedBy`
+ * gave, matched as introductions are (case and spaces folded). Readable as
+ * a relationship is: what came from a mailbox the person may not read is
+ * not theirs to remove.
+ */
+export async function removeIntroduction(
+  context: EditContext,
+  companyId: string,
+  introducedBy: string,
+  name: string,
+) {
+  const repository = context.db.forWorkspace(context.workspaceId);
+  const where = and(
+    eq(accountIntroductions.companyId, companyId),
+    eq(accountIntroductions.introducedBy, introducedBy),
+    eq(accountIntroductions.nameKey, nameKeyOf(name)),
+  );
+  const [row] = await repository.select(accountIntroductions, { where, limit: 1 });
+  if (row === undefined || !context.readable(row.mailboxId))
+    throw new AppError(ACCOUNT_ERRORS.introductionNotFound);
+  await repository.delete(accountIntroductions, where);
   return row;
 }

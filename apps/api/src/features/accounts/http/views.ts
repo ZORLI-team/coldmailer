@@ -4,12 +4,19 @@ import type {
   Account,
   CommitmentRow,
   ContactRow,
+  IntroductionRow,
   NoteRow,
   NoteVersionRow,
   RelationshipRow,
 } from "../store.ts";
 import type { accountAttributesSchema } from "../../attributes/index.ts";
-import type { accountSchema, commitmentSchema, noteSchema, relationshipSchema } from "./schemas.ts";
+import type {
+  accountSchema,
+  commitmentSchema,
+  introductionSchema,
+  noteSchema,
+  relationshipSchema,
+} from "./schemas.ts";
 
 export function commitmentView(row: CommitmentRow): z.infer<typeof commitmentSchema> {
   return {
@@ -60,6 +67,15 @@ export function relationshipView(row: RelationshipRow): z.infer<typeof relations
   };
 }
 
+export function introductionView(row: IntroductionRow): z.infer<typeof introductionSchema> {
+  return {
+    name: row.name,
+    introducedBy: row.introducedBy,
+    threadId: row.threadId,
+    introducedAt: row.createdAt,
+  };
+}
+
 function domainOf(person: ContactRow): string | null {
   const email = person.email;
   return email === null ? null : email.slice(email.lastIndexOf("@") + 1);
@@ -99,6 +115,9 @@ export function accountView(
     relationships: account.relationships
       .filter((row) => people.has(row.contactId) && people.has(row.relatedContactId))
       .map(relationshipView),
+    introductions: account.introductions
+      .filter((row) => people.has(row.introducedBy))
+      .map(introductionView),
     commitments: account.commitments.map(commitmentView),
     notes: account.notes.map((note) => noteView(note, note.versions)),
     threads: account.threads.map((row) => ({

@@ -11,9 +11,13 @@ import {
   accountRoutes,
   ADD_COMMITMENT,
   ADD_NOTE,
+  account,
+  ACCOUNT,
   commitment,
+  pendingJames,
   RAJ,
   REMOVE_COMMITMENT,
+  REMOVE_JAMES,
 } from "./fixtures/account.ts";
 import { companyRoutes } from "./fixtures/companies.ts";
 import { installNetwork, json } from "./fixtures/fake-api.ts";
@@ -99,5 +103,30 @@ describe("the account of a company", () => {
     await userEvent.click(note.getByRole("button", { name: "Save" }));
     expect(network.sent(ADD_NOTE)[0]?.body).toEqual({ text: "Raj is the champion." });
     expect(RAJ).toMatch(/^ct_/);
+  });
+
+  it("CR-130 a colleague someone named who is not a contact yet shows under People, and can be removed", async () => {
+    const network = installNetwork(
+      routes({
+        [ACCOUNT]: () => json(200, account({ introductions: [pendingJames()] })),
+        [REMOVE_JAMES]: () => json(200, pendingJames()),
+      }),
+    );
+    renderAppAt(`/companies/${ACCOUNT_COMPANY}`);
+    const people = within(
+      (await screen.findByRole("heading", { name: "People" })).closest("section") as HTMLElement,
+    );
+    expect(people.getByText("Named, not a contact yet")).toBeTruthy();
+    const line = "Introduced by Raj Patel: “James” (no contact yet)";
+    expect(people.getByText(line)).toBeTruthy();
+    await userEvent.click(people.getByRole("button", { name: `Remove: ${line}` }));
+    expect(network.sent(REMOVE_JAMES)).toHaveLength(1);
+  });
+
+  it("CR-130 with no one named the People section shows no pending list", async () => {
+    installNetwork(routes());
+    renderAppAt(`/companies/${ACCOUNT_COMPANY}`);
+    await screen.findByText("Introduced by Raj Patel");
+    expect(screen.queryByText("Named, not a contact yet")).toBeNull();
   });
 });

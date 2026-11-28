@@ -14,6 +14,13 @@ export const accountParamsSchema = z.object({ id: id("co") });
 export const commitmentParamsSchema = z.object({ id: id("co"), commitmentId: id("cmt") });
 export const noteParamsSchema = z.object({ id: id("co"), noteId: id("acn") });
 export const relationshipParamsSchema = z.object({ id: id("co"), relationshipId: id("rel") });
+export const introductionParamsSchema = z.object({
+  id: id("co"),
+  introducedBy: id("ct").openapi({ description: "The contact who named them." }),
+  name: z.string().trim().min(1).openapi({
+    description: "The name they gave, as `introductions` lists it; case and spaces do not matter.",
+  }),
+});
 
 const valueSchema = z
   .discriminatedUnion("type", [
@@ -26,13 +33,13 @@ const valueSchema = z
     z.object({ type: z.literal("discount"), percent: z.number() }),
     z.object({
       type: z.literal("term"),
-      term: z.enum(["payment_days", "trial_days", "contract_months"]),
+      term: z.enum(["payment_days", "trial_days", "contract_months", "price_lock_months"]),
       amount: z.number(),
     }),
   ])
   .openapi("CommitmentValue", {
     description:
-      "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months).",
+      "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months, or how many months a price is locked for, CR-130).",
   });
 
 const commitmentText = z.string().trim().min(1).max(COMMITMENT_TEXT_MAX_CHARACTERS);
@@ -132,6 +139,18 @@ export const relationshipSchema = z
   })
   .openapi("AccountRelationship");
 
+export const introductionSchema = z
+  .object({
+    name: z.string().openapi({ description: "The name as it was written: `James`." }),
+    introducedBy: z.string().openapi({ description: "The contact who named them." }),
+    threadId: z.string().nullable(),
+    introducedAt: z.number().int(),
+  })
+  .openapi("AccountIntroduction", {
+    description:
+      "Someone at the company named a colleague without an address, and no contact there matches the name yet (CR-130). It becomes an `introduced_by` relationship once one does.",
+  });
+
 const personSchema = z
   .object({
     id: z.string(),
@@ -159,6 +178,10 @@ export const accountSchema = z
       .array(z.object({ domain: z.string().nullable(), people: z.array(personSchema) }))
       .openapi({ description: "The people at the company, grouped by their address's domain." }),
     relationships: z.array(relationshipSchema),
+    introductions: z.array(introductionSchema).openapi({
+      description:
+        "Introductions by name only that no contact matches yet, oldest first (CR-130). Names that match a member of the workspace are never kept.",
+    }),
     commitments: z.array(commitmentSchema).openapi({ description: "Newest first." }),
     notes: z.array(noteSchema).openapi({ description: "Newest first." }),
     threads: z.array(threadSchema).openapi({

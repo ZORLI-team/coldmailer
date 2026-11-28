@@ -7,6 +7,7 @@ import type { ApiRoute } from "../../../http/registry.ts";
 import {
   addRelationshipRoute,
   getAccountRoute,
+  removeIntroductionRoute,
   removeRelationshipRoute,
 } from "./account-routes.ts";
 import {
@@ -26,4 +27,5 @@ export const accountRoutes: readonly ApiRoute[] = [
   removeNoteRoute,
   addRelationshipRoute,
   removeRelationshipRoute,
+  removeIntroductionRoute,
 ];

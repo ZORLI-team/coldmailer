@@ -391,6 +391,9 @@ export const useRejectAngle = createMutationHook("rejectAngle");
 /** Remove a commitment; reply drafts stop using it: `DELETE /v1/companies/{id}/account/commitments/{commitmentId}`, needs `threads.label`. */
 export const useRemoveAccountCommitment = createMutationHook("removeAccountCommitment");
 
+/** Remove a colleague someone named who is not a contact yet: `DELETE /v1/companies/{id}/account/introductions/{introducedBy}/{name}`, needs `threads.label`. */
+export const useRemoveAccountIntroduction = createMutationHook("removeAccountIntroduction");
+
 /** Remove a note and its versions: `DELETE /v1/companies/{id}/account/notes/{noteId}`, needs `threads.label`. */
 export const useRemoveAccountNote = createMutationHook("removeAccountNote");
 

@@ -2,13 +2,15 @@
  * The demo's account memory (CR-124) for Copperleaf Digital, the running
  * example's first agency: the price quoted to Priya and a promise, a note
  * the team keeps, and who is who there (Priya introduced James, the
- * Managing Director, and reports to him). Recorded by the workspace's
+ * Managing Director, and reports to him, and named Sofia, who is not a
+ * contact yet: CR-130). Recorded by the workspace's
  * owner, so every member sees them. Beside them, the demo's attributes
  * (CR-127, `attributes-rows.ts`). Rewritten on every seed.
  */
 import { createIdFactory } from "@ce/core/ids";
 import {
   accountCommitments,
+  accountIntroductions,
   accountNotes,
   accountNoteVersions,
   accountRelationships,
@@ -40,6 +42,7 @@ export const accountsWriter: DemoWriter = {
     const queries = [
       workspace.delete(accountCommitments, eq(accountCommitments.companyId, company.id)),
       workspace.delete(accountRelationships, eq(accountRelationships.companyId, company.id)),
+      workspace.delete(accountIntroductions, eq(accountIntroductions.companyId, company.id)),
       workspace.delete(
         accountNoteVersions,
         inArray(
@@ -109,6 +112,15 @@ export const accountsWriter: DemoWriter = {
           changedBy: owner,
         },
       ]),
+      workspace.insert(accountIntroductions, {
+        companyId: company.id,
+        name: "Sofia",
+        nameKey: "sofia",
+        introducedBy: priya.id,
+        threadId: null,
+        messageId: null,
+        mailboxId: null,
+      }),
     ];
     const attributes = attributeRows(workspace, ids, {
       companyId: company.id,
@@ -117,7 +129,8 @@ export const accountsWriter: DemoWriter = {
       setAt: said,
     });
     for (const query of [...queries, ...attributes.queries]) context.uow.add(query);
-    // Two commitments, a note and its first version, and two relationships; then the attributes.
-    return 6 + attributes.rows;
+    // Two commitments, a note and its first version, two relationships and a
+    // name no contact has yet; then the attributes.
+    return 7 + attributes.rows;
   },
 };

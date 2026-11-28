@@ -69,6 +69,16 @@ export async function openTeammateValues(stack: Stack, page: Page): Promise<void
   const theirs = page.getByRole("region", { name: `About ${TEAMMATE}` });
   await theirs.waitFor();
   await theirs.locator(".ce-skeleton").waitFor({ state: "detached" });
+  // CR-130: choosing scrolls the picker into view and leaves it focused; a
+  // full-page capture of a scrolled page draws the sticky sidebar part-way
+  // down, so the shot is taken from the top with nothing focused, and the
+  // pointer moved off whatever the scroll brought under it.
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    window.scrollTo(0, 0);
+  });
+  await page.waitForFunction(() => window.scrollY === 0);
+  await page.mouse.move(0, 0);
 }
 
 /** A settings screen once its title, its first read and the shell are on the page. */

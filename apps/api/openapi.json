@@ -3913,6 +3913,11 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/AccountRelationship" }
           },
+          "introductions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AccountIntroduction" },
+            "description": "Introductions by name only that no contact matches yet, oldest first (CR-130). Names that match a member of the workspace are never kept."
+          },
           "commitments": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/AccountCommitment" },
@@ -3935,6 +3940,7 @@
           "domain",
           "people",
           "relationships",
+          "introductions",
           "commitments",
           "notes",
           "threads",
@@ -3973,6 +3979,17 @@
           "changedBy",
           "changedAt"
         ]
+      },
+      "AccountIntroduction": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "The name as it was written: `James`." },
+          "introducedBy": { "type": "string", "description": "The contact who named them." },
+          "threadId": { "type": ["string", "null"] },
+          "introducedAt": { "type": "integer" }
+        },
+        "required": ["name", "introducedBy", "threadId", "introducedAt"],
+        "description": "Someone at the company named a colleague without an address, and no contact there matches the name yet (CR-130). It becomes an `introduced_by` relationship once one does."
       },
       "AccountCommitment": {
         "type": "object",
@@ -4038,7 +4055,7 @@
               "type": { "type": "string", "enum": ["term"] },
               "term": {
                 "type": "string",
-                "enum": ["payment_days", "trial_days", "contract_months"]
+                "enum": ["payment_days", "trial_days", "contract_months", "price_lock_months"]
               },
               "amount": { "type": "number" }
             },
@@ -4046,7 +4063,7 @@
           },
           { "type": "null" }
         ],
-        "description": "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months)."
+        "description": "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months, or how many months a price is locked for, CR-130)."
       },
       "AccountNote": {
         "type": "object",
@@ -13166,6 +13183,74 @@
           },
           "404": {
             "description": "No such relationship on this company that you may see (`account.relationship_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/{id}/account/introductions/{introducedBy}/{name}": {
+      "delete": {
+        "operationId": "removeAccountIntroduction",
+        "tags": ["companies"],
+        "summary": "Remove a colleague someone named who is not a contact yet",
+        "description": "An introduction by name only (CR-130) is kept until a contact with that name is at the company. Removing it forgets the name, so it is never linked.",
+        "x-permission": "threads.label",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The contact who named them."
+            },
+            "required": true,
+            "description": "The contact who named them.",
+            "name": "introducedBy",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The name they gave, as `introductions` lists it; case and spaces do not matter."
+            },
+            "required": true,
+            "description": "The name they gave, as `introductions` lists it; case and spaces do not matter.",
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The removed introduction.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountIntroduction" }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `threads.label`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such introduction on this company that you may see (`account.introduction_not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

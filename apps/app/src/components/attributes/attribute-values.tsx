@@ -2,11 +2,12 @@
  * The attributes of one company, contact or member (CR-127): each attribute
  * in use for that kind of record, its value or "Not set", and Set, Change
  * or Clear. Reply drafts read what is set. With no attributes defined yet,
- * it says who defines them and where.
+ * it says who defines them and where, or, for someone who may define them,
+ * the words and action its screen gives (CR-130).
  */
 import { Button, EmptyState, Skeleton, TextLink, toast } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ApiProblem } from "../problem/api-problem.tsx";
 import { useAttributeStyles } from "./attribute-styles.ts";
 import { atw, type AttributeWord } from "./messages.ts";
@@ -41,10 +42,15 @@ export interface AttributeValuesProps {
   stacked?: boolean;
   /** Whether the empty state links to Settings: Attributes; not on that screen itself. */
   settingsLink?: boolean;
+  /**
+   * With no attributes defined yet, other words and an action than who
+   * defines them and where: for a person who may define them (CR-130).
+   */
+  empty?: { text: string; action: ReactNode };
 }
 
 export function AttributeValues(props: AttributeValuesProps) {
-  const { target, entityId, title, text, stacked = false, settingsLink = true } = props;
+  const { target, entityId, title, text, stacked = false, settingsLink = true, empty } = props;
   useAttributeStyles();
   const values = useAttributeValues(target, entityId);
   const changes = useValueChanges();
@@ -58,9 +64,11 @@ export function AttributeValues(props: AttributeValuesProps) {
     body = (
       <EmptyState
         title={atw(EMPTY[target])}
-        text={atw("attributes.empty.text")}
+        text={empty?.text ?? atw("attributes.empty.text")}
         action={
-          settingsLink ? (
+          empty !== undefined ? (
+            empty.action
+          ) : settingsLink ? (
             <TextLink asChild>
               <Link to="/settings/attributes">{atw("attributes.empty.link")}</Link>
             </TextLink>
