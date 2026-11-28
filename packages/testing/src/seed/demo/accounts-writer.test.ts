@@ -4,6 +4,7 @@
 // rewritten (never doubled) when the seed runs again. CR-127: the demo's
 // attributes beside them.
 import {
+  accountCommitmentSuggestions,
   accountCommitments,
   accountIntroductions,
   accountNotes,
@@ -26,7 +27,7 @@ describe("the demo account memory", () => {
     const db = createDatabase(sqlite.d1, { now });
     await seedDemoDatabase(db, { now });
     const result = await seedDemoDatabase(db, { now });
-    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 13 });
+    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 16 });
     const workspace = db.forWorkspace(result.workspaceId);
     const priya = result.data.contacts.find((contact) => contact.name === "Priya Raman");
     const told = await workspace.select(accountCommitments);
@@ -40,14 +41,30 @@ describe("the demo account memory", () => {
       amount: 49,
       period: "user/month",
     });
-    expect(await workspace.select(accountNotes)).toHaveLength(1);
-    expect(await workspace.select(accountNoteVersions)).toHaveLength(1);
+    expect(await workspace.select(accountNotes)).toMatchObject([{ version: 2 }]);
+    expect(await workspace.select(accountNoteVersions)).toHaveLength(2);
     expect((await workspace.select(accountRelationships)).map((row) => row.kind).sort()).toEqual([
       "introduced_by",
       "reports_to",
     ]);
     const named = await workspace.select(accountIntroductions);
     expect(named.map((row) => [row.name, row.introducedBy])).toEqual([["Sofia", priya?.id]]);
+  });
+
+  it("CR-131 seeds a suggestion waiting from the first email to Priya, and one dismissed, once", async () => {
+    const sqlite = sqliteD1();
+    const db = createDatabase(sqlite.d1, { now });
+    await seedDemoDatabase(db, { now });
+    const result = await seedDemoDatabase(db, { now });
+    const workspace = db.forWorkspace(result.workspaceId);
+    const priya = result.data.contacts.find((contact) => contact.name === "Priya Raman");
+    const thread = result.data.threads.find((each) => each.contactId === priya?.id);
+    const rows = await workspace.select(accountCommitmentSuggestions);
+    expect(rows.map((row) => [row.status, row.kind, row.threadId]).sort()).toEqual([
+      ["dismissed", "promise", thread?.id],
+      ["suggested", "discount", thread?.id],
+    ]);
+    expect(rows.every((row) => row.messageId === thread?.messages[0]?.id)).toBe(true);
   });
 
   it("CR-127 seeds a company, a contact and a member attribute with their values, once", async () => {
