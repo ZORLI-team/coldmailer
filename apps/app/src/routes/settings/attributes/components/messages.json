@@ -63,5 +63,13 @@
   "attributes.member.title": "About {name}",
   "attributes.member.text": "Reply drafts sent from mailboxes {name} connected read these.",
   "attributes.memberEmpty.you": "Add one for your team, such as a calendar link or time zone, then set yours here.",
-  "attributes.memberEmpty.member": "Add one for your team, such as a calendar link or time zone, then set {name}’s here."
+  "attributes.memberEmpty.member": "Add one for your team, such as a calendar link or time zone, then set {name}’s here.",
+  "attributes.reread.title": "Re-read old account memory",
+  "attributes.reread.text": "Read what was recorded about companies before today’s rules: price locks kept as promises become locked-price terms, colleagues named who are on your team are dropped, and promises without a figure in old sent mail wait on each company as suggestions. Safe to run again.",
+  "attributes.reread.action": "Re-read old memory",
+  "attributes.reread.running": "Re-reading…",
+  "attributes.reread.done": "Done. Price locks now kept as terms: {locks}. Teammates no longer listed as named colleagues: {dropped}. Promises waiting as suggestions: {suggested}. Sent emails read: {messages}.",
+  "attributes.reread.nothing": "Nothing needed changing. Sent emails read: {messages}.",
+  "attributes.reread.noTeam": "Your team’s names could not be read, so colleagues named were left as they are. Try again later.",
+  "attributes.reread.failed": "That did not finish. Try again; what was already fixed stays fixed."
 }
