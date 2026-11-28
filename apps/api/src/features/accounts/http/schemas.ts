@@ -33,13 +33,13 @@ const valueSchema = z
     z.object({ type: z.literal("discount"), percent: z.number() }),
     z.object({
       type: z.literal("term"),
-      term: z.enum(["payment_days", "trial_days", "contract_months"]),
+      term: z.enum(["payment_days", "trial_days", "contract_months", "price_lock_months"]),
       amount: z.number(),
     }),
   ])
   .openapi("CommitmentValue", {
     description:
-      "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months).",
+      "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months, or how many months a price is locked for, CR-130).",
   });
 
 const commitmentText = z.string().trim().min(1).max(COMMITMENT_TEXT_MAX_CHARACTERS);

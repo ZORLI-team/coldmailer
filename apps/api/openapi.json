@@ -4055,7 +4055,7 @@
               "type": { "type": "string", "enum": ["term"] },
               "term": {
                 "type": "string",
-                "enum": ["payment_days", "trial_days", "contract_months"]
+                "enum": ["payment_days", "trial_days", "contract_months", "price_lock_months"]
               },
               "amount": { "type": "number" }
             },
@@ -4063,7 +4063,7 @@
           },
           { "type": "null" }
         ],
-        "description": "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months)."
+        "description": "What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months, or how many months a price is locked for, CR-130)."
       },
       "AccountNote": {
         "type": "object",

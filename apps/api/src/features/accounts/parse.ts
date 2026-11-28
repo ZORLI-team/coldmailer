@@ -4,7 +4,9 @@
  * discounts (a percentage off), terms (payment days, trial days, contract
  * length), and sentences that promise something or name a next step,
  * with or without a figure (CR-128: a cost waived, a price held for a
- * time, a start committed to with a time). The same readers find the
+ * time, a start committed to with a time). A price locked for a number of
+ * months or years is a term, `price_lock_months` (CR-130), so a draft that
+ * locks it for another length is caught. The same readers find the
  * prices, discounts and terms a draft states, so the checker compares like
  * with like. Plain functions over strings.
  */
@@ -88,6 +90,24 @@ const TERMS: readonly { readonly term: CommitmentTerm; readonly pattern: RegExp 
       /\b(\d{1,2})[\s-]?(months?|years?)(?:'s)?\s(?:contract|term|commitment|agreement)\b|\b(annual|yearly)\s(?:contract|commitment|agreement)\b/gi,
   },
 ];
+// A price held for a length of time (CR-130): "the price is locked for 12
+// months", "we'll lock your rate for a year", "a 24-month price lock".
+const LOCK_LENGTH = String.raw`(?:the\s(?:next|first)\s)?(\d{1,2}|a|one|two|three)[\s-](months?|years?)`;
+const PRICE_WORD = String.raw`(?:price|prices|pricing|rate|rates|fee|fees)`;
+const PRICE_LOCKS: readonly RegExp[] = [
+  new RegExp(
+    String.raw`\b${PRICE_WORD}\s(?:is|are|will be|stays|stay|remains?)\s(?:locked|fixed|frozen|guaranteed|held)(?:\sin)?\sfor\s${LOCK_LENGTH}\b`,
+    "gi",
+  ),
+  new RegExp(
+    String.raw`\b(?:lock|locked|locking|fix|freeze|hold)\s(?:in\s)?(?:the|your|this|that|our|these|those)\s${PRICE_WORD}\s(?:in\s)?for\s${LOCK_LENGTH}\b`,
+    "gi",
+  ),
+  new RegExp(String.raw`\b${LOCK_LENGTH}\s(?:price|rate)\s(?:lock|guarantee|freeze)\b`, "gi"),
+];
+const COUNT_WORDS: Readonly<Record<string, number>> = { a: 1, one: 1, two: 2, three: 3 };
+const MONTHS_PER_YEAR = 12;
+
 const PROMISE =
   /\b(?:we|i)\s?(?:['’]ll|will|can)\s(?:guarantee|include|waive|honou?r|throw in|match|lock|extend|give you|provide)\b|\b(?:we|i)\s(?:promise|guarantee)\b/i;
 const NEXT_STEP =
@@ -164,15 +184,29 @@ export function discountsIn(text: string): number[] {
   return [...text.matchAll(DISCOUNT)].map((match) => Number(match[1] ?? match[2]));
 }
 
-/** Payment days, trial days and contract months the text names. */
+/** How many months a price is locked for, each time the text locks one (CR-130). */
+function priceLocksIn(text: string): TermValue[] {
+  return PRICE_LOCKS.flatMap((pattern) =>
+    [...text.matchAll(pattern)].map((match) => {
+      const [, count = "", unit = ""] = match;
+      const number = COUNT_WORDS[count.toLowerCase()] ?? Number(count);
+      const months = /^year/i.test(unit) ? MONTHS_PER_YEAR : 1;
+      return { type: "term" as const, term: "price_lock_months" as const, amount: number * months };
+    }),
+  );
+}
+
+/** Payment days, trial days, contract months and price locks the text names. */
 export function termsIn(text: string): TermValue[] {
-  return TERMS.flatMap(({ term, pattern }) =>
+  const terms = TERMS.flatMap(({ term, pattern }) =>
     [...text.matchAll(pattern)].map((match) => {
       const [, count, unit, annual] = match;
       const months = annual !== undefined ? 12 : /^year/i.test(unit ?? "") ? 12 : 1;
       return { type: "term" as const, term, amount: Number(count ?? 1) * months };
     }),
   );
+  const locks = new Map(priceLocksIn(text).map((lock) => [lock.amount, lock]));
+  return [...terms, ...locks.values()];
 }
 
 /** The email addresses in the text, lower case, each once. */

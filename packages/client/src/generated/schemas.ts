@@ -1839,7 +1839,7 @@ export type AccountCommitment = {
   changedAt: number;
 };
 
-/** What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months). */
+/** What the commitment states, read from its text: a price (currency, amount, period such as `month` or `user/month`), a discount (percent) or a term (payment days, trial days, contract months, or how many months a price is locked for, CR-130). */
 export type CommitmentValue =
   | {
       type: "price";
@@ -1853,7 +1853,7 @@ export type CommitmentValue =
     }
   | {
       type: "term";
-      term: "payment_days" | "trial_days" | "contract_months";
+      term: "payment_days" | "trial_days" | "contract_months" | "price_lock_months";
       amount: number;
     }
   | null;

@@ -24,7 +24,9 @@ export type AccountSource = (typeof ACCOUNT_SOURCES)[number];
 export type RelationshipKind = (typeof RELATIONSHIP_KINDS)[number];
 
 /** A term's measure: payment days (net 30), trial days, or contract length in months. */
-export type CommitmentTerm = "payment_days" | "trial_days" | "contract_months";
+/** `price_lock_months`: how long a price is held (CR-130). */
+export type CommitmentTerm =
+  "payment_days" | "trial_days" | "contract_months" | "price_lock_months";
 
 /** What a commitment states, read so a draft can be compared with it; null for promises. */
 export type CommitmentValue =
