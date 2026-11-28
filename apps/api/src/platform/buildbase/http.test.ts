@@ -65,6 +65,22 @@ describe("BuildBase's HTTP routes", () => {
     await expect(http.signOut("s")).resolves.toBeUndefined();
   });
 
+  it("CR-130 reads each member's name when BuildBase gives the user itself, and none for a bare id", async () => {
+    const body = {
+      success: true,
+      data: [
+        { user: { _id: "u1", name: "Priya Raman", email: "priya@example.com" }, role: "admin" },
+        { user: { _id: "u2", name: "" }, role: "user" },
+        { user: "u3", role: "user" },
+      ],
+    };
+    expect(await createBuildBaseHttp(SERVER, answering(200, body)).members(SERVICE, "w")).toEqual([
+      { user: "u1", role: "admin", name: "Priya Raman" },
+      { user: "u2", role: "user", name: null },
+      { user: "u3", role: "user", name: null },
+    ]);
+  });
+
   it("answers dependency.unavailable when BuildBase cannot be reached, fails, or answers nonsense", async () => {
     const unreachable: Fetch = () => Promise.reject(new TypeError("network"));
     for (const fetchImpl of [unreachable, answering(502, {}), answering(200, "nonsense")]) {

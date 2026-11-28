@@ -1,7 +1,8 @@
 /**
  * Account memory's event handlers (CR-124), registered in
  * `src/events/handlers/index.ts`: on `thread.matched`, the message adds what
- * it tells to its company's account (`link.ts`); on `research.completed`,
+ * it tells to its company's account (`link.ts`), never keeping our own
+ * team's names as introductions (CR-130, `teammates.ts`); on `research.completed`,
  * introductions by name only that a contact research found now matches are
  * linked (CR-128). Idempotent: every write commits with the processed mark,
  * and inserts skip what already exists.
@@ -14,6 +15,7 @@ import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import type { BlobReader } from "../triage/read.ts";
 import { linkPendingIntroductions } from "./introductions.ts";
 import { linkMessage } from "./link.ts";
+import { teamNamesOf } from "./teammates.ts";
 
 export const ACCOUNT_HANDLERS = Object.freeze({
   linked: "accounts.message_linked",
@@ -33,7 +35,20 @@ export function accountLinker(): EventHandler {
     name: ACCOUNT_HANDLERS.linked,
     async handle(event: EventEnvelope, context: HandlerContext) {
       const ids = parseWith(matchedPayload, event.payload, { source: "thread.matched payload" });
-      await linkMessage(context, await blobs(), ids);
+      const workspaceId = event.workspaceId;
+      const team =
+        workspaceId === null ? undefined : () => teamNamesOf(workspaceId, context.logger);
+      await linkMessage(
+        {
+          repository: context.repository,
+          add: (query) => {
+            context.add(query);
+          },
+          ...(team === undefined ? {} : { team }),
+        },
+        await blobs(),
+        ids,
+      );
     },
   } satisfies EventHandler);
 }

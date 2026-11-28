@@ -78,7 +78,18 @@ const workspaceAnswer = enveloped(
     permissions: z.record(z.string(), z.array(z.string())).optional(),
   }),
 );
-const membersAnswer = enveloped(z.array(z.object({ user: idOf, role: z.string() })));
+/** A membership: the user's id, and their name when BuildBase gives the user itself (CR-130). */
+const memberAnswer = z
+  .object({
+    user: z.union([z.string(), z.object({ _id: z.string(), name: z.string().nullish() })]),
+    role: z.string(),
+  })
+  .transform(({ user, role }) =>
+    typeof user === "string"
+      ? { user, role, name: null }
+      : { user: user._id, role, name: user.name === "" ? null : (user.name ?? null) },
+  );
+const membersAnswer = enveloped(z.array(memberAnswer));
 const settingsAnswer = enveloped(
   z.object({
     workspace: z
