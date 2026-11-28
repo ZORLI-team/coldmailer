@@ -2,13 +2,15 @@
  * Attributes' Workers test harness (CR-127), on account memory's: a company
  * made from mail to Raj at its domain (Raj its contact), called as the
  * workspace's owner, or as a member who lacks `settings.update` (Owners and
- * Admins hold it). Every address is on a reserved `.example` domain; fake
- * values only.
+ * Admins hold it); the member directory answers OWNER and MEMBER as the
+ * workspace's members (CR-128; the BuildBase one is tested over MCP). Every
+ * address is on a reserved `.example` domain; fake values only.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { companies, contacts, eq, mailboxes } from "@ce/db";
 import { afterAll, beforeAll, expect } from "vitest";
 import { setPermissionGuard, type PermissionGuard } from "../../../http/registry.ts";
+import { setMemberDirectory, type MemberDirectory } from "../http/members.ts";
 import {
   connectedSmtp,
   db,
@@ -28,6 +30,7 @@ export const MEMBER = "usr_member";
 export function useAttributes(): void {
   useAccounts();
   let previous: PermissionGuard | undefined;
+  let members: MemberDirectory | undefined;
   beforeAll(() => {
     previous = setPermissionGuard((c, permission) =>
       (c.req.header("X-Test-User") === MEMBER && permission === "settings.update") ||
@@ -35,11 +38,19 @@ export function useAttributes(): void {
         ? Promise.reject(new AppError(CORE_ERRORS.forbidden, { details: { permission } }))
         : Promise.resolve(),
     );
+    members = setMemberDirectory(() => {
+      directoryReads.count += 1;
+      return Promise.resolve([OWNER, MEMBER]);
+    });
   });
   afterAll(() => {
     if (previous !== undefined) setPermissionGuard(previous);
+    if (members !== undefined) setMemberDirectory(members);
   });
 }
+
+/** How many times the member directory was read (CR-128): the workspace's members are OWNER and MEMBER. */
+export const directoryReads = { count: 0 };
 
 export interface Attribute {
   id: string;

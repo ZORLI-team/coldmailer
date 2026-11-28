@@ -2,13 +2,16 @@
 // one grouped tool, picking each by its action, as the person who granted
 // it. A company read also answers the values set on the company and its
 // people. The tool is not destructive, since archiving and clearing can be
-// undone. Against the fake BuildBase; fake values only, nothing is sent.
+// undone. CR-128: a member value is set only on a member of the workspace,
+// as BuildBase lists them. Against the fake BuildBase; fake values only,
+// nothing is sent.
 import { MCP_TOOLS_MAX } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../../http/app.ts";
 import { registeredRoutes } from "../../http/registry.ts";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
-import { answered, APP, outreachTeam } from "../fixtures/outreach.ts";
+import { callTool } from "../fixtures/mcp.ts";
+import { answered, APP, outreachTeam, refusal } from "../fixtures/outreach.ts";
 import { ATTRIBUTE_DECISIONS } from "./decisions-attributes.ts";
 import { OUTREACH_TOOLS, routeToolsOf } from "./index.ts";
 
@@ -83,5 +86,40 @@ describe("attributes over MCP", () => {
       entityId: id,
     });
     expect(values["items"]).toMatchObject([{ key: "price_quote_currency", value: "EUR" }]);
+  });
+
+  it("CR-128 set_value on a member checks the id against the workspace's members in BuildBase", async () => {
+    const t = await outreachTeam(api);
+    const owner = (name: string, args: Record<string, unknown>) =>
+      answered(api, t.ownerToken, name, args);
+    const calendar = await owner("manage_attributes", {
+      action: "create",
+      body: {
+        key: "calendar_link",
+        title: "Calendar link",
+        description: "Offer this link when they want to meet.",
+        appliesTo: "member",
+        valueType: "text",
+      },
+    });
+    const setOn = (entityId: string) => ({
+      action: "set_value",
+      target: "member",
+      entityId,
+      attributeId: calendar["id"],
+      body: { value: "https://cal.example/sam" },
+    });
+    expect(await owner("manage_attributes", setOn(t.member._id))).toMatchObject({
+      key: "calendar_link",
+      value: "https://cal.example/sam",
+    });
+    const outsider = api.fake.addUser({ email: `outsider-${crypto.randomUUID()}@example.com` });
+    const refused = refusal(
+      await callTool(api, t.ownerToken, "manage_attributes", setOn(outsider._id)),
+    );
+    expect(refused).toMatchObject({
+      code: "not_found",
+      details: { code: "attribute.member_not_found" },
+    });
   });
 });

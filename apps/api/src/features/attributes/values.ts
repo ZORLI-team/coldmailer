@@ -28,7 +28,10 @@ export interface AttributeWithValue {
   readonly value: ValueRow | null;
 }
 
-/** Refuses a company or contact that is not in the workspace; a member is anyone's user id. */
+/**
+ * Refuses a company or contact that is not in the workspace; a member lives
+ * in BuildBase, so a member id is checked by the route that sets it (CR-128).
+ */
 export async function checkEntity(
   repository: ScopedRepository,
   target: AttributeTarget,

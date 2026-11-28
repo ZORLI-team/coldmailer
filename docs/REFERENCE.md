@@ -101,7 +101,7 @@ An attribute is one named fact the workspace keeps about a company, a contact or
 | Kept about | `company`, `contact` or `member`; fixed once made |
 | Type | `text` (at most ATTRIBUTE_VALUE_MAX_CHARACTERS), `number`, `yes_no` (true or false) or `choice` (one of 1 to ATTRIBUTE_CHOICES_MAX choices); fixed once made |
 | Archived | Kept with its values, out of the lists unless `?archived=true` and out of drafts; values cannot be set until it is restored |
-| Values | One per attribute and record, checked against the type, with who set it and when; `me` names yourself as a member |
+| Values | One per attribute and record, checked against the type, with who set it and when; `me` names yourself as a member. A company or contact must be in the workspace (`attribute.entity_not_found`); a member value is set only on a member of the workspace as BuildBase lists them, or its creator (`attribute.member_not_found`, 404, CR-128); your own asks BuildBase nothing |
 
 A workspace defines at most ATTRIBUTES_MAX. Owners and Admins define them (`settings.update`); everyone who may see the workspace's records reads them; whoever may change a company's account (`threads.label`) sets values on companies and contacts, and their own as a member; another member's need `settings.update`. A company's account (`GET /v1/companies/{id}/account`) answers the values set on it and its people. Changing an attribute's choices keeps values already set. Deleting a person deletes the values set on their contact.
 

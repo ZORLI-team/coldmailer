@@ -13953,7 +13953,7 @@
             }
           },
           "404": {
-            "description": "No such attribute, company or contact in this workspace (`attribute.not_found`, `attribute.entity_not_found`).",
+            "description": "No such attribute, company, contact or member in this workspace (`attribute.not_found`, `attribute.entity_not_found`, `attribute.member_not_found`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

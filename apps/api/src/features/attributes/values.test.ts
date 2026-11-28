@@ -2,12 +2,14 @@
 // and contacts, and their own as a member; another member's need
 // `settings.update`. Each value is checked against its type. A company's
 // account answers the values set on it and its people, and reply drafts
-// read the company's, the contact's and the sender's. Fake values only.
+// read the company's, the contact's and the sender's. CR-128: a member value
+// is set only on a member of the workspace. Fake values only.
 import type { Id } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import {
   api,
   CURRENCY,
+  directoryReads,
   db,
   json,
   MEMBER,
@@ -118,6 +120,40 @@ describe("attribute values", () => {
     const members = `/v1/attributes/values/member/${MEMBER}/${calendar.id}`;
     await json(await api("PUT", members, owner, { value: "https://cal.example/member" }), 200);
     await json(await api("PUT", members, member, { value: "https://cal.example/mine" }), 200);
+  });
+
+  it("CR-128 a member value is set only on a member of the workspace; your own asks no one", async () => {
+    const { owner, member } = await workspaceWithCompany();
+    const calendar = await json<Attribute>(
+      await api("POST", "/v1/attributes", owner, {
+        key: "calendar_link",
+        title: "Calendar link",
+        description: "Offer this link when they want to meet.",
+        appliesTo: "member",
+        valueType: "text",
+      }),
+      201,
+    );
+    const stranger = `/v1/attributes/values/member/usr_not_a_member/${calendar.id}`;
+    const refused = await api("PUT", stranger, owner, { value: "https://cal.example/x" });
+    expect(refused.status).toBe(404);
+    expect(await refused.json()).toMatchObject({
+      error: { code: "attribute.member_not_found" },
+    });
+    expect((await api("GET", "/v1/attributes/values/member/usr_not_a_member", owner)).status).toBe(
+      200,
+    );
+    const members = `/v1/attributes/values/member/${MEMBER}/${calendar.id}`;
+    await json(await api("PUT", members, owner, { value: "https://cal.example/member" }), 200);
+    const reads = directoryReads.count;
+    await json(
+      await api("PUT", `/v1/attributes/values/member/me/${calendar.id}`, member, {
+        value: "https://cal.example/mine",
+      }),
+      200,
+    );
+    await json(await api("PUT", members, member, { value: "https://cal.example/again" }), 200);
+    expect(directoryReads.count).toBe(reads);
   });
 
   it("CR-127 reply drafts read the company's, the contact's and the sender's values, not archived ones", async () => {
