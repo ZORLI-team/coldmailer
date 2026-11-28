@@ -31,12 +31,18 @@ export async function openImport(stack: Stack, page: Page): Promise<void> {
   await page.getByRole("heading", { level: 1, name: "Import companies" }).waitFor();
 }
 
-/** Opens the demo's Copperleaf Digital from the list, and waits for its people. */
+/**
+ * Opens the demo's Copperleaf Digital from the list, and waits for its
+ * people, the commitment suggested from sent mail and the timeline (CR-131).
+ */
 export async function openCopperleaf(stack: Stack, page: Page): Promise<void> {
   await page.goto(`${stack.appOrigin}/companies`);
   await page.getByRole("link", { name: "Copperleaf Digital", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Copperleaf Digital" }).waitFor();
   await page.getByRole("row").filter({ hasText: "Priya Raman" }).waitFor();
+  await page.getByRole("heading", { name: "Suggested from your sent mail" }).waitFor();
+  await page.getByText(/^Note edited \(version 2\)/).waitFor();
+  await page.locator(".ce-skeleton").first().waitFor({ state: "detached" });
 }
 
 /** Chooses the CSV of more agencies, and waits for its mapping and summary. */

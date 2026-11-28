@@ -4,7 +4,9 @@
  * sees at once what was quoted, to whom), then the notes, the people by
  * domain with who introduced whom, and, on the company page, the
  * conversations. Its attributes (CR-127) follow what we have told it, and,
- * beside a thread, the attributes of the person written to. Everyone who may see the company shares it; what came
+ * beside a thread, the attributes of the person written to. Commitments
+ * suggested from sent mail wait under what we have told them until someone
+ * keeps or dismisses them (CR-131). Everyone who may see the company shares it; what came
  * from a mailbox shows only to those who may read that mailbox.
  */
 import { EmptyState, Skeleton, TextLink } from "@ce/ui";
@@ -18,6 +20,7 @@ import { Commitments } from "./commitments.tsx";
 import { aw } from "./messages.ts";
 import { Notes } from "./notes.tsx";
 import { People } from "./people.tsx";
+import { Suggestions } from "./suggestions.tsx";
 import { useAccount, useAccountChanges, type Account } from "./queries.ts";
 
 function Conversations({ account }: { account: Account }) {
@@ -66,6 +69,7 @@ export function AccountPanel({ companyId, compact = false, contact }: AccountPan
   return (
     <div className="ce-account" data-compact={compact ? "true" : undefined}>
       <Commitments account={account.data} changes={changes} />
+      <Suggestions account={account.data} changes={changes} />
       <AttributeValues
         target="company"
         entityId={companyId}
