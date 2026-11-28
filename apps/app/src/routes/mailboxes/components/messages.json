@@ -43,6 +43,8 @@
   "sendingDomains.fix.title": "{record} for {domain}",
   "sendingDomains.fix.host": "{type} record on",
   "sendingDomains.fix.value": "Value",
+  "sendingDomains.fix.copyHost": "Copy host",
+  "sendingDomains.fix.copyHostNamed": "Copy the host for the {record} record of {domain}",
   "sendingDomains.fix.copy": "Copy value",
   "sendingDomains.fix.copyNamed": "Copy value of {record} for {domain}",
   "sendingDomains.fix.copied": "Copied.",

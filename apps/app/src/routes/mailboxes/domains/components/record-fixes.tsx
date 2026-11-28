@@ -1,8 +1,8 @@
 /**
  * What to fix (the story of F-022): for each domain that does not pass, the
- * records that failed, why, and the exact record to add, ready to copy. SPF
- * and DMARC can be written through Cloudflare when a token is saved
- * (AC-F022-4).
+ * records that failed, why, and the exact record to add, its host and its
+ * value each ready to copy (CR-129). SPF and DMARC can be written through
+ * Cloudflare when a token is saved (AC-F022-4).
  */
 import { Button, Field, Input, Notice, toast } from "@ce/ui";
 import { mxw } from "../../components/messages.ts";
@@ -53,6 +53,19 @@ function RecordFix({ domain, record, cloudflare, write }: FixProps) {
         )}
       </div>
       <div className="ce-app-form__actions">
+        {fix === null ? null : (
+          <Button
+            onClick={() => {
+              copy(fix.host);
+            }}
+            aria-label={mxw("sendingDomains.fix.copyHostNamed", {
+              record: label,
+              domain: domain.domain,
+            })}
+          >
+            {mxw("sendingDomains.fix.copyHost")}
+          </Button>
+        )}
         {fix?.value == null ? null : (
           <Button
             onClick={() => {

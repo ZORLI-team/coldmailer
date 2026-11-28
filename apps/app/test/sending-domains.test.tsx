@@ -150,6 +150,27 @@ describe("the sending domains screen", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-129 copies a failing record's host as well as its value", async () => {
+    installNetwork(routes());
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderAppAt("/mailboxes/domains");
+    const fixes = await screen.findByRole("region", { name: "What to fix" });
+    const host = within(fixes).getByRole("button", {
+      name: "Copy the host for the DMARC record of trybrightside.co",
+    });
+    expect(host.textContent).toBe("Copy host");
+    await userEvent.click(host);
+    expect(writeText).toHaveBeenCalledWith("_dmarc.trybrightside.co");
+    await userEvent.click(
+      within(fixes).getByRole("button", { name: "Copy value of DMARC for trybrightside.co" }),
+    );
+    expect(writeText).toHaveBeenLastCalledWith("v=DMARC1; p=none");
+    await screen.findAllByText("Copied.");
+    expect(within(fixes).queryByRole("button", { name: "Write with Cloudflare" })).toBeNull();
+    expect(await violations()).toEqual([]);
+  });
+
   it("AC-F022-2 adds a domain (typed, or a mailbox's), and checks one now", async () => {
     const network = installNetwork(
       routes({
