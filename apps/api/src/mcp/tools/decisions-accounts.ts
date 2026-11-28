@@ -13,6 +13,7 @@
 import { action, read, tool, write, type AgentDecision } from "./decision-kinds.ts";
 
 const COMPANY = "/companies/{id}";
+const SETTINGS = "/settings/attributes";
 const MEMORY = {
   name: "manage_account_memory",
   title:
@@ -35,4 +36,5 @@ export const ACCOUNT_DECISIONS: Readonly<Record<string, AgentDecision>> = Object
   listAccountSuggestions: read({ group: action(MEMORY, "list_suggestions") }),
   confirmAccountSuggestion: as("confirm_suggestion"),
   dismissAccountSuggestion: as("dismiss_suggestion"),
+  rereadAccountMemory: write(SETTINGS, { group: action(MEMORY, "reread_old_memory") }),
 });

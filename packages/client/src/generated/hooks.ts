@@ -460,6 +460,9 @@ export const useReplayWebhookDelivery = createMutationHook("replayWebhookDeliver
 /** Export every table of the workspace to a zip in R2: `POST /v1/exports`, needs `data.export`, and a recent sign-in. */
 export const useRequestExport = createMutationHook("requestExport");
 
+/** Re-read old account memory with today's rules: `POST /v1/companies/account-memory/reread`, needs `settings.update`. */
+export const useRereadAccountMemory = createMutationHook("rereadAccountMemory");
+
 /** Research companies for the persona's current version, a few at a time: `POST /v1/personas/{id}/research`, needs `offers.update`. */
 export const useResearchCompanies = createMutationHook("researchCompanies");
 

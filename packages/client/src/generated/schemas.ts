@@ -1775,6 +1775,26 @@ export type Contact = {
   status: string;
 };
 
+export type AccountMemoryReread = {
+  /** Price locks kept as promises, now terms of `price_lock_months` (CR-130). */
+  priceLocks: number;
+  /** Colleagues named but not contacts yet who were members of your team, dropped. */
+  introductionsDropped: number;
+  /** Commitments without figures found in old sent mail, waiting as suggestions for a person. */
+  suggested: number;
+  /** Sent messages read in this call. */
+  messagesRead: number;
+  /** False when your team's names could not be read, so named colleagues were left as they are; run it again later. */
+  teamRead: boolean;
+  /** Send it as `after` to read more old sent mail; null when all of it is read. */
+  next: string | null;
+};
+
+export type AccountMemoryRereadInput = {
+  /** The `next` of the previous call; left out on the first. */
+  after?: string;
+};
+
 export type Account = {
   companyId: string;
   domain: string;

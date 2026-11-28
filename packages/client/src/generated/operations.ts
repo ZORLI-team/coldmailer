@@ -1710,6 +1710,15 @@ export interface Operations {
     output: Schemas.DataExport;
     errorStatus: 401 | 403;
   };
+  /** Re-read old account memory with today's rules: `POST /v1/companies/account-memory/reread`, needs `settings.update`. */
+  rereadAccountMemory: {
+    input: {
+      body?: Schemas.AccountMemoryRereadInput;
+    };
+    inputRequired: false;
+    output: Schemas.AccountMemoryReread;
+    errorStatus: 400 | 401 | 403;
+  };
   /** Research companies for the persona's current version, a few at a time: `POST /v1/personas/{id}/research`, needs `offers.update`. */
   researchCompanies: {
     input: {
@@ -4016,6 +4025,16 @@ export const operations = {
     successStatus: 202,
     permission: "data.export",
     recentSignIn: true,
+  },
+  rereadAccountMemory: {
+    method: "POST",
+    path: "/v1/companies/account-memory/reread",
+    pathParams: [],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "settings.update",
+    recentSignIn: false,
   },
   researchCompanies: {
     method: "POST",

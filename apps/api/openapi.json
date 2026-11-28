@@ -3889,6 +3889,51 @@
         },
         "required": ["id", "email", "name", "firstName", "title", "timeZone", "status"]
       },
+      "AccountMemoryReread": {
+        "type": "object",
+        "properties": {
+          "priceLocks": {
+            "type": "integer",
+            "description": "Price locks kept as promises, now terms of `price_lock_months` (CR-130)."
+          },
+          "introductionsDropped": {
+            "type": "integer",
+            "description": "Colleagues named but not contacts yet who were members of your team, dropped."
+          },
+          "suggested": {
+            "type": "integer",
+            "description": "Commitments without figures found in old sent mail, waiting as suggestions for a person."
+          },
+          "messagesRead": { "type": "integer", "description": "Sent messages read in this call." },
+          "teamRead": {
+            "type": "boolean",
+            "description": "False when your team's names could not be read, so named colleagues were left as they are; run it again later."
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "Send it as `after` to read more old sent mail; null when all of it is read."
+          }
+        },
+        "required": [
+          "priceLocks",
+          "introductionsDropped",
+          "suggested",
+          "messagesRead",
+          "teamRead",
+          "next"
+        ]
+      },
+      "AccountMemoryRereadInput": {
+        "type": "object",
+        "properties": {
+          "after": {
+            "type": "string",
+            "pattern": "^msg_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "The `next` of the previous call; left out on the first."
+          }
+        },
+        "additionalProperties": false
+      },
       "Account": {
         "type": "object",
         "properties": {
@@ -12800,6 +12845,52 @@
           },
           "404": {
             "description": "No such company you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companies/account-memory/reread": {
+      "post": {
+        "operationId": "rereadAccountMemory",
+        "tags": ["companies"],
+        "summary": "Re-read old account memory with today's rules",
+        "description": "Price locks kept as promises become locked-price terms, colleagues named who are members of your team are dropped, and promises without a figure in old sent mail become suggestions to keep or dismiss. Safe to run again.",
+        "x-permission": "settings.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AccountMemoryRereadInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What changed, kind by kind.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountMemoryReread" }
+              }
+            }
+          },
+          "400": {
+            "description": "`after` is not a message id.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `settings.update` (Owners and Admins).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

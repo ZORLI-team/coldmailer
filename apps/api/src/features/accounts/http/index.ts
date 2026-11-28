@@ -16,6 +16,7 @@ import {
   updateCommitmentRoute,
 } from "./commitment-routes.ts";
 import { addNoteRoute, removeNoteRoute, updateNoteRoute } from "./note-routes.ts";
+import { rereadRoute } from "./reread-route.ts";
 import {
   dismissSuggestionRoute,
   keepSuggestionRoute,
@@ -23,6 +24,8 @@ import {
 } from "./suggestion-routes.ts";
 
 export const accountRoutes: readonly ApiRoute[] = [
+  // Static before `/{id}`: re-reading old memory (CR-131) is the workspace's, not a company's.
+  rereadRoute,
   getAccountRoute,
   addCommitmentRoute,
   updateCommitmentRoute,

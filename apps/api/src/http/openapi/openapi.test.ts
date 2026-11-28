@@ -44,6 +44,7 @@ describe("the OpenAPI document", () => {
       "/v1/campaigns/{id}/pause",
       "/v1/campaigns/{id}/resume",
       "/v1/companies",
+      "/v1/companies/account-memory/reread",
       "/v1/companies/{id}",
       "/v1/companies/{id}/account",
       "/v1/companies/{id}/account/commitments",

@@ -57,3 +57,17 @@ export async function teamNamesOf(workspaceId: string, logger: Logger): Promise<
     return [];
   }
 }
+
+/** The team's names, or null (logged) when they cannot be read: re-reading old memory (CR-131). */
+export async function teamNamesOrNull(
+  workspaceId: string,
+  logger: Logger,
+): Promise<readonly string[] | null> {
+  try {
+    return await source(workspaceId, logger);
+  } catch (error) {
+    const code = error instanceof AppError ? error.code : "unknown";
+    logger.warn("team names not read; introductions are left as they are", { code });
+    return null;
+  }
+}
