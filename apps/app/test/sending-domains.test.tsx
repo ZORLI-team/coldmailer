@@ -171,6 +171,15 @@ describe("the sending domains screen", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-129 links back to all mailboxes and domains, wherever the person came from", async () => {
+    installNetwork(routes());
+    renderAppAt("/mailboxes/domains");
+    await screen.findByRole("heading", { level: 1, name: "Sending domains" });
+    const back = screen.getByRole("link", { name: "All mailboxes and domains" });
+    expect(back.getAttribute("href")).toBe("/mailboxes");
+    expect(screen.queryByRole("link", { name: /connect a mailbox/i })).toBeNull();
+  });
+
   it("AC-F022-2 adds a domain (typed, or a mailbox's), and checks one now", async () => {
     const network = installNetwork(
       routes({
