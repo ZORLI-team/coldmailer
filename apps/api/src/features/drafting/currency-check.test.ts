@@ -67,6 +67,30 @@ function priceChecks(
     .map((failure) => [failure.check, failure.detail]);
 }
 
+describe("figures from attributes", () => {
+  it("CR-128 a reply may name a figure an attribute gives; one no layer gives is still unsupported", () => {
+    const length: AttributesLayer = {
+      company: [],
+      contact: [
+        {
+          key: "preferred_meeting_length_minutes",
+          title: "Meeting length",
+          description: "Propose meetings of this many minutes.",
+          value: "25",
+        },
+      ],
+      sender: [],
+    };
+    const figures = (body: string, attributes: AttributesLayer | null) =>
+      checkDraft(cleanAnswer({ body }), context(null, attributes))
+        .filter((failure) => failure.check === "unsupported_figure")
+        .map((failure) => failure.detail);
+    expect(figures("Would a 25-minute call work?", length)).toEqual([]);
+    expect(figures("Would a 25-minute call work?", null)).toEqual(["25"]);
+    expect(figures("Would a 35-minute call work?", length)).toEqual(["35"]);
+  });
+});
+
 describe("prices in another currency", () => {
   it("CR-128 a price in a currency the account has no price in is to be checked, not a contradiction", () => {
     expect(priceChecks("It is €45 per user per month.", ACCOUNT, null)).toEqual([

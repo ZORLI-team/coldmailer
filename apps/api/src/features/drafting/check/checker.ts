@@ -44,8 +44,19 @@ function labelsOf(context: DraftingContext) {
 
 /** Every text the model was given, for the figures a draft may name. */
 export function contextCorpus(context: DraftingContext): string {
-  const { voice, offer, angle, company, contact, thread, triage, memory, scheduling, account } =
-    context;
+  const {
+    voice,
+    offer,
+    angle,
+    company,
+    contact,
+    thread,
+    triage,
+    memory,
+    scheduling,
+    account,
+    attributes,
+  } = context;
   return [
     voice.signature ?? "",
     ...(offer?.facts.flatMap((fact) => [fact.text, fact.question ?? ""]) ?? []),
@@ -68,6 +79,12 @@ export function contextCorpus(context: DraftingContext): string {
     ...(account?.commitments.map((item) => `${item.text} ${item.to ?? ""}`) ?? []),
     ...(account?.notes ?? []),
     ...(account?.relationships ?? []),
+    // The workspace recorded these (CR-128); a figure in one is not invented.
+    ...[
+      ...(attributes?.company ?? []),
+      ...(attributes?.contact ?? []),
+      ...(attributes?.sender ?? []),
+    ].map((item) => item.value),
   ].join("\n");
 }
 
