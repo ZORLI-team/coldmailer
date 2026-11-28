@@ -1,10 +1,17 @@
 /**
  * A seeded person's account memory rows (CR-124): a price quoted to them in
  * their thread, and their introduction of themselves by the company's first
- * person (the relationship names them on one side). Fake values only.
+ * person (the relationship names them on one side); and two introductions
+ * by name only (CR-128): one they made, one that names them. Fake values
+ * only.
  */
 import { newId } from "@ce/core/ids";
-import { accountCommitments, accountRelationships, type ScopedQuery } from "@ce/db";
+import {
+  accountCommitments,
+  accountIntroductions,
+  accountRelationships,
+  type ScopedQuery,
+} from "@ce/db";
 import { MAILBOX, T0, type RowContext } from "./rows.ts";
 
 export function accountRows(context: RowContext): ScopedQuery<unknown>[] {
@@ -37,6 +44,24 @@ export function accountRows(context: RowContext): ScopedQuery<unknown>[] {
       mailboxId: null,
       source: "manual",
       changedBy: "test",
+    }),
+    repository.insert(accountIntroductions, {
+      companyId: company.companyId,
+      name: "Quinn",
+      nameKey: "quinn",
+      introducedBy: contactId,
+      threadId: null,
+      messageId: null,
+      mailboxId: MAILBOX.id,
+    }),
+    repository.insert(accountIntroductions, {
+      companyId: company.companyId,
+      name: person.name,
+      nameKey: person.name.toLowerCase(),
+      introducedBy: newId("ct"),
+      threadId: null,
+      messageId: null,
+      mailboxId: MAILBOX.id,
     }),
   ];
 }

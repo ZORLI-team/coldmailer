@@ -14,7 +14,7 @@ import type { ModelCall, ModelRunner } from "../models/index.ts";
 import { checkAngle, type AngleReading } from "./check/checker.ts";
 import type { AngleContext } from "./context.ts";
 import type { AngleFlagReason } from "./events.ts";
-import { ANGLE_PROMPT_VERSION, ANGLE_SYSTEM, angleUserMessage } from "./prompts/angle-v1.ts";
+import { ANGLE_PROMPT_VERSION, ANGLE_SYSTEM, angleUserMessage } from "./prompts/angle-v2.ts";
 import { angleAnswerSchema, type AngleAnswer } from "./schema.ts";
 
 export type AngleCall = Omit<ModelCall, "task" | "promptVersion">;

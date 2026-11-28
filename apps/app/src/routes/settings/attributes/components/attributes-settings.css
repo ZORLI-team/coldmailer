@@ -27,6 +27,10 @@
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
 }
+/* CR-129: an Owner or Admin picks whose values to set, above them. */
+.ce-attributes-settings__who {
+  margin-block-end: var(--space-4);
+}
 
 @media (width < 834px) {
   .ce-attributes-settings .ce-attribute-row__actions,

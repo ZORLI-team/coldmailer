@@ -73,7 +73,7 @@ describe("the review queue", () => {
     expect(rows[0]?.textContent).toContain("82");
     const pane = await prospect();
     await pane.findByRole("heading", { level: 2, name: "Northwind Studio" });
-    pane.getByText("Fit 82 of 100. Retainer agency of about 60 people, hiring billing help.");
+    pane.getByText("Match 82 of 100. Retainer agency of about 60 people, hiring billing help.");
     pane.getByText("Subject: Reminders for 120+ retainers");
     const ref = pane.getByRole("link", { name: "Evidence 1" });
     expect(ref.getAttribute("href")).toBe("#evidence-1");
@@ -239,7 +239,7 @@ describe("calibration on the persona screen", () => {
     await waitFor(() => {
       expect(network.sent(MARK)[0]?.body).toEqual({ mark: "fit" });
     });
-    panel.getByText("Raise the fit threshold to 67");
+    panel.getByText("Ask for a closer match: 67 of 100");
     await userEvent.click(panel.getByRole("button", { name: "Apply" }));
     await screen.findByText("Saved version 4");
     expect(network.sent(APPLY)[0]?.body).toEqual({ key: "raise_threshold:67" });

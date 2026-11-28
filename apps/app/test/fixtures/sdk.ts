@@ -11,12 +11,22 @@ export interface FakeWorkspace {
   name: string;
 }
 
+/** One membership, as BuildBase's `getUsers` lists it (the SDK's IWorkspaceUser). */
+export interface FakeMember {
+  _id: string;
+  workspace: string;
+  user: { _id: string; name: string; email: string } | string;
+  role: string;
+}
+
 interface SdkState {
   isAuthenticated: boolean;
   isLoading: boolean;
-  user: { name: string; email: string } | undefined;
+  user: { id: string; name: string; email: string } | undefined;
   workspaces: FakeWorkspace[];
   currentWorkspace: FakeWorkspace | null;
+  /** The current workspace's members, for `getUsers`. */
+  members: FakeMember[];
 }
 
 export const WORKSPACES: FakeWorkspace[] = [
@@ -28,9 +38,10 @@ function initialState(): SdkState {
   return {
     isAuthenticated: true,
     isLoading: false,
-    user: { name: "Fran Founder", email: "founder@example.com" },
+    user: { id: "u1", name: "Fran Founder", email: "founder@example.com" },
     workspaces: WORKSPACES,
     currentWorkspace: null,
+    members: [],
   };
 }
 
@@ -65,6 +76,9 @@ export const sdkActions = {
   setCurrentWorkspace: vi.fn((workspace: FakeWorkspace) => {
     setSdk({ currentWorkspace: workspace });
   }),
+  getUsers: vi.fn((workspaceId: string) =>
+    Promise.resolve(state.members.filter((member) => member.workspace === workspaceId)),
+  ),
 };
 
 /** Props the app passed to the provider, last render first. */
@@ -160,6 +174,7 @@ export const sdkModule = {
       fetchWorkspaces: sdkActions.fetchWorkspaces,
       createWorkspace: sdkActions.createWorkspace,
       setCurrentWorkspace: sdkActions.setCurrentWorkspace,
+      getUsers: sdkActions.getUsers,
     };
   },
 };

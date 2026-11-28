@@ -8,7 +8,7 @@ import { WORKERS_AI_SMALL } from "@ce/adapters/models";
 import { describe, expect, it } from "vitest";
 import { parseAngleCases } from "../../../angles/eval.ts";
 import { cleanAngle } from "../../../angles/fixtures/context.ts";
-import { ANGLE_SYSTEM } from "../../../angles/prompts/angle-v1.ts";
+import { ANGLE_SYSTEM } from "../../../angles/prompts/angle-v2.ts";
 import type { AngleAnswer } from "../../../angles/schema.ts";
 import { reportText } from "./report.ts";
 import { REAL_PARTS, runRealEvaluation, type SetFile } from "./run.ts";

@@ -38,7 +38,14 @@ import type { Landed } from "./store.ts";
 
 export { checkDraft, contextCorpus, failedChecks, type CheckFailure } from "./check/checker.ts";
 export { buildContext, type DraftTarget } from "./context/build.ts";
-export { LAYER_KEYS, TRIM_STEPS, type DraftingContext, type LayerKey } from "./context/layers.ts";
+export {
+  LAYER_KEYS,
+  TRIM_STEPS,
+  type AttributeItem,
+  type AttributesLayer,
+  type DraftingContext,
+  type LayerKey,
+} from "./context/layers.ts";
 export {
   createDraftingSources,
   draftingSources,

@@ -5,6 +5,7 @@
  */
 import {
   accountLinker,
+  introductionLinker,
   accountSource,
   companyDomainDirectory,
 } from "../../features/accounts/index.ts";
@@ -142,6 +143,8 @@ export const handlers = createHandlerRegistry()
   // Research (T-048): an archived workspace's runs stop; a finished run tells who started it.
   .on("workspace.archived", researchStopper())
   .on("research.completed", researchNotifier())
+  // Account memory (CR-128): a contact research found may be someone introduced by name.
+  .on("research.completed", introductionLinker())
   // Review and calibration (T-052): marks and rejections become proposed persona changes.
   .on("calibration.marked", proposalsFromMarks())
   .on("angle.rejected", proposalsFromRejections())

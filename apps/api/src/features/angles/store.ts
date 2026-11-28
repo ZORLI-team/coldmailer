@@ -17,7 +17,7 @@ import {
 } from "@ce/db";
 import { failedChecks } from "./check/checker.ts";
 import type { AngleCheck, AngleFlagReason } from "./events.ts";
-import { ANGLE_PROMPT_VERSION } from "./prompts/angle-v1.ts";
+import { ANGLE_PROMPT_VERSION } from "./prompts/angle-v2.ts";
 import type { AngleWriting } from "./write.ts";
 
 export type AngleRow = Row<typeof angles>;

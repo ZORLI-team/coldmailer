@@ -109,6 +109,7 @@ describe("the handler registry", () => {
       { type: "mailbox.health_changed", handler: "sequences.sending_unblocked" },
       { type: "domain.checked", handler: "sequences.sending_unblocked" },
       { type: "research.completed", handler: "notifications.research_finished" },
+      { type: "research.completed", handler: "accounts.introductions_linked" },
       { type: "research.completed", handler: "review.research_batch" },
       { type: "research.completed", handler: "webhooks.deliver" },
       { type: "calibration.marked", handler: "review.proposals_from_marks" },

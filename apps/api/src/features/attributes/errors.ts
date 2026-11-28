@@ -44,6 +44,11 @@ export const ATTRIBUTE_ERRORS = Object.freeze({
     status: 404,
     description: "There is no such company or contact in this workspace.",
   }),
+  memberNotFound: defineErrorCode("attribute.member_not_found", {
+    kind: "permanent",
+    status: 404,
+    description: "There is no such member in this workspace (CR-128).",
+  }),
   notYours: defineErrorCode("attribute.member_not_you", {
     kind: "permanent",
     status: 403,

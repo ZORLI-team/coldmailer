@@ -131,16 +131,18 @@ describe("writing and editing a sequence", () => {
     });
   });
 
-  it("CR-123 UI-13 Add a slot puts a slot in from a menu, shown as a chip, and the help names no braces", async () => {
+  it("CR-123 UI-13 CR-129 Add a fill-in puts a fill-in in from a menu, shown as a chip, and the help names no braces", async () => {
     installNetwork(sequenceRoutes());
     renderAppAt("/sequences/new");
     const form = await editor();
     expect(form.queryByText(/\{\{/)).toBeNull();
     await userEvent.type(form.getByLabelText("Email"), "Hi");
-    await userEvent.click(form.getByRole("button", { name: "Add a slot to the email of step 1" }));
+    await userEvent.click(
+      form.getByRole("button", { name: "Add a fill-in to the email of step 1" }),
+    );
     await userEvent.click(await screen.findByRole("menuitem", { name: "first name" }));
     expect(form.getByLabelText("Email")).toHaveProperty("value", "Hi {{first_name}}");
-    await userEvent.click(form.getByRole("button", { name: "Add a slot to the subject" }));
+    await userEvent.click(form.getByRole("button", { name: "Add a fill-in to the subject" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "subject, by AI" }));
     expect(form.getByLabelText("Subject")).toHaveProperty("value", "{{ai:subject}}");
     expect(step(1).getByText("first name")).toBeTruthy();

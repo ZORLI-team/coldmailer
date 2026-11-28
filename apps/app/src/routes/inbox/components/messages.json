@@ -123,6 +123,7 @@
   "inbox.check.unsupported_figure": "It uses a number no source gives.",
   "inbox.check.price_not_published": "It mentions a price that is not published.",
   "inbox.check.commitment_conflict": "It states a price, discount or term that differs from what someone at this company was already told.",
+  "inbox.check.price_currency_differs": "It quotes a price in a different currency from the one this company was quoted in, or from the currency set for it.",
   "inbox.check.link_not_allowed": "It has a link other than your booking link or product site.",
   "inbox.check.question_unanswered": "It leaves one of their questions unanswered.",
   "inbox.check.too_long": "It is longer than a reply may be.",

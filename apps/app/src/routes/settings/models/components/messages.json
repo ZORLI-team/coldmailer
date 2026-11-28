@@ -17,7 +17,7 @@
   "models.task.drafting.title": "Reply drafting",
   "models.task.drafting.text": "Answers to replies",
   "models.task.research.title": "Research",
-  "models.task.research.text": "Read sites, score fit",
+  "models.task.research.text": "Read sites, judge how well each company matches",
   "models.task.chat.title": "Persona and copilot chat",
   "models.task.chat.text": "Uses tools",
   "models.task.embedding.title": "Memory and search",

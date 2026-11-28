@@ -1,7 +1,7 @@
 {
   "sendingDomains.title": "Sending domains",
   "sendingDomains.text": "A domain sends only once its MX, SPF, DKIM and DMARC records all pass. Each one is checked when you add it, whenever you ask, and again every day; if one starts failing, its mailboxes pause and their owners are told.",
-  "sendingDomains.back": "Back to connect a mailbox",
+  "sendingDomains.back": "All mailboxes and domains",
   "sendingDomains.loading": "Loading sending domains",
   "sendingDomains.emptyTitle": "No sending domains yet",
   "sendingDomains.emptyText": "Add the domain your mailboxes send from. Its DNS records are checked at once, and you see exactly which one is missing.",
@@ -43,6 +43,8 @@
   "sendingDomains.fix.title": "{record} for {domain}",
   "sendingDomains.fix.host": "{type} record on",
   "sendingDomains.fix.value": "Value",
+  "sendingDomains.fix.copyHost": "Copy host",
+  "sendingDomains.fix.copyHostNamed": "Copy host of {record} for {domain}",
   "sendingDomains.fix.copy": "Copy value",
   "sendingDomains.fix.copyNamed": "Copy value of {record} for {domain}",
   "sendingDomains.fix.copied": "Copied.",

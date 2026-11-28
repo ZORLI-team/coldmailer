@@ -7,15 +7,16 @@
  * CR-088), drafts and their versions, approvals and reminders, enrolments
  * and their instance-wide address rows, results rows, angles and reviews,
  * evidence that quotes them, what the account memory recorded as said to
- * them or as their introductions (CR-124), the attributes set on their
- * contact (CR-127), contact and addresses, threads
- * and the webhook deliveries whose body names any of them. Rows that only point at
- * them (approved answers saved from their draft, the company claim made by
- * their enrolment) lose the link and stay.
+ * them or as their introductions (CR-124; by name only, CR-128), the
+ * attributes set on their contact (CR-127), contact and addresses, threads
+ * and the webhook deliveries whose body names any of them. Rows that only
+ * point at them (approved answers saved from their draft, the company claim
+ * made by their enrolment) lose the link and stay.
  */
 import type { Id } from "@ce/core/ids";
 import {
   accountCommitments,
+  accountIntroductions,
   accountRelationships,
   and,
   angleReviews,
@@ -77,6 +78,12 @@ export async function deliveriesNaming(
     where: containsAny(webhookDeliveries.body, terms),
   });
   return rows.map((row) => row.id);
+}
+
+/** Their full names and first names as introductions by name keep them. */
+function nameKeysOf(names: readonly string[]): string[] {
+  const keys = names.map((name) => name.trim().replace(/\s+/g, " ").toLowerCase());
+  return [...new Set([...keys, ...keys.map((key) => key.split(" ")[0] ?? key)])];
 }
 
 function inboxStatements(repository: ScopedRepository, person: Person): ScopedQuery<unknown>[] {
@@ -198,6 +205,15 @@ export function eraseStatements(
       or(
         inJsonList(accountRelationships.contactId, contactIds),
         inJsonList(accountRelationships.relatedContactId, contactIds),
+      ),
+    ),
+    // Introductions by name only (CR-128): the ones they made, and any that names them.
+    repository.delete(
+      accountIntroductions,
+      or(
+        inJsonList(accountIntroductions.introducedBy, contactIds),
+        inJsonList(accountIntroductions.threadId, threadIds),
+        inJsonList(accountIntroductions.nameKey, nameKeysOf(person.names)),
       ),
     ),
     repository.delete(

@@ -31,6 +31,8 @@ export const angleEvalCaseSchema = z.object({
       /** False: the persona names no offer. */
       offer: z.boolean(),
       firstName: z.string().nullable(),
+      /** True: the company, the contact and the sender have attributes set (CR-128). */
+      attributes: z.boolean(),
     })
     .partial()
     .optional(),

@@ -8,7 +8,8 @@
  * answered or listed; the length of the intent's reply; the prospect's
  * language; no signature in the body (`send` adds it); one next step; and
  * no price, discount or term that contradicts what was already said to
- * someone at the company (CR-124, `commitments.ts`).
+ * someone at the company (CR-124, `commitments.ts`), nor a price in a
+ * currency to be checked (CR-128).
  */
 import { inCheckOrder, type DraftCheck } from "../events.ts";
 import type { DraftingContext } from "../context/layers.ts";
@@ -43,8 +44,19 @@ function labelsOf(context: DraftingContext) {
 
 /** Every text the model was given, for the figures a draft may name. */
 export function contextCorpus(context: DraftingContext): string {
-  const { voice, offer, angle, company, contact, thread, triage, memory, scheduling, account } =
-    context;
+  const {
+    voice,
+    offer,
+    angle,
+    company,
+    contact,
+    thread,
+    triage,
+    memory,
+    scheduling,
+    account,
+    attributes,
+  } = context;
   return [
     voice.signature ?? "",
     ...(offer?.facts.flatMap((fact) => [fact.text, fact.question ?? ""]) ?? []),
@@ -67,6 +79,12 @@ export function contextCorpus(context: DraftingContext): string {
     ...(account?.commitments.map((item) => `${item.text} ${item.to ?? ""}`) ?? []),
     ...(account?.notes ?? []),
     ...(account?.relationships ?? []),
+    // The workspace recorded these (CR-128); a figure in one is not invented.
+    ...[
+      ...(attributes?.company ?? []),
+      ...(attributes?.contact ?? []),
+      ...(attributes?.sender ?? []),
+    ].map((item) => item.value),
   ].join("\n");
 }
 
@@ -155,7 +173,7 @@ export function checkDraft(answer: DraftAnswer, context: DraftingContext): Check
   return [
     ...claimFailures(answer, context),
     ...textFailures(answer, context),
-    ...commitmentFailures(answer.body, context.account),
+    ...commitmentFailures(answer.body, context.account, context.attributes),
     ...questionFailures(answer, context),
     ...formFailures(answer, context),
   ];

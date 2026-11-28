@@ -46,10 +46,10 @@ Outside the app, nothing real was reached: Google Cloud, Microsoft Entra, the Bu
 | 8 | Connect a mailbox | Home does not say Google and Microsoft need a provider app first. | Medium | Fixed: the step's **Have ready** says so, and where. |
 | 9 | All steps done | No "you're set up" moment: nothing about what happens after a launch. | Medium | Fixed: **You're set up** with what happens from here (Review, inbox, Results) and **Open Results**. |
 | 10 | Reopen the guide | No step-by-step guide to come back to, and nothing on working with an agent. | Medium | Fixed: `docs/guide/getting-started.md` and `docs/guide/working-with-your-agent.md`, on the site under **Using the app** and linked from Home's **Guides** (help column, and Help on a phone). Home's checklist can be unfolded again once done. |
-| 11 | Sending domain | Only the record's value has Copy, not its host name. | Low | Open: the host field is selectable; a second Copy is a small change for a later pass. |
-| 12 | Offer, persona, sequence | Jargon a beginner meets early: "slots", "fit score to qualify", "value props". | Low | Open: the guide explains slots; renaming in the app is a wider copy change. |
+| 11 | Sending domain | Only the record's value has Copy, not its host name. | Low | Fixed (CR-129): **Copy host** beside **Copy value**. |
+| 12 | Offer, persona, sequence | Jargon a beginner meets early: "slots", "fit score to qualify", "value props". | Low | Fixed (CR-129): fill-ins, how well a company matches, and benefits, in the app and the guide. |
 | 13 | Setup, AI agents step | Once skipped, it is reached only from the finished page or Settings. | Low | Mitigated by 5: Home's card takes the instance admin there. |
-| 14 | Sending domain | "Back to connect a mailbox" shows even when the person came from Home. | Low | Open. |
+| 14 | Sending domain | "Back to connect a mailbox" shows even when the person came from Home. | Low | Fixed (CR-129): **All mailboxes and domains**, wherever the person came from. |
 | 15 | Review and the inbox | Not steps on Home; they are daily work, not set-up. | Low | By design: they are the "you're set up" moment's next steps and the guide's steps 11 and 12. |
 
 ## Checks

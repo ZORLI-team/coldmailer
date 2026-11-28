@@ -2,10 +2,12 @@
  * An angle context for the checker's tests and evaluation: the demo
  * agency's evidence (E1, E2, E3) and the demo offer's facts (F1, F2, F3),
  * the built-in first email for Daniel at Northwind Studio, the default
- * first-email lint, and an answer that passes every check. Made-up
+ * first-email lint, no attributes (an evaluation case may add Daniel's
+ * meeting length, CR-128), and an answer that passes every check. Made-up
  * values only.
  */
 import { DEFAULT_LINT_LIMITS } from "@ce/core/templates";
+import type { AttributesLayer } from "../../drafting/index.ts";
 import type { AngleContext } from "../context.ts";
 import { labelled } from "../context.ts";
 import type { AngleAnswer } from "../schema.ts";
@@ -54,6 +56,7 @@ export function angleContext(overrides: Partial<AngleContext> = {}): AngleContex
     template: DEFAULT_FIRST_EMAIL,
     data: { first_name: "Daniel", name: "Daniel Okafor", company: "Northwind Studio" },
     lint: DEFAULT_LINT_LIMITS,
+    attributes: null,
     ...overrides,
   };
 }
@@ -100,6 +103,34 @@ export function cleanAngle(): AngleAnswer {
   };
 }
 
+/** Attributes set on the company, Daniel and the sender, as an evaluation case may add them. */
+export const ATTRIBUTES: AttributesLayer = {
+  company: [
+    {
+      key: "price_quote_currency",
+      title: "Quote currency",
+      description: "Quote prices in this currency. Only mention it if they ask about price.",
+      value: "EUR",
+    },
+  ],
+  contact: [
+    {
+      key: "preferred_meeting_length_minutes",
+      title: "Meeting length",
+      description: "Propose meetings of this many minutes.",
+      value: "20",
+    },
+  ],
+  sender: [
+    {
+      key: "calendar_link",
+      title: "Calendar link",
+      description: "Offer this link only once they want to meet.",
+      value: "https://cal.example/sam",
+    },
+  ],
+};
+
 /** The base context with an evaluation case's changes. */
 export function evalContextOf(change: {
   readonly context?:
@@ -108,6 +139,7 @@ export function evalContextOf(change: {
         readonly maxLinks?: number | undefined;
         readonly offer?: boolean | undefined;
         readonly firstName?: string | null | undefined;
+        readonly attributes?: boolean | undefined;
       }
     | undefined;
 }): AngleContext {
@@ -122,5 +154,6 @@ export function evalContextOf(change: {
     offer: context.offer === false ? null : base.offer,
     data:
       context.firstName === undefined ? base.data : { ...base.data, first_name: context.firstName },
+    attributes: context.attributes === true ? ATTRIBUTES : null,
   };
 }

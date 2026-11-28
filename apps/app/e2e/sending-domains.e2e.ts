@@ -64,6 +64,10 @@ describe("sending domains in the browser", () => {
     await fixes.getByText(`DMARC for ${DEMO_DOMAIN}`).waitFor();
     expect(await fixes.getByRole("textbox").first().inputValue()).toBe(`_dmarc.${DEMO_DOMAIN}`);
     expect(await fixes.getByRole("textbox").nth(1).inputValue()).toBe("v=DMARC1; p=none");
+    // CR-129: the host has its own Copy beside the value's.
+    expect(
+      await fixes.getByRole("button", { name: `Copy host of DMARC for ${DEMO_DOMAIN}` }).count(),
+    ).toBe(1);
 
     passingDomain(dns, "getbrightside.example");
     const form = page.getByRole("form", { name: "Add a sending domain" });

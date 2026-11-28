@@ -111,7 +111,7 @@ describe("describing an offer", () => {
 
     const form = await editor();
     expect(form.getByLabelText<HTMLInputElement>("Name").value).toBe("InvoiceBot");
-    expect(form.getByLabelText<HTMLInputElement>("Value prop 2").value).toBe(
+    expect(form.getByLabelText<HTMLInputElement>("Benefit 2").value).toBe(
       "Works with QuickBooks Online",
     );
     expect(network.sent(CREATE)).toHaveLength(0);
@@ -156,7 +156,7 @@ describe("editing an offer", () => {
     const form = await editor();
     await userEvent.click(form.getByRole("button", { name: "Add a proof point" }));
     await userEvent.type(form.getByLabelText("Proof point 2"), "Used by [[CUSTOMER]");
-    await userEvent.click(form.getByRole("button", { name: "Remove value prop 1" }));
+    await userEvent.click(form.getByRole("button", { name: "Remove benefit 1" }));
     await userEvent.click(form.getByRole("button", { name: "Save as version 3" }));
     await waitFor(() => {
       expect(network.sent(SAVE)).toHaveLength(1);

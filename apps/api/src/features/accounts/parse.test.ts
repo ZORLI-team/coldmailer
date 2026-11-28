@@ -1,6 +1,7 @@
 // CR-124: commitments read from our own text without a model: prices with
 // their currency and period, discounts, terms, promises and next steps,
-// each once; and what is not a price.
+// each once; and what is not a price. CR-128: promises and terms without a
+// figure, and what is not one.
 import { COMMITMENTS_PER_MESSAGE_MAX } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { addressesIn, commitmentsIn, discountsIn, pricesIn, termsIn } from "./parse.ts";
@@ -61,6 +62,44 @@ describe("reading commitments", () => {
         "next_step:i’ll send the order form on friday.",
       ],
     ]);
+  });
+
+  it("CR-128 reads promises and terms that have no figure, and the price held for a time", () => {
+    const found = commitmentsIn(
+      [
+        "We'll include onboarding at no extra cost.",
+        "Setup is free of charge for teams that sign this quarter.",
+        "The price is locked for 12 months.",
+        "Your pricing stays fixed until the renewal.",
+        "We can start the week after you sign.",
+        "I can have you live within two weeks.",
+      ].join("\n"),
+    );
+    expect(found.map((each) => [each.kind, each.text, each.value])).toEqual([
+      ["promise", "We'll include onboarding at no extra cost.", null],
+      ["promise", "Setup is free of charge for teams that sign this quarter.", null],
+      ["promise", "The price is locked for 12 months.", null],
+      ["promise", "Your pricing stays fixed until the renewal.", null],
+      ["promise", "We can start the week after you sign.", null],
+      ["promise", "I can have you live within two weeks.", null],
+    ]);
+  });
+
+  it("CR-128 ignores questions, other people's habits, starts without a time and prices that are not held", () => {
+    expect(
+      commitmentsIn(
+        [
+          "Can we start the week after you sign?",
+          "Is onboarding included at no extra cost?",
+          "Our customers usually start the week after they sign.",
+          "We can start by looking at how you send invoices today.",
+          "Prices are locked in our billing system.",
+          "Onboarding usually costs extra.",
+          "We cannot include onboarding this time.",
+          "Thanks for the quick reply.",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
   });
 
   it("CR-124 reads at most COMMITMENTS_PER_MESSAGE_MAX commitments from one message", () => {

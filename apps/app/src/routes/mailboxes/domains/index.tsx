@@ -80,7 +80,7 @@ function SendingDomainsScreen() {
   return (
     <div className="ce-app-page">
       <PageHeader
-        back={<Link to="/mailboxes/connect">{mxw("sendingDomains.back")}</Link>}
+        back={<Link to="/mailboxes">{mxw("sendingDomains.back")}</Link>}
         title={mxw("sendingDomains.title")}
         text={mxw("sendingDomains.text")}
       />

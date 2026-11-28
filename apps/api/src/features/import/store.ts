@@ -18,6 +18,7 @@ import {
   type ImportSource,
   type Row,
 } from "@ce/db";
+import { linkPendingIntroductions } from "../accounts/introductions.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
 import { slices } from "./chunks.ts";
 import type { ImportPlan } from "./plan.ts";
@@ -125,6 +126,14 @@ export async function saveImport(
     skipped: [...plan.skipped],
     importedBy: userId,
   });
+  // People someone at a company named without an address may be among them (CR-128).
+  const introductions = await linkPendingIntroductions(
+    workspace,
+    plan.contacts.flatMap((contact) =>
+      contact.existingCompanyId === null ? [] : [contact.existingCompanyId],
+    ),
+    contactRows,
+  );
   const results = await db.batch([
     insertImport,
     ...slices(companyRows, valuesEach(companyRows)).map((slice) =>
@@ -133,6 +142,7 @@ export async function saveImport(
     ...slices(contactRows, valuesEach(contactRows)).map((slice) =>
       workspace.insert(contacts, slice),
     ),
+    ...introductions,
   ]);
   const [saved] = results[0] as ImportRow[];
   return saved ?? (await importOf(db, workspaceId, importId));

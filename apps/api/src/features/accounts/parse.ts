@@ -2,9 +2,11 @@
  * Reading commitments out of text we wrote, without a model (CR-124):
  * prices (a currency and an amount, with the period or unit after it),
  * discounts (a percentage off), terms (payment days, trial days, contract
- * length), and sentences that promise something or name a next step. The
- * same readers find the prices, discounts and terms a draft states, so the
- * checker compares like with like. Plain functions over strings.
+ * length), and sentences that promise something or name a next step,
+ * with or without a figure (CR-128: a cost waived, a price held for a
+ * time, a start committed to with a time). The same readers find the
+ * prices, discounts and terms a draft states, so the checker compares like
+ * with like. Plain functions over strings.
  */
 import { COMMITMENT_TEXT_MAX_CHARACTERS, COMMITMENTS_PER_MESSAGE_MAX } from "@ce/core/constants";
 import type { CommitmentKind, CommitmentTerm, CommitmentValue } from "@ce/db";
@@ -90,6 +92,22 @@ const PROMISE =
   /\b(?:we|i)\s?(?:['’]ll|will|can)\s(?:guarantee|include|waive|honou?r|throw in|match|lock|extend|give you|provide)\b|\b(?:we|i)\s(?:promise|guarantee)\b/i;
 const NEXT_STEP =
   /\bnext steps?\b|\b(?:we|i)\s?(?:['’]ll|will)\s(?:send|follow up|share|call|set up|get back)\b|\blet['’]s\s(?:schedule|book|set up|meet|talk)\b/i;
+// Promises and terms with no figure (CR-128), each narrow on purpose: a
+// cost waived ("at no extra cost", "free of charge"), a price held for a
+// time ("the price is locked for 12 months"), and a start we commit to with
+// a time ("we can start the week after you sign"). Questions are not read.
+const NO_COST = /\b(?:at|for) no (?:extra |additional )?(?:cost|charge)\b|\bfree of charge\b/i;
+const PRICE_HELD =
+  /\b(?:price|prices|pricing|rate|rates|fee|fees)\s(?:is|are|will be|stays|stay|remains?)\s(?:locked|fixed|frozen|guaranteed|held)(?:\sin)?\s(?:for|until|through|till)\b/i;
+const START_SOON =
+  /\b(?:we|i)\s?(?:['’]ll|will|can)\s(?:start|begin|kick off|go live|get you live|have you live|onboard you|set you up)\b(?!\s(?:by|with)\b).*\b(?:today|tomorrow|this week|next week|next month|the week after|within|as soon as|right away|once you|after you|when you|on (?:monday|tuesday|wednesday|thursday|friday)|by (?:monday|tuesday|wednesday|thursday|friday|the end of))\b/i;
+const UNPRICED_PROMISES: readonly RegExp[] = [NO_COST, PRICE_HELD, START_SOON];
+
+function promises(sentence: string): boolean {
+  if (PROMISE.test(sentence)) return true;
+  if (sentence.endsWith("?")) return false;
+  return UNPRICED_PROMISES.some((pattern) => pattern.test(sentence));
+}
 
 function amountOf(digits: string, thousands: string | undefined): number {
   const amount = Number(digits.replace(/,/g, ""));
@@ -128,6 +146,17 @@ export function pricesIn(text: string): PriceValue[] {
     });
   }
   return found;
+}
+
+/**
+ * The currency code a value names ("EUR", "usd", "€", "euros"), as prices
+ * carry it; any other three letters are taken as a code; else null.
+ */
+export function currencyOf(value: string): string | null {
+  const text = value.trim();
+  const known = SYMBOLS[text] ?? CODES[text.toLowerCase()];
+  if (known !== undefined) return known;
+  return /^[a-z]{3}$/i.test(text) ? text.toUpperCase() : null;
 }
 
 /** The percentages the text offers off. */
@@ -195,7 +224,7 @@ function structured(sentence: string): ParsedCommitment[] {
 }
 
 function phrased(sentence: string): ParsedCommitment | null {
-  const kind = PROMISE.test(sentence) ? "promise" : NEXT_STEP.test(sentence) ? "next_step" : null;
+  const kind = promises(sentence) ? "promise" : NEXT_STEP.test(sentence) ? "next_step" : null;
   if (kind === null) return null;
   const text = clipped(sentence);
   return { kind, text, value: null, key: `${kind}:${text.toLowerCase().slice(0, 80)}` };

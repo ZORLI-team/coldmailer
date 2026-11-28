@@ -130,3 +130,35 @@ export const accountRelationships = sqliteTable(
     index("account_relationships_workspace_company").on(table.workspaceId, table.companyId),
   ],
 );
+
+/**
+ * Introductions by name only (CR-128): someone at the company named a
+ * colleague ("talk to Raj, our CTO") whom no single contact there matches
+ * yet. Kept until a contact with that name is there, then it becomes an
+ * `introduced_by` relationship and the row is deleted.
+ */
+export const accountIntroductions = sqliteTable(
+  "account_introductions",
+  {
+    ...scopeColumns(),
+    companyId: text("company_id").notNull(),
+    /** The name as written. */
+    name: text("name").notNull(),
+    /** The name in lower case with its spaces folded, to match contacts by. */
+    nameKey: text("name_key").notNull(),
+    /** The contact who named them. */
+    introducedBy: text("introduced_by").notNull(),
+    threadId: text("thread_id"),
+    messageId: text("message_id"),
+    /** The mailbox the introduction was read in, which the relationship will carry. */
+    mailboxId: text("mailbox_id"),
+  },
+  (table) => [
+    uniqueIndex("account_introductions_workspace_name").on(
+      table.workspaceId,
+      table.companyId,
+      table.nameKey,
+      table.introducedBy,
+    ),
+  ],
+);
