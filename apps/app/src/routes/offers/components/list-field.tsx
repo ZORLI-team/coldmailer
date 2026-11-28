@@ -12,7 +12,7 @@ import { canAddLine } from "./draft.ts";
 export interface ListFieldProps {
   legend: OffersWord;
   hint: OffersWord;
-  /** The label of one line: "Value prop {number}". */
+  /** The label of one line: "Benefit {number}". */
   item: OffersWord;
   add: OffersWord;
   remove: OffersWord;

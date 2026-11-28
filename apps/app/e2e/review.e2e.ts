@@ -85,7 +85,7 @@ describe("the review queue", () => {
         await openDemoPersona(stack, page);
         await page
           .getByRole("region", { name: "Check 7 sample companies" })
-          .getByText("Raise the fit threshold to 67")
+          .getByText("Ask for a closer match: 67 of 100")
           .waitFor();
         expect(await axeViolations(page)).toEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
@@ -138,7 +138,7 @@ describe("calibration", () => {
     await openDemoPersona(stack, page);
     const panel = page.getByRole("region", { name: "Check 7 sample companies" });
     await panel.getByText("5 of 7 rated").waitFor();
-    await panel.getByText("Raise the fit threshold to 67").waitFor();
+    await panel.getByText("Ask for a closer match: 67 of 100").waitFor();
     await panel
       .getByRole("group", { name: "Your call on Harbor & Pine Creative" })
       .getByRole("button", { name: "Fit", exact: true })

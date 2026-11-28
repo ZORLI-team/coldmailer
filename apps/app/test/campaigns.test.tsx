@@ -187,7 +187,7 @@ describe("campaigns", () => {
     const subjectB = rules.getByLabelText("Subject line B");
     await userEvent.clear(subjectB);
     await userEvent.type(subjectB, "Late payers at");
-    await userEvent.click(rules.getByRole("button", { name: "Add a slot to subject line B" }));
+    await userEvent.click(rules.getByRole("button", { name: "Add a fill-in to subject line B" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "company" }));
     expect(subjectB).toHaveProperty("value", "Late payers at {{company}}");
     expect(rules.getByText("company")).toBeTruthy();

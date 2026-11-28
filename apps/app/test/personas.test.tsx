@@ -185,15 +185,15 @@ describe("editing a persona", () => {
     await userEvent.clear(companies.getByLabelText("Fewest staff"));
     await userEvent.type(companies.getByLabelText("Fewest staff"), "300");
     const research = part(form, "Research");
-    await userEvent.clear(research.getByLabelText("Fit score to qualify"));
-    await userEvent.type(research.getByLabelText("Fit score to qualify"), "101");
+    await userEvent.clear(research.getByLabelText("How well a company must match"));
+    await userEvent.type(research.getByLabelText("How well a company must match"), "101");
     await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
     expect(companies.getByText(/the fewest no larger than the most/)).toBeTruthy();
     expect(research.getByText(/from 0 up to the top score/)).toBeTruthy();
     expect(network.sent(SAVE)).toHaveLength(0);
     await userEvent.clear(companies.getByLabelText("Fewest staff"));
-    await userEvent.clear(research.getByLabelText("Fit score to qualify"));
-    await userEvent.type(research.getByLabelText("Fit score to qualify"), "70");
+    await userEvent.clear(research.getByLabelText("How well a company must match"));
+    await userEvent.type(research.getByLabelText("How well a company must match"), "70");
     await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
     expect(await form.findByText(/Someone saved a newer version/)).toBeTruthy();
     expect(network.sent(SAVE)[0]?.body).toMatchObject({

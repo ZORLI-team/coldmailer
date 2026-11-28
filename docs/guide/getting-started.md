@@ -71,7 +71,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 **Why** Every email argues from your offer, so it only claims what is true. **Takes** about 5 minutes. **Have ready** your product page's address, and one customer or figure you can cite.
 
 1. On Home, choose **Describe an offer**.
-2. Paste your product page into **Draft from your product page** and choose **Draft from this page**, or fill the fields yourself: a name, a one-liner, value props, proof points and what replies may say about price.
+2. Paste your product page into **Draft from your product page** and choose **Draft from this page**, or fill the fields yourself: a name, a one-liner, benefits, proof points and what replies may say about price.
 3. Check every line is true, then **Save offer**.
 
 ![Describe an offer, drafted from the product page](../screenshots/offers/new-drafted-1280-light.png)
@@ -95,7 +95,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 **Why** It decides what each contact receives and when, and when to stop. **Takes** about 10 minutes. **Have ready** nothing: start from a template and change the words.
 
 1. On Home, choose **Write a sequence**, then **Start from a template**.
-2. Edit each step's subject and email. *Slots* fill in a contact's details or a line written from the company's research.
+2. Edit each step's subject and email. **Add a fill-in** puts in a contact's details, or a line written from the company's research, so each person gets their own words.
 3. Check the send window and the stop rules (a reply from anyone at a company stops everyone there), then **Save sequence**.
 
 ![Write a sequence from a template](../screenshots/sequences/template-picker-1280-light.png)
