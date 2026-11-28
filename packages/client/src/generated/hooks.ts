@@ -71,6 +71,9 @@ export const useCheckTrackingDomain = createMutationHook("checkTrackingDomain");
 /** Clear one attribute of a company, contact or member: `DELETE /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
 export const useClearAttributeValue = createMutationHook("clearAttributeValue");
 
+/** Keep a suggested commitment: it becomes a commitment reply drafts stay consistent with: `POST /v1/companies/{id}/account/suggestions/{suggestionId}/confirm`, needs `threads.label`. */
+export const useConfirmAccountSuggestion = createMutationHook("confirmAccountSuggestion");
+
 /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
 export const useConnectSmtpMailbox = createMutationHook("connectSmtpMailbox");
 
@@ -100,6 +103,9 @@ export const useDeletePerson = createMutationHook("deletePerson");
 
 /** Discard a draft; nothing is sent: `POST /v1/drafts/{id}/discard`, needs `drafts.approve`. */
 export const useDiscardDraft = createMutationHook("discardDraft");
+
+/** Dismiss a suggested commitment: it is never used, nor suggested again: `POST /v1/companies/{id}/account/suggestions/{suggestionId}/dismiss`, needs `threads.label`. */
+export const useDismissAccountSuggestion = createMutationHook("dismissAccountSuggestion");
 
 /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
 export const useDismissPersonaProposal = createMutationHook("dismissPersonaProposal");
@@ -243,6 +249,9 @@ export const useIssueLiveTicket = createMutationHook("issueLiveTicket");
 
 /** Launch a draft campaign once its mailboxes, domains and footer pass the checks: `POST /v1/campaigns/{id}/launch`, needs `campaigns.launch`. */
 export const useLaunchCampaign = createMutationHook("launchCampaign");
+
+/** List the commitments suggested from messages we sent that wait for a person: `GET /v1/companies/{id}/account/suggestions`, needs `resources.read`. */
+export const useListAccountSuggestions = createQueryHook("listAccountSuggestions");
 
 /** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
 export const useListApiKeys = createQueryHook("listApiKeys");

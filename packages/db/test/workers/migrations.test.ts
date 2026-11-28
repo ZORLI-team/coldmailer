@@ -167,6 +167,7 @@ describe("migrations on local D1", () => {
       "0040_account_memory.sql",
       "0041_attributes.sql",
       "0042_account_introductions.sql",
+      "0043_account_commitment_suggestions.sql",
     ]);
   });
 

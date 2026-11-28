@@ -15,6 +15,7 @@
  */
 import type { Id } from "@ce/core/ids";
 import {
+  accountCommitmentSuggestions,
   accountCommitments,
   accountIntroductions,
   accountRelationships,
@@ -198,6 +199,15 @@ export function eraseStatements(
         inJsonList(accountCommitments.contactId, contactIds),
         inJsonList(accountCommitments.toAddress, addresses),
         inJsonList(accountCommitments.threadId, threadIds),
+      ),
+    ),
+    // Suggested commitments (CR-131): what was suggested from mail to them, kept or not.
+    repository.delete(
+      accountCommitmentSuggestions,
+      or(
+        inJsonList(accountCommitmentSuggestions.contactId, contactIds),
+        inJsonList(accountCommitmentSuggestions.toAddress, addresses),
+        inJsonList(accountCommitmentSuggestions.threadId, threadIds),
       ),
     ),
     repository.delete(

@@ -16,6 +16,11 @@ import {
   updateCommitmentRoute,
 } from "./commitment-routes.ts";
 import { addNoteRoute, removeNoteRoute, updateNoteRoute } from "./note-routes.ts";
+import {
+  dismissSuggestionRoute,
+  keepSuggestionRoute,
+  listSuggestionsRoute,
+} from "./suggestion-routes.ts";
 
 export const accountRoutes: readonly ApiRoute[] = [
   getAccountRoute,
@@ -28,4 +33,7 @@ export const accountRoutes: readonly ApiRoute[] = [
   addRelationshipRoute,
   removeRelationshipRoute,
   removeIntroductionRoute,
+  listSuggestionsRoute,
+  keepSuggestionRoute,
+  dismissSuggestionRoute,
 ];

@@ -270,6 +270,9 @@ export const POLICY_CONSTANTS = Object.freeze({
   ACCOUNT_SUGGESTIONS_MAX: policy(50, "suggestions", "fixed"),
   ACCOUNT_REREAD_MESSAGES_PER_RUN: policy(200, "messages", "fixed"),
   ACCOUNT_TIMELINE_PAGE_SIZE: policy(25, "entries", "fixed"),
+  ACCOUNT_TIMELINE_SNIPPET_MAX_CHARACTERS: policy(160, "characters", "fixed"),
+  COMMITMENT_SUGGESTION_EVAL_ACCURACY_MIN: policy(0.9, "ratio", "fixed"),
+  COMMITMENT_SUGGESTION_EVAL_MIN_CASES: policy(20, "cases", "fixed"),
   // Attributes
   ATTRIBUTES_MAX: policy(100, "attributes", "fixed"),
   ATTRIBUTE_KEY_MAX_CHARACTERS: policy(64, "characters", "fixed"),

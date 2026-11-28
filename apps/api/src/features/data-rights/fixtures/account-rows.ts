@@ -7,6 +7,7 @@
  */
 import { newId } from "@ce/core/ids";
 import {
+  accountCommitmentSuggestions,
   accountCommitments,
   accountIntroductions,
   accountRelationships,
@@ -33,6 +34,26 @@ export function accountRows(context: RowContext): ScopedQuery<unknown>[] {
       source: "extracted",
       changedBy: "system",
       dedupeKey: `${outbound}:${id}`,
+    }),
+    repository.insert(accountCommitmentSuggestions, {
+      id: newId("cms"),
+      companyId: company.companyId,
+      kind: "discount",
+      text: `${person.name}, the usual discount applies.`,
+      value: null,
+      contactId,
+      toAddress: person.email,
+      saidAt: T0,
+      threadId: thread.threadId,
+      messageId: outbound,
+      mailboxId: MAILBOX.id,
+      origin: "model",
+      promptVersion: "accounts.commitments.suggest.v1",
+      status: "suggested",
+      decidedBy: null,
+      decidedAt: null,
+      commitmentId: null,
+      dedupeKey: `${outbound}:suggested`,
     }),
     repository.insert(accountRelationships, {
       id: newId("rel"),

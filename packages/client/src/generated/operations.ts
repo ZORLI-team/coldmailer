@@ -277,6 +277,19 @@ export interface Operations {
     output: Schemas.AttributeValue;
     errorStatus: 401 | 403 | 404 | 422;
   };
+  /** Keep a suggested commitment: it becomes a commitment reply drafts stay consistent with: `POST /v1/companies/{id}/account/suggestions/{suggestionId}/confirm`, needs `threads.label`. */
+  confirmAccountSuggestion: {
+    input: {
+      path: {
+        id: string;
+        suggestionId: string;
+      };
+      body?: Schemas.AccountSuggestionKeep;
+    };
+    inputRequired: true;
+    output: Schemas.AccountSuggestionKept;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
   /** Connect a mailbox with SMTP and IMAP: `POST /v1/mailboxes/smtp`, needs `mailboxes.connect`, and a recent sign-in. */
   connectSmtpMailbox: {
     input: {
@@ -374,6 +387,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Dismiss a suggested commitment: it is never used, nor suggested again: `POST /v1/companies/{id}/account/suggestions/{suggestionId}/dismiss`, needs `threads.label`. */
+  dismissAccountSuggestion: {
+    input: {
+      path: {
+        id: string;
+        suggestionId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AccountCommitmentSuggestion;
+    errorStatus: 401 | 403 | 404 | 409;
   };
   /** Dismiss a proposed persona change; it is not proposed again: `POST /v1/personas/{id}/proposals/dismiss`, needs `offers.update`. */
   dismissPersonaProposal: {
@@ -863,6 +888,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Campaign;
     errorStatus: 401 | 403 | 404 | 409 | 422;
+  };
+  /** List the commitments suggested from messages we sent that wait for a person: `GET /v1/companies/{id}/account/suggestions`, needs `resources.read`. */
+  listAccountSuggestions: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.AccountSuggestionList;
+    errorStatus: 401 | 403 | 404;
   };
   /** List the workspace's API keys and the roles a new key may take: `GET /v1/api-keys`, needs `settings.update`. */
   listApiKeys: {
@@ -2691,6 +2727,16 @@ export const operations = {
     permission: "threads.label",
     recentSignIn: false,
   },
+  confirmAccountSuggestion: {
+    method: "POST",
+    path: "/v1/companies/{id}/account/suggestions/{suggestionId}/confirm",
+    pathParams: ["id", "suggestionId"],
+    queryParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "threads.label",
+    recentSignIn: false,
+  },
   connectSmtpMailbox: {
     method: "POST",
     path: "/v1/mailboxes/smtp",
@@ -2789,6 +2835,16 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  dismissAccountSuggestion: {
+    method: "POST",
+    path: "/v1/companies/{id}/account/suggestions/{suggestionId}/dismiss",
+    pathParams: ["id", "suggestionId"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "threads.label",
     recentSignIn: false,
   },
   dismissPersonaProposal: {
@@ -3259,6 +3315,16 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  listAccountSuggestions: {
+    method: "GET",
+    path: "/v1/companies/{id}/account/suggestions",
+    pathParams: ["id"],
+    queryParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
     recentSignIn: false,
   },
   listApiKeys: {

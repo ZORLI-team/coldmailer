@@ -291,25 +291,28 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 
 ## Accounts
 
-| Name                                           | Value  | Unit        | Scope | Meaning                                                                                                                       |
-| ---------------------------------------------- | ------ | ----------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `ACCOUNT_COMMITMENTS_MAX`                      | `100`  | commitments | fixed | Most commitments the account of one company answers, newest first (CR-124).                                                   |
-| `ACCOUNT_NOTES_MAX`                            | `50`   | notes       | fixed | Most account notes the account of one company answers, newest first (CR-124).                                                 |
-| `ACCOUNT_NOTE_VERSIONS_MAX`                    | `10`   | versions    | fixed | Most earlier versions shown with each account note, newest first (CR-124).                                                    |
-| `ACCOUNT_THREADS_MAX`                          | `20`   | threads     | fixed | Most conversations with a company its account lists, newest first (CR-124).                                                   |
-| `COMMITMENT_TEXT_MAX_CHARACTERS`               | `500`  | characters  | fixed | Longest commitment text kept: what was said, as written (CR-124).                                                             |
-| `ACCOUNT_NOTE_MAX_CHARACTERS`                  | `4000` | characters  | fixed | Longest account note (CR-124).                                                                                                |
-| `COMMITMENTS_PER_MESSAGE_MAX`                  | `10`   | commitments | fixed | Most commitments read from one message we sent (CR-124).                                                                      |
-| `INTRODUCTIONS_PER_MESSAGE_MAX`                | `5`    | people      | fixed | Most colleagues one reply can introduce, by copying them in or naming their address (CR-124).                                 |
-| `DRAFT_ACCOUNT_COMMITMENTS_MAX`                | `20`   | commitments | fixed | Most of a company's commitments in drafting context, newest first (CR-124).                                                   |
-| `DRAFT_ACCOUNT_NOTES_MAX`                      | `5`    | notes       | fixed | Most of a company's account notes in drafting context, newest first (CR-124).                                                 |
-| `DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS`          | `600`  | characters  | fixed | Longest part of our last message to a colleague kept in drafting context; the thread trim drops it (CR-124).                  |
-| `COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX`       | `5`    | commitments | fixed | Most commitments the model may suggest from one message we sent; the rest of its answer is dropped (CR-131).                  |
-| `COMMITMENT_SUGGESTION_MESSAGE_MAX_CHARACTERS` | `6000` | characters  | fixed | Longest part of a message we sent that is quoted to the model to suggest commitments; the rest is not read (CR-131).          |
-| `BILLING_COMMITMENT_SUGGESTION_CREDITS`        | `1`    | credits     | fixed | Credits held, in hosted mode, to read one sent message for commitments the rules missed; without them it is skipped (CR-131). |
-| `ACCOUNT_SUGGESTIONS_MAX`                      | `50`   | suggestions | fixed | Most suggested commitments waiting for a person the account of one company answers, newest first (CR-131).                    |
-| `ACCOUNT_REREAD_MESSAGES_PER_RUN`              | `200`  | messages    | fixed | Most sent messages one run of re-reading old account memory reads; the answer's `next` continues (CR-131).                    |
-| `ACCOUNT_TIMELINE_PAGE_SIZE`                   | `25`   | entries     | fixed | Entries on one page of a company's timeline, newest first (CR-131).                                                           |
+| Name                                           | Value  | Unit        | Scope | Meaning                                                                                                                                       |
+| ---------------------------------------------- | ------ | ----------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ACCOUNT_COMMITMENTS_MAX`                      | `100`  | commitments | fixed | Most commitments the account of one company answers, newest first (CR-124).                                                                   |
+| `ACCOUNT_NOTES_MAX`                            | `50`   | notes       | fixed | Most account notes the account of one company answers, newest first (CR-124).                                                                 |
+| `ACCOUNT_NOTE_VERSIONS_MAX`                    | `10`   | versions    | fixed | Most earlier versions shown with each account note, newest first (CR-124).                                                                    |
+| `ACCOUNT_THREADS_MAX`                          | `20`   | threads     | fixed | Most conversations with a company its account lists, newest first (CR-124).                                                                   |
+| `COMMITMENT_TEXT_MAX_CHARACTERS`               | `500`  | characters  | fixed | Longest commitment text kept: what was said, as written (CR-124).                                                                             |
+| `ACCOUNT_NOTE_MAX_CHARACTERS`                  | `4000` | characters  | fixed | Longest account note (CR-124).                                                                                                                |
+| `COMMITMENTS_PER_MESSAGE_MAX`                  | `10`   | commitments | fixed | Most commitments read from one message we sent (CR-124).                                                                                      |
+| `INTRODUCTIONS_PER_MESSAGE_MAX`                | `5`    | people      | fixed | Most colleagues one reply can introduce, by copying them in or naming their address (CR-124).                                                 |
+| `DRAFT_ACCOUNT_COMMITMENTS_MAX`                | `20`   | commitments | fixed | Most of a company's commitments in drafting context, newest first (CR-124).                                                                   |
+| `DRAFT_ACCOUNT_NOTES_MAX`                      | `5`    | notes       | fixed | Most of a company's account notes in drafting context, newest first (CR-124).                                                                 |
+| `DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS`          | `600`  | characters  | fixed | Longest part of our last message to a colleague kept in drafting context; the thread trim drops it (CR-124).                                  |
+| `COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX`       | `5`    | commitments | fixed | Most commitments the model may suggest from one message we sent; the rest of its answer is dropped (CR-131).                                  |
+| `COMMITMENT_SUGGESTION_MESSAGE_MAX_CHARACTERS` | `6000` | characters  | fixed | Longest part of a message we sent that is quoted to the model to suggest commitments; the rest is not read (CR-131).                          |
+| `BILLING_COMMITMENT_SUGGESTION_CREDITS`        | `1`    | credits     | fixed | Credits held, in hosted mode, to read one sent message for commitments the rules missed; without them it is skipped (CR-131).                 |
+| `ACCOUNT_SUGGESTIONS_MAX`                      | `50`   | suggestions | fixed | Most suggested commitments waiting for a person the account of one company answers, newest first (CR-131).                                    |
+| `ACCOUNT_REREAD_MESSAGES_PER_RUN`              | `200`  | messages    | fixed | Most sent messages one run of re-reading old account memory reads; the answer's `next` continues (CR-131).                                    |
+| `ACCOUNT_TIMELINE_PAGE_SIZE`                   | `25`   | entries     | fixed | Entries on one page of a company's timeline, newest first (CR-131).                                                                           |
+| `ACCOUNT_TIMELINE_SNIPPET_MAX_CHARACTERS`      | `160`  | characters  | fixed | Longest start of a message a company's timeline shows beside its subject (CR-131).                                                            |
+| `COMMITMENT_SUGGESTION_EVAL_ACCURACY_MIN`      | `0.9`  | ratio       | fixed | Share of the suggested-commitments evaluation set whose suggestions must come out exactly right for `pnpm verify` to pass (CL-AI-05, CR-131). |
+| `COMMITMENT_SUGGESTION_EVAL_MIN_CASES`         | `20`   | cases       | fixed | Fewest cases a suggested-commitments evaluation set may have (CR-131).                                                                        |
 
 ## Attributes
 
