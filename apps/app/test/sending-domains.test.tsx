@@ -157,7 +157,7 @@ describe("the sending domains screen", () => {
     renderAppAt("/mailboxes/domains");
     const fixes = await screen.findByRole("region", { name: "What to fix" });
     const host = within(fixes).getByRole("button", {
-      name: "Copy the host for the DMARC record of trybrightside.co",
+      name: "Copy host of DMARC for trybrightside.co",
     });
     expect(host.textContent).toBe("Copy host");
     await userEvent.click(host);
