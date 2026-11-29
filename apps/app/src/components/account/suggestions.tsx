@@ -2,8 +2,9 @@
  * Suggested from your sent mail (CR-131): commitments the workspace's model
  * read in messages we sent that the fixed rules missed, or that re-reading
  * old mail found. Reply drafts ignore them until someone keeps one: Keep
- * opens a dialog to correct the words and kind first (the figure is read
- * from the words, as for any commitment), Dismiss forgets it for good.
+ * opens a dialog to correct the words, the kind and the figure first (the
+ * figure's own fields, prefilled from the suggestion and sent as `value`,
+ * CR-133), Dismiss forgets it for good.
  * Shown only while some wait.
  */
 import { COMMITMENT_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
@@ -25,9 +26,11 @@ import {
   StatusChip,
   Textarea,
 } from "@ce/ui";
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { formatDate } from "../../lib/format.ts";
 import { t } from "../../messages/index.ts";
+import { figureDraftOf, readFigure, type FigureErrors } from "./figure.ts";
+import { FigureFields } from "./figure-fields.tsx";
 import { aw, type AccountWord } from "./messages.ts";
 import {
   nameOf,
@@ -51,13 +54,28 @@ interface KeepProps {
 function KeepDialog({ account, changes, suggestion, onClose }: KeepProps) {
   const [kind, setKind] = useState<CommitmentInput["kind"]>(suggestion.kind);
   const [text, setText] = useState(suggestion.text);
+  const [figure, setFigure] = useState(() => figureDraftOf(suggestion.value ?? null));
+  const [errors, setErrors] = useState<FigureErrors>({});
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    // The first field to fix takes focus, so its error is read out.
+    if (Object.keys(errors).length > 0)
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [errors]);
   const busy = changes.keepSuggestion.isPending;
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     const words = text.trim();
+    const reading = readFigure(kind, figure);
+    if (!reading.ok) {
+      setErrors(reading.errors);
+      return;
+    }
+    setErrors({});
     const body = {
       ...(kind === suggestion.kind ? {} : { kind }),
       ...(words === suggestion.text ? {} : { text: words }),
+      value: reading.value,
     };
     changes.keepSuggestion.mutate(
       { path: { id: account.companyId, suggestionId: suggestion.id }, body },
@@ -72,7 +90,7 @@ function KeepDialog({ account, changes, suggestion, onClose }: KeepProps) {
       }}
     >
       <DialogContent>
-        <form onSubmit={submit} aria-label={aw("account.suggested.keepTitle")}>
+        <form ref={form} onSubmit={submit} aria-label={aw("account.suggested.keepTitle")}>
           <DialogBody>
             <DialogTitle>{aw("account.suggested.keepTitle")}</DialogTitle>
             <DialogDescription>{aw("account.suggested.keepText")}</DialogDescription>
@@ -82,6 +100,7 @@ function KeepDialog({ account, changes, suggestion, onClose }: KeepProps) {
                   value={kind}
                   onValueChange={(value) => {
                     setKind(value as typeof kind);
+                    setErrors({});
                   }}
                 >
                   <SelectTrigger {...wiring}>
@@ -107,6 +126,14 @@ function KeepDialog({ account, changes, suggestion, onClose }: KeepProps) {
                 }}
               />
             </Field>
+            <FigureFields
+              kind={kind}
+              draft={figure}
+              errors={errors}
+              onChange={(next) => {
+                setFigure(next);
+              }}
+            />
             {changes.keepSuggestion.isError ? <p role="alert">{aw("account.failed")}</p> : null}
           </DialogBody>
           <DialogFooter>

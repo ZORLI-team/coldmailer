@@ -1,6 +1,7 @@
 /**
  * The company screenshots (F-036, D-024), with the demo seeded: the list of
- * the demo's seven agencies; Copperleaf Digital with its people; the import
+ * the demo's seven agencies; Copperleaf Digital with its people, and Keep
+ * on its suggested commitment (CR-133); the import
  * screen; a CSV of more agencies with
  * its guessed column mapping and the rows it would skip, with reasons; a
  * pasted domain list, checked; and an import's result. The result is
@@ -95,6 +96,22 @@ export async function shootCompanies(stack: Stack, shoot: Shoot): Promise<void> 
     await page.getByRole("row").filter({ hasText: "Copperleaf Digital" }).waitFor();
   });
   await shoot("company", (page) => openCopperleaf(stack, page));
+  // CR-133: Keep on the suggested commitment, with the figure fields its kind takes.
+  await shoot("company-keep", async (page) => {
+    await openCopperleaf(stack, page);
+    await page
+      .getByRole("button", { name: /^Keep: / })
+      .first()
+      .click();
+    await page.getByRole("dialog").getByRole("textbox", { name: "Percent off" }).waitFor();
+    // A full-page capture of a scrolled page draws the fixed dialog and the
+    // sticky bar part-way down (as CR-130 found in settings), so the shot
+    // is taken from the top.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await page.waitForFunction(() => window.scrollY === 0);
+  });
   await shoot("import", (page) => openImport(stack, page));
   await shoot("import-preview", async (page) => {
     await openImport(stack, page);

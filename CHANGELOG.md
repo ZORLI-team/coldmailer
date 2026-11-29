@@ -32,6 +32,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 ### Changed
 
 - Follow-ups to account memory (CR-133):
+  - Keeping a suggested commitment: the dialog has fields for its figure, matching its kind (a price's amount, currency and unit; a discount's percent; a term and its length), filled in from the suggestion and checked before it is kept. A promise or a next step has none.
   - `pnpm eval:real` also scores suggested commitments with the real model, on your labelled sent messages in `data/eval/accounts/` (docs/EVALUATION-DATA.md); with no set it says so and asks nothing.
   - The design system gallery's popover button and the drawer preview say "Match", as the app does.
 - The last open items of account memory and attributes (CR-130):
