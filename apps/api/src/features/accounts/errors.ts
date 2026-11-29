@@ -36,6 +36,22 @@ export const ACCOUNT_ERRORS = Object.freeze({
     description:
       "No one at this company was introduced by that name by that person, or it was read in a mailbox you may not read.",
   }),
+  suggestionNotFound: defineErrorCode("account.suggestion_not_found", {
+    kind: "permanent",
+    status: 404,
+    description:
+      "There is no such suggested commitment on this company, or it was read in a mailbox you may not read.",
+  }),
+  suggestionDecided: defineErrorCode("account.suggestion_decided", {
+    kind: "permanent",
+    status: 409,
+    description: "Someone already kept or dismissed this suggestion.",
+  }),
+  timelineCursorInvalid: defineErrorCode("account.timeline_cursor_invalid", {
+    kind: "permanent",
+    status: 400,
+    description: "The cursor is not one a timeline page gave. Start from the first page.",
+  }),
   notAtCompany: defineErrorCode("account.contact_not_at_company", {
     kind: "permanent",
     status: 422,

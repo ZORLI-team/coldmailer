@@ -11,13 +11,20 @@ import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { asc, eq, threads, type Row } from "@ce/db";
 import { gmailReply, type MimeParty } from "@ce/testing/fixtures/mime";
+import type { ChatRequest } from "@ce/testing/models";
 import { env } from "cloudflare:workers";
 import { afterAll, beforeAll } from "vitest";
 import { API_ORIGIN, APP_ORIGIN, CONFIGURED, testApp } from "../../../http/fixtures/http.ts";
 import { setPermissionGuard, type PermissionGuard } from "../../../http/registry.ts";
 import { setCallerResolver, type CallerResolver } from "../../../http/routes/events/caller.ts";
 import { useDrafting } from "../../drafting/fixtures/drafting.ts";
-import { clock, db, runHandlers, type ReadableMailbox } from "../../triage/fixtures/triage.ts";
+import {
+  clock,
+  db,
+  runHandlers,
+  server,
+  type ReadableMailbox,
+} from "../../triage/fixtures/triage.ts";
 import {
   coldEmail,
   masterKey,
@@ -27,7 +34,13 @@ import {
 } from "../../send/fixtures/send.ts";
 import { send } from "../../send/index.ts";
 
-export { connectedSmtp, provisionedWorkspace, runHandlers } from "../../triage/fixtures/triage.ts";
+export {
+  connectedSmtp,
+  logs,
+  provisionedWorkspace,
+  runHandlers,
+  server,
+} from "../../triage/fixtures/triage.ts";
 export {
   defineSource,
   draftAnswer,
@@ -155,4 +168,21 @@ export async function threadOf(workspaceId: Id<"ws">, threadId: string) {
     .forWorkspace(workspaceId)
     .select(threads, { where: eq(threads.id, threadId), limit: 1 });
   return row;
+}
+
+/** Whether a model request is the suggested-commitments reader (CR-131). */
+export function isSuggesting(request: ChatRequest): boolean {
+  return JSON.stringify(request.messages).includes("what it commits their company to");
+}
+
+/** Scripts the suggested-commitments reader's next answer (CR-131). */
+export function suggestWith(commitments: readonly Record<string, unknown>[]): void {
+  server.reply({ match: isSuggesting, content: { commitments: [...commitments] } });
+}
+
+/** The suggested-commitments model calls this test made. */
+export function suggestingCalls() {
+  return server.calls.filter((call) =>
+    JSON.stringify(call.body).includes("what it commits their company to"),
+  );
 }

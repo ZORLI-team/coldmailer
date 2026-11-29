@@ -5,6 +5,7 @@
  */
 import {
   accountLinker,
+  commitmentSuggester,
   introductionLinker,
   accountSource,
   companyDomainDirectory,
@@ -107,6 +108,8 @@ export const handlers = createHandlerRegistry()
   .on("thread.matched", liveNotifier())
   // Account memory (CR-124): link the thread's company and people, introductions and commitments.
   .on("thread.matched", accountLinker())
+  // Then the model reads what we sent for commitments the rules missed, as suggestions (CR-131).
+  .on("thread.matched", commitmentSuggester())
   .on("triage.completed", liveNotifier())
   .on("triage.needs_review", liveNotifier())
   // Reply drafting (T-035): outdate waiting drafts on a new reply, draft once it is triaged.

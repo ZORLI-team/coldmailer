@@ -14,6 +14,7 @@ export const accountParamsSchema = z.object({ id: id("co") });
 export const commitmentParamsSchema = z.object({ id: id("co"), commitmentId: id("cmt") });
 export const noteParamsSchema = z.object({ id: id("co"), noteId: id("acn") });
 export const relationshipParamsSchema = z.object({ id: id("co"), relationshipId: id("rel") });
+export const suggestionParamsSchema = z.object({ id: id("co"), suggestionId: id("cms") });
 export const introductionParamsSchema = z.object({
   id: id("co"),
   introducedBy: id("ct").openapi({ description: "The contact who named them." }),
@@ -22,7 +23,7 @@ export const introductionParamsSchema = z.object({
   }),
 });
 
-const valueSchema = z
+export const valueSchema = z
   .discriminatedUnion("type", [
     z.object({
       type: z.literal("price"),
@@ -82,6 +83,53 @@ export const commitmentSchema = z
     changedAt: z.number().int(),
   })
   .openapi("AccountCommitment");
+
+export const suggestionSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(COMMITMENT_KINDS),
+    text: z.string().openapi({ description: "The sentence from the message we sent, as written." }),
+    value: valueSchema.nullable(),
+    contactId: z.string().nullable(),
+    toAddress: z.string().nullable(),
+    saidAt: z.number().int(),
+    threadId: z.string().nullable(),
+    messageId: z.string(),
+    origin: z.enum(["model", "reread"]).openapi({
+      description:
+        "`model` when the workspace's model read it in a message we sent; `reread` when re-reading old sent mail found it.",
+    }),
+    status: z.enum(["suggested", "kept", "dismissed"]),
+    decidedBy: z.string().nullable(),
+    decidedAt: z.number().int().nullable(),
+    commitmentId: z
+      .string()
+      .nullable()
+      .openapi({ description: "The commitment it became, once kept." }),
+  })
+  .openapi("AccountCommitmentSuggestion", {
+    description:
+      "A commitment the fixed rules did not read in a message we sent (CR-131). Reply drafts and the checker ignore it until a person or agent keeps it.",
+  });
+
+export const keepSuggestionSchema = z
+  .strictObject({
+    kind: z.enum(COMMITMENT_KINDS).optional(),
+    text: commitmentText.optional().openapi({ description: "The words to keep, when corrected." }),
+    value: valueSchema.nullable().optional().openapi({
+      description:
+        "The figure it states, when corrected; null for none. Left out, it is read from the text, else the suggestion's own.",
+    }),
+  })
+  .openapi("AccountSuggestionKeep");
+
+export const keptSuggestionSchema = z
+  .object({ commitment: commitmentSchema, suggestion: suggestionSchema })
+  .openapi("AccountSuggestionKept");
+
+export const suggestionListSchema = z
+  .object({ items: z.array(suggestionSchema).openapi({ description: "Newest first." }) })
+  .openapi("AccountSuggestionList");
 
 const noteText = z.string().trim().min(1).max(ACCOUNT_NOTE_MAX_CHARACTERS);
 export const noteInputSchema = z.strictObject({ text: noteText }).openapi("AccountNoteInput");
@@ -183,6 +231,10 @@ export const accountSchema = z
         "Introductions by name only that no contact matches yet, oldest first (CR-130). Names that match a member of the workspace are never kept.",
     }),
     commitments: z.array(commitmentSchema).openapi({ description: "Newest first." }),
+    suggestions: z.array(suggestionSchema).openapi({
+      description:
+        "Commitments suggested from messages we sent that wait for a person, newest first (CR-131); not used until kept.",
+    }),
     notes: z.array(noteSchema).openapi({ description: "Newest first." }),
     threads: z.array(threadSchema).openapi({
       description: "The conversations with the company you may read, newest first.",

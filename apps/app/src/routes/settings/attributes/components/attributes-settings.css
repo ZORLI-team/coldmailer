@@ -27,6 +27,10 @@
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
 }
+/* CR-131: re-reading old account memory, its button under the words. */
+.ce-attributes-settings__reread {
+  margin-block: var(--space-3);
+}
 /* CR-129: an Owner or Admin picks whose values to set, above them. */
 .ce-attributes-settings__who {
   margin-block-end: var(--space-4);

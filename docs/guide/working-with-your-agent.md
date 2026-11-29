@@ -51,6 +51,20 @@ Anyone can set their own, such as a calendar link:
 
 The agent uses one tool, `manage_attributes`, and `get_company` shows what is set on a company and its people.
 
+## What a company was told: account memory
+
+Everything anyone in the workspace told a company (prices, discounts, terms, promises, next steps) is kept on its account, and reply drafts stay consistent with it. When you send an email, the AI also suggests what the fixed rules missed, such as "the usual discount"; nothing is used until someone keeps it. Ask the agent to go through them:
+
+> In coldmailer, show me the commitments suggested for Copperleaf Digital from our sent mail. Keep the ones that are real promises, correcting the words if needed, and dismiss the rest.
+
+> In coldmailer, what happened with Copperleaf Digital this month? Read its timeline and tell me who said what to whom.
+
+An Owner or Admin can re-read memory recorded before today's rules (**Settings → Attributes → Re-read old memory**), or ask:
+
+> In coldmailer, re-read our old account memory and tell me what changed.
+
+The agent uses `manage_account_memory` (`list_suggestions`, `confirm_suggestion`, `dismiss_suggestion`, `reread_old_memory`) and `get_company` with `timeline`.
+
 ## What stays your click
 
 - Approving and sending a reply, and approving a first email in Review.

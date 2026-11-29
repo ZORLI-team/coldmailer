@@ -8,6 +8,7 @@ import type {
   NoteRow,
   NoteVersionRow,
   RelationshipRow,
+  SuggestionRow,
 } from "../store.ts";
 import type { accountAttributesSchema } from "../../attributes/index.ts";
 import type {
@@ -16,6 +17,7 @@ import type {
   introductionSchema,
   noteSchema,
   relationshipSchema,
+  suggestionSchema,
 } from "./schemas.ts";
 
 export function commitmentView(row: CommitmentRow): z.infer<typeof commitmentSchema> {
@@ -32,6 +34,25 @@ export function commitmentView(row: CommitmentRow): z.infer<typeof commitmentSch
     source: row.source,
     changedBy: row.changedBy,
     changedAt: row.updatedAt,
+  };
+}
+
+export function suggestionView(row: SuggestionRow): z.infer<typeof suggestionSchema> {
+  return {
+    id: row.id,
+    kind: row.kind,
+    text: row.text,
+    value: row.value ?? null,
+    contactId: row.contactId,
+    toAddress: row.toAddress,
+    saidAt: row.saidAt,
+    threadId: row.threadId,
+    messageId: row.messageId,
+    origin: row.origin,
+    status: row.status,
+    decidedBy: row.decidedBy,
+    decidedAt: row.decidedAt,
+    commitmentId: row.commitmentId,
   };
 }
 
@@ -119,6 +140,7 @@ export function accountView(
       .filter((row) => people.has(row.introducedBy))
       .map(introductionView),
     commitments: account.commitments.map(commitmentView),
+    suggestions: account.suggestions.map(suggestionView),
     notes: account.notes.map((note) => noteView(note, note.versions)),
     threads: account.threads.map((row) => ({
       threadId: row.threadId,

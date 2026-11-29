@@ -1,0 +1,123 @@
+/**
+ * `GET /v1/companies/{id}/timeline` (CR-131): who said what to whom at the
+ * company, newest first, a page at a time. It reads as the account does:
+ * `resources.read`, and only what came from mailboxes the reader may read
+ * in full (their own and shared ones).
+ */
+import { ACCOUNT_TIMELINE_PAGE_SIZE } from "@ce/core/constants";
+import { createRoute, z } from "@hono/zod-openapi";
+import { defineRoute } from "../../../http/registry.ts";
+import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
+import { timelineOf } from "../timeline.ts";
+import { accountsOf, RESOURCES_READ } from "./context.ts";
+import { accountParamsSchema } from "./schemas.ts";
+
+const COMMITMENT_KINDS = ["price", "discount", "term", "promise", "next_step"] as const;
+
+const base = {
+  key: z.string().openapi({ description: "Unique within the company's timeline." }),
+  at: z.number().int().openapi({ description: "When it happened (Unix ms)." }),
+  threadId: z.string().nullable().openapi({ description: "The conversation it belongs to." }),
+  by: z.string().nullable().openapi({
+    description:
+      "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message.",
+  }),
+};
+
+const entrySchema = z
+  .discriminatedUnion("type", [
+    z.object({
+      ...base,
+      type: z.literal("message"),
+      messageId: z.string(),
+      direction: z.enum(["inbound", "outbound"]),
+      from: z.string(),
+      to: z.array(z.string()),
+      subject: z.string(),
+      snippet: z.string().nullable().openapi({ description: "The start of its newest text." }),
+    }),
+    z.object({
+      ...base,
+      type: z.enum(["commitment_made", "commitment_kept", "commitment_dismissed"]),
+      kind: z.enum(COMMITMENT_KINDS),
+      text: z.string(),
+      to: z.string().nullable().openapi({ description: "To whom: a name or an address." }),
+    }),
+    z.object({
+      ...base,
+      type: z.enum(["note_added", "note_edited"]),
+      noteId: z.string(),
+      version: z.number().int(),
+      text: z.string(),
+    }),
+    z.object({
+      ...base,
+      type: z.literal("relationship_added"),
+      kind: z.enum(["introduced_by", "reports_to"]),
+      person: z.string(),
+      related: z.string(),
+    }),
+    z.object({
+      ...base,
+      type: z.literal("introduction_added"),
+      name: z.string(),
+      introducedBy: z.string(),
+    }),
+    z.object({
+      ...base,
+      type: z.literal("attribute_set"),
+      attribute: z.object({ key: z.string(), title: z.string() }),
+      on: z.string().openapi({ description: "The company's name, or the person's." }),
+      value: z.string(),
+    }),
+  ])
+  .openapi("AccountTimelineEntry");
+
+const timelineSchema = z
+  .object({
+    items: z.array(entrySchema).openapi({ description: "Newest first." }),
+    next: z.string().nullable().openapi({
+      description: "Send as `cursor` for the next, older page; null on the last page.",
+    }),
+  })
+  .openapi("AccountTimeline");
+
+const querySchema = z.object({
+  cursor: z
+    .string()
+    .min(1)
+    .optional()
+    .openapi({ description: "The `next` of the previous page; left out for the newest." }),
+});
+
+export const timelineRoute = defineRoute({
+  permission: RESOURCES_READ,
+  route: createRoute({
+    method: "get",
+    path: "/{id}/timeline",
+    operationId: "getCompanyTimeline",
+    tags: ["companies"],
+    summary: "Who said what to whom at a company, newest first",
+    description: `Messages (subject and the start of the text), commitments made, kept or dismissed, notes and their versions, introductions and relationships, and attribute values set, across every thread and mailbox you may read in full; ${String(ACCOUNT_TIMELINE_PAGE_SIZE)} a page.`,
+    request: { params: accountParamsSchema, query: querySchema },
+    responses: {
+      200: {
+        description: "One page of the timeline.",
+        content: { "application/json": { schema: timelineSchema } },
+      },
+      400: errorResponse("The cursor is not one a page gave (`account.timeline_cursor_invalid`)."),
+      401: errorResponse("Not signed in."),
+      403: errorResponse(`Missing \`${RESOURCES_READ}\`.`),
+      404: errorResponse("No such company in this workspace (`company.not_found`)."),
+    },
+  }),
+  handler: async (c) => {
+    const { viewer, db, mailboxIds } = await accountsOf(c);
+    const page = await timelineOf(db.forWorkspace(viewer.workspaceId), c.env.BLOBS, {
+      companyId: c.req.valid("param").id,
+      mailboxIds,
+      cursor: c.req.valid("query").cursor,
+    });
+    return c.json({ items: [...page.items], next: page.next }, 200);
+  },
+});

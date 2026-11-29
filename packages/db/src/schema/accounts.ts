@@ -11,6 +11,11 @@
  *   account, every saved version kept with who saved it and when.
  * - `account_relationships`: who introduced whom, or who reports to whom,
  *   between two people at the company.
+ * - `account_commitment_suggestions` (CR-131): commitments a model read in
+ *   a message we sent that the fixed rules missed, or that re-reading old
+ *   mail found; kept apart, so drafts and the checker never read them,
+ *   until a person keeps one (it becomes an `account_commitments` row) or
+ *   dismisses it.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
@@ -19,9 +24,15 @@ import { scopeColumns } from "./columns.ts";
 const COMMITMENT_KINDS = ["price", "discount", "term", "promise", "next_step"] as const;
 const ACCOUNT_SOURCES = ["extracted", "manual"] as const;
 const RELATIONSHIP_KINDS = ["introduced_by", "reports_to"] as const;
+const SUGGESTION_STATUSES = ["suggested", "kept", "dismissed"] as const;
+const SUGGESTION_ORIGINS = ["model", "reread"] as const;
 export type CommitmentKind = (typeof COMMITMENT_KINDS)[number];
 export type AccountSource = (typeof ACCOUNT_SOURCES)[number];
 export type RelationshipKind = (typeof RELATIONSHIP_KINDS)[number];
+/** A suggestion waits (`suggested`) until a person keeps or dismisses it (CR-131). */
+export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
+/** Who found it: the workspace's model, or re-reading old mail with today's rules. */
+export type SuggestionOrigin = (typeof SUGGESTION_ORIGINS)[number];
 
 /** A term's measure: payment days (net 30), trial days, or contract length in months. */
 /** `price_lock_months`: how long a price is held (CR-130). */
@@ -161,6 +172,57 @@ export const accountIntroductions = sqliteTable(
       table.companyId,
       table.nameKey,
       table.introducedBy,
+    ),
+  ],
+);
+
+/**
+ * Suggested commitments (CR-131): what a model read in a message we sent
+ * that the fixed rules did not ("the usual discount"), or what re-reading
+ * old sent mail found. Drafting and the checker read `account_commitments`
+ * only, so a suggestion counts once a person keeps it. A dismissed one is
+ * kept (with who and when) so it is never suggested again and the
+ * timeline can show it.
+ */
+export const accountCommitmentSuggestions = sqliteTable(
+  "account_commitment_suggestions",
+  {
+    ...scopeColumns(),
+    /** A `cms_` id. */
+    id: text("id").primaryKey(),
+    companyId: text("company_id").notNull(),
+    kind: text("kind", { enum: COMMITMENT_KINDS }).notNull(),
+    /** What was said, as written in the message. */
+    text: text("text").notNull(),
+    value: text("value", { mode: "json" }).$type<CommitmentValue | null>(),
+    contactId: text("contact_id"),
+    toAddress: text("to_address"),
+    saidAt: integer("said_at").notNull(),
+    threadId: text("thread_id"),
+    messageId: text("message_id").notNull(),
+    /** The mailbox it was sent from: only its readers see the suggestion. */
+    mailboxId: text("mailbox_id").notNull(),
+    origin: text("origin", { enum: SUGGESTION_ORIGINS }).notNull(),
+    /** The prompt version that read it, for `model`; null for `reread`. */
+    promptVersion: text("prompt_version"),
+    status: text("status", { enum: SUGGESTION_STATUSES }).notNull(),
+    /** Who kept or dismissed it, and when; null while it waits. */
+    decidedBy: text("decided_by"),
+    decidedAt: integer("decided_at"),
+    /** The commitment it became, once kept. */
+    commitmentId: text("commitment_id"),
+    /** `<message>:<kind>:<words>`, so a message is never read into the same suggestion twice. */
+    dedupeKey: text("dedupe_key").notNull(),
+  },
+  (table) => [
+    uniqueIndex("account_commitment_suggestions_workspace_dedupe").on(
+      table.workspaceId,
+      table.dedupeKey,
+    ),
+    index("account_commitment_suggestions_workspace_company").on(
+      table.workspaceId,
+      table.companyId,
+      table.status,
     ),
   ],
 );

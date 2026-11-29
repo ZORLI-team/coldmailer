@@ -1,0 +1,225 @@
+/**
+ * A company's timeline (CR-131), on the company page: who said what to
+ * whom, newest first, across every conversation the viewer may read:
+ * emails (subject and the start of the text), what we told them, kept or
+ * dismissed, notes and their versions, who introduced or reports to whom,
+ * and attributes set. Each entry says what kind it is in words and, when it
+ * came from a conversation, links to it. "Show older" adds the next page.
+ */
+import {
+  ActivityItem,
+  ActivityLog,
+  Button,
+  EmptyState,
+  Skeleton,
+  StatusChip,
+  TextLink,
+  type IconName,
+} from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { formatMoment } from "../../lib/format.ts";
+import { ApiProblem } from "../problem/api-problem.tsx";
+import { aw, type AccountWord } from "./messages.ts";
+import { useTimeline, type TimelineEntry } from "./queries.ts";
+
+interface Shown {
+  readonly kind: AccountWord;
+  readonly icon: IconName;
+  readonly text: string;
+  readonly snippet?: string | null | undefined;
+  readonly how?: AccountWord | undefined;
+}
+
+function fromSystem(entry: TimelineEntry): AccountWord {
+  return entry.by === "system" ? "account.timeline.fromMail" : "account.timeline.byPerson";
+}
+
+/** What an entry says, its kind in words and its icon. */
+export function shownOf(entry: TimelineEntry): Shown {
+  switch (entry.type) {
+    case "message":
+      return {
+        kind: "account.timeline.type.message",
+        icon: entry.direction === "outbound" ? "campaigns" : "inbox",
+        text:
+          entry.direction === "outbound"
+            ? aw("account.timeline.sent", { to: entry.to.join(", "), subject: entry.subject })
+            : aw("account.timeline.received", { from: entry.from, subject: entry.subject }),
+        snippet: entry.snippet,
+      };
+    case "commitment_made":
+      return {
+        kind: "account.timeline.type.commitment",
+        icon: "evidence",
+        text:
+          entry.to === null
+            ? aw("account.timeline.madeNobody", { text: entry.text })
+            : aw("account.timeline.made", { to: entry.to, text: entry.text }),
+        how: fromSystem(entry),
+      };
+    case "commitment_kept":
+    case "commitment_dismissed":
+      return {
+        kind: "account.timeline.type.commitment",
+        icon: entry.type === "commitment_kept" ? "done" : "close",
+        text: aw(
+          entry.type === "commitment_kept" ? "account.timeline.kept" : "account.timeline.dismissed",
+          { text: entry.text },
+        ),
+        how: "account.timeline.byPerson",
+      };
+    case "note_added":
+    case "note_edited":
+      return {
+        kind: "account.timeline.type.note",
+        icon: "draft",
+        text:
+          entry.type === "note_added"
+            ? aw("account.timeline.noteAdded", { text: entry.text })
+            : aw("account.timeline.noteEdited", { version: entry.version, text: entry.text }),
+        how: "account.timeline.byPerson",
+      };
+    case "relationship_added":
+      return {
+        kind: "account.timeline.type.people",
+        icon: "personas",
+        text: aw(
+          entry.kind === "introduced_by"
+            ? "account.timeline.introducedBy"
+            : "account.timeline.reportsTo",
+          { person: entry.person, related: entry.related },
+        ),
+        how: fromSystem(entry),
+      };
+    case "introduction_added":
+      return {
+        kind: "account.timeline.type.people",
+        icon: "personas",
+        text: aw("account.timeline.introduction", {
+          introducedBy: entry.introducedBy,
+          name: entry.name,
+        }),
+        how: "account.timeline.fromMail",
+      };
+    case "attribute_set":
+      return {
+        kind: "account.timeline.type.attribute",
+        icon: "information",
+        text: aw("account.timeline.attribute", {
+          title: entry.attribute.title,
+          value: entry.value,
+          on: entry.on,
+        }),
+        how: "account.timeline.byPerson",
+      };
+  }
+}
+
+function Entry({ entry }: { entry: TimelineEntry }) {
+  const shown = shownOf(entry);
+  return (
+    <ActivityItem
+      actor="person"
+      icon={shown.icon}
+      className="ce-account__entry"
+      text={
+        <span className="ce-account__entry-text">
+          <span className="ce-account__line">
+            <StatusChip tone="neutral" quiet>
+              {aw(shown.kind)}
+            </StatusChip>
+            <span>{shown.text}</span>
+          </span>
+          {shown.snippet == null ? null : (
+            <span className="ui-small ce-account__meta">{shown.snippet}</span>
+          )}
+        </span>
+      }
+      meta={
+        <span className="ce-account__entry-meta">
+          <span>
+            {[formatMoment(entry.at), shown.how === undefined ? null : aw(shown.how)]
+              .filter((part) => part !== null)
+              .join(" · ")}
+          </span>
+          {entry.threadId === null ? null : (
+            <TextLink asChild>
+              <Link to="/inbox" search={{ thread: entry.threadId }}>
+                {aw("account.timeline.open")}
+              </Link>
+            </TextLink>
+          )}
+        </span>
+      }
+    />
+  );
+}
+
+function Page({
+  companyId,
+  cursor,
+  last,
+  onOlder,
+}: {
+  companyId: string;
+  cursor: string | undefined;
+  last: boolean;
+  onOlder: (next: string) => void;
+}) {
+  const page = useTimeline(companyId, cursor);
+  if (page.isPending)
+    return (
+      <Skeleton className="ce-app-skeleton--row" aria-label={aw("account.timeline.loading")} />
+    );
+  if (page.isError) return <ApiProblem area="companies" error={page.error} />;
+  if (cursor === undefined && page.data.items.length === 0)
+    return (
+      <EmptyState
+        title={aw("account.timeline.emptyTitle")}
+        text={aw("account.timeline.emptyText")}
+      />
+    );
+  const next = page.data.next;
+  return (
+    <>
+      <ActivityLog className="ce-account__timeline">
+        {page.data.items.map((entry) => (
+          <Entry key={entry.key} entry={entry} />
+        ))}
+      </ActivityLog>
+      {last && next !== null ? (
+        <Button
+          onClick={() => {
+            onOlder(next);
+          }}
+        >
+          {aw("account.timeline.older")}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+export function Timeline({ companyId }: { companyId: string }) {
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  return (
+    <section className="ce-account ce-account__section" aria-labelledby="account-timeline">
+      <h2 id="account-timeline" className="ui-heading">
+        {aw("account.timeline.title")}
+      </h2>
+      <p className="ui-small ce-account__meta">{aw("account.timeline.text")}</p>
+      {cursors.map((cursor, at) => (
+        <Page
+          key={cursor ?? "newest"}
+          companyId={companyId}
+          cursor={cursor}
+          last={at === cursors.length - 1}
+          onOlder={(next) => {
+            setCursors((current) => [...current, next]);
+          }}
+        />
+      ))}
+    </section>
+  );
+}
