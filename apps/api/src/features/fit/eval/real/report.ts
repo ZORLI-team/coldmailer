@@ -3,6 +3,7 @@ import type { FitEvalScore } from "../set.ts";
 import type { RunnerTally } from "../runner.ts";
 import type { AnglesResult } from "./angles.ts";
 import type { DraftingResult } from "./drafting.ts";
+import type { SuggestionsResult } from "./suggestions.ts";
 import type { TriageResult } from "./triage.ts";
 
 export interface RealResults {
@@ -14,6 +15,7 @@ export interface RealResults {
   readonly fit:
     { readonly problems: readonly string[]; readonly score: FitEvalScore } | "no set" | "skipped";
   readonly angles: AnglesResult | "no set" | "skipped";
+  readonly suggestions: SuggestionsResult | "no set" | "skipped";
   readonly tally: RunnerTally;
 }
 
@@ -87,6 +89,22 @@ function anglesLines(result: RealResults["angles"]): string[] {
   ];
 }
 
+function suggestionsLines(result: RealResults["suggestions"]): string[] {
+  if (typeof result === "string") return [`Suggested commitments: ${result}`];
+  const { score } = result;
+  return [
+    `Suggested commitments: ${String(score.correct)} of ${String(score.total)} sent messages gave exactly the expected suggestions (${pct(score.correct, score.total)})`,
+    ...Object.entries(result.skipped).map(
+      ([reason, times]) => `  ${reason}: no answer ${String(times)} times`,
+    ),
+    ...score.misses.map(
+      (miss) =>
+        `  miss ${miss.id}: expected [${miss.expected.join("; ")}], got [${miss.got.join("; ")}]`,
+    ),
+    ...problemsOf(result.problems),
+  ];
+}
+
 export function reportText(results: RealResults): string {
   return [
     `Real-model evaluation, ${results.ranAt}, Workers AI model ${results.model}${results.synthetic ? " (synthetic sets: a smoke test, never a gate result)" : ""}`,
@@ -98,6 +116,8 @@ export function reportText(results: RealResults): string {
     ...fitLines(results.fit),
     "",
     ...anglesLines(results.angles),
+    "",
+    ...suggestionsLines(results.suggestions),
     "",
     `Model calls: ${String(results.tally.calls)} (${String(results.tally.invalid)} answers out of shape), tokens in ${String(results.tally.tokens.input)}, out ${String(results.tally.tokens.output)}`,
   ].join("\n");

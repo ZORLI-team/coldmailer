@@ -1,6 +1,7 @@
 /**
- * `pnpm eval:real` (T-049 step 4; CR-052, CR-054; angles T-081, CR-075):
- * scores triage, drafting, fit and angles with the real model, staging's
+ * `pnpm eval:real` (T-049 step 4; CR-052, CR-054; angles T-081, CR-075;
+ * suggested commitments CR-133): scores triage, drafting, fit, angles and
+ * suggested commitments with the real model, staging's
  * Workers AI, on the owner's sets in `data/eval/` (docs/EVALUATION-DATA.md),
  * and prints the results for the gate notes. It runs by hand, outside `pnpm verify`, on Node (which runs
  * this TypeScript directly), started by `scripts/eval-real/run.mjs`.
@@ -10,7 +11,7 @@
  * - CLOUDFLARE_API_TOKEN: a token that may use Workers AI on it;
  * - EVAL_MODEL (optional): the Workers AI model, else the built-in default.
  *
- * Options: `--only=triage,drafting,fit,angles`, `--limit=<n>` (the first n
+ * Options: `--only=triage,drafting,fit,angles,suggestions`, `--limit=<n>` (the first n
  * cases of each set), `--synthetic` (the synthetic sets, as a smoke test;
  * never a gate result), `--json` (the results as JSON after the report).
  */
@@ -78,6 +79,7 @@ const results = await runRealEvaluation(
     drafting: filesIn(join(data, "drafting"), ".jsonl"),
     fit: { personas: fitPersonas, companies: filesIn(join(data, "fit"), ".jsonl") },
     angles: filesIn(join(data, "angles"), ".jsonl"),
+    suggestions: filesIn(join(data, "accounts"), ".jsonl"),
   },
   {
     model: process.env["EVAL_MODEL"] ?? WORKERS_AI_SMALL,

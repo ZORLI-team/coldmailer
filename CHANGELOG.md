@@ -32,6 +32,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 ### Changed
 
 - Follow-ups to account memory (CR-133):
+  - `pnpm eval:real` also scores suggested commitments with the real model, on your labelled sent messages in `data/eval/accounts/` (docs/EVALUATION-DATA.md); with no set it says so and asks nothing.
   - The design system gallery's popover button and the drawer preview say "Match", as the app does.
 - The last open items of account memory and attributes (CR-130):
   - Someone a company names who is not a contact yet ("talk to Sofia") now shows under People on the company page and beside an inbox thread: "Introduced by Priya Raman: “Sofia” (no contact yet)". Remove it there, over the API (`DELETE /v1/companies/{id}/account/introductions/{introducedBy}/{name}`) or with `manage_account_memory`, as you remove who introduced whom. `GET /v1/companies/{id}/account` and `get_company` answer them as `introductions`.

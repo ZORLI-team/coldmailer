@@ -2,10 +2,12 @@
  * Scoring suggested commitments on a labelled set (CL-AI-05, CR-131): each
  * case is a message we sent, what the account already knows, the model's
  * answer and the suggestions that should come out (none when nothing new
- * is committed). Only the synthetic set exists (`data/eval/synthetic/
- * accounts/`); offline, the model's answer is scripted, so the floor guards
- * the pipeline around the model (the prompt's schema, what the rules read,
- * what is known, the narrowing), not a real model. A set needs
+ * is committed). Offline (`pnpm verify`, the synthetic set in
+ * `data/eval/synthetic/accounts/`) the model's answer is scripted, so the
+ * floor guards the pipeline around the model (the prompt's schema, what the
+ * rules read, what is known, the narrowing), not a real model; `pnpm
+ * eval:real` scores the owner's set in `data/eval/accounts/` with the real
+ * model (CR-133). A set needs
  * COMMITMENT_SUGGESTION_EVAL_MIN_CASES cases, both empty and not; the
  * pipeline must get COMMITMENT_SUGGESTION_EVAL_ACCURACY_MIN of them exactly
  * right.
@@ -35,19 +37,45 @@ export const suggestEvalCaseSchema = z.object({
 });
 export type SuggestEvalCase = z.output<typeof suggestEvalCaseSchema>;
 
-export function parseSuggestCases(text: string, file: string): SuggestEvalCase[] {
+/**
+ * A case for a real model (`pnpm eval:real`, CR-133): the owner's set in
+ * `data/eval/accounts/` has no scripted answer; one a synthetic case carries
+ * is ignored there.
+ */
+export const realSuggestCaseSchema = suggestEvalCaseSchema.extend({
+  answer: suggestEvalCaseSchema.shape.answer.optional(),
+});
+export type RealSuggestCase = z.output<typeof realSuggestCaseSchema>;
+
+/** What scoring reads of a case: its id and the suggestions that should come out. */
+export type LabelledSuggestCase = Pick<SuggestEvalCase, "id" | "expect">;
+
+function parseLines<Schema extends z.ZodType>(
+  schema: Schema,
+  text: string,
+  file: string,
+): z.output<Schema>[] {
   return text
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line, at) =>
-      parseWith(suggestEvalCaseSchema, JSON.parse(line), {
+      parseWith(schema, JSON.parse(line), {
         source: `${file} line ${String(at + 1)}`,
       }),
     );
 }
 
+export function parseSuggestCases(text: string, file: string): SuggestEvalCase[] {
+  return parseLines(suggestEvalCaseSchema, text, file);
+}
+
+/** The owner's cases (or the synthetic ones read as theirs), with or without an answer. */
+export function parseRealSuggestCases(text: string, file: string): RealSuggestCase[] {
+  return parseLines(realSuggestCaseSchema, text, file);
+}
+
 /** What makes a set unusable: too few cases, none of a kind, repeated ids. */
-export function suggestCaseProblems(cases: readonly SuggestEvalCase[]): string[] {
+export function suggestCaseProblems(cases: readonly LabelledSuggestCase[]): string[] {
   const problems: string[] = [];
   if (cases.length < COMMITMENT_SUGGESTION_EVAL_MIN_CASES)
     problems.push(
@@ -72,7 +100,7 @@ const line = (each: { kind: string; text: string }) => `${each.kind}: ${each.tex
 
 /** Right when the suggestions are exactly the expected ones, in order. */
 export function scoreSuggestions(
-  cases: readonly SuggestEvalCase[],
+  cases: readonly LabelledSuggestCase[],
   found: ReadonlyMap<string, readonly Suggestion[]>,
 ): SuggestEvalScore {
   const misses: { id: string; expected: string[]; got: string[] }[] = [];
