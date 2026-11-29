@@ -3,7 +3,9 @@
  * whom, newest first, across every conversation the viewer may read:
  * emails (subject and the start of the text), what we told them, kept or
  * dismissed, notes and their versions, who introduced or reports to whom,
- * and attributes set. Each entry says what kind it is in words and, when it
+ * and attributes set; and (CR-133) what someone removed, each attribute
+ * change with the value before, and what was cleared. Each entry says what
+ * kind it is in words, who did it ("by you" for the viewer) and, when it
  * came from a conversation, links to it. "Show older" adds the next page.
  */
 import {
@@ -16,6 +18,7 @@ import {
   TextLink,
   type IconName,
 } from "@ce/ui";
+import { useSaaSAuth } from "@buildbase/sdk/react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatMoment } from "../../lib/format.ts";
@@ -58,6 +61,16 @@ export function shownOf(entry: TimelineEntry): Shown {
             : aw("account.timeline.made", { to: entry.to, text: entry.text }),
         how: fromSystem(entry),
       };
+    case "commitment_removed":
+      return {
+        kind: "account.timeline.type.commitment",
+        icon: "close",
+        text:
+          entry.to === null
+            ? aw("account.timeline.removedNobody", { text: entry.text })
+            : aw("account.timeline.removed", { to: entry.to, text: entry.text }),
+        how: "account.timeline.byPerson",
+      };
     case "commitment_kept":
     case "commitment_dismissed":
       return {
@@ -78,6 +91,35 @@ export function shownOf(entry: TimelineEntry): Shown {
           entry.type === "note_added"
             ? aw("account.timeline.noteAdded", { text: entry.text })
             : aw("account.timeline.noteEdited", { version: entry.version, text: entry.text }),
+        how: "account.timeline.byPerson",
+      };
+    case "note_removed":
+      return {
+        kind: "account.timeline.type.note",
+        icon: "close",
+        text: aw("account.timeline.noteRemoved", { version: entry.version, text: entry.text }),
+        how: "account.timeline.byPerson",
+      };
+    case "relationship_removed":
+      return {
+        kind: "account.timeline.type.people",
+        icon: "close",
+        text: aw(
+          entry.kind === "introduced_by"
+            ? "account.timeline.introducedByRemoved"
+            : "account.timeline.reportsToRemoved",
+          { person: entry.person, related: entry.related },
+        ),
+        how: "account.timeline.byPerson",
+      };
+    case "introduction_removed":
+      return {
+        kind: "account.timeline.type.people",
+        icon: "close",
+        text: aw("account.timeline.introductionRemoved", {
+          introducedBy: entry.introducedBy,
+          name: entry.name,
+        }),
         how: "account.timeline.byPerson",
       };
     case "relationship_added":
@@ -106,9 +148,28 @@ export function shownOf(entry: TimelineEntry): Shown {
       return {
         kind: "account.timeline.type.attribute",
         icon: "information",
-        text: aw("account.timeline.attribute", {
+        text:
+          entry.previous === null
+            ? aw("account.timeline.attribute", {
+                title: entry.attribute.title,
+                value: entry.value,
+                on: entry.on,
+              })
+            : aw("account.timeline.attributeChanged", {
+                title: entry.attribute.title,
+                value: entry.value,
+                previous: entry.previous,
+                on: entry.on,
+              }),
+        how: "account.timeline.byPerson",
+      };
+    case "attribute_cleared":
+      return {
+        kind: "account.timeline.type.attribute",
+        icon: "close",
+        text: aw("account.timeline.attributeCleared", {
           title: entry.attribute.title,
-          value: entry.value,
+          previous: entry.previous,
           on: entry.on,
         }),
         how: "account.timeline.byPerson",
@@ -116,8 +177,12 @@ export function shownOf(entry: TimelineEntry): Shown {
   }
 }
 
-function Entry({ entry }: { entry: TimelineEntry }) {
+function Entry({ entry, me }: { entry: TimelineEntry; me: string | null }) {
   const shown = shownOf(entry);
+  const how =
+    shown.how === "account.timeline.byPerson" && me !== null && entry.by === me
+      ? "account.timeline.byYou"
+      : shown.how;
   return (
     <ActivityItem
       actor="person"
@@ -139,7 +204,7 @@ function Entry({ entry }: { entry: TimelineEntry }) {
       meta={
         <span className="ce-account__entry-meta">
           <span>
-            {[formatMoment(entry.at), shown.how === undefined ? null : aw(shown.how)]
+            {[formatMoment(entry.at), how === undefined ? null : aw(how)]
               .filter((part) => part !== null)
               .join(" · ")}
           </span>
@@ -168,6 +233,7 @@ function Page({
   onOlder: (next: string) => void;
 }) {
   const page = useTimeline(companyId, cursor);
+  const me = useSaaSAuth().user?.id ?? null;
   if (page.isPending)
     return (
       <Skeleton className="ce-app-skeleton--row" aria-label={aw("account.timeline.loading")} />
@@ -185,7 +251,7 @@ function Page({
     <>
       <ActivityLog className="ce-account__timeline">
         {page.data.items.map((entry) => (
-          <Entry key={entry.key} entry={entry} />
+          <Entry key={entry.key} entry={entry} me={me} />
         ))}
       </ActivityLog>
       {last && next !== null ? (

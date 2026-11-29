@@ -1,7 +1,8 @@
 /**
  * A company's timeline entries and its cursor (CR-131): the kinds of entry
  * `timeline.ts` lists, and the opaque cursor that pages them, newest first
- * and, at the same time, by key.
+ * and, at the same time, by key. CR-133 adds what the account history
+ * keeps: removals, and each attribute value with the one before it.
  */
 import { AppError } from "@ce/core/errors";
 import type { CommitmentKind, RelationshipKind } from "@ce/db";
@@ -27,26 +28,27 @@ export type TimelineEntry =
       readonly snippet: string | null;
     })
   | (Base & {
-      readonly type: "commitment_made" | "commitment_kept" | "commitment_dismissed";
+      readonly type:
+        "commitment_made" | "commitment_kept" | "commitment_dismissed" | "commitment_removed";
       readonly kind: CommitmentKind;
       readonly text: string;
       /** To whom: the person's name or address. */
       readonly to: string | null;
     })
   | (Base & {
-      readonly type: "note_added" | "note_edited";
+      readonly type: "note_added" | "note_edited" | "note_removed";
       readonly noteId: string;
       readonly version: number;
       readonly text: string;
     })
   | (Base & {
-      readonly type: "relationship_added";
+      readonly type: "relationship_added" | "relationship_removed";
       readonly kind: RelationshipKind;
       readonly person: string;
       readonly related: string;
     })
   | (Base & {
-      readonly type: "introduction_added";
+      readonly type: "introduction_added" | "introduction_removed";
       readonly name: string;
       readonly introducedBy: string;
     })
@@ -56,6 +58,15 @@ export type TimelineEntry =
       /** What it is set on: the company's name, or the person's. */
       readonly on: string;
       readonly value: string;
+      /** The value it replaced; null when it was not set, or is not known (set before CR-133). */
+      readonly previous: string | null;
+    })
+  | (Base & {
+      readonly type: "attribute_cleared";
+      readonly attribute: { readonly key: string; readonly title: string };
+      readonly on: string;
+      /** The value it held. */
+      readonly previous: string;
     });
 
 export interface TimelinePage {

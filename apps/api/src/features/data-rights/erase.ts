@@ -8,7 +8,9 @@
  * and their instance-wide address rows, results rows, angles and reviews,
  * evidence that quotes them, what the account memory recorded as said to
  * them or as their introductions (CR-124; by name only, CR-128), the
- * attributes set on their contact (CR-127), contact and addresses, threads
+ * attributes set on their contact (CR-127), what the account history kept
+ * about them (removals and attribute changes, CR-133), contact and
+ * addresses, threads
  * and the webhook deliveries whose body names any of them. Rows that only
  * point at them (approved answers saved from their draft, the company claim
  * made by their enrolment) lose the link and stay.
@@ -16,6 +18,7 @@
 import type { Id } from "@ce/core/ids";
 import {
   accountCommitmentSuggestions,
+  accountHistory,
   accountCommitments,
   accountIntroductions,
   accountRelationships,
@@ -231,6 +234,18 @@ export function eraseStatements(
       and(
         eq(attributeValues.appliesTo, "contact"),
         inJsonList(attributeValues.entityId, contactIds),
+      ),
+    ),
+    // The account history (CR-133): removals said to, about or by them, and their attributes' changes.
+    repository.delete(
+      accountHistory,
+      or(
+        inJsonList(accountHistory.contactId, contactIds),
+        inJsonList(accountHistory.relatedContactId, contactIds),
+        inJsonList(accountHistory.entityId, contactIds),
+        inJsonList(accountHistory.toAddress, addresses),
+        inJsonList(accountHistory.threadId, threadIds),
+        inJsonList(accountHistory.nameKey, nameKeysOf(person.names)),
       ),
     ),
     ...(quotes.length === 0

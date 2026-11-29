@@ -53,7 +53,7 @@ export function attributeRows(
   workspace: ScopedRepository,
   ids: IdFactory,
   targets: DemoAttributeTargets,
-): { queries: ScopedQuery<unknown>[]; rows: number } {
+): { queries: ScopedQuery<unknown>[]; rows: number; currencyId: string } {
   const keys = DEFINITIONS.map((each) => each.key);
   const [currency, length, calendar] = [ids("atr"), ids("atr"), ids("atr")];
   const set = { setBy: targets.ownerId, setAt: targets.setAt };
@@ -104,5 +104,5 @@ export function attributeRows(
       },
     ]),
   ];
-  return { queries, rows: DEFINITIONS.length * 2 };
+  return { queries, rows: DEFINITIONS.length * 2, currencyId: currency };
 }

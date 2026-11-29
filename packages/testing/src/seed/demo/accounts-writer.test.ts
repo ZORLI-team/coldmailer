@@ -2,9 +2,10 @@
 // promise told to Priya, a note with its first version, and who is who
 // (with a name Priya gave that is no contact yet, CR-130),
 // rewritten (never doubled) when the seed runs again. CR-127: the demo's
-// attributes beside them.
+// attributes beside them. CR-133: its account history.
 import {
   accountCommitmentSuggestions,
+  accountHistory,
   accountCommitments,
   accountIntroductions,
   accountNotes,
@@ -27,7 +28,7 @@ describe("the demo account memory", () => {
     const db = createDatabase(sqlite.d1, { now });
     await seedDemoDatabase(db, { now });
     const result = await seedDemoDatabase(db, { now });
-    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 16 });
+    expect(result.written.at(-1)).toEqual({ writer: "accounts", rows: 19 });
     const workspace = db.forWorkspace(result.workspaceId);
     const priya = result.data.contacts.find((contact) => contact.name === "Priya Raman");
     const told = await workspace.select(accountCommitments);
@@ -87,5 +88,23 @@ describe("the demo account memory", () => {
       ["member", "https://cal.example/founder"],
     ]);
     expect(values.find((row) => row.appliesTo === "contact")?.entityId).toBe(priya?.id);
+  });
+
+  it("CR-133 seeds the quote currency's earlier value and a removed promise, once", async () => {
+    const sqlite = sqliteD1();
+    const db = createDatabase(sqlite.d1, { now });
+    await seedDemoDatabase(db, { now });
+    const result = await seedDemoDatabase(db, { now });
+    const rows = await db.forWorkspace(result.workspaceId).select(accountHistory);
+    expect(
+      rows
+        .map((row) => [row.kind, row.beforeValue, row.afterValue, row.changedAt])
+        .sort((a, b) => Number(a[3]) - Number(b[3]))
+        .map((row) => row.slice(0, 3)),
+    ).toEqual([
+      ["attribute_changed", null, "GBP"],
+      ["attribute_changed", "GBP", "USD"],
+      ["commitment_removed", null, null],
+    ]);
   });
 });

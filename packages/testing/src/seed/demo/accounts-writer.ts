@@ -8,7 +8,8 @@
  * (CR-127, `attributes-rows.ts`). CR-131: a commitment the AI suggested
  * from the first email to Priya, waiting for someone to keep it, one the
  * owner dismissed, and the note's second version, so the timeline has a
- * history. Rewritten on every seed.
+ * history. CR-133: the account history (`history-rows.ts`), a currency
+ * changed and a promise removed. Rewritten on every seed.
  */
 import { createIdFactory } from "@ce/core/ids";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@ce/db";
 import { attributeRows } from "./attributes-rows.ts";
 import { DEMO_EPOCH } from "./build.ts";
+import { historyRows } from "./history-rows.ts";
 import { demoMailboxId } from "./writers.ts";
 import type { DemoWriteContext, DemoWriter } from "./writers.ts";
 
@@ -179,9 +181,18 @@ export const accountsWriter: DemoWriter = {
       ownerId: owner,
       setAt: said,
     });
-    for (const query of [...queries, ...attributes.queries]) context.uow.add(query);
+    const history = historyRows(workspace, {
+      companyId: company.id,
+      contactId: priya.id,
+      contactAddress: priya.email.toLowerCase(),
+      ownerId: owner,
+      currencyId: attributes.currencyId,
+      setAt: said,
+    });
+    for (const query of [...queries, ...attributes.queries, ...history.queries])
+      context.uow.add(query);
     // Two commitments, two suggestions, a note and its two versions, two
-    // relationships and a name no contact has yet, then the attributes.
-    return 10 + attributes.rows;
+    // relationships and a name no contact has yet, then the attributes and the history.
+    return 10 + attributes.rows + history.rows;
   },
 };

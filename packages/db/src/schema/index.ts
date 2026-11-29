@@ -36,3 +36,4 @@ export * from "./data-rights.ts";
 export * from "./idempotency.ts";
 export * from "./accounts.ts";
 export * from "./attributes.ts";
+export * from "./account-history.ts";

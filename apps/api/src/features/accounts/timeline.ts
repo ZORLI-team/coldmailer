@@ -4,7 +4,9 @@
  * (the account's rule, `store.ts`): messages (subject and the start of the
  * text), commitments made, suggestions kept or dismissed, notes and each
  * of their versions, relationships and introductions recorded, and
- * attribute values set on the company and its people.
+ * attribute values set on the company and its people; and, from the
+ * account history (CR-133), each earlier attribute value, what was cleared,
+ * and the commitments, notes, relationships and introductions removed.
  *
  * Paged with an opaque cursor (the last entry's time and key), so a page
  * never repeats or skips an entry when newer ones arrive; entries with the
@@ -22,15 +24,11 @@ import {
   accountNoteVersions,
   accountRelationships,
   and,
-  attributeDefinitions,
-  attributeValues,
   contacts,
   eq,
   inJsonList,
-  isNull,
   messages,
   threads,
-  type Row,
   type ScopedRepository,
 } from "@ce/db";
 import { textsOf } from "../inbox/thread.ts";
@@ -43,6 +41,7 @@ import {
   type TimelineEntry,
   type TimelinePage,
 } from "./timeline-entries.ts";
+import { historyEntries, personName } from "./timeline-history.ts";
 
 export {
   cursorOf,
@@ -50,12 +49,6 @@ export {
   type TimelineEntry,
   type TimelinePage,
 } from "./timeline-entries.ts";
-
-type ContactRow = Row<typeof contacts>;
-
-function nameOf(person: ContactRow | undefined, fallback: string | null): string | null {
-  return person?.name ?? person?.email ?? fallback;
-}
 
 async function messageEntries(
   repository: ScopedRepository,
@@ -116,7 +109,7 @@ async function memoryEntries(
   ]);
   const byId = new Map(people.map((person) => [person.id, person]));
   const to = (contactId: string | null, address: string | null) =>
-    nameOf(contactId === null ? undefined : byId.get(contactId), address);
+    personName(contactId === null ? undefined : byId.get(contactId), address);
   const versions =
     notes.length === 0
       ? []
@@ -186,39 +179,7 @@ async function memoryEntries(
         introducedBy: to(row.introducedBy, null) ?? row.introducedBy,
       })),
   ];
-  return [...entries, ...(await attributeEntries(repository, company, people))];
-}
-
-async function attributeEntries(
-  repository: ScopedRepository,
-  company: CompanyRow,
-  people: readonly ContactRow[],
-): Promise<TimelineEntry[]> {
-  const names = new Map<string, string>([[company.id, company.name ?? company.domain]]);
-  for (const person of people) names.set(person.id, nameOf(person, person.id) ?? person.id);
-  const [values, definitions] = await Promise.all([
-    repository.select(attributeValues, {
-      where: inJsonList(attributeValues.entityId, [...names.keys()]),
-    }),
-    repository.select(attributeDefinitions, { where: isNull(attributeDefinitions.archivedAt) }),
-  ]);
-  const byId = new Map(definitions.map((row) => [row.id, row]));
-  return values.flatMap((row) => {
-    const definition = byId.get(row.attributeId);
-    if (definition === undefined || row.appliesTo === "member") return [];
-    return [
-      {
-        type: "attribute_set" as const,
-        key: `attr:${row.attributeId}:${row.entityId}`,
-        at: row.setAt,
-        threadId: null,
-        by: row.setBy,
-        attribute: { key: definition.key, title: definition.title },
-        on: names.get(row.entityId) ?? row.entityId,
-        value: String(row.value),
-      },
-    ];
-  });
+  return [...entries, ...(await historyEntries(repository, company, people, readable))];
 }
 
 function snippetOf(text: string | null): string | null {
