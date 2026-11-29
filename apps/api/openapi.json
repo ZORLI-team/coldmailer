@@ -4451,7 +4451,7 @@
               },
               "by": {
                 "type": ["string", "null"],
-                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it."
               },
               "type": { "type": "string", "enum": ["message"] },
               "messageId": { "type": "string" },
@@ -4489,11 +4489,16 @@
               },
               "by": {
                 "type": ["string", "null"],
-                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it."
               },
               "type": {
                 "type": "string",
-                "enum": ["commitment_made", "commitment_kept", "commitment_dismissed"]
+                "enum": [
+                  "commitment_made",
+                  "commitment_kept",
+                  "commitment_dismissed",
+                  "commitment_removed"
+                ]
               },
               "kind": {
                 "type": "string",
@@ -4515,11 +4520,14 @@
               },
               "by": {
                 "type": ["string", "null"],
-                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it."
               },
-              "type": { "type": "string", "enum": ["note_added", "note_edited"] },
+              "type": { "type": "string", "enum": ["note_added", "note_edited", "note_removed"] },
               "noteId": { "type": "string" },
-              "version": { "type": "integer" },
+              "version": {
+                "type": "integer",
+                "description": "The version, or the last one when removed."
+              },
               "text": { "type": "string" }
             },
             "required": ["key", "at", "threadId", "by", "type", "noteId", "version", "text"]
@@ -4535,9 +4543,9 @@
               },
               "by": {
                 "type": ["string", "null"],
-                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it."
               },
-              "type": { "type": "string", "enum": ["relationship_added"] },
+              "type": { "type": "string", "enum": ["relationship_added", "relationship_removed"] },
               "kind": { "type": "string", "enum": ["introduced_by", "reports_to"] },
               "person": { "type": "string" },
               "related": { "type": "string" }
@@ -4555,9 +4563,9 @@
               },
               "by": {
                 "type": ["string", "null"],
-                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it."
               },
-              "type": { "type": "string", "enum": ["introduction_added"] },
+              "type": { "type": "string", "enum": ["introduction_added", "introduction_removed"] },
               "name": { "type": "string" },
               "introducedBy": { "type": "string" }
             },
@@ -4574,7 +4582,7 @@
               },
               "by": {
                 "type": ["string", "null"],
-                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message."
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it."
               },
               "type": { "type": "string", "enum": ["attribute_set"] },
               "attribute": {
@@ -4583,9 +4591,47 @@
                 "required": ["key", "title"]
               },
               "on": { "type": "string", "description": "The company's name, or the person's." },
-              "value": { "type": "string" }
+              "value": { "type": "string" },
+              "previous": {
+                "type": ["string", "null"],
+                "description": "The value it replaced (CR-133); null when it was not set, or was set before values were kept."
+              }
             },
-            "required": ["key", "at", "threadId", "by", "type", "attribute", "on", "value"]
+            "required": [
+              "key",
+              "at",
+              "threadId",
+              "by",
+              "type",
+              "attribute",
+              "on",
+              "value",
+              "previous"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "description": "Unique within the company's timeline." },
+              "at": { "type": "integer", "description": "When it happened (Unix ms)." },
+              "threadId": {
+                "type": ["string", "null"],
+                "description": "The conversation it belongs to."
+              },
+              "by": {
+                "type": ["string", "null"],
+                "description": "Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it."
+              },
+              "type": { "type": "string", "enum": ["attribute_cleared"] },
+              "attribute": {
+                "type": "object",
+                "properties": { "key": { "type": "string" }, "title": { "type": "string" } },
+                "required": ["key", "title"]
+              },
+              "on": { "type": "string", "description": "The company's name, or the person's." },
+              "previous": { "type": "string", "description": "The value it held." }
+            },
+            "required": ["key", "at", "threadId", "by", "type", "attribute", "on", "previous"]
           }
         ]
       },
@@ -13821,7 +13867,7 @@
         "operationId": "getCompanyTimeline",
         "tags": ["companies"],
         "summary": "Who said what to whom at a company, newest first",
-        "description": "Messages (subject and the start of the text), commitments made, kept or dismissed, notes and their versions, introductions and relationships, and attribute values set, across every thread and mailbox you may read in full; 25 a page.",
+        "description": "Messages (subject and the start of the text), commitments made, kept, dismissed or removed, notes with their versions and removal, introductions and relationships added or removed, and attribute values set (each with the value it replaced) or cleared, across every thread and mailbox you may read in full; what was removed from a mailbox you may not read stays hidden. 25 a page.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [

@@ -95,7 +95,7 @@ export function OverlaysSection({ prefix }: SectionProps) {
         </Sheet>
         <Popover>
           <PopoverTrigger asChild>
-            <Button>Fit score</Button>
+            <Button>Match</Button>
           </PopoverTrigger>
           <PopoverContent>
             <p className="ui-small">84 of 100: agency, 40 people, hiring for billing.</p>

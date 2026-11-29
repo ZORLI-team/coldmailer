@@ -2,7 +2,9 @@
  * Attribute values (CR-127) in the database: what a company, a contact or a
  * member holds for each attribute in use, with who set it and when, each
  * checked against its attribute's type. An archived attribute's values are
- * kept but not answered, and cannot be set until it is restored.
+ * kept but not answered, and cannot be set until it is restored. A change
+ * to a company's or contact's value is kept in the account history in the
+ * same batch, with the value before (CR-133, `history.ts`).
  */
 import { AppError } from "@ce/core/errors";
 import {
@@ -14,9 +16,11 @@ import {
   inJsonList,
   type AttributeTarget,
   type Row,
+  type ScopedQuery,
   type ScopedRepository,
 } from "@ce/db";
 import { ATTRIBUTE_ERRORS } from "./errors.ts";
+import { changeRow, timelineCompanyOf } from "./history.ts";
 import { definitionOf, definitionsOf, type AttributeContext, type DefinitionRow } from "./store.ts";
 import { checkValue } from "./validate.ts";
 
@@ -123,14 +127,32 @@ export async function setValue(
     eq(attributeValues.attributeId, attributeId),
     eq(attributeValues.entityId, entityId),
   );
-  let [row] = await repository.update(attributeValues, fields, where);
-  if (row === undefined)
-    [row] = await repository.insert(
-      attributeValues,
-      { attributeId, appliesTo: target, entityId, ...fields },
-      { ignoreConflicts: true },
-    );
-  // Another save landed between the two: this one is the newer.
+  const [current] = await repository.select(attributeValues, { where, limit: 1 });
+  const companyId = await timelineCompanyOf(repository, target, entityId);
+  const history =
+    companyId === null || current?.value === checked.value
+      ? null
+      : changeRow(repository, context, {
+          companyId,
+          target,
+          entityId,
+          attributeId,
+          before: current?.value ?? null,
+          after: checked.value,
+          replacing: current?.setAt ?? null,
+        });
+  let [row] = await withHistory(
+    context,
+    current === undefined
+      ? repository.insert(
+          attributeValues,
+          { attributeId, appliesTo: target, entityId, ...fields },
+          { ignoreConflicts: true },
+        )
+      : repository.update(attributeValues, fields, where),
+    history,
+  );
+  // Another save landed between the read and this one: this one is the newer.
   row ??= (await repository.update(attributeValues, fields, where))[0];
   if (row === undefined) throw new AppError(ATTRIBUTE_ERRORS.notFound);
   return { definition, value: row };
@@ -145,9 +167,38 @@ export async function clearValue(
 ): Promise<AttributeWithValue> {
   const repository = context.db.forWorkspace(context.workspaceId);
   const definition = await definitionFor(repository, target, attributeId);
-  const [row] = await repository.delete(
-    attributeValues,
-    and(eq(attributeValues.attributeId, attributeId), eq(attributeValues.entityId, entityId)),
+  const where = and(
+    eq(attributeValues.attributeId, attributeId),
+    eq(attributeValues.entityId, entityId),
+  );
+  const [current] = await repository.select(attributeValues, { where, limit: 1 });
+  if (current === undefined) return { definition, value: null };
+  const companyId = await timelineCompanyOf(repository, target, entityId);
+  const [row] = await withHistory(
+    context,
+    repository.delete(attributeValues, where),
+    companyId === null
+      ? null
+      : changeRow(repository, context, {
+          companyId,
+          target,
+          entityId,
+          attributeId,
+          before: current.value,
+          after: null,
+          replacing: current.setAt,
+        }),
   );
   return { definition, value: row ?? null };
+}
+
+/** Runs `write`, with its history row in the same batch when there is one. */
+async function withHistory(
+  context: AttributeContext,
+  write: ScopedQuery<ValueRow[]>,
+  history: ScopedQuery<unknown> | null,
+): Promise<ValueRow[]> {
+  if (history === null) return await write;
+  const [rows] = await context.db.batch([write, history]);
+  return rows;
 }

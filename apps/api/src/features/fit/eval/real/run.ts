@@ -1,11 +1,12 @@
 /**
- * `pnpm eval:real` without its input and output (CR-052, CR-054, CR-075):
- * the owner's sets as read from disk, scored for triage, drafting, fit and
- * angles with one Workers AI model through the Workers AI adapter and the
+ * `pnpm eval:real` without its input and output (CR-052, CR-054, CR-075,
+ * CR-133): the owner's sets as read from disk, scored for triage, drafting,
+ * fit, angles and suggested commitments with one Workers AI model through the Workers AI adapter and the
  * evaluation runner. `main.ts` reads the files and the shell's settings and
  * prints the report; tests drive this with a fake binding.
  */
 import { modelProviders, type WorkersAiBinding } from "@ce/adapters/models";
+import { parseRealSuggestCases } from "../../../accounts/suggest-eval.ts";
 import { parseAngleCases } from "../../../angles/eval.ts";
 import { parseEvalCases } from "../../../drafting/eval.ts";
 import { evaluateFitSet } from "../fit.ts";
@@ -14,9 +15,16 @@ import { fitSetProblems, parseFitCases, parsePersonas, scoreFitSet } from "../se
 import { evaluateAngles } from "./angles.ts";
 import { evaluateDrafting } from "./drafting.ts";
 import type { RealResults } from "./report.ts";
+import { evaluateSuggestions } from "./suggestions.ts";
 import { evaluateTriage, parseReplies } from "./triage.ts";
 
-export const REAL_PARTS = Object.freeze(["triage", "drafting", "fit", "angles"] as const);
+export const REAL_PARTS = Object.freeze([
+  "triage",
+  "drafting",
+  "fit",
+  "angles",
+  "suggestions",
+] as const);
 export type RealPart = (typeof REAL_PARTS)[number];
 
 export interface SetFile {
@@ -30,6 +38,8 @@ export interface RealSets {
   readonly fit: { readonly personas: SetFile | null; readonly companies: readonly SetFile[] };
   /** The angle cases; left out, as no set. */
   readonly angles?: readonly SetFile[];
+  /** The suggested-commitment cases (CR-133); left out, as no set. */
+  readonly suggestions?: readonly SetFile[];
 }
 
 export interface RealOptions {
@@ -115,6 +125,17 @@ export async function runRealEvaluation(
         options.limit,
       ),
     ));
+  const suggestionSets = sets.suggestions ?? [];
+  const suggestionsFiles = wanted("suggestions", suggestionSets);
+  const suggestions =
+    suggestionsFiles ??
+    (await evaluateSuggestions(
+      runner,
+      first(
+        suggestionSets.flatMap((each) => parseRealSuggestCases(each.text, each.file)),
+        options.limit,
+      ),
+    ));
   return {
     model: options.model,
     ranAt: options.ranAt,
@@ -123,6 +144,7 @@ export async function runRealEvaluation(
     drafting,
     fit,
     angles,
+    suggestions,
     tally: runner.tally,
   };
 }

@@ -5,7 +5,9 @@
  * name only that no contact matches yet (CR-130). A commitment's value (the price,
  * discount or term it states) is read from its text, as extraction reads
  * it, so the checker compares drafts with it the same way. What came from
- * a mailbox the person may not read is not theirs to change.
+ * a mailbox the person may not read is not theirs to change. A removal
+ * leaves an account history row in the same batch (CR-133, `history.ts`),
+ * so the timeline still shows what was removed, by whom and when.
  */
 import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
@@ -25,6 +27,13 @@ import {
   type RelationshipKind,
 } from "@ce/db";
 import { ACCOUNT_ERRORS } from "./errors.ts";
+import {
+  removalRow,
+  removedCommitment,
+  removedIntroduction,
+  removedNote,
+  removedRelationship,
+} from "./history.ts";
 import { nameKeyOf } from "./introductions.ts";
 import { commitmentsIn } from "./parse.ts";
 import { companyOf, type Readable } from "./store.ts";
@@ -133,9 +142,11 @@ export async function updateCommitment(
 
 export async function removeCommitment(context: EditContext, companyId: string, id: string) {
   const current = await commitmentOf(context, companyId, id);
-  await context.db
-    .forWorkspace(context.workspaceId)
-    .delete(accountCommitments, eq(accountCommitments.id, id));
+  const repository = context.db.forWorkspace(context.workspaceId);
+  await context.db.batch([
+    repository.delete(accountCommitments, eq(accountCommitments.id, id)),
+    removalRow(repository, context, removedCommitment(current)),
+  ]);
   return current;
 }
 
@@ -198,6 +209,7 @@ export async function removeNote(context: EditContext, companyId: string, id: st
   await context.db.batch([
     repository.delete(accountNoteVersions, eq(accountNoteVersions.noteId, id)),
     repository.delete(accountNotes, eq(accountNotes.id, id)),
+    removalRow(repository, context, removedNote(current)),
   ]);
   return current;
 }
@@ -240,7 +252,10 @@ export async function removeRelationship(context: EditContext, companyId: string
   });
   if (row === undefined || !context.readable(row.mailboxId))
     throw new AppError(ACCOUNT_ERRORS.relationshipNotFound);
-  await repository.delete(accountRelationships, eq(accountRelationships.id, id));
+  await context.db.batch([
+    repository.delete(accountRelationships, eq(accountRelationships.id, id)),
+    removalRow(repository, context, removedRelationship(row)),
+  ]);
   return row;
 }
 
@@ -265,6 +280,9 @@ export async function removeIntroduction(
   const [row] = await repository.select(accountIntroductions, { where, limit: 1 });
   if (row === undefined || !context.readable(row.mailboxId))
     throw new AppError(ACCOUNT_ERRORS.introductionNotFound);
-  await repository.delete(accountIntroductions, where);
+  await context.db.batch([
+    repository.delete(accountIntroductions, where),
+    removalRow(repository, context, removedIntroduction(row)),
+  ]);
   return row;
 }

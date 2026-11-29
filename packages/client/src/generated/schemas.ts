@@ -2037,7 +2037,7 @@ export type AccountTimelineEntry =
       at: number;
       /** The conversation it belongs to. */
       threadId: string | null;
-      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it. */
       by: string | null;
       type: "message";
       messageId: string;
@@ -2055,9 +2055,9 @@ export type AccountTimelineEntry =
       at: number;
       /** The conversation it belongs to. */
       threadId: string | null;
-      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it. */
       by: string | null;
-      type: "commitment_made" | "commitment_kept" | "commitment_dismissed";
+      type: "commitment_made" | "commitment_kept" | "commitment_dismissed" | "commitment_removed";
       kind: "price" | "discount" | "term" | "promise" | "next_step";
       text: string;
       /** To whom: a name or an address. */
@@ -2070,10 +2070,11 @@ export type AccountTimelineEntry =
       at: number;
       /** The conversation it belongs to. */
       threadId: string | null;
-      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it. */
       by: string | null;
-      type: "note_added" | "note_edited";
+      type: "note_added" | "note_edited" | "note_removed";
       noteId: string;
+      /** The version, or the last one when removed. */
       version: number;
       text: string;
     }
@@ -2084,9 +2085,9 @@ export type AccountTimelineEntry =
       at: number;
       /** The conversation it belongs to. */
       threadId: string | null;
-      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it. */
       by: string | null;
-      type: "relationship_added";
+      type: "relationship_added" | "relationship_removed";
       kind: "introduced_by" | "reports_to";
       person: string;
       related: string;
@@ -2098,9 +2099,9 @@ export type AccountTimelineEntry =
       at: number;
       /** The conversation it belongs to. */
       threadId: string | null;
-      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it. */
       by: string | null;
-      type: "introduction_added";
+      type: "introduction_added" | "introduction_removed";
       name: string;
       introducedBy: string;
     }
@@ -2111,7 +2112,7 @@ export type AccountTimelineEntry =
       at: number;
       /** The conversation it belongs to. */
       threadId: string | null;
-      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. */
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it. */
       by: string | null;
       type: "attribute_set";
       attribute: {
@@ -2121,6 +2122,27 @@ export type AccountTimelineEntry =
       /** The company's name, or the person's. */
       on: string;
       value: string;
+      /** The value it replaced (CR-133); null when it was not set, or was set before values were kept. */
+      previous: string | null;
+    }
+  | {
+      /** Unique within the company's timeline. */
+      key: string;
+      /** When it happened (Unix ms). */
+      at: number;
+      /** The conversation it belongs to. */
+      threadId: string | null;
+      /** Who: a member's or agent's id, `system` for what was read from mail, or the sender's address for a message. For a removal or a change, who made it. */
+      by: string | null;
+      type: "attribute_cleared";
+      attribute: {
+        key: string;
+        title: string;
+      };
+      /** The company's name, or the person's. */
+      on: string;
+      /** The value it held. */
+      previous: string;
     };
 
 export type ImportPreview = {

@@ -87,7 +87,11 @@ describe("suggested commitments", () => {
     await userEvent.clear(words);
     await userEvent.type(words, "10% off your first order");
     await userEvent.click(dialog.getByRole("button", { name: "Keep" }));
-    expect(network.sent(KEEP_SUGGESTION)[0]?.body).toEqual({ text: "10% off your first order" });
+    // CR-133: the figure is sent from its own fields (here left empty), not read from the words.
+    expect(network.sent(KEEP_SUGGESTION)[0]?.body).toEqual({
+      text: "10% off your first order",
+      value: null,
+    });
   });
 
   it("CR-131 Dismiss forgets one; with none waiting the section is not shown", async () => {

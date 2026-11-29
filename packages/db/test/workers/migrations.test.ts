@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const TABLES = [
   "account_commitment_suggestions",
   "account_commitments",
+  "account_history",
   "account_introductions",
   "account_note_versions",
   "account_notes",
@@ -169,6 +170,7 @@ describe("migrations on local D1", () => {
       "0041_attributes.sql",
       "0042_account_introductions.sql",
       "0043_account_commitment_suggestions.sql",
+      "0044_account_history.sql",
     ]);
   });
 

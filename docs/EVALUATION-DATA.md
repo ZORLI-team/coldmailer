@@ -65,18 +65,21 @@ Put real, anonymised angle cases in `data/eval/angles/*.jsonl`, one case per lin
 - Replace names, companies, emails and phone numbers with placeholders.
 - A set needs at least ANGLE_CHECK_EVAL_MIN_CASES cases, both clean answers and answers with problems.
 
-## Suggested commitments (CR-131)
+## Suggested commitments (CR-131, CR-133)
 
-Only a synthetic set exists so far: `data/eval/synthetic/accounts/suggestions.jsonl`, one case per line, run by `pnpm verify` (`apps/api/src/features/accounts/suggest-eval.test.ts`). Offline the model's answer is scripted, so the set checks the pipeline around the model: the strict answer schema, what the fixed rules already read, what the account already knows, and the narrowing (only sentences in the message, never a question, each once, at most COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX).
+Put real, anonymised sent messages in `data/eval/accounts/*.jsonl`, one case per line, in the format of `data/eval/synthetic/accounts/suggestions.jsonl` without `answer` (the real model answers):
 
 ```json
-{"id": "sug-001", "synthetic": true, "kind": "missed_discount", "message": "Hi Raj,\n\nAs agreed on the call, the usual discount applies to your first order.\n\nBest, Sam", "answer": [{"kind": "discount", "text": "the usual discount applies to your first order", "value": null}], "expect": [{"kind": "discount", "text": "the usual discount applies to your first order"}]}
+{"id": "s-001", "kind": "missed_discount", "message": "Hi Raj,\n\nAs agreed on the call, the usual discount applies to your first order.\n\nBest, Sam", "expect": [{"kind": "discount", "text": "the usual discount applies to your first order"}]}
 ```
 
-- `message` is the email we sent; `recorded` (optional) what the company's account already holds or was already suggested, each `{text, value}`.
-- `answer` is the model's scripted answer, in the prompt's schema; `expect` the suggestions that should come out, in order (empty when nothing new is committed).
-- A set needs at least COMMITMENT_SUGGESTION_EVAL_MIN_CASES cases, both with and without suggestions; COMMITMENT_SUGGESTION_EVAL_ACCURACY_MIN of them must come out exactly right.
-- Real cases would go in `data/eval/accounts/*.jsonl` without `answer`, for a real model; `pnpm eval:real` does not read them yet.
+- `message` is the email we sent; `recorded` (optional) what the company's account already holds or was already suggested, each `{text, value}`, where `value` is null or a figure (`{"type": "price", "currency": "USD", "amount": 49, "period": "month"}`, `{"type": "discount", "percent": 10}` or `{"type": "term", "term": "price_lock_months", "amount": 12}`).
+- `expect` lists the suggestions that should come out, in order, each with its `kind` (price, discount, term, promise or next_step) and the sentence's exact words; empty when the message commits to nothing new, or when the fixed rules already read everything it commits to.
+- `kind` and `note` describe the case for people; leave out `synthetic`.
+- Replace names, companies, emails and phone numbers with placeholders.
+- A set needs at least COMMITMENT_SUGGESTION_EVAL_MIN_CASES cases, both with and without suggestions; COMMITMENT_SUGGESTION_EVAL_ACCURACY_MIN of them should come out exactly right.
+
+`pnpm verify` runs only the synthetic set (`apps/api/src/features/accounts/suggest-eval.test.ts`). Offline the model's answer is scripted (`answer`, in the prompt's schema), so that set checks the pipeline around the model: the strict answer schema, what the fixed rules already read, what the account already knows, and the narrowing (only sentences in the message, never a question, each once, at most COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX). `pnpm eval:real` scores your set with the real model, below; it never uses an `answer` a case carries.
 
 ## Running `pnpm eval:real`
 
@@ -90,9 +93,10 @@ CLOUDFLARE_ACCOUNT_ID=<account> CLOUDFLARE_API_TOKEN=<token> pnpm eval:real
 ```
 
 - `EVAL_MODEL` (optional) picks the Workers AI model; otherwise the built-in default is used.
-- Options: `--only=triage,drafting,fit,angles` (some parts only, for example `--only=angles`), `--limit=<n>` (the first n cases of each set), `--json` (the results as JSON after the report), `--synthetic` (the synthetic sets, as a smoke test; never a gate result).
-- It reads `data/eval/triage/*.jsonl`, `data/eval/drafting/*.jsonl`, `data/eval/fit/personas.json` with `data/eval/fit/*.jsonl`, and `data/eval/angles/*.jsonl`. Paste the printed report into the gate notes.
+- Options: `--only=triage,drafting,fit,angles,suggestions` (some parts only, for example `--only=suggestions`), `--limit=<n>` (the first n cases of each set), `--json` (the results as JSON after the report), `--synthetic` (the synthetic sets, as a smoke test; never a gate result).
+- It reads `data/eval/triage/*.jsonl`, `data/eval/drafting/*.jsonl`, `data/eval/fit/personas.json` with `data/eval/fit/*.jsonl`, `data/eval/angles/*.jsonl` and `data/eval/accounts/*.jsonl`. A set with no files is reported as "no set" and asks the model nothing. Paste the printed report into the gate notes.
 - Angles (T-081, CR-075): the report gives the angle checker's accuracy on your labelled cases (code, no model), and, for each case's context, how many first emails the model writes with the angle writer's own prompt that pass every check first time, after the one regeneration, or end flagged (with the checks that failed on the last try, and how often no answer came back in shape).
+- Suggested commitments (CR-133): each sent message goes through the pipeline the Worker runs after a message is sent (the fixed rules, the model with the prompt `accounts.commitments.suggest.v1` and its strict schema, asked again once when invalid, then the narrowing), and the report gives how many came out exactly as labelled, how often no answer came back in shape (scored as no suggestions), and each miss. With `--synthetic` it reads `data/eval/synthetic/accounts/`, ignoring the scripted answers.
 
 ## How the real data is measured (decided at G1, CR-052 and CR-054)
 

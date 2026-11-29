@@ -1,9 +1,10 @@
 // @ts-check
 /**
- * `pnpm eval:real`: scores triage, drafting and fit with the real model
- * (staging's Workers AI) on the owner's sets in data/eval/, outside
- * `pnpm verify`, and prints the results for the gate notes (T-049 step 4,
- * CR-052, CR-054; docs/EVALUATION-DATA.md). The work happens in
+ * `pnpm eval:real`: scores triage, drafting, fit, angles and suggested
+ * commitments with the real model (staging's Workers AI) on the owner's sets
+ * in data/eval/, outside `pnpm verify`, and prints the results for the gate
+ * notes (T-049 step 4, CR-052, CR-054, CR-075, CR-133;
+ * docs/EVALUATION-DATA.md). The work happens in
  * apps/api/src/features/fit/eval/real/main.ts, beside the pipelines it
  * scores (nothing imports from apps/*, so this script starts it as its own
  * process). Node 22 runs the TypeScript directly.
