@@ -156,6 +156,7 @@
 .ce-app-subnav__views .ce-btn {
   width: 100%;
   justify-content: space-between;
+  padding: 0 var(--space-2);
   border-color: transparent;
   background: transparent;
   color: var(--ink-secondary);
