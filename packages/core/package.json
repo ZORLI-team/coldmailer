@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@ce/config": "workspace:*",
-    "typescript": "~5.9.3",
+    "typescript": "~7.0.2",
     "@vitest/coverage-v8": "~4.1.12",
     "vitest": "~4.1.12"
   }
