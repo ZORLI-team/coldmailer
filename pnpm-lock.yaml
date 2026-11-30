@@ -176,8 +176,8 @@ importers:
         specifier: ~4.1.12
         version: 4.1.12(vitest@4.1.12)
       axe-core:
-        specifier: ^4.14.0
-        version: 4.14.0
+        specifier: ^4.14.1
+        version: 4.14.1
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -219,8 +219,8 @@ importers:
         specifier: ^22.20.5
         version: 22.20.5
       axe-core:
-        specifier: ^4.14.0
-        version: 4.14.0
+        specifier: ^4.14.1
+        version: 4.14.1
       playwright:
         specifier: 1.63.0
         version: 1.63.0
@@ -564,8 +564,8 @@ importers:
         specifier: ~4.1.12
         version: 4.1.12(vitest@4.1.12)
       axe-core:
-        specifier: ^4.14.0
-        version: 4.14.0
+        specifier: ^4.14.1
+        version: 4.14.1
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -3335,8 +3335,8 @@ packages:
       '@astrojs/markdown-remark':
         optional: true
 
-  axe-core@4.14.0:
-    resolution: {integrity: sha512-9WTZxEjsZ7b13TH8JPmbV2z8CHbl80/2hm3XPEG4JgNdQLK81IBRXmSxHfMAOkSqQeRxT/0dwNDz2GOm3zzpcQ==}
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
   axobject-query@4.1.0:
@@ -7742,7 +7742,7 @@ snapshots:
       - uploadthing
       - yaml
 
-  axe-core@4.14.0: {}
+  axe-core@4.14.1: {}
 
   axobject-query@4.1.0: {}
 
