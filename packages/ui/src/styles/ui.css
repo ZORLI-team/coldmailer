@@ -31,6 +31,9 @@ body {
   :root {
     --target: var(--target-touch);
   }
+  .ce-btn {
+    min-width: var(--target-touch);
+  }
   .ce-btn,
   .ce-nav-item,
   .ce-tab,
