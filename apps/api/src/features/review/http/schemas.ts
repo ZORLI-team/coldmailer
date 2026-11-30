@@ -143,11 +143,11 @@ export const approveSchema = z
       .openapi({ description: "Edited AI slot texts, by slot name; an edit is recorded." }),
   })
   .refine((input) => (input.sequenceId === undefined) === (input.mailboxId === undefined), {
-    message: "name a sequence and a mailbox together, or neither (the campaign's)",
+    error: "name a sequence and a mailbox together, or neither (the campaign's)",
     path: ["mailboxId"],
   })
   .refine((input) => input.campaignId === undefined || input.sequenceId === undefined, {
-    message: "name a campaign or a sequence, not both",
+    error: "name a campaign or a sequence, not both",
     path: ["sequenceId"],
   })
   .openapi("ApproveAngleInput");

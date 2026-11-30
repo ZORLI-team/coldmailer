@@ -114,13 +114,13 @@ const manifestSchema = z
     allowedFor: z.array(z.enum(ADAPTER_USES)).min(1),
   })
   .refine((manifest) => PROVIDER_IDS[manifest.kind].includes(manifest.provider), {
-    message: "Unknown provider for this kind of adapter.",
+    error: "Unknown provider for this kind of adapter.",
     path: ["provider"],
   })
   .refine(
     (manifest) => COLD_KINDS.includes(manifest.kind) || !manifest.allowedFor.includes("cold"),
     {
-      message: "Only mailbox adapters carry cold mail (D-008).",
+      error: "Only mailbox adapters carry cold mail (D-008).",
       path: ["allowedFor"],
     },
   );

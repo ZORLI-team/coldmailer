@@ -36,7 +36,7 @@ export const startDraftBodySchema = z
     }),
   })
   .refine((value) => value.body === undefined || value.instruction === undefined, {
-    message: "Give the reply's text or an instruction, not both.",
+    error: "Give the reply's text or an instruction, not both.",
   })
   .openapi("DraftStart");
 

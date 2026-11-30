@@ -60,7 +60,7 @@ const companiesPart = z
       part.employeesMin === null ||
       part.employeesMax === null ||
       part.employeesMin <= part.employeesMax,
-    { message: "the fewest staff is more than the most", path: ["employeesMax"] },
+    { error: "the fewest staff is more than the most", path: ["employeesMax"] },
   )
   .openapi({ description: "Which companies fit." });
 
@@ -80,7 +80,7 @@ const researchPart = z
 const seniorityPart = z
   .strictObject({ values: z.array(z.enum(SENIORITY_LEVELS)).max(SENIORITY_LEVELS.length), why })
   .refine((part) => new Set(part.values).size === part.values.length, {
-    message: "a level is listed twice",
+    error: "a level is listed twice",
     path: ["values"],
   })
   .openapi({ description: "Seniority levels to write to." });

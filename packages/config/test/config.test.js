@@ -23,9 +23,10 @@ async function severity(rel, ruleId) {
 
 describe("the real lint configuration", () => {
   it("CL-CODE-07 caps file length at FILE_MAX_LINES from docs/plan/CONSTANTS.md", async () => {
-    const config = /** @type {{ rules: Record<string, [number, { max: number }]> }} */ (
+    const calculated = /** @type {unknown} */ (
       await eslint.calculateConfigForFile(at("packages/core/src/index.ts"))
     );
+    const config = /** @type {{ rules: Record<string, [number, { max: number }]> }} */ (calculated);
     expect(config.rules["max-lines"]?.[1].max).toBe(
       policyNumber(readPolicyConstants(repoRoot), "FILE_MAX_LINES"),
     );

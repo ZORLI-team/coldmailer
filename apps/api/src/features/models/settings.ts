@@ -42,7 +42,7 @@ export const modelGatewaySection = defineSettingsSection({
       gatewayId: z.string().regex(GATEWAY_ID).nullable(),
     })
     .refine((value) => (value.accountId === null) === (value.gatewayId === null), {
-      message: "set both the account id and the gateway id, or neither",
+      error: "set both the account id and the gateway id, or neither",
       path: ["gatewayId"],
     }),
   defaults: { accountId: null, gatewayId: null },

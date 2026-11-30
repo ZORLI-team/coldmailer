@@ -31,7 +31,7 @@ export const deltaPageSchema = z
     "@odata.deltaLink": z.string().min(1).optional(),
   })
   .refine((page) => (page["@odata.nextLink"] ?? page["@odata.deltaLink"]) !== undefined, {
-    message: "A delta page ends with a next link or a delta link.",
+    error: "A delta page ends with a next link or a delta link.",
   });
 export type DeltaPage = z.infer<typeof deltaPageSchema>;
 

@@ -59,7 +59,7 @@ export const modelProviderManifestSchema = z
       manifest.models.every((model) =>
         model.capabilities.every((capability) => manifest.capabilities.includes(capability)),
       ),
-    { message: "A catalog model claims a capability its provider lacks.", path: ["models"] },
+    { error: "A catalog model claims a capability its provider lacks.", path: ["models"] },
   );
 
 /** The catalog entry for `model`, if the provider lists it. */

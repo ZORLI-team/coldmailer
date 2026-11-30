@@ -80,7 +80,7 @@ export function parseId<Prefix extends IdPrefix>(value: unknown, prefix: Prefix)
 /** A zod schema for an id with the given prefix. */
 export function idSchema<Prefix extends IdPrefix>(prefix: Prefix): z.ZodType<Id<Prefix>> {
   return z.custom<Id<Prefix>>((value) => isId(value, prefix), {
-    message: `Expected a ${prefix}_ id`,
+    error: `Expected a ${prefix}_ id`,
   });
 }
 

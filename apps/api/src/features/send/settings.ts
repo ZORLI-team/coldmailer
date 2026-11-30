@@ -47,7 +47,7 @@ export const sendingSection = defineSettingsSection({
       firstEmailMaxLinks: count,
     })
     .refine((value) => value.spacingMinSeconds <= value.spacingMaxSeconds, {
-      message: "the shortest gap between sends is longer than the longest",
+      error: "the shortest gap between sends is longer than the longest",
       path: ["spacingMinSeconds"],
     }),
   defaults: {
