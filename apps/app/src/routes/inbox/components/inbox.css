@@ -221,11 +221,12 @@
 }
 .ce-inbox__facts > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(min-content, 2fr) minmax(0, 3fr);
   gap: var(--space-2);
 }
 .ce-inbox__facts dt {
   color: var(--ink-secondary);
+  overflow-wrap: normal;
 }
 .ce-inbox__facts dd {
   margin: 0;
