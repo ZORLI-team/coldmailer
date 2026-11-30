@@ -1,14 +1,14 @@
 /**
  * Opening Home in Chromium (T-092), shared by e2e/home.e2e.ts and
  * e2e/home-shots.ts: a page at a width and theme, Home once its steps have
- * answered, and the controls a person taps that are under 44 px tall.
+ * answered, and the controls a person taps that are under the target size (44 px on touch, 24 px with a mouse).
  */
 import type { BrowserContext, Page } from "playwright";
 import type { Stack } from "./stack.ts";
+import { TARGETS, touchBelowDesktop } from "./targets.ts";
 
 export const HOME_WIDTHS = [375, 834, 1280] as const;
 export const HOME_THEMES = ["light", "dark"] as const;
-export const MIN_TARGET_PX = 44;
 export const HOME_TITLE =
   /Get ready to send your first campaign|Finish setting up your workspace|Your workspace is ready to send|Sending is held/;
 
@@ -19,6 +19,7 @@ export async function themedPage(
 ): Promise<Page> {
   const page = await context.newPage();
   await page.setViewportSize({ width, height: 900 });
+  await touchBelowDesktop(page, width);
   await page.addInitScript((choice) => {
     window.localStorage.setItem("ce-theme", choice);
   }, theme);
@@ -38,9 +39,10 @@ export async function openHome(stack: Stack, page: Page): Promise<void> {
     await page.getByRole("textbox", { name: "MCP address" }).waitFor();
 }
 
-/** Visible controls on Home under 44 px tall. */
+/** Visible controls on Home under the target size (44 px on touch, 24 px with a mouse). */
 export function smallTargets(page: Page): Promise<string[]> {
-  return page.evaluate((min) => {
+  return page.evaluate(({ touch, fine }) => {
+    const min = matchMedia("(pointer: coarse)").matches ? touch : fine;
     const controls = document.querySelectorAll<HTMLElement>(
       ".ce-home button, .ce-home a, .ce-home input, .ce-drawer__body button, .ce-drawer__body a",
     );
@@ -48,5 +50,5 @@ export function smallTargets(page: Page): Promise<string[]> {
       .filter((control) => control.offsetParent !== null)
       .filter((control) => control.getBoundingClientRect().height < min)
       .map((control) => `${control.tagName} ${control.textContent}`.trim());
-  }, MIN_TARGET_PX);
+  }, TARGETS);
 }

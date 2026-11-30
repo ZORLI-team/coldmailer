@@ -6,16 +6,11 @@
  */
 import {
   flexRender,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type Row,
+  useTable,
+  type RowData,
   type RowSelectionState,
   type SortingState,
-  type Table as TanstackTable,
-  type VisibilityState,
+  type ColumnVisibilityState,
 } from "@tanstack/react-table";
 import { useState, type ReactNode } from "react";
 import { Checkbox } from "../checkbox.tsx";
@@ -30,6 +25,12 @@ import {
   TableRow,
 } from "../table.tsx";
 import { ariaSortOf } from "./column-header.tsx";
+import {
+  dataTableFeatures,
+  type ColumnDef,
+  type Row,
+  type Table as TanstackTable,
+} from "./features.ts";
 import { DataTablePagination, type DataTablePaginationLabels } from "./pagination.tsx";
 
 export interface DataTableLabels {
@@ -40,7 +41,7 @@ export interface DataTableLabels {
   pagination: DataTablePaginationLabels;
 }
 
-export interface DataTableProps<TData> {
+export interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<TData>[];
   data: TData[];
   getRowId: (row: TData) => string;
@@ -60,7 +61,7 @@ export interface DataTableProps<TData> {
 
 const SKELETON_ROWS = 3;
 
-function selectionColumn<TData>(labels: DataTableLabels): ColumnDef<TData> {
+function selectionColumn<TData extends RowData>(labels: DataTableLabels): ColumnDef<TData> {
   return {
     id: "select",
     enableSorting: false,
@@ -89,7 +90,7 @@ function selectionColumn<TData>(labels: DataTableLabels): ColumnDef<TData> {
   };
 }
 
-export function DataTable<TData>({
+export function DataTable<TData extends RowData>({
   columns,
   data,
   getRowId,
@@ -103,8 +104,9 @@ export function DataTable<TData>({
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const table = useReactTable({
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns: selectable ? [selectionColumn<TData>(labels), ...columns] : columns,
     getRowId,
@@ -115,9 +117,6 @@ export function DataTable<TData>({
     onSortingChange: setSorting,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
   const selected = table.getSelectedRowModel().rows;
   const bar = selected.length > 0 && bulkActions ? bulkActions(selected, table) : toolbar?.(table);

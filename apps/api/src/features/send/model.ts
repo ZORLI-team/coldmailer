@@ -89,18 +89,18 @@ export const outboundMessageSchema = z
     causationId: idSchema("evt").nullable().default(null),
   })
   .refine((message) => message.to.length + message.cc.length <= SEND_RECIPIENTS_MAX, {
-    message: "too many recipients",
+    error: "too many recipients",
     path: ["cc"],
   })
   .refine(
     (message) => message.purpose !== "cold" || (message.to.length === 1 && message.cc.length === 0),
     {
-      message: "a cold email goes to one person, so its unsubscribe link is theirs",
+      error: "a cold email goes to one person, so its unsubscribe link is theirs",
       path: ["to"],
     },
   )
   .refine((message) => message.purpose !== "reply" || message.thread !== null, {
-    message: "a reply names its thread",
+    error: "a reply names its thread",
     path: ["thread"],
   });
 export type OutboundMessage = z.input<typeof outboundMessageSchema>;

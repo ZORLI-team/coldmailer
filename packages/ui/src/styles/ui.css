@@ -1,6 +1,6 @@
 /* @ce/ui's additions to the design system's components.css: the parts the
    shadcn/ui ports need (Radix overlays, checkbox, radio, switch, select,
-   command, toast) and the 44px target rule. Every value is a token. */
+   command, toast) and the target-size rule. Every value is a token. */
 
 body {
   margin: 0;
@@ -18,9 +18,32 @@ body {
   font: var(--type-letter-body);
 }
 
-/* Targets: a control's hit area reaches control-lg (44px) even where the
+/* Targets (CR-135): a control's hit area reaches --target even where the
    design draws it smaller (filter pills, small buttons, menu items, inline
-   disclosures); the extra area is invisible and centred on the control. */
+   disclosures); the extra area is invisible and centred on the control.
+   --target is target-fine (24px, WCAG 2.5.8) with a mouse or trackpad and
+   target-touch (44px) on a touch screen, where every control is also drawn
+   at least that tall. */
+:root {
+  --target: var(--target-fine);
+}
+@media (pointer: coarse) {
+  :root {
+    --target: var(--target-touch);
+  }
+  .ce-btn {
+    min-width: var(--target-touch);
+  }
+  .ce-btn,
+  .ce-nav-item,
+  .ce-tab,
+  .ce-switch,
+  .ce-input,
+  .ce-select,
+  .ce-ui-select-trigger {
+    min-height: var(--target-touch);
+  }
+}
 .ce-pill,
 .ce-btn--sm,
 .ce-why summary,
@@ -52,8 +75,8 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(100%, var(--control-lg));
-  height: max(100%, var(--control-lg));
+  width: max(100%, var(--target));
+  height: max(100%, var(--target));
   transform: translate(-50%, -50%);
 }
 .ce-check {

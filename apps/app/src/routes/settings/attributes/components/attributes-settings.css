@@ -22,7 +22,7 @@
   flex-shrink: 0;
 }
 .ce-attributes-settings__you {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-4);
   background: var(--surface-panel);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);

@@ -3,8 +3,9 @@
  * restyled to ce-pagination (design/system/components/Pagination): where you
  * are, then Previous and Next.
  */
-import type { Table } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import type { ReactNode } from "react";
+import type { Table } from "./features.ts";
 import { Button } from "../button.tsx";
 
 export interface DataTablePaginationLabels {
@@ -16,13 +17,16 @@ export interface DataTablePaginationLabels {
   status: (first: number, last: number, total: number) => ReactNode;
 }
 
-export interface DataTablePaginationProps<TData> {
+export interface DataTablePaginationProps<TData extends RowData> {
   table: Table<TData>;
   labels: DataTablePaginationLabels;
 }
 
-export function DataTablePagination<TData>({ table, labels }: DataTablePaginationProps<TData>) {
-  const { pageIndex, pageSize } = table.getState().pagination;
+export function DataTablePagination<TData extends RowData>({
+  table,
+  labels,
+}: DataTablePaginationProps<TData>) {
+  const { pageIndex, pageSize } = table.store.state.pagination;
   const total = table.getFilteredRowModel().rows.length;
   const first = total === 0 ? 0 : pageIndex * pageSize + 1;
   const last = Math.min(total, (pageIndex + 1) * pageSize);

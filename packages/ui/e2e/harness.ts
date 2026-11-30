@@ -56,8 +56,12 @@ export async function openGallery(
   query: string,
   width: number,
   height = 900,
+  touch = false,
 ): Promise<Opened> {
-  const page = await harness.browser.newPage({ viewport: { width, height } });
+  const page = await harness.browser.newPage({
+    viewport: { width, height },
+    ...(touch ? { hasTouch: true, isMobile: true } : {}),
+  });
   const requests: string[] = [];
   const errors: string[] = [];
   page.on("request", (request) => requests.push(request.url()));

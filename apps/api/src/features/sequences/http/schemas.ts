@@ -75,11 +75,11 @@ const stepsSchema = z
   .min(1)
   .max(SEQUENCE_STEPS_MAX)
   .refine((steps) => (steps[0]?.subject ?? "").trim() !== "", {
-    message: "the first email needs a subject",
+    error: "the first email needs a subject",
     path: [0, "subject"],
   })
   .refine((steps) => steps.slice(1).every((step) => step.subject === null), {
-    message: "follow-ups reply in the first email's thread, so they have no subject",
+    error: "follow-ups reply in the first email's thread, so they have no subject",
   });
 
 const name = z.string().trim().min(1).max(NAME_CHARACTERS);

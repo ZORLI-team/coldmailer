@@ -54,7 +54,7 @@ export const sendWindowSection = defineSettingsSection({
       end: clockTime,
     })
     .refine((value) => value.start < value.end, {
-      message: "the window ends before it starts",
+      error: "the window ends before it starts",
       path: ["end"],
     }),
   defaults: {

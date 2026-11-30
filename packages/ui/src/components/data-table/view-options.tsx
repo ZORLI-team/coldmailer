@@ -2,8 +2,9 @@
  * The column picker, ported from the admin-dashboard's data-table: a Menu of
  * checkboxes, one per column that can be hidden.
  */
-import type { Table } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import type { ReactNode } from "react";
+import type { Table } from "./features.ts";
 import { Icon } from "../../icons/index.ts";
 import { Button } from "../button.tsx";
 import {
@@ -13,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "../dropdown-menu.tsx";
 
-export interface DataTableViewOptionsProps<TData> {
+export interface DataTableViewOptionsProps<TData extends RowData> {
   table: Table<TData>;
   /** The button's label, for example "Columns". */
   label: ReactNode;
@@ -21,7 +22,7 @@ export interface DataTableViewOptionsProps<TData> {
   columnLabel: (columnId: string) => ReactNode;
 }
 
-export function DataTableViewOptions<TData>({
+export function DataTableViewOptions<TData extends RowData>({
   table,
   label,
   columnLabel,

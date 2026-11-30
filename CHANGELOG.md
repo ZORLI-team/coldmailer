@@ -31,6 +31,17 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- A compact layout, in the manner of Linear and Slack (CR-135), so a working screen shows more before you scroll. Interface text is one step smaller (13px body), buttons and inputs are 32px, table cells, list rows and page margins are tighter, and the navigation is 224px. On a desktop the inbox's labels with their counts, its mailboxes and saved views list under **Inbox** in the left navigation, and the list keeps one line of title and whose mail, then the search. Settings lists its pages under **Settings**, and Campaigns its two lists, while open. With a mouse, Edit and Remove on promises and notes, and Change and Clear on attributes, show on hover or keyboard focus; Home's setup steps are one line each. On a touch screen every control is still at least 44px tall and nothing hides behind hover. Design system 4.0: new `target-fine` (24px) and `target-touch` (44px) tokens; `control-lg` is now 36px with a mouse. Nothing changes for self-hosters.
+
+- Dependencies upgraded to their latest versions (CR-134). Nothing changes for people using the app. Notable major upgrades:
+  - Vitest 5 (from 4) and its V8 coverage; Cloudflare's Vitest plugin 1.10 runs the Workers tests on it.
+  - TanStack Table 9 (from 8) under the design system's DataTable: same sorting, selection, column picker and pagination.
+  - The Cloudflare Agents SDK 0.34 (from 0.32), behind the persona builder.
+  - Playwright 1.65 (from 1.63) for the browser tests.
+  - CI actions: `actions/checkout`, `actions/setup-node` and `actions/upload-artifact` v7, `pnpm/action-setup` v6.
+  - Also: Wrangler 4.169, Workers types 5.20261129, Vite 8.4, Hono 4.13.23, TanStack Query 5.108, ESLint 10.16, typescript-eslint 8.74, Turbo 2.11.13, Starlight 0.43.2, pnpm 10.34.9.
+  - Kept back on purpose: TypeScript 5.9 (decision D-017; typescript-eslint does not support 7 yet), `@types/node` 22 (the runtime is Node 22), `@buildbase/sdk` 1.2 (decision D-002), Lucide 1.64.0 (decision D-023) and pnpm 10.
+  - Self-hosters: nothing to change in Cloudflare; no migration, variable or secret. Run `pnpm install` after pulling (Corepack picks pnpm 10.34.9). Before running the browser tests on your machine, run `pnpm --filter @ce/app exec playwright install chromium` again, since Playwright 1.65 uses a newer Chromium. If you build with your own GitHub Actions runners, they need runner 2.327.1 or later for the new action versions.
 - Follow-ups to account memory (CR-133):
   - Keeping a suggested commitment: the dialog has fields for its figure, matching its kind (a price's amount, currency and unit; a discount's percent; a term and its length), filled in from the suggestion and checked before it is kept. A promise or a next step has none.
   - Timeline: a company's timeline now also shows what someone removed (what we told them, a note, who introduced or reports to whom, a name not yet a contact) and each earlier value of an attribute ("changed from GBP to USD", or cleared), with who and when. A removal from a mailbox you cannot read stays hidden from you. API: new entry types on `GET /v1/companies/{id}/timeline` and `previous` on `attribute_set`.

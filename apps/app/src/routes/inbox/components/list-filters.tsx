@@ -27,13 +27,18 @@ export interface ListFiltersProps {
   onChange: (change: Partial<ViewFilters>) => void;
 }
 
+export interface ScopeFiltersProps extends ListFiltersProps {
+  /** Whether to draw the mailbox choice here; on a desktop it is in the navigation (CR-135). */
+  mailbox?: boolean;
+}
+
 function pillsFor(counts: Readonly<Record<string, number>>, open: InboxFilter): InboxFilter[] {
   const intents = INTENTS.filter((intent) => (counts[intent] ?? 0) > 0 || intent === open);
   return [...LEADING_FILTERS, ...intents, "all"];
 }
 
 /** Whose mail and which mailbox: My inbox, Team or All, and one mailbox when there are several. */
-export function ScopeFilters({ filters, onChange }: ListFiltersProps) {
+export function ScopeFilters({ filters, onChange, mailbox = true }: ScopeFiltersProps) {
   const mailboxes = useMailboxes();
   const listed = mailboxes.data?.items ?? [];
   return (
@@ -46,7 +51,7 @@ export function ScopeFilters({ filters, onChange }: ListFiltersProps) {
           onChange({ view });
         }}
       />
-      {listed.length < 2 ? null : (
+      {!mailbox || listed.length < 2 ? null : (
         <Select
           value={filters.mailboxId ?? ALL_MAILBOXES}
           onValueChange={(value) => {
@@ -89,14 +94,5 @@ export function LabelPills({ filters, onChange }: ListFiltersProps) {
         </FilterPill>
       ))}
     </FilterPillRow>
-  );
-}
-
-export function ListFilters(props: ListFiltersProps) {
-  return (
-    <div className="ce-inbox__filters">
-      <ScopeFilters {...props} />
-      <LabelPills {...props} />
-    </div>
   );
 }

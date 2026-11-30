@@ -23,7 +23,7 @@ import { reportText } from "./report.ts";
 import { REAL_PARTS, runRealEvaluation, type RealPart, type SetFile } from "./run.ts";
 import { restBinding } from "./workers-ai.ts";
 
-const ROOT = fileURLToPath(new URL("../../../../../../../", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../../../../../", import.meta.url).href);
 const DATE_LENGTH = 10;
 
 function filesIn(folder: string, ending: string): SetFile[] {

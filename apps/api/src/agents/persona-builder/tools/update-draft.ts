@@ -38,7 +38,7 @@ const companies = z
       part.employees_min === null ||
       part.employees_max === null ||
       part.employees_min <= part.employees_max,
-    { message: "the fewest staff is more than the most" },
+    { error: "the fewest staff is more than the most" },
   )
   .nullable();
 

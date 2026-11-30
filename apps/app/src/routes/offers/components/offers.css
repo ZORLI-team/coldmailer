@@ -8,7 +8,7 @@
 .ce-offer__layout {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8);
+  gap: var(--space-5);
   align-items: flex-start;
 }
 .ce-offer__main,
@@ -16,7 +16,7 @@
   display: flex;
   flex: 999 1 var(--main-min);
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
   max-width: var(--measure);
 }
@@ -24,7 +24,7 @@
   display: flex;
   flex: 1 1 300px;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-5);
   min-width: 0;
 }
 .ce-offer__agent,
@@ -35,7 +35,7 @@
   gap: var(--space-3);
 }
 .ce-offer__agent {
-  padding: var(--space-5);
+  padding: var(--space-4);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-sunken);
@@ -72,7 +72,7 @@
 }
 .ce-offer__lines {
   gap: var(--space-1);
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
   list-style: disc;
 }
 .ce-offer__answer {

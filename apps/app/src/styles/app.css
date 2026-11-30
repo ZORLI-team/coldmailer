@@ -33,15 +33,15 @@
 .ce-app-nav {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
   box-sizing: border-box;
   min-height: 100%;
-  padding: var(--space-5) var(--space-4);
+  padding: var(--space-3) var(--space-2);
 }
 .ce-app-nav__foot {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin-top: auto;
 }
 
@@ -49,11 +49,11 @@
 .ce-app-user {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   width: 100%;
-  min-height: var(--control-lg);
+  min-height: var(--control-md);
   box-sizing: border-box;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
   color: inherit;
   font: inherit;
@@ -108,8 +108,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-  min-height: var(--control-lg);
-  padding: var(--space-2) var(--space-6);
+  min-height: var(--control-md);
+  padding: var(--space-1) var(--space-4);
   border-bottom: var(--border-width) solid var(--line);
   background: var(--surface-panel);
 }
@@ -135,7 +135,7 @@
 .ce-app-setup {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 .ce-app-page h1,
 .ce-app-page h2,

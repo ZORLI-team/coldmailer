@@ -2,7 +2,7 @@
 .ce-home {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 .ce-home h2,
 .ce-home p {
@@ -23,7 +23,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
 .ce-home-next .ce-empty {
   align-items: flex-start;
@@ -62,21 +62,21 @@
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
   list-style: decimal;
 }
 .ce-home-first {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
 .ce-home-first ol {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
   list-style: decimal;
 }
 .ce-home-step__time {
@@ -89,7 +89,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-4) var(--space-4);
 }
 .ce-home-progress {
   height: var(--space-1);
@@ -110,7 +110,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-4);
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-4) var(--space-4);
   border-top: var(--border-width) solid var(--line);
 }
 .ce-home-step[data-next] {
@@ -237,4 +237,63 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* With a mouse on a tablet or desktop (CR-135): each step is one compact
+   line, title then what the workspace has, and the whole row opens the
+   step (its link's hit area covers the row); Open shows on hover or focus. */
+@media (hover: hover) and (pointer: fine) and (min-width: 834px) {
+  .ce-home-step {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+  .ce-home-step:has(.ce-home-step__action):hover {
+    background: var(--surface-muted);
+  }
+  .ce-home-step__mark {
+    width: var(--space-5);
+    height: var(--space-5);
+    font: var(--type-ui-micro);
+  }
+  .ce-home-step__mark svg {
+    width: var(--space-3);
+    height: var(--space-3);
+  }
+  .ce-home-step__text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ce-home-step__text > .ui-label {
+    flex: none;
+  }
+  .ce-home-step__detail,
+  .ce-home-step__time {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ce-home-step__time::before {
+    content: "· ";
+  }
+  .ce-home-step__action {
+    min-height: var(--control-sm);
+    padding: 0 var(--space-2);
+    border-color: transparent;
+    background: transparent;
+    color: var(--accent-ink);
+    opacity: 0;
+  }
+  .ce-home-step__action::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .ce-home-step:hover .ce-home-step__action,
+  .ce-home-step__action:focus-visible {
+    opacity: 1;
+  }
 }

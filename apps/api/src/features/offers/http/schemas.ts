@@ -58,7 +58,7 @@ export const offerInputSchema = z
         published: z.boolean().openapi({ description: "Whether replies may name prices." }),
       })
       .refine((pricing) => !pricing.published || pricing.text !== null, {
-        message: "published pricing needs its text",
+        error: "published pricing needs its text",
         path: ["text"],
       }),
   })

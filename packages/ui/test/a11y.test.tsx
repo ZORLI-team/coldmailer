@@ -73,10 +73,18 @@ describe("accessibility", () => {
     );
   });
 
-  it("AC-F014-4 buttons and nav items are at least control-lg (44px) tall", () => {
-    expect(rulesFor(".ce-btn")).toContain("min-height: var(--control-lg)");
-    expect(rulesFor(".ce-nav-item")).toContain("min-height: var(--control-lg)");
-    expect(rulesFor(".ce-tab")).toContain("min-height: var(--control-lg)");
-    expect(rulesFor(".ce-pill::after")).toContain("height: max(100%, var(--control-lg))");
+  it("AC-F014-4 targets are at least 24px with a mouse and 44px on a touch screen (CR-135)", () => {
+    const tokens = readFileSync(join(root, "src/tokens/tokens.css"), "utf8");
+    expect(tokens).toContain("--target-fine: 24px;");
+    expect(tokens).toContain("--target-touch: 44px;");
+    expect(rulesFor(".ce-btn")).toContain("min-height: var(--control-md)");
+    expect(rulesFor(".ce-nav-item")).toContain("min-height: var(--control-sm)");
+    expect(rulesFor(".ce-tab")).toContain("min-height: var(--control-md)");
+    expect(rulesFor(".ce-pill::after")).toContain("height: max(100%, var(--target))");
+    const ui = readFileSync(join(root, "src/styles/ui.css"), "utf8");
+    expect(ui).toMatch(/:root \{\s*--target: var\(--target-fine\);/);
+    expect(ui).toMatch(
+      /@media \(pointer: coarse\) \{\s*:root \{\s*--target: var\(--target-touch\);\s*\}[^@]*\.ce-btn,[^@]*\.ce-nav-item,[^@]*min-height: var\(--target-touch\);/,
+    );
   });
 });

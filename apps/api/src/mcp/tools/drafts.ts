@@ -126,7 +126,7 @@ export const createReplyDraftTool = defineOutreachTool({
         .describe("Without body: what the drafted reply should do."),
     })
     .refine((input) => input.body === undefined || input.instruction === undefined, {
-      message: "Give body or instruction, not both.",
+      error: "Give body or instruction, not both.",
     }),
   run: async ({ threadId, body, instruction }, api) => {
     return waiting(

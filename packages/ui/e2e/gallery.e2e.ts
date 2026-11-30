@@ -1,6 +1,6 @@
 /**
- * The UI gallery in Chromium, in both themes: axe with colour contrast, 44px
- * targets, visible focus rings, overlays, no outside requests, 375px without
+ * The UI gallery in Chromium, in both themes: axe with colour contrast, target
+ * sizes (24px with a mouse, 44px on touch), visible focus rings, overlays, no outside requests, 375px without
  * sideways scrolling, and visual snapshots. `UPDATE_SNAPSHOTS=1` rewrites the
  * baselines in e2e/snapshots/.
  */
@@ -14,7 +14,9 @@ import { focusRings, targetSizes } from "./measure.ts";
 
 const THEMES = ["light", "dark"] as const;
 const WIDTHS = [375, 1280] as const;
-const TARGET_PX = 44;
+/** Smallest target with a mouse (WCAG 2.5.8) and on a touch screen (CR-135). */
+const TARGET_FINE_PX = 24;
+const TARGET_TOUCH_PX = 44;
 /** Share of pixels that may differ from the baseline (anti-aliasing). */
 const SNAPSHOT_TOLERANCE = 0.01;
 const snapshots = fileURLToPath(new URL("./snapshots/", import.meta.url));
@@ -65,12 +67,24 @@ describe.each(THEMES)("the gallery in the %s theme", (theme) => {
     },
   );
 
-  it(`AC-F014-4 every interactive target is at least 44 by 44px (${theme})`, async () => {
+  it(`AC-F014-4 every interactive target is at least 24 by 24px with a mouse (${theme})`, async () => {
     const { page } = await openGallery(harness, `?theme=${theme}`, 1280);
     const targets = await targetSizes(page);
     expect(targets.length).toBeGreaterThan(40);
     const small = targets.filter(
-      ({ width, height }) => width < TARGET_PX - 0.5 || height < TARGET_PX - 0.5,
+      ({ width, height }) => width < TARGET_FINE_PX - 0.5 || height < TARGET_FINE_PX - 0.5,
+    );
+    expect(small).toEqual([]);
+    await page.close();
+  });
+
+  it(`AC-F014-4 every interactive target is at least 44 by 44px on a touch screen (${theme})`, async () => {
+    const { page } = await openGallery(harness, `?theme=${theme}`, 375, 900, true);
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+    const targets = await targetSizes(page);
+    expect(targets.length).toBeGreaterThan(40);
+    const small = targets.filter(
+      ({ width, height }) => width < TARGET_TOUCH_PX - 0.5 || height < TARGET_TOUCH_PX - 0.5,
     );
     expect(small).toEqual([]);
     await page.close();

@@ -68,7 +68,7 @@ export const outgoingMailSchema = z.strictObject({
   headers: z
     .record(headerName, headerText)
     .refine((headers) => Object.keys(headers).every((name) => !isReservedHeader(name)), {
-      message: "A reserved header is set through its own field.",
+      error: "A reserved header is set through its own field.",
     }),
   inReplyTo: messageIdSchema.nullable(),
   references: z.array(messageIdSchema),
@@ -136,7 +136,7 @@ export const threadLocatorSchema = z
     messageIds: z.array(messageIdSchema),
   })
   .refine((thread) => thread.providerThreadId !== null || thread.messageIds.length > 0, {
-    message: "A thread is located by its provider thread id or its Message-IDs.",
+    error: "A thread is located by its provider thread id or its Message-IDs.",
   });
 export type ThreadLocator = z.infer<typeof threadLocatorSchema>;
 

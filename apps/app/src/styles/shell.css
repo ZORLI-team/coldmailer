@@ -8,22 +8,22 @@
    packages/config holds them to the tokens (CR-123). The shell marks its
    shape on .ce-app as data-shape. */
 
-/* Pages: 32px from the top and 40px at the sides on a desktop, 24px at the
-   sides on a tablet, 24px and 16px on a phone; content tops out at 1200px. */
+/* Pages (CR-135, compact): 20px from the top and 24px at the sides on a
+   desktop, 20px on a tablet, 16px on a phone; content tops out at 1440px. */
 .ce-app-page {
   box-sizing: border-box;
   width: 100%;
   max-width: var(--content-max);
-  padding: var(--space-8) var(--space-10) var(--space-12);
+  padding: var(--space-5) var(--space-6) var(--space-10);
 }
 
 /* The page header: title, one line why, actions at the right. */
 .ce-app-page-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 /* The link back to the list, on its own line above the title. */
 .ce-app-page-head__back {
@@ -33,7 +33,7 @@
   display: flex;
   flex: 1 1 var(--pane-min);
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 0;
   min-width: 0;
 }
 .ce-app-page-head h1,
@@ -42,6 +42,7 @@
 }
 .ce-app-page-head__why {
   color: var(--ink-secondary);
+  font: var(--type-ui-small);
 }
 .ce-app-page-head__actions {
   display: flex;
@@ -54,13 +55,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 .ce-app-with-help__main {
   display: flex;
   flex: 999 1 var(--main-min);
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
   min-width: 0;
 }
 .ce-app-help {
@@ -68,9 +69,9 @@
   flex: 1 1 var(--pane-min);
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-3);
   box-sizing: border-box;
-  padding: var(--space-5);
+  padding: var(--space-4);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
@@ -82,13 +83,89 @@
 .ce-app-help__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   width: 100%;
 }
 .ce-app-help-row {
   justify-content: flex-start;
   width: 100%;
   border-color: var(--line);
+}
+
+/* A section's own views under its nav item (CR-135): the inbox's labels,
+   mailboxes and saved views, indented, one compact row each. */
+.ce-app-nav__slot:empty {
+  display: none;
+}
+.ce-app-subnav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 var(--space-2) var(--space-6);
+}
+.ce-app-subnav__group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ce-app-subnav__heading {
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-2);
+  color: var(--ink-tertiary);
+  font: var(--type-ui-micro);
+}
+.ce-app-subnav__item {
+  display: flex;
+  text-decoration: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-7);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: var(--type-ui-body);
+  text-align: left;
+  cursor: pointer;
+}
+.ce-app-subnav__item:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+.ce-app-subnav__item:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+.ce-app-subnav__item[aria-pressed="true"],
+.ce-app-subnav__item[aria-current="page"] {
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ce-app-subnav__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ce-app-subnav__count {
+  color: var(--ink-tertiary);
+  font: var(--type-ui-micro);
+  font-variant-numeric: tabular-nums;
+}
+.ce-app-subnav__views .ce-btn {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+.ce-app-subnav__views .ce-btn:hover {
+  background: var(--surface-muted);
 }
 
 /* Navigation foot: Pause all sending and Connect an agent. */
@@ -163,6 +240,9 @@
 .ce-app[data-shape="tablet"] .ce-app-pause:hover .ce-app-pause__label,
 .ce-app[data-shape="tablet"] .ce-app-pause:focus-visible .ce-app-pause__label {
   clip-path: none;
+}
+.ce-app[data-shape="tablet"] .ce-app-subnav {
+  display: none;
 }
 .ce-app[data-shape="tablet"] .ce-nav-item__count {
   display: none;
@@ -265,19 +345,19 @@
 @media (pointer: coarse) {
   .ce-app .ce-pill,
   .ce-app .ce-btn--sm {
-    min-height: var(--control-lg);
+    min-height: var(--target-touch);
   }
 }
 
 @media (max-width: 1199.98px) {
   .ce-app-page {
-    padding: var(--space-8) var(--space-6) var(--space-10);
+    padding: var(--space-5) var(--space-5) var(--space-10);
   }
 }
 
 @media (max-width: 833.98px) {
   .ce-app-page {
-    padding: var(--space-6) var(--space-4) var(--space-8);
+    padding: var(--space-4) var(--space-4) var(--space-8);
   }
   .ce-app-setup {
     padding: var(--space-6) var(--space-4);

@@ -1,7 +1,7 @@
 /**
  * The redesigned shell in Chromium (T-090, CR-114): against the real API
  * Worker, the App Worker and the fake BuildBase, with the demo seeded. At
- * 1280 px the 232 px navigation, at 834 px the 72 px icon rail, at 375 px
+ * 1280 px the 224 px navigation, at 834 px (a touch screen) the 72 px icon rail, at 375 px
  * the top bar, five bottom tabs and the menu sheet with Pause all sending
  * first; page padding and titles follow the redesign's rules; every shape
  * passes axe with no sideways scroll in both themes; Pause all sending stops
@@ -10,6 +10,7 @@
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
+import { touchBelowDesktop } from "./targets.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -36,6 +37,7 @@ afterAll(async () => {
 async function open(width: number, path: string, heading: string, theme = "light"): Promise<Page> {
   const page = await founder.newPage();
   await page.setViewportSize({ width, height: 900 });
+  await touchBelowDesktop(page, width);
   await page.addInitScript((choice) => {
     window.localStorage.setItem("ce-theme", choice);
   }, theme);
@@ -60,16 +62,16 @@ function measure(page: Page, selector: string, properties: string[]) {
 }
 
 describe("the shell's three shapes", () => {
-  it("T-090 a desktop has the 232 px navigation, 40 px page sides and 30/38 titles", async () => {
+  it("T-090 CR-135 a desktop has the 224 px navigation, 24 px page sides and 22/28 titles", async () => {
     const page = await open(1280, "/campaigns", "Campaigns");
-    expect((await measure(page, ".ce-app__side", [])).width).toBe(232);
+    expect((await measure(page, ".ce-app__side", [])).width).toBe(224);
     expect(await measure(page, ".ce-app-page", ["padding-left", "padding-top"])).toMatchObject({
-      "padding-left": "40px",
-      "padding-top": "32px",
+      "padding-left": "24px",
+      "padding-top": "20px",
     });
     expect(await measure(page, "h1", ["font-size", "line-height"])).toMatchObject({
-      "font-size": "30px",
-      "line-height": "38px",
+      "font-size": "22px",
+      "line-height": "28px",
     });
     const foot = page.getByRole("navigation", { name: "Settings and account" });
     await foot.getByRole("link", { name: "Connect an agent" }).waitFor();
@@ -78,13 +80,13 @@ describe("the shell's three shapes", () => {
     await page.close();
   });
 
-  it("T-090 a tablet has the 72 px icon rail with a label on hover, and 24 px page sides", async () => {
+  it("T-090 CR-135 a tablet has the 72 px icon rail with a label on hover, and 20 px page sides", async () => {
     const page = await open(834, "/campaigns", "Campaigns");
     expect((await measure(page, ".ce-app__side", [])).width).toBe(72);
     expect(await measure(page, ".ce-app-page", ["padding-left"])).toMatchObject({
-      "padding-left": "24px",
+      "padding-left": "20px",
     });
-    expect(await measure(page, "h1", ["font-size"])).toMatchObject({ "font-size": "30px" });
+    expect(await measure(page, "h1", ["font-size"])).toMatchObject({ "font-size": "22px" });
     const review = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
       name: "Review",
     });
@@ -106,8 +108,8 @@ describe("the shell's three shapes", () => {
       "padding-left": "16px",
     });
     expect(await measure(page, "h1", ["font-size", "line-height"])).toMatchObject({
-      "font-size": "30px",
-      "line-height": "38px",
+      "font-size": "22px",
+      "line-height": "28px",
     });
     const tabs = page.getByRole("navigation", { name: "Main" });
     // Home takes the first tab in T-092 (CR-114); Results is in the menu sheet.

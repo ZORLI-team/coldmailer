@@ -1049,7 +1049,7 @@ Acceptance criteria:
 - [ ] `AC-F014-1` tokens.css is generated from the design system tokens.json and switches with the light and dark theme.
 - [ ] `AC-F014-2` Fonts are bundled as woff2 files in the package; no request leaves the deployment for fonts.
 - [ ] `AC-F014-3` Button, Field, StatusChip, FilterPill, NavItem, Evidence, Letter, Notice and DataTable exist with the documented variants.
-- [ ] `AC-F014-4` Every component meets 4.5:1 text contrast, 3:1 control edges, a visible focus ring and 44px targets where interactive.
+- [ ] `AC-F014-4` Every component meets 4.5:1 text contrast, 3:1 control edges, a visible focus ring and, where interactive, targets of at least 44px on a touch screen and 24px with a mouse (WCAG 2.5.8; amended by CR-135 for compact density).
 
 - Screens: UI gallery route in development builds
 

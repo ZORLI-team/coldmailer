@@ -1,0 +1,9 @@
+/* On a touch screen the prominent control size is the touch target (CR-135),
+   so everything drawn at control-lg (standalone links, wizard steps, icon
+   rails) is 44px tall there. Unlayered and after tokens.css, so it wins over
+   the token's value; the components layer cannot override a token. */
+@media (pointer: coarse) {
+  :root {
+    --control-lg: var(--target-touch);
+  }
+}

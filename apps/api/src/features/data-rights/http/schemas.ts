@@ -39,7 +39,7 @@ export const deletePersonSchema = z
   })
   .refine(
     (body) => body.email !== undefined || body.contactId !== undefined || body.userId !== undefined,
-    { message: "Name the person: an email, a contactId or a userId." },
+    { error: "Name the person: an email, a contactId or a userId." },
   )
   .openapi("DeletePerson");
 

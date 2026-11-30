@@ -3,15 +3,16 @@
  * restyled to ce-sort: one button that cycles the sort, with the order read
  * from the header's aria-sort.
  */
-import type { Column } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import type { ReactNode } from "react";
+import type { Column } from "./features.ts";
 
-export interface DataTableColumnHeaderProps<TData, TValue> {
+export interface DataTableColumnHeaderProps<TData extends RowData, TValue> {
   column: Column<TData, TValue>;
   title: ReactNode;
 }
 
-export function DataTableColumnHeader<TData, TValue>({
+export function DataTableColumnHeader<TData extends RowData, TValue>({
   column,
   title,
 }: DataTableColumnHeaderProps<TData, TValue>) {
@@ -32,7 +33,7 @@ export function DataTableColumnHeader<TData, TValue>({
 }
 
 /** The aria-sort value of a column's header cell. */
-export function ariaSortOf<TData, TValue>(
+export function ariaSortOf<TData extends RowData, TValue>(
   column: Column<TData, TValue>,
 ): "ascending" | "descending" | "none" | undefined {
   if (!column.getCanSort()) return undefined;

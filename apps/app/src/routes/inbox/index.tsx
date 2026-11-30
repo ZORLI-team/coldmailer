@@ -12,7 +12,9 @@
  * tablet list and thread, the context in a sheet; on a phone the list and
  * the thread are separate screens, the thread with a way back and its reply
  * actions in a bar at the bottom. Below 1200 px the list's head is the
- * title, Search, Filters and one row of pills (`compact-filters.tsx`).
+ * title, Search, Filters and one row of pills (`compact-filters.tsx`); on a
+ * desktop the labels, mailboxes and saved views sit in the navigation under
+ * Inbox (`nav-filters.tsx`, CR-135).
  */
 import { EmptyState } from "@ce/ui";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
@@ -20,8 +22,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useViewport } from "../../components/layout/viewport.ts";
 import { iw } from "./components/messages.ts";
 import { CompactFilters } from "./components/compact-filters.tsx";
-import { ListFilters } from "./components/list-filters.tsx";
-import { SavedViews } from "./components/saved-views.tsx";
+import { ScopeFilters } from "./components/list-filters.tsx";
+import { NavFilters } from "./components/nav-filters.tsx";
 import { SearchBox } from "./components/search-box.tsx";
 import { ThreadList } from "./components/thread-list.tsx";
 import { ThreadPane } from "./components/thread-pane.tsx";
@@ -81,15 +83,19 @@ function InboxScreen() {
             <CompactFilters filters={filters} onSearch={onSearch} show={show} />
           ) : (
             <>
-              <h1 className="ui-display">{iw("inbox.title")}</h1>
+              {/* One line of title and whose mail; labels, mailboxes and saved views sit in the navigation (CR-135). */}
+              <div className="ce-inbox__title-row">
+                <h1 className="ui-title">{iw("inbox.title")}</h1>
+                <ScopeFilters
+                  filters={filters}
+                  mailbox={false}
+                  onChange={(change) => {
+                    show({ ...filters, ...change });
+                  }}
+                />
+              </div>
               <SearchBox key={filters.query ?? ""} query={filters.query} onSearch={onSearch} />
-              <ListFilters
-                filters={filters}
-                onChange={(change) => {
-                  show({ ...filters, ...change });
-                }}
-              />
-              <SavedViews current={filters} onOpen={show} />
+              <NavFilters filters={filters} show={show} />
             </>
           )}
         </div>
