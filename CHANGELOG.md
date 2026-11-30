@@ -31,6 +31,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- A compact layout, in the manner of Linear and Slack (CR-135), so a working screen shows more before you scroll. Interface text is one step smaller (13px body), buttons and inputs are 32px, table cells, list rows and page margins are tighter, and the navigation is 224px. On a desktop the inbox's labels with their counts, its mailboxes and saved views list under **Inbox** in the left navigation, and the list keeps one line of title and whose mail, then the search. Settings lists its pages under **Settings**, and Campaigns its two lists, while open. With a mouse, Edit and Remove on promises and notes, and Change and Clear on attributes, show on hover or keyboard focus; Home's setup steps are one line each. On a touch screen every control is still at least 44px tall and nothing hides behind hover. Design system 4.0: new `target-fine` (24px) and `target-touch` (44px) tokens; `control-lg` is now 36px with a mouse. Nothing changes for self-hosters.
+
 - Dependencies upgraded to their latest versions (CR-134). Nothing changes for people using the app. Notable major upgrades:
   - Vitest 5 (from 4) and its V8 coverage; Cloudflare's Vitest plugin 1.10 runs the Workers tests on it.
   - TanStack Table 9 (from 8) under the design system's DataTable: same sorting, selection, column picker and pagination.
