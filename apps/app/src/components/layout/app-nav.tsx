@@ -10,9 +10,11 @@ import { Nav, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Fragment } from "react";
 import { mainNav } from "../../config/nav.ts";
+import { useViewport } from "./viewport.ts";
 import { t } from "../../messages/index.ts";
 import { st } from "./messages.ts";
 import { PauseAllButton } from "./pause-all.tsx";
+import { SettingsNav } from "./settings-nav.tsx";
 import { UserMenu } from "./user-menu.tsx";
 import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
 
@@ -41,6 +43,7 @@ export function SectionLinks() {
             </NavItem>
             {/* Where the open section may list its own views (the inbox's labels, CR-135). */}
             {current ? <div className="ce-app-nav__slot" data-nav-slot={entry.id} /> : null}
+            {current && entry.id === "campaigns" ? <CampaignsNav /> : null}
           </Fragment>
         );
       })}
@@ -48,9 +51,36 @@ export function SectionLinks() {
   );
 }
 
+/** Campaigns' two lists under Campaigns while it is open (CR-135). */
+function CampaignsNav() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  return (
+    <nav aria-label={st("campaignsNav.label")} className="ce-app-subnav">
+      <div className="ce-app-subnav__group">
+        <Link
+          to="/campaigns"
+          className="ce-app-subnav__item"
+          aria-current={pathname === "/campaigns" ? "page" : undefined}
+        >
+          <span className="ce-app-subnav__label">{st("campaignsNav.all")}</span>
+        </Link>
+        <Link
+          to="/campaigns/do-not-contact"
+          className="ce-app-subnav__item"
+          aria-current={pathname === "/campaigns/do-not-contact" ? "page" : undefined}
+        >
+          <span className="ce-app-subnav__label">{st("campaignsNav.doNotContact")}</span>
+        </Link>
+      </div>
+    </nav>
+  );
+}
+
 /** Connect an agent and settings, apart from the sections. */
 export function AccountLinks() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // The tablet's icon rail has no room for the sections' list (CR-135).
+  const rail = useViewport() === "tablet";
   const agent = pathname.startsWith(AGENT_PATH);
   return (
     <Nav label={t("nav.accountLabel")}>
@@ -72,6 +102,7 @@ export function AccountLinks() {
         {/* Exact, so the router does not also mark Settings on Connect an agent. */}
         <Link to="/settings" activeOptions={{ exact: true }} />
       </NavItem>
+      {firstSegment(pathname) === "settings" && !agent && !rail ? <SettingsNav /> : null}
     </Nav>
   );
 }

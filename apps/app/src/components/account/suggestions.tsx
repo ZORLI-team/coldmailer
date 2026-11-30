@@ -191,7 +191,7 @@ export function Suggestions({ account, changes }: { account: Account; changes: A
                 .filter((part) => part !== null)
                 .join(" · ")}
             </p>
-            <div className="ce-account__actions">
+            <div className="ce-account__actions ce-account__actions--decide">
               <Button
                 size="sm"
                 aria-label={aw("account.suggested.keepOne", { text: item.text })}

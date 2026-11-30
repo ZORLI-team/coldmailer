@@ -60,3 +60,33 @@
     justify-content: flex-start;
   }
 }
+
+/* With a mouse (CR-135): title and value on one line, Change and Clear
+   floating at the right on hover or keyboard focus. */
+@media (hover: hover) and (pointer: fine) {
+  .ce-attributes__item {
+    position: relative;
+  }
+  .ce-account[data-compact="true"] .ce-attributes__item,
+  .ce-attributes[data-stacked="true"] .ce-attributes__item {
+    grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr);
+  }
+  .ce-attributes__item > .ce-attributes__actions {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    gap: 0;
+    padding: 2px;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-panel);
+    box-shadow: var(--shadow-popover);
+    opacity: 0;
+    transform: translateY(-50%);
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+  .ce-attributes__item:hover > .ce-attributes__actions,
+  .ce-attributes__item:focus-within > .ce-attributes__actions {
+    opacity: 1;
+  }
+}

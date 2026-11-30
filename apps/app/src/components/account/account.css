@@ -80,3 +80,29 @@
   column-gap: var(--space-3);
   align-items: baseline;
 }
+
+/* With a mouse (CR-135), an item's Edit and Remove float at its top right
+   and show on hover or keyboard focus, as in Linear, so each promise and
+   note takes no extra row; a suggestion's Keep and Dismiss stay in view. On a touch screen they stay in place. */
+@media (hover: hover) and (pointer: fine) {
+  .ce-account__item {
+    position: relative;
+  }
+  .ce-account__item > .ce-account__actions:not(.ce-account__actions--decide) {
+    position: absolute;
+    top: var(--space-1);
+    right: 0;
+    gap: 0;
+    padding: 2px;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-panel);
+    box-shadow: var(--shadow-popover);
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+  .ce-account__item:hover > .ce-account__actions:not(.ce-account__actions--decide),
+  .ce-account__item:focus-within > .ce-account__actions:not(.ce-account__actions--decide) {
+    opacity: 1;
+  }
+}

@@ -18,5 +18,19 @@
   "permissionKeys.title": "Your role has no permissions here yet",
   "permissionKeys.text": "This workspace's roles hold none of {product}'s permission keys, so most screens refuse you. Ask the workspace owner or an admin to add the keys and grant them to the roles in BuildBase's console.",
   "permissionKeys.guide": "How to set up the keys",
-  "permissionKeys.dismiss": "Dismiss"
+  "permissionKeys.dismiss": "Dismiss",
+  "settingsNav.label": "Settings sections",
+  "settingsNav.overview": "Overview",
+  "settingsNav.providerApps": "Provider apps",
+  "settingsNav.trackingDomains": "Tracking domains",
+  "settingsNav.discovery": "Discovery",
+  "settingsNav.contactFinding": "Contact finding",
+  "settingsNav.crm": "HubSpot",
+  "settingsNav.attributes": "Attributes",
+  "settingsNav.developers": "Webhooks and API keys",
+  "settingsNav.models": "AI models",
+  "settingsNav.deployment": "Deployment",
+  "campaignsNav.label": "Campaign lists",
+  "campaignsNav.all": "All campaigns",
+  "campaignsNav.doNotContact": "Do-not-contact list"
 }

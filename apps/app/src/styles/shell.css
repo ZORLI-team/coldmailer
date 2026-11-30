@@ -116,6 +116,7 @@
 }
 .ce-app-subnav__item {
   display: flex;
+  text-decoration: none;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--space-7);
@@ -136,7 +137,8 @@
   outline: var(--focus-width) solid var(--focus);
   outline-offset: calc(-1 * var(--focus-width));
 }
-.ce-app-subnav__item[aria-pressed="true"] {
+.ce-app-subnav__item[aria-pressed="true"],
+.ce-app-subnav__item[aria-current="page"] {
   background: var(--surface-muted);
   color: var(--ink);
   font-weight: 600;
@@ -238,6 +240,9 @@
 .ce-app[data-shape="tablet"] .ce-app-pause:hover .ce-app-pause__label,
 .ce-app[data-shape="tablet"] .ce-app-pause:focus-visible .ce-app-pause__label {
   clip-path: none;
+}
+.ce-app[data-shape="tablet"] .ce-app-subnav {
+  display: none;
 }
 .ce-app[data-shape="tablet"] .ce-nav-item__count {
   display: none;
