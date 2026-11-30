@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/data-table/features.ts";
 import { useState } from "react";
 import {
   DataTableBulkAction,

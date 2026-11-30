@@ -12,4 +12,9 @@ export {
   DataTableBulkActions,
   type DataTableBulkActionsProps,
 } from "./bulk-actions.tsx";
-export type { ColumnDef, Row, Table as DataTableInstance } from "@tanstack/react-table";
+export {
+  type ColumnDef,
+  type DataTableFeatures,
+  type Row,
+  type Table as DataTableInstance,
+} from "./features.ts";
