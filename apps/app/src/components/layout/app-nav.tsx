@@ -8,6 +8,7 @@
  */
 import { Nav, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { Fragment } from "react";
 import { mainNav } from "../../config/nav.ts";
 import { t } from "../../messages/index.ts";
 import { st } from "./messages.ts";
@@ -27,21 +28,22 @@ export function SectionLinks() {
   const section = useRouterState({ select: (state) => firstSegment(state.location.pathname) });
   return (
     <Nav label={t("nav.label")}>
-      {mainNav.map((entry) => (
-        <NavItem
-          key={entry.id}
-          asChild
-          icon={entry.icon}
-          label={t(entry.label)}
-          current={section === entry.id || entry.to === `/${section}`}
-        >
-          {entry.to === undefined ? (
-            <Link to="/$section" params={{ section: entry.id }} />
-          ) : (
-            <Link to={entry.to} activeOptions={{ exact: entry.to === "/" }} />
-          )}
-        </NavItem>
-      ))}
+      {mainNav.map((entry) => {
+        const current = section === entry.id || entry.to === `/${section}`;
+        return (
+          <Fragment key={entry.id}>
+            <NavItem asChild icon={entry.icon} label={t(entry.label)} current={current}>
+              {entry.to === undefined ? (
+                <Link to="/$section" params={{ section: entry.id }} />
+              ) : (
+                <Link to={entry.to} activeOptions={{ exact: entry.to === "/" }} />
+              )}
+            </NavItem>
+            {/* Where the open section may list its own views (the inbox's labels, CR-135). */}
+            {current ? <div className="ce-app-nav__slot" data-nav-slot={entry.id} /> : null}
+          </Fragment>
+        );
+      })}
     </Nav>
   );
 }
