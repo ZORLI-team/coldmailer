@@ -40,15 +40,16 @@ describe("tokens", () => {
     const css = read("src/tokens/tokens.css");
     for (const line of [
       "--space-4: 16px;",
-      "--radius-md: 8px;",
-      "--control-lg: 44px;",
+      "--radius-md: 6px;",
+      "--control-md: 32px;",
+      "--target-touch: 44px;",
       "--duration-base: 200ms;",
       "--z-toast: 60;",
       "--font-letter: Newsreader, Georgia",
     ])
       expect(css).toContain(line);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[^@]*--duration-slow: 0\.01ms;/);
-    expect(css).toMatch(/\.letter-body \{\s*font: 400 17px\/27px var\(--font-letter\);/);
+    expect(css).toMatch(/\.letter-body \{\s*font: 400 15px\/24px var\(--font-letter\);/);
   });
 
   it("AC-F014-1 floating layers stack above dialogs and the drawer, and toasts above them", () => {

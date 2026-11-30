@@ -95,7 +95,7 @@ The icon set is **Lucide 1.64.0** (ISC licence, `assets/Licences/LICENSE-Lucide.
 
 ## Accessibility
 
-Targets at least `control-lg` (44px); a 2px `focus` ring with 2px offset on every interactive element; text 4.5:1 and controls 3:1 in both themes; real `button`, `a`, `input`, `label`, `details` and `dialog` elements; selection through `aria-current`, `aria-selected`, `aria-pressed` and `aria-checked`, which the components style.
+Targets at least `target-fine` (24px) with a mouse and `target-touch` (44px) on a touch screen, where controls are also drawn that tall (4.0, CR-135); a 2px `focus` ring with 2px offset on every interactive element; text 4.5:1 and controls 3:1 in both themes; real `button`, `a`, `input`, `label`, `details` and `dialog` elements; selection through `aria-current`, `aria-selected`, `aria-pressed` and `aria-checked`, which the components style.
 
 ## Email (system and notification emails)
 

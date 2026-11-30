@@ -25,7 +25,7 @@ import {
 } from "./settings-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
-import { MIN_TARGET_PX } from "./wizards-shots.ts";
+import { TARGETS, touchBelowDesktop } from "./targets.ts";
 
 const THEMES = ["light", "dark"] as const;
 const HEIGHT = 900;
@@ -58,15 +58,17 @@ afterAll(async () => {
 async function sized(width: number, theme: (typeof THEMES)[number] = "light"): Promise<Page> {
   const page = await admin.newPage();
   await page.setViewportSize({ width, height: HEIGHT });
+  await touchBelowDesktop(page, width);
   await page.addInitScript((choice) => {
     window.localStorage.setItem("ce-theme", choice);
   }, theme);
   return page;
 }
 
-/** Visible controls on the settings screen (and its sheets) under 44 px tall. */
+/** Visible controls on the settings screen (and its sheets) under the target size (44 px on touch, 24 px with a mouse). */
 function smallTargets(page: Page): Promise<string[]> {
-  return page.evaluate((min) => {
+  return page.evaluate(({ touch, fine }) => {
+    const min = matchMedia("(pointer: coarse)").matches ? touch : fine;
     const controls = document.querySelectorAll<HTMLElement>(
       [".ce-settings", ".ce-drawer__body"]
         .flatMap((scope) => [
@@ -84,7 +86,7 @@ function smallTargets(page: Page): Promise<string[]> {
       .filter((control) => control.offsetParent !== null)
       .filter((control) => control.getBoundingClientRect().height < min)
       .map((control) => `${control.tagName} ${control.textContent}`.trim());
-  }, MIN_TARGET_PX);
+  }, TARGETS);
 }
 
 describe("Connect an agent in the browser", () => {

@@ -20,10 +20,10 @@ import {
   toBuildBase,
 } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
+import { TARGETS, touchBelowDesktop } from "./targets.ts";
 
 const WIDTHS = [375, 834, 1280] as const;
 const THEMES = ["light", "dark"] as const;
-const MIN_TARGET_PX = 44;
 const AGENT_CLIENT_ID = "agent-client-e2e";
 const AGENT_SECRET = "fake-agent-secret-e2e-4b1d";
 
@@ -42,9 +42,10 @@ afterAll(async () => {
   await stack.close();
 });
 
-/** Controls a person taps that are under 44 px tall: none on the wizard. */
+/** Controls a person taps that are under the target size (44 px on touch, 24 px with a mouse): none on the wizard. */
 function smallTargets(page: Page): Promise<string[]> {
-  return page.evaluate((min) => {
+  return page.evaluate(({ touch, fine }) => {
+    const min = matchMedia("(pointer: coarse)").matches ? touch : fine;
     const controls = document.querySelectorAll<HTMLElement>(
       ".ce-wizard button, .ce-wizard a, .ce-wizard summary, .ce-wizard input",
     );
@@ -52,7 +53,7 @@ function smallTargets(page: Page): Promise<string[]> {
       .filter((control) => control.offsetParent !== null)
       .filter((control) => control.getBoundingClientRect().height < min)
       .map((control) => `${control.tagName} ${control.textContent}`.trim());
-  }, MIN_TARGET_PX);
+  }, TARGETS);
 }
 
 async function checkLayout(page: Page, name: string): Promise<void> {
@@ -64,6 +65,7 @@ async function checkLayout(page: Page, name: string): Promise<void> {
 async function themed(context: BrowserContext, width: number, theme: string): Promise<Page> {
   const page = await context.newPage();
   await page.setViewportSize({ width, height: 900 });
+  await touchBelowDesktop(page, width);
   await page.addInitScript((choice) => {
     window.localStorage.setItem("ce-theme", choice);
   }, theme);

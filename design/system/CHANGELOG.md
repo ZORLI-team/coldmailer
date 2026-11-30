@@ -2,6 +2,16 @@
 
 The system follows semantic versioning. **Major:** a class, token or component is renamed or removed (the old name stays as an alias for one minor version first). **Minor:** something is added. **Patch:** a value is corrected without changing its meaning.
 
+## 4.0 (30 November 2026)
+
+Compact density (CR-135), so a working screen shows more before the fold, in the manner of Linear and Slack.
+
+- Type: the interface scale is one step smaller. `ui-display` 22/28 (600), `ui-title` 18/24 (600), `ui-heading` 14/20 (600), `ui-label` 13/18 (500), `ui-body` 13/20, `ui-small` 12/16, `ui-micro` 11/14. Site, long-form, letter and email type are unchanged.
+- Sizing: `control-sm` 28px (pills, small buttons, nav items), `control-md` 32px (buttons, inputs, selects, tabs), `control-lg` 36px (a prominent button). `control-lg` no longer means the touch target: that is the new `target-touch` (44px), and `target-fine` (24px, WCAG 2.5.8) is the smallest target with a mouse. `@ce/ui` sets `--target` to one or the other by `(pointer: coarse)`, and on a touch screen every button, nav item, tab, switch and input is drawn at least 44px tall.
+- `nav-width` 224px, `content-max` 1440px; `radius-sm` 4px, `radius-md` 6px, `radius-lg` 8px.
+- Letter: `letter-body` 15/24 and `letter-quote` 14/22, so a prospect's message reads at the size of the interface around it.
+- Components: every interface `font` in components.css now names a type token instead of a literal, so a later density change is a token change. Buttons, nav items, table cells, list rows, fields, notices and empty states use tighter padding; button and nav icons are 16px.
+
 ## 3.4 (22 November 2026)
 
 - Breakpoints: `bp-app-tablet` (834px) and `bp-app-desktop` (1200px), the app shell's phone, tablet and desktop shapes from the approved redesign, so every width the app's CSS switches at is a token. Media queries cannot read custom properties, so app CSS writes the value (or just under it, `833.98px`); a check in `packages/config` fails on any other width and on raw px font sizes or line heights in app CSS.

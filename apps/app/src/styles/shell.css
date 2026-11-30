@@ -8,22 +8,22 @@
    packages/config holds them to the tokens (CR-123). The shell marks its
    shape on .ce-app as data-shape. */
 
-/* Pages: 32px from the top and 40px at the sides on a desktop, 24px at the
-   sides on a tablet, 24px and 16px on a phone; content tops out at 1200px. */
+/* Pages (CR-135, compact): 20px from the top and 24px at the sides on a
+   desktop, 20px on a tablet, 16px on a phone; content tops out at 1440px. */
 .ce-app-page {
   box-sizing: border-box;
   width: 100%;
   max-width: var(--content-max);
-  padding: var(--space-8) var(--space-10) var(--space-12);
+  padding: var(--space-5) var(--space-6) var(--space-10);
 }
 
 /* The page header: title, one line why, actions at the right. */
 .ce-app-page-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 /* The link back to the list, on its own line above the title. */
 .ce-app-page-head__back {
@@ -33,7 +33,7 @@
   display: flex;
   flex: 1 1 var(--pane-min);
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 0;
   min-width: 0;
 }
 .ce-app-page-head h1,
@@ -42,6 +42,7 @@
 }
 .ce-app-page-head__why {
   color: var(--ink-secondary);
+  font: var(--type-ui-small);
 }
 .ce-app-page-head__actions {
   display: flex;
@@ -54,13 +55,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 .ce-app-with-help__main {
   display: flex;
   flex: 999 1 var(--main-min);
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
   min-width: 0;
 }
 .ce-app-help {
@@ -68,9 +69,9 @@
   flex: 1 1 var(--pane-min);
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-3);
   box-sizing: border-box;
-  padding: var(--space-5);
+  padding: var(--space-4);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-panel);
@@ -82,7 +83,7 @@
 .ce-app-help__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   width: 100%;
 }
 .ce-app-help-row {
@@ -265,19 +266,19 @@
 @media (pointer: coarse) {
   .ce-app .ce-pill,
   .ce-app .ce-btn--sm {
-    min-height: var(--control-lg);
+    min-height: var(--target-touch);
   }
 }
 
 @media (max-width: 1199.98px) {
   .ce-app-page {
-    padding: var(--space-8) var(--space-6) var(--space-10);
+    padding: var(--space-5) var(--space-5) var(--space-10);
   }
 }
 
 @media (max-width: 833.98px) {
   .ce-app-page {
-    padding: var(--space-6) var(--space-4) var(--space-8);
+    padding: var(--space-4) var(--space-4) var(--space-8);
   }
   .ce-app-setup {
     padding: var(--space-6) var(--space-4);

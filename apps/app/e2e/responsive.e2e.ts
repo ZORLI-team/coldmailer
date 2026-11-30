@@ -21,7 +21,7 @@ import { openReview } from "./review-shots.ts";
 import { RESPONSIVE_WIDTHS } from "./responsive-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
-import { MIN_TARGET_PX } from "./wizards-shots.ts";
+import { TARGETS, touchBelowDesktop } from "./targets.ts";
 
 const THEMES = ["light", "dark"] as const;
 const HEIGHT = 900;
@@ -49,6 +49,7 @@ afterAll(async () => {
 async function sized(width: number, theme: (typeof THEMES)[number] = "light"): Promise<Page> {
   const page = await founder.newPage();
   await page.setViewportSize({ width, height: HEIGHT });
+  await touchBelowDesktop(page, width);
   await page.addInitScript((choice) => {
     window.localStorage.setItem("ce-theme", choice);
   }, theme);
@@ -73,10 +74,11 @@ async function openPriya(page: Page): Promise<void> {
   await page.getByText(/This is timely/).waitFor();
 }
 
-/** Visible controls in `scopes` under 44 px tall. */
+/** Visible controls in `scopes` under the target size (44 px on touch, 24 px with a mouse). */
 function smallTargets(page: Page, scopes: readonly string[]): Promise<string[]> {
   return page.evaluate(
-    ({ min, scopes: within }) => {
+    ({ touch, fine, scopes: within }) => {
+      const min = matchMedia("(pointer: coarse)").matches ? touch : fine;
       const selector = within
         .flatMap((scope) => [
           `${scope} button`,
@@ -90,7 +92,7 @@ function smallTargets(page: Page, scopes: readonly string[]): Promise<string[]> 
         .filter((control) => control.getBoundingClientRect().height < min)
         .map((control) => `${control.tagName} ${control.textContent}`.trim());
     },
-    { min: MIN_TARGET_PX, scopes },
+    { ...TARGETS, scopes },
   );
 }
 

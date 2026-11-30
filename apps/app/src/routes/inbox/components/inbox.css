@@ -39,16 +39,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-5) var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-4);
   border-bottom: var(--border-width) solid var(--line);
 }
 .ce-inbox__list > .ce-notice,
 .ce-inbox__list > .ce-empty,
 .ce-inbox__list > .ce-skeleton {
-  margin: var(--space-4) var(--space-5);
+  margin: var(--space-4) var(--space-4);
 }
 .ce-inbox__more {
-  margin: var(--space-4) var(--space-5);
+  margin: var(--space-4) var(--space-4);
 }
 
 .ce-inbox__search {
@@ -83,7 +83,7 @@
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-5) var(--space-7) var(--space-6);
+  padding: var(--space-4) var(--space-7) var(--space-4);
 }
 .ce-inbox__thread--none {
   justify-content: center;
@@ -188,7 +188,7 @@
 }
 .ce-inbox__claims {
   margin: var(--space-2) 0 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
 }
 .ce-inbox__diff ins {
   background: var(--positive-tint);
@@ -202,21 +202,27 @@
   display: flex;
   flex: 1 1 260px;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-5);
+  padding: var(--space-4);
   border-left: var(--border-width) solid var(--line);
   background: var(--surface-sunken);
 }
 .ce-inbox__sheet {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
+/* Label and value side by side, one fact per line (CR-135). */
 .ce-inbox__facts {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-1);
   margin: 0;
+}
+.ce-inbox__facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-2);
 }
 .ce-inbox__facts dt {
   color: var(--ink-secondary);
@@ -224,7 +230,7 @@
 .ce-inbox__facts dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ce-inbox__details {
   display: none;
@@ -305,7 +311,7 @@
     min-height: var(--control-lg);
   }
   .ce-inbox__thread {
-    padding: var(--space-5) var(--space-6) var(--space-6);
+    padding: var(--space-4) var(--space-4) var(--space-4);
   }
   .ce-inbox__context {
     display: none;
@@ -328,7 +334,7 @@
   }
   .ce-inbox__thread {
     flex-basis: 100%;
-    padding: var(--space-3) var(--space-4) var(--space-6);
+    padding: var(--space-3) var(--space-4) var(--space-4);
   }
   .ce-inbox[data-thread-open="true"] .ce-inbox__list,
   .ce-inbox[data-thread-open="false"] .ce-inbox__thread {

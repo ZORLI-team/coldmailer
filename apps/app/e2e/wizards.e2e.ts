@@ -18,6 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { finishSetup } from "./setup-flow.ts";
+import { touchBelowDesktop } from "./targets.ts";
 import { startStack, type Stack } from "./stack.ts";
 import {
   DEMO_MAILBOX,
@@ -71,6 +72,7 @@ async function addGoogleApp(page: Page): Promise<void> {
 async function themed(width: number, theme: string): Promise<Page> {
   const page = await founder.newPage();
   await page.setViewportSize({ width, height: 900 });
+  await touchBelowDesktop(page, width);
   await page.addInitScript((choice) => {
     window.localStorage.setItem("ce-theme", choice);
   }, theme);

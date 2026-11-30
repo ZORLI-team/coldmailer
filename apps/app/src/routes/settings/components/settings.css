@@ -10,7 +10,7 @@
 }
 .ce-settings .ce-app-settings__row {
   min-height: var(--control-lg);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-4);
 }
 .ce-settings .ce-app-settings > h2 {
   margin: 0;

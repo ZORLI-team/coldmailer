@@ -33,14 +33,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-5) var(--space-5) var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-4);
   border-bottom: var(--border-width) solid var(--line);
 }
 .ce-review__list > .ce-notice,
 .ce-review__list > .ce-empty,
 .ce-review__list > .ce-skeleton,
 .ce-review__more {
-  margin: var(--space-4) var(--space-5);
+  margin: var(--space-4) var(--space-4);
 }
 .ce-review__empty-actions {
   display: flex;
@@ -48,16 +48,16 @@
   gap: var(--space-3);
 }
 .ce-review__note {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-4);
   color: var(--ink-secondary);
 }
 .ce-review__detail {
   display: flex;
   flex: 999 1 640px;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-5) var(--space-7) var(--space-7);
+  padding: var(--space-4) var(--space-7) var(--space-7);
 }
 .ce-review .ce-review__back {
   display: none;
@@ -102,12 +102,12 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: baseline;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   border-bottom: var(--border-width) solid var(--line);
   overflow-wrap: anywhere;
 }
 .ce-review__email-body {
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
 .ce-review__email-body .ce-letter p {
   margin: 0 0 var(--space-3);
@@ -138,7 +138,7 @@
   display: flex;
   flex: 1 1 280px;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
 }
 .ce-review__block {
@@ -176,7 +176,7 @@
   }
   .ce-review__detail {
     flex: 1 1 0;
-    padding: var(--space-5) var(--space-6) var(--space-6);
+    padding: var(--space-4) var(--space-4) var(--space-4);
   }
 }
 
@@ -190,7 +190,7 @@
   }
   .ce-review__detail {
     flex: 1 1 100%;
-    padding: var(--space-5) var(--space-4) var(--space-6);
+    padding: var(--space-4) var(--space-4) var(--space-4);
   }
   .ce-review[data-open="true"] .ce-review__list,
   .ce-review[data-open="false"] .ce-review__detail {

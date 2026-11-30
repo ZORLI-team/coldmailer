@@ -9,6 +9,7 @@
  * provider app list and the sign-in link are the page's own stand-ins, so
  * no provider is reached.
  */
+import { TARGETS } from "./targets.ts";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,6 @@ import { startStack, type Stack } from "./stack.ts";
 
 export const WIZARD_WIDTHS = [375, 834, 1280] as const;
 export const WIZARD_THEMES = ["light", "dark"] as const;
-export const MIN_TARGET_PX = 44;
 export const DEMO_MAILBOX = "founder@example.com";
 export const POSTAL_ADDRESS = "1 Example Street, London";
 export const TITLES = {
@@ -44,9 +44,10 @@ export async function onStep(page: Page, title: string | RegExp): Promise<void> 
     .waitFor();
 }
 
-/** Visible controls in a wizard (and its Help sheet) under 44 px tall; a radio's whole label is its target. */
+/** Visible controls in a wizard (and its Help sheet) under the target size (44 px on touch, 24 px with a mouse); a radio's whole label is its target. */
 export function smallTargets(page: Page): Promise<string[]> {
-  return page.evaluate((min) => {
+  return page.evaluate(({ touch, fine }) => {
+    const min = matchMedia("(pointer: coarse)").matches ? touch : fine;
     const controls = document.querySelectorAll<HTMLElement>(
       [".ce-wz", ".ce-drawer__body"]
         .flatMap((scope) => [
@@ -63,7 +64,7 @@ export function smallTargets(page: Page): Promise<string[]> {
       .filter((control) => control.offsetParent !== null)
       .filter((control) => control.getBoundingClientRect().height < min)
       .map((control) => `${control.tagName} ${control.textContent}`.trim());
-  }, MIN_TARGET_PX);
+  }, TARGETS);
 }
 
 export const radio = (page: Page, name: string) =>

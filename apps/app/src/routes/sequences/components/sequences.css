@@ -8,14 +8,14 @@
 .ce-sequence__layout {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8);
+  gap: var(--space-5);
   align-items: flex-start;
 }
 .ce-sequence__main {
   display: flex;
   flex: 999 1 var(--main-min);
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
 }
 .ce-sequence__aside {
@@ -32,7 +32,7 @@
 }
 .ce-sequence__step {
   gap: var(--space-3);
-  padding-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
   max-width: var(--measure);
 }
 .ce-sequence__days {
@@ -73,10 +73,10 @@
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
 }
 .ce-sequence__enrol {
-  padding-top: var(--space-5);
+  padding-top: var(--space-4);
   border-top: var(--border-width) solid var(--line);
 }
 .ce-sequence__enrol h3 {
