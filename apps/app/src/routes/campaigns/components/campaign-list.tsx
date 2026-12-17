@@ -26,7 +26,7 @@ import { dateOf } from "../../sequences/components/labels.ts";
 import type { CampaignSummary } from "../queries.ts";
 import { STATUS, targetLine } from "./labels.ts";
 import { lw } from "./messages.ts";
-import "./campaigns.css";
+import "../../../styles/screens/campaigns.css";
 
 function nameId(campaign: CampaignSummary): string {
   return `campaign-name-${campaign.id}`;

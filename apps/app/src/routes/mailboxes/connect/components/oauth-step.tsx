@@ -141,7 +141,8 @@ export function OAuthStep({
           <span className="ui-small ce-wz__muted">{mt("signin.hereText", { provider: name })}</span>
           <Button
             variant="primary"
-            disabled={!ready || start.isPending || start.isSuccess}
+            busy={start.isPending || start.isSuccess}
+            disabled={!ready}
             onClick={() => {
               if (appId === null) return;
               start.mutate(

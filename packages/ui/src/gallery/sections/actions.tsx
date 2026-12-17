@@ -30,6 +30,9 @@ export function ActionsSection({ prefix }: SectionProps) {
             Deploy to Cloudflare
           </Button>
           <Button disabled>Send reply</Button>
+          <Button variant="primary" busy>
+            Sending reply
+          </Button>
           <Button asChild>
             <a href={`#${prefix}-letter`}>Open draft</a>
           </Button>

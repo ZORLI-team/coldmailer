@@ -17,7 +17,7 @@ import { lw } from "../components/messages.ts";
 import { sqw } from "../../sequences/components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
-import { useSequencesStyles } from "../../sequences/components/sequences-styles.ts";
+import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
 import { useSendingMailboxes, useSequence } from "../../sequences/queries.ts";
 import { CampaignEnrolments } from "../components/campaign-enrolments.tsx";
 import { CampaignRules } from "../components/campaign-rules.tsx";
@@ -34,8 +34,7 @@ export const Route = createFileRoute("/campaigns/$id/")({
 
 function Steps({ campaign }: { campaign: Campaign }) {
   const sequence = useSequence(campaign.sequence.id, undefined);
-  if (sequence.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={lw("campaigns.loading")} />;
+  if (sequence.isPending) return <Skeleton shape="row" aria-label={lw("campaigns.loading")} />;
   if (sequence.isError) return <ApiProblem area="campaigns" error={sequence.error} />;
   return (
     <>
@@ -67,8 +66,7 @@ function CampaignScreen() {
 
   const back = <Link to="/campaigns">{lw("campaigns.back")}</Link>;
   let body;
-  if (campaign.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={lw("campaigns.loading")} />;
+  if (campaign.isPending) body = <Skeleton shape="title" aria-label={lw("campaigns.loading")} />;
   else if (campaign.isError) body = <ApiProblem area="campaigns" error={campaign.error} />;
   else {
     const shown = campaign.data;

@@ -49,7 +49,12 @@ export function ConfirmDialog({
           <DialogClose asChild>
             <Button disabled={busy}>{t("app.cancel")}</Button>
           </DialogClose>
-          <Button variant={caution ? "caution" : "primary"} disabled={busy} onClick={onConfirm}>
+          <Button
+            busy={busy}
+            variant={caution ? "caution" : "primary"}
+            disabled={busy}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </Button>
         </DialogFooter>

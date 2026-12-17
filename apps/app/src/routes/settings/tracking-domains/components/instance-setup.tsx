@@ -25,8 +25,7 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const { saveSetup, forgetSetup } = changes;
   let body;
-  if (setup.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
+  if (setup.isPending) body = <Skeleton shape="row" aria-label={t("app.loading")} />;
   else if (setup.isError) body = <ApiProblem area="trackingDomains" error={setup.error} />;
   else if (setup.data.configured)
     body = (
@@ -104,6 +103,7 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
         </Field>
         <div className="ce-app-form__actions">
           <Button
+            busy={saveSetup.isPending}
             type="submit"
             disabled={
               saveSetup.isPending || draft.zoneId.trim() === "" || draft.token.trim() === ""

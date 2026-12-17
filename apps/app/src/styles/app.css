@@ -183,16 +183,3 @@
   background: var(--surface-page);
   color: var(--ink);
 }
-.ce-app-center__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: 100%;
-  max-width: var(--measure);
-}
-.ce-app-skeleton--title {
-  height: var(--space-8);
-}
-.ce-app-skeleton--row {
-  height: var(--control-lg);
-}

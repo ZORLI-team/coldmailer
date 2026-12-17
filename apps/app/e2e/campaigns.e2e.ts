@@ -151,7 +151,7 @@ describe("campaigns", () => {
   it("AC-F042-3 domains are added to the do-not-contact list", async () => {
     const page = await founder.newPage();
     await page.goto(`${stack.appOrigin}/campaigns`);
-    await page.getByRole("link", { name: "Do-not-contact list" }).click();
+    await page.locator("#main").getByRole("link", { name: "Do-not-contact list" }).click();
     const table = page.getByRole("table", { name: "Do-not-contact domains" });
     await table.getByText("vantagehq.example").waitFor();
     await page

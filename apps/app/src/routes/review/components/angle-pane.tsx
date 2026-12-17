@@ -148,7 +148,7 @@ export function AnglePane({ contactId }: { contactId: string }) {
         <Link to="/review">{rw("review.back")}</Link>
       </TextLink>
       {item.isPending ? (
-        <Skeleton className="ce-app-skeleton--title" aria-label={rw("review.loadingOne")} />
+        <Skeleton shape="title" aria-label={rw("review.loadingOne")} />
       ) : item.isError ? (
         <ApiProblem area="review" error={item.error} />
       ) : (

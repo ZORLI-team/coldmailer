@@ -18,7 +18,7 @@ import {
 import { rw, type ReviewWord } from "../messages.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ResearchItems } from "./research-items.tsx";
-import "./research.css";
+import "../../../../styles/screens/research.css";
 
 const SKIP_REASONS = [
   "do_not_contact",
@@ -103,8 +103,7 @@ function Progress({ batch }: { batch: ResearchBatch }) {
 export function ResearchBody({ personaId }: { personaId: string }) {
   const research = usePersonaResearch(personaId);
   const changes = useResearchChanges();
-  if (research.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={rw("research.loading")} />;
+  if (research.isPending) return <Skeleton shape="row" aria-label={rw("research.loading")} />;
   if (research.isError) return <ApiProblem area="review" error={research.error} />;
   const { batch } = research.data;
   const running = batch?.status === "running";
@@ -150,7 +149,12 @@ export function ResearchBody({ personaId }: { personaId: string }) {
               {rw("research.stop")}
             </Button>
           ) : (
-            <Button variant="primary" disabled={changes.start.isPending} onClick={start}>
+            <Button
+              busy={changes.start.isPending}
+              variant="primary"
+              disabled={changes.start.isPending}
+              onClick={start}
+            >
               {startLabel(count)}
             </Button>
           )}

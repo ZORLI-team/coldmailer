@@ -25,7 +25,7 @@ import { Backfill } from "./components/provisioning.tsx";
 import { useReauthReturn } from "./components/reauth-return.tsx";
 import { Section } from "./components/section.tsx";
 import { TestAll } from "./components/test-all.tsx";
-import { useDeploymentStyles } from "./components/deployment-styles.ts";
+import { useDeploymentStyles } from "../../../styles/screens/deployment.ts";
 import { dt } from "./components/messages.ts";
 import {
   useChecks,
@@ -65,8 +65,7 @@ function DeploymentScreen() {
     );
   else if (overview.isError)
     body = <ApiProblem area="deployment" title={dt("loadFailed")} error={overview.error} />;
-  else if (overview.data === undefined)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={dt("loading")} />;
+  else if (overview.data === undefined) body = <Skeleton shape="row" aria-label={dt("loading")} />;
   else {
     actions = <TestAll checks={checks} />;
     body = (

@@ -60,7 +60,7 @@ export function AgentDraft({ draft, initialAddress, onDrafted }: AgentDraftProps
         />
       </Field>
       <div>
-        <Button type="submit" disabled={draft.isPending}>
+        <Button busy={draft.isPending} type="submit" disabled={draft.isPending}>
           {ofw(draft.isPending ? "offers.agent.reading" : "offers.agent.action")}
         </Button>
       </div>

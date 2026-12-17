@@ -67,7 +67,12 @@ export function ArchiveCampaign({
                 {lw("campaigns.archiveDialog.keep")}
               </Button>
             </DialogClose>
-            <Button variant="primary" disabled={archive.isPending} onClick={confirm}>
+            <Button
+              busy={archive.isPending}
+              variant="primary"
+              disabled={archive.isPending}
+              onClick={confirm}
+            >
               {lw("campaigns.archive")}
             </Button>
           </DialogFooter>

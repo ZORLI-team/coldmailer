@@ -4,7 +4,7 @@
  * narrow screens.
  */
 import type { ReactNode } from "react";
-import "./agent-chat.css";
+import "../../../../styles/screens/agent-chat.css";
 
 export function AgentLayout({ chat, children }: { chat: ReactNode; children: ReactNode }) {
   return (

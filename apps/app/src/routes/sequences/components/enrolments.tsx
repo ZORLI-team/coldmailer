@@ -31,9 +31,7 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
 
   let body;
   if (enrolments.isPending)
-    body = (
-      <Skeleton className="ce-app-skeleton--row" aria-label={sqw("sequences.enrolments.loading")} />
-    );
+    body = <Skeleton shape="row" aria-label={sqw("sequences.enrolments.loading")} />;
   else if (enrolments.isError) body = <ApiProblem area="sequences" error={enrolments.error} />;
   else if (enrolments.data.items.length === 0)
     body = (

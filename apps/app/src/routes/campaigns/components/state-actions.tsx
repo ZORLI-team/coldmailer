@@ -8,7 +8,7 @@ import { Button, toast } from "@ce/ui";
 import { lw } from "./messages.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
 import { ArchiveCampaign } from "./archive-campaign.tsx";
-import "./campaigns.css";
+import "../../../styles/screens/campaigns.css";
 
 function PrimaryAction({
   campaign,
@@ -23,6 +23,7 @@ function PrimaryAction({
   if (campaign.status === "draft")
     return (
       <Button
+        busy={busy}
         variant="primary"
         disabled={busy || !campaign.ready}
         onClick={() => {
@@ -50,6 +51,7 @@ function PrimaryAction({
     );
   return (
     <Button
+      busy={busy}
       variant="primary"
       disabled={busy}
       onClick={() => {

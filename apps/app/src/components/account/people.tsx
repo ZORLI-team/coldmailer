@@ -137,6 +137,7 @@ function RelationshipDialog(props: {
               <Button type="button">{t("app.cancel")}</Button>
             </DialogClose>
             <Button
+              busy={changes.addRelationship.isPending}
               type="submit"
               variant="primary"
               disabled={changes.addRelationship.isPending || person === related || person === ""}

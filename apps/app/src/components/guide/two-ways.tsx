@@ -6,7 +6,7 @@
 import { EmptyState } from "@ce/ui";
 import type { ReactNode } from "react";
 import { AgentPrompt } from "./agent-prompt.tsx";
-import "./guide.css";
+import "../../styles/screens/guide.css";
 
 export interface TwoWaysProps {
   title: ReactNode;

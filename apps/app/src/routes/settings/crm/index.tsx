@@ -40,7 +40,7 @@ function CrmScreen() {
 
   let body;
   if (crms.isPending || setting.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={crw("crm.loading")} />;
+    body = <Skeleton shape="row" aria-label={crw("crm.loading")} />;
   else if (crms.isError || setting.isError)
     body = <ApiProblem area="outsideProviders" error={crms.error ?? setting.error} />;
   else {

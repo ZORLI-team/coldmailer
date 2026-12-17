@@ -42,7 +42,7 @@ function ContactFindingScreen() {
 
   let body;
   if (providers.isPending || setting.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={cfw("contactFinding.loading")} />;
+    body = <Skeleton shape="row" aria-label={cfw("contactFinding.loading")} />;
   else if (providers.isError || setting.isError)
     body = <ApiProblem area="outsideProviders" error={providers.error ?? setting.error} />;
   else {

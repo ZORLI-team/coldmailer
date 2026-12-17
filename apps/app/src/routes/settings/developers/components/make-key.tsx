@@ -81,6 +81,7 @@ export function MakeKey({ create, roles }: MakeKeyProps) {
         </Field>
         <div className="ce-app-form__actions">
           <Button
+            busy={create.isPending}
             type="submit"
             variant="primary"
             disabled={create.isPending || name.trim() === "" || role === ""}

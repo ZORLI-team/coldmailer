@@ -25,8 +25,7 @@ interface MemberRulesProps {
 export function MemberRules({ providers, save }: MemberRulesProps) {
   const setting = useModelRules();
   const [draft, setDraft] = useState<Rules | null>(null);
-  if (setting.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="models" error={setting.error} />;
   const stored = readRules(setting.data.setting.value, providers);
   const rules = draft ?? stored;
@@ -101,7 +100,11 @@ export function MemberRules({ providers, save }: MemberRulesProps) {
           />
         </Field>
         <div className="ce-app-form__actions">
-          <Button type="submit" disabled={save.isPending || draft === null || !capValid}>
+          <Button
+            busy={save.isPending}
+            type="submit"
+            disabled={save.isPending || draft === null || !capValid}
+          >
             {mow("models.rules.save")}
           </Button>
         </div>

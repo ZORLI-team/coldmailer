@@ -13,7 +13,7 @@ import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
 import { cow } from "./components/messages.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
-import { useCompaniesStyles } from "./components/companies-styles.ts";
+import { useCompaniesStyles } from "../../styles/screens/companies.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useCompanyPage } from "./queries.ts";
 
@@ -34,8 +34,7 @@ function CompaniesScreen() {
   const [archived, setArchived] = useState(false);
   const first = useCompanyPage(null, true, archived);
   let body;
-  if (first.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={cow("companies.loading")} />;
+  if (first.isPending) body = <Skeleton shape="row" aria-label={cow("companies.loading")} />;
   else if (first.isError) body = <ApiProblem area="companies" error={first.error} />;
   else if (first.data.items.length === 0)
     body = (

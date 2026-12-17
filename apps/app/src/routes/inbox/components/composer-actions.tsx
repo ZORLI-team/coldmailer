@@ -136,7 +136,12 @@ export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
                   {t("app.cancel")}
                 </Button>
               </DialogClose>
-              <Button type="submit" variant="primary" disabled={!ready || save.isPending}>
+              <Button
+                busy={save.isPending}
+                type="submit"
+                variant="primary"
+                disabled={!ready || save.isPending}
+              >
                 {iw("inbox.answer.save", { offer: target.name })}
               </Button>
             </DialogFooter>

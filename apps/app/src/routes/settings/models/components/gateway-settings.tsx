@@ -21,8 +21,7 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 export function GatewaySettings({ save }: { save: ModelChanges["saveGateway"] }) {
   const setting = useGatewaySetting(true);
   const [draft, setDraft] = useState<Draft | null>(null);
-  if (setting.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="models" error={setting.error} />;
   const { value, version } = setting.data.setting;
   const current = draft ?? {
@@ -78,7 +77,7 @@ export function GatewaySettings({ save }: { save: ModelChanges["saveGateway"] })
           />
         </Field>
         <div className="ce-app-form__actions">
-          <Button type="submit" disabled={save.isPending || draft === null}>
+          <Button busy={save.isPending} type="submit" disabled={save.isPending || draft === null}>
             {mow("models.gateway.save")}
           </Button>
         </div>

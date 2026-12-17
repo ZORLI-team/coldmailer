@@ -57,6 +57,7 @@ function KeySheet({
               <Button>{t("app.cancel")}</Button>
             </SheetClose>
             <Button
+              busy={save.isPending}
               type="submit"
               form={FORM_ID}
               variant="primary"

@@ -15,7 +15,7 @@ import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ChatMessageItem } from "./chat-message.tsx";
 import { draftOfAgent } from "./convert.ts";
 import { useAgentChanges, useAgentConversation, type Conversation } from "./queries.ts";
-import "./agent-chat.css";
+import "../../../../styles/screens/agent-chat.css";
 
 export interface AgentChatProps {
   /** The persona's id, or `new` for one not saved yet. */
@@ -60,7 +60,7 @@ export function AgentChat({ personaKey, draftNow, onDraft }: AgentChatProps) {
   };
   let body;
   if (conversation.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={pew("personas.agent.loading")} />;
+    body = <Skeleton shape="row" aria-label={pew("personas.agent.loading")} />;
   else if (conversation.isError)
     body = <ApiProblem area="personaAgent" error={conversation.error} />;
   else body = <Messages conversation={conversation.data} />;
@@ -96,7 +96,12 @@ export function AgentChat({ personaKey, draftNow, onDraft }: AgentChatProps) {
           />
         </Field>
         <div className="ce-agent-chat__actions">
-          <Button type="submit" variant="primary" disabled={sending || text.trim() === ""}>
+          <Button
+            busy={sending}
+            type="submit"
+            variant="primary"
+            disabled={sending || text.trim() === ""}
+          >
             {pew("personas.agent.send")}
           </Button>
           {started ? (

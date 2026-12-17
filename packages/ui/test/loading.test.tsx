@@ -1,0 +1,84 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Button, LoadingScreen, Skeleton, Spinner } from "../src/index.ts";
+
+// CR-136: one way to show loading and busy states, from @ce/ui.
+describe("busy buttons", () => {
+  it("CR-136 a busy Button is disabled, says aria-busy and shows a spinner before its label", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button variant="primary" busy onClick={onClick}>
+        Sending reply
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Sending reply" });
+    expect(button).toHaveProperty("disabled", true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.firstElementChild?.className).toBe("ce-spinner");
+    expect(button.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("CR-136 a Button that is not busy has no spinner and keeps its own disabled state", () => {
+    render(
+      <>
+        <Button>Save</Button>
+        <Button disabled>Send</Button>
+      </>,
+    );
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save.getAttribute("aria-busy")).toBeNull();
+    expect(save.querySelector(".ce-spinner")).toBeNull();
+    expect(save).toHaveProperty("disabled", false);
+    expect(screen.getByRole("button", { name: "Send" })).toHaveProperty("disabled", true);
+  });
+
+  it("CR-136 a Button rendered as a link draws no spinner and keeps no type", () => {
+    render(
+      <Button asChild busy>
+        <a href="/inbox">Open inbox</a>
+      </Button>,
+    );
+    const link = screen.getByRole("link", { name: "Open inbox" });
+    expect(link.querySelector(".ce-spinner")).toBeNull();
+    expect(link.getAttribute("type")).toBeNull();
+  });
+});
+
+describe("spinner and skeletons", () => {
+  it("CR-136 a Spinner on its own is a status with its label for screen readers", () => {
+    render(<Spinner label="Saving" />);
+    expect(screen.getByRole("status").textContent).toBe("Saving");
+  });
+
+  it("CR-136 Skeleton shapes come from the design system's classes", () => {
+    const { container } = render(
+      <>
+        <Skeleton />
+        <Skeleton shape="line" />
+        <Skeleton shape="title" />
+        <Skeleton shape="row" className="extra" />
+      </>,
+    );
+    const classes = [...container.querySelectorAll("[data-slot=skeleton]")].map((s) => s.className);
+    expect(classes).toEqual([
+      "ce-skeleton",
+      "ce-skeleton ce-skeleton--line",
+      "ce-skeleton ce-skeleton--title",
+      "ce-skeleton ce-skeleton--row extra",
+    ]);
+  });
+
+  it("CR-136 LoadingScreen announces its label and hides its skeleton lines", () => {
+    render(<LoadingScreen label="Loading" />);
+    const status = screen.getByRole("status");
+    expect(status.className).toBe("ce-loading-screen");
+    expect(status.textContent).toBe("Loading");
+    expect(status.querySelector(".ce-loading-screen__body")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(status.querySelectorAll(".ce-skeleton")).toHaveLength(3);
+  });
+});

@@ -29,8 +29,7 @@ function SendingDomainsScreen() {
   const [removing, setRemoving] = useState<SendingDomain | null>(null);
 
   let body;
-  if (domains.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={mxw("sendingDomains.loading")} />;
+  if (domains.isPending) body = <Skeleton shape="row" aria-label={mxw("sendingDomains.loading")} />;
   else if (domains.isError) body = <ApiProblem area="sendingDomains" error={domains.error} />;
   else
     body = (

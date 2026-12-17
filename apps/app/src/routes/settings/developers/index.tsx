@@ -17,7 +17,7 @@ import { sw } from "../components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
 import { AddEndpoint } from "./components/add-endpoint.tsx";
 import { Deliveries } from "./components/deliveries.tsx";
-import { useDevelopersStyles } from "./components/developers-styles.ts";
+import { useDevelopersStyles } from "../../../styles/screens/developers.ts";
 import { EndpointsTable } from "./components/endpoints-table.tsx";
 import { KeysTable } from "./components/keys-table.tsx";
 import { MakeKey } from "./components/make-key.tsx";
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/settings/developers/")({
 type Pending = { kind: "endpoint"; endpoint: WebhookEndpoint } | { kind: "key"; key: ApiKey };
 
 function Loading() {
-  return <Skeleton className="ce-app-skeleton--row" aria-label={dvw("developers.loading")} />;
+  return <Skeleton shape="row" aria-label={dvw("developers.loading")} />;
 }
 
 function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void }) {

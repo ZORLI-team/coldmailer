@@ -65,7 +65,12 @@ function AddAnswer({ offer, changes }: { offer: Offer; changes: OfferChanges }) 
         />
       </Field>
       <div>
-        <Button type="submit" variant="add" disabled={!ready || changes.addAnswer.isPending}>
+        <Button
+          busy={changes.addAnswer.isPending}
+          type="submit"
+          variant="add"
+          disabled={!ready || changes.addAnswer.isPending}
+        >
           {ofw("offers.answers.add")}
         </Button>
       </div>

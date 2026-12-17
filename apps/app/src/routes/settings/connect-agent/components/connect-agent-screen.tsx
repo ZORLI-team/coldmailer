@@ -15,7 +15,7 @@ import { CopyValue } from "../../components/copy-value.tsx";
 import { SettingsHeader } from "../../components/settings-header.tsx";
 import { Abilities } from "./abilities.tsx";
 import { Clients } from "./clients.tsx";
-import "./connect-agent.css";
+import "../../../../styles/screens/connect-agent.css";
 import { aw } from "./messages.ts";
 
 type Connection = Schemas.AgentConnection;
@@ -80,7 +80,7 @@ export function ConnectAgentScreen() {
       </Notice>
     );
   else if (connection.data === undefined)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={aw("loading")} />;
+    body = <Skeleton shape="row" aria-label={aw("loading")} />;
   else {
     const { ready } = connection.data;
     chip = (

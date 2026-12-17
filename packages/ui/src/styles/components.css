@@ -65,6 +65,15 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* Busy: the action is running. The button stays readable and shows a
+   spinner before its label; it cannot be pressed again until it finishes. */
+.ce-btn[aria-busy="true"] {
+  opacity: 0.8;
+  cursor: progress;
+}
+.ce-btn[aria-busy="true"] > svg {
+  display: none;
+}
 .ce-btn svg {
   width: 16px;
   height: 16px;
@@ -1593,6 +1602,58 @@
   }
   50% {
     opacity: 0.5;
+  }
+}
+/* Skeleton shapes: a line of text (the default, sized by its container), a
+   heading, and a row the height of a prominent control. */
+.ce-skeleton--line {
+  height: var(--space-4);
+}
+.ce-skeleton--title {
+  height: var(--space-8);
+}
+.ce-skeleton--row {
+  height: var(--control-lg);
+}
+/* A whole screen while the app starts: skeleton lines centred on the page. */
+.ce-loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-6) var(--space-4);
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.ce-loading-screen__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--measure);
+}
+
+/* Spinner: an action someone started is under way (a busy button). Content
+   that is loading uses Skeleton instead. It takes the colour of its text. */
+.ce-spinner {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: var(--focus-width) solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ce-spin 0.8s linear infinite;
+}
+@keyframes ce-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ce-spinner {
+    animation: none;
   }
 }
 

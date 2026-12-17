@@ -34,8 +34,7 @@ function complete(footer: Footer): boolean {
 export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"] }) {
   const setting = useComplianceFooter();
   const [editing, setEditing] = useState<Footer | null>(null);
-  if (setting.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = footerOf(setting.data.setting.value);
   if (editing === null)
@@ -115,7 +114,12 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
         />
       </Field>
       <div className="ce-app-form__actions">
-        <Button type="submit" variant="primary" disabled={save.isPending || !complete(editing)}>
+        <Button
+          busy={save.isPending}
+          type="submit"
+          variant="primary"
+          disabled={save.isPending || !complete(editing)}
+        >
           {sqw("sequences.footer.save")}
         </Button>
         <Button

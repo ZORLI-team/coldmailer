@@ -54,8 +54,7 @@ function sendsOf(domain: SendingDomain): string {
 export function DomainsSummary() {
   const domains = useSendingDomains();
   let body;
-  if (domains.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
+  if (domains.isPending) body = <Skeleton shape="row" aria-label={t("app.loading")} />;
   else if (domains.isError) body = <ApiProblem area="mailboxes" error={domains.error} />;
   else if (domains.data.items.length === 0)
     body = (

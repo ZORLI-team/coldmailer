@@ -15,7 +15,7 @@ import { ModelTable } from "./components/model-table.tsx";
 import { PersonaChart } from "./components/persona-chart.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { RateTable } from "./components/rate-table.tsx";
-import { useResultsStyles } from "./components/results-styles.ts";
+import { useResultsStyles } from "../../styles/screens/results.ts";
 import { Summary } from "./components/summary.tsx";
 import { countOf } from "./components/format.ts";
 import { rsw } from "./components/messages.ts";
@@ -114,8 +114,7 @@ function ResultsScreen() {
   const navigate = useNavigate({ from: "/results/" });
   const results = useResults(period);
   let body;
-  if (results.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={rsw("results.loading")} />;
+  if (results.isPending) body = <Skeleton shape="row" aria-label={rsw("results.loading")} />;
   else if (results.isError) body = <ApiProblem area="results" error={results.error} />;
   else if (results.data.totals.sent === 0 && results.data.byModel.length === 0)
     body = (
