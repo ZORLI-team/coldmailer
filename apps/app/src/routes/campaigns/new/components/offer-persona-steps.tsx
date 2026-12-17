@@ -125,6 +125,7 @@ export function PersonaStep({
           onBack={step.back}
           primary={
             <Button
+              busy={changes.update.isPending}
               variant="primary"
               disabled={value === null || changes.update.isPending}
               onClick={next}

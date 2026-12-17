@@ -15,7 +15,7 @@ import { formatDate } from "../../lib/format.ts";
 import { AttributeValues } from "../attributes/attribute-values.tsx";
 import { atw } from "../attributes/messages.ts";
 import { ApiProblem } from "../problem/api-problem.tsx";
-import { useAccountStyles } from "./account-styles.ts";
+import { useAccountStyles } from "../../styles/screens/account.ts";
 import { Commitments } from "./commitments.tsx";
 import { aw } from "./messages.ts";
 import { Notes } from "./notes.tsx";
@@ -63,8 +63,7 @@ export function AccountPanel({ companyId, compact = false, contact }: AccountPan
   useAccountStyles();
   const account = useAccount(companyId);
   const changes = useAccountChanges();
-  if (account.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={aw("account.loading")} />;
+  if (account.isPending) return <Skeleton shape="row" aria-label={aw("account.loading")} />;
   if (account.isError) return <ApiProblem area="companies" error={account.error} />;
   return (
     <div className="ce-account" data-compact={compact ? "true" : undefined}>

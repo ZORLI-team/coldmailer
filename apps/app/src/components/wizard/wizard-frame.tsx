@@ -16,7 +16,7 @@ import { AGENT_PATH } from "../layout/app-nav.tsx";
 import { useViewport } from "../layout/viewport.ts";
 import { zt } from "./messages.ts";
 import { canOpen, numberOf, type WizardStep } from "./steps.ts";
-import "./wizard.css";
+import "../../styles/screens/wizard.css";
 
 export interface StepNavProps<Id extends string> {
   steps: readonly WizardStep<Id>[];

@@ -128,7 +128,7 @@ export function BuildBaseForm({
         error={isApiError(save.error, RETURN_URL_REFUSED) ? null : save.error}
       />
       <div className="ce-app-form__actions">
-        <Button type="submit" disabled={save.isPending || !complete}>
+        <Button busy={save.isPending} type="submit" disabled={save.isPending || !complete}>
           {save.isPending ? wt("buildbase.busy") : wt("buildbase.action")}
         </Button>
         {save.data === undefined ? null : <Check>{wt("buildbase.saved")}</Check>}

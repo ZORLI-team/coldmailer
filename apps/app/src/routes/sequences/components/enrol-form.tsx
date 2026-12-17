@@ -155,7 +155,11 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
         })}
       </div>
       <div className="ce-app-form__actions">
-        <Button type="submit" disabled={enrol.isPending || mailboxId === "" || email.trim() === ""}>
+        <Button
+          busy={enrol.isPending}
+          type="submit"
+          disabled={enrol.isPending || mailboxId === "" || email.trim() === ""}
+        >
           {sqw("sequences.enrol.submit")}
         </Button>
       </div>

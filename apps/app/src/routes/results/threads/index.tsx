@@ -13,7 +13,7 @@ import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { rsw } from "../components/messages.ts";
 import { iw } from "../../inbox/components/messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { useResultsStyles } from "../components/results-styles.ts";
+import { useResultsStyles } from "../../../styles/screens/results.ts";
 import {
   useNames,
   useResultThreads,
@@ -59,10 +59,7 @@ export const Route = createFileRoute("/results/threads/")({
 function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
   const page = useResultThreads(search, search, offset);
   const names = useNames(page.data?.items);
-  if (page.isPending)
-    return (
-      <Skeleton className="ce-app-skeleton--row" aria-label={rsw("results.threads.loading")} />
-    );
+  if (page.isPending) return <Skeleton shape="row" aria-label={rsw("results.threads.loading")} />;
   if (page.isError) return <ApiProblem area="results" error={page.error} />;
   if (page.data.items.length === 0 && offset === 0)
     return (

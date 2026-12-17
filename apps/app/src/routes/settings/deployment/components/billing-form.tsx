@@ -45,7 +45,11 @@ export function BillingForm({ billing, save }: BillingFormProps) {
       </RadioGroup>
       <ApiProblem area="deployment" title={dt("notSaved")} error={save.error} />
       <div className="ce-app-form__actions">
-        <Button type="submit" disabled={save.isPending || mode === billing.mode}>
+        <Button
+          busy={save.isPending}
+          type="submit"
+          disabled={save.isPending || mode === billing.mode}
+        >
           {dt("billing.save")}
         </Button>
       </div>

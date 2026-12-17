@@ -116,6 +116,7 @@ export function SequenceStep({
           }
           primary={
             <Button
+              busy={busy}
               variant="primary"
               disabled={!ready || busy}
               onClick={() => {

@@ -123,7 +123,7 @@ export function AgentClientForm({ saved, apiBaseUrl, onChanged }: AgentClientFor
         </Field>
         <ApiProblem area="deployment" title={dt("notSaved")} error={save.error ?? remove.error} />
         <div className="ce-app-form__actions">
-          <Button type="submit" disabled={save.isPending || !complete}>
+          <Button busy={save.isPending} type="submit" disabled={save.isPending || !complete}>
             {save.isPending ? dt("agent.busy") : dt("agent.save")}
           </Button>
           {saved.clientId === null ? null : (

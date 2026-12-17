@@ -25,8 +25,7 @@ export interface ComposerProps {
 export function Composer({ threadId, messages }: ComposerProps) {
   const answer = useThreadDraft(threadId);
   const mailboxes = useMailboxes();
-  if (answer.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={iw("inbox.composer.loading")} />;
+  if (answer.isPending) return <Skeleton shape="row" aria-label={iw("inbox.composer.loading")} />;
   if (answer.isError) return <ApiProblem area="inbox" error={answer.error} />;
   const { draft } = answer.data;
   if (draft === null) return <Notice>{iw("inbox.composer.none")}</Notice>;

@@ -94,7 +94,7 @@ export function StepContent(props: StepProps) {
       );
     case "agents":
       return overview === undefined ? (
-        <Skeleton className="ce-app-skeleton--row" aria-label={wt("loading")} />
+        <Skeleton shape="row" aria-label={wt("loading")} />
       ) : (
         <AgentsStep
           apiBaseUrl={props.apiBaseUrl}

@@ -14,9 +14,9 @@ import { TwoWays } from "../../components/guide/two-ways.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { PauseAllButton } from "../../components/layout/pause-all.tsx";
 import { useViewport } from "../../components/layout/viewport.ts";
-import { useSequencesStyles } from "../sequences/components/sequences-styles.ts";
+import { useSequencesStyles } from "../../styles/screens/sequences.ts";
 import { CampaignList } from "./components/campaign-list.tsx";
-import { useCampaignsStyles } from "./components/campaigns-styles.ts";
+import { useCampaignsStyles } from "../../styles/screens/campaigns.ts";
 import { lw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { ct } from "./new/components/messages.ts";
@@ -51,8 +51,7 @@ function CampaignsScreen() {
     </Button>
   );
   let body;
-  if (campaigns.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={lw("campaigns.loading")} />;
+  if (campaigns.isPending) body = <Skeleton shape="row" aria-label={lw("campaigns.loading")} />;
   else if (campaigns.isError) body = <ApiProblem area="campaigns" error={campaigns.error} />;
   else if (campaigns.data.items.length === 0)
     body = (

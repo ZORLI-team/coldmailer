@@ -36,9 +36,7 @@ function TrackingDomainsScreen() {
 
   let body;
   if (domains.isPending)
-    body = (
-      <Skeleton className="ce-app-skeleton--row" aria-label={tdw("trackingDomains.loading")} />
-    );
+    body = <Skeleton shape="row" aria-label={tdw("trackingDomains.loading")} />;
   else if (domains.isError) body = <ApiProblem area="trackingDomains" error={domains.error} />;
   else {
     const { items, setup } = domains.data;

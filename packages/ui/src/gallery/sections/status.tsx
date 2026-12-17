@@ -3,6 +3,7 @@ import { Button } from "../../components/button.tsx";
 import { Notice } from "../../components/notice.tsx";
 import { NotificationCenter, NotificationItem } from "../../components/notification-center.tsx";
 import { Skeleton } from "../../components/skeleton.tsx";
+import { Spinner } from "../../components/spinner.tsx";
 import { StatusChip } from "../../components/status-chip.tsx";
 import { toast } from "../../components/toaster.tsx";
 import { GallerySection, type SectionProps } from "./section.tsx";
@@ -65,6 +66,17 @@ export function StatusSection({ prefix }: SectionProps) {
             <Skeleton className="ce-ui-skeleton-line" />
             <Skeleton className="ce-ui-skeleton-line" />
           </span>
+          <span className="ce-ui-gallery__stack" role="status" aria-label="Loading a page">
+            <Skeleton shape="title" />
+            <Skeleton shape="line" />
+            <Skeleton shape="row" />
+          </span>
+        </div>
+      </GallerySection>
+      <GallerySection title="Spinner">
+        <div className="ce-ui-gallery__row">
+          <Button busy>Checking…</Button>
+          <Spinner label="Saving" />
         </div>
       </GallerySection>
       <GallerySection title="NotificationCenter">

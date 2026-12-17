@@ -9,7 +9,7 @@ import { Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { Campaign, LaunchCheck } from "../queries.ts";
 import { lw } from "./messages.ts";
-import "./campaigns.css";
+import "../../../styles/screens/campaigns.css";
 
 /** `proof_point` reads "proof point"; several read "a, b and c". */
 export function slotList(slots: readonly string[]): string {

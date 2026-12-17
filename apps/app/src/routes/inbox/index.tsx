@@ -28,7 +28,7 @@ import { SearchBox } from "./components/search-box.tsx";
 import { ThreadList } from "./components/thread-list.tsx";
 import { ThreadPane } from "./components/thread-pane.tsx";
 import { useCoalesced, useLiveUpdates } from "./components/use-live-updates.ts";
-import { useInboxStyles } from "./components/inbox-styles.ts";
+import { useInboxStyles } from "../../styles/screens/inbox.ts";
 import {
   DEFAULT_FILTER,
   DEFAULT_VIEW,

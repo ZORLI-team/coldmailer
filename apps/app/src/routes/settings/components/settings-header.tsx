@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { sw } from "./messages.ts";
-import "./settings.css";
+import "../../../styles/screens/settings.css";
 
 export interface SettingsHeaderProps {
   title: ReactNode;

@@ -48,8 +48,7 @@ export function ConnectWizard({ search, go }: ConnectWizardProps) {
   };
 
   let body;
-  if (options.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={mt("mailboxConnect.loading")} />;
+  if (options.isPending) body = <Skeleton shape="row" aria-label={mt("mailboxConnect.loading")} />;
   else if (options.isError) body = <ApiProblem area="mailboxConnect" error={options.error} />;
   else if (current === "provider")
     body = (

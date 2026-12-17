@@ -1,12 +1,15 @@
 /**
  * Button, ported from the admin-dashboard's shadcn/ui button and restyled to
  * the design system's ce-btn (design/system/components/Button). One primary
- * button per screen; `asChild` renders a link styled as a button.
+ * button per screen; `asChild` renders a link styled as a button. `busy`
+ * marks the action as running: the button is disabled, says aria-busy and
+ * shows a Spinner before its label.
  */
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn.ts";
+import { Spinner } from "./spinner.tsx";
 
 export const buttonVariants = cva("ce-btn", {
   variants: {
@@ -26,17 +29,40 @@ export type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     /** Render the child element (a link) with the button's look. */
     asChild?: boolean;
+    /** The button's action is running: disabled, aria-busy, a Spinner before the label. */
+    busy?: boolean;
   };
 
-export function Button({ className, variant, size, asChild = false, ...props }: ButtonProps) {
-  const Comp = asChild ? Slot : "button";
-  const type = asChild ? undefined : (props.type ?? "button");
+export function Button({
+  className,
+  variant,
+  size,
+  asChild = false,
+  busy = false,
+  disabled,
+  children,
+  type = "button",
+  ...props
+}: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size }), className);
+  if (asChild) {
+    return (
+      <Slot data-slot="button" className={classes} {...props}>
+        {children}
+      </Slot>
+    );
+  }
   return (
-    <Comp
+    <button
       data-slot="button"
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={classes}
       {...props}
       type={type}
-    />
+      disabled={disabled === true || busy}
+      aria-busy={busy ? true : undefined}
+    >
+      {busy ? <Spinner /> : null}
+      {children}
+    </button>
   );
 }

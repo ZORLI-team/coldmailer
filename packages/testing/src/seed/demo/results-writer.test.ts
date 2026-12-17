@@ -47,4 +47,18 @@ describe("the demo results", () => {
     expect(enrollments.filter((row) => row.positive)).toHaveLength(1);
     expect(await workspace.select(resultSends)).toHaveLength(result.data.threads.length);
   });
+
+  it("CR-137 the replied threads stay inside the results' default period whenever the seed runs", async () => {
+    const later = Date.UTC(2027, 5, 1, 9);
+    const sqlite = sqliteD1();
+    const db = createDatabase(sqlite.d1, { now: () => later });
+    const result = await seedDemoDatabase(db, { now: () => later });
+    const enrollments = await db.forWorkspace(result.workspaceId).select(resultEnrollments);
+    const replied = enrollments.filter((row) => row.replied);
+    expect(replied.length).toBeGreaterThan(0);
+    for (const row of replied) {
+      expect(row.repliedAt ?? 0).toBeLessThan(later);
+      expect(row.repliedAt ?? 0).toBeGreaterThan(later - 21 * 24 * 60 * 60 * 1000);
+    }
+  });
 });

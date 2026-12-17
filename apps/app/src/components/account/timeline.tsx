@@ -234,10 +234,7 @@ function Page({
 }) {
   const page = useTimeline(companyId, cursor);
   const me = useSaaSAuth().user?.id ?? null;
-  if (page.isPending)
-    return (
-      <Skeleton className="ce-app-skeleton--row" aria-label={aw("account.timeline.loading")} />
-    );
+  if (page.isPending) return <Skeleton shape="row" aria-label={aw("account.timeline.loading")} />;
   if (page.isError) return <ApiProblem area="companies" error={page.error} />;
   if (cursor === undefined && page.data.items.length === 0)
     return (

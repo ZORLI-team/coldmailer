@@ -26,7 +26,7 @@ import { Enrolments } from "../components/enrolments.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SendingRules } from "../components/sending-rules.tsx";
 import { SequenceEditor } from "../components/sequence-editor.tsx";
-import { useSequencesStyles } from "../components/sequences-styles.ts";
+import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
 import { StepsView } from "../components/steps-view.tsx";
 import { useSequence, useSequenceChanges, type Sequence } from "../queries.ts";
 
@@ -76,8 +76,7 @@ function SequenceScreen() {
 
   const back = <Link to="/sequences">{sqw("sequences.back")}</Link>;
   let body;
-  if (current.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={sqw("sequences.loading")} />;
+  if (current.isPending) body = <Skeleton shape="title" aria-label={sqw("sequences.loading")} />;
   else if (current.isError) body = <ApiProblem area="sequences" error={current.error} />;
   else {
     const sequence = current.data;
@@ -147,7 +146,7 @@ function SequenceScreen() {
               {sqw("sequences.olderText", { version: sequence.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton className="ce-app-skeleton--row" aria-label={sqw("sequences.loading")} />
+              <Skeleton shape="row" aria-label={sqw("sequences.loading")} />
             ) : older.isError ? (
               <ApiProblem area="sequences" error={older.error} />
             ) : (

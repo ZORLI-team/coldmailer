@@ -25,7 +25,7 @@ import { ArchivedList, DefinitionList } from "./components/definition-list.tsx";
 import { MemberValues } from "./components/member-values.tsx";
 import { RereadMemory } from "./components/reread-memory.tsx";
 import { aaw } from "./components/messages.ts";
-import { useAttributesSettingsStyles } from "./components/attributes-settings-styles.ts";
+import { useAttributesSettingsStyles } from "../../../styles/screens/attributes-settings.ts";
 
 export const Route = createFileRoute("/settings/attributes/")({
   component: AttributesScreen,
@@ -52,8 +52,7 @@ function AttributesScreen() {
   ) : null;
 
   let body;
-  if (active.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={aaw("attributes.loading")} />;
+  if (active.isPending) body = <Skeleton shape="row" aria-label={aaw("attributes.loading")} />;
   else if (active.isError) body = <ApiProblem area="companies" error={active.error} />;
   else if (active.data.items.length === 0 && (archived.data?.items.length ?? 0) === 0)
     body = (

@@ -92,7 +92,7 @@ export function SourceStep({
             />
           </Field>
           <div className="ce-app-form__actions">
-            <Button type="submit" disabled={busy || domains.trim() === ""}>
+            <Button busy={busy} type="submit" disabled={busy || domains.trim() === ""}>
               {cow("companies.source.check")}
             </Button>
           </div>

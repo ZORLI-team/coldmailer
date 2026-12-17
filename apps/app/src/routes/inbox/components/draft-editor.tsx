@@ -117,6 +117,7 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
       aria-label={compact ? iw("actions.bar") : undefined}
     >
       <Button
+        busy={busy}
         type="submit"
         form={formId}
         variant="primary"

@@ -140,7 +140,12 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
                 {t("app.cancel")}
               </Button>
             </DialogClose>
-            <Button type="submit" variant="primary" disabled={approve.isPending || campaign === ""}>
+            <Button
+              busy={approve.isPending}
+              type="submit"
+              variant="primary"
+              disabled={approve.isPending || campaign === ""}
+            >
               {rw("review.approve.action")}
             </Button>
           </DialogFooter>

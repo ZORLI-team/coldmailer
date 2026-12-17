@@ -13,7 +13,7 @@ import { mxw } from "./components/messages.ts";
 import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
-import { useMailboxesStyles } from "./index/components/mailboxes-styles.ts";
+import { useMailboxesStyles } from "../../styles/screens/mailboxes.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { useMailboxHealth, useResume, type MailboxHealth } from "./index/queries.ts";
 
@@ -37,8 +37,7 @@ function MailboxesScreen() {
   };
 
   let body;
-  if (health.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={mxw("mailboxes.loading")} />;
+  if (health.isPending) body = <Skeleton shape="row" aria-label={mxw("mailboxes.loading")} />;
   else if (health.isError) body = <ApiProblem area="mailboxes" error={health.error} />;
   else if (health.data.items.length === 0)
     body = <EmptyState title={mxw("mailboxes.emptyTitle")} text={mxw("mailboxes.emptyText")} />;

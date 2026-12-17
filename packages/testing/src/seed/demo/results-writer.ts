@@ -122,16 +122,32 @@ function history(context: DemoWriteContext, tally: Tally): void {
   }
 }
 
+/**
+ * How far to move the example threads' fixed dates so the newest lands a day
+ * before `now`: the counters are written relative to `now`, and without this
+ * the threads fell out of the results' default period weeks after the dates
+ * in threads.ts, so a number opened an empty list.
+ */
+function threadShift(context: DemoWriteContext): number {
+  const times = context.data.threads.flatMap((thread) =>
+    thread.messages.map((message) => Date.parse(message.sentAt)),
+  );
+  const newest = Math.max(...times);
+  return Number.isFinite(newest) ? Math.max(0, context.now - MS_PER_DAY - newest) : 0;
+}
+
 /** The example's threads: enrolments of the campaign whose first email got the reply. */
 function threadRows(context: DemoWriteContext) {
   const { data } = context;
+  const shift = threadShift(context);
+  const at = (time: string | undefined) => Date.parse(time ?? "") + shift;
   return data.threads.map((thread, index) => {
     const first = thread.messages.find((message) => message.direction === "outbound");
     const reply = thread.messages.find((message) => message.direction === "inbound");
     const angle = DEMO_ANGLES[index % DEMO_ANGLES.length] ?? "";
     const isReply = thread.intent !== "out_of_office";
     const enrollmentId = demoResultEnrollmentId(index);
-    const sentAt = Date.parse(first?.sentAt ?? reply?.sentAt ?? "");
+    const sentAt = at(first?.sentAt ?? reply?.sentAt);
     const groups = {
       campaignId: demoCampaignId(),
       personaId: data.persona.id,
@@ -154,7 +170,7 @@ function threadRows(context: DemoWriteContext) {
         labelMessageId: reply?.id ?? null,
         replyPosition: isReply ? 1 : null,
         replyMailboxId: isReply ? demoMailboxId() : null,
-        repliedAt: isReply && reply !== undefined ? Date.parse(reply.sentAt) : null,
+        repliedAt: isReply && reply !== undefined ? at(reply.sentAt) : null,
         unsubscribedAt: null,
         enrolledAt: sentAt,
       },

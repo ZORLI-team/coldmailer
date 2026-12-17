@@ -17,5 +17,6 @@ A button runs one action and says what that action is: "Approve and enrol", "Sen
 - Labels are verbs in sentence case. No arrows or emoji in labels.
 - Icons are optional, 18px, before the label. An icon-only button needs `aria-label`.
 - Disabled buttons keep their label and say why nearby ("Nothing sends until DMARC passes").
+- While its action runs, a button is busy: `aria-busy="true"` and `disabled`, with a Spinner (`ce-spinner`) before the label in place of its icon. Only the button that was pressed turns busy; others nearby are just disabled.
 
 **Tokens:** `accent`, `accent-hover`, `on-accent`, `control-border`, `surface-panel`, `surface-muted`, `radius-md`, `control-lg`, `focus`.

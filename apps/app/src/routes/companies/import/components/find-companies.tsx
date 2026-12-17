@@ -88,7 +88,7 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
 
   let body;
   if (providers.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={cow("companies.find.loading")} />;
+    body = <Skeleton shape="row" aria-label={cow("companies.find.loading")} />;
   else if (providers.isError) body = <ApiProblem area="companies" error={providers.error} />;
   else {
     const provider = providers.data.items.find((each) => each.ready);
@@ -123,7 +123,11 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
               />
             </Field>
             <div className="ce-app-form__actions">
-              <Button type="submit" disabled={search.isPending || query.trim() === ""}>
+              <Button
+                busy={search.isPending}
+                type="submit"
+                disabled={search.isPending || query.trim() === ""}
+              >
                 {cow("companies.find.search", { name: provider.name })}
               </Button>
             </div>

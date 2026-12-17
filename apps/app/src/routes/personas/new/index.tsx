@@ -15,7 +15,7 @@ import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import { PersonaTemplatePicker } from "../components/template-picker/template-picker.tsx";
-import { usePersonasStyles } from "../components/personas-styles.ts";
+import { usePersonasStyles } from "../../../styles/screens/personas.ts";
 import { usePersonaChanges } from "../queries.ts";
 
 export const Route = createFileRoute("/personas/new/")({

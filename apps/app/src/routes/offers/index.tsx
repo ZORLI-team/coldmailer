@@ -25,7 +25,7 @@ import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
 import { ofw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
-import { useOffersStyles } from "./components/offers-styles.ts";
+import { useOffersStyles } from "../../styles/screens/offers.ts";
 import { useOffers } from "./queries.ts";
 import { formatDate } from "../../lib/format.ts";
 
@@ -38,8 +38,7 @@ function OffersScreen() {
   const [archived, setArchived] = useState(false);
   const offers = useOffers(archived);
   let body;
-  if (offers.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={ofw("offers.loading")} />;
+  if (offers.isPending) body = <Skeleton shape="row" aria-label={ofw("offers.loading")} />;
   else if (offers.isError) body = <ApiProblem area="offers" error={offers.error} />;
   else if (offers.data.items.length === 0)
     body = <EmptyState title={ofw("offers.emptyTitle")} text={ofw("offers.emptyText")} />;

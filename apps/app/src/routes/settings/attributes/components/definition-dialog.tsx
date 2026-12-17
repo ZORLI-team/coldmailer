@@ -241,7 +241,7 @@ export function DefinitionDialog(props: DefinitionDialogProps) {
                 {t("app.cancel")}
               </Button>
             </DialogClose>
-            <Button type="submit" variant="primary" disabled={busy || !ready}>
+            <Button busy={busy} type="submit" variant="primary" disabled={busy || !ready}>
               {aaw("attributes.save")}
             </Button>
           </DialogFooter>

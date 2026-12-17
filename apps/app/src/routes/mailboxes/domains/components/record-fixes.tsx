@@ -81,6 +81,7 @@ function RecordFix({ domain, record, cloudflare, write }: FixProps) {
         )}
         {writable ? (
           <Button
+            busy={write.isPending}
             variant="primary"
             disabled={write.isPending}
             onClick={() => {

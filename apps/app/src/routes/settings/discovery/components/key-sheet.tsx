@@ -45,6 +45,7 @@ export function KeySheet({ name, saving, error, onSave, onClose }: KeySheetProps
               <Button>{t("app.cancel")}</Button>
             </SheetClose>
             <Button
+              busy={saving}
               type="submit"
               form={FORM_ID}
               variant="primary"

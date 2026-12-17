@@ -75,6 +75,7 @@ export function AddEndpoint({ add, events }: AddEndpointProps) {
         </fieldset>
         <div className="ce-app-form__actions">
           <Button
+            busy={add.isPending}
             type="submit"
             variant="primary"
             disabled={add.isPending || url.trim() === "" || picked.length === 0}

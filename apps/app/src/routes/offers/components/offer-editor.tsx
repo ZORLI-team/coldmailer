@@ -134,7 +134,12 @@ export function OfferEditor(props: OfferEditorProps) {
         />
         <ApiProblem area="offers" error={error} />
         <div className="ce-app-form__actions">
-          <Button type="submit" variant="primary" disabled={saving || (!changed && !isNew)}>
+          <Button
+            busy={saving}
+            type="submit"
+            variant="primary"
+            disabled={saving || (!changed && !isNew)}
+          >
             {saveLabel}
           </Button>
           {changed ? (

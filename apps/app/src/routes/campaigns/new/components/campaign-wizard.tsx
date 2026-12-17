@@ -65,7 +65,7 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
   if (waiting)
     return (
       <Shell>
-        <Skeleton className="ce-app-skeleton--title" aria-label={ct("loading")} />
+        <Skeleton shape="title" aria-label={ct("loading")} />
       </Shell>
     );
   const failed = [draftRead, ...reads].find((read) => read.isError)?.error ?? null;

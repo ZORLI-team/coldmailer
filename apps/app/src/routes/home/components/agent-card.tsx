@@ -30,8 +30,7 @@ function copy(text: string): void {
 
 function Connection() {
   const connection = useAgentConnection();
-  if (connection.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={ht("agent.loading")} />;
+  if (connection.isPending) return <Skeleton shape="row" aria-label={ht("agent.loading")} />;
   if (connection.isError)
     return (
       <Notice tone="caution" title={ht("unknown")}>

@@ -24,7 +24,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { cow } from "../components/messages.ts";
-import { useCompaniesStyles } from "../components/companies-styles.ts";
+import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { Timeline } from "../../../components/account/timeline.tsx";
@@ -93,8 +93,7 @@ function CompanyScreen() {
   const company = useCompany(id);
   const back = <Link to="/companies">{cow("companies.back")}</Link>;
   let body;
-  if (company.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={cow("companies.loadingOne")} />;
+  if (company.isPending) body = <Skeleton shape="row" aria-label={cow("companies.loadingOne")} />;
   else if (company.isError) body = <ApiProblem area="companies" error={company.error} />;
   else
     body = (

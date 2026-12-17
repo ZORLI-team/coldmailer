@@ -24,8 +24,8 @@ import { useState, type SyntheticEvent } from "react";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { lw } from "../components/messages.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
-import { useSequencesStyles } from "../../sequences/components/sequences-styles.ts";
-import { useCampaignsStyles } from "../components/campaigns-styles.ts";
+import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
+import { useCampaignsStyles } from "../../../styles/screens/campaigns.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useDoNotContact, useDoNotContactChanges } from "../queries.ts";
 
@@ -60,8 +60,7 @@ function DoNotContactScreen() {
   };
 
   let body;
-  if (list.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={lw("campaigns.dnc.loading")} />;
+  if (list.isPending) body = <Skeleton shape="row" aria-label={lw("campaigns.dnc.loading")} />;
   else if (list.isError) body = <ApiProblem area="campaigns" error={list.error} />;
   else if (list.data.items.length === 0)
     body = (
@@ -130,6 +129,7 @@ function DoNotContactScreen() {
         <ApiProblem area="campaigns" error={changes.add.error} />
         <div>
           <Button
+            busy={changes.add.isPending}
             type="submit"
             variant="primary"
             disabled={changes.add.isPending || csv.trim() === ""}

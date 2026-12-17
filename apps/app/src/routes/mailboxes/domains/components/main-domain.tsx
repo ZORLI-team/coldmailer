@@ -13,8 +13,7 @@ import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) {
   const setting = useMainDomainSetting();
   const [draft, setDraft] = useState<string | null>(null);
-  if (setting.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="sendingDomains" error={setting.error} />;
   const stored = setting.data.setting.value["mainDomain"];
   const current = typeof stored === "string" ? stored : null;
@@ -63,7 +62,7 @@ export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) 
           />
         </Field>
         <div className="ce-app-form__actions">
-          <Button type="submit" disabled={save.isPending || draft === null}>
+          <Button busy={save.isPending} type="submit" disabled={save.isPending || draft === null}>
             {mxw("sendingDomains.main.save")}
           </Button>
         </div>

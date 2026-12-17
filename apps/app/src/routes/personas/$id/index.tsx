@@ -30,7 +30,7 @@ import { usePersonaAgent } from "../components/agent-chat/use-persona-agent.ts";
 import { bodyOf, draftOf, EMPTY_DRAFT } from "../components/draft.ts";
 import { PersonaEditor } from "../components/persona-editor.tsx";
 import { PersonaView } from "../components/persona-view.tsx";
-import { usePersonasStyles } from "../components/personas-styles.ts";
+import { usePersonasStyles } from "../../../styles/screens/personas.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { Sharing } from "../components/sharing.tsx";
 import { usePersona, usePersonaChanges, type Persona } from "../queries.ts";
@@ -100,8 +100,7 @@ function PersonaScreen() {
 
   const back = <Link to="/personas">{pew("personas.back")}</Link>;
   let body;
-  if (current.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={pew("personas.loading")} />;
+  if (current.isPending) body = <Skeleton shape="title" aria-label={pew("personas.loading")} />;
   else if (current.isError) body = <ApiProblem area="personas" error={current.error} />;
   else {
     const persona = current.data;
@@ -174,7 +173,7 @@ function PersonaScreen() {
               {pew("personas.olderText", { version: persona.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton className="ce-app-skeleton--row" aria-label={pew("personas.loading")} />
+              <Skeleton shape="row" aria-label={pew("personas.loading")} />
             ) : older.isError ? (
               <ApiProblem area="personas" error={older.error} />
             ) : (

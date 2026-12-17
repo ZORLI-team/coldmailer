@@ -97,6 +97,7 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
           onBack={back}
           primary={
             <Button
+              busy={connect.isPending}
               type="submit"
               form={formId}
               variant="primary"

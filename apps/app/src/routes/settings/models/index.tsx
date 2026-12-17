@@ -33,7 +33,7 @@ function ModelsScreen() {
     <div className="ce-app-page ce-settings">
       <SettingsHeader title={mow("models.title")} text={mow("models.text")} />
       {models.isPending ? (
-        <Skeleton className="ce-app-skeleton--row" aria-label={mow("models.loading")} />
+        <Skeleton shape="row" aria-label={mow("models.loading")} />
       ) : models.isError ? (
         <ApiProblem area="models" error={models.error} />
       ) : (

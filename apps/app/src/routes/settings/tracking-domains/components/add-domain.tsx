@@ -71,6 +71,7 @@ export function AddDomain({ add, ready }: { add: TrackingChanges["add"]; ready: 
         </Field>
         <div className="ce-app-form__actions">
           <Button
+            busy={add.isPending}
             type="submit"
             variant="primary"
             disabled={!ready || add.isPending || hostname.trim() === ""}

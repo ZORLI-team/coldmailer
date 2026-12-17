@@ -61,7 +61,11 @@ export function CodeForm({ kind, onAccepted }: CodeFormProps) {
       </Field>
       <ApiProblem area="setup" error={verify.error} />
       <div className="ce-app-form__actions">
-        <Button type="submit" disabled={verify.isPending || token.trim() === ""}>
+        <Button
+          busy={verify.isPending}
+          type="submit"
+          disabled={verify.isPending || token.trim() === ""}
+        >
           {verify.isPending ? wt("code.busy") : wt("code.action")}
         </Button>
       </div>

@@ -43,7 +43,14 @@ export { EmptyState, type EmptyStateProps } from "./components/empty-state.tsx";
 export { ErrorPage, type ErrorPageProps } from "./components/error-page.tsx";
 export { FileDrop, type FileDropProps } from "./components/file-drop.tsx";
 export * from "./components/segmented-control.tsx";
-export { Skeleton } from "./components/skeleton.tsx";
+export {
+  LoadingScreen,
+  Skeleton,
+  type LoadingScreenProps,
+  type SkeletonProps,
+  type SkeletonShape,
+} from "./components/skeleton.tsx";
+export { Spinner, type SpinnerProps } from "./components/spinner.tsx";
 export { Avatar, type AvatarProps } from "./components/avatar.tsx";
 export { Wordmark, type WordmarkProps } from "./components/wordmark.tsx";
 export { TextLink, type TextLinkProps } from "./components/text-link.tsx";

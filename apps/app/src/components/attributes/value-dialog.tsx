@@ -161,6 +161,7 @@ export function ValueDialog({ target, entityId, item, changes, onClose }: ValueD
               </Button>
             </DialogClose>
             <Button
+              busy={changes.set.isPending}
               type="submit"
               variant="primary"
               disabled={changes.set.isPending || value === null}

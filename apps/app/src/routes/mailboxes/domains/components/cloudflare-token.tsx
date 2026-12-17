@@ -71,7 +71,11 @@ export function CloudflareToken({ connection, save, forget }: CloudflareTokenPro
             />
           </Field>
           <div className="ce-app-form__actions">
-            <Button type="submit" disabled={save.isPending || token.trim() === ""}>
+            <Button
+              busy={save.isPending}
+              type="submit"
+              disabled={save.isPending || token.trim() === ""}
+            >
               {save.isPending
                 ? mxw("sendingDomains.cloudflare.testing")
                 : mxw("sendingDomains.cloudflare.save")}

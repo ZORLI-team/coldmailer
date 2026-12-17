@@ -12,7 +12,7 @@ import { AnglePane } from "./components/angle-pane.tsx";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { rw } from "./components/messages.ts";
 import { QueueList } from "./components/queue-list.tsx";
-import { useReviewStyles } from "./components/review-styles.ts";
+import { useReviewStyles } from "../../styles/screens/review.ts";
 import { useQueuePage } from "./queries.ts";
 
 interface ReviewSearch {
@@ -31,8 +31,7 @@ function ReviewScreen() {
   const first = useQueuePage(null);
   const shown = contact ?? first.data?.items[0]?.contactId;
   let list;
-  if (first.isPending)
-    list = <Skeleton className="ce-app-skeleton--row" aria-label={rw("review.loading")} />;
+  if (first.isPending) list = <Skeleton shape="row" aria-label={rw("review.loading")} />;
   else if (first.isError) list = <ApiProblem area="review" error={first.error} />;
   else if (first.data.items.length === 0)
     list = (
