@@ -46,8 +46,7 @@ export function MailboxList() {
   const [removing, setRemoving] = useState<Mailbox | null>(null);
 
   let body;
-  if (mailboxes.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
+  if (mailboxes.isPending) body = <Skeleton shape="row" aria-label={t("app.loading")} />;
   else if (mailboxes.isError)
     body = (
       <Notice tone="caution" role="alert">

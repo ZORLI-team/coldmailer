@@ -9,7 +9,7 @@ import { Button, EmptyState, Skeleton, TextLink, toast } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { ApiProblem } from "../problem/api-problem.tsx";
-import { useAttributeStyles } from "./attribute-styles.ts";
+import { useAttributeStyles } from "../../styles/screens/attributes.ts";
 import { atw, type AttributeWord } from "./messages.ts";
 import {
   useAttributeValues,
@@ -57,8 +57,7 @@ export function AttributeValues(props: AttributeValuesProps) {
   const [editing, setEditing] = useState<AttributeValue | null>(null);
   const headingId = `attributes-${target}-${entityId}`;
   let body;
-  if (values.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={atw("attributes.loading")} />;
+  if (values.isPending) body = <Skeleton shape="row" aria-label={atw("attributes.loading")} />;
   else if (values.isError) body = <ApiProblem area="companies" error={values.error} />;
   else if (values.data.items.length === 0)
     body = (

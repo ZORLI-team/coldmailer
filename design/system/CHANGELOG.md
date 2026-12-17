@@ -2,6 +2,14 @@
 
 The system follows semantic versioning. **Major:** a class, token or component is renamed or removed (the old name stays as an alias for one minor version first). **Minor:** something is added. **Patch:** a value is corrected without changing its meaning.
 
+## 4.1 (17 December 2026)
+
+Loading and busy states, so every screen shows them the same way (CR-136).
+
+- Spinner (`ce-spinner`): a 16px arc in the text's colour that says an action someone started is still running. It stops turning under reduced motion.
+- Button: a busy state, `aria-busy="true"` with a Spinner before the label, readable at 0.8 opacity with a progress cursor.
+- Skeleton: shapes `ce-skeleton--line`, `ce-skeleton--title` and `ce-skeleton--row`, and `ce-loading-screen` for the app's start, which replace the app's own skeleton classes.
+
 ## 4.0 (30 November 2026)
 
 Compact density (CR-135), so a working screen shows more before the fold, in the manner of Linear and Slack.

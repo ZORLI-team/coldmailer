@@ -90,6 +90,7 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
               <Button>{t("app.cancel")}</Button>
             </SheetClose>
             <Button
+              busy={busy}
               type="submit"
               form={FORM_ID}
               variant="primary"

@@ -14,7 +14,7 @@ import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { Proposals } from "./proposals.tsx";
 import stale from "./stale.json";
 import { SampleTable } from "./sample-table.tsx";
-import "./calibration.css";
+import "../../../../styles/screens/calibration.css";
 
 export function CalibrationPanel({ personaId }: { personaId: string }) {
   const calibration = useCalibration(personaId);
@@ -23,8 +23,7 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
     changes.start.mutate({ path: { id: personaId } });
   };
   let body;
-  if (calibration.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={rw("calibration.loading")} />;
+  if (calibration.isPending) body = <Skeleton shape="row" aria-label={rw("calibration.loading")} />;
   else if (calibration.isError) body = <ApiProblem area="review" error={calibration.error} />;
   else {
     const sample = calibration.data.calibration;

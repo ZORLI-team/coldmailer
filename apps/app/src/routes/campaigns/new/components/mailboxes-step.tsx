@@ -75,6 +75,7 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
           }
           primary={
             <Button
+              busy={busy}
               variant="primary"
               disabled={!ready || busy}
               onClick={() => {

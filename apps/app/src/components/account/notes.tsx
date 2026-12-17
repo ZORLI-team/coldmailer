@@ -84,7 +84,12 @@ function NoteDialog({ account, changes, editing, onClose }: NoteDialogProps) {
                 {t("app.cancel")}
               </Button>
             </DialogClose>
-            <Button type="submit" variant="primary" disabled={busy || text.trim() === ""}>
+            <Button
+              busy={busy}
+              type="submit"
+              variant="primary"
+              disabled={busy || text.trim() === ""}
+            >
               {aw("account.save")}
             </Button>
           </DialogFooter>

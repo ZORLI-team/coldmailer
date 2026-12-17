@@ -12,7 +12,7 @@ import { SettingsRow } from "./settings-row.tsx";
 
 export function InstanceSettings() {
   const session = useReadSession();
-  if (session.isPending) return <Skeleton className="ce-app-skeleton--row" />;
+  if (session.isPending) return <Skeleton shape="row" />;
   if (session.isError || !session.data.session.instanceAdmin) return null;
   return (
     <section className="ce-app-settings" aria-label={sw("settings.instance.heading")}>

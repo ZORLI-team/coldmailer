@@ -1,5 +1,13 @@
 /* The app's Tailwind CSS v4 entry: the design system from @ce/ui, then the
-   app shell's own layout, tokens only. */
+   app shell's own layout, tokens only.
+
+   Every stylesheet of the app lives in this folder (CR-136): components,
+   loaders, spinners and tokens come from @ce/ui; this folder holds only the
+   app's layout. The shell and shared page parts load here, in the first
+   stylesheet. Each screen's own CSS is in screens/, loaded with that screen
+   (CR-123, PERF-15): a screen calls its hook from screens/<name>.ts, or
+   imports screens/<name>.css from the lazily loaded component that needs it.
+   packages/config/test/central-styles.test.js keeps it that way. */
 @import "@ce/ui/styles.css";
 @import "./app.css" layer(components);
 @import "./pages.css" layer(components);

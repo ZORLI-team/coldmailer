@@ -24,7 +24,7 @@ import { ht } from "./messages.ts";
 import { NeedsYou } from "./needs-you.tsx";
 import { NextStep } from "./next-step.tsx";
 import { allAnswered, homeSteps, nextStep, STEP_COUNT, type HomeStep } from "./steps.ts";
-import "./home.css";
+import "../../../styles/screens/home.css";
 
 /** The help column; the agent card needs a workspace to sign in to. */
 function Help({ prompt, agent }: { prompt: string | null; agent: boolean }) {
@@ -85,8 +85,7 @@ export function HomeScreen() {
         : headline(steps, ready);
   let body;
   if (noWorkspace) body = <FirstWorkspace />;
-  else if (!answered)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={ht("loading")} />;
+  else if (!answered) body = <Skeleton shape="row" aria-label={ht("loading")} />;
   else
     body = (
       <>

@@ -53,8 +53,7 @@ function daysText(days: readonly Day[]): string {
 export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
   const setting = useSendWindow();
   const [editing, setEditing] = useState<Window | null>(null);
-  if (setting.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = windowOf(setting.data.setting.value);
   const summary = sqw("sequences.window.text", {
@@ -137,6 +136,7 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
       </Field>
       <div className="ce-app-form__actions">
         <Button
+          busy={save.isPending}
           type="submit"
           variant="primary"
           disabled={save.isPending || editing.days.length === 0}

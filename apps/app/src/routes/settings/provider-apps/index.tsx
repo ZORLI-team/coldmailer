@@ -63,7 +63,7 @@ function ProviderAppsScreen() {
         actions={apps.data !== undefined && apps.data.items.length > 0 ? addButton : undefined}
       />
       {apps.isPending ? (
-        <Skeleton className="ce-app-skeleton--row" aria-label={paw("providerApps.loading")} />
+        <Skeleton shape="row" aria-label={paw("providerApps.loading")} />
       ) : apps.isError ? (
         <ApiProblem area="providerApps" error={apps.error} />
       ) : apps.data.items.length === 0 ? (

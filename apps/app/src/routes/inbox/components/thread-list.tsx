@@ -105,8 +105,7 @@ function EmptyList({ filters, search }: ThreadListProps) {
 export function ThreadList({ filters, search }: ThreadListProps) {
   const pages = useThreadPages(filters);
   const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
-  if (pages.isPending)
-    return <Skeleton className="ce-app-skeleton--row" aria-label={iw("inbox.loading")} />;
+  if (pages.isPending) return <Skeleton shape="row" aria-label={iw("inbox.loading")} />;
   if (pages.isError) return <ApiProblem area="inbox" error={pages.error} />;
   const threads = pages.data.pages.flatMap((page) => page.items);
   if (threads.length === 0) return <EmptyList filters={filters} search={search} />;

@@ -34,7 +34,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
     return (
       <section className="ce-inbox__thread" aria-label={iw("inbox.thread.loading")}>
         {back}
-        <Skeleton className="ce-app-skeleton--title" aria-label={iw("inbox.thread.loading")} />
+        <Skeleton shape="title" aria-label={iw("inbox.thread.loading")} />
       </section>
     );
   if (view.isError)

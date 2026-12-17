@@ -22,7 +22,7 @@ import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
 import { pew } from "./components/messages.ts";
-import { usePersonasStyles } from "./components/personas-styles.ts";
+import { usePersonasStyles } from "../../styles/screens/personas.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { usePersonas, type PersonaSummary } from "./queries.ts";
 import { formatDate } from "../../lib/format.ts";
@@ -47,8 +47,7 @@ function PersonasScreen() {
   const [archived, setArchived] = useState(false);
   const personas = usePersonas(archived);
   let body;
-  if (personas.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={pew("personas.loading")} />;
+  if (personas.isPending) body = <Skeleton shape="row" aria-label={pew("personas.loading")} />;
   else if (personas.isError) body = <ApiProblem area="personas" error={personas.error} />;
   else if (personas.data.items.length === 0)
     body = <EmptyState title={pew("personas.emptyTitle")} text={pew("personas.emptyText")} />;

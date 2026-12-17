@@ -9,7 +9,7 @@
 import { Button, cn, toast } from "@ce/ui";
 import { useId } from "react";
 import { gt } from "./messages.ts";
-import "./guide.css";
+import "../../styles/screens/guide.css";
 
 export interface AgentPromptProps {
   prompt: string;

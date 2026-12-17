@@ -42,10 +42,9 @@ export function SignInCard({ redirect }: { redirect?: string | undefined }) {
         </Notice>
       ) : null}
       <Button
+        busy={busy}
         variant="primary"
         size="lg"
-        disabled={busy}
-        aria-busy={busy}
         onClick={() => {
           signInFailure.clear();
           pendingRedirect.save(redirect);

@@ -14,7 +14,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { cow } from "../components/messages.ts";
-import { useCompaniesStyles } from "../components/companies-styles.ts";
+import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { ImportSummary } from "../components/import-summary.tsx";
 import { MappingFields } from "../components/mapping-fields.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -126,6 +126,7 @@ function ImportScreen() {
                 {cow("companies.import.cancel")}
               </Button>
               <Button
+                busy={busy}
                 variant="primary"
                 disabled={busy || (preview.companies === 0 && preview.contacts === 0)}
                 onClick={() => {

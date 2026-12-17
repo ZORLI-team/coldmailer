@@ -71,7 +71,7 @@ export function OriginsStep({ access, origins, onSaved }: OriginsStepProps) {
       )}
       <ApiProblem area="setup" error={save.error} />
       <div className="ce-app-form__actions">
-        <Button type="submit" variant="secondary" disabled={save.isPending}>
+        <Button busy={save.isPending} type="submit" variant="secondary" disabled={save.isPending}>
           {save.isPending ? suw("setup.origins.busy") : suw("setup.origins.action")}
         </Button>
       </div>

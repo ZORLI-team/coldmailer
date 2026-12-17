@@ -24,7 +24,7 @@ import { ShowArchived } from "../../components/archive-control.tsx";
 import { sqw } from "./components/messages.ts";
 import { dateOf } from "./components/labels.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
-import { useSequencesStyles } from "./components/sequences-styles.ts";
+import { useSequencesStyles } from "../../styles/screens/sequences.ts";
 import { useSequences } from "./queries.ts";
 
 export const Route = createFileRoute("/sequences/")({
@@ -36,8 +36,7 @@ function SequencesScreen() {
   const [archived, setArchived] = useState(false);
   const sequences = useSequences(archived);
   let body;
-  if (sequences.isPending)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={sqw("sequences.loading")} />;
+  if (sequences.isPending) body = <Skeleton shape="row" aria-label={sqw("sequences.loading")} />;
   else if (sequences.isError) body = <ApiProblem area="sequences" error={sequences.error} />;
   else if (sequences.data.items.length === 0)
     body = <EmptyState title={sqw("sequences.emptyTitle")} text={sqw("sequences.emptyText")} />;

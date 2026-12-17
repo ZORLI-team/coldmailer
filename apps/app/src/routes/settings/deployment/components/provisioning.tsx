@@ -13,6 +13,7 @@ export function Backfill({ backfill }: { backfill: DeploymentChanges["backfill"]
     <div className="ce-app-form">
       <div className="ce-app-form__actions">
         <Button
+          busy={backfill.isPending}
           disabled={backfill.isPending}
           onClick={() => {
             backfill.mutate({});

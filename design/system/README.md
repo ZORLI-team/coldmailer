@@ -145,7 +145,7 @@ Docs, blog posts, the changelog and legal pages use Prose (`ce-prose`) and the `
 
 Every component and screen is checked against this matrix before it ships:
 
-- **States:** default, hover, focus-visible, active, selected, disabled, loading (Skeleton), empty (EmptyState), error, and very long content.
+- **States:** default, hover, focus-visible, active, selected, disabled, loading (Skeleton), busy (a button with a Spinner), empty (EmptyState), error, and very long content.
 - **Themes and widths:** light and dark; 375px, 768px, 1280px and 1440px.
 - **Accessibility:** no automated accessibility violations (axe); keyboard-only walkthrough; every text pair 4.5:1 and every control edge, focus ring and chart mark 3:1 in both themes.
 - **Visual regression:** a screenshot per state, theme and width, compared on every change to `packages/ui`.
@@ -174,7 +174,7 @@ All components are CSS classes prefixed `ce-` in `components/bundle.css`, built 
 - **Foundations:** Icons
 - **Actions:** Button, FilterPill, Menu, CommandPalette
 - **Forms:** Field, Switch (with checkbox and radio styles), SegmentedControl, Combobox, FileDrop
-- **Status:** StatusChip, Notice, Toast, Banner, NotificationCenter, Skeleton
+- **Status:** StatusChip, Notice, Toast, Banner, NotificationCenter, Skeleton, Spinner
 - **Navigation:** NavItem, Tabs, SiteHeader, Pagination
 - **Content:** Letter, Evidence, AnnotatedLetter, Avatar, StepList, EmptyState, ErrorPage, CodeBlock, ActivityLog, WhyDisclosure
 - **Data:** DataTable (with toolbar, sorting, selection and bulk actions), ListRow, PricingTable

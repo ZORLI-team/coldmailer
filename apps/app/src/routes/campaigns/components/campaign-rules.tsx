@@ -158,7 +158,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
         <span className="ui-small">{lw("campaigns.rules.archived")}</span>
       ) : (
         <div>
-          <Button type="submit" disabled={update.isPending}>
+          <Button busy={update.isPending} type="submit" disabled={update.isPending}>
             {lw("campaigns.rules.save")}
           </Button>
         </div>

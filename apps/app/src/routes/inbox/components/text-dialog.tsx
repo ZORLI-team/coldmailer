@@ -90,7 +90,12 @@ export function TextDialog({
                 {t("app.cancel")}
               </Button>
             </DialogClose>
-            <Button type="submit" variant="primary" disabled={busy || value.trim() === ""}>
+            <Button
+              busy={busy}
+              type="submit"
+              variant="primary"
+              disabled={busy || value.trim() === ""}
+            >
               {submitLabel}
             </Button>
           </DialogFooter>

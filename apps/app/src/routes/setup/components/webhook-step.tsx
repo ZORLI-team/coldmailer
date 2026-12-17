@@ -58,7 +58,12 @@ export function WebhookStep({ apiBaseUrl, onSaved }: WebhookStepProps) {
       )}
       <ApiProblem area="setup" error={save.error} />
       <div className="ce-app-form__actions">
-        <Button type="submit" variant="primary" disabled={save.isPending || secret.trim() === ""}>
+        <Button
+          busy={save.isPending}
+          type="submit"
+          variant="primary"
+          disabled={save.isPending || secret.trim() === ""}
+        >
           {save.isPending ? suw("setup.webhook.busy") : suw("setup.webhook.action")}
         </Button>
       </div>

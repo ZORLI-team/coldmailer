@@ -24,7 +24,7 @@ import { Answers } from "../components/answers.tsx";
 import { bodyOf, draftOf } from "../components/draft.ts";
 import { OfferEditor } from "../components/offer-editor.tsx";
 import { OfferView } from "../components/offer-view.tsx";
-import { useOffersStyles } from "../components/offers-styles.ts";
+import { useOffersStyles } from "../../../styles/screens/offers.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useOffer, useOfferChanges, type Offer } from "../queries.ts";
 
@@ -74,8 +74,7 @@ function OfferScreen() {
 
   const back = <Link to="/offers">{ofw("offers.back")}</Link>;
   let body;
-  if (current.isPending)
-    body = <Skeleton className="ce-app-skeleton--title" aria-label={ofw("offers.loading")} />;
+  if (current.isPending) body = <Skeleton shape="title" aria-label={ofw("offers.loading")} />;
   else if (current.isError) body = <ApiProblem area="offers" error={current.error} />;
   else {
     const offer = current.data;
@@ -138,7 +137,7 @@ function OfferScreen() {
               {ofw("offers.olderText", { version: offer.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton className="ce-app-skeleton--row" aria-label={ofw("offers.loading")} />
+              <Skeleton shape="row" aria-label={ofw("offers.loading")} />
             ) : older.isError ? (
               <ApiProblem area="offers" error={older.error} />
             ) : (

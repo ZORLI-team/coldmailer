@@ -142,7 +142,12 @@ function KeepDialog({ account, changes, suggestion, onClose }: KeepProps) {
                 {t("app.cancel")}
               </Button>
             </DialogClose>
-            <Button type="submit" variant="primary" disabled={busy || text.trim() === ""}>
+            <Button
+              busy={busy}
+              type="submit"
+              variant="primary"
+              disabled={busy || text.trim() === ""}
+            >
               {aw("account.suggested.keep")}
             </Button>
           </DialogFooter>

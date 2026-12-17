@@ -5,7 +5,7 @@
  * address agents connect to, from the app's configuration.
  */
 import { AgentClientForm } from "../../../settings/deployment/components/agent-client-form.tsx";
-import "../../../settings/deployment/components/deployment.css";
+import "../../../../styles/screens/deployment.css";
 import type { Deployment } from "../../../settings/deployment/queries.ts";
 import { CopyValue } from "./copy-value.tsx";
 import { Check, StepBody, StuckPanel } from "./frame.tsx";

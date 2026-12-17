@@ -50,7 +50,12 @@ export function AddDomain({
           />
         </Field>
         <div className="ce-app-form__actions">
-          <Button type="submit" variant="primary" disabled={add.isPending || domain.trim() === ""}>
+          <Button
+            busy={add.isPending}
+            type="submit"
+            variant="primary"
+            disabled={add.isPending || domain.trim() === ""}
+          >
             <Icon name="add" />
             {add.isPending ? mxw("sendingDomains.add.checking") : mxw("sendingDomains.add.submit")}
           </Button>

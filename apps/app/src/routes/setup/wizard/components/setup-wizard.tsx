@@ -44,7 +44,7 @@ import {
   type StepId,
 } from "./steps.ts";
 import { Welcome } from "./welcome.tsx";
-import "./wizard.css";
+import "../../../../styles/screens/setup-wizard.css";
 
 const CONTINUE_HINT: Record<StepId, WizardKey | null> = {
   code: "code.continueHint",
@@ -162,7 +162,7 @@ export function SetupWizard({ deployment }: { deployment: Deployment }) {
   if (checking)
     return (
       <Plain>
-        <Skeleton className="ce-app-skeleton--row" aria-label={wt("loading")} />
+        <Skeleton shape="row" aria-label={wt("loading")} />
       </Plain>
     );
   if (someoneElse)

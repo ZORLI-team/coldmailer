@@ -47,7 +47,7 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
       }
     >
       {mailboxes.isPending ? (
-        <Skeleton className="ce-app-skeleton--row" aria-label={t("app.loading")} />
+        <Skeleton shape="row" aria-label={t("app.loading")} />
       ) : mailbox === undefined ? null : (
         <p className="ce-wz__row">
           <span className="ui-heading">{mailbox.address}</span>

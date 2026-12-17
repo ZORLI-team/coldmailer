@@ -7,7 +7,7 @@
 import { Button, Icon, TextLink } from "@ce/ui";
 import { useId, useState } from "react";
 import { gt } from "./messages.ts";
-import "./guide.css";
+import "../../styles/screens/guide.css";
 import { t } from "../../messages/index.ts";
 
 export interface GuidePanelProps {

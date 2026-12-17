@@ -102,7 +102,7 @@ export function BuildBaseForm({ saved, save }: BuildBaseFormProps) {
       ))}
       <ApiProblem area="deployment" title={dt("notSaved")} error={save.error} />
       <div className="ce-app-form__actions">
-        <Button type="submit" disabled={save.isPending || !complete}>
+        <Button busy={save.isPending} type="submit" disabled={save.isPending || !complete}>
           {save.isPending ? dt("setup.buildbase.busy") : dt("setup.buildbase.action")}
         </Button>
       </div>

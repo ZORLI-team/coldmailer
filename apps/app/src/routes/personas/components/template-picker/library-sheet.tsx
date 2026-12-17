@@ -63,7 +63,7 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
   let body;
   if (templates.error !== null) body = <ApiProblem area="templates" error={templates.error} />;
   else if (templates.isPending || templates.data === undefined)
-    body = <Skeleton className="ce-app-skeleton--row" aria-label={pew("templates.loading")} />;
+    body = <Skeleton shape="row" aria-label={pew("templates.loading")} />;
   else if (templates.data.items.length === 0)
     body = <EmptyState title={props.emptyTitle} text={props.emptyText} />;
   else

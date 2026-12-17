@@ -1,0 +1,15 @@
+<!-- @dsCard group="Status" height=150 subtitle="Busy buttons" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>body{margin:0;background:var(--surface-panel);color:var(--ink);font:400 14px/20px var(--font-sans)}.demo{padding:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}</style>
+</head>
+<body>
+<div class="demo">
+<button class="ce-btn ce-btn--primary" type="button" aria-busy="true" disabled><span class="ce-spinner" aria-hidden="true"></span>Sending reply</button>
+<button class="ce-btn" type="button" aria-busy="true" disabled><span class="ce-spinner" aria-hidden="true"></span>Checking…</button>
+<span role="status"><span class="ce-spinner" aria-hidden="true"></span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Saving</span></span>
+</div>
+</body>
+</html>

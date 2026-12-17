@@ -16,7 +16,7 @@ import {
 import { useState } from "react";
 import { t } from "../../messages/index.ts";
 import { AttributeValues } from "./attribute-values.tsx";
-import { useAttributeStyles } from "./attribute-styles.ts";
+import { useAttributeStyles } from "../../styles/screens/attributes.ts";
 import { atw } from "./messages.ts";
 import type { AttributeValue } from "./queries.ts";
 import { shownValue } from "./value-dialog.tsx";
