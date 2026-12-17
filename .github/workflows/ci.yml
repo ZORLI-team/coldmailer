@@ -1,5 +1,12 @@
 name: CI
 
+# The same checks as `pnpm verify` and `pnpm test:e2e`, split into jobs that
+# run side by side (CR-137): static checks, unit tests, the Workers tests in
+# four shards, and the app's browser tests in four shards (each file starts
+# its own stack, so shards share nothing). Turborepo's cache is kept between
+# runs, so a package whose inputs did not change is not tested again. The two
+# jobs at the end keep the check names "pnpm verify" and "Browser tests".
+
 on:
   pull_request:
   push:
@@ -12,25 +19,14 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  verify:
-    name: pnpm verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
 
-  e2e:
-    name: Browser tests
+jobs:
+  static:
+    name: Format, lint, types and budgets
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -39,11 +35,139 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ce/app exec playwright install --with-deps chromium
-      - run: pnpm test:e2e --continue
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: static-${{ runner.os }}-${{ github.sha }}
+          restore-keys: static-${{ runner.os }}-
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm budget
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: unit-${{ runner.os }}-${{ github.sha }}
+          restore-keys: unit-${{ runner.os }}-
+      - run: pnpm test
+
+  workers:
+    name: Workers tests (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: workers-${{ matrix.shard }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: workers-${{ matrix.shard }}-${{ runner.os }}-
+      - run: pnpm turbo run test:workers --filter=@ce/api -- --shard=${{ matrix.shard }}/4
+      # The other packages' Workers tests and the script tests are short; the first shard runs them.
+      - if: matrix.shard == 1
+        run: pnpm turbo run test:workers --filter='!@ce/api' && pnpm test:e2e-real && pnpm test:scripts
+
+  e2e-app:
+    name: App browser tests (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: playwright
+        run: echo "version=$(pnpm --filter @ce/app exec playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @ce/app exec playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @ce/app exec playwright install-deps chromium
+      - run: pnpm turbo run test:e2e --filter=@ce/app -- --shard=${{ matrix.shard }}/4
+
+  e2e-ui:
+    name: Gallery and client browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: playwright
+        run: echo "version=$(pnpm --filter @ce/app exec playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @ce/app exec playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @ce/app exec playwright install-deps chromium
+      - run: pnpm turbo run test:e2e --filter=@ce/ui --filter=@ce/client --concurrency=1 --continue
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: ui-snapshot-mismatches
           path: packages/ui/e2e/snapshot-mismatches/
           if-no-files-found: ignore
+
+  verify:
+    name: pnpm verify
+    if: always()
+    needs: [static, unit, workers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "Every part of pnpm verify passed."
+
+  e2e:
+    name: Browser tests
+    if: always()
+    needs: [e2e-app, e2e-ui]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "Every browser test passed."
