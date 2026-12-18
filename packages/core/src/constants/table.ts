@@ -222,6 +222,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   // Events
   RETRY_DELAYS_SECONDS: policy([10, 30, 120, 600, 1800, 7200], "seconds", "fixed"),
   OUTBOX_SWEEP_SECONDS: policy(60, "seconds", "fixed"),
+  OUTBOX_SWEEP_PAGES_MAX: policy(20, "pages", "fixed"),
   DLQ_ALERT_MINUTES: policy(15, "minutes", "instance"),
   QUEUE_LAG_ALERT_MINUTES: policy(10, "minutes", "instance"),
   EVENT_RETENTION_DAYS: policy(365, "days", "workspace"),

@@ -168,8 +168,8 @@ describe("the alert check", () => {
 
   it("AC-F006-4 runs every minute from cron, next to the outbox sweep", async () => {
     expect(Object.keys(CRON_JOBS[EVERY_MINUTE] ?? {})).toEqual([
-      "outbox_sweep",
       "alert_check",
+      "outbox_sweep",
       "domain_recheck",
       "approval_reminders",
       "graph_subscriptions",

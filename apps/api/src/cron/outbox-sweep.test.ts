@@ -98,8 +98,8 @@ describe("the outbox sweeper", () => {
     expect(cronEvery(OUTBOX_SWEEP_SECONDS * 5)).toBe("*/5 * * * *");
     // The alert check (T-010) shares the every-minute schedule.
     expect(Object.keys(CRON_JOBS[EVERY_SWEEP] ?? {})).toEqual([
-      "outbox_sweep",
       "alert_check",
+      "outbox_sweep",
       "domain_recheck",
       "approval_reminders",
       "graph_subscriptions",
@@ -119,9 +119,11 @@ describe("the outbox sweeper", () => {
       now: () => test.clock.now(),
       logSink: (_level, line) => test.logs.push(line),
     });
-    const line = JSON.parse(test.logs.at(-1) ?? "{}") as Record<string, unknown>;
+    const line = test.logs
+      .map((each) => JSON.parse(each) as Record<string, unknown>)
+      .find((each) => each["msg"] === "outbox sweep sent unsent events");
     expect(line).toMatchObject({ msg: "outbox sweep sent unsent events", job: "outbox_sweep" });
-    expect(line.correlationId).toMatch(/^cor_/);
+    expect(line?.["correlationId"]).toMatch(/^cor_/);
   });
 
   it("the Worker exports scheduled(), which ignores a schedule with no jobs", async () => {

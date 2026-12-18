@@ -1,12 +1,14 @@
 /**
  * The constants that no longer fit in `index.ts` (FILE_MAX_LINES): the input
- * limits, BuildBase service session and stuck-send check added by CR-139,
+ * limits, BuildBase service session, stuck-send check and outbox sweep cap
+ * added by CR-139,
  * and the budgets.
  * `index.ts` re-exports them.
  */
 import { POLICY_CONSTANTS } from "./table.ts";
 
 export const SEND_RECONCILE_HOURS = POLICY_CONSTANTS.SEND_RECONCILE_HOURS.value;
+export const OUTBOX_SWEEP_PAGES_MAX = POLICY_CONSTANTS.OUTBOX_SWEEP_PAGES_MAX.value;
 
 export const BUILDBASE_SERVICE_SESSION_SECONDS =
   POLICY_CONSTANTS.BUILDBASE_SERVICE_SESSION_SECONDS.value;
