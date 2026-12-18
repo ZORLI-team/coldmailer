@@ -216,6 +216,9 @@ describe("the connect a mailbox screen", () => {
     installNetwork(routes());
     renderAppAt("/mailboxes/connect?connected=mbx_01JD0000000000000000000001");
     expect(await screen.findByText(/Mailbox connected/)).toBeTruthy();
+    installNetwork(routes());
+    renderAppAt("/mailboxes/connect?connected=mbx_01JD0000000000000000000001&reconnected=1");
+    expect(await screen.findByText(/Mailbox reconnected/)).toBeTruthy();
   });
 
   it("AC-F018-4 removes your own mailbox after you confirm what removal does", async () => {
