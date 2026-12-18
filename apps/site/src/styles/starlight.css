@@ -83,3 +83,8 @@
 site-search kbd {
   display: none !important;
 }
+
+/* Long identifiers and paths in the docs wrap instead of widening a phone screen. */
+.sl-markdown-content :is(p, li, td) {
+  overflow-wrap: anywhere;
+}

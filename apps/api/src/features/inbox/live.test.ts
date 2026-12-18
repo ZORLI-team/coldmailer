@@ -2,7 +2,7 @@
 // the workspace's WorkspaceLive object, and changes sent only to the open
 // inboxes whose member may read the thread's mailbox.
 import { VISIBLE_MAILBOX_CACHE_SECONDS } from "@ce/core/constants";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { deliver } from "../../events/fixtures/messages.ts";
 import { testRuntime } from "../../events/fixtures/runtime.ts";
 import { createHandlerRegistry } from "../../events/registry.ts";
@@ -49,11 +49,6 @@ async function open(t: Team, user: Team["member"]): Promise<Socket> {
   return opened;
 }
 
-async function settled(): Promise<void> {
-  for (let tries = 0; tries < 5; tries += 1)
-    await new Promise((resolve) => setTimeout(resolve, 10));
-}
-
 describe("live updates", () => {
   it("AC-F028-4 open inboxes hear about a changed thread only when they may read its mailbox", async () => {
     const t = await team(api);
@@ -74,7 +69,11 @@ describe("live updates", () => {
       },
     ]);
     await consume([...sharedThread.matched, ...privateThread.matched]);
-    await settled();
+    // Waits for what arrives instead of a fixed time, which was flaky on a busy runner.
+    await vi.waitFor(() => {
+      expect(member.messages).toHaveLength(2);
+      expect(reviewer.messages.length).toBeGreaterThan(0);
+    });
     const changed = (threadId: string, mailboxId: string) => ({
       type: "thread.changed",
       threadId,
@@ -115,7 +114,7 @@ describe("live updates", () => {
       { direction: "inbound", from: "ana@fieldnote.co", to: shared.address, at: T0, text: "Hi" },
     ]);
     await consume(thread.matched);
-    await settled();
+    await vi.waitFor(() => expect(stale.closed).toHaveLength(1));
     // CR-123 PERF-14: the change that finds it stale is still sent before it is closed.
     expect(stale.messages).toHaveLength(1);
     expect(stale.closed).toEqual([LIVE_RENEW_CLOSE_CODE]);

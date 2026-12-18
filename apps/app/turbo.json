@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/design/screens/Main.dc.html",
+        "$TURBO_ROOT$/apps/api/wrangler.jsonc"
+      ]
+    }
+  }
+}
