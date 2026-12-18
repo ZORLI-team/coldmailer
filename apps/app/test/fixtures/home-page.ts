@@ -39,7 +39,7 @@ export const resetHome = {
 
 export async function violations(root: Element = document.body): Promise<string[]> {
   const result = await axe.run(root, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);

@@ -14,6 +14,8 @@ import { t } from "../../../../messages/index.ts";
 import { GUIDE_URL } from "./links.ts";
 import { wt, type WizardKey } from "./messages.ts";
 import { canOpen, OPTIONAL, STEPS, type Done, type StepId } from "./steps.ts";
+import { useStepFocus } from "../../../../lib/step-focus.ts";
+import { usePageTitle } from "../../../../lib/page-title.ts";
 
 const TITLE: Record<StepId, WizardKey> = {
   code: "step.code",
@@ -129,11 +131,13 @@ export interface StepBodyProps {
 
 /** The step's title, what it is for, its content, and its help beside it. */
 export function StepBody({ title, text, children, help }: StepBodyProps) {
+  usePageTitle(title);
+  const heading = useStepFocus(title, true);
   return (
     <>
       <section className="ce-wizard__content" aria-labelledby="ce-wizard-title">
         <div className="ce-wizard__intro">
-          <h1 id="ce-wizard-title" className="ui-display">
+          <h1 id="ce-wizard-title" className="ui-display" ref={heading} tabIndex={-1}>
             {title}
           </h1>
           {text === undefined ? null : <p className="ui-body ce-wizard__why">{text}</p>}

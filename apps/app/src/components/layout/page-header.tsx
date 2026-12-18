@@ -7,6 +7,7 @@
  */
 import { TextLink } from "@ce/ui";
 import type { ReactNode } from "react";
+import { usePageTitle } from "../../lib/page-title.ts";
 
 export interface PageHeaderProps {
   title: ReactNode;
@@ -27,6 +28,7 @@ export function BackLink({ children }: { children: ReactNode }) {
 }
 
 export function PageHeader({ title, text, actions, back }: PageHeaderProps) {
+  usePageTitle(title);
   return (
     <header className="ce-app-page-head">
       {back === undefined ? null : (

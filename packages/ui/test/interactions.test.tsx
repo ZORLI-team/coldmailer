@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   CommandDialog,
@@ -136,6 +137,41 @@ describe("overlays and inputs", () => {
     );
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("CR-139 gives focus back to what opened a dialog that has no trigger", async () => {
+    const user = userEvent.setup();
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Rename view
+          </button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent>
+              <DialogBody>
+                <DialogTitle>Rename the view</DialogTitle>
+              </DialogBody>
+            </DialogContent>
+          </Dialog>
+        </>
+      );
+    }
+    render(<Opener />);
+    const button = screen.getByRole("button", { name: "Rename view" });
+    await user.click(button);
+    expect(screen.getByRole("dialog", { name: "Rename the view" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(button);
+    });
   });
 
   it("filters the command palette as people type", async () => {

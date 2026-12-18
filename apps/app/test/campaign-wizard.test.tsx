@@ -52,7 +52,7 @@ afterEach(() => {
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -97,7 +97,11 @@ describe("the new campaign wizard", () => {
 
     await pick(/^InvoiceBot/);
     await press("Continue to persona");
-    await title("Who are you writing to?");
+    const persona = await title("Who are you writing to?");
+    // CR-139: focus lands on the new question, not on a button that is gone.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(persona);
+    });
     // The pick lives in the address, so a reload keeps it; nothing is in browser storage.
     expect(currentPath()).toContain(`offer=${OFFER_ID}`);
     expect(window.localStorage.length).toBe(0);

@@ -14,6 +14,7 @@ import { rw } from "./components/messages.ts";
 import { QueueList } from "./components/queue-list.tsx";
 import { useReviewStyles } from "../../styles/screens/review.ts";
 import { useQueuePage } from "./queries.ts";
+import { usePageTitle } from "../../lib/page-title.ts";
 
 interface ReviewSearch {
   contact?: string;
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/review/")({
 
 function ReviewScreen() {
   useReviewStyles();
+  usePageTitle(rw("review.title"));
   const { contact } = Route.useSearch();
   const first = useQueuePage(null);
   const shown = contact ?? first.data?.items[0]?.contactId;

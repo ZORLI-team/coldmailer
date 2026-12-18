@@ -38,6 +38,7 @@ import {
   type ViewFilters,
 } from "./components/search-params.ts";
 import { useInboxRefresh } from "./queries.ts";
+import { usePageTitle } from "../../lib/page-title.ts";
 
 export const Route = createFileRoute("/inbox/")({
   validateSearch: parseInboxSearch,
@@ -57,6 +58,7 @@ function searchFor(filters: ViewFilters, thread: string | undefined): InboxSearc
 
 function InboxScreen() {
   useInboxStyles();
+  usePageTitle(iw("inbox.title"));
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/inbox/" });
   const filters = filtersOf(search);

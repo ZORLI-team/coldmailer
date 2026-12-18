@@ -412,8 +412,10 @@
 .ce-table tr:last-child td {
   border-bottom: 0;
 }
-/* On a phone, each row as label and value pairs (CR-123, UI-1). */
-@media (max-width: 768px) {
+/* On a phone, each row as label and value pairs (CR-123, UI-1). The app's
+   phone shape runs to bp-app-tablet (834px), so tables stack up to there
+   too, not only below bp-tablet (CR-139). */
+@media (max-width: 833.98px) {
   .ce-table[data-stack] thead {
     position: absolute;
     width: 1px;
@@ -749,10 +751,15 @@
   text-align: left;
   cursor: pointer;
 }
-.ce-menu__item:hover,
-.ce-menu__item:focus-visible {
+.ce-menu__item:hover {
   background: var(--surface-muted);
   outline: none;
+}
+/* The muted background alone is too faint to show focus (1.13:1); the focus ring is not. */
+.ce-menu__item:focus-visible {
+  background: var(--surface-muted);
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: -2px;
 }
 .ce-menu__item[aria-checked="true"] {
   font-weight: 600;
@@ -774,6 +781,9 @@
 /* Dialog */
 .ce-dialog {
   width: min(520px, calc(100vw - 32px));
+  /* A tall dialog scrolls inside the screen, so its actions stay reachable on a phone. */
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   padding: 0;
   border: 0;
   border-radius: var(--radius-lg);

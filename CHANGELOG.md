@@ -107,6 +107,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 - Docs pages no longer scroll sideways on a phone when a line holds a long identifier (CR-139).
 - CI: the build cache can no longer skip the repository-wide guard tests; the site's browser tests and coverage floors for `@ce/core` and `@ce/adapters` now run (CR-139).
 - Dates from another year show the year; a long non-English subject is encoded so every mail client reads it; a provider's request to slow down (Retry-After) is respected (CR-139).
+- Accessibility: focus is no longer lost when a dialog closes, a wizard moves on or a button is busy; menus show where focus is; browser tabs name the page; dialogs fit on a phone; dark mode no longer flashes light on load (CR-139).
 - Reconnecting a Google or Microsoft mailbox no longer ends on "This page stopped working" (PR 27); a hand-edited address on the sign-in or new campaign screens no longer does either (CR-138).
 - Review: "Show more prospects" stays in place while the next page loads, and comes back if it could not load (CR-138).
 - The browser no longer reports "Failed to register a ServiceWorker … unsupported MIME type ('text/html')": the app now ships BuildBase's push service worker (`/push-sw.js`), generated from the SDK at build time.
