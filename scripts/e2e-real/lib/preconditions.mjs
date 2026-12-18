@@ -2,8 +2,10 @@
 /**
  * What must be true before anything is sent (T-073 step 2): staging is set
  * up, the test person is signed in, the sender mailbox is connected and may
- * send, test mode is on for it, triage and drafting have a model that can
- * run, and the prospect's Gmail is the test account named. A failure here
+ * send, test mode is on for it, the workspace has its compliance footer
+ * (an enrolment outside a campaign is refused without one), triage and
+ * drafting have a model that can run, and the prospect's Gmail is the test
+ * account named. A failure here
  * stops the run before the first email.
  */
 import { maskEmail } from "@ce/core/masking";
@@ -139,6 +141,25 @@ export async function checkPreconditions(ctx) {
         ctx,
         { id: "precondition.test_mode", label: "Test mode is on for the sender mailbox" },
         () => testMode(ctx, mailbox),
+      ),
+    () =>
+      checked(
+        ctx,
+        { id: "precondition.footer", label: "The workspace has its compliance footer" },
+        async () => {
+          const { setting } = await client.call("getSetting", {
+            path: { section: "compliance_footer" },
+          });
+          const line = (/** @type {string} */ key) =>
+            typeof setting.value[key] === "string" && String(setting.value[key]).trim() !== "";
+          const ok = line("postalAddress") && line("optOutLine");
+          return {
+            ok,
+            detail: ok
+              ? "postal address and opt-out line saved"
+              : "save the postal address and opt-out line in Settings first",
+          };
+        },
       ),
     () =>
       checked(

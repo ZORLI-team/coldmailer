@@ -35,7 +35,7 @@ describe("pnpm e2e:real --dry-run", () => {
     const result = cli(["--dry-run"]);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stdout, /DRY RUN against the fakes/);
-    assert.match(result.stdout, /Result: PASSED \(24 of 24 checks\)\./);
+    assert.match(result.stdout, /Result: PASSED \(25 of 25 checks\)\./);
     assert.doesNotMatch(result.stdout, /FAIL/);
   });
 
@@ -55,6 +55,7 @@ describe("pnpm e2e:real --dry-run", () => {
         "precondition.mailbox",
         "precondition.mailbox_health",
         "precondition.test_mode",
+        "precondition.footer",
         "precondition.models",
         "precondition.prospect",
       ],

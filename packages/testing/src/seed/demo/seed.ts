@@ -10,7 +10,7 @@ import { createIdFactory, idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { eq, settings, type Database } from "@ce/db";
 import { z } from "zod";
-import { buildDemoData, DEMO_EPOCH } from "./build.ts";
+import { buildDemoData, DEMO_EPOCH, demoDataAt } from "./build.ts";
 import { demoTarget, type DemoTarget } from "./target.ts";
 import type { DemoData } from "./types.ts";
 import {
@@ -80,7 +80,7 @@ export async function seedDemoDatabase(
   const now = (options.now ?? Date.now)();
   const existing = await provisionedWorkspace(db, target);
   const workspaceId = existing ?? demoWorkspaceId();
-  const data = buildDemoData({ sender: target.owner });
+  const data = demoDataAt(buildDemoData({ sender: target.owner }), now);
   const newId = createIdFactory({ now: () => now });
   const uow = db.forWorkspace(workspaceId).unitOfWork();
   const context = {

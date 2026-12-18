@@ -88,6 +88,7 @@ export function stagingReads({ clock, state, scenario }) {
                     warming: true,
                     bounces: { sent, bounced: 0, rate: 0 },
                     pauseRate: BOUNCE_PAUSE_RATE,
+                    domain: "passing",
                   },
                 },
               ];
@@ -118,6 +119,29 @@ export function stagingReads({ clock, state, scenario }) {
               source: setting.version === 0 ? "default" : "instance",
               version: setting.version,
               updatedAt: setting.version === 0 ? null : clock.now(),
+              updatedBy: null,
+              limits: [],
+            },
+          },
+        };
+      }
+      case "getSetting": {
+        if (params.section !== "compliance_footer")
+          return failure(404, "settings.unknown_section", "No such section.");
+        const value = scenario.footer
+          ? { postalAddress: "1 Test Street, Testville", optOutLine: "Reply stop to opt out." }
+          : { postalAddress: "", optOutLine: "" };
+        return {
+          status: 200,
+          body: {
+            setting: {
+              section: "compliance_footer",
+              scope: "workspace",
+              layer: scenario.footer ? "workspace" : "instance",
+              value,
+              source: scenario.footer ? "workspace" : "default",
+              version: scenario.footer ? 1 : 0,
+              updatedAt: null,
               updatedBy: null,
               limits: [],
             },

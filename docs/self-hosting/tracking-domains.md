@@ -11,6 +11,7 @@ Use a zone you own on Cloudflare, for example the instance's own domain `example
 1. Add a proxied DNS record to serve as the **fallback origin**, for example `track.example.com` (an `AAAA` record to `100::` is enough, since the Worker answers it).
 2. **SSL/TLS** > **Custom Hostnames**: turn on Cloudflare for SaaS and set the fallback origin to `track.example.com`.
 3. **Workers Routes**: add the route `*/*` for the zone, Worker `<prefix>-api`, so requests for every custom hostname reach the API.
+4. The `*/*` route also catches the zone's own hostnames, such as your website at `example.com` and `www.example.com`. For each hostname of the zone that the API must not answer, add a route `<hostname>/*` with Worker set to **None**; a more specific route wins over `*/*` ([Cloudflare: Workers as your fallback origin](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/worker-as-origin/)). The app's and the API's own Worker routes or custom domains are more specific already. Simplest of all is a zone used only for tracking, which has no website to catch.
 
 ## 2. Make a token for coldmailer
 

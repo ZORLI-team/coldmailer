@@ -24,7 +24,10 @@ import { fileURLToPath } from "node:url";
 
 const APP_DIR = fileURLToPath(new URL("..", import.meta.url));
 const API_DIR = fileURLToPath(new URL("../../api", import.meta.url));
-const READY_TIMEOUT_MS = 90_000;
+// A cold `wrangler dev` on a busy CI runner can take well over a minute to bind.
+const READY_TIMEOUT_MS = 180_000;
+/** How much of a Worker's output a startup failure shows. */
+const OUTPUT_TAIL_CHARACTERS = 4000;
 const POLL_MS = 250;
 
 export interface Stack {
@@ -70,9 +73,12 @@ function start(args: string[], cwd: string): ChildProcess {
   });
 }
 
-async function waitFor(url: string): Promise<void> {
+/** Waits until `url` answers; fails at once when its Worker has exited. */
+async function waitFor(url: string, child: ChildProcess): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
+    if (child.exitCode !== null)
+      throw new Error(`the Worker for ${url} exited with code ${String(child.exitCode)}`);
     try {
       const response = await fetch(url);
       if (response.status < 500 || response.status === 503) return;
@@ -161,7 +167,31 @@ export async function startStack(): Promise<Stack> {
     ],
     APP_DIR,
   );
-  await Promise.all([waitFor(`${apiOrigin}/health`), waitFor(`${appOrigin}/config.json`)]);
+  let appOutput = "";
+  app.stdout?.on("data", (chunk: Buffer) => {
+    appOutput += chunk.toString();
+  });
+  app.stderr?.on("data", (chunk: Buffer) => {
+    appOutput += chunk.toString();
+  });
+  try {
+    await Promise.all([
+      waitFor(`${apiOrigin}/health`, api),
+      waitFor(`${appOrigin}/config.json`, app),
+    ]);
+  } catch (error) {
+    // Nothing is left running for the next attempt, and the failure says why.
+    await Promise.all([stop(api), stop(app)]);
+    fakeServer.close();
+    rmSync(state, { recursive: true, force: true });
+    // The run's fake key is still a key: it never reaches a log.
+    const tail = (text: string) =>
+      text.replaceAll(masterKey, "[MASTER_KEY]").slice(-OUTPUT_TAIL_CHARACTERS);
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)}\nAPI output:\n${tail(output)}\nApp output:\n${tail(appOutput)}`,
+      { cause: error },
+    );
+  }
 
   return {
     appOrigin,

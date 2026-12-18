@@ -23,6 +23,7 @@ import { MS_PER_SECOND } from "../lib/wait.mjs";
  * @typedef {object} Scenario
  * @property {"connected" | "reconnect_needed" | "missing"} mailbox
  * @property {boolean} testMode
+ * @property {boolean} footer The workspace has saved its compliance footer.
  * @property {boolean} modelRuns Triage and drafting have a model that can run.
  * @property {string} intent What triage labels the reply.
  * @property {"completed" | "needs_review"} triageStatus
@@ -37,6 +38,7 @@ import { MS_PER_SECOND } from "../lib/wait.mjs";
 export const HAPPY_PATH = Object.freeze({
   mailbox: "connected",
   testMode: true,
+  footer: true,
   modelRuns: true,
   intent: "interested",
   triageStatus: "completed",
@@ -118,6 +120,9 @@ export function createStagingMail({ clock, gmail, state, scenario, apiUrl }) {
     });
   }
 
+  /** @type {{ enrolment: import("./staging-state.mjs").Enrolment, at: number }[]} Enrolments a reply paused, and when each stops. */
+  let stopping = [];
+
   /** Replies to a step that reached the sender's fake Gmail inbox, once a poll would have read them. */
   function readReplies() {
     for (const raw of gmail.labelled(sender, "INBOX")) {
@@ -160,10 +165,11 @@ export function createStagingMail({ clock, gmail, state, scenario, apiUrl }) {
       questions: [],
     };
     const enrolment = state.enrolments.get(thread.enrolmentId);
+    // As on staging, the reply pauses the enrolment first; the stop lands a moment later.
     if (enrolment !== undefined && scenario.stopsEnrolment) {
-      enrolment.status = "stopped";
-      enrolment.stopReason = "replied";
-      enrolment.endedAt = clock.now();
+      enrolment.status = "paused";
+      enrolment.pauseReason = "reply";
+      stopping.push({ enrolment, at: clock.now() + GMAIL_POLL_SECONDS * MS_PER_SECOND });
     }
     if (scenario.triageStatus === "completed")
       state.addDraft(thread, {
@@ -206,6 +212,14 @@ export function createStagingMail({ clock, gmail, state, scenario, apiUrl }) {
   return {
     /** Runs whatever is due: steps, reply reads, approved sends. */
     async tick() {
+      const due = stopping.filter((entry) => entry.at <= clock.now());
+      stopping = stopping.filter((entry) => entry.at > clock.now());
+      for (const { enrolment } of due) {
+        enrolment.status = "stopped";
+        enrolment.pauseReason = null;
+        enrolment.stopReason = "replied";
+        enrolment.endedAt = clock.now();
+      }
       for (const enrolment of state.enrolments.values())
         if (
           enrolment.status === "active" &&

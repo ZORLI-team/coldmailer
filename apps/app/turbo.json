@@ -6,7 +6,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/design/screens/Main.dc.html",
-        "$TURBO_ROOT$/apps/api/wrangler.jsonc"
+        "$TURBO_ROOT$/apps/api/wrangler.jsonc",
+        "$TURBO_ROOT$/package.json"
       ]
     }
   }

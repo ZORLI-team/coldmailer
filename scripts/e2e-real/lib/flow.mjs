@@ -187,8 +187,11 @@ export async function runFlow(ctx) {
     ctx,
     { id: "flow.step_two_cancelled", label: "The enrolment stopped before step 2 (AC-F032-3)" },
     async () => {
+      // Paused (for the reply, a moment) comes before stopped: only an ended enrolment is done.
       const result = await waitFor(ctx, readEnrolment, (item) =>
-        item === undefined || item.status === "active" ? "waiting" : "done",
+        item === undefined || item.status === "active" || item.status === "paused"
+          ? "waiting"
+          : "done",
       );
       const item = result.value;
       const ok =
