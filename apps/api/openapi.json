@@ -15294,7 +15294,7 @@
             }
           },
           "409": {
-            "description": "Already decided, the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
+            "description": "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

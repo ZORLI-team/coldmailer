@@ -148,6 +148,7 @@
   "personas.agent.unavailable": "The agent's model did not answer just now. Try again in a minute.",
   "review.problemTitle": "That did not work.",
   "review.forbidden": "Your role cannot do this. Ask a workspace admin for the permission it needs.",
+  "review.problem.offerDiffers": "This angle sells a different offer from the campaign's. Research the company again so its first email pitches what the campaign sells, or reject it.",
   "review.problem.notEnrollable": "This address cannot be enrolled: it is missing, invalid, risky or at a free mail service. Check it on the company's page, or accept risky addresses in settings.",
   "review.problem.timeZone": "The prospect's time zone is not known. Enter it, such as Europe/London.",
   "review.problem.slots": "This sequence's emails need parts the angle does not write. Pick a sequence whose first email uses the angle's parts: subject, opener, bridge and ask.",

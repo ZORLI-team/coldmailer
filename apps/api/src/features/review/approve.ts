@@ -218,6 +218,11 @@ export async function approveAngle(
     company: { name: company?.name ?? null, domain: company?.domain ?? verdict.email.domain },
   });
   const target = await targetOf(enrolling, workspaceId, angle.personaId, input);
+  const sells = target.kind === "campaign" ? target.campaign.offerId : null;
+  if (target.kind === "campaign" && sells !== null && sells !== angle.offerId)
+    throw new AppError(REVIEW_ERRORS.offerDiffers, {
+      details: { campaignId: target.campaign.id, offerId: target.campaign.offerId },
+    });
   const sequenceId = target.kind === "campaign" ? target.campaign.sequenceId : target.sequenceId;
   await assertSequenceFilled(enrolling, workspaceId, sequenceId, { data, ai: slots });
 

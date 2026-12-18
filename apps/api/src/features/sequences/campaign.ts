@@ -76,6 +76,23 @@ export function enrollmentCampaign(enrollment: {
   };
 }
 
+/**
+ * The campaign an enrolment was made for, archived or not; null outside a
+ * campaign. The engine reads this one, not the sequence's current campaign,
+ * so an archived campaign's enrolments stop rather than send on without
+ * its footer, and never take on a newer campaign's (CR-139).
+ */
+export async function campaignOfEnrollment(
+  db: Database,
+  workspaceId: Id<"ws">,
+  enrollment: { readonly sequenceId: string; readonly createdAt: number },
+): Promise<CampaignRow | null> {
+  const [row] = await db
+    .forWorkspace(workspaceId)
+    .select(campaigns, enrollmentCampaign(enrollment));
+  return row ?? null;
+}
+
 /** Whether the campaign holds its enrolments: it is a draft, or paused. */
 export function campaignHolds(campaign: CampaignRow | null): boolean {
   return campaign !== null && campaign.status !== "active";

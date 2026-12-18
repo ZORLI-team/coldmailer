@@ -52,7 +52,7 @@ export function angleExtraction(): Record<string, unknown> {
   });
 }
 
-async function offerIn(as: ReturnType<typeof member>): Promise<string> {
+export async function offerIn(as: ReturnType<typeof member>): Promise<string> {
   const response = await send("POST", "/v1/offers", as, {
     name: "InvoiceBot",
     oneLiner: FACT_TEXTS[0],

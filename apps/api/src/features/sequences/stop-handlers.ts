@@ -19,7 +19,7 @@ import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
 import { usableMailbox } from "../mailboxes/index.ts";
-import { campaignOfSequence, poolMailbox } from "./campaign.ts";
+import { campaignOfEnrollment, poolMailbox } from "./campaign.ts";
 import { changeContext, SEQUENCE_HANDLERS, wakeAll, workspaceOf } from "./handlers.ts";
 import { findEnrollment, type EnrollmentRow } from "./store.ts";
 import {
@@ -88,7 +88,9 @@ async function rehome(
   row: EnrollmentRow,
   removed: Id<"mbx">,
 ) {
-  const campaign = await campaignOfSequence(change.runtime.db, workspaceId, row.sequenceId);
+  // Its own campaign's pool, never a newer campaign's of the same sequence (CR-139).
+  const own = await campaignOfEnrollment(change.runtime.db, workspaceId, row);
+  const campaign = own?.status === "archived" ? null : own;
   const target =
     campaign === null
       ? null

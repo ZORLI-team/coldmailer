@@ -208,6 +208,7 @@ export const PROBLEMS = {
     codes: {
       "auth.forbidden": "review.forbidden",
       "review.not_enrollable": "review.problem.notEnrollable",
+      "review.angle_offer_differs": "review.problem.offerDiffers",
       "review.time_zone_needed": "review.problem.timeZone",
       "review.sequence_slots_missing": "review.problem.slots",
       "review.angle_flagged": "review.problem.flagged",

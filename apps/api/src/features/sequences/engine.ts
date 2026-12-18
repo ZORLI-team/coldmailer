@@ -35,7 +35,12 @@ import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import type { OutboundMessage, SendOutcome } from "../send/index.ts";
 import { findMessage } from "../send/index.ts";
 import { workerAddressGate, type AddressGate } from "./address-gate.ts";
-import { campaignHolds, campaignOfSequence, onDoNotContact, type CampaignRow } from "./campaign.ts";
+import {
+  campaignHolds,
+  campaignOfEnrollment,
+  onDoNotContact,
+  type CampaignRow,
+} from "./campaign.ts";
 import type { StopReason } from "./events.ts";
 import { BLOCK_STOPS, RECOVERABLE_BLOCKS } from "./blocks.ts";
 import { mailboxRemoved, messageOf } from "./outbound.ts";
@@ -233,7 +238,9 @@ export async function checkEnrollment(
   ) {
     return await stopped(change, row, "company_replied");
   }
-  const campaign = await campaignOfSequence(runtime.db, params.workspaceId, row.sequenceId);
+  const campaign = await campaignOfEnrollment(runtime.db, params.workspaceId, row);
+  // Archived: it stops now, even before the archive's stopper reaches it (CR-139).
+  if (campaign?.status === "archived") return await stopped(change, row, "stopped_by_person");
   if (campaignHolds(campaign)) return waitLong;
   if (await onDoNotContact(runtime.db, params.workspaceId, row))
     return await stopped(change, row, "do_not_contact");

@@ -5,7 +5,7 @@
 import { CAMPAIGN_FANOUT_BATCH_SIZE } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
 import { newId, type Id } from "@ce/core/ids";
-import { asc, companyClaims, enrollments, eq, outboxEvents } from "@ce/db";
+import { asc, campaigns, companyClaims, enrollments, eq, outboxEvents } from "@ce/db";
 import { describe, expect, it } from "vitest";
 // The registry first, as the Worker loads it.
 import "../../events/handlers/index.ts";
@@ -22,14 +22,31 @@ import { batchContinuer, enrollmentsStopper, enrollmentWaker } from "./handlers.
 
 useSend();
 
-/** A sequence with one more live enrolment than a batch holds, inserted as stored. */
-async function largeSequence() {
+function campaignRow(sequenceId: string, campaignId: string, archivedAt: number | null = null) {
+  return {
+    id: campaignId,
+    name: "Agency finance leads",
+    offerId: null,
+    personaId: newId("prs"),
+    personaVersion: 1,
+    sequenceId,
+    subjects: [],
+    status: archivedAt === null ? ("active" as const) : ("archived" as const),
+    archivedAt,
+    createdBy: "usr_owner",
+    updatedBy: "usr_owner",
+  };
+}
+
+/** A campaign's sequence with one more live enrolment than a batch holds, inserted as stored. */
+async function largeSequence(count = CAMPAIGN_FANOUT_BATCH_SIZE + 1) {
   const { workspaceId } = await provisionedWorkspace();
   const sequenceId = newId("seq");
   const campaignId = newId("cmp");
   const database = db();
   const workspace = database.forWorkspace(workspaceId);
-  const rows = Array.from({ length: CAMPAIGN_FANOUT_BATCH_SIZE + 1 }, (_, at) =>
+  await database.batch([workspace.insert(campaigns, campaignRow(sequenceId, campaignId))]);
+  const rows = Array.from({ length: count }, (_, at) =>
     workspace.insert(enrollments, {
       id: newId("enr"),
       sequenceId,
@@ -111,5 +128,21 @@ describe("waking or stopping a large campaign's enrolments", () => {
     expect(await live()).toEqual([]);
     expect(await workspace.select(companyClaims)).toEqual([]);
     expect(deps.runs$.woken).toEqual(ids);
+  });
+
+  it("CR-139 an old campaign's archive leaves the enrolments of the campaign now running its sequence", async () => {
+    const { workspaceId, sequenceId, ids } = await largeSequence(1);
+    const database = db();
+    const workspace = database.forWorkspace(workspaceId);
+    // The sequence was another campaign's first, archived before these enrolments.
+    const oldId = newId("cmp");
+    await database.batch([workspace.insert(campaigns, campaignRow(sequenceId, oldId, 1))]);
+    const deps = handlerDeps();
+    const event = { campaignId: oldId, sequenceId };
+    await handle(enrollmentsStopper(deps), eventOf("campaign.archived", workspaceId, event));
+    await handle(enrollmentWaker(deps), eventOf("campaign.launched", workspaceId, event));
+    const live = await workspace.select(enrollments, { where: eq(enrollments.status, "active") });
+    expect(live.map((row) => row.id)).toEqual(ids);
+    expect(deps.runs$.woken).toEqual([]);
   });
 });
