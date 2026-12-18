@@ -8,7 +8,7 @@
  */
 import { useGetAgentConnection, useReadSession, type Schemas } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
-import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
+import { Button, Loading, Notice, StatusChip } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { t } from "../../../../messages/index.ts";
 import { CopyValue } from "../../components/copy-value.tsx";
@@ -79,8 +79,7 @@ export function ConnectAgentScreen() {
         )}
       </Notice>
     );
-  else if (connection.data === undefined)
-    body = <Skeleton shape="row" aria-label={aw("loading")} />;
+  else if (connection.data === undefined) body = <Loading shape="row" label={aw("loading")} />;
   else {
     const { ready } = connection.data;
     chip = (

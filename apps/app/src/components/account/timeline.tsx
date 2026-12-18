@@ -13,10 +13,10 @@ import {
   ActivityLog,
   Button,
   EmptyState,
-  Skeleton,
+  type IconName,
+  Loading,
   StatusChip,
   TextLink,
-  type IconName,
 } from "@ce/ui";
 import { useSaaSAuth } from "@buildbase/sdk/react";
 import { Link } from "@tanstack/react-router";
@@ -234,7 +234,7 @@ function Page({
 }) {
   const page = useTimeline(companyId, cursor);
   const me = useSaaSAuth().user?.id ?? null;
-  if (page.isPending) return <Skeleton shape="row" aria-label={aw("account.timeline.loading")} />;
+  if (page.isPending) return <Loading shape="list" label={aw("account.timeline.loading")} />;
   if (page.isError) return <ApiProblem area="companies" error={page.error} />;
   if (cursor === undefined && page.data.items.length === 0)
     return (

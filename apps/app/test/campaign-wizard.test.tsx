@@ -77,6 +77,13 @@ const WITH_POOL: DraftState = {
 };
 
 describe("the new campaign wizard", () => {
+  it("CR-138 a hand-edited address with a number for an id opens the wizard instead of an error page", async () => {
+    start();
+    renderAppAt("/campaigns/new?offer=1&persona=2&draft=true");
+    await title("What are you selling?");
+    expect(screen.queryByText("This page stopped working")).toBeNull();
+  });
+
   it("T-093 offer, persona and sequence save the draft, and it resumes from the server at its first step not done", async () => {
     const { network } = start();
     renderAppAt("/campaigns/new");

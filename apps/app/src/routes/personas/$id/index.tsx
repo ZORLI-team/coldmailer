@@ -9,15 +9,15 @@
  */
 import {
   Button,
+  Loading,
   Notice,
+  toast,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
   TextLink,
-  toast,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -100,7 +100,7 @@ function PersonaScreen() {
 
   const back = <Link to="/personas">{pew("personas.back")}</Link>;
   let body;
-  if (current.isPending) body = <Skeleton shape="title" aria-label={pew("personas.loading")} />;
+  if (current.isPending) body = <Loading shape="page" label={pew("personas.loading")} />;
   else if (current.isError) body = <ApiProblem area="personas" error={current.error} />;
   else {
     const persona = current.data;
@@ -173,7 +173,7 @@ function PersonaScreen() {
               {pew("personas.olderText", { version: persona.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton shape="row" aria-label={pew("personas.loading")} />
+              <Loading shape="row" label={pew("personas.loading")} />
             ) : older.isError ? (
               <ApiProblem area="personas" error={older.error} />
             ) : (

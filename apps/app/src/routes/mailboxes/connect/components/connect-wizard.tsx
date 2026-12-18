@@ -5,7 +5,7 @@
  * and what the provider's return reports once the server has saved the
  * mailbox.
  */
-import { Notice, Skeleton } from "@ce/ui";
+import { Loading, Notice } from "@ce/ui";
 import { AgentPrompt } from "../../../../components/guide/agent-prompt.tsx";
 import { WizardFrame } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
@@ -48,7 +48,7 @@ export function ConnectWizard({ search, go }: ConnectWizardProps) {
   };
 
   let body;
-  if (options.isPending) body = <Skeleton shape="row" aria-label={mt("mailboxConnect.loading")} />;
+  if (options.isPending) body = <Loading shape="row" label={mt("mailboxConnect.loading")} />;
   else if (options.isError) body = <ApiProblem area="mailboxConnect" error={options.error} />;
   else if (current === "provider")
     body = (

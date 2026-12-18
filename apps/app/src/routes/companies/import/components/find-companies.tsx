@@ -7,16 +7,7 @@
  * no provider on, it says where an admin turns one on; nothing outside is
  * called then.
  */
-import {
-  Button,
-  CheckboxField,
-  Field,
-  Input,
-  Notice,
-  Skeleton,
-  StatusChip,
-  TextLink,
-} from "@ce/ui";
+import { Button, CheckboxField, Field, Input, Loading, Notice, StatusChip, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
 import { cow } from "../../components/messages.ts";
@@ -87,8 +78,7 @@ export function FindCompanies({ busy, onCheck }: FindCompaniesProps) {
   const [query, setQuery] = useState("");
 
   let body;
-  if (providers.isPending)
-    body = <Skeleton shape="row" aria-label={cow("companies.find.loading")} />;
+  if (providers.isPending) body = <Loading shape="list" label={cow("companies.find.loading")} />;
   else if (providers.isError) body = <ApiProblem area="companies" error={providers.error} />;
   else {
     const provider = providers.data.items.find((each) => each.ready);

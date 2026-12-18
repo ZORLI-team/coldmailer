@@ -7,7 +7,7 @@
 import {
   Button,
   EmptyState,
-  Skeleton,
+  Loading,
   Table,
   TableBody,
   TableCaption,
@@ -36,7 +36,7 @@ function SequencesScreen() {
   const [archived, setArchived] = useState(false);
   const sequences = useSequences(archived);
   let body;
-  if (sequences.isPending) body = <Skeleton shape="row" aria-label={sqw("sequences.loading")} />;
+  if (sequences.isPending) body = <Loading shape="list" label={sqw("sequences.loading")} />;
   else if (sequences.isError) body = <ApiProblem area="sequences" error={sequences.error} />;
   else if (sequences.data.items.length === 0)
     body = <EmptyState title={sqw("sequences.emptyTitle")} text={sqw("sequences.emptyText")} />;

@@ -6,7 +6,7 @@
  * MCP (T-088) has its own screen, Connect an agent, since T-095; the header
  * leads there. Admins only; loaded only when opened.
  */
-import { Button, EmptyState, Skeleton, toast } from "@ce/ui";
+import { Button, EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
@@ -36,15 +36,15 @@ export const Route = createFileRoute("/settings/developers/")({
 
 type Pending = { kind: "endpoint"; endpoint: WebhookEndpoint } | { kind: "key"; key: ApiKey };
 
-function Loading() {
-  return <Skeleton shape="row" aria-label={dvw("developers.loading")} />;
+function ListLoading() {
+  return <Loading shape="list" label={dvw("developers.loading")} />;
 }
 
 function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void }) {
   const endpoints = useEndpoints();
   const changes = useDeveloperChanges();
   const [shown, setShown] = useState<string | null>(null);
-  if (endpoints.isPending) return <Loading />;
+  if (endpoints.isPending) return <ListLoading />;
   if (endpoints.isError) return <ApiProblem area="developers" error={endpoints.error} />;
   const { items, events } = endpoints.data;
   const showing = items.find((each) => each.id === shown) ?? null;
@@ -101,7 +101,7 @@ function Webhooks({ onRemove }: { onRemove: (endpoint: WebhookEndpoint) => void 
 function Keys({ onRevoke }: { onRevoke: (key: ApiKey) => void }) {
   const keys = useKeys();
   const changes = useDeveloperChanges();
-  if (keys.isPending) return <Loading />;
+  if (keys.isPending) return <ListLoading />;
   if (keys.isError) return <ApiProblem area="developers" error={keys.error} />;
   const { items, roles } = keys.data;
   return (

@@ -6,7 +6,7 @@
  * it in a campaign, or connect another.
  */
 import { DAILY_CAP_WARMED, RAMP_START_PER_DAY, RAMP_STEP_PER_DAY } from "@ce/core/constants";
-import { Button, Skeleton, StatusChip } from "@ce/ui";
+import { Button, Loading, StatusChip } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
@@ -47,7 +47,7 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
       }
     >
       {mailboxes.isPending ? (
-        <Skeleton shape="row" aria-label={t("app.loading")} />
+        <Loading shape="row" label={t("app.loading")} />
       ) : mailbox === undefined ? null : (
         <p className="ce-wz__row">
           <span className="ui-heading">{mailbox.address}</span>

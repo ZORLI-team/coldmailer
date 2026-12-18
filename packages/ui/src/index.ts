@@ -44,9 +44,12 @@ export { ErrorPage, type ErrorPageProps } from "./components/error-page.tsx";
 export { FileDrop, type FileDropProps } from "./components/file-drop.tsx";
 export * from "./components/segmented-control.tsx";
 export {
+  Loading,
   LoadingScreen,
   Skeleton,
+  type LoadingProps,
   type LoadingScreenProps,
+  type LoadingShape,
   type SkeletonProps,
   type SkeletonShape,
 } from "./components/skeleton.tsx";

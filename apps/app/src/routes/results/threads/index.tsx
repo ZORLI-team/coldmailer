@@ -5,7 +5,7 @@
  * Threads of members' private mailboxes are counted but never listed; an
  * email not threaded yet is listed without a link.
  */
-import { Button, EmptyState, List, ListRow, Skeleton } from "@ce/ui";
+import { Button, EmptyState, List, ListRow, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatDay } from "../../../lib/format.ts";
@@ -59,7 +59,7 @@ export const Route = createFileRoute("/results/threads/")({
 function Page({ search, offset }: { search: ThreadsSearch; offset: number }) {
   const page = useResultThreads(search, search, offset);
   const names = useNames(page.data?.items);
-  if (page.isPending) return <Skeleton shape="row" aria-label={rsw("results.threads.loading")} />;
+  if (page.isPending) return <Loading shape="list" label={rsw("results.threads.loading")} />;
   if (page.isError) return <ApiProblem area="results" error={page.error} />;
   if (page.data.items.length === 0 && offset === 0)
     return (

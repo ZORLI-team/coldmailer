@@ -7,7 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { SignInCard } from "./components/sign-in-card.tsx";
 
-const searchSchema = z.object({ redirect: z.string().optional() });
+const searchSchema = z.object({ redirect: z.string().optional().catch(undefined) });
 
 export const Route = createFileRoute("/sign-in/")({
   validateSearch: searchSchema,

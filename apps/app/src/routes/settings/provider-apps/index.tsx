@@ -6,7 +6,7 @@
  * disabling and enabling them.
  */
 import { useReadSession } from "@ce/client";
-import { Button, EmptyState, Icon, Skeleton, toast } from "@ce/ui";
+import { Button, EmptyState, Icon, Loading, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { paw } from "./components/messages.ts";
@@ -63,7 +63,7 @@ function ProviderAppsScreen() {
         actions={apps.data !== undefined && apps.data.items.length > 0 ? addButton : undefined}
       />
       {apps.isPending ? (
-        <Skeleton shape="row" aria-label={paw("providerApps.loading")} />
+        <Loading shape="list" label={paw("providerApps.loading")} />
       ) : apps.isError ? (
         <ApiProblem area="providerApps" error={apps.error} />
       ) : apps.data.items.length === 0 ? (

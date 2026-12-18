@@ -21,7 +21,7 @@ import {
   useReadSession,
   useVerifySetup,
 } from "@ce/client";
-import { Button, Notice, Skeleton } from "@ce/ui";
+import { Button, Loading, Notice } from "@ce/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Deployment } from "../../../../lib/deployment.ts";
@@ -162,7 +162,7 @@ export function SetupWizard({ deployment }: { deployment: Deployment }) {
   if (checking)
     return (
       <Plain>
-        <Skeleton shape="row" aria-label={wt("loading")} />
+        <Loading shape="row" label={wt("loading")} />
       </Plain>
     );
   if (someoneElse)

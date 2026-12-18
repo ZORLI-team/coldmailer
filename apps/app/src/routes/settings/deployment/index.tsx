@@ -10,7 +10,7 @@
  * its own words (`messages.json`).
  */
 import { useReadSession } from "@ce/client";
-import { Button, Notice, Skeleton } from "@ce/ui";
+import { Button, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { suw } from "../../setup/components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
@@ -65,7 +65,7 @@ function DeploymentScreen() {
     );
   else if (overview.isError)
     body = <ApiProblem area="deployment" title={dt("loadFailed")} error={overview.error} />;
-  else if (overview.data === undefined) body = <Skeleton shape="row" aria-label={dt("loading")} />;
+  else if (overview.data === undefined) body = <Loading shape="row" label={dt("loading")} />;
   else {
     actions = <TestAll checks={checks} />;
     body = (

@@ -8,7 +8,8 @@ import {
   Button,
   EmptyState,
   Field,
-  Skeleton,
+  Loading,
+  toast,
   Table,
   TableBody,
   TableCaption,
@@ -17,7 +18,6 @@ import {
   TableHeader,
   TableRow,
   Textarea,
-  toast,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type SyntheticEvent } from "react";
@@ -60,7 +60,7 @@ function DoNotContactScreen() {
   };
 
   let body;
-  if (list.isPending) body = <Skeleton shape="row" aria-label={lw("campaigns.dnc.loading")} />;
+  if (list.isPending) body = <Loading shape="list" label={lw("campaigns.dnc.loading")} />;
   else if (list.isError) body = <ApiProblem area="campaigns" error={list.error} />;
   else if (list.data.items.length === 0)
     body = (

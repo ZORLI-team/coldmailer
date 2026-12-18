@@ -7,14 +7,14 @@
  */
 import {
   Button,
+  Loading,
   Notice,
+  toast,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
-  toast,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -76,7 +76,7 @@ function SequenceScreen() {
 
   const back = <Link to="/sequences">{sqw("sequences.back")}</Link>;
   let body;
-  if (current.isPending) body = <Skeleton shape="title" aria-label={sqw("sequences.loading")} />;
+  if (current.isPending) body = <Loading shape="page" label={sqw("sequences.loading")} />;
   else if (current.isError) body = <ApiProblem area="sequences" error={current.error} />;
   else {
     const sequence = current.data;
@@ -146,7 +146,7 @@ function SequenceScreen() {
               {sqw("sequences.olderText", { version: sequence.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton shape="row" aria-label={sqw("sequences.loading")} />
+              <Loading shape="row" label={sqw("sequences.loading")} />
             ) : older.isError ? (
               <ApiProblem area="sequences" error={older.error} />
             ) : (

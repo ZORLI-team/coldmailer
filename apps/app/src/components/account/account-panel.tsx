@@ -9,7 +9,7 @@
  * keeps or dismisses them (CR-131). Everyone who may see the company shares it; what came
  * from a mailbox shows only to those who may read that mailbox.
  */
-import { EmptyState, Skeleton, TextLink } from "@ce/ui";
+import { EmptyState, Loading, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { formatDate } from "../../lib/format.ts";
 import { AttributeValues } from "../attributes/attribute-values.tsx";
@@ -63,7 +63,7 @@ export function AccountPanel({ companyId, compact = false, contact }: AccountPan
   useAccountStyles();
   const account = useAccount(companyId);
   const changes = useAccountChanges();
-  if (account.isPending) return <Skeleton shape="row" aria-label={aw("account.loading")} />;
+  if (account.isPending) return <Loading shape="row" label={aw("account.loading")} />;
   if (account.isError) return <ApiProblem area="companies" error={account.error} />;
   return (
     <div className="ce-account" data-compact={compact ? "true" : undefined}>

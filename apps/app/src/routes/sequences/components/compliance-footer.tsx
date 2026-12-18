@@ -5,7 +5,7 @@
  * needs both lines; a campaign's emails carry the campaign's own footer.
  * Owners and Admins change it (`settings.update`).
  */
-import { Button, Field, Input, Notice, Skeleton, toast } from "@ce/ui";
+import { Button, Field, Input, Loading, Notice, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { sqw } from "./messages.ts";
@@ -34,7 +34,7 @@ function complete(footer: Footer): boolean {
 export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"] }) {
   const setting = useComplianceFooter();
   const [editing, setEditing] = useState<Footer | null>(null);
-  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = footerOf(setting.data.setting.value);
   if (editing === null)

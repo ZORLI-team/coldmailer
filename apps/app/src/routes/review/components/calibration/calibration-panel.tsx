@@ -6,7 +6,7 @@
  * for an earlier version of the persona says so (CR-123, FLOW-5).
  */
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
-import { Button, Notice, Skeleton } from "@ce/ui";
+import { Button, Loading, Notice } from "@ce/ui";
 import { fillMessage } from "../../../../messages/fill.ts";
 import { rw } from "../messages.ts";
 import { useCalibration, useCalibrationChanges } from "../../queries.ts";
@@ -23,7 +23,7 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
     changes.start.mutate({ path: { id: personaId } });
   };
   let body;
-  if (calibration.isPending) body = <Skeleton shape="row" aria-label={rw("calibration.loading")} />;
+  if (calibration.isPending) body = <Loading shape="row" label={rw("calibration.loading")} />;
   else if (calibration.isError) body = <ApiProblem area="review" error={calibration.error} />;
   else {
     const sample = calibration.data.calibration;

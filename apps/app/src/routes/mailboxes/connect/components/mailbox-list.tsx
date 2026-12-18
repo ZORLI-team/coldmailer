@@ -3,7 +3,7 @@
  * the ones teammates shared, each with its status. The member removes their
  * own after saying yes to what removal does (AC-F018-4).
  */
-import { Button, Notice, Skeleton, StatusChip, toast } from "@ce/ui";
+import { Button, Loading, Notice, toast, StatusChip } from "@ce/ui";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { t } from "../../../../messages/index.ts";
@@ -46,7 +46,7 @@ export function MailboxList() {
   const [removing, setRemoving] = useState<Mailbox | null>(null);
 
   let body;
-  if (mailboxes.isPending) body = <Skeleton shape="row" aria-label={t("app.loading")} />;
+  if (mailboxes.isPending) body = <Loading shape="list" label={t("app.loading")} />;
   else if (mailboxes.isError)
     body = (
       <Notice tone="caution" role="alert">

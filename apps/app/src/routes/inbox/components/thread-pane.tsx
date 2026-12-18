@@ -5,7 +5,7 @@
  * desktop breakpoint the context pane opens as a drawer from here; on
  * phones a link goes back to the list.
  */
-import { Button, Icon, Sheet, SheetContent, Skeleton, TextLink } from "@ce/ui";
+import { Button, Icon, Loading, Sheet, SheetContent, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { t } from "../../../messages/index.ts";
@@ -34,7 +34,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
     return (
       <section className="ce-inbox__thread" aria-label={iw("inbox.thread.loading")}>
         {back}
-        <Skeleton shape="title" aria-label={iw("inbox.thread.loading")} />
+        <Loading shape="page" label={iw("inbox.thread.loading")} />
       </section>
     );
   if (view.isError)

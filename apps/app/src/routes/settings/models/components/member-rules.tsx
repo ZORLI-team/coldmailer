@@ -4,7 +4,7 @@
  * whether members' choices count, the providers they may use, and the cap
  * in US dollars (empty: no cap). Saved together.
  */
-import { Button, CheckboxField, Field, Input, Skeleton, Switch, toast } from "@ce/ui";
+import { Button, CheckboxField, Field, Input, Loading, toast, Switch } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import { mow } from "./messages.ts";
@@ -25,7 +25,7 @@ interface MemberRulesProps {
 export function MemberRules({ providers, save }: MemberRulesProps) {
   const setting = useModelRules();
   const [draft, setDraft] = useState<Rules | null>(null);
-  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="models" error={setting.error} />;
   const stored = readRules(setting.data.setting.value, providers);
   const rules = draft ?? stored;

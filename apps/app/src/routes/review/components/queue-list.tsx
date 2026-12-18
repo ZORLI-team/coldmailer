@@ -38,18 +38,20 @@ function Rows({ items, current }: { items: readonly QueueItem[]; current: string
 function NextPage({ offset, current }: { offset: number; current: string | undefined }) {
   const [shown, setShown] = useState(false);
   const page = useQueuePage(offset, shown);
-  if (!shown)
+  // The button stays while the next page loads, busy, and comes back if it failed (CR-138).
+  if (page.data === undefined)
     return (
       <Button
         className="ce-review__more"
+        busy={shown && page.isPending && !page.isError}
         onClick={() => {
-          setShown(true);
+          if (shown) void page.refetch();
+          else setShown(true);
         }}
       >
         {rw("review.list.more")}
       </Button>
     );
-  if (page.data === undefined) return null;
   return (
     <>
       <Rows items={page.data.items} current={current} />

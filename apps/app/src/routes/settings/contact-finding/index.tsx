@@ -7,7 +7,7 @@
  * recent sign-in); a key is never shown back. Without them, people are found
  * from saved pages and addresses checked by the built-in checks.
  */
-import { Skeleton, toast } from "@ce/ui";
+import { Loading, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { cfw } from "./components/messages.ts";
@@ -42,7 +42,7 @@ function ContactFindingScreen() {
 
   let body;
   if (providers.isPending || setting.isPending)
-    body = <Skeleton shape="row" aria-label={cfw("contactFinding.loading")} />;
+    body = <Loading shape="list" label={cfw("contactFinding.loading")} />;
   else if (providers.isError || setting.isError)
     body = <ApiProblem area="outsideProviders" error={providers.error ?? setting.error} />;
   else {

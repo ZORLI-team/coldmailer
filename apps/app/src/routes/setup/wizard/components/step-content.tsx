@@ -4,7 +4,7 @@
  * the handlers that move setup on.
  */
 import type { useGetDeployment } from "@ce/client";
-import { Skeleton } from "@ce/ui";
+import { Loading } from "@ce/ui";
 import type { SetupAccess, SetupStatus } from "../../components/access.ts";
 import { AdminStep, type AdminState } from "./admin-step.tsx";
 import { AgentsStep } from "./agents-step.tsx";
@@ -94,7 +94,7 @@ export function StepContent(props: StepProps) {
       );
     case "agents":
       return overview === undefined ? (
-        <Skeleton shape="row" aria-label={wt("loading")} />
+        <Loading shape="row" label={wt("loading")} />
       ) : (
         <AgentsStep
           apiBaseUrl={props.apiBaseUrl}

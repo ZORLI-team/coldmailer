@@ -7,7 +7,7 @@
  * being set up it also gives the prompt that works through every missing
  * step (CR-123, UI-18: the one place Home offers an agent).
  */
-import { Button, Field, Icon, Input, Notice, Skeleton, StatusChip, toast, TextLink } from "@ce/ui";
+import { Button, Field, Icon, Input, Loading, Notice, toast, StatusChip, TextLink } from "@ce/ui";
 import { useReadSession } from "@ce/client";
 import { Link } from "@tanstack/react-router";
 import { AgentPrompt } from "../../../components/guide/agent-prompt.tsx";
@@ -30,7 +30,7 @@ function copy(text: string): void {
 
 function Connection() {
   const connection = useAgentConnection();
-  if (connection.isPending) return <Skeleton shape="row" aria-label={ht("agent.loading")} />;
+  if (connection.isPending) return <Loading shape="row" label={ht("agent.loading")} />;
   if (connection.isError)
     return (
       <Notice tone="caution" title={ht("unknown")}>

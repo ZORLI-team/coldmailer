@@ -8,9 +8,8 @@
 import {
   Button,
   EmptyState,
-  Skeleton,
+  Loading,
   StatusChip,
-  TextLink,
   Table,
   TableBody,
   TableCaption,
@@ -19,6 +18,7 @@ import {
   TableHeader,
   TableRow,
   TableStack,
+  TextLink,
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { t } from "../../../../messages/index.ts";
@@ -54,7 +54,7 @@ function sendsOf(domain: SendingDomain): string {
 export function DomainsSummary() {
   const domains = useSendingDomains();
   let body;
-  if (domains.isPending) body = <Skeleton shape="row" aria-label={t("app.loading")} />;
+  if (domains.isPending) body = <Loading shape="row" label={t("app.loading")} />;
   else if (domains.isError) body = <ApiProblem area="mailboxes" error={domains.error} />;
   else if (domains.data.items.length === 0)
     body = (
