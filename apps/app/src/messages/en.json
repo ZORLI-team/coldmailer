@@ -198,5 +198,7 @@
   "archive.inUse.campaign": "A campaign that is not archived still uses it. Archive that campaign first.",
   "archive.inUse.enrollments": "People are still being emailed with it. Stop their enrolments first.",
   "archive.showArchived": "Show archived",
-  "archive.showCurrent": "Show current"
+  "archive.showCurrent": "Show current",
+  "replyVoice.problemTitle": "That did not work.",
+  "replyVoice.forbidden": "Only workspace admins can change the reply voice."
 }

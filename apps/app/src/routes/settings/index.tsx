@@ -1,7 +1,7 @@
 /**
  * `/settings` (F-015 screens: Settings; redesign T-095, CR-114): account and
  * workspace settings open BuildBase's pre-built screens (AC-F015-4); then
- * sending and tracking, finding prospects, attributes (CR-127), agents and
+ * sending and tracking, notifications, the reply voice (CR-139), finding prospects, attributes (CR-127), agents and
  * API keys, AI, the theme and, for instance admins, the deployment and first-run setup. Each
  * group is a heading over a card of rows, under T-090's page header.
  * Feature settings add their own folders here.
@@ -20,6 +20,7 @@ import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx"
 import { ModelsSettings } from "./models/components/models-row.tsx";
 import { SlackSettings } from "./notifications/components/slack-row.tsx";
 import { ProviderAppsSettings } from "./provider-apps/components/provider-apps-row.tsx";
+import { ReplyVoiceSettings } from "./reply-voice/components/reply-voice-row.tsx";
 import { TrackingSettings } from "./tracking-domains/components/tracking-domains-row.tsx";
 
 export const Route = createFileRoute("/settings/")({
@@ -35,6 +36,7 @@ function SettingsScreen() {
       <ProviderAppsSettings />
       <TrackingSettings />
       <SlackSettings />
+      <ReplyVoiceSettings />
       <ProspectingSettings />
       <CrmSettings />
       <AttributesSettings />

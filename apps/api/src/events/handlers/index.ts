@@ -21,7 +21,7 @@ import {
   syncStarter,
 } from "../../features/inbound/handlers.ts";
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
-import { draftingSources } from "../../features/drafting/index.ts";
+import { draftingSources, schedulingSource, voiceSource } from "../../features/drafting/index.ts";
 import {
   proposalsFromMarks,
   proposalsFromRejections,
@@ -91,6 +91,9 @@ outreachDirectory.define(companyDomainDirectory);
 draftingSources.define("account", "accounts", accountSource);
 // Attributes (CR-127): reply drafts read the values set on the company, the contact and the sender.
 draftingSources.define("attributes", "attributes", attributeSource);
+// The workspace's reply voice (CR-139): tone, banned phrases and the booking link.
+draftingSources.define("voice", "reply_voice", voiceSource);
+draftingSources.define("scheduling", "reply_voice", schedulingSource);
 
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())

@@ -257,6 +257,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `DRAFT_INSTRUCTION_MAX_CHARACTERS` | `500`   | characters | fixed     | Longest rewrite instruction a person may give for a draft.                                                              |
 | `DRAFT_CHECK_EVAL_ACCURACY_MIN`    | `0.95`  | ratio      | fixed     | Share of the draft checker's evaluation set it must judge right for `pnpm verify` to pass (CL-AI-05).                   |
 | `DRAFT_CHECK_EVAL_MIN_CASES`       | `50`    | cases      | fixed     | Fewest cases a draft checker evaluation set may have.                                                                   |
+| `REPLY_TONE_MAX_CHARACTERS`        | `500`   | characters | fixed     | Longest tone guide a workspace may give its reply drafts (CR-139).                                                      |
+| `BANNED_PHRASES_MAX`               | `30`    | phrases    | fixed     | Most phrases a workspace may ban from its reply drafts (CR-139).                                                        |
+| `BANNED_PHRASE_MAX_CHARACTERS`     | `80`    | characters | fixed     | Longest phrase a workspace may ban from its reply drafts.                                                               |
+| `BOOKING_LINK_MAX_CHARACTERS`      | `500`   | characters | fixed     | Longest booking link a workspace may give its reply drafts (CR-139).                                                    |
 
 ## Events
 
@@ -303,6 +307,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `TRACKING_DOMAIN_PENDING_CHECK_MINUTES` | `5`            | minutes           | fixed     | How often a pending tracking domain is checked until its CNAME and certificate are active.                                  |
 | `TRACKING_DOMAIN_CHECKS_PER_SWEEP`      | `10`           | domains           | fixed     | Most tracking domains one run of the check job checks (one Cloudflare call each); the rest wait for the next minute's run.  |
 | `TRACKING_DOMAIN_REMOVED_KEEP_DAYS`     | `90`           | days              | fixed     | Days a removed tracking domain still answers its unsubscribe links (3x CAN-SPAM's 30), held from other workspaces (T-085).  |
+| `TRACKING_DOMAIN_PENDING_EXPIRY_DAYS`   | `14`           | days              | fixed     | Days a tracking domain may stay Pending before it is removed and its hostname freed for whoever owns it (CR-139).           |
 | `TRACKING_USER_AGENT_MAX_CHARACTERS`    | `512`          | characters        | fixed     | Longest user agent kept with an open or click (F-047 reads it); the rest is cut.                                            |
 | `TRACKING_PURGE_WORKSPACES_PER_SWEEP`   | `10`           | workspaces        | fixed     | Most workspaces one run of the tracking retention job deletes expired opens and clicks for; the rest wait for the next run. |
 | `TRACKING_UNTRACKED_LINKS_MAX`          | `50`           | links             | fixed     | Most untracked links (URLs or prefixes) one workspace, campaign or step lists.                                              |

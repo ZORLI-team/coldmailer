@@ -49,6 +49,7 @@ describe("the settings page", () => {
       "Mailboxes",
       "Tracking",
       "Notifications",
+      "Replies",
       "Finding prospects",
       "CRM",
       "Attributes",

@@ -28,6 +28,12 @@ export interface GraphAccount {
   readonly id: string;
   readonly address: string;
   readonly name: string;
+  /**
+   * A `mail` attribute a tenant admin typed for a user with no mailbox: the
+   * user's `/me` then shows it as `mail`, with no proxy addresses. Unset for
+   * a real mailbox, whose `mail` is its primary SMTP address.
+   */
+  readonly directoryMail?: string;
   readonly messages: GraphMessage[];
   /** Bumped to expire every delta token issued so far (410 Gone). */
   deltaEpoch: number;
@@ -73,7 +79,12 @@ export function newGraphId(world: GraphWorld, prefix: string): string {
   return `${prefix}${String(world.nextId).padStart(8, "0")}AAA`;
 }
 
-export function addAccount(world: GraphWorld, address: string, name: string): GraphAccount {
+export function addAccount(
+  world: GraphWorld,
+  address: string,
+  name: string,
+  directoryMail?: string,
+): GraphAccount {
   const key = address.toLowerCase();
   const existing = world.accounts.get(key);
   if (existing) return existing;
@@ -81,6 +92,7 @@ export function addAccount(world: GraphWorld, address: string, name: string): Gr
     id: newGraphId(world, "user-"),
     address: key,
     name,
+    ...(directoryMail === undefined ? {} : { directoryMail: directoryMail.toLowerCase() }),
     messages: [],
     deltaEpoch: 1,
   };

@@ -84,8 +84,9 @@ export function mailRoutes(core: GraphCore): Hono<Env> {
     const account = c.get("account");
     return c.json({
       id: account.id,
-      mail: account.address,
+      mail: account.directoryMail ?? account.address,
       userPrincipalName: account.address,
+      proxyAddresses: account.directoryMail === undefined ? [`SMTP:${account.address}`] : [],
       displayName: account.name,
     });
   });

@@ -6,7 +6,8 @@
  * TRACKING_DOMAIN_PENDING_CHECK_MINUTES until active; an active or paused
  * one daily (TRACKING_DOMAIN_RECHECK_HOURS), so a broken CNAME or
  * certificate pauses tracking for new emails within a day. A domain which
- * is gone leaves the schedule; one whose workspace is archived has its
+ * is gone leaves the schedule; one still Pending after
+ * TRACKING_DOMAIN_PENDING_EXPIRY_DAYS is removed (CR-139); one whose workspace is archived has its
  * Cloudflare custom hostname deleted first (CR-139), so no hostname is left
  * behind serving or held for nobody. A check
  * that cannot run (Cloudflare did not answer or refused, or the instance is
@@ -15,9 +16,12 @@
  * (T-085) is due once TRACKING_DOMAIN_REMOVED_KEEP_DAYS have passed, and is
  * then let go (`./removed/`).
  */
-import { TRACKING_DOMAIN_CHECKS_PER_SWEEP } from "@ce/core/constants";
+import {
+  TRACKING_DOMAIN_CHECKS_PER_SWEEP,
+  TRACKING_DOMAIN_PENDING_EXPIRY_DAYS,
+} from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
-import { parseId } from "@ce/core/ids";
+import { parseId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { trackingHostnames, eq } from "@ce/db";
 import type { WorkerEnv } from "../../config/env.ts";
@@ -25,6 +29,7 @@ import { loggerFor, type EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/directory.ts";
 import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { createVault } from "../../platform/vault/index.ts";
+import { removeTrackingDomain } from "./changes.ts";
 import { runCheck } from "./check.ts";
 import { saasClient } from "./cloudflare/setup.ts";
 import type { TrackingContext } from "./context.ts";
@@ -69,6 +74,27 @@ async function releaseArchived(
   await db.batch([forget(context, due)]);
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const PENDING_EXPIRY_MS = TRACKING_DOMAIN_PENDING_EXPIRY_DAYS * MS_PER_DAY;
+
+/**
+ * A domain still Pending after TRACKING_DOMAIN_PENDING_EXPIRY_DAYS is
+ * removed, which frees its hostname (unique across the instance) for
+ * whoever owns it (CR-139); a failed removal is tried at the next sweep.
+ */
+async function expire(context: TrackingContext, id: string, workspaceId: Id<"ws">) {
+  const { runtime } = context;
+  const correlationId = runtime.newId("cor");
+  try {
+    await removeTrackingDomain(context, id, { actor: SYSTEM_ACTOR, workspaceId, correlationId });
+    context.logger.info("pending tracking domain expired", { domainId: id });
+  } catch (error) {
+    const { code, kind } = toAppError(error);
+    context.logger.warn("pending tracking domain not expired yet", { domainId: id, code, kind });
+  }
+  return false;
+}
+
 async function checkOne(context: TrackingContext, due: HostnameRow): Promise<boolean> {
   const { runtime } = context;
   const { db } = runtime;
@@ -86,6 +112,8 @@ async function checkOne(context: TrackingContext, due: HostnameRow): Promise<boo
     await db.batch([forget(context, due)]);
     return false;
   }
+  if (row.activeSince === null && runtime.now() - row.createdAt >= PENDING_EXPIRY_MS)
+    return expire(context, row.id, workspaceId);
   try {
     const { client } = await saasClient(context);
     const correlationId = runtime.newId("cor");

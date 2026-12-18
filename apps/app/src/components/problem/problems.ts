@@ -202,6 +202,10 @@ export const PROBLEMS = {
       "provider_app.invalid_fields": "providerApps.problem.invalidFields",
     },
   },
+  replyVoice: {
+    title: "replyVoice.problemTitle",
+    codes: { "auth.forbidden": "replyVoice.forbidden" },
+  },
   results: { title: "results.problemTitle", codes: { "auth.forbidden": "results.forbidden" } },
   review: {
     title: "review.problemTitle",

@@ -55,7 +55,8 @@ export interface FakeGraph {
   /** Every request answered, with whether it used https. */
   readonly requests: { method: string; url: string; secure: boolean }[];
   addClient(client?: MicrosoftClient): MicrosoftClient;
-  addAccount(input: { address: string; name?: string }): void;
+  /** `directoryMail`: a typed `mail` attribute on a user with no mailbox (see `GraphAccount`). */
+  addAccount(input: { address: string; name?: string; directoryMail?: string }): void;
   /** Tokens for an account, as if its owner had consented (skips the browser). */
   grant(
     address: string,
@@ -144,7 +145,8 @@ export function createFakeGraph(options: FakeGraphOptions = {}): FakeGraph {
       core.tokens.clients.set(client.clientId, { ...client });
       return client;
     },
-    addAccount: ({ address, name }) => void addAccount(core.world, address, name ?? address),
+    addAccount: ({ address, name, directoryMail }) =>
+      void addAccount(core.world, address, name ?? address, directoryMail),
     grant: (address, grantOptions = {}) =>
       core.tokens.grant(
         account(address).address,
