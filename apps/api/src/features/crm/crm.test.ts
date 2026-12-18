@@ -3,6 +3,7 @@
 // workspace has saved its own token and also turned HubSpot on in the crm
 // settings. Then an interested reply's company, contact and one deal reach
 // HubSpot, and its opportunity and customer domains can be imported as do-not-contact.
+import { IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { FAKE_HUBSPOT_TOKEN } from "@ce/adapters/integrations/hubspot/fixtures";
 import { crmRecords, dncDomains } from "@ce/db";
 import { describe, expect, it } from "vitest";
@@ -176,11 +177,17 @@ describe("the optional CRM sync", () => {
     hubspot.current.add("companies", { domain: "lead.example", lifecyclestage: "lead" });
     const first = await send("POST", DNC, as);
     expect(first.status).toBe(200);
-    expect(await first.json()).toEqual({ added: 2, alreadyListed: 0, invalid: 0 });
+    expect(await first.json()).toEqual({
+      added: 2,
+      alreadyListed: 0,
+      invalid: 0,
+      truncated: false,
+    });
     expect(await (await send("POST", DNC, as)).json()).toEqual({
       added: 0,
       alreadyListed: 2,
       invalid: 0,
+      truncated: false,
     });
     const rows = await db().forWorkspace(workspaceId).select(dncDomains);
     expect(rows.map((row) => [row.domain, row.source]).sort()).toEqual([
@@ -202,5 +209,22 @@ describe("the optional CRM sync", () => {
     });
     await synced(triaged(workspaceId, await prospect(workspaceId)));
     expect(hubspot.current.requested).toEqual([]);
+  });
+
+  it("CR-139 a CRM holding more than IMPORT_ROWS_MAX domains imports the first, and says so", async () => {
+    const { as } = await setUp();
+    await turnedOn(as);
+    for (let index = 0; index <= IMPORT_ROWS_MAX; index += 1)
+      hubspot.current.add("companies", {
+        domain: `c${String(index)}.example`,
+        lifecyclestage: "customer",
+      });
+    const result = await send("POST", DNC, as);
+    expect(await result.json()).toEqual({
+      added: IMPORT_ROWS_MAX,
+      alreadyListed: 0,
+      invalid: 0,
+      truncated: true,
+    });
   });
 });

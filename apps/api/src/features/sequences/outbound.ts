@@ -7,7 +7,7 @@ import type { Id } from "@ce/core/ids";
 import { and, eq, isNull, mailboxes, threads, type CampaignFooter, type Database } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { OutboundMessage } from "../send/index.ts";
-import { campaignSubject, withFooter, type CampaignRow } from "./campaign.ts";
+import { campaignSubject, type CampaignRow } from "./campaign.ts";
 import { workspaceOf, type EnrollmentRow, type StepRow } from "./store.ts";
 
 /** The data slot a follow-up's subject is filled from: the first email's subject as sent. */
@@ -38,7 +38,7 @@ export async function messageOf(
   const first = row.stepsSent === 0;
   const lastRfcId = row.rfcMessageIds.at(-1) ?? null;
   // A campaign's footer, else the workspace's (CR-123, FLOW-2).
-  const footed = withFooter(step.body, campaign?.footer ?? workspaceFooter);
+  const footer = campaign?.footer ?? workspaceFooter;
   return {
     workspaceId: workspaceOf(row),
     mailboxId: row.mailboxId,
@@ -51,10 +51,10 @@ export async function messageOf(
       subject: first
         ? (campaignSubject(campaign, row.id) ?? step.subject ?? "")
         : FOLLOW_UP_SUBJECT,
-      body: footed.body,
+      body: step.body,
     },
     values: {
-      data: { ...row.values.data, ...footed.data, [THREAD_SUBJECT_SLOT]: row.threadSubject },
+      data: { ...row.values.data, [THREAD_SUBJECT_SLOT]: row.threadSubject },
       ai: row.values.ai,
     },
     thread: first
@@ -65,6 +65,7 @@ export async function messageOf(
           references: row.rfcMessageIds,
           providerThreadId: row.providerThreadId,
         },
+    footer,
     senderUserId: row.enrolledBy,
     actor: "system",
     correlationId: context.correlationId,

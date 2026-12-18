@@ -9,9 +9,11 @@ import type { WorkerBindings } from "../../config/env.ts";
 import { createEventRuntime, loggerFor, type EventRuntimeOverrides } from "../../events/runtime.ts";
 import type { CoordinatorBindings } from "../../objects/mailbox-coordinator/index.ts";
 import { createVault } from "../../platform/vault/index.ts";
+import { parseAllowlist } from "./allowlist.ts";
 import type { SendContext } from "./send.ts";
 
-export type SendBindings = WorkerBindings & CoordinatorBindings & { MASTER_KEY?: string };
+export type SendBindings = WorkerBindings &
+  CoordinatorBindings & { MASTER_KEY?: string; SEND_RECIPIENT_ALLOWLIST?: string };
 
 export function sendContextFor(
   env: SendBindings,
@@ -26,5 +28,6 @@ export function sendContextFor(
     coordinators: env.MAILBOX_COORDINATOR,
     masterKey: env.MASTER_KEY,
     baseUrl: options.baseUrl,
+    recipientAllowlist: parseAllowlist(env.SEND_RECIPIENT_ALLOWLIST),
   };
 }

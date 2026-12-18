@@ -155,6 +155,34 @@ describe("bounces", () => {
     expect(await mailbox.stub.pacing()).toMatchObject({ paused: false, bounces: { bounced: 0 } });
   });
 
+  it("CR-139 a policy refusal (5.7.x) is a soft bounce: it says nothing about the address", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await connectedSmtp(workspaceId);
+    const cold = await sendCold(mailbox);
+    const report = postfixBounce({ ...reportFor(mailbox, cold), status: "5.7.1" });
+    await servers.deliver(mailbox.address, report.raw);
+    await mailbox.read();
+    const [detected] = await eventsOfType(workspaceId, ["bounce.detected"]);
+    expect(detected?.payload).toMatchObject({ kind: "soft", status: "5.7.1" });
+    await runHandlers(workspaceId, ["bounce.detected"]);
+    expect(await isSuppressed(db(), cold.to.address)).toBe(false);
+  });
+
+  it("CR-139 a report naming someone the bounced message never went to suppresses no one", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await connectedSmtp(workspaceId);
+    const cold = await sendCold(mailbox);
+    const bystander = { name: "Someone Else", address: "someone.else@elsewhere.example" };
+    const forged = reportFor(mailbox, cold);
+    await servers.deliver(
+      mailbox.address,
+      postfixBounce({ ...forged, original: { ...forged.original, to: bystander } }).raw,
+    );
+    await mailbox.read();
+    expect(await eventsOfType(workspaceId, ["bounce.detected"])).toEqual([]);
+    expect(await isSuppressed(db(), bystander.address)).toBe(false);
+  });
+
   it("AC-F025-3 a report about mail the workspace never sent is not outreach and is skipped", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const mailbox = await connectedSmtp(workspaceId);

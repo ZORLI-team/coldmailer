@@ -78,8 +78,17 @@ function addressOfField(value: string | undefined): string | null {
   return ADDRESS.test(address) ? address : null;
 }
 
+/**
+ * A failure is hard (the address is gone, so it is suppressed everywhere)
+ * unless it is temporary (4.x.x) or a policy refusal (5.7.x: spam filtering,
+ * DMARC, a block on the sender), which says nothing about the address and
+ * counts as soft (CR-139).
+ */
 function kindOf(action: string, status: string | null): BounceKind | null {
-  if (action === "failed") return status?.startsWith("4") === true ? "soft" : "hard";
+  if (action === "failed")
+    return status?.startsWith("4") === true || status?.startsWith("5.7.") === true
+      ? "soft"
+      : "hard";
   if (action === "delayed") return "soft";
   return null;
 }

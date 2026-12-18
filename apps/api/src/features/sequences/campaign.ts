@@ -8,7 +8,7 @@
  * - its A/B subject lines: an enrolment's first email takes the one its id
  *   picks, so the lines are spread evenly and the pick never changes;
  * - its compliance footer: the postal address and the opt-out line, added
- *   to every email as data slots (never read as a template);
+ *   to every email after its body (never read as a template, never linted);
  * - its do-not-contact domains: no step goes to a domain on the list
  *   (AC-F042-3).
  */
@@ -28,26 +28,19 @@ import {
   campaignMailboxes,
   countAll,
   campaigns,
-  dncDomains,
   enrollments,
   eq,
   inArray,
-  type CampaignFooter,
   type Database,
   type Row,
   inJsonList,
 } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
+import { personOnDoNotContact } from "./dnc-match.ts";
 import { SEQUENCE_ERRORS } from "./errors.ts";
 import { workspaceFooter } from "./settings.ts";
 
 export type CampaignRow = Row<typeof campaigns>;
-
-/** The data slots the footer fills; the names cannot clash with a template's own slots. */
-export const FOOTER_SLOTS = Object.freeze({
-  optOut: "campaign_footer_opt_out",
-  address: "campaign_footer_address",
-});
 
 /** The campaign running the sequence now: archived ones give it up (CR-123, FLOW-8). */
 export async function campaignOfSequence(
@@ -103,33 +96,13 @@ export function campaignSubject(campaign: CampaignRow | null, enrollmentId: stri
   return subjects[subjectVariantOf(enrollmentId, subjects.length)] ?? null;
 }
 
-/** The body with the footer's slots after it, and their values; unchanged without a footer. */
-export function withFooter(
-  body: string,
-  footer: CampaignFooter | null,
-): { body: string; data: Record<string, string> } {
-  if (footer === null) return { body, data: {} };
-  return {
-    body: `${body}\n\n{{${FOOTER_SLOTS.optOut}}}\n{{${FOOTER_SLOTS.address}}}`,
-    data: {
-      [FOOTER_SLOTS.optOut]: footer.optOutLine,
-      [FOOTER_SLOTS.address]: footer.postalAddress,
-    },
-  };
-}
-
-/** Whether the domain is on the workspace's do-not-contact list. */
+/** Whether the workspace's do-not-contact list covers the enrolled person (`dnc-match.ts`). */
 export async function onDoNotContact(
   db: Database,
   workspaceId: Id<"ws">,
-  domain: string | null,
+  person: { address: string; companyDomain: string | null; companyId: string | null },
 ): Promise<boolean> {
-  if (domain === null) return false;
-  const rows = await db.forWorkspace(workspaceId).select(dncDomains, {
-    where: eq(dncDomains.domain, domain.toLowerCase()),
-    limit: 1,
-  });
-  return rows.length > 0;
+  return await personOnDoNotContact(db.forWorkspace(workspaceId), person);
 }
 
 /** The mailbox ids of the campaign's pool. */

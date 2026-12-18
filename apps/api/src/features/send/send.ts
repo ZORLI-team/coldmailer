@@ -65,6 +65,8 @@ export interface SendContext {
   /** The platform's origin for unsubscribe links without an active tracking domain (T-060). */
   readonly baseUrl: string;
   readonly network?: MailNetwork;
+  /** SEND_RECIPIENT_ALLOWLIST's entries: while set, no one else is mailed (CR-139). */
+  readonly recipientAllowlist?: readonly string[] | null;
 }
 
 function sentOutcome(outcome: "sent" | "already_sent", row: MessageRow): SendOutcome {
@@ -118,7 +120,7 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
 
   let prepared;
   try {
-    const mailbox = await checkSendable(runtime, logger, message);
+    const mailbox = await checkSendable(runtime, logger, message, context.recipientAllowlist);
     const policy = await sendingPolicy(runtime, logger, message.workspaceId);
     prepared = { mailbox, policy, composed: await compose(runtime.db, message, policy.lint) };
   } catch (error) {

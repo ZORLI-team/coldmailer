@@ -28,6 +28,7 @@ export const SEND_BLOCK_REASONS = Object.freeze([
   "template_invalid",
   "slot_empty",
   "lint_failed",
+  "recipient_not_allowed",
 ] as const);
 export type SendBlockReason = (typeof SEND_BLOCK_REASONS)[number];
 
@@ -83,6 +84,15 @@ export const outboundMessageSchema = z
       .strictObject({ data: slotValues.default({}), ai: slotValues.default({}) })
       .default({ data: {}, ai: {} }),
     thread: threadSchema.nullable().default(null),
+    /**
+     * The compliance footer of a cold email: written after the body, before
+     * the signature, and outside the first-email lint, which reads only what
+     * the sender wrote (CR-139), as the review's check does.
+     */
+    footer: z
+      .strictObject({ optOutLine: z.string(), postalAddress: z.string() })
+      .nullable()
+      .default(null),
     /** The member sending, whose signature is used (with the mailbox's). */
     senderUserId: z.string().min(1).max(200).nullable().default(null),
     /** False leaves the signature off. */

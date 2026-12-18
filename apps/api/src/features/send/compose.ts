@@ -1,7 +1,7 @@
 /**
  * Composing a message (AC-F024-2, AC-F024-3): the template (stored or
  * inline) rendered with its slot values, the first-email lint on the body
- * the prospect reads, then the signature below it; and the OutgoingMail the
+ * the sender wrote, then the compliance footer and the signature below it; and the OutgoingMail the
  * adapter sends, with the thread headers of a reply and, on every cold
  * email, the RFC 8058 unsubscribe headers (AC-F023-1), added before the
  * provider signs the message so DKIM covers them.
@@ -47,12 +47,17 @@ export async function compose(
   }
   const rendered = renderTemplate(template, message.values);
   if (message.firstEmail) assertFirstEmailLint(rendered.text, lint);
+  const footer = message.footer;
+  const body =
+    footer === null
+      ? rendered.text
+      : `${rendered.text}\n\n${footer.optOutLine}\n${footer.postalAddress}`;
   const signature = message.signature
     ? await signatureFor(db, message.workspaceId, message.mailboxId, message.senderUserId)
     : null;
   return {
     subject: rendered.subject,
-    text: withSignature(rendered.text, signature),
+    text: withSignature(body, signature),
     templateId: source.kind === "stored" ? source.templateId : null,
   };
 }

@@ -93,6 +93,29 @@ async function decideFor(
   };
 }
 
+/**
+ * Who a "stop" reply speaks for (CR-139): its sender, and the address the
+ * thread's cold email went to, which may differ (an alias, a forwarding
+ * address, a colleague answering for them).
+ */
+async function whoAskedToStop(
+  repository: ScopedRepository,
+  reply: { threadId: string | null; fromAddress: string },
+): Promise<string[]> {
+  const mailed =
+    reply.threadId === null
+      ? []
+      : await repository.select(messages, {
+          where: and(
+            eq(messages.threadId, reply.threadId),
+            eq(messages.direction, "outbound"),
+            eq(messages.purpose, "cold"),
+          ),
+        });
+  const addresses = [reply.fromAddress, ...mailed.flatMap((message) => message.addresses.to)];
+  return [...new Set(addresses.map((address) => address.trim().toLowerCase()))];
+}
+
 const NO_PLAN: IntentPlan = { actions: [], reply: "none", resumeOn: null, followUpOn: null };
 
 /** Triages the message; adds its row and event to the handler's batch. */
@@ -132,16 +155,18 @@ export async function triageMessage(
 
   if (plan.actions.includes("suppress")) {
     const { suppressAddress } = await import("../suppression/index.ts");
-    await suppressAddress(await deps.suppression(), {
-      workspaceId: target.workspaceId,
-      address: row.fromAddress,
-      reason: "unsubscribed",
-      contactId,
-      unsubscribe: { source: "reply", messageId: target.messageId },
-      actor: null,
-      correlationId: event.correlationId,
-      causationId: event.id,
-    });
+    const suppression = await deps.suppression();
+    for (const address of await whoAskedToStop(repository, row))
+      await suppressAddress(suppression, {
+        workspaceId: target.workspaceId,
+        address,
+        reason: "unsubscribed",
+        contactId,
+        unsubscribe: { source: "reply", messageId: target.messageId },
+        actor: null,
+        correlationId: event.correlationId,
+        causationId: event.id,
+      });
   }
 
   context.add(

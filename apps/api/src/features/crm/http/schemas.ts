@@ -28,5 +28,7 @@ export const crmDncResultSchema = z
     added: z.number().int().nonnegative(),
     alreadyListed: z.number().int().nonnegative(),
     invalid: z.number().int().nonnegative(),
+    /** The CRM held more than IMPORT_ROWS_MAX domains; only the first were imported. */
+    truncated: z.boolean(),
   })
   .openapi("CrmDoNotContactImportResult");

@@ -27,6 +27,7 @@ export const SEND_BLOCK_REASONS = Object.freeze([
   "template_invalid",
   "slot_empty",
   "lint_failed",
+  "recipient_not_allowed",
 ] as const);
 
 export const SEND_EVENTS = Object.freeze({

@@ -110,8 +110,13 @@ async function bounceEvents(
     (row) => row.direction === "outbound" && row.rfcMessageId === mail.report?.bouncedMessageId,
   );
   if (mail.report === null || bounced === undefined) return [];
+  // Only someone the bounced message went to: a report naming anyone else is
+  // forged or confused, and must not suppress them (CR-139).
+  const mailed = new Set(
+    [...bounced.addresses.to, ...bounced.addresses.cc].map((address) => address.toLowerCase()),
+  );
   const events: EventInput[] = [];
-  for (const recipient of mail.report.recipients)
+  for (const recipient of mail.report.recipients.filter((each) => mailed.has(each.address)))
     events.push(
       bounceDetected(
         context,

@@ -6691,9 +6691,10 @@
         "properties": {
           "added": { "type": "integer", "minimum": 0 },
           "alreadyListed": { "type": "integer", "minimum": 0 },
-          "invalid": { "type": "integer", "minimum": 0 }
+          "invalid": { "type": "integer", "minimum": 0 },
+          "truncated": { "type": "boolean" }
         },
-        "required": ["added", "alreadyListed", "invalid"]
+        "required": ["added", "alreadyListed", "invalid", "truncated"]
       },
       "AgentConnection": {
         "type": "object",

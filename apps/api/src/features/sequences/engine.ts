@@ -235,7 +235,7 @@ export async function checkEnrollment(
   }
   const campaign = await campaignOfSequence(runtime.db, params.workspaceId, row.sequenceId);
   if (campaignHolds(campaign)) return waitLong;
-  if (await onDoNotContact(runtime.db, params.workspaceId, row.companyDomain))
+  if (await onDoNotContact(runtime.db, params.workspaceId, row))
     return await stopped(change, row, "do_not_contact");
 
   const due = dueAt(row, step);
@@ -255,6 +255,11 @@ export async function checkEnrollment(
   if ((await newReplyFor(runtime.db, row)) !== null) {
     await pauseEnrollment(change, row, "reply");
     return waitLong;
+  }
+  // The footer is checked at enrolment, but it can be cleared since: no cold email goes without one (CR-139).
+  if ((campaign?.footer ?? policy.footer) === null) {
+    logger.warn("sequence step held: no compliance footer", { enrollmentId: row.id });
+    return await held(change, row, now);
   }
   return await sendStep(context, change, row, steps, step, campaign, policy.footer);
 }

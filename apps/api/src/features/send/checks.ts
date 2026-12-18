@@ -8,6 +8,9 @@
  *    cold email, not the main domain and within MAX_MAILBOXES_PER_DOMAIN);
  * 3. no recipient is on the account-wide suppression list (`assertNotSuppressed`).
  *
+ * Before them all, a server with a recipient allowlist mails no one else
+ * (`allowlist.ts`, CR-139).
+ *
  * A refusal from any of these, or from rendering and the lint, becomes a
  * `send.blocked` reason; any other error is not a block and is thrown.
  */
@@ -18,6 +21,8 @@ import type { EventRuntime } from "../../events/runtime.ts";
 import { DOMAIN_ERRORS, domainSettings, sendingAllowed } from "../domains/index.ts";
 import { MAILBOX_ERRORS, usableMailbox } from "../mailboxes/index.ts";
 import { assertNotSuppressed, SUPPRESSION_ERRORS } from "../suppression/index.ts";
+import { assertRecipientsAllowed } from "./allowlist.ts";
+import { SEND_ERRORS } from "./errors.ts";
 import type { ParsedOutboundMessage, SendBlockReason } from "./model.ts";
 
 const REASONS: Readonly<Record<string, SendBlockReason>> = Object.freeze({
@@ -31,6 +36,7 @@ const REASONS: Readonly<Record<string, SendBlockReason>> = Object.freeze({
   [TEMPLATE_ERRORS.invalid.code]: "template_invalid",
   [TEMPLATE_ERRORS.slotEmpty.code]: "slot_empty",
   [TEMPLATE_ERRORS.lintFailed.code]: "lint_failed",
+  [SEND_ERRORS.recipientNotAllowed.code]: "recipient_not_allowed",
 });
 
 /** The block reason of a refusal, or null for an error that is not one. */
@@ -45,7 +51,9 @@ export async function checkSendable(
   runtime: EventRuntime,
   logger: Logger,
   message: ParsedOutboundMessage,
+  allowlist: readonly string[] | null = null,
 ) {
+  assertRecipientsAllowed(allowlist, [...message.to, ...message.cc]);
   const mailbox = await usableMailbox(runtime.db, message.workspaceId, message.mailboxId);
   await sendingAllowed(runtime.db, {
     workspaceId: message.workspaceId,

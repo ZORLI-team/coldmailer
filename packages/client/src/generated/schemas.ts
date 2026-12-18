@@ -3189,6 +3189,7 @@ export type CrmDoNotContactImportResult = {
   added: number;
   alreadyListed: number;
   invalid: number;
+  truncated: boolean;
 };
 
 export type AgentConnection = {
