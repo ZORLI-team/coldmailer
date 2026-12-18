@@ -75,6 +75,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   TEMPLATE_LIBRARY_ITEMS_MAX: policy(100, "templates", "fixed"),
   IMPORT_ROWS_MAX: policy(1000, "rows", "fixed"),
   IMPORT_CSV_MAX_CHARACTERS: policy(2000000, "characters", "fixed"),
+  REQUEST_BODY_MAX_BYTES: policy(10485760, "bytes", "fixed"),
   IMPORT_FIELD_MAX_CHARACTERS: policy(200, "characters", "fixed"),
   IMPORT_COLUMNS_MAX: policy(50, "columns", "fixed"),
   COMPANIES_PAGE_SIZE: policy(50, "rows", "fixed"),

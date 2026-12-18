@@ -91,3 +91,22 @@ describe("a session while BuildBase cannot be reached", () => {
     await expect(refused.validate("ses_1")).rejects.toMatchObject({ code: "auth.signed_out" });
   });
 });
+
+describe("reads in flight", () => {
+  it("CR-139 calls within one request share a read; another request never awaits it", async () => {
+    let reads = 0;
+    const counting = {
+      profile: () => {
+        reads += 1;
+        return Promise.resolve({ _id: user.id, email: user.email });
+      },
+    } as unknown as BuildBaseHttp;
+    const options = { http: counting, cache: refusingCache(null), now: () => NOW };
+    const one = createSessions(options);
+    await Promise.all([one.validate("ses_1"), one.validate("ses_1")]);
+    expect(reads).toBe(1);
+    const other = createSessions(options);
+    await Promise.all([one.validate("ses_1"), other.validate("ses_1")]);
+    expect(reads).toBe(3);
+  });
+});

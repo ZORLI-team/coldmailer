@@ -56,13 +56,15 @@ function isUnavailable(error: unknown): boolean {
 }
 
 /**
- * BuildBase reads in flight in this isolate, by session (and workspace): requests
- * that arrive together after the cached check expired share one read instead of
- * each asking BuildBase (CR-123, PERF-5). An entry lives only while its read runs.
+ * BuildBase reads in flight for this request's sessions, by session (and
+ * workspace): calls that ask together share one read (CR-123, PERF-5). The
+ * map belongs to one `createSessions`, made per request: Workers forbid one
+ * request awaiting I/O another request started (CR-139), so nothing is
+ * shared across requests; the KV check is what saves BuildBase reads there.
  */
-const inFlight = new Map<string, Promise<unknown>>();
+type InFlight = Map<string, Promise<unknown>>;
 
-function once<T>(key: string, read: () => Promise<T>): Promise<T> {
+function once<T>(inFlight: InFlight, key: string, read: () => Promise<T>): Promise<T> {
   const running = inFlight.get(key) as Promise<T> | undefined;
   if (running !== undefined) return running;
   const started = read().finally(() => inFlight.delete(key));
@@ -76,6 +78,7 @@ function isSignedOut(error: unknown): boolean {
 
 export function createSessions(options: SessionsOptions): Sessions {
   const { http, cache, now } = options;
+  const inFlight: InFlight = new Map();
   const withinGrace = (checkedAt: number) => {
     const age = now() - checkedAt;
     return age >= 0 && age < SESSION_STALE_GRACE_SECONDS * MS_PER_SECOND;
@@ -112,7 +115,7 @@ export function createSessions(options: SessionsOptions): Sessions {
       const cached = await cache.read(sessionId);
       if (cached !== null && cache.isFresh(cached.checkedAt))
         return { sessionId, user: cached.user, signedInAt: cached.signedInAt };
-      return once(`profile:${sessionId}`, async () => {
+      return once(inFlight, `profile:${sessionId}`, async () => {
         let profile: BuildBaseProfile;
         try {
           profile = await asking(sessionId, () => http.profile(sessionId));
@@ -133,7 +136,7 @@ export function createSessions(options: SessionsOptions): Sessions {
       const { sessionId } = session;
       const cached = await cache.readAccess(sessionId, workspaceId);
       if (cached !== null) return cached;
-      return once(`access:${sessionId}:${workspaceId}`, async () => {
+      return once(inFlight, `access:${sessionId}:${workspaceId}`, async () => {
         const access = memberAccess(
           await asking(sessionId, () => http.permissions(sessionId, workspaceId)),
         );

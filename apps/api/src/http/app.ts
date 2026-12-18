@@ -5,6 +5,7 @@
 import type { LogSink } from "@ce/core/logger";
 import type { RuntimeConfigSource } from "../config/index.ts";
 import { correlationMiddleware } from "./middleware/correlation.ts";
+import { bodyLimitMiddleware } from "./middleware/body-limit.ts";
 import { corsMiddleware } from "./middleware/cors.ts";
 import { handleError, handleNotFound } from "./middleware/error-handler.ts";
 import { runtimeConfigMiddleware } from "./middleware/runtime-config.ts";
@@ -27,6 +28,7 @@ export function createApp(options: CreateAppOptions = {}): Api {
   api.use(correlationMiddleware(options.logSink ? { sink: options.logSink } : {}));
   api.use(runtimeConfigMiddleware(options.configSource ?? runtimeConfigSource));
   api.use(corsMiddleware());
+  api.use(bodyLimitMiddleware());
   api.onError(handleError);
   api.notFound(handleNotFound);
 

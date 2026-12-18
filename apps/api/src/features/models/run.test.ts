@@ -199,7 +199,7 @@ describe("rules and output checks", () => {
     const request = {
       ...choice,
       provider: "anthropic",
-      model: "claude-sonnet-4-5",
+      model: "claude-sonnet-5-5",
       keySource: "workspace" as const,
     };
     const answer = await triage(callIn(workspaceId, { request }));

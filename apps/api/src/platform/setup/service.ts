@@ -17,7 +17,7 @@ import type { AppOriginPolicy } from "../../config/index.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { Fetch } from "../../observability/index.ts";
 import { createSettings, freshReadsCache, type SettingsCache } from "../settings/index.ts";
-import { APP_ORIGINS_SECTION_KEY, appOriginsSection } from "./app-origins.ts";
+import { appOriginsSection, appOriginsWriter } from "./app-origins.ts";
 import {
   assertVaultReady,
   checkVaultHealth,
@@ -135,9 +135,17 @@ export interface Setup {
   /**
    * Called by sign-in (T-014) for each person who signs in; answers whether
    * they are instance admin. Nobody becomes the first admin without `proof`,
-   * the setup code (or SETUP_TOKEN) the same browser entered (D-024).
+   * the setup code (or SETUP_TOKEN) the same browser entered (D-024). The
+   * first claim also pins `appOrigin`, the browser's own origin, as the only
+   * app origin when none was saved, so the derived default (every origin on
+   * the API's domain) stops trusting sibling sites once the app is known.
    */
-  claimFirstAdmin(userId: string, correlationId: string, proof?: string): Promise<boolean>;
+  claimFirstAdmin(
+    userId: string,
+    correlationId: string,
+    proof?: string,
+    appOrigin?: string,
+  ): Promise<boolean>;
 }
 
 function actorName(actor: SetupActor): string {
@@ -169,6 +177,7 @@ export function createSetup(options: SetupOptions): Setup {
   const store = createSetupStore({ settings, freshSettings, now: runtime.now });
   const codes = createSetupCodeStore(settings, freshSettings, runtime.now);
   const credentialTest = options.credentialTest ?? testBuildBaseCredentials;
+  const origins = appOriginsWriter(settings, freshSettings);
   const vaultHealth = () => checkVaultHealth({ db: runtime.db, env: vaultEnv });
   const afterSetup = createAfterSetup({
     vault,
@@ -247,14 +256,9 @@ export function createSetup(options: SetupOptions): Setup {
     async savedAppOrigins() {
       return (await settings.value(appOriginsSection)).origins;
     },
-    async saveAppOrigins(origins, actor) {
-      const current = await freshSettings.read(APP_ORIGINS_SECTION_KEY);
-      await settings.update(
-        APP_ORIGINS_SECTION_KEY,
-        { value: { origins: [...new Set(origins)] }, version: current.version },
-        { actor: actorName(actor), correlationId: logger.correlationId },
-      );
-      logger.info("setup saved the app origins", { via: actor.via, count: origins.length });
+    async saveAppOrigins(list, actor) {
+      await origins.save(list, { actor: actorName(actor), correlationId: logger.correlationId });
+      logger.info("setup saved the app origins", { via: actor.via, count: list.length });
     },
     async saveBuildBase(credentials, actor, returnUrl) {
       await assertVaultReady({ db: runtime.db, env: vaultEnv });
@@ -271,7 +275,7 @@ export function createSetup(options: SetupOptions): Setup {
     },
     testSavedBuildBase: (returnUrl) => afterSetup.testSavedBuildBase(returnUrl),
     savedSecrets: () => afterSetup.savedSecrets(),
-    async claimFirstAdmin(userId, correlation, proof) {
+    async claimFirstAdmin(userId, correlation, proof, appOrigin) {
       if (await isInstanceAdmin(userId)) return true;
       // D-024: signing in first is not enough; the browser must hold the setup code.
       if (proof === undefined || !(await proofAccepted(proof))) return false;
@@ -279,7 +283,9 @@ export function createSetup(options: SetupOptions): Setup {
         actor: userId,
         correlationId: correlation,
       });
-      if (admin) logger.info("an instance admin signed in");
+      if (!admin) return admin;
+      logger.info("an instance admin signed in");
+      await origins.pin(appOrigin, { actor: userId, correlationId: correlation });
       return admin;
     },
   } satisfies Setup);
