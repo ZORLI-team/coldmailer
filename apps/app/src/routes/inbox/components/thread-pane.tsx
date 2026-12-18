@@ -1,6 +1,7 @@
 /**
  * One thread (design/screens/Main.dc.html's middle pane): its subject and
- * people, the label with the picker to change it, the agent's summary and
+ * people, the label with the picker to change it, who works it in a shared
+ * mailbox (CR-139), the agent's summary and
  * why, the messages, and the composer with the reply draft. Below the
  * desktop breakpoint the context pane opens as a drawer from here; on
  * phones a link goes back to the list.
@@ -12,6 +13,7 @@ import { t } from "../../../messages/index.ts";
 import { iw } from "./messages.ts";
 import { useMailboxes, useThread, type InboxSearch } from "../queries.ts";
 import { StuckSends } from "../../campaigns/components/stuck-send.tsx";
+import { AssigneeControl } from "./assignee.tsx";
 import { Composer } from "./composer.tsx";
 import { ContextDetails, ContextPane } from "./context-pane.tsx";
 import { IntentPicker } from "./intent-picker.tsx";
@@ -73,6 +75,7 @@ export function ThreadPane({ search, threadId }: { search: InboxSearch; threadId
             </Button>
           </div>
         </div>
+        <AssigneeControl thread={thread} mailbox={mailbox} />
         <TriageSummary triage={triage} />
         <MessageList messages={messages} />
         <StuckSends threadId={thread.id} />

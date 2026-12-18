@@ -196,5 +196,18 @@
   "inbox.answer.answer": "Answer",
   "inbox.answer.answerHint": "Keep only the answer: leave out greetings and the next step.",
   "inbox.answer.save": "Save to {offer}",
-  "inbox.answer.saved": "Saved to {offer}'s approved answers."
+  "inbox.answer.saved": "Saved to {offer}'s approved answers.",
+  "inbox.assignee.label": "Who works on this",
+  "inbox.assignee.nobody": "Nobody is working on this",
+  "inbox.assignee.you": "Assigned to you",
+  "inbox.assignee.someone": "Assigned to {name}",
+  "inbox.assignee.teammate": "a teammate",
+  "inbox.assignee.take": "Take it",
+  "inbox.assignee.giveBack": "Give back",
+  "inbox.assignee.pick": "Assign to",
+  "inbox.assignee.pickNobody": "Nobody",
+  "inbox.assignee.pickYou": "You",
+  "inbox.assigned.toggle": "Assigned to me",
+  "inbox.empty.assignedTitle": "Nothing assigned to you",
+  "inbox.empty.assignedText": "Take a thread of a shared mailbox to work on it, and it shows here."
 }

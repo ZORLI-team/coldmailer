@@ -55,5 +55,7 @@
   "review.problem.archived": "That campaign is archived, so no one can join it. Pick another campaign.",
   "review.problem.doNotContact": "This company's domain is on the do-not-contact list.",
   "review.problem.claimed": "Another campaign already works with this company.",
-  "review.problem.noCampaign": "No campaign targets this persona yet. Create one on the Campaigns screen first."
+  "review.problem.noCampaign": "No campaign targets this persona yet. Create one on the Campaigns screen first.",
+  "inbox.problem.assignNotAllowed": "Someone else is working on this conversation. An Owner or Admin can give it to you.",
+  "inbox.problem.notShared": "Only conversations in shared mailboxes are assigned. This mailbox is private."
 }

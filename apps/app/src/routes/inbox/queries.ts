@@ -9,6 +9,7 @@
 import {
   type ApiError,
   useApiClient,
+  useAssignThread as useAssignThreadCall,
   useCountThreads,
   useDiscardDraft,
   useEditDraft,
@@ -71,18 +72,21 @@ export function useInboxRefresh(): () => Promise<void> {
   );
 }
 
-/** The thread list, newest activity first, INBOX_PAGE_SIZE at a time; search when there are words. */
-export function useThreadPages(filters: ViewFilters) {
+/**
+ * The thread list, newest activity first, INBOX_PAGE_SIZE at a time; search
+ * when there are words; only the threads assigned to you when `assigned`.
+ */
+export function useThreadPages(filters: ViewFilters, assigned = false) {
   const client = useApiClient();
   const enabled = useWorkspaceChosen();
   return useInfiniteQuery<
     Schemas.InboxThreadPage,
     ApiError,
     InfiniteData<Schemas.InboxThreadPage, string | undefined>,
-    readonly ["inboxThreads", ViewFilters],
+    readonly ["inboxThreads", ViewFilters, boolean],
     string | undefined
   >({
-    queryKey: ["inboxThreads", filters] as const,
+    queryKey: ["inboxThreads", filters, assigned] as const,
     enabled,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
@@ -91,6 +95,7 @@ export function useThreadPages(filters: ViewFilters) {
         view: filters.view,
         filter: filters.filter,
         mailboxId: filters.mailboxId ?? undefined,
+        assigned: assigned ? ("me" as const) : undefined,
         before: pageParam,
       };
       return filters.query === null
@@ -144,6 +149,10 @@ export function useSavedViewChanges() {
     save: useSaveSavedView({ onSuccess }),
     remove: useRemoveSavedView({ onSuccess }),
   };
+}
+
+export function useAssignThread() {
+  return useAssignThreadCall({ onSuccess: useInboxRefresh() });
 }
 
 export function useIntentPick() {

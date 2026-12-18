@@ -44,6 +44,8 @@ const searchSchema = z.object({
   mailbox: z.string().regex(MAILBOX_ID).optional().catch(undefined),
   q: z.string().trim().min(1).optional().catch(undefined),
   thread: z.string().regex(THREAD_ID).optional().catch(undefined),
+  /** Only the threads assigned to you (CR-139); not part of a saved view. */
+  assigned: z.literal("me").optional().catch(undefined),
 });
 
 export type InboxSearch = z.infer<typeof searchSchema>;

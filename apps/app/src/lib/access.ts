@@ -18,3 +18,5 @@ export function useHolds(permission: string): boolean | undefined {
 export const SETTINGS_UPDATE = "settings.update";
 /** Acting on members' mailboxes as an Owner or Admin. */
 export const OWNERSHIP_MANAGE = "ownership.manage";
+/** Working shared mailboxes' threads: taking one, and approving its drafts (CR-139). */
+export const MAILBOXES_SEND_SHARED = "mailboxes.send_shared";
