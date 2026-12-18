@@ -1,6 +1,6 @@
 # Research: four ideas from Sellbird
 
-18 December 2026. Requested by the owner: "lets add this to plan, dont start working on it yet, but do some good reserach on each of those". Nothing here is built. Each idea is a change request in `docs/plan/CHANGE-REQUESTS.md` (CR-139 to CR-142). Each one stays open until the owner decides, because each needs a decision that `DECISIONS.md` does not cover yet.
+18 December 2026. Requested by the owner: "lets add this to plan, dont start working on it yet, but do some good reserach on each of those". Nothing here is built. Each idea is a change request in `docs/plan/CHANGE-REQUESTS.md` (CR-140 to CR-143). Each one stays open until the owner decides, because each needs a decision that `DECISIONS.md` does not cover yet.
 
 The source is Sellbird (`github.com/ethanplusai/sellbird`, v0.5.0, read at its 11 December 2026 commit) and this repository at `main`. Outside facts were checked on the web on 18 December 2026 and are linked where they appear. Nothing was run.
 
@@ -39,7 +39,7 @@ So owner finding is mostly covered already. **The gap is the list itself.** A us
 | **Overture Maps Places** | CDLA Permissive 2.0 or Apache 2.0, depending on the source. Contains no OSM data ([Overture places guide](https://docs.overturemaps.org/guides/places)) | ~88 million places with `websites`, `emails`, `phones`, `socials`, `taxonomy`, `confidence`. Monthly Parquet releases on S3 and Azure (latest `2026-12-16.0`) | **Yes, as a copy we hold.** No runtime call to anyone, so it fits "Cloudflare only" |
 | Foursquare OS Places | Apache 2.0 with attribution. Since October 2025, new releases come only through a portal with a token (Iceberg), Snowflake or a gated Hugging Face dataset ([Foursquare](https://foursquare.com/resources/blog/data/evolving-fsq-open-source-places/)) | 100M+ POIs | Possible, but needs an account and a token for every refresh. Second choice |
 
-### 1.4 What to build (proposal, CR-139)
+### 1.4 What to build (proposal, CR-140)
 
 1. **An "open places" discovery adapter** behind the existing `DiscoveryAdapter` interface (AC-F036-3). Unlike the others it's on by default, because it calls no outside service.
    - A monthly job (a script a person runs, or a scheduled GitHub Action) reads the new Overture release with DuckDB. It keeps places that have a website, splits them by country and category, and writes compact shards to R2 (for example `places/<release>/<country>/<category>.ndjson.gz`), plus an index file.
@@ -73,7 +73,7 @@ So owner finding is mostly covered already. **The gap is the list itself.** A us
 - **The evidence rule suits it.** A positive signal is a quote: the script URL or the tag that matched, on a page we saved. It can become an evidence row the angle writer cites ("You're running Google Ads", with the `gtag/js?id=AW-…` line as the source).
 - **Fit scoring (F-038) runs hard rules first.** Confirmed signals become persona rules ("must be running ads", "must not have online booking") before any model call. Attributes (CR-127) already hold per-company facts and could hold signal values.
 
-### 2.3 What to build (proposal, CR-140)
+### 2.3 What to build (proposal, CR-141)
 
 1. **A signal catalog in `@ce/core`.** Each signal has a code, label, description, kind (`presence` or `absence`), detector, and whether it may be quoted in an email. Start with the free ones that come from saved pages: Google Ads, Meta pixel, LinkedIn Insight, booking widget, live chat, tech stack (CMS, e-commerce), agency credit, hiring roles from public ATS feeds, careers page, blog last updated, AI crawlers blocked.
 2. **The persona confirms signals.** Each persona lists the signals it uses and how: required, excluded, or boost. Nothing is collected for a signal no persona confirmed, as in Sellbird.
@@ -105,7 +105,7 @@ So owner finding is mostly covered already. **The gap is the list itself.** A us
 
 **This is Zorli's advantage:** our MCP server is already remote with OAuth, so cards would reach claude.ai on the web and phone, and ChatGPT, which Sellbird can't.
 
-### 3.3 What to build (proposal, CR-141)
+### 3.3 What to build (proposal, CR-142)
 
 1. **Four card tools**, all `read`, each with the same facts as text:
    - `show_needs_you`: drafts awaiting approval, first emails in review, threads needing a look, each with **Open**.
@@ -144,7 +144,7 @@ So owner finding is mostly covered already. **The gap is the list itself.** A us
 | Mentions | Weak | Reddit's data needs a contract for commercial use, and its commercial API is priced in the thousands a month, so the hosted plan can't use a free Reddit app. HN and GDELT are free but rarely where B2B buyers talk. Not about outreach. | Park |
 | Social playbooks | Weak | Drafting posts is off our mission. LinkedIn automation is a PRD non-goal. | Park |
 
-### 4.3 What to build (proposal, CR-142)
+### 4.3 What to build (proposal, CR-143)
 
 1. **Inbound leads:**
    - A `leads` source on contacts and threads.
@@ -163,10 +163,10 @@ So owner finding is mostly covered already. **The gap is the list itself.** A us
 
 ## Suggested order, if the owner approves
 
-1. Signals (CR-140): the cheapest and most on-brand, building on pages we already store.
-2. Cards in the agent (CR-141): first settle whether BuildBase's agent stack can carry `_meta` and resources.
-3. Inbound leads and booking (CR-142).
-4. Open places discovery (CR-139): first sample Overture coverage for the target categories, then build the monthly job. The `guess` status question in 1.4 (item 3) can be decided any time.
+1. Signals (CR-141): the cheapest and most on-brand, building on pages we already store.
+2. Cards in the agent (CR-142): first settle whether BuildBase's agent stack can carry `_meta` and resources.
+3. Inbound leads and booking (CR-143).
+4. Open places discovery (CR-140): first sample Overture coverage for the target categories, then build the monthly job. The `guess` status question in 1.4 (item 3) can be decided any time.
 
 ## Sources
 
