@@ -6,8 +6,10 @@
  * APPROVAL_REMINDERS_PER_SWEEP a run: after APPROVAL_REMINDER_WORKING_HOURS
  * working hours it emits `draft.approval_reminded` (for the approver), after
  * APPROVAL_ESCALATE_HOURS `draft.approval_escalated` (for the workspace's
- * admins); notifications (T-038) deliver them. A draft that no longer waits,
- * or whose workspace is archived, leaves the schedule.
+ * admins); notifications (T-038) deliver them. The escalation never comes
+ * before the reminder (CR-139). A draft that no longer waits, or whose
+ * workspace is archived, leaves the schedule. Each due row is claimed
+ * before its events are made, so overlapping runs never send one twice.
  */
 import {
   APPROVAL_ESCALATE_HOURS,
@@ -17,7 +19,7 @@ import {
 import { toAppError } from "@ce/core/errors";
 import { parseId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { asc, draftReminders, eq, lte, type Row, type ScopedQuery } from "@ce/db";
+import { and, asc, draftReminders, eq, lte, type Row, type ScopedQuery } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/directory.ts";
@@ -34,7 +36,7 @@ type ReminderRow = Row<typeof draftReminders>;
 /** When a draft waiting since `since` is reminded and escalated. */
 export function reminderTimes(since: number) {
   const remindAt = addWorkingHours(since, APPROVAL_REMINDER_WORKING_HOURS);
-  const escalateAt = since + APPROVAL_ESCALATE_HOURS * MS_PER_HOUR;
+  const escalateAt = Math.max(since + APPROVAL_ESCALATE_HOURS * MS_PER_HOUR, remindAt);
   return { remindAt, escalateAt, dueAt: Math.min(remindAt, escalateAt) };
 }
 
@@ -76,6 +78,23 @@ async function waitingDraft(runtime: EventRuntime, row: ReminderRow): Promise<Dr
   }
 }
 
+/**
+ * Takes the row for this run by moving its due time an hour on; false when
+ * another run took it first. A run that stops halfway is picked up then.
+ */
+async function claim(runtime: EventRuntime, row: ReminderRow, now: number): Promise<boolean> {
+  const [rows] = await runtime.db.batch([
+    runtime.db
+      .forInstance()
+      .update(
+        draftReminders,
+        { dueAt: now + MS_PER_HOUR },
+        and(eq(draftReminders.draftId, row.draftId), eq(draftReminders.dueAt, row.dueAt)),
+      ),
+  ]);
+  return rows.length > 0;
+}
+
 async function remindOne(
   runtime: EventRuntime,
   logger: Logger,
@@ -84,6 +103,7 @@ async function remindOne(
 ): Promise<number> {
   const instance = runtime.db.forInstance();
   const forget = eq(draftReminders.draftId, row.draftId);
+  if (!(await claim(runtime, row, now))) return 0;
   const draft = await waitingDraft(runtime, row);
   if (draft === null) {
     await runtime.db.batch([instance.delete(draftReminders, forget)]);

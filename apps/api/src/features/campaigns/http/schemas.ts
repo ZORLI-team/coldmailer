@@ -134,7 +134,7 @@ export const campaignPageSchema = z
 
 const checkSchema = z
   .object({
-    key: z.enum(["pool", "mailbox", "footer", "sequence"]),
+    key: z.enum(["main_domain", "pool", "mailbox", "footer", "sequence"]),
     mailboxId: z.string().nullable(),
     ok: z.boolean(),
     problem: z.enum(LAUNCH_PROBLEMS).nullable(),

@@ -121,12 +121,22 @@ describe("approval reminders", () => {
     expect(Object.keys(CRON_JOBS["* * * * *"] ?? {})).toContain("approval_reminders");
   });
 
-  it("AC-F030-4 escalation comes first when the working hours outlast APPROVAL_ESCALATE_HOURS", () => {
-    // Friday 17:00 UTC: four working hours end on Monday, after the escalation.
+  it("AC-F030-4 CR-139 escalation waits for the reminder when the working hours outlast APPROVAL_ESCALATE_HOURS", () => {
+    // Friday 17:00 UTC: four working hours end on Monday, after APPROVAL_ESCALATE_HOURS.
     const friday = Date.UTC(2026, 10, 20, 17);
     const times = reminderTimes(friday);
-    expect(times.escalateAt).toBeLessThan(times.remindAt);
-    expect(times.dueAt).toBe(times.escalateAt);
+    expect(times.remindAt).toBeGreaterThan(friday + APPROVAL_ESCALATE_HOURS * MS_PER_HOUR);
+    expect(times.escalateAt).toBe(times.remindAt);
+    expect(times.dueAt).toBe(times.remindAt);
+  });
+
+  it("CR-139 two runs at once remind the approver once", async () => {
+    const replied = await waitingDraft();
+    await runHandlers(replied.workspaceId, ["draft.created"]);
+    const row = await reminderOf(replied.draftId);
+    clock.set(row?.remindAt ?? 0);
+    await Promise.all([sweep(replied.workspaceId), sweep(replied.workspaceId)]);
+    expect(await eventsOfType(replied.workspaceId, ["draft.approval_reminded"])).toHaveLength(1);
   });
 });
 

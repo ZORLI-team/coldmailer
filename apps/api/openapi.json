@@ -5738,7 +5738,10 @@
       "CampaignLaunchCheck": {
         "type": "object",
         "properties": {
-          "key": { "type": "string", "enum": ["pool", "mailbox", "footer", "sequence"] },
+          "key": {
+            "type": "string",
+            "enum": ["main_domain", "pool", "mailbox", "footer", "sequence"]
+          },
           "mailboxId": { "type": ["string", "null"] },
           "ok": { "type": "boolean" },
           "problem": {
@@ -5749,6 +5752,7 @@
               "domain_not_added",
               "domain_failing",
               "main_domain",
+              "main_domain_unset",
               "too_many_mailboxes",
               "footer_missing",
               "sequence_slots",

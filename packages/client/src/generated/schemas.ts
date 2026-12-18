@@ -2699,7 +2699,7 @@ export type CampaignFooter = {
 } | null;
 
 export type CampaignLaunchCheck = {
-  key: "pool" | "mailbox" | "footer" | "sequence";
+  key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence";
   mailboxId: string | null;
   ok: boolean;
   problem:
@@ -2708,6 +2708,7 @@ export type CampaignLaunchCheck = {
     | "domain_not_added"
     | "domain_failing"
     | "main_domain"
+    | "main_domain_unset"
     | "too_many_mailboxes"
     | "footer_missing"
     | "sequence_slots"

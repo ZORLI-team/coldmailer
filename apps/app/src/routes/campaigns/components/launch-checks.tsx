@@ -60,6 +60,14 @@ function Fix({
           </Link>
         </TextLink>
       );
+    case "main_domain_unset":
+      return (
+        <TextLink asChild standalone>
+          <Link to="/mailboxes/domains" hash="main-domain">
+            {lw("check.main_domain_unset.fix")}
+          </Link>
+        </TextLink>
+      );
     case "mailbox_unusable":
       return (
         <TextLink asChild standalone>

@@ -52,4 +52,19 @@ describe("launch checks", () => {
     );
     expect(screen.getAllByRole("link", { name: "Fix example.com" })).toHaveLength(1);
   });
+
+  it("CR-139 an unnamed main domain asks for it, linking to where it is named", async () => {
+    const unnamed = campaign({
+      checks: [
+        { key: "main_domain", mailboxId: null, ok: false, problem: "main_domain_unset", slots: [] },
+      ],
+    });
+    installNetwork(campaignRoutes({ [CAMPAIGN]: () => json(200, unnamed) }));
+    renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
+    await screen.findByText(
+      "Name your main domain first, so your everyday email is never used for cold campaigns.",
+    );
+    const link = screen.getByRole("link", { name: "Name your main domain" });
+    expect(link.getAttribute("href")).toBe("/mailboxes/domains#main-domain");
+  });
 });

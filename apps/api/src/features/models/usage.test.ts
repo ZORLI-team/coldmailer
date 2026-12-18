@@ -11,6 +11,7 @@ import {
   setBinding,
   setGateway,
   setSection,
+  logs,
   useModels,
 } from "./fixtures/models.ts";
 import {
@@ -106,5 +107,27 @@ describe("usage and spend caps", () => {
     });
     server.reply({ content: { intent: "question", confidence: 0.9 } });
     await expect(triage(callIn(workspaceId))).resolves.toMatchObject({ provider: "workers-ai" });
+  });
+
+  it("CR-139 an answer is kept when its usage cannot be written, and the failure is logged", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    server.reply({ content: { intent: "interested", confidence: 0.9 } });
+    const base = modelsContext();
+    const { db } = base.runtime;
+    const failing: typeof db = {
+      ...db,
+      batch: ((queries: Parameters<typeof db.batch>[0]) =>
+        queries.some((query) => query.toSQL().sql.includes('"model_usage"'))
+          ? Promise.reject(new Error("D1 is busy"))
+          : db.batch(queries)) as typeof db.batch,
+    };
+    const context = { ...base, runtime: { ...base.runtime, db: failing } };
+    const answer = await createModelRunner(context).structured(callIn(workspaceId), {
+      messages,
+      schemaName: "triage",
+      schema: triageSchema,
+    });
+    expect(answer.value).toEqual({ intent: "interested", confidence: 0.9 });
+    expect(logs.join("\n")).toContain("models.usage_not_recorded");
   });
 });

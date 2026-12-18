@@ -107,6 +107,19 @@ export function createModelRunner(context: ModelsContext): ModelRunner {
     return { resolved, provider, pricing };
   }
 
+  /**
+   * Records a call's usage. A failed write is logged and the answer kept
+   * (CR-139): it was paid for, and asking again would pay twice.
+   */
+  async function keepUsage(call: ModelCall, entry: Parameters<typeof recordUsage>[1]) {
+    try {
+      await recordUsage(context, entry);
+    } catch (error) {
+      const { code, kind } = toAppError(error);
+      context.logger.error("models.usage_not_recorded", { task: call.task, code, kind });
+    }
+  }
+
   /** Runs one provider call, recording it whether it answers or fails. */
   async function measured<Output extends { tokens: ModelTokens }>(
     call: ModelCall,
@@ -122,7 +135,7 @@ export function createModelRunner(context: ModelsContext): ModelRunner {
       failure = toAppError(error);
     }
     const tokens = output?.tokens ?? NO_TOKENS;
-    await recordUsage(context, {
+    await keepUsage(call, {
       workspaceId: call.workspaceId,
       task: call.task,
       resolved: prepared.resolved,
