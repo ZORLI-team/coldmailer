@@ -103,6 +103,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 - Asking for a rewrite of a reply waiting for your approval no longer also approves and sends the unedited draft (CR-139).
 - Docs: the permissions console steps include `data.export`; SETUP_TOKEN needs at least 32 characters; migrations take no D1 backup (use Time Travel); Approve and enrol has no undo; autopilot is not built yet (CR-139).
+- Code cleanups: the remaining input limits are named constants in `docs/plan/CONSTANTS.md`, and duplicated helpers and unused code are gone (CR-139).
 - Reconnecting a Google or Microsoft mailbox no longer ends on "This page stopped working" (PR 27); a hand-edited address on the sign-in or new campaign screens no longer does either (CR-138).
 - Review: "Show more prospects" stays in place while the next page loads, and comes back if it could not load (CR-138).
 - The browser no longer reports "Failed to register a ServiceWorker … unsupported MIME type ('text/html')": the app now ships BuildBase's push service worker (`/push-sw.js`), generated from the SDK at build time.

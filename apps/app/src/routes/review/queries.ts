@@ -22,8 +22,8 @@ import {
   useStopPersonaResearch,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type QueueItem = Schemas.ReviewQueueItem;
 export type ReviewItem = Schemas.ReviewItem;
@@ -35,10 +35,6 @@ export type PersonaResearch = Schemas.PersonaResearch;
 export type ResearchBatch = NonNullable<PersonaResearch["batch"]>;
 
 const MS_PER_SECOND = 1000;
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useQueuePage(offset: number | null, enabled = true) {
   const chosen = useWorkspaceChosen();

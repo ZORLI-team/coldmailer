@@ -5,7 +5,7 @@
  * entry in the same batch. Removing an endpoint deletes its secret, its
  * delivery log and the retries still waiting.
  */
-import { WEBHOOK_ENDPOINTS_MAX } from "@ce/core/constants";
+import { WEBHOOK_ENDPOINTS_MAX, SECRET_SHOWN_TAIL_CHARACTERS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
@@ -28,8 +28,6 @@ import { normalizeEndpointUrl, secretNameOf, subjectOf } from "./model.ts";
 import { newSigningSecret } from "./signing.ts";
 
 export type EndpointRow = Row<typeof webhookEndpoints>;
-
-const LAST_CHARACTERS = 4;
 
 export interface EndpointInput {
   url: string;
@@ -115,7 +113,7 @@ export async function addEndpoint(
     description: input.description?.trim() ?? "",
     events,
     status: "active" as const,
-    secretLast4: secret.slice(-LAST_CHARACTERS),
+    secretLast4: secret.slice(secret.length - SECRET_SHOWN_TAIL_CHARACTERS),
     createdBy: change.actor,
   };
   try {

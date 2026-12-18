@@ -19,6 +19,7 @@ import {
   ne,
   type CampaignFooter,
   type NewRow,
+  type ScopedQuery,
 } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
@@ -200,13 +201,13 @@ export async function updateCampaign(
     updatedBy: member.userId,
   };
   const workspace = runtime.db.forWorkspace(member.workspaceId);
-  const queries = [workspace.update(campaigns, fields, eq(campaigns.id, current.id))];
+  const queries: ScopedQuery<unknown>[] = [
+    workspace.update(campaigns, fields, eq(campaigns.id, current.id)),
+  ];
   if (changes.mailboxIds !== undefined) {
-    queries.push(
-      workspace.delete(campaignMailboxes, eq(campaignMailboxes.campaignId, current.id)) as never,
-    );
+    queries.push(workspace.delete(campaignMailboxes, eq(campaignMailboxes.campaignId, current.id)));
     const pool = poolRows(current.id, changes.mailboxIds, member.userId);
-    if (pool.length > 0) queries.push(workspace.insert(campaignMailboxes, pool) as never);
+    if (pool.length > 0) queries.push(workspace.insert(campaignMailboxes, pool));
   }
   await runtime.db.batch(queries);
   logger.info("campaign changed", { campaignId: current.id });

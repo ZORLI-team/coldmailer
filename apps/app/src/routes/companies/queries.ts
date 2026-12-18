@@ -10,8 +10,8 @@ import {
   useRunImport,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type CompanySummary = Schemas.CompanySummary;
 export type Company = Schemas.Company;
@@ -21,10 +21,6 @@ export type ImportResult = Schemas.Import;
 export type ImportSkip = Schemas.ImportSkip;
 export type ImportMapping = Schemas.ImportMapping;
 export type ImportField = keyof ImportMapping;
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 /** One page of companies: the first, or the one after `before`. */
 export function useCompanyPage(before: string | null, enabled = true, archived = false) {

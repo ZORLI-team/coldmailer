@@ -8,8 +8,7 @@
  */
 import { z } from "@hono/zod-openapi";
 import { personaInputSchema } from "../../features/personas/http/schemas.ts";
-
-const NAME_CHARACTERS = 200;
+import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
 
 /**
  * The persona draft, in the shape the personas API takes (`PersonaInput`),
@@ -19,7 +18,7 @@ const NAME_CHARACTERS = 200;
 export const builderDraftSchema = z
   .strictObject({
     ...personaInputSchema.shape,
-    name: z.string().trim().max(NAME_CHARACTERS),
+    name: z.string().trim().max(NAME_MAX_CHARACTERS),
   })
   .openapi("PersonaAgentDraftInput");
 export type BuilderDraft = z.output<typeof builderDraftSchema>;

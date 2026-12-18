@@ -1,14 +1,12 @@
 /** Request and answer schemas of the inbox API (F-028). */
 import { z } from "@hono/zod-openapi";
-import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
+import { SEARCH_QUERY_MAX_CHARACTERS, SAVED_VIEW_NAME_MAX_CHARACTERS } from "@ce/core/constants";
 import type { Row, SavedViewFilters, triageResults } from "@ce/db";
 import { TRIAGE_INTENTS } from "../../triage/intents.ts";
 import { INBOX_FILTERS } from "../counters.ts";
 import { CURSOR_PATTERN, type InboxThreadRow } from "../list.ts";
 import type { ThreadMessage } from "../thread.ts";
 import { INBOX_VIEWS } from "../visible.ts";
-
-const NAME_CHARACTERS = 80;
 
 const view = z.enum(INBOX_VIEWS).default("all").openapi({
   description:
@@ -124,7 +122,7 @@ const filtersSchema = z
   .openapi("InboxViewFilters");
 
 export const viewParamsSchema = z.object({
-  name: z.string().trim().min(1).max(NAME_CHARACTERS),
+  name: z.string().trim().min(1).max(SAVED_VIEW_NAME_MAX_CHARACTERS),
 });
 export const viewBodySchema = z.strictObject({ filters: filtersSchema });
 const savedViewSchema = z

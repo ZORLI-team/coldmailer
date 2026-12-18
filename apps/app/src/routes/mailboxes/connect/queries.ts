@@ -11,18 +11,14 @@ import {
   useStartMailboxOAuth,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type Mailbox = Schemas.Mailbox;
 export type ConnectOptions = Schemas.MailboxConnectOptions;
 export type SmtpMailbox = Schemas.SmtpMailbox;
 export type Visibility = Mailbox["visibility"];
 export type OAuthProvider = "google" | "microsoft";
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useMailboxes() {
   return useListMailboxes({}, { enabled: useWorkspaceChosen() });

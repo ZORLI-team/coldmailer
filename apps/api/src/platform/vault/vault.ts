@@ -6,7 +6,7 @@
  * write an audit entry in the same batch, while runtime use only updates
  * last_used_at (AC-F008-3).
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, isConflict } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
 import {
   asc,
@@ -178,7 +178,7 @@ function accountVault(
         if (entry === undefined) throw new AppError(CORE_ERRORS.unexpected);
         return metadataOf(entry);
       } catch (error) {
-        if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
+        if (isConflict(error))
           throw new AppError(CORE_ERRORS.conflict, {
             message: "A secret with this name exists. Replace it instead.",
             details: { name: input.name },

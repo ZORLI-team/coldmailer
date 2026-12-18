@@ -10,7 +10,11 @@
  * prices, discounts and terms a draft states, so the checker compares like
  * with like. Plain functions over strings.
  */
-import { COMMITMENT_TEXT_MAX_CHARACTERS, COMMITMENTS_PER_MESSAGE_MAX } from "@ce/core/constants";
+import {
+  COMMITMENT_KEY_CHARACTERS,
+  COMMITMENT_TEXT_MAX_CHARACTERS,
+  COMMITMENTS_PER_MESSAGE_MAX,
+} from "@ce/core/constants";
 import type { CommitmentKind, CommitmentTerm, CommitmentValue } from "@ce/db";
 
 export type PriceValue = Extract<CommitmentValue, { type: "price" }>;
@@ -257,11 +261,16 @@ function structured(sentence: string): ParsedCommitment[] {
   }));
 }
 
+/** The key that merges near-identical commitments: the kind and the start of the folded text. */
+export function commitmentKey(kind: CommitmentKind, folded: string): string {
+  return `${kind}:${folded.slice(0, COMMITMENT_KEY_CHARACTERS)}`;
+}
+
 function phrased(sentence: string): ParsedCommitment | null {
   const kind = promises(sentence) ? "promise" : NEXT_STEP.test(sentence) ? "next_step" : null;
   if (kind === null) return null;
   const text = clipped(sentence);
-  return { kind, text, value: null, key: `${kind}:${text.toLowerCase().slice(0, 80)}` };
+  return { kind, text, value: null, key: commitmentKey(kind, text.toLowerCase()) };
 }
 
 /** The commitments in text we wrote, each once, at most COMMITMENTS_PER_MESSAGE_MAX. */

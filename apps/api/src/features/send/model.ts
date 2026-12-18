@@ -4,7 +4,11 @@
  * replies, and the API and MCP tools later. It is parsed with zod before
  * anything happens (CL-CODE-04). What it answers is a `SendOutcome`.
  */
-import { SEND_RECIPIENTS_MAX, TEMPLATE_MAX_CHARACTERS } from "@ce/core/constants";
+import {
+  SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS,
+  SEND_RECIPIENTS_MAX,
+  TEMPLATE_MAX_CHARACTERS,
+} from "@ce/core/constants";
 import { idSchema, type Id } from "@ce/core/ids";
 import { SLOT_NAME_PATTERN } from "@ce/core/templates";
 import { messageIdSchema } from "@ce/adapters";
@@ -66,7 +70,7 @@ export const outboundMessageSchema = z
     workspaceId: idSchema("ws"),
     mailboxId: idSchema("mbx"),
     /** The caller's key for this one message, such as `<enrolment>:<step>` or `<draft>:<version>`. */
-    idempotencyKey: z.string().min(1).max(200),
+    idempotencyKey: z.string().min(1).max(SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS),
     /** `cold`: a first email or sequence step; `reply`: an answer in a thread. */
     purpose: z.enum(["cold", "reply"]),
     /** A sequence's first email, which must pass the content lint (AC-F024-3). */

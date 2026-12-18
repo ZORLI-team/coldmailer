@@ -1,4 +1,4 @@
-// CR-138: plural words in messages ({name|one|other}).
+// CR-139: plural words in messages ({name|one|other}).
 import { describe, expect, it } from "vitest";
 import { fillMessage } from "../src/messages/fill.ts";
 

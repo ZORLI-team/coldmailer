@@ -9,7 +9,7 @@
 import type { EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { CORE_ERRORS, isAppError } from "@ce/core/errors";
+import { isConflict } from "@ce/core/errors";
 import { and, eq, messages, type Database, type Row } from "@ce/db";
 import { commitAndDispatch, dispatchCommitted } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
@@ -61,10 +61,6 @@ export interface ClaimFields {
 export interface Committer {
   readonly runtime: EventRuntime;
   readonly logger: Logger;
-}
-
-function isConflict(error: unknown): boolean {
-  return isAppError(error) && error.code === CORE_ERRORS.conflict.code;
 }
 
 /**

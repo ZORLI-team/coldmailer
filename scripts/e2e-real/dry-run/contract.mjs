@@ -8,7 +8,7 @@
  */
 import { readFileSync } from "node:fs";
 
-/** @typedef {Record<string, any>} Schema */
+/** @typedef {{ [key: string]: Schema | Schema[] | string[] | string | number | boolean | null | undefined }} Schema */
 
 const OPENAPI_PATH = new URL("../../../apps/api/openapi.json", import.meta.url);
 

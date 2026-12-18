@@ -12,17 +12,13 @@ import {
   useUpdateSetting,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type DiscoveryProvider = Schemas.DiscoveryProvider;
 
 /** The workspace settings section listing the discovery providers it turned on. */
 export const DISCOVERY_SECTION = "discovery";
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useDiscoveryProviders() {
   return useListDiscoveryProviders({}, { enabled: useWorkspaceChosen() });

@@ -13,17 +13,13 @@ import {
   useSavePersonaVersion,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type Persona = Schemas.Persona;
 export type PersonaSummary = Schemas.PersonaSummary;
 export type PersonaInput = Schemas.PersonaInput;
 export type SeniorityLevel = Persona["seniority"]["values"][number];
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function usePersonas(archived = false) {
   return useListPersonas(archived ? { query: { archived: "true" } } : {}, {

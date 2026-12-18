@@ -7,7 +7,7 @@
  * read only the others. An offer keeps at most OFFER_ANSWERS_MAX.
  */
 import { OFFER_ANSWERS_MAX } from "@ce/core/constants";
-import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
+import { AppError, isConflict } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
   and,
@@ -73,8 +73,7 @@ export async function addAnswer(
     if (row === undefined) throw new AppError(OFFER_ERRORS.answersChanged);
     return row;
   } catch (error) {
-    if (isAppError(error) && error.code === CORE_ERRORS.conflict.code)
-      throw new AppError(OFFER_ERRORS.answersChanged, { cause: error });
+    if (isConflict(error)) throw new AppError(OFFER_ERRORS.answersChanged, { cause: error });
     throw error;
   }
 }

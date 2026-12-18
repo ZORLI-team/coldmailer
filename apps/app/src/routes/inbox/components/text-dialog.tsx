@@ -49,7 +49,7 @@ export function TextDialog({
     event.preventDefault();
     // The dialog is portalled out of the page, but React still passes its
     // submit up the component tree: inside the composer's form it would also
-    // run the composer's submit, which approves the draft (CR-138).
+    // run the composer's submit, which approves the draft (CR-139).
     event.stopPropagation();
     const trimmed = value.trim();
     if (trimmed !== "") onSubmit(trimmed);

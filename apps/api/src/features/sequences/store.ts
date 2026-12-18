@@ -117,19 +117,6 @@ export async function liveEnrollmentOf(
   return row ?? null;
 }
 
-/** The enrolment whose first email opened a thread (the thread's origin message). */
-export async function enrollmentOfFirstMessage(
-  db: Database,
-  workspaceId: Id<"ws">,
-  messageId: string,
-): Promise<EnrollmentRow | null> {
-  const [row] = await db.forWorkspace(workspaceId).select(enrollments, {
-    where: eq(enrollments.firstMessageId, messageId),
-    limit: 1,
-  });
-  return row ?? null;
-}
-
 /**
  * Where a new enrolment at a company starts accounting for replies (CR-061):
  * when colleagues there are held for a reply waiting for triage, the oldest

@@ -4,6 +4,7 @@
  */
 import { POLICY_CONSTANTS } from "./table.ts";
 export * from "./accounts.ts";
+export * from "./overflow.ts";
 export { POLICY_CONSTANTS, type PolicyConstantName } from "./table.ts";
 export type { ConstantScope, Measured, MeasuredValue, PolicyConstant } from "./define.ts";
 
@@ -292,9 +293,3 @@ export const TRACKING_DELIVERY_BURST_SECONDS =
   POLICY_CONSTANTS.TRACKING_DELIVERY_BURST_SECONDS.value;
 export const TRACKING_CLICK_BURST_SECONDS = POLICY_CONSTANTS.TRACKING_CLICK_BURST_SECONDS.value;
 export const TRACKING_ACTIVITY_EVENTS_MAX = POLICY_CONSTANTS.TRACKING_ACTIVITY_EVENTS_MAX.value;
-
-// Budgets
-export const API_BUNDLE_MAX_KB = POLICY_CONSTANTS.API_BUNDLE_MAX_KB.value;
-export const APP_INITIAL_JS_MAX_KB = POLICY_CONSTANTS.APP_INITIAL_JS_MAX_KB.value;
-export const INBOX_LIST_P95_MS = POLICY_CONSTANTS.INBOX_LIST_P95_MS.value;
-export const FILE_MAX_LINES = POLICY_CONSTANTS.FILE_MAX_LINES.value;

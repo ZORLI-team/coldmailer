@@ -9,15 +9,11 @@ import {
   useResumeMailboxSends,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type MailboxHealth = Schemas.MailboxHealth;
 export type SendingDomain = Schemas.SendingDomain;
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useMailboxHealth() {
   return useGetMailboxHealth({}, { enabled: useWorkspaceChosen() });

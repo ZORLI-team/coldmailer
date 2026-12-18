@@ -1,12 +1,11 @@
 /** Request and answer schemas of `/v1/template-library` (F-035). */
 import { z } from "@hono/zod-openapi";
-import { PERSONA_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
+import { PERSONA_TEXT_MAX_CHARACTERS, NAME_MAX_CHARACTERS } from "@ce/core/constants";
 import { personaSchema } from "../../personas/http/schemas.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const OFFER_ID = new RegExp(`^ofr_${ULID}$`);
 const RECORD_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const NAME_CHARACTERS = 200;
 
 export const templateParamsSchema = z.object({
   id: z.string().regex(RECORD_ID).openapi({ description: "The template's BuildBase record id." }),
@@ -18,9 +17,16 @@ export const libraryQuerySchema = z.object({
   }),
 });
 
-const copyName = z.string().trim().min(1).max(NAME_CHARACTERS).nullable().default(null).openapi({
-  description: "The copy's name; the template's when left out.",
-});
+const copyName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(NAME_MAX_CHARACTERS)
+  .nullable()
+  .default(null)
+  .openapi({
+    description: "The copy's name; the template's when left out.",
+  });
 
 export const startPersonaSchema = z
   .strictObject({

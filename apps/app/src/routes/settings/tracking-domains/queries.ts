@@ -14,16 +14,12 @@ import {
   useSaveTrackingDomainsSetup,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type TrackingDomain = Schemas.TrackingDomain;
 export type TrackingDomainList = Schemas.TrackingDomainList;
 export type TrackingSetup = Schemas.TrackingDomainsSetup;
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useTrackingDomains() {
   return useListTrackingDomains({}, { enabled: useWorkspaceChosen() });

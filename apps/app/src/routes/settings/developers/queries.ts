@@ -17,16 +17,12 @@ import {
   useUpdateWebhookEndpoint,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type WebhookEndpoint = Schemas.WebhookEndpoint;
 export type WebhookDelivery = Schemas.WebhookDelivery;
 export type ApiKey = Schemas.ApiKey;
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useEndpoints() {
   return useListWebhookEndpoints({}, { enabled: useWorkspaceChosen() });

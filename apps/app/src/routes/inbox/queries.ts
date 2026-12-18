@@ -24,7 +24,6 @@ import {
   type Schemas,
 } from "@ce/client";
 import { CAMPAIGNS_PAGE_SIZE, DRAFT_REFRESH_SECONDS } from "@ce/core/constants";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { ViewFilters } from "./components/search-params.ts";
 import { useCallback } from "react";
@@ -50,12 +49,9 @@ export {
   parseInboxSearch,
   savedFilters,
 } from "./components/search-params.ts";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 const MS_PER_SECOND = 1000;
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
-
 /** The answers the inbox shows; each change or live update refreshes them. */
 const INBOX_QUERIES: ReadonlySet<string> = new Set([
   "inboxThreads",

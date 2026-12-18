@@ -91,9 +91,7 @@ describe("the company screens", () => {
       .fill(`${DOMAIN_LIST}\nkilnandco.example\nfreshagency.example`);
     await page.getByRole("button", { name: "Check the list" }).click();
     await page.getByRole("button", { name: "Import 1 company" }).click();
-    await page
-      .getByText("1 company and 0 people were added and are ready for research.")
-      .waitFor();
+    await page.getByText("1 company and 0 people were added and are ready for research.").waitFor();
     await page.goto(`${stack.appOrigin}/companies`);
     await page
       .getByRole("row")

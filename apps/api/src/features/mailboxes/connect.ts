@@ -17,7 +17,7 @@
  * 402 `billing.limit_reached` at the limit), and given back if the save fails.
  */
 import { MAILBOXES_MAX } from "@ce/core/constants";
-import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, isConflict, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
   and,
@@ -171,8 +171,7 @@ async function addNew(context: MailboxesContext, connection: Connection): Promis
     await billing.release(workspaceId, PLAN_LIMITS.mailboxes, id).catch((cleanup: unknown) => {
       logger.warn("mailbox claim left on the plan", { code: toAppError(cleanup).code });
     });
-    if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
-      throw new AppError(MAILBOX_ERRORS.addressTaken, { cause: error });
+    if (isConflict(error)) throw new AppError(MAILBOX_ERRORS.addressTaken, { cause: error });
     throw error;
   }
   return readMailbox(repository, id);

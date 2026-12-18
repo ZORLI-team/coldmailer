@@ -129,12 +129,18 @@ describe("scripts/setup-cloudflare.mjs", () => {
     };
     const staging = readWranglerConfig(join(repoRoot, "apps/api/wrangler.jsonc"));
     const stagingIds = new Set([
-      ...staging["ratelimits"].map((/** @type {any} */ l) => l.namespace_id),
-      ...staging["env"]["staging"]["ratelimits"].map((/** @type {any} */ l) => l.namespace_id),
+      ...staging["ratelimits"].map(
+        (/** @type {{ name: string, namespace_id: string }} */ l) => l.namespace_id,
+      ),
+      ...staging["env"]["staging"]["ratelimits"].map(
+        (/** @type {{ name: string, namespace_id: string }} */ l) => l.namespace_id,
+      ),
     ]);
     const acme = await limiters("acme-mail");
-    expect(acme.map((/** @type {any} */ l) => l.name)).toEqual(
-      staging["ratelimits"].map((/** @type {any} */ l) => l.name),
+    expect(acme.map((/** @type {{ name: string, namespace_id: string }} */ l) => l.name)).toEqual(
+      staging["ratelimits"].map(
+        (/** @type {{ name: string, namespace_id: string }} */ l) => l.name,
+      ),
     );
     // Everything but the id is staging's (the limit and period stay checked by src/mcp/wrangler.test.ts).
     expect(acme[0].simple).toEqual(staging["ratelimits"][0].simple);

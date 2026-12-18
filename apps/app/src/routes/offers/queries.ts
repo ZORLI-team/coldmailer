@@ -14,17 +14,13 @@ import {
   useSaveOfferVersion,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type Offer = Schemas.Offer;
 export type OfferSummary = Schemas.OfferSummary;
 export type OfferInput = Schemas.OfferInput;
 export type ApprovedAnswer = Schemas.ApprovedAnswer;
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useOffers(archived = false) {
   return useListOffers(archived ? { query: { archived: "true" } } : {}, {

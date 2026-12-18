@@ -26,18 +26,14 @@ import {
   useUpdateCampaign,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type Campaign = Schemas.Campaign;
 export type CampaignSummary = Schemas.CampaignSummary;
 export type CampaignInput = Schemas.CampaignInput;
 export type LaunchCheck = Schemas.CampaignLaunchCheck;
 export type StuckSend = Schemas.StuckSend;
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 function useRefresh(...keys: string[]) {
   const queryClient = useQueryClient();

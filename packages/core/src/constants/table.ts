@@ -3,6 +3,7 @@
  * sections. `constants.test.ts` fails if a name, value, unit or scope differs.
  */
 import { policy } from "./define.ts";
+import { INPUT_LIMITS } from "./limits.ts";
 
 export const POLICY_CONSTANTS = Object.freeze({
   // Sending
@@ -149,6 +150,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   PRIVATE_READ_AUDIT_MINUTES: policy(60, "minutes", "fixed"),
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES: policy(15, "minutes", "instance"),
   REAUTH_QUIET_SECONDS: policy(60, "seconds", "fixed"),
+  BUILDBASE_SERVICE_SESSION_SECONDS: policy(86400, "seconds", "fixed"),
   // Platform
   SETTINGS_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   RESOURCES_PAGE_SIZE: policy(100, "resources", "fixed"),
@@ -174,6 +176,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   IDEMPOTENCY_KEY_MAX_CHARACTERS: policy(255, "characters", "fixed"),
   ARCHIVED_WORKSPACE_RETENTION_DAYS: policy(90, "days", "fixed"),
   ARCHIVED_WORKSPACE_PURGE_ROWS: policy(500, "rows", "fixed"),
+  ...INPUT_LIMITS,
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),

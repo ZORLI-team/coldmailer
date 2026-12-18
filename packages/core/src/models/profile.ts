@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { MODEL_CAPABILITIES, type ModelCapability, type ModelPricing } from "./provider.ts";
+import { MODEL_NAME_MAX_CHARACTERS } from "../constants/index.ts";
 
 /** The resolution order, most specific first (AC-F026-1). */
 export const MODEL_LEVELS = Object.freeze([
@@ -73,7 +74,6 @@ export type ModelKeySource = (typeof MODEL_KEY_SOURCES)[number];
 
 export const PROVIDER_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
-const MODEL_NAME_CHARACTERS = 200;
 const TEMPERATURE_HIGHEST = 2;
 
 export const modelPricingSchema = z.strictObject({
@@ -84,7 +84,7 @@ export const modelPricingSchema = z.strictObject({
 /** What a profile chooses: the same for a stored profile and a request's own. */
 export const modelChoiceSchema = z.strictObject({
   provider: z.string().regex(PROVIDER_ID_PATTERN),
-  model: z.string().trim().min(1).max(MODEL_NAME_CHARACTERS),
+  model: z.string().trim().min(1).max(MODEL_NAME_MAX_CHARACTERS),
   capabilities: z
     .array(z.enum(MODEL_CAPABILITIES))
     .min(1)

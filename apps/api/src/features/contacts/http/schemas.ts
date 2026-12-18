@@ -1,9 +1,8 @@
 /** Request and answer schemas of `/v1/contacts` (F-039). */
-import { IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";
+import { IMPORT_FIELD_MAX_CHARACTERS, PROVIDER_KEY_MAX_CHARACTERS } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
 import { CONTACT_PROVIDERS } from "../providers/section.ts";
 
-const KEY_CHARACTERS = 500;
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 
 export const providerParamsSchema = z.object({ provider: z.enum(CONTACT_PROVIDERS) });
@@ -24,7 +23,7 @@ export const providerListSchema = z
   .object({ items: z.array(providerStateSchema) })
   .openapi("ContactProviders");
 export const providerKeySchema = z
-  .strictObject({ key: z.string().trim().min(1).max(KEY_CHARACTERS) })
+  .strictObject({ key: z.string().trim().min(1).max(PROVIDER_KEY_MAX_CHARACTERS) })
   .openapi("ContactProviderKey");
 
 export const emailsQuerySchema = z.object({

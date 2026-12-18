@@ -19,7 +19,7 @@
  *    report about a message the workspace sent adds `bounce.detected` for
  *    each recipient it names (AC-F025-3).
  */
-import { CORE_ERRORS, AppError, isAppError } from "@ce/core/errors";
+import { AppError, isConflict } from "@ce/core/errors";
 import type { EventInput } from "@ce/core/events";
 import { newId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -184,10 +184,6 @@ async function store(context: IngestContext, fetched: FetchedMail, mail: ParsedM
     await context.blobs.delete(rawKey);
     throw error;
   }
-}
-
-function isConflict(error: unknown): boolean {
-  return isAppError(error) && error.code === CORE_ERRORS.conflict.code;
 }
 
 /** Reads, places and stores one fetched message; says what became of it. */

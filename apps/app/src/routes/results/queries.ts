@@ -10,7 +10,7 @@ import {
   useListResultThreads,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type Results = Schemas.Results;
 export type ResultGroup = Schemas.ResultGroup;
@@ -24,10 +24,6 @@ export type Measure = RateMeasure | "drafts" | "unedited";
 export interface Period {
   campaign?: string | undefined;
   days?: number | undefined;
-}
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
 }
 
 const queryOf = (period: Period) => ({

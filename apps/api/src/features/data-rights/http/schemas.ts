@@ -1,12 +1,10 @@
 /** The data rights routes' bodies and answers (F-052). */
 import { z } from "@hono/zod-openapi";
+import { EMAIL_ADDRESS_MAX_CHARACTERS, MEMBER_ID_MAX_CHARACTERS } from "@ce/core/constants";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
 const count = z.number().int().nonnegative();
-/** Longest address accepted (RFC 5321's path limit). */
-const ADDRESS_CHARACTERS = 254;
-const USER_ID_CHARACTERS = 200;
 
 export const exportParamsSchema = z.object({ id: id("evt") });
 
@@ -26,11 +24,11 @@ export const exportSchema = z
 
 export const deletePersonSchema = z
   .strictObject({
-    email: z.email().max(ADDRESS_CHARACTERS).optional().openapi({
+    email: z.email().max(EMAIL_ADDRESS_MAX_CHARACTERS).optional().openapi({
       description: "One of the person's addresses; every address of their contact goes too.",
     }),
     contactId: id("ct").optional(),
-    userId: z.string().trim().min(1).max(USER_ID_CHARACTERS).optional().openapi({
+    userId: z.string().trim().min(1).max(MEMBER_ID_MAX_CHARACTERS).optional().openapi({
       description: "A member (BuildBase user id) whose persona agent conversations are deleted.",
     }),
     researchPages: z.boolean().default(false).openapi({
