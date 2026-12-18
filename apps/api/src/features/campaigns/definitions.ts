@@ -81,11 +81,20 @@ async function assertSequenceFree(
     throw new AppError(CAMPAIGN_ERRORS.sequenceTaken, { details: { campaignId: taken.id } });
 }
 
-/** Every pool mailbox exists and is the member's own or shared. */
-async function assertPool(context: CampaignContext, mailboxIds: readonly string[]) {
+/**
+ * Every pool mailbox exists and is the member's own or shared. One already
+ * in the pool (`kept`, such as a teammate's own mailbox its owner put there)
+ * may stay, so that saving the pool again does not refuse it (CR-139).
+ */
+async function assertPool(
+  context: CampaignContext,
+  mailboxIds: readonly string[],
+  kept: ReadonlyMap<string, string> = new Map(),
+) {
   const { db } = context.runtime;
   const { workspaceId, userId } = context.member;
   for (const mailboxId of new Set(mailboxIds)) {
+    if (kept.has(mailboxId)) continue;
     const [mailbox, owner] = await Promise.all([
       findMailbox(db, workspaceId, mailboxId as Id<"mbx">),
       findResource(db, workspaceId, { resourceType: "mailbox", resourceId: mailboxId }),
@@ -114,8 +123,18 @@ async function targetOf(
   return { personaVersion: persona.content.version, offerId };
 }
 
-function poolRows(campaignId: string, mailboxIds: readonly string[], userId: string) {
-  return [...new Set(mailboxIds)].map((mailboxId) => ({ campaignId, mailboxId, addedBy: userId }));
+/** The pool's rows; a mailbox already there keeps who added it. */
+function poolRows(
+  campaignId: string,
+  mailboxIds: readonly string[],
+  userId: string,
+  kept: ReadonlyMap<string, string> = new Map(),
+) {
+  return [...new Set(mailboxIds)].map((mailboxId) => ({
+    campaignId,
+    mailboxId,
+    addedBy: kept.get(mailboxId) ?? userId,
+  }));
 }
 
 export async function createCampaign(
@@ -189,7 +208,17 @@ export async function updateCampaign(
     if (current.status !== "draft") throw new AppError(CAMPAIGN_ERRORS.wrongState);
     await assertSequenceFree(context, sequenceId, current.id);
   }
-  if (changes.mailboxIds !== undefined) await assertPool(context, changes.mailboxIds);
+  const kept =
+    changes.mailboxIds === undefined
+      ? new Map<string, string>()
+      : new Map(
+          (
+            await runtime.db
+              .forWorkspace(member.workspaceId)
+              .select(campaignMailboxes, { where: eq(campaignMailboxes.campaignId, current.id) })
+          ).map((row) => [row.mailboxId, row.addedBy]),
+        );
+  if (changes.mailboxIds !== undefined) await assertPool(context, changes.mailboxIds, kept);
   const fields = {
     name: changes.name ?? current.name,
     personaId: changes.personaId ?? current.personaId,
@@ -206,7 +235,7 @@ export async function updateCampaign(
   ];
   if (changes.mailboxIds !== undefined) {
     queries.push(workspace.delete(campaignMailboxes, eq(campaignMailboxes.campaignId, current.id)));
-    const pool = poolRows(current.id, changes.mailboxIds, member.userId);
+    const pool = poolRows(current.id, changes.mailboxIds, member.userId, kept);
     if (pool.length > 0) queries.push(workspace.insert(campaignMailboxes, pool));
   }
   await runtime.db.batch(queries);

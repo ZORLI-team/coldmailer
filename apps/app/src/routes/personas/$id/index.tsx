@@ -133,6 +133,10 @@ function PersonaScreen() {
             >
               <PersonaEditor
                 key={persona.version}
+                onDiscard={() => {
+                  changes.save.reset();
+                  void current.refetch();
+                }}
                 initial={draftOf(persona)}
                 proposal={agent.proposal}
                 onDraftChange={agent.onDraftChange}

@@ -148,6 +148,7 @@
   "inbox.sources.unanswerable": "Questions it could not answer:",
   "inbox.rewrite.title": "Ask for a rewrite",
   "inbox.rewrite.text": "The agent writes the reply again with your instruction, and the same checks run on it.",
+  "inbox.rewrite.textEdited": "The agent writes the reply again with your instruction, and the same checks run on it. Your edits that are not saved are replaced.",
   "inbox.rewrite.label": "What should change?",
   "inbox.rewrite.action": "Rewrite",
   "inbox.discard.title": "Discard this draft?",

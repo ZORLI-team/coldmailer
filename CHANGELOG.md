@@ -113,6 +113,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 - Members and Reviewers see settings and sending domains read-only instead of controls that fail; Resume on a paused mailbox shows only to whoever can use it; open and click tracking can now be turned on under Settings, Tracking domains (CR-139).
 - A price typed as "49,90" is read as 49.90; editing a commitment keeps who it was sent to and its confirmed figure; the calibration sample updates as research finishes; an angle flagged for an unknown slot can be approved (CR-139).
 - An approval that fails after you edited a reply now says so; switching workspace no longer shows the old workspace's data and starts at Home; personas, offers, sequences and campaigns past the first 50 now show in lists and pickers (CR-139).
+- The new campaign wizard offers personas that are not tied to an offer, and the browser's Back no longer makes a second draft; a campaign's pool can keep a teammate's own mailbox (CR-139).
+- Persona, offer, sequence and reply editors ask before you leave with changes not saved; Discard changes after someone else saved a newer version now shows it; a persona agent draft no longer overwrites what you are typing (CR-139).
 - Reconnecting a Google or Microsoft mailbox no longer ends on "This page stopped working" (PR 27); a hand-edited address on the sign-in or new campaign screens no longer does either (CR-138).
 - Review: "Show more prospects" stays in place while the next page loads, and comes back if it could not load (CR-138).
 - The browser no longer reports "Failed to register a ServiceWorker … unsupported MIME type ('text/html')": the app now ships BuildBase's push service worker (`/push-sw.js`), generated from the SDK at build time.

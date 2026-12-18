@@ -1,7 +1,8 @@
 /**
  * The new campaign wizard's first two questions (T-093; board
  * CampaignWizard): which offer it sells, then who it writes to (the
- * personas written for that offer, at their current version). With none
+ * personas written for that offer, then those written for none, at their
+ * current version). With none
  * yet, each offers both ways: write one here, or ask an agent.
  */
 import type { Schemas } from "@ce/client";
@@ -80,6 +81,7 @@ export function OfferStep({
 
 export function PersonaStep({
   personas,
+  offerId,
   offerName,
   chosen,
   draft,
@@ -88,6 +90,8 @@ export function PersonaStep({
   ...step
 }: StepProps & {
   personas: readonly Schemas.PersonaSummary[];
+  /** The offer picked in the step before; a persona written for no offer keeps it. */
+  offerId: string | null;
   offerName: string | null;
   chosen: string | null;
   draft: Schemas.Campaign | null;
@@ -99,14 +103,18 @@ export function PersonaStep({
   const persona = personas.find((each) => each.id === value);
   const next = () => {
     if (persona === undefined) return;
-    if (draft === null || draft.persona.id === persona.id) {
+    const offer = offerId ?? persona.offer?.id ?? null;
+    if (
+      draft === null ||
+      (draft.persona.id === persona.id && (draft.offer?.id ?? null) === offer)
+    ) {
       onContinue(persona.id);
       return;
     }
     changes.update.mutate(
       {
         path: { id: draft.id },
-        body: { personaId: persona.id, offerId: persona.offer?.id ?? null },
+        body: { personaId: persona.id, offerId: offer },
       },
       {
         onSuccess: () => {

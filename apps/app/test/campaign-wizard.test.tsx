@@ -88,6 +88,7 @@ describe("the new campaign wizard", () => {
     const { network } = start();
     renderAppAt("/campaigns/new");
     await title("What are you selling?");
+    const entries = window.history.length;
     expect(screen.getByText("Step 1 of 6")).toBeTruthy();
     const steps = screen.getByRole("navigation", { name: "Steps" });
     expect(within(steps).getByText("Offer").closest("[aria-current]")).toBeTruthy();
@@ -105,8 +106,9 @@ describe("the new campaign wizard", () => {
     // The pick lives in the address, so a reload keeps it; nothing is in browser storage.
     expect(currentPath()).toContain(`offer=${OFFER_ID}`);
     expect(window.localStorage.length).toBe(0);
-    // Only the personas written for the offer are offered.
+    // Only the personas written for the offer, or for none (CR-139), are offered.
     expect(screen.queryByRole("radio", { name: /Founder of a seed-stage SaaS/ })).toBeNull();
+    expect(screen.getByRole("radio", { name: /^Head of operations/ })).toBeTruthy();
     await pick(/^Agency finance lead/);
     await press("Continue to sequence");
 
@@ -128,6 +130,9 @@ describe("the new campaign wizard", () => {
       subjects: [],
     });
     expect(currentPath()).toContain(`draft=${CAMPAIGN_ID}`);
+    // CR-139: the wizard is one history entry, so the browser's Back cannot
+    // return to the address from before the draft was saved.
+    expect(window.history.length).toBe(entries);
     expect(screen.getByText("Agency finance leads · saved as a draft")).toBeTruthy();
 
     // Opening the draft again (a reload, or another device) lands on its first step not done.

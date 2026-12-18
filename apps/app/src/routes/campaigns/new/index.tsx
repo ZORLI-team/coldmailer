@@ -31,7 +31,11 @@ function NewCampaignScreen() {
     <CampaignWizard
       search={search}
       go={(next: WizardSearch) => {
-        void navigate({ search: next });
+        // One history entry for the whole wizard: the browser's Back leaves it
+        // rather than returning to an address from before the draft was saved,
+        // where saving again made a second draft or a 409 (CR-139). The
+        // wizard's own Back moves between steps.
+        void navigate({ search: next, replace: true });
       }}
     />
   );
