@@ -252,7 +252,7 @@ async function coordinate(context: MailboxesContext, connection: Connection, mai
   const { credential, app, actor, provider } = connection;
   const stub = coordinatorFor(context.coordinators, mailboxId);
   if (credential.kind === "password" || app === null || provider === "smtp") {
-    await stub.stop({ correlationId: actor.correlationId, causationId: null });
+    await stub.untrack();
     return;
   }
   await stub.track({

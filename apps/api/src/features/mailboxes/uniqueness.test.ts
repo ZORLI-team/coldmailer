@@ -124,4 +124,16 @@ describe("reconnecting", () => {
     expect(response.status).toBe(409);
     expect((await errorOf(response)).code).toBe("mailbox.connected_by_another_member");
   });
+
+  it("CR-139 a refused OAuth takeover keeps the new tokens, so the owner's mailbox on the same grant keeps working", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const app = await providerApp(workspaceId);
+    await connectOAuth(member(workspaceId), app.id);
+    const address = provider.address;
+    provider.address = address;
+    const { state } = await start(member(workspaceId), app.id);
+    const query = landing(await callback({ state: state ?? "", code: "fake-code-2" }));
+    expect(query.get("problem")).toBe("mailbox.connected_by_another_member");
+    expect(provider.revokes).toEqual([]);
+  });
 });
