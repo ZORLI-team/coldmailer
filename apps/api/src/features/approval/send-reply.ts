@@ -34,6 +34,7 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import type { OutboundMessage, SendOutcome } from "../send/index.ts";
+import { newerMessages } from "../drafting/index.ts";
 import { ownershipOf } from "./access.ts";
 import { APPROVAL_ERRORS } from "./errors.ts";
 import { replyRecipients } from "./reply-recipients.ts";
@@ -110,7 +111,13 @@ async function replyOf(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRow) 
   } satisfies OutboundMessage;
 }
 
-/** Nothing is sent when the prospect wrote after the message the draft answers. */
+/**
+ * Nothing is sent when the prospect wrote after the message the draft
+ * answers, unless all they sent since is quiet (an absence notice, an
+ * automatic reply), which changes nothing the reply says. The draft is
+ * discarded when a newer draft answers them or they closed the thread,
+ * else it goes back to drafting for the newer message's run (CR-139).
+ */
 async function outdatedBy(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRow) {
   const { repository } = deps;
   const [newer] = await repository.select(messages, {
@@ -122,21 +129,24 @@ async function outdatedBy(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRo
     limit: 1,
   });
   if (newer === undefined) return false;
+  const since = await newerMessages(repository, draft.threadId, draft.basisAt);
+  if (!since.takesOver) return false;
   const [newerDraft] = await repository.select(drafts, {
     where: and(eq(drafts.threadId, draft.threadId), gt(drafts.basisAt, draft.basisAt)),
     limit: 1,
   });
   settle(deps, approval, { state: "cancelled" });
   const sending = and(eq(drafts.id, draft.id), eq(drafts.status, "sending"));
-  if (newerDraft !== undefined) {
-    deps.add(
-      repository.update(drafts, { status: "discarded", statusReason: "superseded" }, sending),
-    );
-    deps.emit("draft.discarded", `draft:${draft.id}`, {
-      ...draftIds(draft),
-      version: draft.version,
-      reason: "superseded",
-    });
+  const reason = newerDraft === undefined ? since.closing : "superseded";
+  if (reason !== null) {
+    deps.add(repository.update(drafts, { status: "discarded", statusReason: reason }, sending));
+    // A thread the prospect closed is discarded as drafting discards one: no event.
+    if (reason === "superseded")
+      deps.emit("draft.discarded", `draft:${draft.id}`, {
+        ...draftIds(draft),
+        version: draft.version,
+        reason,
+      });
   } else {
     deps.add(repository.update(drafts, { status: "drafting", outdatedAt: deps.now() }, sending));
     deps.emit("draft.outdated", `draft:${draft.id}`, {

@@ -56,6 +56,7 @@ export {
 } from "./context/sources.ts";
 export { fitContext } from "./context/trim.ts";
 export { draftReply, outdateDrafts, type DraftingDeps } from "./draft.ts";
+export { newerMessages } from "./owed.ts";
 export { DRAFTING_ERRORS } from "./errors.ts";
 export { DRAFT_CHECKS, DRAFT_INPUT_REASONS, type DraftCheck } from "./events.ts";
 export { generateDraft } from "./generate.ts";

@@ -51,12 +51,19 @@ async function resultsOf(repository: ScopedRepository, ids: readonly string[]) {
   return new Map(rows.map((row) => [row.messageId, row]));
 }
 
-/** Whether a newer prospect message in the thread will draft (or discard) the reply itself. */
-export async function newerTakesOver(
+export interface NewerMessages {
+  /** A newer prospect message that is not quiet: it drafts (or discards) the reply itself. */
+  readonly takesOver: boolean;
+  /** The closing intent of a newer message already triaged as one, else null. */
+  readonly closing: string | null;
+}
+
+/** What the thread's prospect messages newer than `basisAt` mean for a reply to an older one. */
+export async function newerMessages(
   repository: ScopedRepository,
   threadId: string,
   basisAt: number,
-): Promise<boolean> {
+): Promise<NewerMessages> {
   const newer = await repository.select(messages, {
     where: and(
       eq(messages.threadId, threadId),
@@ -69,7 +76,24 @@ export async function newerTakesOver(
     repository,
     newer.map((message) => message.id),
   );
-  return newer.some((message) => !isQuiet(results.get(message.id)));
+  const closing = newer
+    .map((message) => results.get(message.id))
+    .find(
+      (result) => result?.status === "completed" && CLOSING_INTENTS.includes(result.intent ?? ""),
+    );
+  return {
+    takesOver: newer.some((message) => !isQuiet(results.get(message.id))),
+    closing: closing?.intent ?? null,
+  };
+}
+
+/** Whether a newer prospect message in the thread will draft (or discard) the reply itself. */
+export async function newerTakesOver(
+  repository: ScopedRepository,
+  threadId: string,
+  basisAt: number,
+): Promise<boolean> {
+  return (await newerMessages(repository, threadId, basisAt)).takesOver;
 }
 
 /**

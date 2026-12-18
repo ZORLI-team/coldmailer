@@ -31,7 +31,14 @@ import type { DraftingSources } from "./context/sources.ts";
 import { emitOutdated } from "./events.ts";
 import { generateDraft } from "./generate.ts";
 import { CLOSING_INTENTS, newerTakesOver, owedReply } from "./owed.ts";
-import { WAITING_STATUSES, writeRun, type BatchSink, type DraftRow, type Landed } from "./store.ts";
+import {
+  latestVersionOf,
+  WAITING_STATUSES,
+  writeRun,
+  type BatchSink,
+  type DraftRow,
+  type Landed,
+} from "./store.ts";
 
 export interface DraftingDeps {
   readonly runner: ModelRunner;
@@ -84,7 +91,12 @@ function settle(
         repository.update(
           drafts,
           changes,
-          and(eq(drafts.id, draft.id), eq(drafts.version, draft.version)),
+          // Only from the state it was read in: never over an approval made since (CR-139).
+          and(
+            eq(drafts.id, draft.id),
+            eq(drafts.version, draft.version),
+            eq(drafts.status, draft.status),
+          ),
         ),
       );
   }
@@ -145,6 +157,7 @@ export async function draftReply(
   settle(repository, sink, waiting.slice(1), { discard: true, reason: "superseded" });
   const landed = writeRun(repository, sink, {
     existing,
+    latest: existing === null ? 0 : await latestVersionOf(repository, existing.id),
     basis: {
       threadId: reply.threadId,
       mailboxId: reply.mailboxId,
@@ -188,7 +201,11 @@ export async function outdateDrafts(
       repository.update(
         drafts,
         { status: "drafting", outdatedAt: message.now },
-        and(eq(drafts.id, draft.id), eq(drafts.version, draft.version)),
+        and(
+          eq(drafts.id, draft.id),
+          eq(drafts.version, draft.version),
+          eq(drafts.status, draft.status),
+        ),
       ),
     );
     emitOutdated(sink, draft, message.id);
