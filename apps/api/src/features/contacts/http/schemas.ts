@@ -55,9 +55,9 @@ export const contactEmailSchema = z
     contactId: z.string(),
     name: z.string().max(IMPORT_FIELD_MAX_CHARACTERS).nullable(),
     title: z.string().max(IMPORT_FIELD_MAX_CHARACTERS).nullable(),
-    source: z.enum(["page", "pattern", "finder", "import"]).openapi({
+    source: z.enum(["page", "pattern", "finder", "import", "referral"]).openapi({
       description:
-        "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, or an import.",
+        "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, an import, or a reply that named them as the person to write to.",
     }),
     sourceDetail: z.string().nullable().openapi({
       description: "The page's address, the pattern, or the finder's name; null for an import.",

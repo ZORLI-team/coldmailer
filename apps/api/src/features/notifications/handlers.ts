@@ -23,6 +23,7 @@ import {
   approvalEscalated,
   approvalReminded,
   draftCreated,
+  followUpDue,
   interestedReply,
 } from "./reply-notices.ts";
 
@@ -41,6 +42,7 @@ export const NOTIFICATION_HANDLERS = Object.freeze({
   domain: "notifications.domain_failed",
   providerApp: "notifications.provider_app_broken",
   alert: "notifications.system_alert",
+  followUp: "notifications.follow_up_due",
 });
 
 /** A handler that sends what `build` makes of the event (nothing when it answers null). */
@@ -80,3 +82,5 @@ export const providerAppNotifier = (source?: NotifyDepsSource) =>
   notificationHandler(H.providerApp, providerAppBroken, source);
 export const alertNotifier = (source?: NotifyDepsSource) =>
   notificationHandler(H.alert, systemAlert, source);
+export const followUpNotifier = (source?: NotifyDepsSource) =>
+  notificationHandler(H.followUp, followUpDue, source);

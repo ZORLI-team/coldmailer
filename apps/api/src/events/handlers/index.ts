@@ -51,6 +51,7 @@ import {
   pauseNotifier,
   providerAppNotifier,
   reminderNotifier,
+  followUpNotifier,
 } from "../../features/notifications/handlers.ts";
 import {
   bounceStopper,
@@ -67,6 +68,8 @@ import { replyUpgrader, trackingClassifier } from "../../features/tracking/class
 import { retentionRescheduler } from "../../features/tracking/retention-change.ts";
 import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
 import { crmSyncer } from "../../features/crm/index.ts";
+import { closedContactGuard, triageOutcomes } from "../../features/contacts/outcomes/index.ts";
+import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
@@ -94,6 +97,9 @@ draftingSources.define("attributes", "attributes", attributeSource);
 // The workspace's reply voice (CR-139): tone, banned phrases and the booking link.
 draftingSources.define("voice", "reply_voice", voiceSource);
 draftingSources.define("scheduling", "reply_voice", schedulingSource);
+
+// A contact closed by a not-interested reply is never enrolled again (CR-139).
+enrollmentGuards.define("closed_contacts", closedContactGuard);
 
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())
@@ -139,6 +145,9 @@ export const handlers = createHandlerRegistry()
   // Sequence engine (T-039): replies hold, triage stops or pauses, then the Workflows are woken.
   .on("message.received", sequenceReplyHolder())
   .on("triage.completed", triageApplier())
+  // What triage asks of prospects (CR-139): close a contact, add a referral, schedule a follow-up.
+  .on("triage.completed", triageOutcomes())
+  .on("follow_up.due", followUpNotifier())
   .on("bounce.detected", bounceStopper())
   .on("contact.suppressed", suppressionStopper())
   .on("credential.removed", mailboxRemover())

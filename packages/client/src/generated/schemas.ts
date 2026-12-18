@@ -2382,8 +2382,8 @@ export type ContactEmail = {
   contactId: string;
   name: string | null;
   title: string | null;
-  /** Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, or an import. */
-  source: "page" | "pattern" | "finder" | "import";
+  /** Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, an import, or a reply that named them as the person to write to. */
+  source: "page" | "pattern" | "finder" | "import" | "referral";
   /** The page's address, the pattern, or the finder's name; null for an import. */
   sourceDetail: string | null;
   status: "valid" | "risky" | "invalid" | "unchecked";
@@ -2428,7 +2428,7 @@ export type ReviewQueueItem = {
   email: {
     address: string;
     status: "valid" | "risky" | "invalid" | "unchecked";
-    source: "page" | "pattern" | "finder" | "import";
+    source: "page" | "pattern" | "finder" | "import" | "referral";
     checkedAt: number;
   } | null;
   score: number | null;
@@ -2469,7 +2469,7 @@ export type ReviewItem = {
     email: {
       address: string;
       status: "valid" | "risky" | "invalid" | "unchecked";
-      source: "page" | "pattern" | "finder" | "import";
+      source: "page" | "pattern" | "finder" | "import" | "referral";
       checkedAt: number;
     } | null;
   };

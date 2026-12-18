@@ -14,6 +14,7 @@ import {
   type EventRuntimeOverrides,
 } from "../events/runtime.ts";
 import { remindApprovers } from "../features/approval/index.ts";
+import { dueFollowUps } from "../features/contacts/outcomes/index.ts";
 import { exportExpirer } from "../features/data-rights/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
@@ -44,6 +45,8 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "domain_recheck", everySeconds: SECONDS_PER_MINUTE, job: recheckSendingDomains },
   // Approval reminders and escalations (AC-F030-4) take the due drafts each minute.
   { name: "approval_reminders", everySeconds: SECONDS_PER_MINUTE, job: remindApprovers },
+  // Not-now follow-ups (CR-139): the owners of the threads whose day has come are told, each minute.
+  { name: "follow_ups", everySeconds: SECONDS_PER_MINUTE, job: dueFollowUps },
   // Microsoft 365 subscriptions (AC-F044-2): made, renewed and recovered when due, each minute.
   { name: "graph_subscriptions", everySeconds: SECONDS_PER_MINUTE, job: keepGraphSubscriptionsJob },
   // Tracking domains (AC-F045-3): pending ones until active, the others daily, the due ones each minute.

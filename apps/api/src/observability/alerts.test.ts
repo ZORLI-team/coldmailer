@@ -172,6 +172,7 @@ describe("the alert check", () => {
       "outbox_sweep",
       "domain_recheck",
       "approval_reminders",
+      "follow_ups",
       "graph_subscriptions",
       "tracking_domains",
       "tracking_retention",

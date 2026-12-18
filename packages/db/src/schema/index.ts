@@ -27,6 +27,7 @@ export * from "./sequences.ts";
 export * from "./settings.ts";
 export * from "./suppression.ts";
 export * from "./threads.ts";
+export * from "./follow-ups.ts";
 export * from "./triage.ts";
 export * from "./vault-entries.ts";
 export * from "./results.ts";

@@ -5098,8 +5098,8 @@
           "title": { "type": ["string", "null"], "maxLength": 200 },
           "source": {
             "type": "string",
-            "enum": ["page", "pattern", "finder", "import"],
-            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, or an import."
+            "enum": ["page", "pattern", "finder", "import", "referral"],
+            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, an import, or a reply that named them as the person to write to."
           },
           "sourceDetail": {
             "type": ["string", "null"],
@@ -5178,7 +5178,10 @@
             "properties": {
               "address": { "type": "string" },
               "status": { "type": "string", "enum": ["valid", "risky", "invalid", "unchecked"] },
-              "source": { "type": "string", "enum": ["page", "pattern", "finder", "import"] },
+              "source": {
+                "type": "string",
+                "enum": ["page", "pattern", "finder", "import", "referral"]
+              },
               "checkedAt": { "type": "integer" }
             },
             "required": ["address", "status", "source", "checkedAt"],
@@ -5261,7 +5264,10 @@
                     "type": "string",
                     "enum": ["valid", "risky", "invalid", "unchecked"]
                   },
-                  "source": { "type": "string", "enum": ["page", "pattern", "finder", "import"] },
+                  "source": {
+                    "type": "string",
+                    "enum": ["page", "pattern", "finder", "import", "referral"]
+                  },
                   "checkedAt": { "type": "integer" }
                 },
                 "required": ["address", "status", "source", "checkedAt"],

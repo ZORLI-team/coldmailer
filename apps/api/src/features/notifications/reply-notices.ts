@@ -151,3 +151,27 @@ export async function approvalEscalated(
     slack: null,
   };
 }
+
+const followUp = z.object({ ...thread, dueOn: z.iso.date() });
+
+/** A not-now reply named today for a follow-up (CR-139): its mailbox's owner is told. */
+export async function followUpDue(
+  event: EventEnvelope,
+  context: HandlerContext,
+): Promise<Notification> {
+  const payload = parseWith(followUp, event.payload, { source: "follow_up.due payload" });
+  const { subject, mailbox } = await aboutThread(context, payload);
+  return {
+    kind: "follow_up_due",
+    audience:
+      mailbox.ownerId === null
+        ? { kind: "admins" }
+        : { kind: "people", userIds: [mailbox.ownerId] },
+    data: {
+      title: "Time to follow up",
+      message: `${quoted(subject)} asked to hear back today.`,
+      link: linkTo(payload.threadId),
+    },
+    slack: null,
+  };
+}

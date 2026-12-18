@@ -26,7 +26,7 @@ const addressSchema = z
   .object({
     address: z.string(),
     status: z.enum(["valid", "risky", "invalid", "unchecked"]),
-    source: z.enum(["page", "pattern", "finder", "import"]),
+    source: z.enum(["page", "pattern", "finder", "import", "referral"]),
     checkedAt: z.number().int(),
   })
   .nullable()

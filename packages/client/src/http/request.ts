@@ -9,6 +9,9 @@
 import type { OperationSpec } from "../generated/operations.ts";
 import { CORRELATION_HEADER, WORKSPACE_HEADER } from "./correlation.ts";
 
+/** The character code of "/". */
+const SLASH = 47;
+
 type Scalar = string | number | boolean;
 
 /** The loose shape every operation's input has; the generated types make it exact. */
@@ -63,6 +66,13 @@ export function buildRequest(
     init.body = JSON.stringify(input.body);
   }
   if (context.signal !== undefined) init.signal = context.signal;
-  const base = context.baseUrl.replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(context.baseUrl);
   return { url: `${base}${fillPath(spec, input)}${queryString(spec, input)}`, init };
+}
+
+/** The URL without its trailing slashes, in linear time (a regex here can backtrack). */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url.charCodeAt(end - 1) === SLASH) end -= 1;
+  return url.slice(0, end);
 }

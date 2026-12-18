@@ -101,4 +101,20 @@ export const TRIAGE_EVENTS = Object.freeze({
     }),
     { topic: "ai" },
   ),
+  /**
+   * The day a not-now reply named has come (CR-139): the mailbox's owner is
+   * told to follow up. Subject: `thread:<id>`.
+   */
+  followUpDue: defineEvent(
+    "follow_up.due",
+    1,
+    z.strictObject({
+      threadId: idSchema("thr"),
+      mailboxId: idSchema("mbx"),
+      messageId: idSchema("msg"),
+      contactId: idSchema("ct").nullable(),
+      dueOn: day,
+    }),
+    { topic: "ai" },
+  ),
 });

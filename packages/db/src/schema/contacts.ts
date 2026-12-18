@@ -7,7 +7,8 @@
  *   where it came from: seen on one of the company's saved pages
  *   (`source_detail` the page's address), made from the domain's learned
  *   pattern (`source_detail` the pattern), answered by an outside finder
- *   (`source_detail` the adapter's id) or imported by a person
+ *   (`source_detail` the adapter's id) or imported by a person, or named in a reply as
+ *   the person to write to (`referral`, `source_detail` who named them, CR-139)
  *   (AC-F039-4). `status` is the last check's verdict: `valid`, `risky`,
  *   `invalid`, or `unchecked` when a check could not finish (the DNS
  *   resolver did not answer); `reason` names the check that decided, and
@@ -53,7 +54,7 @@ export const contactEmails = sqliteTable(
     companyId: text("company_id").notNull(),
     /** The part after the `@`, lower case. */
     domain: text("domain").notNull(),
-    source: text("source", { enum: ["page", "pattern", "finder", "import"] }).notNull(),
+    source: text("source", { enum: ["page", "pattern", "finder", "import", "referral"] }).notNull(),
     /** The page's address, the pattern, or the finder's id; null for an import. */
     sourceDetail: text("source_detail"),
     /** The domain's learned pattern when it was checked (`first.last`), or null. */
