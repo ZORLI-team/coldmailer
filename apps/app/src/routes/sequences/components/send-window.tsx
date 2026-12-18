@@ -3,7 +3,7 @@
  * section: the days and hours steps leave, in each prospect's time zone,
  * with a form to change it (Owners and Admins: `settings.update`).
  */
-import { Button, CheckboxField, Field, Input, Skeleton, toast } from "@ce/ui";
+import { Button, CheckboxField, Field, Input, Loading, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { sqw, type SequencesWord } from "./messages.ts";
@@ -53,7 +53,7 @@ function daysText(days: readonly Day[]): string {
 export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
   const setting = useSendWindow();
   const [editing, setEditing] = useState<Window | null>(null);
-  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="sequences" error={setting.error} />;
   const current = windowOf(setting.data.setting.value);
   const summary = sqw("sequences.window.text", {

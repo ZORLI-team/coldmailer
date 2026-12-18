@@ -5,7 +5,7 @@
  * record to add for each that fails, adding and checking domains, the main
  * domain kept out of cold campaigns, and Cloudflare DNS writes.
  */
-import { EmptyState, Skeleton, toast } from "@ce/ui";
+import { EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
@@ -29,7 +29,7 @@ function SendingDomainsScreen() {
   const [removing, setRemoving] = useState<SendingDomain | null>(null);
 
   let body;
-  if (domains.isPending) body = <Skeleton shape="row" aria-label={mxw("sendingDomains.loading")} />;
+  if (domains.isPending) body = <Loading shape="list" label={mxw("sendingDomains.loading")} />;
   else if (domains.isError) body = <ApiProblem area="sendingDomains" error={domains.error} />;
   else
     body = (

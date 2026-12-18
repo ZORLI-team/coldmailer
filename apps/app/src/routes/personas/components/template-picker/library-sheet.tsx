@@ -10,6 +10,7 @@ import {
   Button,
   EmptyState,
   Field,
+  Loading,
   Select,
   SelectContent,
   SelectItem,
@@ -18,7 +19,6 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
-  Skeleton,
   StatusChip,
 } from "@ce/ui";
 import type { ReactNode } from "react";
@@ -63,7 +63,7 @@ export function LibrarySheet<Item extends LibraryTemplate>(props: LibrarySheetPr
   let body;
   if (templates.error !== null) body = <ApiProblem area="templates" error={templates.error} />;
   else if (templates.isPending || templates.data === undefined)
-    body = <Skeleton shape="row" aria-label={pew("templates.loading")} />;
+    body = <Loading shape="list" label={pew("templates.loading")} />;
   else if (templates.data.items.length === 0)
     body = <EmptyState title={props.emptyTitle} text={props.emptyText} />;
   else

@@ -101,7 +101,7 @@ describe("Home as the guide", () => {
     await screen.findByRole("heading", { level: 1, name: "Create your first workspace" });
     const how = screen.getByRole("region", { name: "How to make it" });
     expect(within(how).getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.queryByLabelText("Checking what is set up")).toBeNull();
+    expect(screen.queryByText("Checking what is set up")).toBeNull();
   });
 
   it("CR-126 the instance admin is sent straight to set up agent sign-in", async () => {

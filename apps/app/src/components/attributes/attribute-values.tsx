@@ -5,7 +5,7 @@
  * it says who defines them and where, or, for someone who may define them,
  * the words and action its screen gives (CR-130).
  */
-import { Button, EmptyState, Skeleton, TextLink, toast } from "@ce/ui";
+import { Button, EmptyState, Loading, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { ApiProblem } from "../problem/api-problem.tsx";
@@ -57,7 +57,7 @@ export function AttributeValues(props: AttributeValuesProps) {
   const [editing, setEditing] = useState<AttributeValue | null>(null);
   const headingId = `attributes-${target}-${entityId}`;
   let body;
-  if (values.isPending) body = <Skeleton shape="row" aria-label={atw("attributes.loading")} />;
+  if (values.isPending) body = <Loading shape="row" label={atw("attributes.loading")} />;
   else if (values.isError) body = <ApiProblem area="companies" error={values.error} />;
   else if (values.data.items.length === 0)
     body = (

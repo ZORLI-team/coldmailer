@@ -5,7 +5,7 @@
  * shown only masked), and the CNAME target, the zone's fallback origin
  * unless named here.
  */
-import { Button, Field, Input, Skeleton, toast } from "@ce/ui";
+import { Button, Field, Input, Loading, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import { tdw } from "./messages.ts";
@@ -25,7 +25,7 @@ export function InstanceSetup({ changes }: { changes: TrackingChanges }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const { saveSetup, forgetSetup } = changes;
   let body;
-  if (setup.isPending) body = <Skeleton shape="row" aria-label={t("app.loading")} />;
+  if (setup.isPending) body = <Loading shape="row" label={t("app.loading")} />;
   else if (setup.isError) body = <ApiProblem area="trackingDomains" error={setup.error} />;
   else if (setup.data.configured)
     body = (

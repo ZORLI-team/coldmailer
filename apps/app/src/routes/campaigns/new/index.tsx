@@ -13,9 +13,9 @@ import { CampaignWizard, type WizardSearch } from "./components/campaign-wizard.
 import { STEP_IDS } from "./components/step-ids.ts";
 
 const searchSchema = z.object({
-  draft: z.string().optional(),
-  offer: z.string().optional(),
-  persona: z.string().optional(),
+  draft: z.string().optional().catch(undefined),
+  offer: z.string().optional().catch(undefined),
+  persona: z.string().optional().catch(undefined),
   step: z.enum(STEP_IDS).optional().catch(undefined),
 });
 

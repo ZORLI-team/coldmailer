@@ -3,7 +3,7 @@
  * (loading, empty and error states), stopping one after asking, and the
  * form to enrol another in the current version.
  */
-import { EmptyState, Skeleton, toast } from "@ce/ui";
+import { EmptyState, Loading, toast } from "@ce/ui";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { sqw } from "./messages.ts";
@@ -31,7 +31,7 @@ export function Enrolments({ sequence, changes }: EnrolmentsProps) {
 
   let body;
   if (enrolments.isPending)
-    body = <Skeleton shape="row" aria-label={sqw("sequences.enrolments.loading")} />;
+    body = <Loading shape="list" label={sqw("sequences.enrolments.loading")} />;
   else if (enrolments.isError) body = <ApiProblem area="sequences" error={enrolments.error} />;
   else if (enrolments.data.items.length === 0)
     body = (

@@ -45,9 +45,9 @@ describe("Home", () => {
   it("CL-UI-04 T-092 Home says it is checking until every read has answered", async () => {
     installNetwork(emptyWorkspace());
     renderAppAt("/");
-    await screen.findByLabelText("Checking what is set up");
+    await screen.findByText("Checking what is set up");
     await screen.findByRole("region", { name: "Setup" });
-    expect(screen.queryByLabelText("Checking what is set up")).toBeNull();
+    expect(screen.queryByText("Checking what is set up")).toBeNull();
   });
 
   it("T-092 a new workspace has 0 of 8 done; the next step is a mailbox, here or with the agent's prompt", async () => {

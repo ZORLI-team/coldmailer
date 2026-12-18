@@ -6,7 +6,7 @@
  * (AC-F026-4) and, for instance admins, the instance's AI Gateway.
  */
 import { useReadSession } from "@ce/client";
-import { Notice, Skeleton } from "@ce/ui";
+import { Loading, Notice } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { mow } from "./components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
@@ -33,7 +33,7 @@ function ModelsScreen() {
     <div className="ce-app-page ce-settings">
       <SettingsHeader title={mow("models.title")} text={mow("models.text")} />
       {models.isPending ? (
-        <Skeleton shape="row" aria-label={mow("models.loading")} />
+        <Loading shape="list" label={mow("models.loading")} />
       ) : models.isError ? (
         <ApiProblem area="models" error={models.error} />
       ) : (

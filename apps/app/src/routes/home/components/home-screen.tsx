@@ -11,7 +11,7 @@
  * they will work (CR-123, UI-4). Signed in with no workspace yet, Home says
  * how to make the first one (CR-126).
  */
-import { Skeleton } from "@ce/ui";
+import { Loading } from "@ce/ui";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { PageWithHelp } from "../../../components/layout/page-with-help.tsx";
 import { useConnectsMailboxes, useHomeReads, useNoWorkspace, useSetsUp } from "../queries.ts";
@@ -85,7 +85,7 @@ export function HomeScreen() {
         : headline(steps, ready);
   let body;
   if (noWorkspace) body = <FirstWorkspace />;
-  else if (!answered) body = <Skeleton shape="row" aria-label={ht("loading")} />;
+  else if (!answered) body = <Loading shape="row" label={ht("loading")} />;
   else
     body = (
       <>

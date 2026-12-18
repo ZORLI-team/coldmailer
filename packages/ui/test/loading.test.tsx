@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Button, LoadingScreen, Skeleton, Spinner } from "../src/index.ts";
+import { Button, Loading, LoadingScreen, Skeleton, Spinner } from "../src/index.ts";
 
 // CR-136: one way to show loading and busy states, from @ce/ui.
 describe("busy buttons", () => {
@@ -80,5 +80,29 @@ describe("spinner and skeletons", () => {
       "true",
     );
     expect(status.querySelectorAll(".ce-skeleton")).toHaveLength(3);
+  });
+
+  it("CR-138 Loading is a busy status that screen readers hear, with skeletons hidden from them", () => {
+    render(<Loading label="Loading campaigns" />);
+    const status = screen.getByRole("status");
+    expect(status.className).toBe("ce-loading");
+    expect(status.getAttribute("aria-busy")).toBe("true");
+    expect(status.textContent).toBe("Loading campaigns");
+    const skeletons = [...status.querySelectorAll(".ce-skeleton")];
+    expect(skeletons.map((each) => each.className)).toEqual(["ce-skeleton ce-skeleton--row"]);
+    expect(skeletons.every((each) => each.getAttribute("aria-hidden") === "true")).toBe(true);
+  });
+
+  it("CR-138 Loading is shaped like what is coming: a list of rows, or a page", () => {
+    const shapes = (shape: "list" | "page") => {
+      const { container, unmount } = render(<Loading label="Loading" shape={shape} />);
+      const found = [...container.querySelectorAll(".ce-skeleton")].map((each) => each.className);
+      unmount();
+      return found;
+    };
+    const row = "ce-skeleton ce-skeleton--row";
+    const line = "ce-skeleton ce-skeleton--line";
+    expect(shapes("list")).toEqual([row, row, row]);
+    expect(shapes("page")).toEqual(["ce-skeleton ce-skeleton--title", line, line, line]);
   });
 });

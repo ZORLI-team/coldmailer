@@ -6,7 +6,7 @@
  * changes the draft saves it before moving on; launching stays a person's
  * click on the review, after a confirmation.
  */
-import { Button, Notice, Skeleton } from "@ce/ui";
+import { Button, Loading, Notice } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AgentPrompt } from "../../../../components/guide/agent-prompt.tsx";
@@ -65,7 +65,7 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
   if (waiting)
     return (
       <Shell>
-        <Skeleton shape="title" aria-label={ct("loading")} />
+        <Loading shape="page" label={ct("loading")} />
       </Shell>
     );
   const failed = [draftRead, ...reads].find((read) => read.isError)?.error ?? null;

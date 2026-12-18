@@ -5,7 +5,7 @@
  * or none for a reply that needs no answer. A sent reply can be saved as
  * an offer's approved answer (AC-F033-3, `composer-actions.tsx`).
  */
-import { Notice, Skeleton } from "@ce/ui";
+import { Loading, Notice } from "@ce/ui";
 import { iw } from "./messages.ts";
 import { useMailboxes, useThreadDraft, type InboxMessage } from "../queries.ts";
 import { SaveAnswer } from "./composer-actions.tsx";
@@ -25,7 +25,7 @@ export interface ComposerProps {
 export function Composer({ threadId, messages }: ComposerProps) {
   const answer = useThreadDraft(threadId);
   const mailboxes = useMailboxes();
-  if (answer.isPending) return <Skeleton shape="row" aria-label={iw("inbox.composer.loading")} />;
+  if (answer.isPending) return <Loading shape="row" label={iw("inbox.composer.loading")} />;
   if (answer.isError) return <ApiProblem area="inbox" error={answer.error} />;
   const { draft } = answer.data;
   if (draft === null) return <Notice>{iw("inbox.composer.none")}</Notice>;

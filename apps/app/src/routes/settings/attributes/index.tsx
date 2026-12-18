@@ -8,7 +8,7 @@
  * on the team there to set theirs (CR-129). Owners and Admins also re-read
  * old account memory with today's rules here (CR-131).
  */
-import { Button, EmptyState, Skeleton } from "@ce/ui";
+import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -52,7 +52,7 @@ function AttributesScreen() {
   ) : null;
 
   let body;
-  if (active.isPending) body = <Skeleton shape="row" aria-label={aaw("attributes.loading")} />;
+  if (active.isPending) body = <Loading shape="list" label={aaw("attributes.loading")} />;
   else if (active.isError) body = <ApiProblem area="companies" error={active.error} />;
   else if (active.data.items.length === 0 && (archived.data?.items.length ?? 0) === 0)
     body = (

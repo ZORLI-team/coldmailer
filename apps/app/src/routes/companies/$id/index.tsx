@@ -8,9 +8,8 @@
  * them (T-048 to T-053).
  */
 import {
-  TextLink,
   EmptyState,
-  Skeleton,
+  Loading,
   StatusChip,
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
@@ -93,7 +93,7 @@ function CompanyScreen() {
   const company = useCompany(id);
   const back = <Link to="/companies">{cow("companies.back")}</Link>;
   let body;
-  if (company.isPending) body = <Skeleton shape="row" aria-label={cow("companies.loadingOne")} />;
+  if (company.isPending) body = <Loading shape="page" label={cow("companies.loadingOne")} />;
   else if (company.isError) body = <ApiProblem area="companies" error={company.error} />;
   else
     body = (

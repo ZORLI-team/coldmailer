@@ -7,7 +7,7 @@
  * opens the threads it counts (AC-F043-3). The address bar holds the
  * campaign and the period, so a view can be linked.
  */
-import { Button, EmptyState, Notice, Skeleton } from "@ce/ui";
+import { Button, EmptyState, Loading, Notice } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { Filters } from "./components/filters.tsx";
@@ -114,7 +114,7 @@ function ResultsScreen() {
   const navigate = useNavigate({ from: "/results/" });
   const results = useResults(period);
   let body;
-  if (results.isPending) body = <Skeleton shape="row" aria-label={rsw("results.loading")} />;
+  if (results.isPending) body = <Loading shape="list" label={rsw("results.loading")} />;
   else if (results.isError) body = <ApiProblem area="results" error={results.error} />;
   else if (results.data.totals.sent === 0 && results.data.byModel.length === 0)
     body = (
