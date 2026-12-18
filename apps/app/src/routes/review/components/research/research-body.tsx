@@ -7,7 +7,7 @@
  * under calibration; the campaign wizard's companies step too.
  */
 import { RESEARCH_BATCH_CONCURRENCY } from "@ce/core/constants";
-import { Button, Notice, Skeleton, toast, TextLink } from "@ce/ui";
+import { Button, Loading, Notice, toast, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import {
   usePersonaResearch,
@@ -103,7 +103,7 @@ function Progress({ batch }: { batch: ResearchBatch }) {
 export function ResearchBody({ personaId }: { personaId: string }) {
   const research = usePersonaResearch(personaId);
   const changes = useResearchChanges();
-  if (research.isPending) return <Skeleton shape="row" aria-label={rw("research.loading")} />;
+  if (research.isPending) return <Loading shape="row" label={rw("research.loading")} />;
   if (research.isError) return <ApiProblem area="review" error={research.error} />;
   const { batch } = research.data;
   const running = batch?.status === "running";

@@ -9,7 +9,7 @@
 import {
   Button,
   EmptyState,
-  Skeleton,
+  Loading,
   StatusChip,
   Table,
   TableBody,
@@ -39,7 +39,7 @@ export function CampaignEnrolments({
   const enrolments = useCampaignEnrolments(campaign.id);
   let body;
   if (enrolments.isPending)
-    body = <Skeleton shape="row" aria-label={lw("campaigns.enrolments.loading")} />;
+    body = <Loading shape="list" label={lw("campaigns.enrolments.loading")} />;
   else if (enrolments.isError) body = <ApiProblem area="campaigns" error={enrolments.error} />;
   else if (enrolments.data.items.length === 0)
     body = (

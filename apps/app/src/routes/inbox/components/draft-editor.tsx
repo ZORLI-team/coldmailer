@@ -100,7 +100,7 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     // Only this form's own submit approves or saves: a dialog's form rendered
-    // inside it must never count as pressing Approve (CR-138).
+    // inside it must never count as pressing Approve (CR-139).
     if (event.target !== event.currentTarget) return;
     if (!allowed || busy || text.trim() === "") return;
     if (!waiting) {

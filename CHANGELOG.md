@@ -32,6 +32,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 ### Changed
 
 - Loading and saving look the same everywhere (CR-136): a button you press now shows a small spinner and stays disabled until its action finishes (saving, sending, checking, connecting), and every screen loads with the same skeleton shapes. Nothing else changes for a running instance.
+- Screens that are loading show skeletons shaped like what is coming (rows for a list, a heading and lines for a page) and tell screen readers what is loading (CR-138).
 - A compact layout, in the manner of Linear and Slack (CR-135), so a working screen shows more before you scroll. Interface text is one step smaller (13px body), buttons and inputs are 32px, table cells, list rows and page margins are tighter, and the navigation is 224px. On a desktop the inbox's labels with their counts, its mailboxes and saved views list under **Inbox** in the left navigation, and the list keeps one line of title and whose mail, then the search. Settings lists its pages under **Settings**, and Campaigns its two lists, while open. With a mouse, Edit and Remove on promises and notes, and Change and Clear on attributes, show on hover or keyboard focus; Home's setup steps are one line each. On a touch screen every control is still at least 44px tall and nothing hides behind hover. Design system 4.0: new `target-fine` (24px) and `target-touch` (44px) tokens; `control-lg` is now 36px with a mouse. Nothing changes for self-hosters.
 
 - Dependencies upgraded to their latest versions (CR-134). Nothing changes for people using the app. Notable major upgrades:
@@ -100,7 +101,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
-- Asking for a rewrite of a reply waiting for your approval no longer also approves and sends the unedited draft (CR-138).
-- Docs: the permissions console steps include `data.export`; SETUP_TOKEN needs at least 32 characters; migrations take no D1 backup (use Time Travel); Approve and enrol has no undo; autopilot is not built yet (CR-138).
+- Asking for a rewrite of a reply waiting for your approval no longer also approves and sends the unedited draft (CR-139).
+- Docs: the permissions console steps include `data.export`; SETUP_TOKEN needs at least 32 characters; migrations take no D1 backup (use Time Travel); Approve and enrol has no undo; autopilot is not built yet (CR-139).
+- Reconnecting a Google or Microsoft mailbox no longer ends on "This page stopped working" (PR 27); a hand-edited address on the sign-in or new campaign screens no longer does either (CR-138).
+- Review: "Show more prospects" stays in place while the next page loads, and comes back if it could not load (CR-138).
 - The browser no longer reports "Failed to register a ServiceWorker … unsupported MIME type ('text/html')": the app now ships BuildBase's push service worker (`/push-sw.js`), generated from the SDK at build time.
 - CR-123: one address can no longer get two running enrolments from a double click or two reviewers at once (migration 0034 also stops any duplicates already there).

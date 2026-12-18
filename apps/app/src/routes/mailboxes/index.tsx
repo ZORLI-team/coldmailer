@@ -6,7 +6,7 @@
  * sending domains' checks; and the ways to connect a mailbox and to fix a
  * domain. The screen's parts live in `./index/`.
  */
-import { Button, EmptyState, Skeleton, toast } from "@ce/ui";
+import { Button, EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { mxw } from "./components/messages.ts";
@@ -37,7 +37,7 @@ function MailboxesScreen() {
   };
 
   let body;
-  if (health.isPending) body = <Skeleton shape="row" aria-label={mxw("mailboxes.loading")} />;
+  if (health.isPending) body = <Loading shape="list" label={mxw("mailboxes.loading")} />;
   else if (health.isError) body = <ApiProblem area="mailboxes" error={health.error} />;
   else if (health.data.items.length === 0)
     body = <EmptyState title={mxw("mailboxes.emptyTitle")} text={mxw("mailboxes.emptyText")} />;

@@ -10,7 +10,7 @@
  * unfinished step (T-093). The page header (T-094, CR-114) puts the
  * actions full width under the title on a phone.
  */
-import { Button, Notice, Skeleton, StatusChip } from "@ce/ui";
+import { Button, Loading, Notice, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { lw } from "../components/messages.ts";
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/campaigns/$id/")({
 
 function Steps({ campaign }: { campaign: Campaign }) {
   const sequence = useSequence(campaign.sequence.id, undefined);
-  if (sequence.isPending) return <Skeleton shape="row" aria-label={lw("campaigns.loading")} />;
+  if (sequence.isPending) return <Loading shape="row" label={lw("campaigns.loading")} />;
   if (sequence.isError) return <ApiProblem area="campaigns" error={sequence.error} />;
   return (
     <>
@@ -66,7 +66,7 @@ function CampaignScreen() {
 
   const back = <Link to="/campaigns">{lw("campaigns.back")}</Link>;
   let body;
-  if (campaign.isPending) body = <Skeleton shape="title" aria-label={lw("campaigns.loading")} />;
+  if (campaign.isPending) body = <Loading shape="page" label={lw("campaigns.loading")} />;
   else if (campaign.isError) body = <ApiProblem area="campaigns" error={campaign.error} />;
   else {
     const shown = campaign.data;

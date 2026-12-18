@@ -6,7 +6,7 @@
  * Fit, research and campaigns join the table with the tasks that bring
  * them (T-048 to T-053).
  */
-import { Button, EmptyState, Skeleton } from "@ce/ui";
+import { Button, EmptyState, Loading } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
@@ -34,7 +34,7 @@ function CompaniesScreen() {
   const [archived, setArchived] = useState(false);
   const first = useCompanyPage(null, true, archived);
   let body;
-  if (first.isPending) body = <Skeleton shape="row" aria-label={cow("companies.loading")} />;
+  if (first.isPending) body = <Loading shape="list" label={cow("companies.loading")} />;
   else if (first.isError) body = <ApiProblem area="companies" error={first.error} />;
   else if (first.data.items.length === 0)
     body = (

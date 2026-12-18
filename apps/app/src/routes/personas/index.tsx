@@ -6,7 +6,7 @@
 import {
   Button,
   EmptyState,
-  Skeleton,
+  Loading,
   StatusChip,
   Table,
   TableBody,
@@ -47,7 +47,7 @@ function PersonasScreen() {
   const [archived, setArchived] = useState(false);
   const personas = usePersonas(archived);
   let body;
-  if (personas.isPending) body = <Skeleton shape="row" aria-label={pew("personas.loading")} />;
+  if (personas.isPending) body = <Loading shape="list" label={pew("personas.loading")} />;
   else if (personas.isError) body = <ApiProblem area="personas" error={personas.error} />;
   else if (personas.data.items.length === 0)
     body = <EmptyState title={pew("personas.emptyTitle")} text={pew("personas.emptyText")} />;

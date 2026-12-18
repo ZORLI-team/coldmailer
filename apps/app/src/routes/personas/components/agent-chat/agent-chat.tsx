@@ -6,7 +6,7 @@
  * save. Each message carries the persona as the editor holds it now.
  * Loading, empty and error states (CL-UI-04).
  */
-import { Button, Field, Input, Skeleton } from "@ce/ui";
+import { Button, Field, Input, Loading } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { pew } from "../messages.ts";
 import type { PersonaDraft } from "../draft.ts";
@@ -59,8 +59,7 @@ export function AgentChat({ personaKey, draftNow, onDraft }: AgentChatProps) {
     );
   };
   let body;
-  if (conversation.isPending)
-    body = <Skeleton shape="row" aria-label={pew("personas.agent.loading")} />;
+  if (conversation.isPending) body = <Loading shape="row" label={pew("personas.agent.loading")} />;
   else if (conversation.isError)
     body = <ApiProblem area="personaAgent" error={conversation.error} />;
   else body = <Messages conversation={conversation.data} />;

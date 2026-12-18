@@ -2,6 +2,12 @@
 
 The system follows semantic versioning. **Major:** a class, token or component is renamed or removed (the old name stays as an alias for one minor version first). **Minor:** something is added. **Patch:** a value is corrected without changing its meaning.
 
+## 4.2 (18 December 2026)
+
+Content loading that screen readers hear (CR-138).
+
+- Loading (`ce-loading`): a status with `aria-busy="true"` and a visually hidden label, holding skeletons shaped like what is coming: one row, a list of three rows, or a page (a heading and three lines).
+
 ## 4.1 (17 December 2026)
 
 Loading and busy states, so every screen shows them the same way (CR-136).

@@ -236,7 +236,7 @@ describe("the composer", () => {
       expect(network.sent(DISCARD)[0]?.body).toEqual({ version: 2 });
     });
   });
-  it("CR-138 asking for a rewrite of a draft waiting for approval never approves or saves it", async () => {
+  it("CR-139 asking for a rewrite of a draft waiting for approval never approves or saves it", async () => {
     const network = installNetwork(
       inboxRoutes({
         [THREAD_DRAFT]: () => json(200, { draft: draft({ status: "needs_approval", version: 2 }) }),

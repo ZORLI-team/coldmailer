@@ -6,7 +6,7 @@
  * recent sign-in). The key is never shown back. Import's "Find companies"
  * searches the providers that are on.
  */
-import { Skeleton, toast } from "@ce/ui";
+import { Loading, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { diw } from "./components/messages.ts";
@@ -38,7 +38,7 @@ function DiscoveryScreen() {
 
   let body;
   if (providers.isPending || setting.isPending)
-    body = <Skeleton shape="row" aria-label={diw("discovery.loading")} />;
+    body = <Loading shape="list" label={diw("discovery.loading")} />;
   else if (providers.isError || setting.isError)
     body = <ApiProblem area="outsideProviders" error={providers.error ?? setting.error} />;
   else {

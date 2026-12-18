@@ -10,7 +10,7 @@
  */
 import { useReadSession } from "@ce/client";
 import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
-import { EmptyState, Notice, Skeleton, toast } from "@ce/ui";
+import { EmptyState, Loading, Notice, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
@@ -35,8 +35,7 @@ function TrackingDomainsScreen() {
   const instanceAdmin = session.data?.session.instanceAdmin === true;
 
   let body;
-  if (domains.isPending)
-    body = <Skeleton shape="row" aria-label={tdw("trackingDomains.loading")} />;
+  if (domains.isPending) body = <Loading shape="list" label={tdw("trackingDomains.loading")} />;
   else if (domains.isError) body = <ApiProblem area="trackingDomains" error={domains.error} />;
   else {
     const { items, setup } = domains.data;

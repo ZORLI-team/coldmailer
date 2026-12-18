@@ -7,7 +7,7 @@
  * masked. "Import do-not-contact list" adds HubSpot's opportunity and
  * customer domains to the do-not-contact list. Loaded only when opened.
  */
-import { Skeleton, toast } from "@ce/ui";
+import { Loading, toast } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { crw } from "./components/messages.ts";
@@ -40,7 +40,7 @@ function CrmScreen() {
 
   let body;
   if (crms.isPending || setting.isPending)
-    body = <Skeleton shape="row" aria-label={crw("crm.loading")} />;
+    body = <Loading shape="list" label={crw("crm.loading")} />;
   else if (crms.isError || setting.isError)
     body = <ApiProblem area="outsideProviders" error={crms.error ?? setting.error} />;
   else {

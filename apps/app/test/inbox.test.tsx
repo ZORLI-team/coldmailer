@@ -224,7 +224,7 @@ describe("the inbox list", () => {
       inboxRoutes({ [LIST]: () => json(200, { items: [], next: null }) }),
     );
     renderAppAt("/inbox");
-    expect(await screen.findByLabelText("Loading conversations")).toBeTruthy();
+    expect(await screen.findByText("Loading conversations")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Nothing in Needs reply" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Pick a conversation" })).toBeTruthy();
     // CR-118: the empty label offers the way on.

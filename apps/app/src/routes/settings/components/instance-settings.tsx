@@ -4,7 +4,7 @@
  * (AC-F009-4). Others see nothing.
  */
 import { useReadSession } from "@ce/client";
-import { Button, Skeleton } from "@ce/ui";
+import { Button, Loading } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { SETUP_PATH } from "../../../config/public-paths.ts";
 import { sw } from "./messages.ts";
@@ -12,7 +12,7 @@ import { SettingsRow } from "./settings-row.tsx";
 
 export function InstanceSettings() {
   const session = useReadSession();
-  if (session.isPending) return <Skeleton shape="row" />;
+  if (session.isPending) return <Loading shape="row" label={sw("settings.instance.heading")} />;
   if (session.isError || !session.data.session.instanceAdmin) return null;
   return (
     <section className="ce-app-settings" aria-label={sw("settings.instance.heading")}>

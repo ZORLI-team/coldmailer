@@ -3,7 +3,7 @@
  * settings section: once named, it is never used for cold campaigns, so
  * everyday email stays safe. Replies from it still go.
  */
-import { Button, Field, Input, Notice, Skeleton, toast } from "@ce/ui";
+import { Button, Field, Input, Loading, Notice, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import { mxw } from "../../components/messages.ts";
@@ -13,7 +13,7 @@ import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 export function MainDomain({ save }: { save: DomainChanges["saveMainDomain"] }) {
   const setting = useMainDomainSetting();
   const [draft, setDraft] = useState<string | null>(null);
-  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="sendingDomains" error={setting.error} />;
   const stored = setting.data.setting.value["mainDomain"];
   const current = typeof stored === "string" ? stored : null;

@@ -6,14 +6,14 @@
  */
 import {
   Button,
+  Loading,
   Notice,
+  toast,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
-  toast,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -74,7 +74,7 @@ function OfferScreen() {
 
   const back = <Link to="/offers">{ofw("offers.back")}</Link>;
   let body;
-  if (current.isPending) body = <Skeleton shape="title" aria-label={ofw("offers.loading")} />;
+  if (current.isPending) body = <Loading shape="page" label={ofw("offers.loading")} />;
   else if (current.isError) body = <ApiProblem area="offers" error={current.error} />;
   else {
     const offer = current.data;
@@ -137,7 +137,7 @@ function OfferScreen() {
               {ofw("offers.olderText", { version: offer.version })}
             </Notice>
             {older.isPending ? (
-              <Skeleton shape="row" aria-label={ofw("offers.loading")} />
+              <Loading shape="row" label={ofw("offers.loading")} />
             ) : older.isError ? (
               <ApiProblem area="offers" error={older.error} />
             ) : (

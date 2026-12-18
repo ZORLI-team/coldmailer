@@ -19,6 +19,7 @@ import {
   DANIEL,
   ITEM,
   MARK,
+  NEXT,
   QUEUE,
   REJECT,
   UNDO_REJECT,
@@ -97,6 +98,26 @@ describe("the review queue", () => {
       "/personas",
     );
     expect(await violations()).toEqual([]);
+  });
+
+  it("CR-138 Show more prospects stays in place when the next page fails, ready to try again", async () => {
+    const first = reviewRoutes()[QUEUE];
+    if (first === undefined) throw new Error("the review fixtures answer the queue");
+    const page = typeof first === "function" ? first() : first;
+    const body = (await page.json()) as Record<string, unknown>;
+    installNetwork(
+      reviewRoutes({
+        [QUEUE]: () => json(200, { ...body, next: 50 }),
+        [NEXT]: () => apiError(503, "service.unavailable"),
+      }),
+    );
+    renderAppAt("/review");
+    await userEvent.click(await screen.findByRole("button", { name: "Show more prospects" }));
+    await waitFor(() => {
+      const more = screen.getByRole("button", { name: "Show more prospects" });
+      expect(more.getAttribute("aria-busy")).toBeNull();
+      expect(more).toHaveProperty("disabled", false);
+    });
   });
 
   it("CL-UI-04 a queue that cannot be read says so", async () => {

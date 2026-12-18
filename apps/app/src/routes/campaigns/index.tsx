@@ -8,7 +8,7 @@
  * the prompt for an agent. On a phone, while any campaign sends, the safety
  * stop sits under the list.
  */
-import { Button, Skeleton, TextLink } from "@ce/ui";
+import { Button, Loading, TextLink } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TwoWays } from "../../components/guide/two-ways.tsx";
 import { PageHeader } from "../../components/layout/page-header.tsx";
@@ -51,7 +51,7 @@ function CampaignsScreen() {
     </Button>
   );
   let body;
-  if (campaigns.isPending) body = <Skeleton shape="row" aria-label={lw("campaigns.loading")} />;
+  if (campaigns.isPending) body = <Loading shape="list" label={lw("campaigns.loading")} />;
   else if (campaigns.isError) body = <ApiProblem area="campaigns" error={campaigns.error} />;
   else if (campaigns.data.items.length === 0)
     body = (

@@ -1615,6 +1615,12 @@
 .ce-skeleton--row {
   height: var(--control-lg);
 }
+/* Content loading in place (CR-138): a status holding skeletons shaped like what is coming. */
+.ce-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
 /* A whole screen while the app starts: skeleton lines centred on the page. */
 .ce-loading-screen {
   display: flex;

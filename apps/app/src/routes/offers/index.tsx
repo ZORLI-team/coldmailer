@@ -8,7 +8,7 @@
 import {
   Button,
   EmptyState,
-  Skeleton,
+  Loading,
   StatusChip,
   Table,
   TableBody,
@@ -38,7 +38,7 @@ function OffersScreen() {
   const [archived, setArchived] = useState(false);
   const offers = useOffers(archived);
   let body;
-  if (offers.isPending) body = <Skeleton shape="row" aria-label={ofw("offers.loading")} />;
+  if (offers.isPending) body = <Loading shape="list" label={ofw("offers.loading")} />;
   else if (offers.isError) body = <ApiProblem area="offers" error={offers.error} />;
   else if (offers.data.items.length === 0)
     body = <EmptyState title={ofw("offers.emptyTitle")} text={ofw("offers.emptyText")} />;

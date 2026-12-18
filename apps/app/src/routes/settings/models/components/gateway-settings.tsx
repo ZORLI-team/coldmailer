@@ -4,7 +4,7 @@
  * log Workers AI. Kept in the instance settings section `model_gateway`
  * (D-024: entered here, never an environment variable).
  */
-import { Button, Field, Input, Skeleton, toast } from "@ce/ui";
+import { Button, Field, Input, Loading, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
 import { mow } from "./messages.ts";
@@ -21,7 +21,7 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 export function GatewaySettings({ save }: { save: ModelChanges["saveGateway"] }) {
   const setting = useGatewaySetting(true);
   const [draft, setDraft] = useState<Draft | null>(null);
-  if (setting.isPending) return <Skeleton shape="row" aria-label={t("app.loading")} />;
+  if (setting.isPending) return <Loading shape="row" label={t("app.loading")} />;
   if (setting.isError) return <ApiProblem area="models" error={setting.error} />;
   const { value, version } = setting.data.setting;
   const current = draft ?? {
