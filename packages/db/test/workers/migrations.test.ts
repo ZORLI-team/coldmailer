@@ -171,6 +171,7 @@ describe("migrations on local D1", () => {
       "0042_account_introductions.sql",
       "0043_account_commitment_suggestions.sql",
       "0044_account_history.sql",
+      "0045_results_contacted.sql",
     ]);
   });
 
