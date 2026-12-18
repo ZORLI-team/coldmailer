@@ -170,7 +170,7 @@ async function store(context: IngestContext, fetched: FetchedMail, mail: ParsedM
       templateId: null,
       subject: mail.subject,
       fromAddress: mail.from ?? "",
-      addresses: { to: [...mail.to], cc: [...mail.cc] },
+      addresses: { to: [...mail.to], cc: [...mail.cc], replyTo: [...mail.replyTo] },
       rawKey,
       sentAt: mail.date ?? at,
       failureCode: null,

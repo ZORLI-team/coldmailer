@@ -11,6 +11,7 @@
 import { parseWith } from "@ce/core/validation";
 import { MAIL_ERRORS } from "../contract/errors.ts";
 import { renderMime } from "../contract/mime.ts";
+import { handOver } from "../contract/submission.ts";
 import type { MailboxAdapterContext, OutgoingMail, SendReceipt } from "../contract/types.ts";
 import { outgoingMailSchema } from "../contract/types.ts";
 import type { GraphApi } from "./api.ts";
@@ -51,7 +52,7 @@ export async function sendMail(
       : await findMessage(api, mail.inReplyTo, "/me/messages", mail.providerThreadId);
   const url =
     answered === null ? "/me/sendMail" : `/me/messages/${encodeURIComponent(answered.id)}/reply`;
-  await api.json({ method: "POST", url, mime }, emptySchema);
+  await handOver(() => api.json({ method: "POST", url, mime }, emptySchema));
   // The message went: a failed look for its Sent Items copy must not fail
   // the send, or it would be retried and sent twice (CR-139).
   const copy = await findMessage(

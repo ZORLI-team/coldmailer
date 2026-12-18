@@ -16,8 +16,11 @@
  *    controls say (F-046, `../tracking`), sent through the
  *    mailbox's adapter with its Message-ID, then stored: raw in R2 and the
  *    row `sent` with `message.sent` (AC-F024-4). A provider failure marks
- *    it `failed` (`send.failed`) and gives the slot back.
+ *    it `failed` (`send.failed`) and gives the slot back; one after the
+ *    hand over (`mail.outcome_unknown`) leaves it `sending`, stuck, since it
+ *    may have gone out (`./stuck.ts`).
  */
+import { MAIL_ERRORS } from "@ce/adapters";
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -215,6 +218,12 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
     receipt = await deliver(opened, mail, logger);
   } catch (error) {
     const failure = toAppError(error);
+    if (failure.code === MAIL_ERRORS.outcomeUnknown.code) {
+      // It may have gone out: left `sending` (and its slot spent) for the
+      // Sent-folder check or a person, never sent again (CR-139).
+      logger.warn("send outcome unknown", { messageId, attempt });
+      return { outcome: "in_progress", messageId };
+    }
     const retryable = failure.kind === "retryable";
     await settle(
       context,

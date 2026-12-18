@@ -204,6 +204,24 @@ describe("storing the sent message", () => {
     expect(refresher.requests).toHaveLength(1);
     expect(gmail.submitted(mailbox.address)).toHaveLength(1);
   });
+
+  it("CR-139 a server error after the hand over may have sent it: left sending, never sent again", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await gmailMailbox(workspaceId);
+    const message = coldEmail(mailbox);
+    gmail.failNext(500);
+    const unknown = await send(sendContext(), message);
+    expect(unknown).toMatchObject({ outcome: "in_progress" });
+    if (unknown.outcome !== "in_progress" || unknown.messageId === null)
+      throw new Error("expected the message left sending");
+    expect(await messageRow(workspaceId, unknown.messageId)).toMatchObject({
+      status: "sending",
+      attempts: 1,
+    });
+    expect(await send(sendContext(), message)).toMatchObject({ outcome: "in_progress" });
+    expect(gmail.submitted(mailbox.address)).toHaveLength(0);
+    expect((await sendEvents(workspaceId)).map((event) => event.type)).toEqual(["send.requested"]);
+  });
 });
 
 describe("the unsubscribe headers", () => {

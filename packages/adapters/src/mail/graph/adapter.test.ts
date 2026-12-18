@@ -138,6 +138,19 @@ describe("the Microsoft 365 adapter", () => {
     expect(graph.submissions(SAM)).toHaveLength(1);
   });
 
+  it("CR-139 a send whose answer is lost may have gone, so it is not retryable; a 503 or 429 is", async () => {
+    const world = graphWorld();
+    for (const [status, code] of [
+      [500, "mail.outcome_unknown"],
+      [503, "mail.unavailable"],
+      [429, "mail.rate_limited"],
+    ] as const) {
+      world.graph.failNext(status);
+      const error = await world.adapter.send(outgoingMail(SAM)).catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ code });
+    }
+  });
+
   it("T-056 maps Graph's failures onto the mail errors, naming no token", async () => {
     const world = graphWorld();
     for (const [status, code] of [

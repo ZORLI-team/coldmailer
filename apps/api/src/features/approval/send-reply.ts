@@ -3,7 +3,7 @@
  * Approval): on `draft.released`, the approved version goes out with
  * `send()` in the prospect's thread from the receiving mailbox (In-Reply-To
  * and References from their message, Gmail's thread id, "Re:" subject, the
- * mailbox owner's signature), under the key `<draft id>:<version>`, so a
+ * mailbox owner's signature, Reply All's recipients: `./reply-recipients.ts`), under the key `<draft id>:<version>`, so a
  * redelivery never sends twice. What happened is written to the handler's
  * batch:
  *
@@ -27,6 +27,7 @@ import {
   drafts,
   eq,
   gt,
+  mailboxes,
   messages,
   threads,
   type ScopedQuery,
@@ -35,6 +36,7 @@ import {
 import type { OutboundMessage, SendOutcome } from "../send/index.ts";
 import { ownershipOf } from "./access.ts";
 import { APPROVAL_ERRORS } from "./errors.ts";
+import { replyRecipients } from "./reply-recipients.ts";
 import { draftIds } from "./events.ts";
 import type { ReplyHold } from "./hold/holds.ts";
 import { findApproval, findDraft, versionOf, type ApprovalRow, type DraftRow } from "./store.ts";
@@ -51,6 +53,8 @@ export interface ReplyDeps {
   hold(hold: ReplyHold): Promise<void>;
   /** Restarts the draft's reminders from now (instance rows, their own batch). */
   waitAgain(draft: DraftRow): Promise<void>;
+  /** Whether an address is on the suppression list (a copied colleague who is is left out). */
+  suppressed(address: string): Promise<boolean>;
   readonly now: () => number;
   readonly logger: Logger;
 }
@@ -67,20 +71,25 @@ function replySubject(subject: string): string {
 /** The outbound message of the draft's approved version, in its thread. */
 async function replyOf(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRow) {
   const { repository } = deps;
-  const [[basis], [thread], version, owner] = await Promise.all([
+  const [[basis], [thread], [mailbox], version, owner] = await Promise.all([
     repository.select(messages, { where: eq(messages.id, draft.messageId), limit: 1 }),
     repository.select(threads, { where: eq(threads.id, draft.threadId), limit: 1 }),
+    repository.select(mailboxes, { where: eq(mailboxes.id, draft.mailboxId), limit: 1 }),
     versionOf(repository, draft.id, approval.version),
     ownershipOf(repository, draft.mailboxId),
   ]);
   if (basis === undefined || version === null) return null;
   const references = [...new Set([...basis.references, basis.rfcMessageId])];
+  const { to, cc } = await replyRecipients(basis, mailbox?.address ?? null, (address) =>
+    deps.suppressed(address),
+  );
   return {
     workspaceId: deps.workspaceId,
     mailboxId: draft.mailboxId as Id<"mbx">,
     idempotencyKey: `${draft.id}:${String(approval.version)}`,
     purpose: "reply",
-    to: [{ address: basis.fromAddress, name: null }],
+    to: [...to],
+    cc: [...cc],
     // The prospect's subject goes in as a value, never as template text: a `{{` they
     // wrote would otherwise make the reply impossible to send (CR-139).
     template: { kind: "inline", subject: `{{${SUBJECT_SLOT}}}`, body: version.body },

@@ -96,6 +96,13 @@ describe("real-world MIME", () => {
       expect(mail.date).not.toBeNull();
     }
     expect((await parse(replyAll({ ...input, cc: [ARJUN] }).raw)).cc).toEqual([ARJUN.address]);
+    // CR-139: a Reply-To is kept, lower case, for the reply's recipients.
+    const routed = gmailReply(input).raw.replace(
+      "\r\n",
+      "\r\nReply-To: Deals <Deals@Northwind.example>\r\n",
+    );
+    expect((await parse(routed)).replyTo).toEqual(["deals@northwind.example"]);
+    expect((await parse(gmailReply(input).raw)).replyTo).toEqual([]);
   });
 
   it("AC-F025-2 an encoded German reply without threading headers keeps only its subject and sender", async () => {

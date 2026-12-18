@@ -39,6 +39,8 @@ import { writtenText } from "./written.ts";
 const OPEN = ["drafting", "needs_input", "needs_approval", "approved", "sending"] as const;
 /** Intents after which nothing may be sent in the thread (drafting discards on the first two). */
 const CLOSING: readonly string[] = ["not_interested", "unsubscribe", "bounce"];
+/** Intents of a machine's answer: replying would only reach the auto-responder (CR-139). */
+const AUTOMATIC: readonly string[] = ["auto_reply", "out_of_office"];
 
 export interface StartRequest {
   readonly threadId: string;
@@ -88,6 +90,8 @@ async function basisFor(context: ApprovalContext, threadId: string): Promise<Dra
     throw new AppError(APPROVAL_ERRORS.nothingToAnswer);
   if (CLOSING.includes(label.intent))
     throw new AppError(APPROVAL_ERRORS.threadClosed, { details: { intent: label.intent } });
+  if (AUTOMATIC.includes(label.intent))
+    throw new AppError(APPROVAL_ERRORS.automaticReply, { details: { intent: label.intent } });
   const [answered] = await repository.select(drafts, {
     where: eq(drafts.messageId, newest.id),
     limit: 1,
