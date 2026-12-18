@@ -90,14 +90,25 @@ export function clip(text: string): string {
     : `${text.slice(0, TRIAGE_TEXT_MAX_CHARACTERS).trimEnd()} [cut]`;
 }
 
+/** `text` without `pattern`, removed until none is left (a removal can join a new match). */
+function removeAll(text: string, pattern: RegExp): string {
+  let current = text;
+  for (;;) {
+    const next = current.replace(pattern, "");
+    if (next === current) return current;
+    current = next;
+  }
+}
+
 /** Plain text from an HTML-only message: tags dropped, entities and breaks kept readable. */
 export function textFromHtml(html: string): string {
-  return html
-    .replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<blockquote[\s\S]*?<\/blockquote>/gi, "")
+  const breaks = removeAll(
+    removeAll(html, /<(script|style|head)[^>]*>[\s\S]*?<\/\1\s*>/gi),
+    /<blockquote[\s\S]*?<\/blockquote\s*>/gi,
+  )
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li|tr|h\d)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<\/(p|div|li|tr|h\d)>/gi, "\n");
+  return removeAll(breaks, /<[^>]*>/g)
     .replace(/&nbsp;/gi, " ")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")

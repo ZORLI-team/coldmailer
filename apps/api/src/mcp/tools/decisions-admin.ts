@@ -71,6 +71,7 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   // Data rights (T-065): an export needs a fresh sign-in; erasing a person is irreversible.
   requestExport: never(WHY.data),
   getExport: never(WHY.data),
+  listExports: never(WHY.data),
   downloadExport: never(WHY.data),
   deletePerson: never(WHY.data),
   // Provider apps (T-024): their app secrets are typed in the app.
