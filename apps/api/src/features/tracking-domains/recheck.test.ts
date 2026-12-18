@@ -119,12 +119,18 @@ describe("tracking domain checks", () => {
     expect(entry?.dueAt).toBe(clock.now() + TRACKING_DOMAIN_RECHECK_HOURS * HOUR);
   });
 
-  it("T-057 a domain whose workspace is archived leaves the schedule", async () => {
-    const { workspaceId, archive } = await activeDomain();
+  it("T-057 CR-139 a domain whose workspace is archived leaves the schedule, and Cloudflare, once Cloudflare answers", async () => {
+    const { workspaceId, hostname, archive } = await activeDomain();
     await archive();
+    saas.down = true;
+    clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * HOUR);
+    expect(await checkDueTrackingDomains(jobContext())).toBe(0);
+    expect((await trackingRowsOf(workspaceId)).hostnames).toHaveLength(1);
+    saas.down = false;
     clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * HOUR);
     expect(await checkDueTrackingDomains(jobContext())).toBe(0);
     expect((await trackingRowsOf(workspaceId)).hostnames).toEqual([]);
+    expect(saas.hostnames.map((each) => each.hostname)).not.toContain(hostname);
   });
 
   it("T-057 the checks run as the tracking_domains job of the every-minute Cron Trigger", () => {

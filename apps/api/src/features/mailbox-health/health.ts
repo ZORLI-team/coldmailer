@@ -3,13 +3,15 @@
  * connection status (the coordinator's health, or waiting for its owner),
  * and its sending: today's slots against today's cap on the ramp, whether
  * it is still warming up, the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS and
- * whether that rate paused it (CR-045). Members see their own mailboxes and
+ * whether that rate paused it (CR-045), and its sending domain's state,
+ * since a domain that is not added or not passing pauses its sends too
+ * (CR-139). Members see their own mailboxes and
  * the shared ones; Owners and Admins also see that members' private
  * mailboxes exist, with their health and counts (`metadata`, AC-F013-1).
  */
-import { MAILBOXES_MAX } from "@ce/core/constants";
+import { MAILBOXES_MAX, SENDING_DOMAINS_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
-import { eq, resourceScopes } from "@ce/db";
+import { eq, resourceScopes, sendingDomains, type SendingDomainStatus } from "@ce/db";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import type { MailboxCoordinator, PacingStatus } from "../../objects/mailbox-coordinator/index.ts";
 import { dailyCapOn, resolvePolicy } from "../../objects/mailbox-coordinator/pacing/index.ts";
@@ -19,6 +21,7 @@ import { listConnected, type MailboxRow } from "../mailboxes/store.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { Logger } from "@ce/core/logger";
 import { sendingPolicy } from "../send/settings.ts";
+import { domainOfAddress } from "../domains/model.ts";
 
 export const HEALTH_STATUSES = Object.freeze([
   "connected",
@@ -28,6 +31,9 @@ export const HEALTH_STATUSES = Object.freeze([
   "stopped",
 ] as const);
 export type HealthStatus = (typeof HEALTH_STATUSES)[number];
+
+/** The mailbox's sending domain: its check status, or `not_added`; only `passing` lets it send. */
+export type MailboxDomainState = SendingDomainStatus | "not_added";
 
 export interface MailboxSending {
   /** The bounce rate paused its sends until a person resumes them. */
@@ -43,6 +49,7 @@ export interface MailboxSending {
   readonly bounces: { readonly sent: number; readonly bounced: number; readonly rate: number };
   /** A bounce rate above this pauses the mailbox. */
   readonly pauseRate: number;
+  readonly domain: MailboxDomainState;
 }
 
 export interface MailboxHealthView {
@@ -76,6 +83,7 @@ function statusOf(owner: Owner, health: string | null): HealthStatus {
 function sendingOf(
   pacing: PacingStatus | null,
   policy: ReturnType<typeof resolvePolicy>,
+  domain: MailboxDomainState,
 ): MailboxSending {
   const dailyCap = pacing?.dailyCap ?? dailyCapOn(0, policy);
   return {
@@ -88,6 +96,7 @@ function sendingOf(
     warming: dailyCap < policy.dailyCap,
     bounces: pacing?.bounces ?? { sent: 0, bounced: 0, rate: 0 },
     pauseRate: policy.bouncePauseRate,
+    domain,
   };
 }
 
@@ -98,6 +107,7 @@ async function viewOf(
   access: Exclude<Access, "audited">,
   viewer: Viewer,
   policy: Awaited<ReturnType<typeof sendingPolicy>>["pacing"],
+  domains: ReadonlyMap<string, SendingDomainStatus>,
 ): Promise<MailboxHealthView> {
   const id = row.id as Id<"mbx">;
   const stub = coordinatorFor(context.coordinators, id);
@@ -117,7 +127,11 @@ async function viewOf(
     mine: owner.ownerId === viewer.userId,
     access,
     status: statusOf(owner, status?.health ?? null),
-    sending: sendingOf(pacing, resolvePolicy(policy)),
+    sending: sendingOf(
+      pacing,
+      resolvePolicy(policy),
+      domains.get(domainOfAddress(row.address)) ?? "not_added",
+    ),
   };
 }
 
@@ -127,14 +141,16 @@ export async function listHealth(
   viewer: Viewer,
 ): Promise<MailboxHealthView[]> {
   const { db } = context.runtime;
-  const [rows, owners, policy] = await Promise.all([
+  const [rows, owners, policy, domainRows] = await Promise.all([
     listConnected(db, viewer.workspaceId),
     db.forWorkspace(viewer.workspaceId).select(resourceScopes, {
       where: eq(resourceScopes.resourceType, MAILBOX_RESOURCE),
       limit: MAILBOXES_MAX,
     }),
     sendingPolicy(context.runtime, context.logger, viewer.workspaceId),
+    db.forWorkspace(viewer.workspaceId).select(sendingDomains, { limit: SENDING_DOMAINS_MAX }),
   ]);
+  const domains = new Map(domainRows.map((row) => [row.domain, row.status]));
   const ownerOf = new Map(owners.map((owner) => [owner.resourceId, owner]));
   const visible = rows.flatMap((row) => {
     const owner = ownerOf.get(row.id);
@@ -144,7 +160,7 @@ export async function listHealth(
   });
   return Promise.all(
     visible.map(({ row, owner, access }) =>
-      viewOf(context, row, owner, access, viewer, policy.pacing),
+      viewOf(context, row, owner, access, viewer, policy.pacing, domains),
     ),
   );
 }

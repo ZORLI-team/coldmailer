@@ -19,6 +19,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   DOMAIN_WARN_DAILY_VOLUME: policy(2000, "emails/day", "instance"),
   SENDING_DOMAINS_MAX: policy(100, "domains", "fixed"),
   DOMAIN_RECHECK_HOURS: policy(24, "hours", "fixed"),
+  DOMAIN_INCONCLUSIVE_RECHECK_MINUTES: policy(15, "minutes", "fixed"),
   DOMAIN_CHECKS_PER_SWEEP: policy(3, "domains", "fixed"),
   DNS_LOOKUP_TIMEOUT_SECONDS: policy(5, "seconds", "fixed"),
   UNSUBSCRIBE_TOKEN_MAX_CHARACTERS: policy(256, "characters", "fixed"),

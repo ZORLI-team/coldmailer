@@ -28,7 +28,7 @@ export const domainChangesSchema = z
 
 const fixSchema = z
   .object({
-    type: z.enum(["MX", "TXT"]),
+    type: z.enum(["MX", "TXT", "CNAME"]),
     host: z.string(),
     value: z.string().nullable().openapi({
       description: "The value to enter, or null when only the mail provider can give it.",

@@ -1321,7 +1321,7 @@ export interface Operations {
     output: Schemas.InboxThreadPage;
     errorStatus: 400 | 401 | 403;
   };
-  /** List the tracking controls of the workspace's campaigns and sequence steps: `GET /v1/tracking/controls`, needs `resources.read`. */
+  /** List the tracking controls of the workspace's campaigns and of its sequences' current steps: `GET /v1/tracking/controls`, needs `resources.read`. */
   listTrackingControls: {
     input: Record<string, never>;
     inputRequired: false;

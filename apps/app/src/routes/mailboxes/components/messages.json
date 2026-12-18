@@ -109,6 +109,7 @@
   "mailboxes.status.healthy": "Healthy",
   "mailboxes.status.warming": "Warming up",
   "mailboxes.status.paused": "Paused for bounces",
+  "mailboxes.status.domain": "Paused until its domain passes",
   "mailboxes.status.reconnect": "Reconnect needed",
   "mailboxes.status.degraded": "Having trouble",
   "mailboxes.status.transfer": "Waiting for a new owner",

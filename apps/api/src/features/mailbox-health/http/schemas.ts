@@ -34,6 +34,10 @@ export const mailboxHealthSchema = z
         rate: z.number().min(0),
       }),
       pauseRate: z.number().min(0).max(1),
+      domain: z.enum(["pending", "passing", "failing", "not_added"]).openapi({
+        description:
+          "Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass.",
+      }),
     }),
   })
   .openapi("MailboxHealth");

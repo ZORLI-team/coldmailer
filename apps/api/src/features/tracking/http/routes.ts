@@ -40,6 +40,7 @@ function viewOf(row: ControlRow) {
     campaignId: campaign ? row.targetId : null,
     sequenceId: campaign ? null : row.targetId,
     position: campaign ? null : row.position,
+    version: campaign ? null : row.version,
     opens: row.opens,
     clicks: row.clicks,
     untrackedLinks: row.untrackedLinks,
@@ -56,12 +57,16 @@ async function requireCampaign(request: ControlsRequest, campaignId: string): Pr
     throw new AppError(TRACKING_ERRORS.campaignNotFound, { details: { campaignId } });
 }
 
-async function requireSequence(request: ControlsRequest, sequenceId: string): Promise<void> {
+async function requireSequence(
+  request: ControlsRequest,
+  sequenceId: string,
+): Promise<{ version: number }> {
   const [row] = await request.db
     .forWorkspace(request.workspaceId)
     .select(sequences, { where: eq(sequences.id, sequenceId), limit: 1 });
   if (row === undefined)
     throw new AppError(TRACKING_ERRORS.sequenceNotFound, { details: { sequenceId } });
+  return row;
 }
 
 export const listControlsRoute = defineRoute({
@@ -71,7 +76,8 @@ export const listControlsRoute = defineRoute({
     path: "/controls",
     operationId: "listTrackingControls",
     tags: ["tracking"],
-    summary: "List the tracking controls of the workspace's campaigns and sequence steps",
+    summary:
+      "List the tracking controls of the workspace's campaigns and of its sequences' current steps",
     responses: {
       200: json("Every campaign and step that sets its own tracking.", controlListSchema),
       401: errorResponse("Not signed in."),
@@ -80,8 +86,16 @@ export const listControlsRoute = defineRoute({
   }),
   handler: async (c) => {
     const request = await controlsRequestOf(c);
-    const rows = await request.db.forWorkspace(request.workspaceId).select(trackingControls);
-    return c.json({ controls: rows.map(viewOf) }, 200);
+    const workspace = request.db.forWorkspace(request.workspaceId);
+    const [rows, all] = await Promise.all([
+      workspace.select(trackingControls),
+      workspace.select(sequences),
+    ]);
+    const current = new Map(all.map((sequence) => [sequence.id, sequence.version]));
+    const shown = rows.filter(
+      (row) => row.target === "campaign" || current.get(row.targetId) === row.version,
+    );
+    return c.json({ controls: shown.map(viewOf) }, 200);
   },
 });
 
@@ -106,7 +120,7 @@ export const setCampaignControlRoute = defineRoute({
     const request = await controlsRequestOf(c);
     const { campaignId } = c.req.valid("param");
     await requireCampaign(request, campaignId);
-    const target = { target: "campaign", targetId: campaignId, position: 0 } as const;
+    const target = { target: "campaign", targetId: campaignId, version: 0, position: 0 } as const;
     const row = await saveControl(request.db, request, target, c.req.valid("json"));
     return c.json({ control: viewOf(row) }, 200);
   },
@@ -132,8 +146,8 @@ export const setStepControlRoute = defineRoute({
   handler: async (c) => {
     const request = await controlsRequestOf(c);
     const { sequenceId, position } = c.req.valid("param");
-    await requireSequence(request, sequenceId);
-    const target = { target: "step", targetId: sequenceId, position } as const;
+    const { version } = await requireSequence(request, sequenceId);
+    const target = { target: "step", targetId: sequenceId, version, position } as const;
     const row = await saveControl(request.db, request, target, c.req.valid("json"));
     return c.json({ control: viewOf(row) }, 200);
   },

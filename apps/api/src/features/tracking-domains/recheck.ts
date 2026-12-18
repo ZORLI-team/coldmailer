@@ -5,8 +5,10 @@
  * `system` with its own correlation id. A pending domain is due every
  * TRACKING_DOMAIN_PENDING_CHECK_MINUTES until active; an active or paused
  * one daily (TRACKING_DOMAIN_RECHECK_HOURS), so a broken CNAME or
- * certificate pauses tracking for new emails within a day. A domain whose
- * workspace is archived, or which is gone, leaves the schedule. A check
+ * certificate pauses tracking for new emails within a day. A domain which
+ * is gone leaves the schedule; one whose workspace is archived has its
+ * Cloudflare custom hostname deleted first (CR-139), so no hostname is left
+ * behind serving or held for nobody. A check
  * that cannot run (Cloudflare did not answer or refused, or the instance is
  * not set up) is logged by code and tried again at the domain's next due
  * time; the domain keeps its status. A removed domain's kept hostname
@@ -38,6 +40,35 @@ import {
 
 export const SYSTEM_ACTOR = "system";
 
+function forget(context: TrackingContext, due: HostnameRow) {
+  const { db } = context.runtime;
+  return db.forInstance().delete(trackingHostnames, eq(trackingHostnames.hostname, due.hostname));
+}
+
+/** An archived workspace's hostname: deleted at Cloudflare, then forgotten; kept for later when Cloudflare fails. */
+async function releaseArchived(
+  context: TrackingContext,
+  due: HostnameRow,
+  customHostnameId: string,
+): Promise<void> {
+  const { db } = context.runtime;
+  try {
+    const { client } = await saasClient(context);
+    await client.deleteHostname(customHostnameId);
+  } catch (error) {
+    const { code, kind } = toAppError(error);
+    context.logger.warn("archived tracking hostname kept for now", {
+      domainId: due.domainId,
+      code,
+      kind,
+    });
+    const dueAt = nextCheckAt(context.runtime.now(), "active");
+    await db.batch([scheduleCheck(db, due.hostname, dueAt, due.websiteUrl)]);
+    return;
+  }
+  await db.batch([forget(context, due)]);
+}
+
 async function checkOne(context: TrackingContext, due: HostnameRow): Promise<boolean> {
   const { runtime } = context;
   const { db } = runtime;
@@ -46,13 +77,13 @@ async function checkOne(context: TrackingContext, due: HostnameRow): Promise<boo
     return false;
   }
   const workspaceId = parseId(due.domainWorkspaceId, "ws");
-  const row = (await isWorkspaceActive(db, workspaceId))
-    ? await findTrackingDomain(db, workspaceId, due.domainId)
-    : null;
+  const row = await findTrackingDomain(db, workspaceId, due.domainId);
+  if (row !== null && !(await isWorkspaceActive(db, workspaceId))) {
+    await releaseArchived(context, due, row.customHostnameId);
+    return false;
+  }
   if (row === null) {
-    await db.batch([
-      db.forInstance().delete(trackingHostnames, eq(trackingHostnames.hostname, due.hostname)),
-    ]);
+    await db.batch([forget(context, due)]);
     return false;
   }
   try {

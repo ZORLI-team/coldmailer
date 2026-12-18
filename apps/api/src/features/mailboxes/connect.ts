@@ -200,6 +200,9 @@ async function reconnect(
       mailboxes,
       {
         ...mailboxFields(connection, runtime.now()),
+        // A reconnect keeps its place among the domain's mailboxes (CR-139): the
+        // first MAX_MAILBOXES_PER_DOMAIN connected are the ones that send cold.
+        connectedAt: existing.connectedAt,
         displayName: connection.displayName ?? existing.displayName,
       },
       eq(mailboxes.id, id),

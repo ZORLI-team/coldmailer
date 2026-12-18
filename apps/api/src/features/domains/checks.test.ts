@@ -1,10 +1,12 @@
 // T-028: the four DNS checks of a sending domain (AC-F022-1), over the
 // DNS-over-HTTPS client and a fake resolver; no real resolver is asked.
+import { newId } from "@ce/core/ids";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkDomain, outcomeOf } from "./dns/checks.ts";
+import { checkDomain, outcomeOf, parentDomains } from "./dns/checks.ts";
 import { DEFAULT_DOH_URL, dohResolver, txtText } from "./dns/doh.ts";
 import { createFakeDns, passingGoogleDomain } from "./fixtures/fake-dns.ts";
 import { selectorsFor } from "./mailboxes.ts";
+import { fixFor } from "./records.ts";
 import { normalizeDomain } from "./model.ts";
 
 const dns = createFakeDns();
@@ -140,6 +142,48 @@ describe("sending domain checks", () => {
       const others = (["mx", "spf", "dkim", "dmarc"] as const).filter((each) => each !== kind);
       for (const other of others) expect(checks[other].status, `${label}: ${other}`).toBe("pass");
     }
+  });
+
+  it("CR-139 a subdomain without DMARC passes on its parent's record, as receivers read it", async () => {
+    const sub = `mail.${DOMAIN}`;
+    passingGoogleDomain(dns, sub);
+    dns.remove(`_dmarc.${sub}`, "TXT");
+    expect((await checkDomain(resolver, sub, ["google"])).dmarc.status).toBe("missing");
+    dns.set(`_dmarc.${DOMAIN}`, "TXT", ["v=DMARC1; p=reject; sp=quarantine"]);
+    const checks = await checkDomain(resolver, sub, ["google"]);
+    expect(checks.dmarc).toMatchObject({
+      status: "pass",
+      found: ["v=DMARC1; p=reject; sp=quarantine"],
+    });
+    expect(outcomeOf(checks)).toBe("passing");
+    expect(parentDomains("a.b.example.co.uk")).toEqual([
+      "b.example.co.uk",
+      "example.co.uk",
+      "co.uk",
+    ]);
+  });
+
+  it("CR-139 a Microsoft 365 domain's DKIM fix is a CNAME at selector1; Google's stays TXT", async () => {
+    const checks = await check(["selector1"]);
+    const microsoft = [
+      {
+        id: newId("mbx"),
+        address: `sam@${DOMAIN}`,
+        provider: "microsoft" as const,
+        connectedAt: 1,
+      },
+    ];
+    expect(fixFor("dkim", DOMAIN, checks, null, microsoft)).toEqual({
+      type: "CNAME",
+      host: `selector1._domainkey.${DOMAIN}`,
+      value: null,
+      writable: false,
+    });
+    const google = microsoft.map((each) => ({ ...each, provider: "google" as const }));
+    expect(fixFor("dkim", DOMAIN, await check(["google"]), null, google)).toMatchObject({
+      type: "TXT",
+      host: `google._domainkey.${DOMAIN}`,
+    });
   });
 
   it("AC-F022-1 DKIM is looked for at the selectors of the domain's providers, or the one named", async () => {

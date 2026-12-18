@@ -5,7 +5,10 @@
  * - SPF: exactly one `v=spf1` TXT record on the domain, not ending in `+all`;
  * - DKIM: a key (`p=` not empty) at `<selector>._domainkey.<domain>` for the
  *   first of the selectors that has one;
- * - DMARC: exactly one `v=DMARC1` TXT record at `_dmarc.<domain>`, with a policy.
+ * - DMARC: exactly one `v=DMARC1` TXT record at `_dmarc.<domain>`, with a
+ *   policy. Without one, receivers use the nearest parent domain's record
+ *   (the DMARC tree walk, CR-139), so a subdomain under a parent with a
+ *   policy passes and is never offered a `p=none` of its own.
  *
  * A record is `pass`, `missing`, `invalid` (with a problem code) or
  * `lookup_failed` when the resolver could not answer. The overall outcome is
@@ -98,6 +101,24 @@ export async function checkDkim(
   return lookupFailed ? failed() : missing();
 }
 
+/** The parents of `domain` a DMARC tree walk reads, nearest first, never the top-level domain. */
+export function parentDomains(domain: string): string[] {
+  const labels = domain.split(".");
+  return labels.slice(1, -1).map((_label, index) => labels.slice(index + 1).join("."));
+}
+
+/** DMARC on `domain`, else on its nearest parent that has a record. */
+export async function checkDmarcTree(resolver: DnsResolver, domain: string): Promise<RecordCheck> {
+  const own = checkDmarc(await resolver.lookup(`_dmarc.${domain}`, "TXT"));
+  if (own.status !== "missing") return own;
+  for (const parent of parentDomains(domain)) {
+    const inherited = checkDmarc(await resolver.lookup(`_dmarc.${parent}`, "TXT"));
+    if (inherited.status === "missing") continue;
+    return inherited.status === "pass" ? inherited : own;
+  }
+  return own;
+}
+
 export async function checkDomain(
   resolver: DnsResolver,
   domain: string,
@@ -106,7 +127,7 @@ export async function checkDomain(
   const [mx, spf, dmarc, dkim] = await Promise.all([
     resolver.lookup(domain, "MX").then(checkMx),
     resolver.lookup(domain, "TXT").then(checkSpf),
-    resolver.lookup(`_dmarc.${domain}`, "TXT").then(checkDmarc),
+    checkDmarcTree(resolver, domain),
     checkDkim(resolver, domain, selectors),
   ]);
   return { mx, spf, dkim, dmarc };

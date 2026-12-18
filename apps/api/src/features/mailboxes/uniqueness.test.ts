@@ -8,6 +8,7 @@ import { errorOf } from "../../http/fixtures/http.ts";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import {
   callback,
+  clock,
   connectOAuth,
   db,
   landing,
@@ -74,7 +75,7 @@ describe("one workspace per address", () => {
 });
 
 describe("reconnecting", () => {
-  it("AC-F018-1 the owner reconnects: tokens replaced in place, the mailbox active again", async () => {
+  it("AC-F018-1 CR-139 the owner reconnects: tokens replaced in place, the mailbox active again, its place kept", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const app = await providerApp(workspaceId);
     const as = member(workspaceId);
@@ -90,12 +91,14 @@ describe("reconnecting", () => {
           and(eq(resourceScopes.resourceType, "mailbox"), eq(resourceScopes.resourceId, id)),
         ),
     ]);
+    clock.advance(60_000);
     const { state } = await start(as, app.id);
     const query = landing(await callback({ state: state ?? "", code: "fake-code-2" }));
     expect(query.get("connected")).toBe(id);
     expect(query.get("reconnected")).toBe("1");
     const after = await rowsOf(workspaceId);
     expect(after.mailboxes).toHaveLength(1);
+    expect(after.mailboxes[0]?.connectedAt).toBe(before.mailboxes[0]?.connectedAt);
     expect(after.secrets.map((secret) => secret.name).sort()).toEqual(
       before.secrets.map((secret) => secret.name).sort(),
     );

@@ -1358,7 +1358,7 @@
       "DnsRecordFix": {
         "type": ["object", "null"],
         "properties": {
-          "type": { "type": "string", "enum": ["MX", "TXT"] },
+          "type": { "type": "string", "enum": ["MX", "TXT", "CNAME"] },
           "host": { "type": "string" },
           "value": {
             "type": ["string", "null"],
@@ -2481,7 +2481,12 @@
                 },
                 "required": ["sent", "bounced", "rate"]
               },
-              "pauseRate": { "type": "number", "minimum": 0, "maximum": 1 }
+              "pauseRate": { "type": "number", "minimum": 0, "maximum": 1 },
+              "domain": {
+                "type": "string",
+                "enum": ["pending", "passing", "failing", "not_added"],
+                "description": "Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass."
+              }
             },
             "required": [
               "paused",
@@ -2492,7 +2497,8 @@
               "rampStepPerDay",
               "warming",
               "bounces",
-              "pauseRate"
+              "pauseRate",
+              "domain"
             ]
           }
         },
@@ -6255,6 +6261,10 @@
           "campaignId": { "type": ["string", "null"] },
           "sequenceId": { "type": ["string", "null"] },
           "position": { "type": ["integer", "null"] },
+          "version": {
+            "type": ["integer", "null"],
+            "description": "The sequence version the step's controls belong to; null for a campaign."
+          },
           "opens": { "type": ["boolean", "null"] },
           "clicks": { "type": ["boolean", "null"] },
           "untrackedLinks": { "type": "array", "items": { "type": "string" } },
@@ -6266,6 +6276,7 @@
           "campaignId",
           "sequenceId",
           "position",
+          "version",
           "opens",
           "clicks",
           "untrackedLinks",
@@ -17171,7 +17182,7 @@
       "get": {
         "operationId": "listTrackingControls",
         "tags": ["tracking"],
-        "summary": "List the tracking controls of the workspace's campaigns and sequence steps",
+        "summary": "List the tracking controls of the workspace's campaigns and of its sequences' current steps",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {

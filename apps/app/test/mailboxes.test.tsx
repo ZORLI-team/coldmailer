@@ -16,6 +16,7 @@ import {
   readyRoutes,
   type Routes,
 } from "./fixtures/fake-api.ts";
+import { mailbox, sending } from "./fixtures/mailbox-health.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 
@@ -30,36 +31,6 @@ const DOMAINS = `GET ${API}/v1/domains`;
 const ACCESS = `GET ${API}/v1/auth/access`;
 const PAUSED_ID = "mbx_01JD0000000000000000000003";
 const RESUME = `POST ${API}/v1/mailboxes/${PAUSED_ID}/resume`;
-
-function sending(overrides: Record<string, unknown> = {}) {
-  return {
-    paused: false,
-    pausedAt: null,
-    slotsToday: 18,
-    dailyCap: 30,
-    warmedCap: 30,
-    rampStepPerDay: 2,
-    warming: false,
-    bounces: { sent: 240, bounced: 1, rate: 1 / 240 },
-    pauseRate: 0.03,
-    ...overrides,
-  };
-}
-
-function mailbox(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "mbx_01JD0000000000000000000001",
-    address: "sam@trybrightside.co",
-    displayName: "Sam Patel",
-    provider: "google",
-    visibility: "shared",
-    mine: true,
-    access: "full",
-    status: "connected",
-    sending: sending(),
-    ...overrides,
-  };
-}
 
 const SIGNED_OUT = mailbox({
   id: "mbx_01JD0000000000000000000002",
@@ -170,6 +141,15 @@ describe("the Mailboxes screen", () => {
       "/mailboxes/connect",
     );
     expect(await violations()).toEqual([]);
+  });
+
+  it("CR-139 a mailbox whose domain is not passing says its sends are paused", async () => {
+    const onFailing = mailbox({ sending: sending({ domain: "failing" }) });
+    installNetwork(routes({ [HEALTH]: () => json(200, { items: [onFailing] }) }));
+    renderAppAt("/mailboxes");
+    const row = within(await table()).getByRole("row", { name: /sam@trybrightside\.co/ });
+    expect(within(row).getByText("Paused until its domain passes")).toBeTruthy();
+    expect(within(row).queryByText("Healthy")).toBeNull();
   });
 
   it("AC-F021-3 says a mailbox is paused for bounces and resumes it", async () => {

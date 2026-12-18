@@ -174,6 +174,7 @@ describe("migrations on local D1", () => {
       "0044_account_history.sql",
       "0045_results_contacted.sql",
       "0046_crm_records.sql",
+      "0047_tracking_control_versions.sql",
     ]);
   });
 

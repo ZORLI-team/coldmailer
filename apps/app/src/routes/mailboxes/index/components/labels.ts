@@ -24,6 +24,8 @@ export function statusOf(mailbox: MailboxHealth): StatusLabel {
       break;
   }
   if (mailbox.sending.paused) return { label: "mailboxes.status.paused", tone: "critical" };
+  if (mailbox.sending.domain !== "passing")
+    return { label: "mailboxes.status.domain", tone: "caution" };
   if (mailbox.sending.warming) return { label: "mailboxes.status.warming", tone: "accent" };
   return { label: "mailboxes.status.healthy", tone: "positive" };
 }

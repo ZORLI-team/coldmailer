@@ -608,7 +608,7 @@ export type DnsRecordCheck = {
 };
 
 export type DnsRecordFix = {
-  type: "MX" | "TXT";
+  type: "MX" | "TXT" | "CNAME";
   host: string;
   /** The value to enter, or null when only the mail provider can give it. */
   value: string | null;
@@ -1188,6 +1188,8 @@ export type MailboxHealth = {
       rate: number;
     };
     pauseRate: number;
+    /** Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass. */
+    domain: "pending" | "passing" | "failing" | "not_added";
   };
 };
 
@@ -2963,6 +2965,8 @@ export type TrackingControl = {
   campaignId: string | null;
   sequenceId: string | null;
   position: number | null;
+  /** The sequence version the step's controls belong to; null for a campaign. */
+  version: number | null;
   opens: boolean | null;
   clicks: boolean | null;
   untrackedLinks: string[];

@@ -3,7 +3,7 @@
 // know of a member's private mailbox (AC-F013-1), and resuming a mailbox the
 // bounce rate paused (AC-F021-3, CR-045).
 import { newId, type Id } from "@ce/core/ids";
-import { and, eq, resourceScopes } from "@ce/db";
+import { and, eq, resourceScopes, sendingDomains } from "@ce/db";
 import { BOUNCE_PAUSE_RATE, DAILY_CAP_WARMED, RAMP_START_PER_DAY } from "@ce/core/constants";
 import { env } from "cloudflare:workers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -58,6 +58,7 @@ interface Health {
     warming: boolean;
     bounces: { sent: number; bounced: number; rate: number };
     pauseRate: number;
+    domain: string;
   };
 }
 
@@ -116,6 +117,30 @@ describe("the mailboxes' health", () => {
         pauseRate: BOUNCE_PAUSE_RATE,
       },
     });
+  });
+
+  it("CR-139 shows whether the mailbox's sending domain lets it send", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    await smtpMailbox(as);
+    const [before] = await healthOf(as);
+    expect(before?.sending.domain).toBe("not_added");
+    const database = db();
+    const domain = (before?.address ?? "").split("@")[1] ?? "";
+    await database.batch([
+      database.forWorkspace(workspaceId).insert(sendingDomains, {
+        id: newId("dom"),
+        domain,
+        dkimSelector: null,
+        status: "failing",
+        checks: null,
+        checkedAt: null,
+        failingSince: clock.now(),
+        addedBy: "usr_owner",
+      }),
+    ]);
+    const [after] = await healthOf(as);
+    expect(after).toMatchObject({ status: "connected", sending: { domain: "failing" } });
   });
 
   it("AC-F021-3 shows a mailbox the bounce rate paused, with its bounces", async () => {

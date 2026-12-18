@@ -73,7 +73,11 @@ export async function runCheck(
       eq(sendingDomains.id, row.id),
     ),
   );
-  for (const query of scheduleRecheck(db, { id: row.id, workspaceId }, nextCheckAt(now)))
+  for (const query of scheduleRecheck(
+    db,
+    { id: row.id, workspaceId },
+    nextCheckAt(now, outcome === "inconclusive"),
+  ))
     uow.add(query);
   const failed = failedRecords(checks);
   const events = [

@@ -4,7 +4,9 @@
  * - `tracking_controls`: a campaign's or a sequence step's tracking switches
  *   (null follows the level above: step, then campaign, then the workspace's
  *   `tracking` setting) and the links never tracked at that level. A step is
- *   named by its sequence and position, so it holds across versions.
+ *   named by its sequence, version and position (CR-139): a new version
+ *   can move steps, so each version has its own, carried forward to the
+ *   steps that stay the same when the version is saved.
  * - `tracked_links`: each rewritten link of a sent message, by its position
  *   in the message. The destination lives only here: a click token names a
  *   message and a position, never a URL, so a tracking host is never an
@@ -37,6 +39,8 @@ export const trackingControls = sqliteTable(
     targetId: text("target_id").notNull(),
     /** The step's position in its sequence (1 is the first email); 0 for a campaign. */
     position: integer("position").notNull(),
+    /** The sequence version the step belongs to; 0 for a campaign. */
+    version: integer("version").notNull().default(0),
     /** Track opens (the open image); null follows the level above. */
     opens: integer("opens", { mode: "boolean" }),
     /** Track clicks (rewritten links); null follows the level above. */
@@ -51,6 +55,7 @@ export const trackingControls = sqliteTable(
       table.workspaceId,
       table.target,
       table.targetId,
+      table.version,
       table.position,
     ),
   ],
