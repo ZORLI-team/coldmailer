@@ -1,7 +1,8 @@
 /**
  * What one unit of work used, for hosted credits (CR-051, CR-069, CR-072):
- * the tokens of its Workers AI calls (the instance's own AI, D-016; a call
- * on a workspace's own provider key is paid by that key and not counted)
+ * the tokens of its model calls the instance paid for (its own AI, D-016,
+ * or a provider key of the instance's; a call on a workspace's own provider
+ * key is paid by that key and not counted)
  * and the time its Browser Run reads took. `meteredRunner` and
  * `meteredBrowser` wrap the model runner and the `BROWSER` binding of the
  * work; `creditsOf` turns the total into credits, rounded up.
@@ -10,14 +11,14 @@ import { BILLING_BROWSER_SECONDS_PER_CREDIT, BILLING_TOKENS_PER_CREDIT } from "@
 import { AppError } from "@ce/core/errors";
 import { MODEL_ERRORS, type ModelTokens } from "@ce/core/models";
 import type { BrowserQuickActions } from "../../agents/persona-builder/tools/read-pages.ts";
-import type { ModelRunner } from "../../features/models/index.ts";
+import type { Answered, ModelRunner } from "../../features/models/index.ts";
 
 const MS_PER_SECOND = 1000;
 /** The provider of the instance's own AI (the Workers AI binding or the instance's account). */
 export const HOSTED_MODEL_PROVIDER = "workers-ai";
 
 export interface Meter {
-  /** Workers AI tokens, input and output. */
+  /** Tokens the instance paid for, input and output. */
   tokens: number;
   /** Browser Run time, in milliseconds. */
   browserMs: number;
@@ -34,26 +35,35 @@ export function creditsOf(meter: Meter): number {
   return tokens + Math.ceil(seconds / BILLING_BROWSER_SECONDS_PER_CREDIT);
 }
 
-function count(meter: Meter, provider: string, tokens: ModelTokens): void {
-  if (provider === HOSTED_MODEL_PROVIDER) meter.tokens += tokens.input + tokens.output;
+/**
+ * Counts what the instance paid for: every call not on the workspace's own
+ * key, whichever provider answered (CR-139). An answer that does not say
+ * whose key paid counts when the instance's own AI answered.
+ */
+function count(meter: Meter, answer: Answered & { tokens: ModelTokens }): void {
+  const paidByInstance =
+    answer.keySource === undefined
+      ? answer.provider === HOSTED_MODEL_PROVIDER
+      : answer.keySource !== "workspace";
+  if (paidByInstance) meter.tokens += answer.tokens.input + answer.tokens.output;
 }
 
-/** The runner, counting the tokens of each Workers AI answer on `meter`. */
+/** The runner, counting the tokens of each answer the instance paid for on `meter`. */
 export function meteredRunner(runner: ModelRunner, meter: Meter): ModelRunner {
   return Object.freeze({
     async chat(call, input) {
       const answer = await runner.chat(call, input);
-      count(meter, answer.provider, answer.tokens);
+      count(meter, answer);
       return answer;
     },
     async structured(call, input) {
       const answer = await runner.structured(call, input);
-      count(meter, answer.provider, answer.tokens);
+      count(meter, answer);
       return answer;
     },
     async embed(call, input) {
       const answer = await runner.embed(call, input);
-      count(meter, answer.provider, answer.tokens);
+      count(meter, answer);
       return answer;
     },
   } satisfies ModelRunner);

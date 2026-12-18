@@ -13,5 +13,11 @@ export { DEFAULT_PROFILES } from "./defaults.ts";
 export { modelRoutes, setModelsClock } from "./http/index.ts";
 export { keyNameOf } from "./keys.ts";
 export { modelNetwork, setModelNetwork, type ModelNetwork } from "./network.ts";
-export { createModelRunner, type Answer, type ModelCall, type ModelRunner } from "./run.ts";
+export {
+  createModelRunner,
+  type Answer,
+  type Answered,
+  type ModelCall,
+  type ModelRunner,
+} from "./run.ts";
 export { modelGatewaySection, modelsSection } from "./settings.ts";

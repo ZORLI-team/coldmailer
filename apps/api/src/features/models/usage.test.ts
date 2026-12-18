@@ -1,8 +1,8 @@
 // T-032: usage records and spend caps (AC-F026-3) in the Workers pool,
 // through the model runner against local D1 and the fake model server
 // (behind a fake Workers AI binding and a fake AI Gateway).
-import { WORKERS_AI_SMALL } from "@ce/adapters/models";
-import { describe, expect, it } from "vitest";
+import { modelProviders, WORKERS_AI_SMALL, workersAiManifest } from "@ce/adapters/models";
+import { describe, expect, it, onTestFinished } from "vitest";
 import {
   modelRowsOf,
   modelsContext,
@@ -107,6 +107,42 @@ describe("usage and spend caps", () => {
     });
     server.reply({ content: { intent: "question", confidence: 0.9 } });
     await expect(triage(callIn(workspaceId))).resolves.toMatchObject({ provider: "workers-ai" });
+  });
+
+  it("CR-139 a model with no price costs its provider's dearest; with a cap, one no catalog prices is refused", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const context = modelsContext();
+    const unpriced = { ...choice, provider: "workers-ai", keySource: "platform" as const };
+    const at = { level: "workspace" as const, scopeId: null, task: null };
+    await saveProfile(context, workspaceId, at, { ...unpriced, model: "@cf/unlisted" }, admin);
+    server.reply({ content: { intent: "question", confidence: 0.9 } });
+    await triage(callIn(workspaceId));
+    const [row] = (await modelRowsOf(workspaceId)).usage;
+    expect(row?.costMicros).toBeGreaterThan(0);
+
+    const unregister = modelProviders.register(
+      { ...workersAiManifest, id: "unpriced-ai", models: [] },
+      (provider) => modelProviders.create("workers-ai", provider),
+    );
+    onTestFinished(unregister);
+    await saveProfile(
+      context,
+      workspaceId,
+      at,
+      { ...unpriced, provider: "unpriced-ai", model: "custom-model" },
+      admin,
+    );
+    await setSection(workspaceId, "models", {
+      allowedProviders: null,
+      membersMayChoose: true,
+      monthlySpendCapUsd: 1000,
+    });
+    const error = await failure(triage(callIn(workspaceId)));
+    expect([error.code, error.details["reason"]]).toEqual([
+      "model.spend_cap_reached",
+      "unpriced_model",
+    ]);
+    expect(server.calls).toHaveLength(1);
   });
 
   it("CR-139 an answer is kept when its usage cannot be written, and the failure is logged", async () => {

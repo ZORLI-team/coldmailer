@@ -131,7 +131,11 @@ export function compatProvider(options: CompatOptions): ModelProvider {
           json_schema: { name: input.schemaName, schema: input.schema, strict: true },
         },
       });
-      return { value: readJsonAnswer(answer.text), tokens: answer.tokens, model: answer.model };
+      return {
+        value: readJsonAnswer(answer.text, answer.tokens),
+        tokens: answer.tokens,
+        model: answer.model,
+      };
     },
     ...(options.embeds ? { embed } : {}),
   };

@@ -8,7 +8,7 @@
  * validated with the caller's zod schema; an invalid one is asked again
  * MODEL_INVALID_OUTPUT_RETRIES times, then fails (CL-AI-03).
  */
-import { catalogEntryOf, modelProviders } from "@ce/adapters/models";
+import { modelProviders } from "@ce/adapters/models";
 import { MODEL_INVALID_OUTPUT_RETRIES } from "@ce/core/constants";
 import { AppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
@@ -23,6 +23,7 @@ import {
   type EmbedOutput,
   type ModelCapability,
   type ModelChoice,
+  type ModelKeySource,
   type ModelProvider,
   type ModelScope,
   type ModelTask,
@@ -32,6 +33,7 @@ import { z } from "zod";
 import type { ModelsContext } from "./context.ts";
 import { keyFor } from "./keys.ts";
 import { resolveCall, type Resolved } from "./resolve.ts";
+import { pricingFor } from "./pricing.ts";
 import { gatewayOf } from "./rules.ts";
 import { recordUsage, spendRowsOf, totalCostMicros } from "./usage.ts";
 
@@ -57,18 +59,36 @@ export interface Answer<Value> {
   readonly tokens: ModelTokens;
   readonly model: string;
   readonly provider: string;
+  /** Whose key paid: hosted credits count every call not on the workspace's own key (CR-139). */
+  readonly keySource?: ModelKeySource;
+}
+
+/** Who answered, and whose key paid. */
+export interface Answered {
+  readonly provider: string;
+  readonly keySource?: ModelKeySource;
 }
 
 export interface ModelRunner {
-  chat(call: ModelCall, input: ChatInput): Promise<ChatOutput & { provider: string }>;
+  chat(call: ModelCall, input: ChatInput): Promise<ChatOutput & Answered>;
   structured<Schema extends z.ZodType>(
     call: ModelCall,
     input: StructuredCall<Schema>,
   ): Promise<Answer<z.output<Schema>>>;
-  embed(call: ModelCall, input: EmbedInput): Promise<EmbedOutput & { provider: string }>;
+  embed(call: ModelCall, input: EmbedInput): Promise<EmbedOutput & Answered>;
 }
 
 const NO_TOKENS: ModelTokens = { input: 0, output: 0 };
+const count = z.number().int().nonnegative().catch(0);
+
+/** The tokens a failed call's error says were used (`inputTokens`, `outputTokens`), else none. */
+function tokensOfFailure(failure: AppError | null): ModelTokens {
+  if (failure === null) return NO_TOKENS;
+  return {
+    input: count.parse(failure.details["inputTokens"]),
+    output: count.parse(failure.details["outputTokens"]),
+  };
+}
 
 function withDefaults<Input extends ChatInput>(input: Input, resolved: Resolved): Input {
   const { temperature, maxTokens } = resolved.profile;
@@ -77,6 +97,10 @@ function withDefaults<Input extends ChatInput>(input: Input, resolved: Resolved)
     ...(input.temperature === undefined && temperature !== null ? { temperature } : {}),
     ...(input.maxTokens === undefined && maxTokens !== null ? { maxTokens } : {}),
   };
+}
+
+function answeredBy(prepared: { provider: ModelProvider; resolved: Resolved }): Answered {
+  return { provider: prepared.provider.provider, keySource: prepared.resolved.profile.keySource };
 }
 
 export function createModelRunner(context: ModelsContext): ModelRunner {
@@ -99,11 +123,8 @@ export function createModelRunner(context: ModelsContext): ModelRunner {
       gateway: await gatewayOf(context),
       binding: context.binding,
     });
-    const manifest = modelProviders.find(profile.provider);
-    const pricing =
-      profile.pricing ??
-      (manifest === null ? null : catalogEntryOf(manifest, profile.model)?.pricing) ??
-      null;
+    const capped = resolved.rules.monthlySpendCapUsd !== null;
+    const pricing = pricingFor(profile, modelProviders.find(profile.provider), capped);
     return { resolved, provider, pricing };
   }
 
@@ -134,7 +155,8 @@ export function createModelRunner(context: ModelsContext): ModelRunner {
     } catch (error) {
       failure = toAppError(error);
     }
-    const tokens = output?.tokens ?? NO_TOKENS;
+    // An invalid answer was still paid for; its error carries the tokens (CR-139).
+    const tokens = output?.tokens ?? tokensOfFailure(failure);
     await keepUsage(call, {
       workspaceId: call.workspaceId,
       task: call.task,
@@ -170,7 +192,7 @@ export function createModelRunner(context: ModelsContext): ModelRunner {
       const answer = await measured(call, prepared, (provider) =>
         provider.chat(withDefaults(input, prepared.resolved)),
       );
-      return { ...answer, provider: prepared.provider.provider };
+      return { ...answer, ...answeredBy(prepared) };
     },
 
     async structured(call, input) {
@@ -188,13 +210,14 @@ export function createModelRunner(context: ModelsContext): ModelRunner {
             const parsed = schema.safeParse(answer.value);
             if (!parsed.success)
               throw new AppError(MODEL_ERRORS.invalidOutput, {
-                details: { reason: "schema", issues: parsed.error.issues.length },
+                details: {
+                  reason: "schema",
+                  issues: parsed.error.issues.length,
+                  inputTokens: answer.tokens.input,
+                  outputTokens: answer.tokens.output,
+                },
               });
-            return {
-              ...answer,
-              value: parsed.data,
-              provider: provider.provider,
-            };
+            return { ...answer, value: parsed.data, ...answeredBy(prepared) };
           });
         } catch (error) {
           const invalid =
@@ -211,7 +234,7 @@ export function createModelRunner(context: ModelsContext): ModelRunner {
           throw new AppError(MODEL_ERRORS.noProfile, { details: { task: call.task } });
         return provider.embed(input);
       });
-      return { ...answer, provider: prepared.provider.provider };
+      return { ...answer, ...answeredBy(prepared) };
     },
   };
 }

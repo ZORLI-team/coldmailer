@@ -7493,7 +7493,7 @@
             }
           },
           "403": {
-            "description": "The setup code stopped working (after the first admin only SETUP_TOKEN opens this route), or the caller is not an instance admin.",
+            "description": "The setup code stopped working (after the first admin only SETUP_TOKEN opens this route), or the caller is not an instance admin, or an admin's sign-in is not recent enough.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -7551,7 +7551,7 @@
             }
           },
           "403": {
-            "description": "The setup code stopped working, or the caller is not an instance admin.",
+            "description": "The setup code stopped working, the caller is not an instance admin, or an admin's sign-in is not recent enough.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

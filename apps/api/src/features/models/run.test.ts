@@ -227,5 +227,10 @@ describe("rules and output checks", () => {
       "invalid_output",
       "invalid_output",
     ]);
+    // An invalid answer was paid for: its tokens and cost are kept (CR-139).
+    for (const row of usage) {
+      expect(row.inputTokens + row.outputTokens).toBeGreaterThan(0);
+      expect(row.costMicros).toBeGreaterThan(0);
+    }
   });
 });

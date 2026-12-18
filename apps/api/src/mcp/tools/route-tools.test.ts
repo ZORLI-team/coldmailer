@@ -20,6 +20,7 @@ import {
   WORKSPACE_DECISIONS,
 } from "./decisions-workspace.ts";
 import { AGENT_DECISIONS, OUTREACH_TOOLS, routeToolsOf, snakeCase } from "./index.ts";
+import { settingNeedsPerson, sharesItem } from "./person-changes.ts";
 
 const routes = registeredRoutes(createApp());
 const idOf = (route: RegisteredRoute) => route.config?.operationId ?? "";
@@ -171,8 +172,29 @@ describe("Pause all sending (CR-125)", () => {
     expect(AGENT_DECISIONS["updateSetting"]).toMatchObject({
       access: "write",
       name: "update_workspace_setting",
-      needsPerson: resumesSending,
+      needsPerson: settingNeedsPerson,
     });
+  });
+
+  it("CR-139 the spend cap, main domain, a blank footer, private mailbox reads and sharing a mailbox are a person's", () => {
+    const set = (section: string, value: unknown) => ({ section, body: { value, version: 1 } });
+    expect(settingNeedsPerson(set("models", { monthlySpendCapUsd: null }))).toMatch(/spend cap/);
+    expect(settingNeedsPerson(set("sending_domains", { mainDomain: null }))).toMatch(/main domain/);
+    const footer = { postalAddress: "1 Main St", optOutLine: "Reply stop" };
+    expect(settingNeedsPerson(set("compliance_footer", footer))).toBeUndefined();
+    expect(settingNeedsPerson(set("compliance_footer", { ...footer, optOutLine: " " }))).toMatch(
+      /opt-out/,
+    );
+    const reads = (on: unknown) => set("private_mailboxes", { adminsCanReadContent: on });
+    expect(settingNeedsPerson(reads(false))).toBeUndefined();
+    expect(settingNeedsPerson(reads(true))).toMatch(/private mailboxes/);
+    expect(settingNeedsPerson(set("send_window", {}))).toBeUndefined();
+    expect(settingNeedsPerson(set("sending_pause", { paused: false }))).toMatch(/restarts email/);
+    const scope = (type: string, value: string) => ({ type, id: "x", body: { scope: value } });
+    expect(sharesItem(scope("mailbox", "shared"))).toMatch(/every member/);
+    expect(sharesItem(scope("mailbox", "personal"))).toBeUndefined();
+    expect(sharesItem(scope("offer", "shared"))).toBeUndefined();
+    expect(AGENT_DECISIONS["changeResourceScope"]).toMatchObject({ needsPerson: sharesItem });
   });
 
   it("CR-125 no workspace section update_workspace_setting changes holds a secret", () => {
