@@ -1,6 +1,6 @@
-// CR-139: prices written with the symbol after the amount, and bare domains
-// with no path, are read by the draft checks and the account readers;
-// questions commit to nothing; a figure and a promise in one sentence are both kept.
+// CR-139: the draft checks and the account readers read prices written with
+// the symbol after the amount, and bare domains with no path. Questions
+// commit to nothing, and a figure and a promise in one sentence are both kept.
 import { describe, expect, it } from "vitest";
 import { commitmentsIn, pricesIn } from "../../accounts/parse.ts";
 import { linksOf, namesPrice, priceFiguresOf } from "./text.ts";
