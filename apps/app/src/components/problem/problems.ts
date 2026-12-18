@@ -9,6 +9,7 @@
 import { fillMessage } from "../../messages/fill.ts";
 import { t, type MessageKey } from "../../messages/index.ts";
 import words from "./messages.json";
+import { SETTINGS_PROBLEMS } from "./settings-problems.ts";
 
 export type WordKey = MessageKey | keyof typeof words;
 
@@ -206,22 +207,7 @@ export const PROBLEMS = {
     title: "replyVoice.problemTitle",
     codes: { "auth.forbidden": "replyVoice.forbidden" },
   },
-  dataRights: {
-    title: "dataRights.problemTitle",
-    codes: {
-      "auth.forbidden": "dataRights.forbidden",
-      "data_rights.person_not_found": "dataRights.personNotFound",
-      "data_rights.export_not_ready": "dataRights.exportNotReady",
-    },
-  },
-  sending: {
-    title: "sending.problemTitle",
-    codes: {
-      "auth.forbidden": "sending.forbidden",
-      "setting.over_limit": "sending.overLimit",
-      "validation.invalid_input": "sending.invalid",
-    },
-  },
+  ...SETTINGS_PROBLEMS,
   results: { title: "results.problemTitle", codes: { "auth.forbidden": "results.forbidden" } },
   review: {
     title: "review.problemTitle",

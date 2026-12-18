@@ -146,6 +146,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 - Settings: a new Sending rules row lets workspace admins set each mailbox's daily cap, warm-up pace, gap between sends, the bounce rate that pauses a mailbox, and how long a first email may be (CR-139).
 - Companies: a new Rejected by fit screen lists the companies set aside by fit scoring, with the persona, score and reason, and moves one back so it is researched again (CR-139).
 - Settings: a new Data and privacy group exports the workspace's data and downloads the zip, and deletes a person everywhere after asking twice (CR-139).
+- Settings: a new Members who left group lists what each person who left still owns and gives it all to a member you pick (CR-139).
 - Reconnecting a Google or Microsoft mailbox no longer ends on "This page stopped working" (PR 27); a hand-edited address on the sign-in or new campaign screens no longer does either (CR-138).
 - Review: "Show more prospects" stays in place while the next page loads, and comes back if it could not load (CR-138).
 - The browser no longer reports "Failed to register a ServiceWorker … unsupported MIME type ('text/html')": the app now ships BuildBase's push service worker (`/push-sw.js`), generated from the SDK at build time.

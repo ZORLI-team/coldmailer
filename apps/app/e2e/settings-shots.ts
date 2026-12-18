@@ -7,7 +7,8 @@
  * `tracking-domains`, `crm`, `attributes` (CR-127), `developers`), to
  * docs/screenshots/settings/, and Attributes with a teammate picked under
  * Whose values (`attributes-team`, CR-129), and the sending rules sheet open
- * (`sending`, CR-139), and Delete a person's sheet open (`data-rights`, CR-139);
+ * (`sending`, CR-139), Delete a person's sheet open (`data-rights`, CR-139), and Members who left
+ * with Give to…'s sheet open (`transfers`, CR-139, the waiting items stubbed);
  * Settings: deployment (``, `tested`, `agent-client`), to
  * docs/screenshots/deployment/. Also the openers the browser checks share.
  * `pnpm screenshots` saves them with every screen; `node e2e/settings-shots.ts`
@@ -113,6 +114,43 @@ export async function openDeletePerson(stack: Stack, page: Page): Promise<void> 
   await page.getByRole("dialog", { name: "Delete a person" }).waitFor();
 }
 
+/** Settings with a stubbed member who left and Give to…'s sheet open (CR-139). */
+export async function openGiveItems(stack: Stack, page: Page): Promise<void> {
+  const item = (type: string, id: string, label: string) => ({
+    type,
+    id,
+    scope: "personal",
+    ownerId: "cccccccccccccccccccccccc",
+    state: "awaiting_transfer",
+    label,
+  });
+  await page.route(`${stack.apiOrigin}/v1/ownership/transfers`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: {
+        "Access-Control-Allow-Origin": stack.appOrigin,
+        "Access-Control-Allow-Credentials": "true",
+      },
+      body: JSON.stringify({
+        items: [
+          item("mailbox", "mbx_01JD0000000000000000000031", "lee.leaver@example.com"),
+          item("persona", "prs_01JD0000000000000000000032", "Agency finance lead"),
+          item("offer", "off_01JD0000000000000000000033", "Month-end close audit"),
+        ],
+        next: null,
+      }),
+    }),
+  );
+  await openSettingsScreen(stack, page, "/settings", "Settings");
+  await openSheetAtTop(
+    page
+      .getByRole("region", { name: "Members who left" })
+      .getByRole("button", { name: "Give to…" }),
+  );
+  await page.getByRole("dialog", { name: "Give their items to a member" }).waitFor();
+}
+
 /** A settings screen once its title, its first read and the shell are on the page. */
 export async function openSettingsScreen(
   stack: Stack,
@@ -157,6 +195,7 @@ export async function shootSettings(
   await shootIn("settings", "data-rights", SETTINGS_WIDTHS, (page) =>
     openDeletePerson(stack, page),
   );
+  await shootIn("settings", "transfers", SETTINGS_WIDTHS, (page) => openGiveItems(stack, page));
   addTeammate(stack);
   await shootIn("settings", "attributes-team", SETTINGS_WIDTHS, (page) =>
     openTeammateValues(stack, page),

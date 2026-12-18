@@ -396,6 +396,11 @@ export type OwnedResource = {
   state: "active" | "awaiting_transfer" | "awaiting_reconnection";
 };
 
+export type AwaitingItem = OwnedResource & {
+  /** A mailbox's address, or a persona's, offer's or provider app's name; null when its row is gone. */
+  label: string | null;
+};
+
 export type ProviderAppList = {
   items: ProviderApp[];
   /** The redirect URI to register with the provider for any app added here. */

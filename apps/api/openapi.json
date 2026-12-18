@@ -873,6 +873,21 @@
         },
         "required": ["type", "id", "scope", "ownerId", "state"]
       },
+      "AwaitingItem": {
+        "allOf": [
+          { "$ref": "#/components/schemas/OwnedResource" },
+          {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": ["string", "null"],
+                "description": "A mailbox's address, or a persona's, offer's or provider app's name; null when its row is gone."
+              }
+            },
+            "required": ["label"]
+          }
+        ]
+      },
       "ProviderAppList": {
         "type": "object",
         "properties": {
@@ -8292,7 +8307,7 @@
                   "properties": {
                     "items": {
                       "type": "array",
-                      "items": { "$ref": "#/components/schemas/OwnedResource" }
+                      "items": { "$ref": "#/components/schemas/AwaitingItem" }
                     },
                     "next": { "type": ["string", "null"] }
                   },

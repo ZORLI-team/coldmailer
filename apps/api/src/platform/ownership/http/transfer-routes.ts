@@ -4,7 +4,8 @@
  * members who left, waiting for a new owner; `POST /v1/ownership/transfers`
  * gives one leaver's items to a member the admin picks. Mailboxes stay
  * disconnected until the new owner reconnects them. Moving mailboxes is
- * sensitive, so the transfer needs a recent sign-in.
+ * sensitive, so the transfer needs a recent sign-in. Each waiting item
+ * carries its label (CR-139), since the person who left is no member to name.
  */
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
@@ -12,6 +13,7 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { OWNERSHIP_ERRORS } from "../errors.ts";
+import { labelsOf } from "../labels.ts";
 import { awaitingTransfer, hasItemsAwaitingTransfer } from "../store.ts";
 import { assertRecipient, transferQueries } from "../transfers.ts";
 import {
@@ -46,7 +48,12 @@ export const listTransfersRoute = defineRoute({
     const { workspaceId } = await signedInUser(c);
     const { db } = createEventRuntime(c.env);
     const page = await awaitingTransfer(db, workspaceId, c.req.valid("query").after ?? null);
-    return c.json({ items: page.items.map(resourceRecord), next: page.next }, 200);
+    const labels = await labelsOf(db, workspaceId, page.items);
+    const items = page.items.map((item) => ({
+      ...resourceRecord(item),
+      label: labels.get(item.resourceId) ?? null,
+    }));
+    return c.json({ items, next: page.next }, 200);
   },
 });
 

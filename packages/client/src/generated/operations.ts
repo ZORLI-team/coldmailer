@@ -1193,7 +1193,7 @@ export interface Operations {
     };
     inputRequired: false;
     output: {
-      items: Schemas.OwnedResource[];
+      items: Schemas.AwaitingItem[];
       next: string | null;
     };
     errorStatus: 400 | 401 | 403;
