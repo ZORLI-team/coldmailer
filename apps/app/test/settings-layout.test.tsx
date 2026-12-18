@@ -47,6 +47,7 @@ describe("the settings page", () => {
       "Your account",
       "This workspace",
       "Mailboxes",
+      "Sending",
       "Tracking",
       "Notifications",
       "Replies",

@@ -206,6 +206,14 @@ export const PROBLEMS = {
     title: "replyVoice.problemTitle",
     codes: { "auth.forbidden": "replyVoice.forbidden" },
   },
+  sending: {
+    title: "sending.problemTitle",
+    codes: {
+      "auth.forbidden": "sending.forbidden",
+      "setting.over_limit": "sending.overLimit",
+      "validation.invalid_input": "sending.invalid",
+    },
+  },
   results: { title: "results.problemTitle", codes: { "auth.forbidden": "results.forbidden" } },
   review: {
     title: "review.problemTitle",

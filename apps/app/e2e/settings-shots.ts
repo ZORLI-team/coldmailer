@@ -6,7 +6,8 @@
  * screen (`provider-apps`, `models`, `discovery`, `contact-finding`,
  * `tracking-domains`, `crm`, `attributes` (CR-127), `developers`), to
  * docs/screenshots/settings/, and Attributes with a teammate picked under
- * Whose values (`attributes-team`, CR-129);
+ * Whose values (`attributes-team`, CR-129), and the sending rules sheet open
+ * (`sending`, CR-139);
  * Settings: deployment (``, `tested`, `agent-client`), to
  * docs/screenshots/deployment/. Also the openers the browser checks share.
  * `pnpm screenshots` saves them with every screen; `node e2e/settings-shots.ts`
@@ -81,6 +82,13 @@ export async function openTeammateValues(stack: Stack, page: Page): Promise<void
   await page.mouse.move(0, 0);
 }
 
+/** Settings with the sending rules sheet open (CR-139). */
+export async function openSendingRules(stack: Stack, page: Page): Promise<void> {
+  await openSettingsScreen(stack, page, "/settings", "Settings");
+  await page.getByRole("region", { name: "Sending" }).getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("dialog", { name: "Sending rules" }).waitFor();
+}
+
 /** A settings screen once its title, its first read and the shell are on the page. */
 export async function openSettingsScreen(
   stack: Stack,
@@ -121,6 +129,7 @@ export async function shootSettings(
     await shootIn("settings", state, SETTINGS_WIDTHS, (page) =>
       openSettingsScreen(stack, page, path, heading),
     );
+  await shootIn("settings", "sending", SETTINGS_WIDTHS, (page) => openSendingRules(stack, page));
   addTeammate(stack);
   await shootIn("settings", "attributes-team", SETTINGS_WIDTHS, (page) =>
     openTeammateValues(stack, page),

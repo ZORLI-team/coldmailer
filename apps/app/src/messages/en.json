@@ -200,5 +200,9 @@
   "archive.showArchived": "Show archived",
   "archive.showCurrent": "Show current",
   "replyVoice.problemTitle": "That did not work.",
-  "replyVoice.forbidden": "Only workspace admins can change the reply voice."
+  "replyVoice.forbidden": "Only workspace admins can change the reply voice.",
+  "sending.problemTitle": "That did not work.",
+  "sending.forbidden": "Only workspace admins can change the sending rules.",
+  "sending.overLimit": "A value goes past a limit set for this server. Choose a smaller number, or ask an instance admin.",
+  "sending.invalid": "Check the numbers: the shortest gap cannot be longer than the longest, and the bounce rate is from 0 to 100."
 }
