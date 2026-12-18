@@ -13,7 +13,10 @@ import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
 import { startResearch } from "../../../workflows/research/index.ts";
+import { personasById } from "../../personas/store.ts";
+import { visiblePersonaIdsIn } from "../../personas/visible.ts";
 import { starterOf } from "../../review/http/context.ts";
+import { companiesById } from "../../review/store.ts";
 import { FIT_ERRORS } from "../errors.ts";
 import { moveBack } from "../move-back.ts";
 import { fitOf, rejectedPage } from "../store.ts";
@@ -59,9 +62,27 @@ export const listRejectedRoute = defineRoute({
     },
   }),
   handler: async (c) => {
-    const { workspace } = await fitContext(c);
+    const { member, runtime, workspace } = await fitContext(c);
     const page = await rejectedPage(workspace, c.req.valid("query").before ?? null);
-    return c.json({ items: page.items.map(fitView), next: page.next }, 200);
+    // Names to show the list by (CR-139); a persona private to someone else stays unnamed.
+    const personaIds = page.items.map((row) => row.personaId);
+    const [companyRows, visible, personaRows] = await Promise.all([
+      companiesById(
+        workspace,
+        page.items.map((row) => row.companyId),
+      ),
+      visiblePersonaIdsIn(runtime.db, member, personaIds),
+      personasById(workspace, [...new Set(personaIds)]),
+    ]);
+    const company = new Map(companyRows.map((row) => [row.id, row]));
+    const persona = new Map(personaRows.map((row) => [row.id, row.name]));
+    const items = page.items.map((row) => ({
+      ...fitView(row),
+      companyName: company.get(row.companyId)?.name ?? null,
+      companyDomain: company.get(row.companyId)?.domain ?? null,
+      personaName: visible.has(row.personaId) ? (persona.get(row.personaId) ?? null) : null,
+    }));
+    return c.json({ items, next: page.next }, 200);
   },
 });
 

@@ -2330,8 +2330,15 @@ export type AttributeValueInput = {
 };
 
 export type RejectedCompanies = {
-  items: FitScore[];
+  items: RejectedCompany[];
   next: string | null;
+};
+
+export type RejectedCompany = FitScore & {
+  companyName: string | null;
+  companyDomain: string | null;
+  /** The persona's name, or null when it is private to someone else. */
+  personaName: string | null;
 };
 
 export type FitScore = {

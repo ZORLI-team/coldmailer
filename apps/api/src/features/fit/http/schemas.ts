@@ -47,6 +47,17 @@ export const fitSchema = z
   })
   .openapi("FitScore");
 
+export const rejectedFitSchema = fitSchema
+  .extend({
+    companyName: z.string().nullable(),
+    companyDomain: z.string().nullable(),
+    personaName: z
+      .string()
+      .nullable()
+      .openapi({ description: "The persona's name, or null when it is private to someone else." }),
+  })
+  .openapi("RejectedCompany");
+
 export const rejectedPageSchema = z
-  .object({ items: z.array(fitSchema), next: z.string().nullable() })
+  .object({ items: z.array(rejectedFitSchema), next: z.string().nullable() })
   .openapi("RejectedCompanies");

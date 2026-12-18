@@ -5005,10 +5005,27 @@
       "RejectedCompanies": {
         "type": "object",
         "properties": {
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/FitScore" } },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/RejectedCompany" } },
           "next": { "type": ["string", "null"] }
         },
         "required": ["items", "next"]
+      },
+      "RejectedCompany": {
+        "allOf": [
+          { "$ref": "#/components/schemas/FitScore" },
+          {
+            "type": "object",
+            "properties": {
+              "companyName": { "type": ["string", "null"] },
+              "companyDomain": { "type": ["string", "null"] },
+              "personaName": {
+                "type": ["string", "null"],
+                "description": "The persona's name, or null when it is private to someone else."
+              }
+            },
+            "required": ["companyName", "companyDomain", "personaName"]
+          }
+        ]
       },
       "FitScore": {
         "type": "object",

@@ -6,7 +6,8 @@
  * its guessed column mapping and the rows it would skip, with reasons; a
  * pasted domain list, checked; and an import's result. The result is
  * answered in the browser, so the shots save nothing (each runs at four
- * sizes). Every address is on a reserved `.example` domain.
+ * sizes). Rejected by fit (CR-139), with two rejections answered in the
+ * browser. Every address is on a reserved `.example` domain.
  */
 import type { Page } from "playwright";
 import { seedDemoDatabase } from "./demo-seed.ts";
@@ -88,6 +89,60 @@ async function answerImport(stack: Stack, page: Page): Promise<void> {
   });
 }
 
+/** Answers the rejected list in the browser: two of the demo's agencies, set aside by fit. */
+async function answerRejected(stack: Stack, page: Page): Promise<void> {
+  const row = (companyId: string, name: string, domain: string, fit: object) => ({
+    companyId,
+    personaId: "prs_01JD0000000000000000000001",
+    personaVersion: 2,
+    runId: "cor_01JD0000000000000000000011",
+    status: "rejected",
+    movedBackBy: null,
+    movedBackAt: null,
+    scoredAt: Date.UTC(2026, 10, 16, 9),
+    companyName: name,
+    companyDomain: domain,
+    personaName: "Agency finance lead",
+    ...fit,
+  });
+  await page.route(`${stack.apiOrigin}/v1/fit/rejected`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: {
+        "Access-Control-Allow-Origin": stack.appOrigin,
+        "Access-Control-Allow-Credentials": "true",
+      },
+      body: JSON.stringify({
+        items: [
+          row("co_01JD0000000000000000000021", "Orbital PR", "orbitalpr.example", {
+            source: "model",
+            score: 41,
+            threshold: 60,
+            rule: null,
+            reason: "Mostly one-off launch projects, few retainers.",
+          }),
+          row("co_01JD0000000000000000000022", "Brightline Media", "brightline.example", {
+            source: "rules",
+            score: null,
+            threshold: 60,
+            rule: "size",
+            reason: "About 600 people, more than the persona's 200.",
+          }),
+        ],
+        next: null,
+      }),
+    }),
+  );
+}
+
+/** Rejected by fit, with its rows on the page. */
+export async function openRejected(stack: Stack, page: Page): Promise<void> {
+  await answerRejected(stack, page);
+  await page.goto(`${stack.appOrigin}/companies/rejected`);
+  await page.getByRole("row").filter({ hasText: "Orbital PR" }).waitFor();
+}
+
 /** Saves docs/screenshots/companies/. */
 export async function shootCompanies(stack: Stack, shoot: Shoot): Promise<void> {
   seedDemoDatabase(stack);
@@ -96,6 +151,7 @@ export async function shootCompanies(stack: Stack, shoot: Shoot): Promise<void> 
     await page.getByRole("row").filter({ hasText: "Copperleaf Digital" }).waitFor();
   });
   await shoot("company", (page) => openCopperleaf(stack, page));
+  await shoot("rejected", (page) => openRejected(stack, page));
   // CR-133: Keep on the suggested commitment, with the figure fields its kind takes.
   await shoot("company-keep", async (page) => {
     await openCopperleaf(stack, page);
