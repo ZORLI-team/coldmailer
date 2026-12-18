@@ -70,8 +70,11 @@ async function assertSequenceFree(
 ) {
   const { db } = context.runtime;
   const { workspaceId } = context.member;
-  if ((await findSequence(db, workspaceId, sequenceId)) === null)
+  const sequence = await findSequence(db, workspaceId, sequenceId);
+  if (sequence === null)
     throw new AppError(CAMPAIGN_ERRORS.referenceNotFound, { details: { sequenceId } });
+  if (sequence.archivedAt !== null)
+    throw new AppError(CAMPAIGN_ERRORS.referenceArchived, { details: { sequenceId } });
   const [taken] = await db.forWorkspace(workspaceId).select(campaigns, {
     // An archived campaign gives its sequence up (CR-123, FLOW-8).
     where: and(eq(campaigns.sequenceId, sequenceId), ne(campaigns.status, "archived")),
@@ -106,10 +109,15 @@ async function assertPool(
   }
 }
 
-/** The persona version and the offer the campaign uses. */
+/**
+ * The persona version and the offer the campaign uses. A persona or offer
+ * newly chosen may not be archived (CR-139); one the campaign already uses
+ * stays, so a campaign whose persona was archived later can still be edited.
+ */
 async function targetOf(
   context: CampaignContext,
   input: Pick<CampaignInput, "personaId" | "personaVersion" | "offerId">,
+  current: Pick<CampaignRow, "personaId" | "offerId"> | null = null,
 ) {
   const { db } = context.runtime;
   const persona = await personaDefinition(
@@ -118,9 +126,35 @@ async function targetOf(
     input.personaId,
     input.personaVersion,
   );
+  if (persona.persona.archivedAt !== null && persona.persona.id !== current?.personaId)
+    throw new AppError(CAMPAIGN_ERRORS.referenceArchived, {
+      details: { personaId: input.personaId },
+    });
   const offerId = input.offerId === undefined ? persona.content.offerId : input.offerId;
-  if (offerId !== null) await offerDefinition(db, context.member.workspaceId, offerId);
+  if (offerId !== null) {
+    const offer = await offerDefinition(db, context.member.workspaceId, offerId);
+    if (offer.offer.archivedAt !== null && offerId !== current?.offerId)
+      throw new AppError(CAMPAIGN_ERRORS.referenceArchived, { details: { offerId } });
+  }
   return { personaVersion: persona.content.version, offerId };
+}
+
+/**
+ * A launched campaign (running or paused) keeps what its launch checked: its
+ * pool is never emptied and its footer never cleared (CR-139).
+ */
+function assertStillLaunchable(current: CampaignRow, changes: CampaignChanges) {
+  if (current.status === "draft") return;
+  if (changes.mailboxIds !== undefined && changes.mailboxIds.length === 0)
+    throw new AppError(CAMPAIGN_ERRORS.launchChecksFailed, { details: { problem: "pool_empty" } });
+  const footer = changes.footer;
+  if (
+    footer !== undefined &&
+    (footer === null || footer.postalAddress.trim() === "" || footer.optOutLine.trim() === "")
+  )
+    throw new AppError(CAMPAIGN_ERRORS.launchChecksFailed, {
+      details: { problem: "footer_missing" },
+    });
 }
 
 /** The pool's rows; a mailbox already there keeps who added it. */
@@ -196,13 +230,18 @@ export async function updateCampaign(
   // An archived campaign is finished: it keeps what it was (T-080).
   if (current.status === "archived")
     throw new AppError(CAMPAIGN_ERRORS.wrongState, { details: { status: current.status } });
-  const target = await targetOf(context, {
-    personaId: changes.personaId ?? current.personaId,
-    personaVersion:
-      changes.personaVersion ??
-      (changes.personaId === undefined ? current.personaVersion : undefined),
-    offerId: changes.offerId === undefined ? current.offerId : changes.offerId,
-  });
+  assertStillLaunchable(current, changes);
+  const target = await targetOf(
+    context,
+    {
+      personaId: changes.personaId ?? current.personaId,
+      personaVersion:
+        changes.personaVersion ??
+        (changes.personaId === undefined ? current.personaVersion : undefined),
+      offerId: changes.offerId === undefined ? current.offerId : changes.offerId,
+    },
+    current,
+  );
   const sequenceId = changes.sequenceId ?? current.sequenceId;
   if (sequenceId !== current.sequenceId) {
     if (current.status !== "draft") throw new AppError(CAMPAIGN_ERRORS.wrongState);

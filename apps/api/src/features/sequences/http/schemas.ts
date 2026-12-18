@@ -5,8 +5,7 @@ import {
   SEQUENCE_STEPS_MAX,
   TEMPLATE_MAX_CHARACTERS,
 } from "@ce/core/constants";
-import { isAppError } from "@ce/core/errors";
-import { parseTemplate, SLOT_NAME_PATTERN } from "@ce/core/templates";
+import { isReadableTemplate, SLOT_NAME_PATTERN } from "@ce/core/templates";
 import { STOP_REASONS, PAUSE_REASONS } from "../events.ts";
 import { isTimeZone } from "../window.ts";
 import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
@@ -34,20 +33,10 @@ export const versionQuerySchema = z.object({
   }),
 });
 
-function readable(source: string): boolean {
-  try {
-    parseTemplate(source);
-    return true;
-  } catch (error) {
-    if (isAppError(error)) return false;
-    throw error;
-  }
-}
-
 const templateText = z
   .string()
   .max(TEMPLATE_MAX_CHARACTERS)
-  .refine(readable, "slots are written {{name}}, {{name?}}, {{ai:name}} or {{ai:name?}}");
+  .refine(isReadableTemplate, "slots are written {{name}}, {{name?}}, {{ai:name}} or {{ai:name?}}");
 
 const stepSchema = z
   .strictObject({
@@ -110,7 +99,7 @@ export const enrolInputSchema = z
     mailboxId: z.string().regex(MAILBOX_ID),
     timeZone: z.string().refine(isTimeZone, "not an IANA time zone").optional().openapi({
       description:
-        "The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC.",
+        "The prospect's IANA time zone, for the send window; the contact's stored one when left out. With neither, the enrolment is refused (`sequence.time_zone_needed`).",
       example: "Europe/Berlin",
     }),
     values: z

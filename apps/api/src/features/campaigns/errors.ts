@@ -28,6 +28,12 @@ export const CAMPAIGN_ERRORS = Object.freeze({
     description:
       "The campaign cannot launch yet: fix what its launch checks name (mailboxes, domains, the footer) and launch again.",
   }),
+  referenceArchived: defineErrorCode("campaign.reference_archived", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The persona, offer or sequence chosen is archived. Restore it, or choose another.",
+  }),
   wrongState: defineErrorCode("campaign.wrong_state", {
     kind: "permanent",
     status: 409,

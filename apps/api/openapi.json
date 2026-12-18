@@ -2384,7 +2384,7 @@
           "mailboxId": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
           "timeZone": {
             "type": "string",
-            "description": "The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC.",
+            "description": "The prospect's IANA time zone, for the send window; the contact's stored one when left out. With neither, the enrolment is refused (`sequence.time_zone_needed`).",
             "example": "Europe/Berlin"
           },
           "values": {
@@ -11366,7 +11366,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`, or the mailbox is someone else's private one or cannot send.",
+            "description": "Missing `campaigns.launch`, or the mailbox is someone else's private one, cannot send, or is not in the pool of the campaign the sequence runs for.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -11384,7 +11384,7 @@
             }
           },
           "422": {
-            "description": "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`).",
+            "description": "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`), or no time zone was given and none is stored for the contact (`sequence.time_zone_needed`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

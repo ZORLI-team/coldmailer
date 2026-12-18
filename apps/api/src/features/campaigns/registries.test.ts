@@ -112,6 +112,7 @@ describe("campaigns in other features", () => {
       email: "someone@elsewhere.example",
       mailboxId,
     });
-    expect(await unknown.json()).toMatchObject({ timeZone: "UTC" });
+    // CR-139: with none stored either, the enrolment is refused rather than sent on UTC hours.
+    expect(await unknown.json()).toMatchObject({ error: { code: "sequence.time_zone_needed" } });
   });
 });

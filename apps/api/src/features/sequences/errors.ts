@@ -18,6 +18,18 @@ export const SEQUENCE_ERRORS = Object.freeze({
     status: 404,
     description: "There is no such enrolment in this workspace.",
   }),
+  mailboxNotInPool: defineErrorCode("sequence.mailbox_not_in_pool", {
+    kind: "permanent",
+    status: 403,
+    description:
+      "This sequence runs for a campaign: enrol from a mailbox in the campaign's pool, or add the mailbox to the pool first.",
+  }),
+  timeZoneNeeded: defineErrorCode("sequence.time_zone_needed", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "The prospect's time zone is not known: none was given and none is stored for the contact. Name it to enrol them.",
+  }),
   footerRequired: defineErrorCode("sequence.footer_required", {
     kind: "permanent",
     status: 422,

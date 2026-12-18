@@ -18,7 +18,6 @@ import {
   desc,
   drafts,
   eq,
-  gt,
   inArray,
   lt,
   messages,
@@ -31,6 +30,7 @@ import { buildContext } from "./context/build.ts";
 import type { DraftingSources } from "./context/sources.ts";
 import { emitOutdated } from "./events.ts";
 import { generateDraft } from "./generate.ts";
+import { CLOSING_INTENTS, newerTakesOver, owedReply } from "./owed.ts";
 import { WAITING_STATUSES, writeRun, type BatchSink, type DraftRow, type Landed } from "./store.ts";
 
 export interface DraftingDeps {
@@ -51,9 +51,6 @@ export interface TriagedReply {
   readonly reply: "full" | "short" | "none";
   readonly correlationId: string;
 }
-
-/** Intents after which nothing may be sent in the thread. */
-const CLOSING_INTENTS: readonly string[] = ["not_interested", "unsubscribe"];
 
 export function arrivedAt(row: Pick<Row<typeof messages>, "sentAt" | "createdAt">): number {
   return row.sentAt ?? row.createdAt;
@@ -78,7 +75,8 @@ function settle(
       ? { status: "discarded" as const, statusReason: outcome.reason }
       : draft.status !== "drafting"
         ? null
-        : draft.version > 0 && draft.failedChecks.length === 0
+        : // Back to where it waited: one waiting for input (a reason kept) never becomes approvable (CR-139).
+          draft.version > 0 && draft.failedChecks.length === 0 && draft.statusReason === null
           ? { status: "needs_approval" as const, statusReason: null }
           : { status: "needs_input" as const, statusReason: draft.statusReason ?? "check_failed" };
     if (changes !== null)
@@ -105,25 +103,18 @@ export async function draftReply(
   });
   if (basis === undefined) return null;
   const basisAt = arrivedAt(basis);
-  const [newer] = await repository.select(messages, {
-    where: and(
-      eq(messages.threadId, reply.threadId),
-      eq(messages.direction, "inbound"),
-      gt(messages.sentAt, basisAt),
-    ),
-    limit: 1,
-  });
-  // A newer message from the prospect is triaged too; its run drafts the reply.
-  if (newer !== undefined) return null;
+  // A newer message from the prospect is triaged too; its run drafts the reply, unless it is
+  // quiet (an absence notice, an automatic reply), which changes nothing the reply says (CR-139).
+  if (await newerTakesOver(repository, reply.threadId, basisAt)) return null;
   const waiting = (await waitingDrafts(repository, reply.threadId)).filter(
     (draft) => draft.basisAt <= basisAt,
   );
   if (reply.reply === "none") {
-    settle(repository, sink, waiting, {
-      discard: CLOSING_INTENTS.includes(reply.intent),
-      reason: reply.intent,
-    });
-    return null;
+    const closing = CLOSING_INTENTS.includes(reply.intent);
+    settle(repository, sink, waiting, { discard: closing, reason: reply.intent });
+    // A real reply whose run stood aside for this quiet message is drafted now (CR-139).
+    const owed = closing ? null : await owedReply(repository, reply, basisAt);
+    return owed === null ? null : await draftReply(load, repository, sink, owed);
   }
   const existing = waiting[0] ?? null;
   if (

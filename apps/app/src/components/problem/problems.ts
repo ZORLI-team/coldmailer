@@ -236,6 +236,7 @@ export const PROBLEMS = {
       "auth.forbidden": "sequences.forbidden",
       "sequence.version_changed": "sequences.versionChanged",
       "sequence.footer_required": "sequences.footer.missingTitle",
+      "sequence.time_zone_needed": "review.problem.timeZone",
     },
   },
   setup: { title: "setup.problemTitle", codes: SETUP_CODES },

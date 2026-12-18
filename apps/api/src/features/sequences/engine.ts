@@ -251,5 +251,10 @@ export async function checkEnrollment(
     if (!(await gate(params.workspaceId, row.address)).allowed)
       return await stopped(change, row, "address_not_enrollable");
   }
+  // The checks above take time (DNS, the address re-check): a reply stored meanwhile holds the step too (CR-139).
+  if ((await newReplyFor(runtime.db, row)) !== null) {
+    await pauseEnrollment(change, row, "reply");
+    return waitLong;
+  }
   return await sendStep(context, change, row, steps, step, campaign, policy.footer);
 }

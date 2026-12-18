@@ -3,12 +3,13 @@
 // that pause, and when it ends the enrolment waits for another mailbox.
 import { SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
-import { eq, mailboxes, sendingDomains } from "@ce/db";
+import { enrollments, eq, mailboxes, sendingDomains } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   check,
   clock,
   db,
+  engineContext,
   enrolled,
   enrollmentEvents,
   enrollmentNow,
@@ -18,13 +19,16 @@ import {
   logger,
   moveToMonday,
   MS_PER_HOUR,
+  paramsOf,
   provisionedWorkspace,
+  replyTo,
   runtime,
   sequenceIn,
   servers,
   smtpMailbox,
   useSend,
 } from "./fixtures/sequences.ts";
+import { checkEnrollment } from "./engine.ts";
 import { mailboxRemover } from "./stop-handlers.ts";
 import { pauseEnrollment } from "./transitions.ts";
 
@@ -111,5 +115,38 @@ describe("held enrolments", () => {
       pauseReason: "mailbox_removed",
     });
     expect(servers.submissions(mailbox.address)).toHaveLength(0);
+  });
+
+  it("CR-139 a reply stored during the last checks before a step holds that step", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await smtpMailbox(workspaceId);
+    const sequenceId = await sequenceIn(workspaceId);
+    moveToMonday(9);
+    const row = await enrolled(mailbox, sequenceId);
+    await check(row);
+    expect(servers.submissions(mailbox.address)).toHaveLength(1);
+    moveToMonday(9);
+    // A found contact: its address is checked again before the step, and meanwhile it replies.
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(workspaceId)
+        .update(enrollments, { contactId: newId("ct") }, eq(enrollments.id, row.id)),
+    ]);
+    const current = await enrollmentNow(row);
+    const result = await checkEnrollment(
+      {
+        ...engineContext(),
+        addressGate: async () => {
+          await replyTo(current);
+          return { allowed: true };
+        },
+      },
+      paramsOf(row),
+      2,
+    );
+    expect(result.done).toBe(false);
+    expect(await enrollmentNow(row)).toMatchObject({ status: "paused", pauseReason: "reply" });
+    expect(servers.submissions(mailbox.address)).toHaveLength(1);
   });
 });

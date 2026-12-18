@@ -1131,7 +1131,7 @@ export type EnrolmentInput = {
   /** The name the To header carries. */
   name?: string | null;
   mailboxId: string;
-  /** The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC. */
+  /** The prospect's IANA time zone, for the send window; the contact's stored one when left out. With neither, the enrolment is refused (`sequence.time_zone_needed`). */
   timeZone?: string;
   /** Slot values: `data` such as first_name and company, `ai` such as opener. */
   values?: {

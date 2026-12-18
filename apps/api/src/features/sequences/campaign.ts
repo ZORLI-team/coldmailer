@@ -130,6 +130,18 @@ export async function onDoNotContact(
   return rows.length > 0;
 }
 
+/** The mailbox ids of the campaign's pool. */
+export async function campaignPool(
+  db: Database,
+  workspaceId: Id<"ws">,
+  campaignId: string,
+): Promise<string[]> {
+  const rows = await db.forWorkspace(workspaceId).select(campaignMailboxes, {
+    where: eq(campaignMailboxes.campaignId, campaignId),
+  });
+  return rows.map((row) => row.mailboxId);
+}
+
 /**
  * The pool mailbox a new or moved enrolment of the campaign sends from: of
  * the pool's mailboxes that can send (`usable`), leaving out `except`, the
