@@ -147,6 +147,8 @@ export interface ContactFacts {
   readonly emailStatus?: "valid" | "risky" | "invalid";
   readonly timeZone?: string | null;
   readonly status?: "ready" | "flagged";
+  /** Slots the AI wrote that the template lacks (check `slot_unknown`). */
+  readonly extraSlots?: Readonly<Record<string, string>>;
 }
 
 /** A person at the company with a checked address, and the angle the run wrote for them. */
@@ -223,7 +225,7 @@ export async function contactWithAngle(
       useCase: "Automate reminders for a large book of monthly retainer invoices.",
       pain: "A billing hire suggests reminders are sent by hand today.",
       template: DEFAULT_FIRST_EMAIL,
-      slots: SLOTS,
+      slots: { ...SLOTS, ...facts.extraSlots },
       subject: SLOTS.subject,
       body: `Hi Daniel,\n\n${SLOTS.opener}\n\n${SLOTS.bridge}\n\n${SLOTS.ask}`,
       claims,

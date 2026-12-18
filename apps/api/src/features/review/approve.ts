@@ -80,14 +80,20 @@ export async function decidableAngle(
 /** The slot texts to enrol with, and whether the person changed any. */
 export function approvedSlots(angle: AngleRow, changes: Readonly<Record<string, string>> = {}) {
   const names = aiSlotsOf(angle);
-  const unknown = Object.keys(changes).filter((name) => !names.includes(name));
+  // A slot the template lacks may come back as the AI wrote it; only a change to one is refused.
+  const unknown = Object.keys(changes).filter(
+    (name) => !names.includes(name) && changes[name] !== angle.slots[name],
+  );
   if (unknown.length > 0) throw new AppError(REVIEW_ERRORS.slotUnknown, { details: { unknown } });
   const slots: Record<string, string> = {};
   for (const name of names) {
     const text = (changes[name] ?? angle.slots[name] ?? "").trim();
     if (text !== "") slots[name] = text;
   }
-  const edited = names.some((name) => (slots[name] ?? "") !== (angle.slots[name] ?? "").trim());
+  // Dropping a slot the template lacks (check `slot_unknown`) changes what the AI wrote too.
+  const edited =
+    names.some((name) => (slots[name] ?? "") !== (angle.slots[name] ?? "").trim()) ||
+    Object.keys(angle.slots).some((name) => !names.includes(name));
   if (angle.status === "flagged" && !edited)
     throw new AppError(REVIEW_ERRORS.flagged, { details: { reason: angle.reason } });
   return { slots, edited };

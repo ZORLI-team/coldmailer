@@ -194,7 +194,7 @@ describe("the shell", () => {
     expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/home");
   });
 
-  it("switching workspace names the new workspace on the API's requests", async () => {
+  it("switching workspace names the new workspace on the API's requests, and starts at Home (CR-139)", async () => {
     const network = installNetwork(readyRoutes());
     renderAppAt("/settings");
     await screen.findByRole("heading", { level: 1, name: "Settings" });
@@ -207,6 +207,9 @@ describe("the shell", () => {
     await waitFor(() => {
       const last = network.sent(`GET ${API}/v1/auth/session`).at(-1);
       expect(last?.headers.get("X-Workspace-Id")).toBe(WORKSPACES[1]?._id);
+    });
+    await waitFor(() => {
+      expect(currentPath()).toBe("/");
     });
   });
 

@@ -12,7 +12,6 @@ import {
   useGetPersonaResearch,
   useGetProspectDirectory,
   useGetReviewItem,
-  useListCampaigns,
   useListReviewQueue,
   useMarkCalibrationCompany,
   useRejectAngle,
@@ -24,6 +23,7 @@ import {
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useEveryCampaign } from "../../lib/every-page.ts";
 
 export type QueueItem = Schemas.ReviewQueueItem;
 export type ReviewItem = Schemas.ReviewItem;
@@ -56,7 +56,7 @@ export function useReviewItem(contactId: string | undefined) {
 export function useEnrolChoices(enabled: boolean, companyId: string) {
   const chosen = useWorkspaceChosen() && enabled;
   return {
-    campaigns: useListCampaigns({}, { enabled: chosen }),
+    campaigns: useEveryCampaign(chosen),
     directory: useGetProspectDirectory({ query: { companyIds: companyId } }, { enabled: chosen }),
   };
 }
@@ -77,8 +77,20 @@ export function useDecisions() {
 
 export type Decisions = ReturnType<typeof useDecisions>;
 
+/** A persona's calibration, read again while any sample company is still being researched. */
 export function useCalibration(personaId: string) {
-  return useGetCalibration({ path: { id: personaId } }, { enabled: useWorkspaceChosen() });
+  return useGetCalibration(
+    { path: { id: personaId } },
+    {
+      enabled: useWorkspaceChosen(),
+      refetchInterval: (query) =>
+        query.state.data?.calibration?.sample.some(
+          (company) => company.research === "running" || company.research === null,
+        ) === true
+          ? RESEARCH_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND
+          : false,
+    },
+  );
 }
 
 export function useCalibrationChanges() {

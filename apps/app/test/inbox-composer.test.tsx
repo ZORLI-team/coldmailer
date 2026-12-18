@@ -7,7 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { API, installNetwork, json } from "./fixtures/fake-api.ts";
+import { API, apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   approval,
   draft,
@@ -141,6 +141,29 @@ describe("the composer", () => {
     await waitFor(() => {
       expect(network.sent(UNDO)).toHaveLength(1);
     });
+  });
+
+  it("CR-139 an approval that fails after an edit says so, and the edit stays saved", async () => {
+    const network = installNetwork(
+      inboxRoutes({
+        [EDIT]: () => json(200, { draft: draft({ version: 2, body: "Hi Priya, yes." }) }),
+        [APPROVE]: () => apiError(409, "draft.version_conflict"),
+      }),
+    );
+    await openThread();
+    const form = await composer();
+    const text = within(form).getByLabelText("Reply text");
+    await userEvent.clear(text);
+    await userEvent.type(text, "Hi Priya, yes.");
+    network.routes[THREAD_DRAFT] = () =>
+      json(200, { draft: draft({ version: 2, body: "Hi Priya, yes." }) });
+    await userEvent.click(within(form).getByRole("button", { name: "Approve and send" }));
+    expect(
+      await screen.findByText(
+        "Your edit is saved, but the reply was not approved. Check it and approve it again.",
+      ),
+    ).toBeTruthy();
+    expect(network.sent(APPROVE)[0]?.body).toEqual({ version: 2 });
   });
 
   it("AC-F030-3 a sent reply shows when it went out and what was changed from the draft", async () => {

@@ -6,11 +6,11 @@
 import {
   useGetProspectDirectory,
   useGetResults,
-  useListCampaigns,
   useListResultThreads,
   type Schemas,
 } from "@ce/client";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useEveryCampaign } from "../../lib/every-page.ts";
 
 export type Results = Schemas.Results;
 export type ResultGroup = Schemas.ResultGroup;
@@ -36,7 +36,7 @@ export function useResults(period: Period) {
 }
 
 export function useCampaignChoices() {
-  return useListCampaigns({}, { enabled: useWorkspaceChosen() });
+  return useEveryCampaign();
 }
 
 export function useResultThreads(

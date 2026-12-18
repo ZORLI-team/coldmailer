@@ -12,12 +12,8 @@ import {
   useImportDoNotContact,
   useLaunchCampaign,
   useListCampaignEnrollments,
-  useListCampaigns,
   useListDoNotContact,
   useListMailboxes,
-  useListOffers,
-  useListPersonas,
-  useListSequences,
   useListStuckSends,
   usePauseCampaign,
   useRemoveDoNotContact,
@@ -28,6 +24,12 @@ import {
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import {
+  useEveryCampaign,
+  useEveryOffer,
+  useEveryPersona,
+  useEverySequence,
+} from "../../lib/every-page.ts";
 
 export type Campaign = Schemas.Campaign;
 export type CampaignSummary = Schemas.CampaignSummary;
@@ -41,7 +43,7 @@ function useRefresh(...keys: string[]) {
 }
 
 export function useCampaigns() {
-  return useListCampaigns({}, { enabled: useWorkspaceChosen() });
+  return useEveryCampaign();
 }
 
 export function useCampaign(id: string) {
@@ -56,9 +58,9 @@ export function useCampaignEnrolments(id: string) {
 export function useCampaignParts() {
   const enabled = useWorkspaceChosen();
   return {
-    personas: useListPersonas({}, { enabled }),
-    offers: useListOffers({}, { enabled }),
-    sequences: useListSequences({}, { enabled }),
+    personas: useEveryPersona(false, enabled),
+    offers: useEveryOffer(false, enabled),
+    sequences: useEverySequence(false, enabled),
     mailboxes: useListMailboxes({}, { enabled }),
   };
 }

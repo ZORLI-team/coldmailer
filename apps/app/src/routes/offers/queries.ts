@@ -9,13 +9,13 @@ import {
   useCreateOffer,
   useDraftOffer,
   useGetOffer,
-  useListOffers,
   useRemoveApprovedAnswer,
   useSaveOfferVersion,
   type Schemas,
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useEveryOffer } from "../../lib/every-page.ts";
 
 export type Offer = Schemas.Offer;
 export type OfferSummary = Schemas.OfferSummary;
@@ -23,9 +23,7 @@ export type OfferInput = Schemas.OfferInput;
 export type ApprovedAnswer = Schemas.ApprovedAnswer;
 
 export function useOffers(archived = false) {
-  return useListOffers(archived ? { query: { archived: "true" } } : {}, {
-    enabled: useWorkspaceChosen(),
-  });
+  return useEveryOffer(archived);
 }
 
 export function useOffer(id: string, version: number | undefined, enabled = true) {

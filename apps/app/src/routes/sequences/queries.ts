@@ -11,7 +11,6 @@ import {
   useGetSetting,
   useListEnrollments,
   useListMailboxes,
-  useListSequences,
   useSaveSequenceVersion,
   useStopEnrollment,
   useUpdateSetting,
@@ -19,6 +18,7 @@ import {
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useEverySequence } from "../../lib/every-page.ts";
 
 export type Sequence = Schemas.Sequence;
 export type SequenceSummary = Schemas.SequenceSummary;
@@ -32,9 +32,7 @@ export const SEND_WINDOW_SECTION = "send_window";
 export const COMPLIANCE_FOOTER_SECTION = "compliance_footer";
 
 export function useSequences(archived = false) {
-  return useListSequences(archived ? { query: { archived: "true" } } : {}, {
-    enabled: useWorkspaceChosen(),
-  });
+  return useEverySequence(archived);
 }
 
 export function useSequence(id: string, version: number | undefined, enabled = true) {

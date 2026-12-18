@@ -116,6 +116,8 @@ export async function updateCommitment(
   const current = await commitmentOf(context, companyId, id);
   const kind = input.kind ?? current.kind;
   const text = input.text ?? current.text;
+  // The figure is read again only when what was said changed, so one a person confirmed stays.
+  const reworded = kind !== current.kind || text !== current.text;
   const contact =
     input.contactId === undefined
       ? undefined
@@ -127,7 +129,7 @@ export async function updateCommitment(
     {
       kind,
       text,
-      value: valueOf(kind, text),
+      value: reworded ? valueOf(kind, text) : current.value,
       ...(contact === undefined
         ? {}
         : { contactId: contact?.id ?? null, toAddress: contact?.email ?? null }),

@@ -74,11 +74,19 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
   const changed = text.trim() !== (draft.body ?? "").trim();
   const waiting = draft.status === "needs_approval";
   const allowed = draft.canApprove;
-  const busy = [changes.approve, changes.edit, changes.rewrite, changes.discard].some(
-    (change) => change.isPending,
-  );
+  const busy = [
+    changes.saveToApprove,
+    changes.approve,
+    changes.edit,
+    changes.rewrite,
+    changes.discard,
+  ].some((change) => change.isPending);
   const error =
-    changes.approve.error ?? changes.edit.error ?? changes.rewrite.error ?? changes.discard.error;
+    changes.saveToApprove.error ??
+    changes.approve.error ??
+    changes.edit.error ??
+    changes.rewrite.error ??
+    changes.discard.error;
 
   const saveEdit = () => {
     changes.edit.mutate(

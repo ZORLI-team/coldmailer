@@ -114,6 +114,7 @@
   "inbox.composer.discard": "Discard",
   "inbox.composer.discarded": "Discarded. Nothing was sent.",
   "inbox.composer.approved": "Approved. It sends in {seconds} {seconds|second|seconds}.",
+  "inbox.composer.approveFailedAfterEdit": "Your edit is saved, but the reply was not approved. Check it and approve it again.",
   "inbox.composer.undo": "Undo",
   "inbox.composer.undone": "Undone. The reply is back in Needs approval.",
   "inbox.input.title": "Needs your input.",
