@@ -15,6 +15,18 @@ import type { SendContext } from "./send.ts";
 export type SendBindings = WorkerBindings &
   CoordinatorBindings & { MASTER_KEY?: string; SEND_RECIPIENT_ALLOWLIST?: string };
 
+/**
+ * The origin unsubscribe links point at for a run started earlier: the
+ * API_BASE_URL override when it is set now (an instance that moved to its own
+ * domain), else the origin the run was started with (CR-139).
+ */
+export function currentBaseUrl(override: string | undefined, startedWith: string): string {
+  const text = override?.trim() ?? "";
+  if (!URL.canParse(text)) return startedWith;
+  const url = new URL(text);
+  return url.protocol === "https:" ? url.origin : startedWith;
+}
+
 export function sendContextFor(
   env: SendBindings,
   options: { baseUrl: string; correlationId?: string; runtime?: EventRuntimeOverrides },

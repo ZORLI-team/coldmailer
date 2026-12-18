@@ -94,6 +94,14 @@ describe("the host router", () => {
     expect(await response.text()).toBe("api");
   });
 
+  it("CR-139 a tracking hostname keeps serving its links once the zone is disconnected", async () => {
+    const { hostname, workspaceId } = await trackingDomain();
+    const disconnected = await send("DELETE", "/v1/tracking-domains/setup", member(workspaceId));
+    expect(disconnected.status).toBeLessThan(300);
+    expect(await resolveHost(bindings, hostname)).toMatchObject({ hostname, workspaceId });
+    expect(await resolveHost(bindings, "track.stranger.example")).toBe("api");
+  });
+
   it("T-057 tracking hosts serve the paths features register, with the domain they belong to", async () => {
     const { hostname, workspaceId, domain } = await trackingDomain();
     const seen: unknown[] = [];

@@ -14,6 +14,7 @@ import { workflowRuns, type SequenceRunParams, type SequenceRuns } from "./runs.
 export type SequenceBindings = WorkerBindings &
   CoordinatorBindings & {
     MASTER_KEY?: string;
+    API_BASE_URL?: string;
     SEQUENCE_WORKFLOW: Workflow<SequenceRunParams>;
   };
 

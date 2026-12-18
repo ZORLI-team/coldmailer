@@ -41,13 +41,13 @@ export async function checkOn(
   count: number,
 ): Promise<CheckResult> {
   // Loaded on first use: send imports the coordinator, which the handler registry loads too.
-  const { send, sendContextFor } = await import("../../features/send/index.ts");
+  const { currentBaseUrl, send, sendContextFor } = await import("../../features/send/index.ts");
   const overrides = coordinatorOverrides();
   const runtime = runtimeOn(env);
   const sendContext = sendContextFor(
     { ...env, MASTER_KEY: overrides.masterKey ?? env.MASTER_KEY },
     {
-      baseUrl: params.baseUrl,
+      baseUrl: currentBaseUrl(env.API_BASE_URL, params.baseUrl),
       correlationId: params.correlationId,
       runtime: {
         ...overrides.runtime,
