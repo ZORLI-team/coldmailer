@@ -115,6 +115,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 - An approval that fails after you edited a reply now says so; switching workspace no longer shows the old workspace's data and starts at Home; personas, offers, sequences and campaigns past the first 50 now show in lists and pickers (CR-139).
 - The new campaign wizard offers personas that are not tied to an offer, and the browser's Back no longer makes a second draft; a campaign's pool can keep a teammate's own mailbox (CR-139).
 - Persona, offer, sequence and reply editors ask before you leave with changes not saved; Discard changes after someone else saved a newer version now shows it; a persona agent draft no longer overwrites what you are typing (CR-139).
+- Results: reply rates are of the people contacted, not the emails sent, and a reply counts with the day its person was first emailed, so a short period no longer hides replies or shows rates above 100%. Migration 0045 fills the new counts from what was already sent (CR-139).
 - Reconnecting a Google or Microsoft mailbox no longer ends on "This page stopped working" (PR 27); a hand-edited address on the sign-in or new campaign screens no longer does either (CR-138).
 - Review: "Show more prospects" stays in place while the next page loads, and comes back if it could not load (CR-138).
 - The browser no longer reports "Failed to register a ServiceWorker … unsupported MIME type ('text/html')": the app now ships BuildBase's push service worker (`/push-sw.js`), generated from the SDK at build time.

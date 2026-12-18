@@ -80,7 +80,7 @@ export function RateTable({
               <TableCell className="ce-results__rate">
                 {kind === "steps"
                   ? shareOf(group.replied, replies)
-                  : shareOf(group.positive, group.sent)}
+                  : shareOf(group.positive, group.contacted)}
               </TableCell>
             </TableRow>
           );

@@ -2,6 +2,7 @@
  * Reply rate by persona (design/screens/Results.dc.html): two bars per
  * persona, replied in `viz-medium` and positive in `viz-strong`, scaled to
  * the highest reply rate and labelled directly (no colour-only legend).
+ * Rates are of the people contacted, not the emails sent (CR-139).
  * Each label opens the threads it counts (AC-F043-3).
  */
 import { rsw } from "./messages.ts";
@@ -19,19 +20,19 @@ function Bar({ ratio, top, tone }: { ratio: number; top: number; tone: "medium" 
 }
 
 export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period: Period }) {
-  const top = Math.max(0, ...groups.map((group) => ratioOf(group.replied, group.sent)));
+  const top = Math.max(0, ...groups.map((group) => ratioOf(group.replied, group.contacted)));
   return (
     <ul className="ce-results__chart" aria-label={rsw("results.persona.chart")}>
       {groups.map((group) => {
         const target = { dimension: "persona" as const, key: group.key, label: group.label };
-        const replied = shareOf(group.replied, group.sent);
-        const positive = shareOf(group.positive, group.sent);
+        const replied = shareOf(group.replied, group.contacted);
+        const positive = shareOf(group.positive, group.contacted);
         return (
           <li key={group.key} className="ce-results__chart-row">
             <span className="ce-results__chart-name ui-label">{group.label}</span>
             <span className="ce-results__chart-bars">
               <span className="ce-results__chart-line">
-                <Bar ratio={ratioOf(group.replied, group.sent)} top={top} tone="medium" />
+                <Bar ratio={ratioOf(group.replied, group.contacted)} top={top} tone="medium" />
                 <ThreadLink
                   period={period}
                   target={target}
@@ -42,7 +43,7 @@ export function PersonaChart({ groups, period }: { groups: ResultGroup[]; period
                 </ThreadLink>
               </span>
               <span className="ce-results__chart-line">
-                <Bar ratio={ratioOf(group.positive, group.sent)} top={top} tone="strong" />
+                <Bar ratio={ratioOf(group.positive, group.contacted)} top={top} tone="strong" />
                 <ThreadLink
                   period={period}
                   target={target}

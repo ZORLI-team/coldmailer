@@ -2816,6 +2816,8 @@ export type Results = {
   partial: boolean;
   totals: {
     sent: number;
+    /** People whose first email went in the period: what a reply rate divides by. */
+    contacted: number;
     replied: number;
     positive: number;
     unsubscribed: number;
@@ -2837,6 +2839,8 @@ export type ResultGroup = {
   key: string;
   label: string;
   sent: number;
+  /** People whose first email went in the period: what a reply rate divides by. */
+  contacted: number;
   replied: number;
   positive: number;
   unsubscribed: number;

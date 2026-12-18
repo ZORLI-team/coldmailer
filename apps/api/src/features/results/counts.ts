@@ -10,6 +10,7 @@ import { ALL_CAMPAIGNS, NO_CAMPAIGN, type ResultDimension } from "./keys.ts";
 
 export const COUNT_FIELDS = Object.freeze([
   "sent",
+  "contacted",
   "replied",
   "positive",
   "unsubscribed",
@@ -34,7 +35,7 @@ export interface CountAt {
   readonly allOnly?: boolean;
 }
 
-const ZERO = { sent: 0, replied: 0, positive: 0, unsubscribed: 0, drafts: 0, unedited: 0 };
+const ZERO = { sent: 0, contacted: 0, replied: 0, positive: 0, unsubscribed: 0, drafts: 0, unedited: 0 };
 
 /** The queries that add `deltas` to each group; none when every delta is zero. */
 export function countQueries(

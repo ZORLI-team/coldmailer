@@ -5966,11 +5966,15 @@
             "type": "object",
             "properties": {
               "sent": { "type": "integer" },
+              "contacted": {
+                "type": "integer",
+                "description": "People whose first email went in the period: what a reply rate divides by."
+              },
               "replied": { "type": "integer" },
               "positive": { "type": "integer" },
               "unsubscribed": { "type": "integer" }
             },
-            "required": ["sent", "replied", "positive", "unsubscribed"]
+            "required": ["sent", "contacted", "replied", "positive", "unsubscribed"]
           },
           "byPersona": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
           "byAngle": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
@@ -6015,11 +6019,15 @@
           "key": { "type": "string" },
           "label": { "type": "string" },
           "sent": { "type": "integer" },
+          "contacted": {
+            "type": "integer",
+            "description": "People whose first email went in the period: what a reply rate divides by."
+          },
           "replied": { "type": "integer" },
           "positive": { "type": "integer" },
           "unsubscribed": { "type": "integer" }
         },
-        "required": ["key", "label", "sent", "replied", "positive", "unsubscribed"]
+        "required": ["key", "label", "sent", "contacted", "replied", "positive", "unsubscribed"]
       },
       "ResultModelGroup": {
         "type": "object",

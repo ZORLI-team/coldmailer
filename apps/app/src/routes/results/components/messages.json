@@ -15,7 +15,7 @@
   "results.summary.positive": "Positive replies",
   "results.summary.unsubscribed": "Unsubscribes",
   "results.summary.open": "{count} {what}: show the threads",
-  "results.ofSent": "{share} of sent",
+  "results.ofContacted": "{share} of {contacted} {contacted|person|people} contacted",
   "results.persona.title": "Reply rate by persona",
   "results.persona.chart": "Reply rate and positive rate by persona",
   "results.persona.replied": "{share} replied",
