@@ -16,7 +16,14 @@ const folderPosition = z.strictObject({
   link: z.string().refine(isGraphUrl),
   skip: z.number().int().nonnegative(),
 });
-const positionSchema = z.strictObject({ inbox: folderPosition, sent: folderPosition });
+// Junk Email and Archive (CR-139): absent in a cursor issued before they
+// were read (they start from now on), null when the mailbox has no such folder.
+const positionSchema = z.strictObject({
+  inbox: folderPosition,
+  sent: folderPosition,
+  junk: folderPosition.nullable().optional(),
+  archive: folderPosition.nullable().optional(),
+});
 export type FolderPosition = z.infer<typeof folderPosition>;
 export type GraphPosition = z.infer<typeof positionSchema>;
 

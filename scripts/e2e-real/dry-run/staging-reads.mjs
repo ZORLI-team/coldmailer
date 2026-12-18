@@ -90,6 +90,7 @@ export function stagingReads({ clock, state, scenario }) {
                     pauseRate: BOUNCE_PAUSE_RATE,
                     domain: "passing",
                   },
+                  reading: { lastReadAt: null, failingSince: null, errorCode: null },
                 },
               ];
         return { status: 200, body: { items } };

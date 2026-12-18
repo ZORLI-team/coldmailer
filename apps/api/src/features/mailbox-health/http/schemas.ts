@@ -39,6 +39,15 @@ export const mailboxHealthSchema = z
           "Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass.",
       }),
     }),
+    reading: z
+      .object({
+        lastReadAt: z.number().int().nullable(),
+        failingSince: z.number().int().nullable().openapi({
+          description: "Since when every read of the mailbox has failed; null while reads succeed.",
+        }),
+        errorCode: z.string().nullable().openapi({ description: "The last failed read's code." }),
+      })
+      .openapi({ description: "How replies are read from the mailbox (CR-139)." }),
   })
   .openapi("MailboxHealth");
 

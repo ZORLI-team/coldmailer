@@ -1,5 +1,6 @@
 /**
- * The fake Graph's mail world: accounts with their inbox and Sent Items,
+ * The fake Graph's mail world: accounts with their inbox, Sent Items and
+ * Junk Email (no Archive folder, so a mailbox without one is covered),
  * conversations threaded by In-Reply-To and References (as Exchange keeps a
  * reply in its conversation), what the API sent, the mail subscriptions,
  * and the delta tokens a folder's changes are read with.
@@ -7,8 +8,8 @@
 import type { MailHeaders } from "../gmail/headers.ts";
 import { fromBase64Url, textBytes, toBase64Url, bytesText } from "../gmail/headers.ts";
 
-/** The well-known folders the fake keeps: the inbox and Sent Items. */
-export const GRAPH_FOLDERS = Object.freeze(["inbox", "sentitems"] as const);
+/** The well-known folders the fake keeps: the inbox, Sent Items and Junk Email. */
+export const GRAPH_FOLDERS = Object.freeze(["inbox", "sentitems", "junkemail"] as const);
 export type GraphFolder = (typeof GRAPH_FOLDERS)[number];
 
 export interface GraphMessage {
@@ -149,10 +150,11 @@ export function decodeToken(text: string): DeltaToken | null {
   try {
     const value = JSON.parse(bytesText(bytes)) as Partial<DeltaToken>;
     if (typeof value.epoch !== "number" || typeof value.after !== "number") return null;
-    if (value.folder !== "inbox" && value.folder !== "sentitems") return null;
+    const folder = GRAPH_FOLDERS.find((name) => name === value.folder);
+    if (folder === undefined) return null;
     return {
       epoch: value.epoch,
-      folder: value.folder,
+      folder,
       after: value.after,
       upTo: typeof value.upTo === "number" ? value.upTo : null,
       since: typeof value.since === "number" ? value.since : null,

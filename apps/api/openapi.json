@@ -2500,6 +2500,22 @@
               "pauseRate",
               "domain"
             ]
+          },
+          "reading": {
+            "type": "object",
+            "properties": {
+              "lastReadAt": { "type": ["integer", "null"] },
+              "failingSince": {
+                "type": ["integer", "null"],
+                "description": "Since when every read of the mailbox has failed; null while reads succeed."
+              },
+              "errorCode": {
+                "type": ["string", "null"],
+                "description": "The last failed read's code."
+              }
+            },
+            "required": ["lastReadAt", "failingSince", "errorCode"],
+            "description": "How replies are read from the mailbox (CR-139)."
           }
         },
         "required": [
@@ -2511,7 +2527,8 @@
           "mine",
           "access",
           "status",
-          "sending"
+          "sending",
+          "reading"
         ]
       },
       "ResumedMailbox": {

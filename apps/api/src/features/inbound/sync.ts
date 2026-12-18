@@ -17,8 +17,8 @@
  *    every GMAIL_POLL_SECONDS, IMAP every IMAP_POLL_SECONDS; at once when
  *    more changes wait.
  */
-import { SYNC_READ_BATCH_MESSAGES, SYNC_READS_PER_RUN } from "@ce/core/constants";
-import { isAppError } from "@ce/core/errors";
+import { SYNC_READS_PER_RUN } from "@ce/core/constants";
+import { isAppError, toAppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
 import { changeBatchSchema, MAIL_ERRORS, resyncResultSchema, type FetchedMail } from "@ce/adapters";
 import { gmailSyncPlan } from "@ce/adapters/mail/gmail";
@@ -31,8 +31,16 @@ import type { OutreachDirectory } from "./directory.ts";
 import { messageSkipped } from "./events.ts";
 import { ingest, type IngestContext, type IngestOutcome } from "./ingest.ts";
 import { openReader, type OpenedReader, type ReadMailbox, type ReadNetwork } from "./reader.ts";
+import { readBatch } from "./read-batch.ts";
 import { resyncThreads } from "./resync.ts";
-import { startSyncState, syncStateOf, updateSyncState } from "./sync-state.ts";
+import {
+  messageFailed,
+  READ_OK,
+  startSyncState,
+  syncFailed,
+  syncStateOf,
+  updateSyncState,
+} from "./sync-state.ts";
 import { keepWatch } from "./watch.ts";
 
 const MS_PER_SECOND = 1000;
@@ -64,8 +72,31 @@ function readEverySeconds(opened: OpenedReader, provider: string): number {
     : imapSyncPlan().readEverySeconds;
 }
 
-async function ingestAll(context: IngestContext, mail: readonly FetchedMail[], counts: Counts) {
-  for (const fetched of mail) counts[await ingest(context, fetched)] += 1;
+type HeldState = Parameters<typeof messageFailed>[1];
+
+/**
+ * Stores each message. One that fails ends the run, so the next run reads it
+ * again; after SYNC_MESSAGE_ATTEMPTS_MAX runs it is skipped and its code
+ * logged (CR-139). A known passing failure (a retryable app error, such as
+ * the provider being unavailable) is never counted against it.
+ */
+async function ingestAll(
+  context: IngestContext,
+  state: HeldState,
+  mail: readonly FetchedMail[],
+  counts: Counts,
+) {
+  for (const fetched of mail) {
+    try {
+      counts[await ingest(context, fetched)] += 1;
+    } catch (error) {
+      const { code, kind } = toAppError(error);
+      if (isAppError(error) && kind === "retryable") throw error;
+      if (!(await messageFailed(context.runtime.db, state, fetched.providerMessageId))) throw error;
+      context.logger.warn("message skipped: it failed to store in every run", { code, kind });
+      counts.skipped += 1;
+    }
+  }
 }
 
 /** Reads from the stored cursor (or starts it); answers true when more changes wait. */
@@ -83,13 +114,13 @@ async function read(
     await startSyncState(db, workspaceId, mailboxId, { cursor, lastReadAt: runtime.now() });
     return false;
   }
+  const held = { ...state, workspaceId, mailboxId };
   let cursor = state.cursor;
   for (let reads = 0; reads < SYNC_READS_PER_RUN; reads += 1) {
-    const batch = parseWith(
-      changeBatchSchema,
-      await opened.adapter.readChanges(cursor, { limit: SYNC_READ_BATCH_MESSAGES }),
-      { source: "mailbox changes", error: MAIL_ERRORS.badResponse },
-    );
+    const batch = parseWith(changeBatchSchema, await readBatch(opened.adapter, cursor), {
+      source: "mailbox changes",
+      error: MAIL_ERRORS.badResponse,
+    });
     if (batch.kind === "expired") {
       request.logger.info("mailbox cursor expired; re-reading its outreach threads");
       const result = parseWith(
@@ -97,18 +128,23 @@ async function read(
         await resyncThreads(db, opened.adapter, workspaceId, mailboxId),
         { source: "mailbox resync", error: MAIL_ERRORS.badResponse },
       );
-      await ingestAll(context, result.messages, counts);
+      await ingestAll(context, held, result.messages, counts);
       const now = runtime.now();
       await updateSyncState(db, workspaceId, mailboxId, {
         cursor: result.cursor,
         lastReadAt: now,
         lastResyncAt: now,
+        ...READ_OK,
       });
       return false;
     }
-    await ingestAll(context, batch.messages, counts);
+    await ingestAll(context, held, batch.messages, counts);
     cursor = batch.cursor;
-    await updateSyncState(db, workspaceId, mailboxId, { cursor, lastReadAt: runtime.now() });
+    await updateSyncState(db, workspaceId, mailboxId, {
+      cursor,
+      lastReadAt: runtime.now(),
+      ...READ_OK,
+    });
     if (!batch.more) return false;
   }
   return true;
@@ -176,6 +212,9 @@ export async function syncMailbox(
     request.runAgainBy(
       more ? now : now + readEverySeconds(opened, mailbox.provider) * MS_PER_SECOND,
     );
+  } catch (error) {
+    await syncFailed(runtime.db, workspaceId, mailboxId, toAppError(error).code, runtime.now());
+    throw error;
   } finally {
     await opened.adapter.close();
     if (counts.skipped > 0) {

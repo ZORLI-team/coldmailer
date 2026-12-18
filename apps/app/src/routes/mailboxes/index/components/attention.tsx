@@ -3,13 +3,15 @@
  * (design/screens/Mailboxes.dc.html): a mailbox signed out says so and
  * offers Reconnect (the connect screen, AC-F018-1); one the bounce rate
  * paused says how many bounced and offers Resume (AC-F021-3). Nothing was
- * lost either way.
+ * lost either way. One whose replies keep failing to be read says since
+ * when, since a missed reply lets follow-ups go on (CR-139).
  */
 import { Banner, Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { mxw } from "../../components/messages.ts";
 import type { MailboxHealth } from "../queries.ts";
-import { needsAction, percent } from "./labels.ts";
+import { formatMoment } from "../../../../lib/format.ts";
+import { needsAction, notRead, percent } from "./labels.ts";
 
 export interface AttentionProps {
   mailboxes: readonly MailboxHealth[];
@@ -19,7 +21,24 @@ export interface AttentionProps {
   mayResume: (mailbox: MailboxHealth) => boolean;
 }
 
-export function Attention({ mailboxes, busy, onResume, mayResume }: AttentionProps) {
+export function Attention(props: AttentionProps) {
+  return (
+    <>
+      <Actions {...props} />
+      {notRead(props.mailboxes).map((mailbox) => (
+        <Banner key={`read-${mailbox.id}`}>
+          <strong>{mxw("mailboxes.notRead.title", { address: mailbox.address })}</strong>{" "}
+          {mxw("mailboxes.notRead.text", {
+            since: formatMoment(mailbox.reading.failingSince ?? 0),
+            code: mailbox.reading.errorCode ?? "",
+          })}
+        </Banner>
+      ))}
+    </>
+  );
+}
+
+function Actions({ mailboxes, busy, onResume, mayResume }: AttentionProps) {
   return needsAction(mailboxes).map((mailbox) =>
     mailbox.status === "reconnect_needed" ? (
       <Banner

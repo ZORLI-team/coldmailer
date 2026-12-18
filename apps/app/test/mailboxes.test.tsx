@@ -152,6 +152,23 @@ describe("the Mailboxes screen", () => {
     expect(within(row).queryByText("Healthy")).toBeNull();
   });
 
+  it("CR-139 a mailbox whose replies keep failing to be read says since when", async () => {
+    const failing = mailbox({
+      reading: {
+        lastReadAt: Date.UTC(2026, 10, 5, 9, 0),
+        failingSince: Date.UTC(2026, 10, 5, 9, 5),
+        errorCode: "mail.unavailable",
+      },
+    });
+    installNetwork(routes({ [HEALTH]: () => json(200, { items: [failing] }) }));
+    renderAppAt("/mailboxes");
+    const banner = (
+      await screen.findByText("Replies to sam@trybrightside.co are not being read.")
+    ).closest("[role='status']");
+    expect(banner?.textContent).toContain("(mail.unavailable)");
+    expect(banner?.textContent).toContain("reconnect the mailbox");
+  });
+
   it("AC-F021-3 says a mailbox is paused for bounces and resumes it", async () => {
     const network = installNetwork(
       routes({ [RESUME]: () => json(200, { mailbox: { ...PAUSED, sending: sending() } }) }),

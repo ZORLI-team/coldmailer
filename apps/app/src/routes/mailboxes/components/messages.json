@@ -124,6 +124,8 @@
   "mailboxes.signedOut.text": "Its sends are paused and nothing was lost. Reconnect it to send again.",
   "mailboxes.paused.title": "{address} is paused for bounces.",
   "mailboxes.paused.text": "{bounced} of its last {sent} sends bounced ({rate}, above {limit}). Its sends wait and nothing was lost. Check the addresses it sends to, then resume.",
+  "mailboxes.notRead.title": "Replies to {address} are not being read.",
+  "mailboxes.notRead.text": "Every read since {since} failed ({code}), so a reply could be missed and its follow-ups keep going. It is tried again on its own. If this goes on, reconnect the mailbox.",
   "mailboxes.domains.heading": "Sending domains",
   "mailboxes.domains.caption": "Sending domains and their DNS checks",
   "mailboxes.domains.manage": "Fix records or add a domain",

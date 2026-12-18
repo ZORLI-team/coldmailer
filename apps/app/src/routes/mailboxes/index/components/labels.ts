@@ -51,3 +51,13 @@ export function needsAction(mailboxes: readonly MailboxHealth[]): MailboxHealth[
       (mailbox.status === "reconnect_needed" || mailbox.sending.paused),
   );
 }
+
+/** The mailboxes whose replies keep failing to be read; a signed-out one already says so. */
+export function notRead(mailboxes: readonly MailboxHealth[]): MailboxHealth[] {
+  return mailboxes.filter(
+    (mailbox) =>
+      mailbox.access === "full" &&
+      mailbox.status !== "reconnect_needed" &&
+      mailbox.reading.failingSince !== null,
+  );
+}

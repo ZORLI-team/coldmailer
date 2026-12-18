@@ -1191,6 +1191,14 @@ export type MailboxHealth = {
     /** Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass. */
     domain: "pending" | "passing" | "failing" | "not_added";
   };
+  /** How replies are read from the mailbox (CR-139). */
+  reading: {
+    lastReadAt: number | null;
+    /** Since when every read of the mailbox has failed; null while reads succeed. */
+    failingSince: number | null;
+    /** The last failed read's code. */
+    errorCode: string | null;
+  };
 };
 
 export type ResumedMailbox = {

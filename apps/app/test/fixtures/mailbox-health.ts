@@ -28,6 +28,7 @@ export function mailbox(overrides: Record<string, unknown> = {}) {
     access: "full",
     status: "connected",
     sending: sending(),
+    reading: { lastReadAt: Date.UTC(2026, 10, 5, 9, 40), failingSince: null, errorCode: null },
     ...overrides,
   };
 }

@@ -61,10 +61,11 @@ export interface FakeGraph {
     address: string,
     options?: { clientId?: string; scopes?: readonly string[] },
   ): MicrosoftTokens;
-  /** Delivers a message from outside into the account's inbox. */
+  /** Delivers a message from outside into the account's inbox, or into Junk Email. */
   deliver(
     address: string,
     raw: string | Uint8Array,
+    folder?: "inbox" | "junkemail",
   ): Promise<{ id: string; conversationId: string }>;
   /** Raw messages sent through Graph by this account (or every account), oldest first. */
   submitted(address?: string): string[];
@@ -150,12 +151,12 @@ export function createFakeGraph(options: FakeGraphOptions = {}): FakeGraph {
         grantOptions.clientId ?? FAKE_MICROSOFT_CLIENT.clientId,
         [...(grantOptions.scopes ?? FAKE_GRAPH_SCOPES)],
       ),
-    async deliver(address, raw) {
+    async deliver(address, raw, folder = "inbox") {
       const bytes = typeof raw === "string" ? textBytes(raw) : raw;
       const message = insertMessage(core.world, account(address), {
         raw: bytes,
         headers: await readHeaders(bytes),
-        folder: "inbox",
+        folder,
         at: clock.now(),
       });
       return { id: message.id, conversationId: message.conversationId };

@@ -17,7 +17,7 @@ export interface ImapMessage {
 
 export interface ImapFolder {
   readonly name: string;
-  /** `\Sent` for the Sent folder (RFC 6154). */
+  /** `\Sent` for the Sent folder, `\Junk` for Junk (RFC 6154). */
   readonly specialUse: string | null;
   uidValidity: number;
   uidNext: number;
@@ -64,7 +64,11 @@ export function addMailAccount(
     address,
     username: input.username ?? address,
     password: input.password,
-    folders: [newFolder(state, "INBOX", null), newFolder(state, "Sent", "\\Sent")],
+    folders: [
+      newFolder(state, "INBOX", null),
+      newFolder(state, "Sent", "\\Sent"),
+      newFolder(state, "Junk", "\\Junk"),
+    ],
   };
   state.accounts.set(address, account);
   return account;

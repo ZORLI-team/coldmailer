@@ -103,6 +103,12 @@ export const mailboxSyncs = sqliteTable(
     /** Gmail push: when the watch ends and when it is renewed. */
     watchExpiresAt: integer("watch_expires_at"),
     watchRenewAt: integer("watch_renew_at"),
+    /** Since when every run has failed, and the last failure's code; null while runs succeed. */
+    failingSince: integer("failing_since"),
+    lastErrorCode: text("last_error_code"),
+    /** The provider id of a message that failed to store, and how many runs it failed. */
+    heldMessageId: text("held_message_id"),
+    heldAttempts: integer("held_attempts").notNull().default(0),
   },
   (table) => [index("mailbox_syncs_workspace").on(table.workspaceId, table.mailboxId)],
 );

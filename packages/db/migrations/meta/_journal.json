@@ -337,6 +337,13 @@
       "when": 1797593700721,
       "tag": "0048_company_thread_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1797598480356,
+      "tag": "0049_mailbox_sync_failures",
+      "breakpoints": true
     }
   ]
 }

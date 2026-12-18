@@ -139,6 +139,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   IMAP_ANSWER_MAX_BYTES: policy(67108864, "bytes", "fixed"),
   SYNC_READ_BATCH_MESSAGES: policy(25, "messages", "fixed"),
   SYNC_READS_PER_RUN: policy(4, "reads", "fixed"),
+  SYNC_MESSAGE_ATTEMPTS_MAX: policy(5, "runs", "fixed"),
   RESYNC_THREADS_MAX: policy(50, "threads", "fixed"),
   GOOGLE_KEYS_REFETCH_MIN_SECONDS: policy(60, "seconds", "fixed"),
   // Auth

@@ -67,7 +67,9 @@ describe("the fake IMAP server", () => {
 
     servers.changeUidValidity(SAM);
     const again = await command(client, "a5", "EXAMINE INBOX");
-    expect(again).toContain(`* OK [UIDVALIDITY ${validity + 2}] UIDs valid`);
+    const renewed = servers.folder(SAM, "INBOX").uidValidity;
+    expect(renewed).not.toBe(validity);
+    expect(again).toContain(`* OK [UIDVALIDITY ${renewed}] UIDs valid`);
     expect(again.at(-1)).toMatch(/^a5 OK \[READ-ONLY\]/);
   });
 

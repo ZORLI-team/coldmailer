@@ -3,7 +3,7 @@
 // know of a member's private mailbox (AC-F013-1), and resuming a mailbox the
 // bounce rate paused (AC-F021-3, CR-045).
 import { newId, type Id } from "@ce/core/ids";
-import { and, eq, resourceScopes, sendingDomains } from "@ce/db";
+import { and, eq, mailboxSyncs, resourceScopes, sendingDomains } from "@ce/db";
 import { BOUNCE_PAUSE_RATE, DAILY_CAP_WARMED, RAMP_START_PER_DAY } from "@ce/core/constants";
 import { env } from "cloudflare:workers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -60,6 +60,7 @@ interface Health {
     pauseRate: number;
     domain: string;
   };
+  reading: { lastReadAt: number | null; failingSince: number | null; errorCode: string | null };
 }
 
 const MINUTE = 60_000;
@@ -141,6 +142,34 @@ describe("the mailboxes' health", () => {
     ]);
     const [after] = await healthOf(as);
     expect(after).toMatchObject({ status: "connected", sending: { domain: "failing" } });
+  });
+
+  it("CR-139 shows when the mailbox was last read, and since when its reads keep failing", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    const id = await smtpMailbox(as);
+    const [unread] = await healthOf(as);
+    expect(unread?.reading).toEqual({ lastReadAt: null, failingSince: null, errorCode: null });
+    const readAt = clock.now();
+    const database = db();
+    await database.batch([
+      database.forWorkspace(workspaceId).insert(mailboxSyncs, {
+        mailboxId: id,
+        cursor: "imap1.1.1.-.-",
+        lastReadAt: readAt,
+        lastResyncAt: null,
+        watchExpiresAt: null,
+        watchRenewAt: null,
+        failingSince: readAt + MINUTE,
+        lastErrorCode: "mail.unavailable",
+      }),
+    ]);
+    const [failing] = await healthOf(as);
+    expect(failing?.reading).toEqual({
+      lastReadAt: readAt,
+      failingSince: readAt + MINUTE,
+      errorCode: "mail.unavailable",
+    });
   });
 
   it("AC-F021-3 shows a mailbox the bounce rate paused, with its bounces", async () => {
