@@ -178,6 +178,7 @@ describe("migrations on local D1", () => {
       "0048_company_thread_indexes.sql",
       "0049_mailbox_sync_failures.sql",
       "0050_reminder_failures.sql",
+      "0051_webhook_endpoint_failures.sql",
     ]);
   });
 

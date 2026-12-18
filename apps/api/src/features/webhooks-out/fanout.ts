@@ -8,7 +8,8 @@
  * is skipped, so a run cut short and redelivered never posts twice; the
  * processed mark does the same for a whole redelivered event. A triage
  * outcome read in a member's private mailbox is that member's alone
- * (AC-F013-4, CR-139): it never goes to the workspace's endpoints.
+ * (AC-F013-4, CR-139): it never goes to the workspace's endpoints. An
+ * endpoint that keeps failing is not posted to here (`health.ts`).
  */
 import type { EventEnvelope } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
@@ -18,7 +19,8 @@ import { MAILBOX_RESOURCE } from "../mailboxes/model.ts";
 import { isDeliverable } from "./catalog.ts";
 import { bodyOf } from "./deliveries.ts";
 import { listEndpoints } from "./endpoints.ts";
-import { deliverOnce } from "./send.ts";
+import { isFailing } from "./health.ts";
+import { deliverOnce, queueDelivery } from "./send.ts";
 import { workerWebhookContext, type WebhookContextSource } from "./worker.ts";
 
 export const WEBHOOK_HANDLER = "webhooks.deliver";
@@ -68,6 +70,15 @@ export function webhookDeliverer(
       );
       const body = bodyOf(event);
       for (const endpoint of endpoints) {
+        if (isFailing(endpoint)) {
+          const input = { eventId: event.id, eventType: event.type, body };
+          const id = await queueDelivery(webhooks, workspaceId, endpoint, input);
+          context.logger.info("webhook delivery left to the retry job", {
+            endpointId: endpoint.id,
+            id,
+          });
+          continue;
+        }
         const outcome = await deliverOnce(
           webhooks,
           workspaceId,

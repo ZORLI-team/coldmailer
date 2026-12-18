@@ -16,6 +16,8 @@ export function endpointView(row: EndpointRow) {
     description: row.description,
     events: row.events,
     enabled: row.status === "active",
+    failingSince: row.failingSince,
+    disabledReason: row.disabledReason,
     secretLast4: row.secretLast4,
     createdAt: row.createdAt,
     createdBy: row.createdBy,

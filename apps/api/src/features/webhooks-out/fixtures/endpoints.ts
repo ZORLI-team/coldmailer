@@ -10,6 +10,8 @@ export interface EndpointJson {
   url: string;
   events: string[];
   enabled: boolean;
+  failingSince: number | null;
+  disabledReason: "failing" | null;
   secretLast4: string;
 }
 export interface DeliveryJson {
@@ -48,4 +50,10 @@ export async function setUp() {
 
 export function headerOf(index: number, name: string): string {
   return receiver.received[index]?.headers[name.toLowerCase()] ?? "";
+}
+
+export async function endpointOf(as: As, id: string): Promise<EndpointJson | undefined> {
+  const response = await call("/v1/webhook-endpoints", as);
+  expect(response.status).toBe(200);
+  return (await response.json<{ items: EndpointJson[] }>()).items.find((each) => each.id === id);
 }

@@ -6,9 +6,11 @@
  * left behind by a removed endpoint or delivery is dropped. Each retry is
  * claimed first by moving its due time past the longest a run can take
  * (CR-139), so two overlapping runs never post the same delivery twice.
+ * A retry whose delivery cannot be read for another reason (D1 down) is
+ * kept for a later run, never dropped (CR-139).
  */
 import { WEBHOOK_OUT_TIMEOUT_SECONDS, WEBHOOK_RETRIES_PER_SWEEP } from "@ce/core/constants";
-import { toAppError } from "@ce/core/errors";
+import { isAppError, toAppError } from "@ce/core/errors";
 import type { EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -17,6 +19,8 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { WebhookContext } from "./context.ts";
 import { attempt, settle } from "./deliveries.ts";
+import { WEBHOOK_ERRORS } from "./errors.ts";
+import { healthAfter } from "./health.ts";
 import { requireDelivery, unitSink } from "./send.ts";
 import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { createVault } from "../../platform/vault/index.ts";
@@ -52,7 +56,13 @@ async function retryOne(
   const instance = db.forInstance();
   const drop = () =>
     instance.delete(webhookRetries, eq(webhookRetries.deliveryId, retry.deliveryId));
-  const delivery = await requireDelivery(context, workspaceId, retry.deliveryId).catch(() => null);
+  // Only a delivery that is gone drops its retry; any other failure keeps it (CR-139).
+  const delivery = await requireDelivery(context, workspaceId, retry.deliveryId).catch(
+    (error: unknown) => {
+      if (isAppError(error) && error.code === WEBHOOK_ERRORS.notFound.code) return null;
+      throw error;
+    },
+  );
   const repository = db.forWorkspace(workspaceId);
   const [endpoint] =
     delivery === null
@@ -80,6 +90,10 @@ async function retryOne(
     sink,
     disabled ? "endpoint_disabled" : "gave_up",
   );
+  if (!disabled) {
+    const at = { now: context.runtime.now(), correlationId };
+    for (const query of healthAfter(db, workspaceId, endpoint, outcome, at)) uow.add(query);
+  }
   await commitAndDispatch(context.runtime, uow, events, context.logger);
   return status;
 }

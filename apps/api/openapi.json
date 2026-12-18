@@ -6427,6 +6427,15 @@
           "description": { "type": "string" },
           "events": { "type": "array", "items": { "type": "string" } },
           "enabled": { "type": "boolean" },
+          "failingSince": {
+            "type": ["integer", "null"],
+            "description": "Since when every delivery has failed; null after a success. New deliveries then wait for the retry job."
+          },
+          "disabledReason": {
+            "type": ["string", "null"],
+            "enum": ["failing", null],
+            "description": "`failing` when it was turned off for failing WEBHOOK_OUT_MAX_HOURS; turn it on again to resume."
+          },
           "secretLast4": {
             "type": "string",
             "description": "The signing secret's last 4 characters."
@@ -6440,6 +6449,8 @@
           "description",
           "events",
           "enabled",
+          "failingSince",
+          "disabledReason",
           "secretLast4",
           "createdAt",
           "createdBy"

@@ -3058,6 +3058,10 @@ export type WebhookEndpoint = {
   description: string;
   events: string[];
   enabled: boolean;
+  /** Since when every delivery has failed; null after a success. New deliveries then wait for the retry job. */
+  failingSince: number | null;
+  /** `failing` when it was turned off for failing WEBHOOK_OUT_MAX_HOURS; turn it on again to resume. */
+  disabledReason: "failing" | null;
   /** The signing secret's last 4 characters. */
   secretLast4: string;
   createdAt: number;

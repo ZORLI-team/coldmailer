@@ -45,6 +45,10 @@ export const webhookEndpoints = sqliteTable(
     secretLast4: text("secret_last4").notNull(),
     /** BuildBase user id of who added it. */
     createdBy: text("created_by").notNull(),
+    /** Since when every attempt has failed; null after a success (CR-139). */
+    failingSince: integer("failing_since"),
+    /** `failing` when it was turned off for failing WEBHOOK_OUT_MAX_HOURS; null otherwise. */
+    disabledReason: text("disabled_reason", { enum: ["failing"] }),
   },
   (table) => [index("webhook_endpoints_workspace_created").on(table.workspaceId, table.createdAt)],
 );

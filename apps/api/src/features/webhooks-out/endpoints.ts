@@ -138,6 +138,8 @@ export async function updateEndpoint(
 ): Promise<EndpointRow> {
   const { db } = context.runtime;
   const before = await requireEndpoint(db, change.workspaceId, id);
+  // Turning it on or off by hand starts its health afresh (CR-139).
+  const health = changes.enabled === undefined ? {} : { failingSince: null, disabledReason: null };
   const next = {
     url: changes.url === undefined ? before.url : urlOf(changes.url),
     description:
@@ -152,7 +154,7 @@ export async function updateEndpoint(
   };
   const repository = db.forWorkspace(change.workspaceId);
   const [updated] = await db.batch([
-    repository.update(webhookEndpoints, next, eq(webhookEndpoints.id, id)),
+    repository.update(webhookEndpoints, { ...next, ...health }, eq(webhookEndpoints.id, id)),
     audit(repository, change, "webhook.changed", id, snapshot(before), snapshot(next)),
   ]);
   const [row] = updated;
