@@ -193,6 +193,31 @@ export function checkDraft(answer: DraftAnswer, context: DraftingContext): Check
   ];
 }
 
+/** Checks that read what the model listed beside its text, which written text does not have. */
+const LISTED_ONLY: readonly DraftCheck[] = ["no_next_step", "wrong_language"];
+
+/**
+ * The checks a reply written outside the model (by a person's agent) is held
+ * to: figures, prices, links, earlier commitments, length and signature.
+ * Claims, questions, language and next step need what the model lists with
+ * its text, so they are left out.
+ */
+export function writtenTextFailures(body: string, context: DraftingContext): CheckFailure[] {
+  const answer: DraftAnswer = {
+    body,
+    language: context.rules.language,
+    next_step: "",
+    questions: [],
+    claims: [],
+    unanswerable: [],
+  };
+  return [
+    ...textFailures(answer, context),
+    ...commitmentFailures(body, context.account, context.attributes),
+    ...formFailures(answer, context).filter((failure) => !LISTED_ONLY.includes(failure.check)),
+  ];
+}
+
 /** The distinct checks that failed, in the catalog's order. */
 export function failedChecks(failures: readonly CheckFailure[]): DraftCheck[] {
   return inCheckOrder(failures.map((failure) => failure.check));

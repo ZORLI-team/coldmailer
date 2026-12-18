@@ -27,9 +27,9 @@ async function agents() {
 export async function agentOf(c: Context<AppEnv>, key: string) {
   const member = await signedInUser(c);
   const db = createEventRuntime(c.env).db;
-  if (key !== NEW_PERSONA_KEY) await personaDefinition(db, member, key);
+  const saved = key === NEW_PERSONA_KEY ? null : await personaDefinition(db, member, key);
   const agent = await builderFor(await agents(), member.workspaceId, member.userId, key);
-  return { member, db, agent, correlationId: c.get("correlationId") };
+  return { member, db, agent, saved, correlationId: c.get("correlationId") };
 }
 
 /** The conversation from a turn, or the error it failed with. */

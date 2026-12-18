@@ -64,6 +64,8 @@ export const threads = sqliteTable(
       table.mailboxId,
       table.lastMessageAt,
     ),
+    // A company's threads: the account page, its timeline and data rights (CR-139).
+    index("threads_workspace_company").on(table.workspaceId, table.companyId, table.lastMessageAt),
   ],
 );
 

@@ -175,6 +175,7 @@ describe("migrations on local D1", () => {
       "0045_results_contacted.sql",
       "0046_crm_records.sql",
       "0047_tracking_control_versions.sql",
+      "0048_company_thread_indexes.sql",
     ]);
   });
 

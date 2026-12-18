@@ -240,6 +240,15 @@ describe("what an agent may do", () => {
     }
     await answered(api, t.memberToken, "list_sequences", {});
     await answered(api, t.memberToken, "list_saved_views", {});
+    // A grouped tool's read action is a read, though the tool also writes.
+    await answered(api, t.memberToken, "manage_attributes", { action: "list" });
+    const groupedWrite = await callTool(api, t.ownerToken, "manage_attributes", {
+      action: "create",
+      body: { subject: "company", key: "tier", label: "Tier", type: "text" },
+    });
+    expect(refusal(groupedWrite)).toMatchObject({
+      details: { code: "billing.feature_not_in_plan" },
+    });
     await answered(api, t.memberToken, "get_smtp_connect_link", {});
     await answered(api, t.memberToken, "get_app_link", { action: "save_crm_key" });
   });

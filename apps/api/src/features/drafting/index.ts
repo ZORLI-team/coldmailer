@@ -96,3 +96,4 @@ export async function draftOnRequest(
 }
 export { draftAnswerSchema, type DraftAnswer } from "./schema.ts";
 export { WAITING_STATUSES, type DraftBasis, type Landed } from "./store.ts";
+export { checkWrittenText, type WrittenTextDeps } from "./written-text.ts";

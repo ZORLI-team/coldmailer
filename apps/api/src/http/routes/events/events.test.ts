@@ -26,7 +26,7 @@ describe("GET /v1/events", () => {
     const response = await call(`/v1/events?correlationId=${correlationId}`, workspaceId);
     expect(response.status).toBe(200);
     const page = await response.json<Page<EventRecord>>();
-    expect(page.nextCursor).toBeNull();
+    expect(page.next).toBeNull();
     // Newest first: the dead letter's event, the follow-up, then the inbound event.
     expect(page.items.map((each) => each.type).sort()).toEqual([
       "dead_letter.created",
@@ -76,15 +76,15 @@ describe("GET /v1/events", () => {
     for (;;) {
       const page = await (await call(path, workspaceId)).json<Page<EventRecord>>();
       seen.push(...page.items.map((each) => each.id));
-      if (page.nextCursor === null) break;
-      path = `/v1/events?limit=1&cursor=${page.nextCursor}`;
+      if (page.next === null) break;
+      path = `/v1/events?limit=1&before=${page.next}`;
     }
     expect(seen).toHaveLength(3);
     expect(new Set(seen).size).toBe(3);
 
     const tooMany = await call(`/v1/events?limit=${String(EVENTS_PAGE_SIZE + 1)}`, workspaceId);
     expect(tooMany.status).toBe(400);
-    const badCursor = await call("/v1/events?cursor=not-a-cursor", workspaceId);
+    const badCursor = await call("/v1/events?before=not-a-cursor", workspaceId);
     expect(badCursor.status).toBe(400);
     expect(await errorOf(badCursor)).toMatchObject({ code: "validation.invalid_input" });
   });

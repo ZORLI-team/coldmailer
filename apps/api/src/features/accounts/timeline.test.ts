@@ -63,22 +63,25 @@ describe("a company's timeline", () => {
       mailboxIds,
       limit: 100,
     });
-    const walked: string[] = [];
-    let cursor: string | undefined;
-    for (let pages = 0; pages < 50; pages += 1) {
-      const page = await timelineOf(repository, env.BLOBS, {
-        companyId: t.companyId,
-        mailboxIds,
-        cursor,
-        limit: 3,
-      });
-      expect(page.items.length).toBeLessThanOrEqual(3);
-      walked.push(...page.items.map((entry) => entry.key));
-      if (page.next === null) break;
-      cursor = page.next;
+    // Messages are read a page at a time: a page of one meets every boundary.
+    for (const limit of [1, 3]) {
+      const walked: string[] = [];
+      let cursor: string | undefined;
+      for (let pages = 0; pages < 50; pages += 1) {
+        const page = await timelineOf(repository, env.BLOBS, {
+          companyId: t.companyId,
+          mailboxIds,
+          cursor,
+          limit,
+        });
+        expect(page.items.length).toBeLessThanOrEqual(limit);
+        walked.push(...page.items.map((entry) => entry.key));
+        if (page.next === null) break;
+        cursor = page.next;
+      }
+      expect(walked).toEqual(whole.items.map((entry) => entry.key));
+      expect(new Set(walked).size).toBe(walked.length);
     }
-    expect(walked).toEqual(whole.items.map((entry) => entry.key));
-    expect(new Set(walked).size).toBe(walked.length);
     const refused = await api("GET", `${t.path}/timeline?cursor=nonsense`, t.owner);
     expect(refused.status).toBe(400);
   });

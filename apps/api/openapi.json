@@ -137,9 +137,9 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/EventRecord" } },
-          "nextCursor": { "type": ["string", "null"] }
+          "next": { "type": ["string", "null"] }
         },
-        "required": ["items", "nextCursor"]
+        "required": ["items", "next"]
       },
       "EventRecord": {
         "type": "object",
@@ -208,9 +208,9 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/DeadLetter" } },
-          "nextCursor": { "type": ["string", "null"] }
+          "next": { "type": ["string", "null"] }
         },
-        "required": ["items", "nextCursor"]
+        "required": ["items", "next"]
       },
       "DeadLetter": {
         "type": "object",
@@ -3359,7 +3359,7 @@
           },
           "draft": { "$ref": "#/components/schemas/PersonaAgentDraftInput" }
         },
-        "required": ["text", "draft"],
+        "required": ["text"],
         "additionalProperties": false
       },
       "PersonaAgentDraftInput": {
@@ -3578,7 +3578,7 @@
           "research"
         ],
         "additionalProperties": false,
-        "description": "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it."
+        "description": "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. Left out, the agent works on the draft it last wrote, else the persona's current version, else an empty persona."
       },
       "PersonaTemplateList": {
         "type": "object",
@@ -6834,11 +6834,11 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "description": "From the previous page."
+              "description": "The `next` of the previous page."
             },
             "required": false,
-            "description": "From the previous page.",
-            "name": "cursor",
+            "description": "The `next` of the previous page.",
+            "name": "before",
             "in": "query"
           },
           {
@@ -6998,11 +6998,11 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "description": "From the previous page."
+              "description": "The `next` of the previous page."
             },
             "required": false,
-            "description": "From the previous page.",
-            "name": "cursor",
+            "description": "The `next` of the previous page.",
+            "name": "before",
             "in": "query"
           },
           {

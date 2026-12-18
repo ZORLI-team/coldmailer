@@ -52,7 +52,7 @@ export type Error = {
 
 export type EventPage = {
   items: EventRecord[];
-  nextCursor: string | null;
+  next: string | null;
 };
 
 export type EventRecord = {
@@ -88,7 +88,7 @@ export type HandlerRun = {
 
 export type DeadLetterPage = {
   items: DeadLetter[];
-  nextCursor: string | null;
+  next: string | null;
 };
 
 export type DeadLetter = {
@@ -1553,10 +1553,10 @@ export type PersonaAgentDraft = {
 
 export type PersonaAgentMessage = {
   text: string;
-  draft: PersonaAgentDraftInput;
+  draft?: PersonaAgentDraftInput;
 };
 
-/** The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. */
+/** The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. Left out, the agent works on the draft it last wrote, else the persona's current version, else an empty persona. */
 export type PersonaAgentDraftInput = {
   name: string;
   /** The offer this persona is for (an offer in the workspace), or null. */

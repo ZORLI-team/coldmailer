@@ -36,6 +36,7 @@ import { isEdited, wordDiff } from "./diff.ts";
 import { APPROVAL_ERRORS } from "./errors.ts";
 import { draftEvent, type EventScope } from "./events.ts";
 import { waitingAgain } from "./reminders.ts";
+import type { TextChecker } from "./written.ts";
 import {
   draftedVersion,
   findDraft,
@@ -52,6 +53,8 @@ export interface ApprovalContext {
   readonly approver: Approver;
   readonly correlationId: string;
   readonly logger: Logger;
+  /** Set when a person's agent made the request: the text it writes gets drafting's checks. */
+  readonly agentText?: TextChecker | undefined;
 }
 
 export function scopeOf(context: ApprovalContext): EventScope {

@@ -12,7 +12,7 @@
  * - its do-not-contact domains: no step goes to a domain on the list
  *   (AC-F042-3).
  */
-import { CAMPAIGN_MAILBOXES_MAX, CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
+import { CAMPAIGN_MAILBOXES_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -26,6 +26,7 @@ import {
   ne,
   or,
   campaignMailboxes,
+  countAll,
   campaigns,
   dncDomains,
   enrollments,
@@ -145,8 +146,9 @@ export async function campaignPool(
 /**
  * The pool mailbox a new or moved enrolment of the campaign sends from: of
  * the pool's mailboxes that can send (`usable`), leaving out `except`, the
- * one with the fewest running or waiting enrolments (counted up to
- * CAMPAIGNS_PAGE_SIZE each), the first added on a tie; null when none can.
+ * one with the fewest running or waiting enrolments (counted by D1, one row
+ * per mailbox, however many there are), the first added on a tie; null when
+ * none can.
  */
 export async function poolMailbox(
   db: Database,
@@ -169,22 +171,22 @@ export async function poolMailbox(
     if (id !== options.except && (await options.usable(id))) candidates.push(id);
   }
   if (candidates.length === 0) return null;
-  const loads = await db.batch(
-    candidates.map((id) =>
-      workspace.select(enrollments, {
-        where: and(
-          eq(enrollments.mailboxId, id),
-          inArray(enrollments.status, ["active", "paused"]),
-        ),
-        limit: CAMPAIGNS_PAGE_SIZE,
-      }),
-    ),
+  const counted = await workspace.aggregate(
+    enrollments,
+    { mailboxId: enrollments.mailboxId, running: countAll },
+    {
+      where: and(
+        inArray(enrollments.mailboxId, candidates),
+        inArray(enrollments.status, ["active", "paused"]),
+      ),
+      groupBy: [enrollments.mailboxId],
+    },
   );
-  let best = 0;
-  loads.forEach((rows, at) => {
-    if (rows.length < (loads[best]?.length ?? 0)) best = at;
-  });
-  return candidates[best] ?? null;
+  const load = new Map(counted.map((row) => [row.mailboxId, row.running]));
+  let best: Id<"mbx"> | null = null;
+  for (const id of candidates)
+    if (best === null || (load.get(id) ?? 0) < (load.get(best) ?? 0)) best = id;
+  return best;
 }
 
 /**

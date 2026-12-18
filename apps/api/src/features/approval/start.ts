@@ -32,7 +32,8 @@ import { authorizeApproval } from "./access.ts";
 import { checkedBody } from "./changes.ts";
 import { APPROVAL_ERRORS } from "./errors.ts";
 import { draftEvent } from "./events.ts";
-import { PERSON_EDIT, PERSON_WRITER, type DraftRow } from "./store.ts";
+import type { DraftRow } from "./store.ts";
+import { writtenText } from "./written.ts";
 
 /** A draft that is still open: being written, waiting, approved or being sent. */
 const OPEN = ["drafting", "needs_input", "needs_approval", "approved", "sending"] as const;
@@ -115,7 +116,7 @@ function requested(
   return auditRow(context, "draft.requested", draft as DraftRow, { before: {}, after });
 }
 
-/** Stores the person's text as a new draft's first version, ready for approval. */
+/** Stores the person's text (or their agent's, checked) as a new draft's first version. */
 async function startFromBody(
   context: ApprovalContext,
   basis: DraftBasis,
@@ -124,15 +125,16 @@ async function startFromBody(
   const { runtime, approver } = context;
   const repository = runtime.db.forWorkspace(approver.viewer.workspaceId);
   const body = checkedBody(text);
+  const written = await writtenText(context, basis, body);
   const { mode, ...rest } = basis;
   const row = {
     id: newId("drf"),
     ...rest,
     replyMode: mode,
-    status: "needs_approval",
-    statusReason: null,
+    status: written.status,
+    statusReason: written.statusReason,
     version: 1,
-    failedChecks: [],
+    failedChecks: written.failedChecks,
     outdatedAt: null,
   } satisfies Omit<Row<typeof drafts>, "workspaceId" | "createdAt" | "updatedAt">;
   const event = draftEvent(scopeOf(context), "draft.created", row, {
@@ -140,10 +142,10 @@ async function startFromBody(
     contactId: basis.contactId,
     companyId: basis.companyId,
     version: 1,
-    status: "needs_approval",
-    reason: null,
+    status: written.status,
+    reason: written.statusReason,
     cause: "rewrite",
-    failedChecks: [],
+    failedChecks: written.failedChecks,
   });
   const uow = repository.unitOfWork();
   uow.add(repository.insert(drafts, row));
@@ -152,7 +154,7 @@ async function startFromBody(
       draftId: row.id,
       version: 1,
       attempt: 1,
-      status: "passed",
+      status: written.version.status,
       body,
       details: {
         language: null,
@@ -162,20 +164,24 @@ async function startFromBody(
         unanswerable: [],
         sources: {},
       },
-      failedChecks: [],
+      failedChecks: written.failedChecks,
       trims: [],
       instruction: null,
-      provider: PERSON_WRITER,
-      model: PERSON_WRITER,
-      promptVersion: PERSON_EDIT,
+      provider: written.version.provider,
+      model: written.version.model,
+      promptVersion: written.version.promptVersion,
       requestedBy: approver.viewer.userId,
     }),
   );
-  uow.add(requested(context, row, { status: row.status, version: 1, written: "person" }));
+  uow.add(requested(context, row, { status: row.status, version: 1, written: written.written }));
   uow.emit(event);
   await uow.commit();
   await dispatchAll(context, [event]);
-  context.logger.info("approval.requested", { written: "person", characters: body.length });
+  context.logger.info("approval.requested", {
+    written: written.written,
+    characters: body.length,
+    failedChecks: written.failedChecks,
+  });
   return row.id;
 }
 

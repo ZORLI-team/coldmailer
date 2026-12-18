@@ -78,6 +78,12 @@ export const inboxThreads = sqliteTable(
       table.lastActivityAt,
       table.threadId,
     ),
+    // The inbox's `company:` filter and a company's threads (CR-139).
+    index("inbox_threads_workspace_company").on(
+      table.workspaceId,
+      table.companyId,
+      table.lastActivityAt,
+    ),
   ],
 );
 

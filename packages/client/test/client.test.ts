@@ -6,7 +6,7 @@ import { createCorrelationIds } from "../src/http/correlation.ts";
 import { API_BASE, apiError, json, mockApi, type MockApi } from "./fixtures/mock-api.ts";
 
 const COR_ID = /^cor_[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
-const page = { items: [], nextCursor: null };
+const page = { items: [], next: null };
 
 function clientFor(api: MockApi, options: Partial<ApiClientOptions> = {}) {
   return createApiClient({ baseUrl: `${API_BASE}/`, fetch: api.fetch, ...options });
@@ -63,7 +63,7 @@ describe("API client requests", () => {
     const client = clientFor(api);
     await client.call("replayDeadLetter", { path: { id: "evt_1:notify" } });
     await client.call("listEvents", {
-      query: { type: "message.received", limit: 5, cursor: undefined },
+      query: { type: "message.received", limit: 5, before: undefined },
     });
     await client.call("updateSetting", {
       path: { section: "sending" },
@@ -75,6 +75,20 @@ describe("API client requests", () => {
     expect(list?.url.search).toBe("?limit=5&type=message.received");
     expect(update?.headers.get("Content-Type")).toBe("application/json");
     expect(update?.body).toEqual({ value: { pace: 2 }, version: 3 });
+  });
+
+  it("CR-123 sends Idempotency-Key on a create route when the caller names one, and nothing else", async () => {
+    const api = mockApi().on("POST /v1/sequences/seq_1/enrollments", () => json({}, 201));
+    const client = clientFor(api);
+    const body = { email: "ana@example.com", mailboxId: "mbx_1" };
+    await client.call("enrolContact", {
+      path: { id: "seq_1" },
+      headers: { "Idempotency-Key": "retry-1" },
+      body,
+    });
+    await client.call("enrolContact", { path: { id: "seq_1" }, body });
+    expect(api.requests[0]?.headers.get("Idempotency-Key")).toBe("retry-1");
+    expect(api.requests[1]?.headers.has("Idempotency-Key")).toBe(false);
   });
 
   it("AC-F016-2 answers each operation's typed output", async () => {

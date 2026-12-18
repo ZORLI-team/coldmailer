@@ -2,7 +2,7 @@
 // a fake BuildBase. The org API token is swapped at BuildBase's token
 // exchange route, and every call runs on the session it gives. The token
 // itself is never the Bearer, since the real server refuses it.
-import { SESSION_CACHE_SECONDS } from "@ce/core/constants";
+import { BUILDBASE_SERVICE_SESSION_SECONDS, SESSION_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
@@ -88,6 +88,25 @@ describe("the service credential", () => {
     expect(again).not.toBe(first);
     expect(again.expiresAt).toBe(first.expiresAt + SESSION_CACHE_SECONDS * MS_PER_SECOND);
     expect(tokenReads()).toBe(2);
+  });
+
+  it("AC-F011-3 reading the token again keeps its session until half of BUILDBASE_SERVICE_SESSION_SECONDS has passed", async () => {
+    const { clock, fake, sessions, tokenReads } = standalone();
+    const exchangedAt = clock.now();
+    const first = await sessions.current();
+    const minutes = 10;
+    for (let minute = 1; minute <= minutes; minute += 1) {
+      clock.set(exchangedAt + minute * SESSION_CACHE_SECONDS * MS_PER_SECOND);
+      expect((await sessions.current()).sessionId).toBe(first.sessionId);
+    }
+    expect(tokenReads()).toBe(minutes + 1);
+    expect(fake.requestsTo("/token/exchange")).toHaveLength(1);
+
+    clock.set(exchangedAt + (BUILDBASE_SERVICE_SESSION_SECONDS * MS_PER_SECOND) / 2);
+    const renewed = await sessions.current();
+    expect(renewed.sessionId).not.toBe(first.sessionId);
+    expect(await sessions.current()).toBe(renewed);
+    expect(fake.requestsTo("/token/exchange")).toHaveLength(2);
   });
 
   it("AC-F011-3 callers asking at the same time share one vault read", async () => {

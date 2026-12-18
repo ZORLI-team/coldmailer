@@ -23,6 +23,7 @@ import {
   RESOURCES_READ,
 } from "./context.ts";
 import { agentMessageSchema, agentParamsSchema, conversationSchema } from "./schemas.ts";
+import { startingDraft } from "./starting-draft.ts";
 
 const TAGS = ["personas"];
 const json = <Schema>(description: string, schema: Schema) => ({
@@ -106,8 +107,9 @@ export const sendAgentMessageRoute = defineRoute({
   }),
   handler: async (c) => {
     const key = c.req.valid("param").id;
-    const { member, db, agent, correlationId } = await agentOf(c, key);
-    const { text, draft } = c.req.valid("json");
+    const { member, db, agent, saved, correlationId } = await agentOf(c, key);
+    const { text, draft: given } = c.req.valid("json");
+    const draft = given ?? startingDraft(await agent.conversation(), saved);
     // Recorded so data rights can find and empty the conversation (CR-069, T-065).
     await recordConversation(db, member, key);
     const offer = await briefOf(db, member.workspaceId, draft.offerId);

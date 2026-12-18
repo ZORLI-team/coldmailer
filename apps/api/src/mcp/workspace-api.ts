@@ -5,9 +5,13 @@
  * session (from the agent's token) as the session cookie and the workspace
  * it names, so the routes' own guards decide: the same permissions,
  * mailbox visibility and approval rules as in the app, and the audit log
- * names the person. Nothing here reads D1 or skips a guard.
+ * names the person. Nothing here reads D1 or skips a guard. Every call is
+ * marked as the agent's (`X-Written-By: agent`), so a reply's text it writes
+ * is stored as the agent's and gets drafting's checks, not taken as the
+ * person's own edit.
  */
 import type { Id } from "@ce/core/ids";
+import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../features/approval/written.ts";
 import { CORRELATION_HEADER } from "../http/middleware/correlation.ts";
 import { SESSION_COOKIE } from "../http/routes/auth/cookie.ts";
 import {
@@ -120,6 +124,7 @@ export function workspaceApi(ctx: OutreachToolContext, target: string): Workspac
       Cookie: `${SESSION_COOKIE}=${ctx.auth.sessionId}`,
       [WORKSPACE_HEADER]: target,
       [CORRELATION_HEADER]: correlationId,
+      [WRITTEN_BY_HEADER]: AGENT_WRITER,
     });
     if (body !== undefined) headers.set("Content-Type", "application/json");
     const response = await dispatch(

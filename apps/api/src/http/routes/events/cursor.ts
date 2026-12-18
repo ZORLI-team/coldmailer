@@ -26,7 +26,7 @@ export function decodeCursor(cursor: string): CursorPosition {
   } catch (error) {
     throw new AppError(CORE_ERRORS.invalidInput, {
       message: "The cursor is not one this API gave out.",
-      details: { field: "cursor" },
+      details: { field: "before" },
       cause: error,
     });
   }
@@ -40,9 +40,9 @@ export function pageOf<Row>(
   rows: readonly Row[],
   limit: number,
   positionOf: (row: Row) => CursorPosition,
-): { items: Row[]; nextCursor: string | null } {
+): { items: Row[]; next: string | null } {
   const items = rows.slice(0, limit);
   const last = items.at(-1);
   const more = rows.length > limit && last !== undefined;
-  return { items, nextCursor: more ? encodeCursor(positionOf(last)) : null };
+  return { items, next: more ? encodeCursor(positionOf(last)) : null };
 }
