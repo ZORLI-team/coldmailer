@@ -19,6 +19,7 @@ import { moveBack } from "../move-back.ts";
 import { fitOf, rejectedPage } from "../store.ts";
 import {
   companyParamsSchema,
+  personaQuerySchema,
   fitSchema,
   rejectedPageSchema,
   rejectedQuerySchema,
@@ -71,8 +72,8 @@ export const getFitRoute = defineRoute({
     path: "/{companyId}",
     operationId: "getCompanyFit",
     tags: TAGS,
-    summary: "Where one company stands for the persona its last research read for",
-    request: { params: companyParamsSchema },
+    summary: "Where one company stands for a persona (by default, the one last scored)",
+    request: { params: companyParamsSchema, query: personaQuerySchema },
     responses: {
       200: json("The company's fit.", fitSchema),
       ...refusals(RESOURCES_READ),
@@ -81,7 +82,11 @@ export const getFitRoute = defineRoute({
   }),
   handler: async (c) => {
     const { workspace } = await fitContext(c);
-    const row = await fitOf(workspace, c.req.valid("param").companyId);
+    const row = await fitOf(
+      workspace,
+      c.req.valid("param").companyId,
+      c.req.valid("query").personaId,
+    );
     if (row === null) throw new AppError(FIT_ERRORS.notFound);
     return c.json(fitView(row), 200);
   },
@@ -95,7 +100,7 @@ export const moveBackRoute = defineRoute({
     operationId: "moveBackCompany",
     tags: TAGS,
     summary: "Move a rejected company back: accepted by a person, its reason kept",
-    request: { params: companyParamsSchema },
+    request: { params: companyParamsSchema, query: personaQuerySchema },
     responses: {
       200: json("The company's fit, accepted by a person.", fitSchema),
       ...refusals(MOVE_BACK),
@@ -110,6 +115,7 @@ export const moveBackRoute = defineRoute({
       {
         workspaceId: member.workspaceId,
         companyId: c.req.valid("param").companyId,
+        personaId: c.req.valid("query").personaId,
         actor: member.userId,
         correlationId: c.get("correlationId"),
       },

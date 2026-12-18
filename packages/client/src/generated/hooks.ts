@@ -154,7 +154,7 @@ export const useGetCampaign = createQueryHook("getCampaign");
 /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
 export const useGetCompany = createQueryHook("getCompany");
 
-/** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
+/** Where one company stands for a persona (by default, the one last scored): `GET /v1/fit/{companyId}`, needs `resources.read`. */
 export const useGetCompanyFit = createQueryHook("getCompanyFit");
 
 /** Who said what to whom at a company, newest first: `GET /v1/companies/{id}/timeline`, needs `resources.read`. */

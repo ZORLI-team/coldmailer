@@ -53,7 +53,7 @@ export async function endRun(
 ): Promise<RunOutcome> {
   const { runtime, logger } = research;
   const workspace = runtime.db.forWorkspace(params.workspaceId);
-  if (isRunning(await briefOf(workspace, params.companyId), params.runId)) {
+  if (isRunning(await briefOf(workspace, params.companyId, params.personaId), params.runId)) {
     await commitAndDispatch(
       runtime,
       workspace.unitOfWork().add(endQuery(workspace, params, status, reason, runtime.now())),
@@ -82,7 +82,11 @@ function guarded(name: string, run: StepWork): ResearchStep<StepContext> {
       const { params } = context;
       if (!(await isWorkspaceActive(runtime.db, params.workspaceId)))
         return end(await endRun(context, "workspace_archived", "stopped"));
-      const brief = await briefOf(runtime.db.forWorkspace(params.workspaceId), params.companyId);
+      const brief = await briefOf(
+        runtime.db.forWorkspace(params.workspaceId),
+        params.companyId,
+        params.personaId,
+      );
       if (!isRunning(brief, params.runId)) return end({ status: "stopped", reason: "superseded" });
       return await run(context, state, brief);
     },

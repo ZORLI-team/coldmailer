@@ -22,8 +22,8 @@ export async function calibrationView(db: Database, member: PersonaViewer, perso
   const ids = calibration?.companyIds ?? [];
   const [companies, briefs, fits, marks] = await Promise.all([
     companiesById(workspace, ids),
-    briefsOf(workspace, ids),
-    fitsOf(workspace, ids),
+    briefsOf(workspace, ids, personaId),
+    fitsOf(workspace, ids, personaId),
     ids.length === 0
       ? []
       : workspace.select(calibrationMarks, {

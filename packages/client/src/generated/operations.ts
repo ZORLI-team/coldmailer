@@ -579,11 +579,15 @@ export interface Operations {
     output: Schemas.Company;
     errorStatus: 401 | 403 | 404;
   };
-  /** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
+  /** Where one company stands for a persona (by default, the one last scored): `GET /v1/fit/{companyId}`, needs `resources.read`. */
   getCompanyFit: {
     input: {
       path: {
         companyId: string;
+      };
+      query?: {
+        /** The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out. */
+        personaId?: string;
       };
     };
     inputRequired: true;
@@ -1409,6 +1413,10 @@ export interface Operations {
     input: {
       path: {
         companyId: string;
+      };
+      query?: {
+        /** The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out. */
+        personaId?: string;
       };
     };
     inputRequired: true;
@@ -3101,7 +3109,7 @@ export const operations = {
     method: "GET",
     path: "/v1/fit/{companyId}",
     pathParams: ["companyId"],
-    queryParams: [],
+    queryParams: ["personaId"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -3893,7 +3901,7 @@ export const operations = {
     method: "POST",
     path: "/v1/fit/{companyId}/move-back",
     pathParams: ["companyId"],
-    queryParams: [],
+    queryParams: ["personaId"],
     headerParams: [],
     body: false,
     successStatus: 200,

@@ -178,20 +178,31 @@ export async function emailsOfContacts(
   );
 }
 
+/** The companies' fits for one persona (CR-139: each persona has its own). */
 export async function fitsOf(
   workspace: ScopedRepository,
   companyIds: readonly string[],
+  personaId: string,
 ): Promise<FitRow[]> {
   return await byIds(companyIds, (list) =>
-    workspace.select(fitScores, { where: inJsonList(fitScores.companyId, list) }),
+    workspace.select(fitScores, {
+      where: and(eq(fitScores.personaId, personaId), inJsonList(fitScores.companyId, list)),
+    }),
   );
 }
 
+/** The companies' research briefs for one persona. */
 export async function briefsOf(
   workspace: ScopedRepository,
   companyIds: readonly string[],
+  personaId: string,
 ): Promise<BriefRow[]> {
   return await byIds(companyIds, (list) =>
-    workspace.select(researchBriefs, { where: inJsonList(researchBriefs.companyId, list) }),
+    workspace.select(researchBriefs, {
+      where: and(
+        eq(researchBriefs.personaId, personaId),
+        inJsonList(researchBriefs.companyId, list),
+      ),
+    }),
   );
 }

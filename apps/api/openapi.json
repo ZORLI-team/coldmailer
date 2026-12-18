@@ -14870,7 +14870,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}~prs_[0-9A-HJKMNP-TV-Z]{26}$",
               "description": "The `next` of the previous page."
             },
             "required": false,
@@ -14905,7 +14905,7 @@
       "get": {
         "operationId": "getCompanyFit",
         "tags": ["fit"],
-        "summary": "Where one company stands for the persona its last research read for",
+        "summary": "Where one company stands for a persona (by default, the one last scored)",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -14914,6 +14914,17 @@
             "required": true,
             "name": "companyId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out."
+            },
+            "required": false,
+            "description": "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out.",
+            "name": "personaId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -14957,6 +14968,17 @@
             "required": true,
             "name": "companyId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out."
+            },
+            "required": false,
+            "description": "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out.",
+            "name": "personaId",
+            "in": "query"
           }
         ],
         "responses": {

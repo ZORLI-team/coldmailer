@@ -89,7 +89,11 @@ export async function writeAnglesInRun(
 ): Promise<AngleSummary | null> {
   const { runtime, logger } = research;
   if (found.thin || found.evidence.length === 0) return null;
-  const fit = await fitOf(runtime.db.forWorkspace(params.workspaceId), params.companyId);
+  const fit = await fitOf(
+    runtime.db.forWorkspace(params.workspaceId),
+    params.companyId,
+    params.personaId,
+  );
   if (fit?.runId !== params.runId || fit.status !== "accepted") {
     logger.info("angles not written: fit not accepted", { runId: params.runId });
     return null;
