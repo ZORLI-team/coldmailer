@@ -64,6 +64,7 @@ import {
   workspaceArchiver,
 } from "../../features/sequences/stop-handlers.ts";
 import { replyUpgrader, trackingClassifier } from "../../features/tracking/classify/index.ts";
+import { retentionRescheduler } from "../../features/tracking/retention-change.ts";
 import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
 import { crmSyncer } from "../../features/crm/index.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
@@ -93,6 +94,8 @@ draftingSources.define("attributes", "attributes", attributeSource);
 
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())
+  // A lowered tracking retention (CR-139) also purges the opens and clicks already stored.
+  .on("setting.changed", retentionRescheduler())
   .on("member.role_changed", memberDepartures())
   .on("workspace.archived", coordinatorArchiver())
   .on("workspace.archived", mailboxesRetirer())

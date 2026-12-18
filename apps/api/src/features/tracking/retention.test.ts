@@ -2,10 +2,12 @@
 // (TRACKING_RETENTION_DAYS at most) and deleted by the `tracking_retention`
 // job of the every-minute Cron Trigger. Fake clock and hosts only.
 import { TRACKING_RETENTION_DAYS } from "@ce/core/constants";
+import { createEvent, EVENT_CATALOG, parseEvent } from "@ce/core/events";
 import { createLogger } from "@ce/core/logger";
 import { eq, trackingExpiry } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { CRON_JOBS } from "../../cron/index.ts";
+import { runHandler } from "../../events/run-handler.ts";
 import {
   clock,
   db,
@@ -21,6 +23,7 @@ import {
   useTracking,
 } from "./fixtures/tracking.ts";
 import { MS_PER_DAY } from "./record.ts";
+import { retentionRescheduler } from "./retention-change.ts";
 import { purgeExpiredTracking } from "./retention.ts";
 
 useTracking();
@@ -82,6 +85,32 @@ describe("tracking retention", () => {
     expect(row?.expiresAt).toBe(at + 30 * MS_PER_DAY);
     clock.set(at + 30 * MS_PER_DAY);
     await purgeExpiredTracking(sendContext().runtime, logger);
+    expect((await trackingRowsOf(workspaceId)).rows).toEqual([]);
+  });
+
+  it("CR-139 lowering the retention days also deletes the opens and clicks already stored", async () => {
+    const { workspaceId, click } = await clickedLink();
+    const at = clock.now();
+    expect((await click()).status).toBe(302);
+    expect((await trackingRowsOf(workspaceId)).rows).toHaveLength(1);
+
+    clock.set(at + 40 * MS_PER_DAY);
+    await setTracking(workspaceId, { clicks: true, retentionDays: 30 });
+    const { runtime } = sendContext();
+    const changed = createEvent(
+      EVENT_CATALOG.settingChanged,
+      {
+        workspaceId,
+        correlationId: "cor_test",
+        subject: "setting:tracking",
+        payload: { scope: "workspace", section: "tracking", version: 2 },
+      },
+      { newId: runtime.newId, now: runtime.now },
+    );
+    const handler = retentionRescheduler(() => Promise.resolve(runtime));
+    await runHandler(runtime, parseEvent(changed), handler, 1, logger);
+    expect(await dueAtOf(workspaceId)).toBe(clock.now());
+    await purgeExpiredTracking(runtime, logger);
     expect((await trackingRowsOf(workspaceId)).rows).toEqual([]);
   });
 

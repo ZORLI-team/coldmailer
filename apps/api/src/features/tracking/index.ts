@@ -19,4 +19,5 @@ export { truncateIp } from "./ip.ts";
 export { trackOutgoing, type OutgoingEmail, type TrackingDeps } from "./outgoing.ts";
 export { CLICK_PATH, OPEN_PATH } from "./paths.ts";
 export { purgeExpiredTracking } from "./retention.ts";
+export { retentionRescheduler } from "./retention-change.ts";
 export { trackingSection } from "./settings.ts";

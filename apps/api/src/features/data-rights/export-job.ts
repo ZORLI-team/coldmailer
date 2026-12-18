@@ -17,6 +17,7 @@ import { z } from "zod";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
+import { privateContentFilter } from "./export-private.ts";
 import { writeExport, type WrittenExport } from "./export.ts";
 import type { MultipartLimits } from "./stream/multipart.ts";
 
@@ -154,7 +155,12 @@ export function exportWriter(deps: ExportJobDeps = workerBlobs): EventHandler {
         const written = await writeExport(
           context.repository,
           await deps.blobs(),
-          { workspaceId: event.workspaceId, exportId, now: context.now() },
+          {
+            workspaceId: event.workspaceId,
+            exportId,
+            now: context.now(),
+            redact: await privateContentFilter(context.repository, row.requestedBy),
+          },
           deps.limits,
         );
         finish(context, exportId, { status: "ready", written });

@@ -119,6 +119,7 @@ const ids = (n: number) => ({
   workspaceId: `ws_streamed${n}` as Id<"ws">,
   exportId: `evt_streamed${n}` as Id<"evt">,
   now: 1_700_000_000_000,
+  redact: (_table: string, row: Record<string, unknown>) => row,
 });
 
 describe("the streamed workspace export", () => {
