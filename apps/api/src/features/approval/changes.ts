@@ -20,6 +20,7 @@ import {
   type ApprovalContext,
 } from "./approve.ts";
 import { APPROVAL_ERRORS } from "./errors.ts";
+import { waitingAgain } from "./reminders.ts";
 import { draftEvent } from "./events.ts";
 import { PERSON_EDIT, PERSON_WRITER, versionOf, type DraftRow } from "./store.ts";
 
@@ -105,6 +106,9 @@ export async function editDraft(
       });
     throw error;
   }
+  // One that waited for input starts waiting for approval now: its reminders start (CR-139).
+  if (draft.status === "needs_input")
+    await runtime.db.batch(waitingAgain(runtime, draft, runtime.now()));
   context.logger.info("approval.edited", { version, characters: body.length });
   return { ...draft, ...next };
 }

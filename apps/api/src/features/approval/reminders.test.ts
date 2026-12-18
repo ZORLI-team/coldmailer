@@ -8,6 +8,7 @@ import { draftReminders, drafts, eq } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { CRON_JOBS } from "../../cron/index.ts";
 import { approveDraft } from "./approve.ts";
+import { editDraft } from "./changes.ts";
 import {
   approvalContext,
   approverFor,
@@ -93,6 +94,27 @@ describe("approval reminders", () => {
     expect(await sweep(redrafted.workspaceId)).toBe(0);
     expect(await reminderOf(redrafted.draftId)).toBeNull();
     expect(await eventsOfType(redrafted.workspaceId, ["draft.approval_reminded"])).toEqual([]);
+  });
+
+  it("CR-139 a draft waiting for input starts its reminders once a person's edit makes it approvable", async () => {
+    const replied = await waitingDraft();
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(replied.workspaceId)
+        .update(
+          drafts,
+          { status: "needs_input", statusReason: "check_failed" },
+          eq(drafts.id, replied.draftId),
+        ),
+    ]);
+    expect(await reminderOf(replied.draftId)).toBeNull();
+    await editDraft(approvalContext(approverFor(replied.workspaceId)), {
+      draftId: replied.draftId,
+      version: replied.version,
+      body: "Hi Priya,\n\nYes, it works with QuickBooks Online.\n\nSam",
+    });
+    expect(await reminderOf(replied.draftId)).toMatchObject({ waitingSince: clock.now() });
   });
 
   it("AC-F030-4 the reminder job runs every minute with the cron's other jobs", () => {

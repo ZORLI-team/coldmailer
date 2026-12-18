@@ -58,6 +58,7 @@ export interface ReplyDeps {
 export type ReplyResult = SendOutcome["outcome"] | "stale" | "outdated";
 
 const RE = /^re:/i;
+const SUBJECT_SLOT = "reply_subject";
 
 function replySubject(subject: string): string {
   return RE.test(subject.trim()) ? subject.trim() : `Re: ${subject.trim()}`;
@@ -80,10 +81,12 @@ async function replyOf(deps: ReplyDeps, draft: DraftRow, approval: ApprovalRow) 
     idempotencyKey: `${draft.id}:${String(approval.version)}`,
     purpose: "reply",
     to: [{ address: basis.fromAddress, name: null }],
-    template: {
-      kind: "inline",
-      subject: replySubject(thread?.subject ?? basis.subject),
-      body: version.body,
+    // The prospect's subject goes in as a value, never as template text: a `{{` they
+    // wrote would otherwise make the reply impossible to send (CR-139).
+    template: { kind: "inline", subject: `{{${SUBJECT_SLOT}}}`, body: version.body },
+    values: {
+      data: { [SUBJECT_SLOT]: replySubject(thread?.subject ?? basis.subject) },
+      ai: {},
     },
     thread: {
       threadId: draft.threadId,
