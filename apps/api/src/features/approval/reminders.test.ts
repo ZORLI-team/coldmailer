@@ -1,7 +1,11 @@
 // T-036: drafts waiting for approval are reminded after
 // APPROVAL_REMINDER_WORKING_HOURS working hours and escalated to admins after
 // APPROVAL_ESCALATE_HOURS (AC-F030-4), by the every-minute cron job.
-import { APPROVAL_ESCALATE_HOURS, APPROVAL_REMINDER_WORKING_HOURS } from "@ce/core/constants";
+import {
+  APPROVAL_ESCALATE_HOURS,
+  APPROVAL_REMINDER_WORKING_HOURS,
+  RETRY_DELAYS_SECONDS,
+} from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId } from "@ce/core/ids";
 import { draftReminders, drafts, eq } from "@ce/db";
@@ -155,5 +159,30 @@ describe("working hours", () => {
     expect(addWorkingHours(at(16, 9), 4, { days: [], start: "08:00", end: "17:30" })).toBe(
       at(16, 13),
     );
+  });
+
+  it("CR-139 a row that fails every run is dropped after RETRY_DELAYS_SECONDS failures", async () => {
+    const { workspaceId } = await waitingDraft();
+    const draftId = newId("drf");
+    const now = clock.now();
+    const database = db();
+    // A workspace id that does not read fails the row in every run.
+    await database.batch([
+      database.forInstance().insert(draftReminders, {
+        draftId,
+        draftWorkspaceId: "not-a-workspace",
+        waitingSince: now,
+        remindAt: now,
+        escalateAt: null,
+        dueAt: now,
+      }),
+    ]);
+    for (let run = 1; run < RETRY_DELAYS_SECONDS.length; run += 1) {
+      await sweep(workspaceId);
+      expect((await reminderOf(draftId))?.failures).toBe(run);
+      clock.advance(MS_PER_HOUR);
+    }
+    await sweep(workspaceId);
+    expect(await reminderOf(draftId)).toBeNull();
   });
 });

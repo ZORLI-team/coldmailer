@@ -9,9 +9,12 @@
  * admins); notifications (T-038) deliver them. The escalation never comes
  * before the reminder (CR-139). A draft that no longer waits, or whose
  * workspace is archived, leaves the schedule. Each due row is claimed
- * before its events are made, so overlapping runs never send one twice.
+ * before its events are made, so overlapping runs never send one twice. A
+ * row that fails is tried again at its claimed time and dropped, logged,
+ * after RETRY_DELAYS_SECONDS failures in a row (CR-139).
  */
 import {
+  RETRY_DELAYS_SECONDS,
   APPROVAL_ESCALATE_HOURS,
   APPROVAL_REMINDER_WORKING_HOURS,
   APPROVAL_REMINDERS_PER_SWEEP,
@@ -135,10 +138,32 @@ async function remindOne(
   uow.add(
     next.length === 0
       ? instance.delete(draftReminders, forget)
-      : instance.update(draftReminders, { remindAt, escalateAt, dueAt: Math.min(...next) }, forget),
+      : instance.update(
+          draftReminders,
+          { remindAt, escalateAt, dueAt: Math.min(...next), failures: 0 },
+          forget,
+        ),
   );
   await commitAndDispatch(runtime, uow, events, logger);
   return events.length;
+}
+
+/** Counts the row's failure; drops it once RETRY_DELAYS_SECONDS failures ran out. */
+async function failed(runtime: EventRuntime, logger: Logger, row: ReminderRow): Promise<void> {
+  const instance = runtime.db.forInstance();
+  const forget = eq(draftReminders.draftId, row.draftId);
+  const failures = row.failures + 1;
+  try {
+    if (failures < RETRY_DELAYS_SECONDS.length)
+      await runtime.db.batch([instance.update(draftReminders, { failures }, forget)]);
+    else {
+      await runtime.db.batch([instance.delete(draftReminders, forget)]);
+      logger.error("approval reminder dropped after failing every run", { draftId: row.draftId });
+    }
+  } catch (error) {
+    const { code } = toAppError(error);
+    logger.error("approval reminder failure not counted", { draftId: row.draftId, code });
+  }
 }
 
 /** The cron job: reminds and escalates the drafts due now; answers how many events it emitted. */
@@ -151,6 +176,7 @@ export async function remindApprovers(runtime: EventRuntime, logger: Logger): Pr
     } catch (error) {
       const { code, kind } = toAppError(error);
       logger.error("approval reminder failed", { draftId: row.draftId, code, kind });
+      await failed(runtime, logger, row);
     }
   }
   if (emitted > 0) logger.info("approval.reminded", { events: emitted });

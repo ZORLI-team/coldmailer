@@ -64,7 +64,9 @@ export async function startResearch(
   )
     throw new AppError(RESEARCH_ERRORS.personaNotFound);
   const existing = await briefOf(workspace, input.companyId);
-  if (existing?.status === "running") throw new AppError(RESEARCH_ERRORS.alreadyRunning);
+  // A brief still `running` whose Workflow died is started again (CR-139).
+  if (existing?.status === "running" && (await runs.isRunning(existing.runId)))
+    throw new AppError(RESEARCH_ERRORS.alreadyRunning);
   const params: ResearchRunParams = {
     workspaceId: input.workspaceId,
     companyId: input.companyId,

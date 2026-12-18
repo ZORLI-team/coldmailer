@@ -177,6 +177,7 @@ describe("migrations on local D1", () => {
       "0047_tracking_control_versions.sql",
       "0048_company_thread_indexes.sql",
       "0049_mailbox_sync_failures.sql",
+      "0050_reminder_failures.sql",
     ]);
   });
 

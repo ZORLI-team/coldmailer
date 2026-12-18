@@ -12,8 +12,9 @@
  *    outreach threads (`resync.ts`).
  * 3. Each message goes through `ingest`; what was skipped is counted in one
  *    `message.skipped` (AC-F025-1).
- * 4. Gmail with push keeps its watch, renewed every GMAIL_WATCH_RENEW_HOURS.
- * 5. The next read is asked for by the provider's plan: Gmail without push
+ * 4. Sends stuck in `sending` are looked for in the mailbox (`reconcile.ts`).
+ * 5. Gmail with push keeps its watch, renewed every GMAIL_WATCH_RENEW_HOURS.
+ * 6. The next read is asked for by the provider's plan: Gmail without push
  *    every GMAIL_POLL_SECONDS, IMAP every IMAP_POLL_SECONDS; at once when
  *    more changes wait.
  */
@@ -32,6 +33,7 @@ import { messageSkipped } from "./events.ts";
 import { ingest, type IngestContext, type IngestOutcome } from "./ingest.ts";
 import { openReader, type OpenedReader, type ReadMailbox, type ReadNetwork } from "./reader.ts";
 import { readBatch } from "./read-batch.ts";
+import { stuckCopies } from "./reconcile.ts";
 import { resyncThreads } from "./resync.ts";
 import {
   messageFailed,
@@ -207,6 +209,8 @@ export async function syncMailbox(
       opened.tokenRefused();
       more = await read(request, opened, context, counts);
     }
+    for (const fetched of await stuckCopies(runtime.db, opened.adapter, request, runtime.now()))
+      counts[await ingest(context, fetched)] += 1;
     await keepWatch(request, opened);
     const now = runtime.now();
     request.runAgainBy(
