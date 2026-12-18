@@ -8,24 +8,14 @@
  * DNS_LOOKUP_TIMEOUT_SECONDS, a 5xx or an unreadable answer is
  * `tracking_domain.cloudflare_unavailable`; a 404 on a read is "none".
  */
-import { DNS_LOOKUP_TIMEOUT_SECONDS } from "@ce/core/constants";
-import { AppError } from "@ce/core/errors";
 import { z } from "zod";
+import { cloudflareApi } from "../../../platform/cloudflare/api.ts";
 import type { Fetcher } from "../../domains/dns/doh.ts";
 import { TRACKING_DOMAIN_ERRORS } from "../errors.ts";
 import type { HostnameState } from "../model.ts";
 
-export const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
+export { CLOUDFLARE_API } from "../../../platform/cloudflare/api.ts";
 
-const MS_PER_SECOND = 1000;
-const HTTP_NOT_FOUND = 404;
-const HTTP_SERVER_ERROR = 500;
-
-const envelope = z.object({
-  success: z.boolean(),
-  errors: z.array(z.object({ code: z.number().optional() })).optional(),
-  result: z.unknown(),
-});
 const zoneSchema = z.object({ id: z.string().min(1), name: z.string().min(1) });
 const fallbackSchema = z.object({ origin: z.string().min(1).optional() }).nullable();
 const hostnameSchema = z.object({
@@ -68,47 +58,14 @@ export function cloudflareSaas(options: {
   zoneId: string;
   apiUrl?: string;
 }): CloudflareSaas {
-  const base = options.apiUrl ?? CLOUDFLARE_API;
   const zonePath = `/zones/${encodeURIComponent(options.zoneId)}`;
-
-  /** The answer's `result`, or null for a 404 when `missingIsNull`. */
-  async function call(
-    path: string,
-    init: RequestInit = {},
-    missingIsNull = false,
-  ): Promise<unknown> {
-    let response: Response;
-    try {
-      response = await options.fetch(`${base}${path}`, {
-        ...init,
-        headers: { authorization: `Bearer ${options.token}`, "content-type": "application/json" },
-        signal: AbortSignal.timeout(DNS_LOOKUP_TIMEOUT_SECONDS * MS_PER_SECOND),
-      });
-    } catch (error) {
-      throw new AppError(TRACKING_DOMAIN_ERRORS.cloudflareUnavailable, { cause: error });
-    }
-    if (response.status >= HTTP_SERVER_ERROR)
-      throw new AppError(TRACKING_DOMAIN_ERRORS.cloudflareUnavailable, {
-        details: { status: response.status },
-      });
-    if (missingIsNull && response.status === HTTP_NOT_FOUND) return null;
-    const parsed = envelope.safeParse(await response.json().catch(() => null));
-    if (!parsed.success) throw new AppError(TRACKING_DOMAIN_ERRORS.cloudflareUnavailable);
-    if (!response.ok || !parsed.data.success)
-      throw new AppError(TRACKING_DOMAIN_ERRORS.cloudflareRefused, {
-        details: {
-          status: response.status,
-          codes: (parsed.data.errors ?? []).flatMap((error) => error.code ?? []),
-        },
-      });
-    return parsed.data.result;
-  }
-
-  function resultOf<Schema extends z.ZodType>(schema: Schema, value: unknown): z.output<Schema> {
-    const parsed = schema.safeParse(value);
-    if (!parsed.success) throw new AppError(TRACKING_DOMAIN_ERRORS.cloudflareUnavailable);
-    return parsed.data;
-  }
+  const { call, resultOf } = cloudflareApi({
+    ...options,
+    errors: {
+      refused: TRACKING_DOMAIN_ERRORS.cloudflareRefused,
+      unavailable: TRACKING_DOMAIN_ERRORS.cloudflareUnavailable,
+    },
+  });
 
   return {
     async zone() {

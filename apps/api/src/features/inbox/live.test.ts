@@ -114,7 +114,9 @@ describe("live updates", () => {
       { direction: "inbound", from: "ana@fieldnote.co", to: shared.address, at: T0, text: "Hi" },
     ]);
     await consume(thread.matched);
-    await vi.waitFor(() => expect(stale.closed).toHaveLength(1));
+    await vi.waitFor(() => {
+      expect(stale.closed).toHaveLength(1);
+    });
     // CR-123 PERF-14: the change that finds it stale is still sent before it is closed.
     expect(stale.messages).toHaveLength(1);
     expect(stale.closed).toEqual([LIVE_RENEW_CLOSE_CODE]);

@@ -146,6 +146,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `SYNC_READ_BATCH_MESSAGES`          | `25`         | messages | fixed    | Most messages asked of a mailbox's adapter in one read of the inbound sync.                                                                                                                                                                                                                                              |
 | `SYNC_READS_PER_RUN`                | `4`          | reads    | fixed    | Most reads in one sync run of a mailbox; what is left waits for the next run, so a run stays within a Worker's subrequests.                                                                                                                                                                                              |
 | `RESYNC_THREADS_MAX`                | `50`         | threads  | fixed    | Most recent outreach threads of a mailbox re-read after its cursor expired.                                                                                                                                                                                                                                              |
+| `GOOGLE_KEYS_REFETCH_MIN_SECONDS` | `60` | seconds | fixed | Shortest time between two downloads of Google's push signing keys when a token names a key id that is not kept, so tokens with made-up key ids cannot make every request download them (CR-139). |
 
 ## Auth
 

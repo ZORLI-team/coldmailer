@@ -139,6 +139,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SYNC_READ_BATCH_MESSAGES: policy(25, "messages", "fixed"),
   SYNC_READS_PER_RUN: policy(4, "reads", "fixed"),
   RESYNC_THREADS_MAX: policy(50, "threads", "fixed"),
+  GOOGLE_KEYS_REFETCH_MIN_SECONDS: policy(60, "seconds", "fixed"),
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),
