@@ -202,7 +202,9 @@ export async function resultsView(
     to: dayOf(query.now),
     partial,
     totals:
-      total === undefined ? { sent: 0, contacted: 0, replied: 0, positive: 0, unsubscribed: 0 } : rates(total),
+      total === undefined
+        ? { sent: 0, contacted: 0, replied: 0, positive: 0, unsubscribed: 0 }
+        : rates(total),
     byPersona: named("persona", (group) => names.get(group.key) ?? group.key).sort(bySent),
     byAngle: named("angle", (group) => group.label ?? group.key).sort(bySent),
     byStep: named("step", (group) => group.key).sort((a, b) => Number(a.key) - Number(b.key)),
