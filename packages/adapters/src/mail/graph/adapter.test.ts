@@ -5,7 +5,9 @@
 import { describe, expect, it } from "vitest";
 import { adapterRegistry } from "../../registry.ts";
 import { inboundMessage, outgoingMail } from "../contract/test/messages.ts";
-import { SAM, graphWorld } from "./fixtures/graph-world.ts";
+import { createFakeGraph, FakeClock } from "@ce/testing";
+import { createGraphAdapter } from "./adapter.ts";
+import { SAM, START, graphWorld } from "./fixtures/graph-world.ts";
 import { decodeCursor, encodeCursor } from "./cursor.ts";
 
 const HOUR = 3_600_000;
@@ -111,6 +113,29 @@ describe("the Microsoft 365 adapter", () => {
     await world.adapter.removeSubscription(made.id);
     expect(await world.adapter.renewSubscription(made.id, expiresAt)).toBeNull();
     expect(await world.adapter.reauthorizeSubscription(made.id)).toBe(false);
+  });
+
+  it("CR-139 a sent message whose Sent Items copy cannot be looked up still counts as sent", async () => {
+    const clock = new FakeClock(START);
+    const graph = createFakeGraph({ clock });
+    graph.addAccount({ address: SAM, name: "Sam Rivera" });
+    const tokens = graph.grant(SAM);
+    const adapter = createGraphAdapter({
+      mailbox: { id: "mbx_fake", address: SAM },
+      config: {},
+      credentials: { kind: "oauth", accessToken: () => Promise.resolve(tokens.accessToken) },
+      fetch: (input, init) =>
+        String(input instanceof Request ? input.url : input).includes("sentitems")
+          ? Promise.resolve(new Response("busy", { status: 503 }))
+          : graph.fetch(input, init),
+      connect: () => {
+        throw new Error("Graph never opens a TCP socket");
+      },
+      now: () => clock.now(),
+    });
+    const receipt = await adapter.send(outgoingMail(SAM));
+    expect(receipt.providerMessageId).toBeNull();
+    expect(graph.submissions(SAM)).toHaveLength(1);
   });
 
   it("T-056 maps Graph's failures onto the mail errors, naming no token", async () => {

@@ -815,7 +815,7 @@ export type InboxTriage = {
   status: "completed" | "needs_review";
   intent: string | null;
   confidence: number | null;
-  source: "rules" | "model" | "person" | null;
+  source: "rules" | "model" | "person" | "agent" | null;
   reviewReason: string | null;
   summary: string | null;
   questions: string[];

@@ -12,6 +12,12 @@ export const INBOX_ERRORS = Object.freeze({
     status: 409,
     description: "No reply in this thread was triaged, so there is no label to pick.",
   }),
+  agentMayNotResume: defineErrorCode("inbox.agent_may_not_resume", {
+    kind: "permanent",
+    status: 403,
+    description:
+      "An agent may not pick a label that lets follow-ups go on (an automatic reply, out of office or not now); a person picks it in the inbox.",
+  }),
   ticketInvalid: defineErrorCode("inbox.live_ticket_invalid", {
     kind: "permanent",
     status: 401,

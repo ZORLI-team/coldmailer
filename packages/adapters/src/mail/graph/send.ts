@@ -5,7 +5,8 @@
  * answers (AC-F044-1), found by its Message-ID, so Outlook keeps it in that
  * conversation; a first email, or a reply whose message the mailbox no
  * longer holds, goes out with `sendMail`. Graph saves the copy in Sent Items
- * itself; the receipt names it when Graph already lists it.
+ * itself; the receipt names it when Graph already lists it, and leaves it
+ * out when the lookup fails, since the message was sent either way.
  */
 import { parseWith } from "@ce/core/validation";
 import { MAIL_ERRORS } from "../contract/errors.ts";
@@ -51,12 +52,14 @@ export async function sendMail(
   const url =
     answered === null ? "/me/sendMail" : `/me/messages/${encodeURIComponent(answered.id)}/reply`;
   await api.json({ method: "POST", url, mime }, emptySchema);
+  // The message went: a failed look for its Sent Items copy must not fail
+  // the send, or it would be retried and sent twice (CR-139).
   const copy = await findMessage(
     api,
     mail.messageId,
     "/me/mailFolders/sentitems/messages",
     answered?.conversationId ?? mail.providerThreadId,
-  );
+  ).catch(() => null);
   return {
     messageId: mail.messageId,
     providerMessageId: copy?.id ?? null,

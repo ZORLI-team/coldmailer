@@ -60,7 +60,7 @@ export async function interestedReply(
   const payload = parseWith(triaged, event.payload, { source: "triage.completed payload" });
   if (!payload.actions.includes(NOTIFY_OWNER)) return null;
   const { subject, mailbox } = await aboutThread(context, payload);
-  const relabelled = payload.source === "person";
+  const relabelled = payload.source === "person" || payload.source === "agent";
   if (relabelled && event.actor === mailbox.ownerId) return null;
   const title =
     payload.intent === "meeting_request" ? "A prospect asked to meet" : "A prospect is interested";

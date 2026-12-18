@@ -86,7 +86,7 @@ const triageSchema = z
     status: z.enum(["completed", "needs_review"]),
     intent: z.string().nullable(),
     confidence: z.number().nullable(),
-    source: z.enum(["rules", "model", "person"]).nullable(),
+    source: z.enum(["rules", "model", "person", "agent"]).nullable(),
     reviewReason: z.string().nullable(),
     summary: z.string().nullable(),
     questions: z.array(z.string()),

@@ -87,6 +87,7 @@
   "inbox.why.summaryUnsure": "Why does it need a look?",
   "inbox.why.rules": "The email's own headers said so; no model was asked.",
   "inbox.why.person": "A person on your team picked this label.",
+  "inbox.why.agent": "An AI agent acting for someone on your team picked this label.",
   "inbox.why.model": "The model labelled it, without a confidence score.",
   "inbox.why.confident": "Confidence {confidence}, above the {min} needed to label a reply without you.",
   "inbox.why.unsure": "Confidence {confidence}, below the {min} needed to label a reply without you.",

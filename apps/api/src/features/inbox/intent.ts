@@ -5,6 +5,11 @@
  * intent table's actions as it does for the classifier, so the sequence
  * engine, notifications and prospects act on it. An unsubscribe is
  * suppressed account-wide, as triage does. Audited.
+ *
+ * A person's agent (an MCP call) may pick only labels that stop or hold
+ * outreach: a label that lets follow-ups go on again is a person's to pick,
+ * since text in a reply could talk an agent into it. Its labels are stored
+ * with `source: agent`, never as a person's (CR-139).
  */
 import { getEvent, createEvent } from "@ce/core/events";
 import { AppError } from "@ce/core/errors";
@@ -23,12 +28,24 @@ export type PickableIntent = Exclude<TriageIntent, "bounce">;
 export interface IntentPick {
   readonly threadId: string;
   readonly intent: PickableIntent;
+  /** The call came from the person's agent. */
+  readonly byAgent?: boolean;
 }
+
+/** Labels that let held or future follow-ups go on: a person's to pick. */
+const RESUMING: ReadonlySet<PickableIntent> = new Set<PickableIntent>([
+  "auto_reply",
+  "out_of_office",
+  "not_now",
+]);
 
 export async function pickIntent(
   context: ReadContext & { runtime: EventRuntime },
   pick: IntentPick,
 ): Promise<Row<typeof triageResults>> {
+  if (pick.byAgent === true && RESUMING.has(pick.intent))
+    throw new AppError(INBOX_ERRORS.agentMayNotResume, { details: { intent: pick.intent } });
+  const source = pick.byAgent === true ? ("agent" as const) : ("person" as const);
   const thread = await readableThread(context, pick.threadId);
   const { viewer, runtime, correlationId, logger } = context;
   const repository = runtime.db.forWorkspace(viewer.workspaceId);
@@ -74,7 +91,7 @@ export async function pickIntent(
     status: "completed" as const,
     intent: pick.intent,
     confidence: null,
-    source: "person" as const,
+    source,
     reviewReason: null,
     actions: [...plan.actions],
   };
@@ -105,7 +122,7 @@ export async function pickIntent(
         companyId,
         intent: pick.intent,
         confidence: null,
-        source: "person",
+        source,
         actions: [...plan.actions],
         reply: plan.reply,
         resumeOn: plan.resumeOn,

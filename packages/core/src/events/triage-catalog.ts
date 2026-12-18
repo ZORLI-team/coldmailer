@@ -77,7 +77,7 @@ export const TRIAGE_EVENTS = Object.freeze({
       ...ids,
       intent: z.enum(TRIAGE_INTENT_VALUES),
       confidence: z.number().min(0).max(1).nullable(),
-      source: z.enum(["rules", "model", "person"]),
+      source: z.enum(["rules", "model", "person", "agent"]),
       actions: z.array(z.enum(TRIAGE_ACTION_VALUES)),
       reply: z.enum(TRIAGE_REPLY_VALUES),
       resumeOn: day.nullable(),

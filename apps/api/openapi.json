@@ -1773,7 +1773,10 @@
           "status": { "type": "string", "enum": ["completed", "needs_review"] },
           "intent": { "type": ["string", "null"] },
           "confidence": { "type": ["number", "null"] },
-          "source": { "type": ["string", "null"], "enum": ["rules", "model", "person", null] },
+          "source": {
+            "type": ["string", "null"],
+            "enum": ["rules", "model", "person", "agent", null]
+          },
           "reviewReason": { "type": ["string", "null"] },
           "summary": { "type": ["string", "null"] },
           "questions": { "type": "array", "items": { "type": "string" } }
@@ -10157,7 +10160,7 @@
             }
           },
           "403": {
-            "description": "Missing the `threads.label` permission, or the mailbox is private.",
+            "description": "Missing the `threads.label` permission, the mailbox is private, or an agent picked a label that lets follow-ups go on (`inbox.agent_may_not_resume`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

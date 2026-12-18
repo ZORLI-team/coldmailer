@@ -54,7 +54,10 @@ export async function team(api: WebhooksApi) {
     return api.call(path, session, {
       ...init,
       workspace: seeded.workspace._id,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...Object.fromEntries(new Headers(init.headers)),
+      },
     });
   };
   const workspaceId: Id<"ws"> = stored.workspaceId;
