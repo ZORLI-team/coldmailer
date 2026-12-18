@@ -74,6 +74,7 @@
   "companies.reason.already_in_workspace": "Already in this workspace",
   "companies.reason.suppressed": "On the suppression list: they unsubscribed, bounced or asked to be deleted",
   "companies.reason.do_not_contact": "The domain is on the do-not-contact list",
+  "companies.reason.company_archived": "The company is archived here; restore it to add people",
   "companies.done.title": "Import finished",
   "companies.done.text": "{companies} {companies|company|companies} and {contacts} {contacts|person|people} were added and are ready for research.",
   "companies.done.again": "Import another file",

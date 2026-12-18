@@ -26,6 +26,7 @@ const TABLES = [
   "company_claims",
   "contact_emails",
   "contacts",
+  "crm_records",
   "data_exports",
   "data_keys",
   "dead_letters",
@@ -172,6 +173,7 @@ describe("migrations on local D1", () => {
       "0043_account_commitment_suggestions.sql",
       "0044_account_history.sql",
       "0045_results_contacted.sql",
+      "0046_crm_records.sql",
     ]);
   });
 

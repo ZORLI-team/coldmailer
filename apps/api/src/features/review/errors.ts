@@ -24,6 +24,12 @@ export const REVIEW_ERRORS = Object.freeze({
     description:
       "This angle failed a check, so it cannot be approved as written: edit its text first, or reject it.",
   }),
+  angleStale: defineErrorCode("review.angle_stale", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "This angle is from an older research run, or its company no longer fits the persona; reload the review list.",
+  }),
   notEnrollable: defineErrorCode("review.not_enrollable", {
     kind: "permanent",
     status: 409,

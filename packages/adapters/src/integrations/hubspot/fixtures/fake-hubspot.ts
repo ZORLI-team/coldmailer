@@ -36,6 +36,8 @@ export interface FakeHubSpot {
   raceNextContact: boolean;
   /** Throw on every request, as a network failure would. */
   offline: boolean;
+  /** While on, records created through the API stay out of searches, as HubSpot's lagging index does. */
+  searchLags: boolean;
   /** Adds a record; answers its id. */
   add(type: ObjectType, properties: Record<string, string>): string;
   /** The ids linked to `<type>:<id>` of the other type. */
@@ -77,6 +79,7 @@ const typeOf = (value: string | undefined): ObjectType | null =>
 
 export function createFakeHubSpot(): FakeHubSpot {
   let next = 100;
+  const unindexed = new Set<string>();
   const key = (type: ObjectType, id: string) => `${type}:${id}`;
   const link = (a: string, b: string) => {
     fake.links.add(`${a}>${b}`);
@@ -85,8 +88,10 @@ export function createFakeHubSpot(): FakeHubSpot {
 
   function search(type: ObjectType, body: Record<string, unknown>): Response {
     const groups = (body.filterGroups as { filters: Filter[] }[] | undefined) ?? [];
-    const found = fake.records[type].filter((record) =>
-      groups.every((group) => group.filters.every((filter) => matches(record, filter))),
+    const found = fake.records[type].filter(
+      (record) =>
+        !(fake.searchLags && unindexed.has(record.id)) &&
+        groups.every((group) => group.filters.every((filter) => matches(record, filter))),
     );
     const limit = typeof body.limit === "number" ? body.limit : 10;
     const start = typeof body.after === "string" ? Number(body.after) : 0;
@@ -108,6 +113,7 @@ export function createFakeHubSpot(): FakeHubSpot {
       if (taken) return json({ message: "Contact already exists." }, 409);
     }
     const id = fake.add(type, properties);
+    if (fake.searchLags) unindexed.add(id);
     const associations = (body.associations as { to: { id: string } }[] | undefined) ?? [];
     for (const association of associations) {
       const other = fake.records.companies.some((each) => each.id === association.to.id)
@@ -136,6 +142,17 @@ export function createFakeHubSpot(): FakeHubSpot {
       return search(type, body);
     if (version === "v3" && request.method === "POST" && idOrSearch === undefined)
       return create(type, body);
+    if (
+      version === "v3" &&
+      request.method === "GET" &&
+      idOrSearch !== undefined &&
+      assoc === undefined
+    ) {
+      const record = fake.records[type].find((each) => each.id === idOrSearch);
+      return record === undefined
+        ? json({ message: "Not found" }, 404)
+        : json({ id: record.id, properties: { ...record.properties } });
+    }
     if (version === "v4" && idOrSearch !== undefined && assoc === "associations") {
       if (request.method === "GET" && typeOf(rest1) !== null && rest2 === undefined) {
         const other = typeOf(rest1) ?? "deals";
@@ -168,6 +185,7 @@ export function createFakeHubSpot(): FakeHubSpot {
     failures: [],
     raceNextContact: false,
     offline: false,
+    searchLags: false,
     add(type, properties) {
       const id = String(next++);
       fake.records[type].push({ id, properties: { ...properties } });

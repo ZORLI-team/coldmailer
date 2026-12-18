@@ -29,6 +29,7 @@ export const SKIP_REASONS = [
   "already_in_workspace",
   "suppressed",
   "do_not_contact",
+  "company_archived",
 ] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
 

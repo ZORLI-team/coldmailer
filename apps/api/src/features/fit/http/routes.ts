@@ -3,7 +3,8 @@
  * rejected company back (AC-F038-3). Reading needs `resources.read`;
  * moving back needs `campaigns.launch`, like filling the prospect list.
  */
-import { AppError } from "@ce/core/errors";
+import { AppError, isAppError } from "@ce/core/errors";
+import type { Id } from "@ce/core/ids";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { createEventRuntime } from "../../../events/runtime.ts";
@@ -11,6 +12,8 @@ import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { signedInUser } from "../../../platform/ownership/http/viewer.ts";
+import { startResearch } from "../../../workflows/research/index.ts";
+import { starterOf } from "../../review/http/context.ts";
 import { FIT_ERRORS } from "../errors.ts";
 import { moveBack } from "../move-back.ts";
 import { fitOf, rejectedPage } from "../store.ts";
@@ -112,6 +115,22 @@ export const moveBackRoute = defineRoute({
       },
       c.get("logger"),
     );
+    // Research it again under the persona it was scored for, so its contacts and angles
+    // reach review (CR-139). A run already going, or one that cannot start, is only logged.
+    const starter = await starterOf(c);
+    try {
+      await startResearch(starter, {
+        workspaceId: member.workspaceId,
+        companyId: moved.companyId as Id<"co">,
+        personaId: moved.personaId as Id<"prs">,
+        personaVersion: moved.personaVersion,
+        actor: member.userId,
+        correlationId: c.get("correlationId"),
+      });
+    } catch (error) {
+      if (!isAppError(error)) throw error;
+      c.get("logger").warn("moved-back company not researched", { code: error.code });
+    }
     return c.json(fitView(moved), 200);
   },
 });

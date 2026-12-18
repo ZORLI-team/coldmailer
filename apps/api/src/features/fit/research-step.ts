@@ -129,6 +129,22 @@ export async function scoreFit(
   const workspace = runtime.db.forWorkspace(params.workspaceId);
   const existing = await fitOf(workspace, params.companyId);
   if (existing?.runId === params.runId) return null;
+  // A person moved it back (AC-F038-3): a new run keeps their decision, so its contacts and
+  // angles are found and written instead of the model rejecting it again (CR-139).
+  if (
+    existing !== null &&
+    existing.movedBackAt !== null &&
+    existing.status === "accepted" &&
+    existing.personaId === params.personaId
+  ) {
+    const kept: FitFields = { ...existing, runId: params.runId, scoredAt: runtime.now() };
+    await workspace
+      .unitOfWork()
+      .add(saveFitQuery(workspace, existing, kept))
+      .commit();
+    logger.info("fit kept as moved back", { runId: params.runId });
+    return null;
+  }
   const [company] = await workspace.select(companies, {
     where: eq(companies.id, params.companyId),
     limit: 1,

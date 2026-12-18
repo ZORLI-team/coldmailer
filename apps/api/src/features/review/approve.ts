@@ -16,6 +16,7 @@
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { slotsOf } from "@ce/core/templates";
+import { eq, fitScores } from "@ce/db";
 import { findEnrollment, type EnrollmentRow } from "../sequences/store.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { angleFor, dataValuesOf, type AngleRow } from "../angles/index.ts";
@@ -74,6 +75,13 @@ export async function decidableAngle(
     throw new AppError(REVIEW_ERRORS.notFound);
   if ((await reviewOf(db.forWorkspace(member.workspaceId), contactId, runId)) !== null)
     throw new AppError(REVIEW_ERRORS.alreadyReviewed);
+  // Only what the review list offers: the run that scored the company, while it fits (CR-139).
+  const [fit] = await db.forWorkspace(member.workspaceId).select(fitScores, {
+    where: eq(fitScores.companyId, angle.companyId),
+    limit: 1,
+  });
+  if (fit?.runId !== angle.runId || fit.status !== "accepted")
+    throw new AppError(REVIEW_ERRORS.angleStale, { details: { fit: fit?.status ?? null } });
   return angle;
 }
 

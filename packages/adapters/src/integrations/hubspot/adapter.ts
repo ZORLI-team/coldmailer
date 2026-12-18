@@ -11,6 +11,7 @@
  * customer or evangelist, read a page of CRM_PAGE_SIZE at a time.
  */
 import { CRM_PAGE_SIZE } from "@ce/core/constants";
+import { isAppError } from "@ce/core/errors";
 import { z } from "zod";
 import { normalizeDomain } from "../../discovery/domain.ts";
 import {
@@ -36,6 +37,7 @@ export const HUBSPOT_DNC_STAGES = Object.freeze(["opportunity", "customer", "eva
 /** HubSpot's own association type ids (HUBSPOT_DEFINED): deal to contact, deal to company (primary). */
 const DEAL_TO_CONTACT = 3;
 const DEAL_TO_COMPANY = 5;
+const STATUS_NOT_FOUND = 404;
 
 type ObjectType = "companies" | "contacts" | "deals";
 
@@ -79,6 +81,18 @@ async function findOrCreate(
   return settled((await findBy(client, type, key.propertyName, key.value)) ?? "conflict");
 }
 
+/** The company with this id, or null when HubSpot no longer has it (deleted or merged). */
+async function recordById(client: HubSpotClient, id: string): Promise<HubSpotRecord | null> {
+  try {
+    return settled(
+      await client.call({ method: "GET", path: `/crm/v3/objects/companies/${id}` }, recordSchema),
+    );
+  } catch (error) {
+    if (isAppError(error) && error.details["status"] === STATUS_NOT_FOUND) return null;
+    throw error;
+  }
+}
+
 /** HubSpot's properties for a new contact: only the ones known. */
 export function contactProperties(person: CrmPerson): Record<string, string> {
   const words = (person.name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -117,12 +131,14 @@ async function syncInterested(
   reply: InterestedReply,
 ): Promise<CrmSyncResult> {
   const { domain, name } = reply.company;
-  const company = await findOrCreate(
-    client,
-    "companies",
-    { propertyName: "domain", value: domain },
-    name === null ? { domain } : { domain, name },
-  );
+  const company =
+    (reply.known === undefined ? null : await recordById(client, reply.known.companyId)) ??
+    (await findOrCreate(
+      client,
+      "companies",
+      { propertyName: "domain", value: domain },
+      name === null ? { domain } : { domain, name },
+    ));
   let contactId: string | null = null;
   if (reply.contact !== null) {
     const contact = await findOrCreate(

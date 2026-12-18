@@ -4,7 +4,7 @@
 // settings. Then an interested reply's company, contact and one deal reach
 // HubSpot, and its opportunity and customer domains can be imported as do-not-contact.
 import { FAKE_HUBSPOT_TOKEN } from "@ce/adapters/integrations/hubspot/fixtures";
-import { dncDomains } from "@ce/db";
+import { crmRecords, dncDomains } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   checked,
@@ -119,6 +119,28 @@ describe("the optional CRM sync", () => {
     expect((await synced(again)).kind).toBe("skipped");
     expect(fake.records.deals).toHaveLength(1);
     expect(fake.records.companies).toHaveLength(1);
+  });
+
+  it("CR-139 the company's HubSpot ids are kept, so a lagging search adds no second company", async () => {
+    const { workspaceId, as } = await setUp();
+    await turnedOn(as);
+    const ids = await prospect(workspaceId);
+    const fake = hubspot.current;
+    fake.searchLags = true;
+    expect((await synced(triaged(workspaceId, ids))).kind).toBe("processed");
+    const [kept] = await db().forWorkspace(workspaceId).select(crmRecords);
+    expect(kept).toMatchObject({
+      provider: "hubspot",
+      companyId: ids.companyId,
+      remoteCompanyId: fake.records.companies[0]?.id,
+      remoteDealId: fake.records.deals[0]?.id,
+    });
+    const fromCompany = { contactId: null, companyId: ids.companyId };
+    expect((await synced(triaged(workspaceId, fromCompany, "meeting_request"))).kind).toBe(
+      "processed",
+    );
+    expect(fake.records.companies).toHaveLength(1);
+    expect(fake.records.deals).toHaveLength(1);
   });
 
   it("AC-F048-4 only interested replies and meeting requests from a known company are synced", async () => {

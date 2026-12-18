@@ -2190,7 +2190,8 @@ export type ImportSkip = {
     | "duplicate_in_file"
     | "already_in_workspace"
     | "suppressed"
-    | "do_not_contact";
+    | "do_not_contact"
+    | "company_archived";
 };
 
 export type ImportInput =
