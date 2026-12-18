@@ -108,7 +108,8 @@ describe("reading a company's site", () => {
     const first = await readSite(reader, domain, [], 1);
     expect(first.pages[0]).toMatchObject({ via: "fetch", outcome: "read" });
     const key = await pageKey(`https://${domain}/`);
-    expect(key).toMatch(new RegExp(`^pages/${domain.replace(/\./g, "\\.")}/[0-9a-f]{64}\\.html$`));
+    expect(key.startsWith(`pages/${domain}/`)).toBe(true);
+    expect(key.slice(`pages/${domain}/`.length)).toMatch(/^[0-9a-f]{64}\.html$/);
     const object = await env.BLOBS.get(key);
     expect(await object?.text()).toBe(TEXT);
     expect(object?.customMetadata).toMatchObject({
