@@ -27,6 +27,7 @@ import { dayAfter } from "../triage/intents.ts";
 import { normalizedAddress } from "./company.ts";
 import { relatedFirstMessages, workspaceOf, type EnrollmentRow } from "./store.ts";
 import { defaultResumeAt } from "./timing.ts";
+import { startOfLocalDay } from "./window.ts";
 
 export interface StoredReply {
   readonly messageId: Id<"msg">;
@@ -70,9 +71,17 @@ const CONTACT_STOP = "stop_contact";
 const CONTACT_PAUSE = "pause_contact";
 const COMPANY_ACTION = "stop_company";
 
-/** When an out-of-office pause ends: `resumeOn` (the day after the return date), or the default. */
-export function outOfOfficeResumeAt(storedAt: number, resumeOn: string | null): number {
-  return resumeOn === null ? defaultResumeAt(storedAt) : Date.parse(`${resumeOn}T00:00:00Z`);
+/**
+ * When an out-of-office pause ends: the start of `resumeOn` (the day after
+ * the return date) in the contact's time zone, not at UTC midnight (CR-139),
+ * or the default.
+ */
+export function outOfOfficeResumeAt(
+  storedAt: number,
+  resumeOn: string | null,
+  timeZone: string,
+): number {
+  return resumeOn === null ? defaultResumeAt(storedAt) : startOfLocalDay(resumeOn, timeZone);
 }
 
 export interface Settled {
@@ -124,6 +133,7 @@ export async function settledThrough(
       const until = outOfOfficeResumeAt(
         reply.createdAt,
         returnDate === null ? null : dayAfter(returnDate),
+        row.timeZone,
       );
       resumeAt = Math.max(resumeAt ?? until, until);
     }

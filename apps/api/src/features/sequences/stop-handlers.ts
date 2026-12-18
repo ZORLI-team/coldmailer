@@ -98,6 +98,13 @@ async function rehome(
         });
   if (campaign !== null && target !== null)
     return await moveEnrollment(change, row, { campaignId: campaign.id, mailboxId: target });
+  // A reply or out-of-office pause is kept, not overwritten: when it ends, the step
+  // finds the mailbox gone and waits for the pool then (CR-139).
+  if (
+    row.status === "paused" &&
+    (row.pauseReason === "reply" || row.pauseReason === "out_of_office")
+  )
+    return null;
   return await pauseEnrollment(change, row, "mailbox_removed");
 }
 

@@ -6,37 +6,7 @@
  * and companies with ids arrive with prospects (T-047) and campaigns
  * (T-053); until then the domain is the company.
  */
-
-/** Webmail and consumer mail domains: an address there names a person, not a company. */
-const PERSONAL_DOMAINS: ReadonlySet<string> = new Set([
-  "gmail.com",
-  "googlemail.com",
-  "outlook.com",
-  "hotmail.com",
-  "live.com",
-  "msn.com",
-  "yahoo.com",
-  "ymail.com",
-  "icloud.com",
-  "me.com",
-  "mac.com",
-  "aol.com",
-  "proton.me",
-  "protonmail.com",
-  "gmx.com",
-  "gmx.de",
-  "gmx.net",
-  "web.de",
-  "mail.com",
-  "yandex.com",
-  "yandex.ru",
-  "zoho.com",
-  "fastmail.com",
-  "hey.com",
-  "qq.com",
-  "163.com",
-  "126.com",
-]);
+import { PERSONAL_DOMAINS } from "./personal-domains.ts";
 
 /** The address trimmed and lower case, as enrolments keep it. */
 export function normalizedAddress(address: string): string {

@@ -11,6 +11,7 @@ import {
   desc,
   enrollments,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -142,16 +143,23 @@ export async function companyRepliesSeenAt(
   return held === undefined ? now : Math.min(now, held.repliesSeenAt);
 }
 
-/** Whether the company was stopped (`company_replied`) by any of its enrolments. */
+/**
+ * Whether the company was stopped (`company_replied`) by any of its
+ * enrolments since `since` (when the asking enrolment began). A stop from
+ * before then is not counted: enrolling someone there again later is a
+ * person's choice, so an old reply does not block the company for ever (CR-139).
+ */
 export async function companyStopped(
   db: Database,
   workspaceId: Id<"ws">,
   companyDomain: string,
+  since: number,
 ): Promise<boolean> {
   const rows = await db.forWorkspace(workspaceId).select(enrollments, {
     where: and(
       eq(enrollments.companyDomain, companyDomain),
       eq(enrollments.stopReason, "company_replied"),
+      gte(enrollments.updatedAt, since),
     ),
     limit: 1,
   });

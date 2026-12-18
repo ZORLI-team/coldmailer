@@ -41,15 +41,19 @@ export const STUCK_ERRORS = Object.freeze({
   }),
 });
 
-/** Whether a message is stuck at `now`. */
-export function isStuck(row: Pick<MessageRow, "status" | "createdAt">, now: number): boolean {
-  return row.status === "sending" && row.createdAt <= now - SEND_STUCK_MINUTES * MS_PER_MINUTE;
+/**
+ * Whether a message is stuck at `now`: sending for SEND_STUCK_MINUTES since
+ * it was last claimed (`updatedAt`), not since it was first written, so a
+ * retry claimed a moment ago is not stuck (CR-139).
+ */
+export function isStuck(row: Pick<MessageRow, "status" | "updatedAt">, now: number): boolean {
+  return row.status === "sending" && row.updatedAt <= now - SEND_STUCK_MINUTES * MS_PER_MINUTE;
 }
 
 const stuckWhere = (now: number) =>
   and(
     eq(messages.status, "sending"),
-    lte(messages.createdAt, now - SEND_STUCK_MINUTES * MS_PER_MINUTE),
+    lte(messages.updatedAt, now - SEND_STUCK_MINUTES * MS_PER_MINUTE),
   );
 
 /** The stuck messages among these idempotency keys (an enrolment's `<id>:<position>`, a draft's `<id>:<version>`). */
@@ -116,7 +120,12 @@ export async function settleStuck(
 ): Promise<MessageRow> {
   const { runtime } = context;
   const now = runtime.now();
-  if (row.status !== "sending" || (copy === null && !isStuck(row, now)))
+  // Read again: one settled or claimed again since the caller read it is not settled twice (CR-139).
+  const [fresh] = await runtime.db.forWorkspace(row.workspaceId as Id<"ws">).select(messages, {
+    where: eq(messages.id, row.id),
+    limit: 1,
+  });
+  if (fresh?.status !== "sending" || (copy === null && !isStuck(fresh, now)))
     throw new AppError(STUCK_ERRORS.notStuck);
   const changes =
     outcome === "sent"
