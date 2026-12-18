@@ -12,7 +12,8 @@ import { toAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
 import { parseWith } from "@ce/core/validation";
-import { auditLog, dataExports, eq, type Database } from "@ce/db";
+import { EXPORTS_LISTED } from "@ce/core/constants";
+import { auditLog, dataExports, desc, eq, type Database } from "@ce/db";
 import { z } from "zod";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
@@ -88,6 +89,14 @@ export async function exportOf(db: Database, workspaceId: Id<"ws">, exportId: st
     .forWorkspace(workspaceId)
     .select(dataExports, { where: eq(dataExports.id, exportId) });
   return row ?? null;
+}
+
+/** The workspace's latest exports, newest first (EXPORTS_LISTED of them). */
+export async function latestExports(db: Database, workspaceId: Id<"ws">) {
+  return await db.forWorkspace(workspaceId).select(dataExports, {
+    orderBy: [desc(dataExports.createdAt), desc(dataExports.id)],
+    limit: EXPORTS_LISTED,
+  });
 }
 
 const requested = z.object({ exportId: idSchema("evt") });

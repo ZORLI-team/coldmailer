@@ -6773,6 +6773,13 @@
           "failureCode"
         ]
       },
+      "DataExports": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/DataExport" } }
+        },
+        "required": ["items"]
+      },
       "DeletedPerson": {
         "type": "object",
         "properties": {
@@ -18217,6 +18224,33 @@
           },
           "403": {
             "description": "Missing `data.export`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listExports",
+        "tags": ["data-rights"],
+        "summary": "The workspace's latest exports, newest first (at most EXPORTS_LISTED)",
+        "x-permission": "data.export",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The latest exports.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DataExports" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `data.export`.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

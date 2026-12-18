@@ -177,6 +177,8 @@ export const POLICY_CONSTANTS = Object.freeze({
   EXPORT_RETENTION_DAYS: policy(7, "days", "fixed"),
   EXPORT_MAX_BYTES: policy(1073741824, "bytes", "fixed"),
   EXPORT_PART_BYTES: policy(8388608, "bytes", "fixed"),
+  EXPORTS_LISTED: policy(10, "exports", "fixed"),
+  EXPORT_PROGRESS_REFRESH_SECONDS: policy(5, "seconds", "fixed"),
   R2_DELETE_KEYS_MAX: policy(1000, "objects", "fixed"),
   SETUP_STATE_CACHE_SECONDS: policy(5, "seconds", "fixed"),
   IDEMPOTENCY_KEY_TTL_SECONDS: policy(86400, "seconds", "fixed"),

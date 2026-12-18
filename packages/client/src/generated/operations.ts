@@ -1117,6 +1117,13 @@ export interface Operations {
     output: Schemas.EventPage;
     errorStatus: 400 | 401 | 403;
   };
+  /** The workspace's latest exports, newest first (at most EXPORTS_LISTED): `GET /v1/exports`, needs `data.export`. */
+  listExports: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.DataExports;
+    errorStatus: 401 | 403;
+  };
   /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
   listImports: {
     input: Record<string, never>;
@@ -3631,6 +3638,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "events.read",
+    recentSignIn: false,
+  },
+  listExports: {
+    method: "GET",
+    path: "/v1/exports",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "data.export",
     recentSignIn: false,
   },
   listImports: {

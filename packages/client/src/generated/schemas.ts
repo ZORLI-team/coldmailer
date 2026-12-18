@@ -3225,6 +3225,10 @@ export type DataExport = {
   failureCode: string | null;
 };
 
+export type DataExports = {
+  items: DataExport[];
+};
+
 export type DeletedPerson = {
   contacts: number;
   addresses: number;

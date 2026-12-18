@@ -7,7 +7,7 @@
  * `tracking-domains`, `crm`, `attributes` (CR-127), `developers`), to
  * docs/screenshots/settings/, and Attributes with a teammate picked under
  * Whose values (`attributes-team`, CR-129), and the sending rules sheet open
- * (`sending`, CR-139);
+ * (`sending`, CR-139), and Delete a person's sheet open (`data-rights`, CR-139);
  * Settings: deployment (``, `tested`, `agent-client`), to
  * docs/screenshots/deployment/. Also the openers the browser checks share.
  * `pnpm screenshots` saves them with every screen; `node e2e/settings-shots.ts`
@@ -16,7 +16,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Page } from "playwright";
+import { chromium, type Locator, type Page } from "playwright";
 import { openDeployment, saveAgentClient, sectionOf, shootDeployment } from "./deployment-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -82,11 +82,35 @@ export async function openTeammateValues(stack: Stack, page: Page): Promise<void
   await page.mouse.move(0, 0);
 }
 
+/**
+ * Opens a sheet with the page at its top: a click would scroll the button
+ * into view, and a full-page capture then draws the sheet part-way down.
+ */
+async function openSheetAtTop(button: Locator): Promise<void> {
+  await button.evaluate((element) => {
+    window.scrollTo(0, 0);
+    if (element instanceof HTMLElement) element.click();
+  });
+}
+
 /** Settings with the sending rules sheet open (CR-139). */
 export async function openSendingRules(stack: Stack, page: Page): Promise<void> {
   await openSettingsScreen(stack, page, "/settings", "Settings");
-  await page.getByRole("region", { name: "Sending" }).getByRole("button", { name: "Edit" }).click();
+  await openSheetAtTop(
+    page.getByRole("region", { name: "Sending" }).getByRole("button", { name: "Edit" }),
+  );
   await page.getByRole("dialog", { name: "Sending rules" }).waitFor();
+}
+
+/** Settings with Data and privacy's Delete a person sheet open (CR-139). */
+export async function openDeletePerson(stack: Stack, page: Page): Promise<void> {
+  await openSettingsScreen(stack, page, "/settings", "Settings");
+  await openSheetAtTop(
+    page
+      .getByRole("region", { name: "Data and privacy" })
+      .getByRole("button", { name: "Delete a person" }),
+  );
+  await page.getByRole("dialog", { name: "Delete a person" }).waitFor();
 }
 
 /** A settings screen once its title, its first read and the shell are on the page. */
@@ -130,6 +154,9 @@ export async function shootSettings(
       openSettingsScreen(stack, page, path, heading),
     );
   await shootIn("settings", "sending", SETTINGS_WIDTHS, (page) => openSendingRules(stack, page));
+  await shootIn("settings", "data-rights", SETTINGS_WIDTHS, (page) =>
+    openDeletePerson(stack, page),
+  );
   addTeammate(stack);
   await shootIn("settings", "attributes-team", SETTINGS_WIDTHS, (page) =>
     openTeammateValues(stack, page),

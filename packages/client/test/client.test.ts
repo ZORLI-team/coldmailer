@@ -37,6 +37,27 @@ describe("API client requests", () => {
     expect(ids[0]).not.toBe(ids[1]);
   });
 
+  it("CR-139 downloads a file operation's body as a Blob, and throws its error as call does", async () => {
+    const EXPORT = "evt_01JC0000000000000000000001";
+    const api = mockApi().on(
+      `GET /v1/exports/${EXPORT}/file`,
+      () =>
+        new Response("zip bytes", { status: 200, headers: { "Content-Type": "application/zip" } }),
+    );
+    const client = clientFor(api);
+    const file = await client.download("downloadExport", { path: { id: EXPORT } });
+    expect(file).toBeInstanceOf(Blob);
+    expect(await file.text()).toBe("zip bytes");
+    expect(api.requests[0]?.init.credentials).toBe("include");
+    const refused = mockApi().on(`GET /v1/exports/${EXPORT}/file`, () =>
+      apiError(409, "data_rights.export_not_ready"),
+    );
+    const error = await failure(
+      clientFor(refused).download("downloadExport", { path: { id: EXPORT } }),
+    );
+    expect(error.code).toBe("data_rights.export_not_ready");
+  });
+
   it("AC-F016-3 sends a given correlation id, and the workspace when the app has one", async () => {
     const api = mockApi().on("GET /health", () => json({ status: "ok" }));
     let workspace: string | null = null;

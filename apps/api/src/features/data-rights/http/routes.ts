@@ -14,13 +14,14 @@ import type { ApiRoute } from "../../../http/registry.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { DATA_RIGHTS_ERRORS } from "../errors.ts";
-import { exportOf, requestExport } from "../export-job.ts";
+import { exportOf, latestExports, requestExport } from "../export-job.ts";
 import { workerBilling } from "../../../platform/billing/index.ts";
 import { deletePerson } from "../people.ts";
 import { DATA_EXPORT, dataRightsOf } from "./context.ts";
 import {
   deletedPersonSchema,
   deletePersonSchema,
+  exportListSchema,
   exportParamsSchema,
   exportSchema,
 } from "./schemas.ts";
@@ -85,6 +86,27 @@ export const requestExportRoute = defineRoute({
       context.logger,
     );
     return c.json(exportView(await foundExport(context, id)), 202);
+  },
+});
+
+export const listExportsRoute = defineRoute({
+  permission: DATA_EXPORT,
+  route: createRoute({
+    method: "get",
+    path: "/",
+    operationId: "listExports",
+    tags: ["data-rights"],
+    summary: `The workspace's latest exports, newest first (at most EXPORTS_LISTED)`,
+    responses: {
+      200: json("The latest exports.", exportListSchema),
+      401: signedOut,
+      403: refused,
+    },
+  }),
+  handler: async (c) => {
+    const context = await dataRightsOf(c);
+    const rows = await latestExports(context.runtime.db, context.member.workspaceId);
+    return c.json({ items: rows.map(exportView) }, 200);
   },
 });
 
@@ -197,6 +219,7 @@ export const deletePersonRoute = defineRoute({
 
 export const exportRoutes: readonly ApiRoute[] = [
   requestExportRoute,
+  listExportsRoute,
   getExportRoute,
   downloadExportRoute,
 ];

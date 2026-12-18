@@ -298,6 +298,9 @@ export const useListEnrollments = createQueryHook("listEnrollments");
 /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
 export const useListEvents = createQueryHook("listEvents");
 
+/** The workspace's latest exports, newest first (at most EXPORTS_LISTED): `GET /v1/exports`, needs `data.export`. */
+export const useListExports = createQueryHook("listExports");
+
 /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
 export const useListImports = createQueryHook("listImports");
 

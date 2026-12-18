@@ -19,6 +19,7 @@ import {
   useAgent,
 } from "./fixtures/data-rights.ts";
 import { seededCompany, seededPerson } from "./fixtures/people.ts";
+import { clock } from "../mailboxes/fixtures/mailboxes-api.ts";
 
 useAgent();
 
@@ -52,6 +53,22 @@ describe("the workspace export", () => {
     expect((await send("GET", `/v1/exports/${id}/file`, { ...as, stale: true })).status).toBe(403);
     const other = member((await provisionedWorkspace()).workspaceId);
     expect((await send("GET", `/v1/exports/${id}`, other)).status).toBe(404);
+  });
+
+  it("CR-139 lists the workspace's latest exports, newest first, to people who may export", async () => {
+    const { as } = await setUp();
+    const first = await (await send("POST", "/v1/exports", as)).json<ExportView>();
+    clock.advance(1000);
+    const second = await (await send("POST", "/v1/exports", as)).json<ExportView>();
+    const list = await send("GET", "/v1/exports", as);
+    expect(list.status).toBe(200);
+    const { items } = await list.json<{ items: ExportView[] }>();
+    expect(items.map((item) => item.id)).toEqual([second.id, first.id]);
+    expect((await send("GET", "/v1/exports", { ...as, deny: "data.export" })).status).toBe(403);
+    const other = member((await provisionedWorkspace()).workspaceId);
+    expect((await (await send("GET", "/v1/exports", other)).json<{ items: [] }>()).items).toEqual(
+      [],
+    );
   });
 
   it("AC-F052-1 AC-F052-3 produces a zip in R2 with every table for the workspace and a manifest, audited", async () => {

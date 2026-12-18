@@ -1,7 +1,8 @@
 /**
  * `/settings` (F-015 screens: Settings; redesign T-095, CR-114): account and
  * workspace settings open BuildBase's pre-built screens (AC-F015-4); then
- * sending rules (CR-139), tracking, notifications, the reply voice (CR-139), finding prospects, attributes (CR-127), agents and
+ * sending rules (CR-139), data and privacy (exports and deleting a person,
+ * CR-139), tracking, notifications, the reply voice (CR-139), finding prospects, attributes (CR-127), agents and
  * API keys, AI, the theme and, for instance admins, the deployment and first-run setup. Each
  * group is a heading over a card of rows, under T-090's page header.
  * Feature settings add their own folders here.
@@ -16,6 +17,7 @@ import { BuildBaseSettings } from "./components/buildbase-settings.tsx";
 import { InstanceSettings } from "./components/instance-settings.tsx";
 import { useSettingsStyles } from "../../styles/screens/settings.ts";
 import { CrmSettings } from "./crm/components/crm-row.tsx";
+import { DataRightsSettings } from "./data-rights/components/data-rights-section.tsx";
 import { ProspectingSettings } from "./discovery/components/prospecting-row.tsx";
 import { ModelsSettings } from "./models/components/models-row.tsx";
 import { SlackSettings } from "./notifications/components/slack-row.tsx";
@@ -42,6 +44,7 @@ function SettingsScreen() {
       <ProspectingSettings />
       <CrmSettings />
       <AttributesSettings />
+      <DataRightsSettings />
       <AgentSettings />
       <ModelsSettings />
       <AppearanceSettings />

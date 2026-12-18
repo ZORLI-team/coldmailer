@@ -22,6 +22,8 @@ export const exportSchema = z
   })
   .openapi("DataExport");
 
+export const exportListSchema = z.object({ items: z.array(exportSchema) }).openapi("DataExports");
+
 export const deletePersonSchema = z
   .strictObject({
     email: z.email().max(EMAIL_ADDRESS_MAX_CHARACTERS).optional().openapi({
