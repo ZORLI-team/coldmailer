@@ -6,12 +6,12 @@ import { RESOURCES_PAGE_SIZE } from "@ce/core/constants";
 import {
   and,
   eq,
-  inArray,
   offers,
   personaVersions,
   personas,
   type Row,
   type ScopedRepository,
+  inJsonList,
 } from "@ce/db";
 
 export type PersonaRow = Row<typeof personas>;
@@ -47,7 +47,7 @@ export async function personasById(
 ): Promise<PersonaRow[]> {
   if (ids.length === 0) return [];
   return await repository.select(personas, {
-    where: inArray(personas.id, [...ids]),
+    where: inJsonList(personas.id, [...ids]),
     limit: RESOURCES_PAGE_SIZE,
   });
 }
@@ -60,7 +60,7 @@ export async function offerNames(
   const wanted = [...new Set(ids.filter((id): id is string => id !== null))];
   if (wanted.length === 0) return new Map();
   const rows = await repository.select(offers, {
-    where: inArray(offers.id, wanted),
+    where: inJsonList(offers.id, wanted),
     limit: wanted.length,
   });
   return new Map(rows.map((row) => [row.id, row.name]));

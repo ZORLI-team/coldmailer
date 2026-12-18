@@ -14,12 +14,12 @@ import {
   contacts,
   desc,
   eq,
-  inArray,
   isNotNull,
   isNull,
   lt,
   type Row,
   type ScopedRepository,
+  inJsonList,
 } from "@ce/db";
 import { slices } from "./chunks.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
@@ -36,7 +36,7 @@ export interface CompanyPage {
 async function peopleCounts(workspace: ScopedRepository, ids: readonly string[]) {
   const counts = new Map<string, number>();
   for (const slice of slices(ids)) {
-    const rows = await workspace.select(contacts, { where: inArray(contacts.companyId, slice) });
+    const rows = await workspace.select(contacts, { where: inJsonList(contacts.companyId, slice) });
     for (const row of rows) counts.set(row.companyId, (counts.get(row.companyId) ?? 0) + 1);
   }
   return counts;

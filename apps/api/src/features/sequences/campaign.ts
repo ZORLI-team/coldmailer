@@ -35,6 +35,7 @@ import {
   type CampaignFooter,
   type Database,
   type Row,
+  inJsonList,
 } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { SEQUENCE_ERRORS } from "./errors.ts";
@@ -176,7 +177,7 @@ export async function poolMailbox(
     { mailboxId: enrollments.mailboxId, running: countAll },
     {
       where: and(
-        inArray(enrollments.mailboxId, candidates),
+        inJsonList(enrollments.mailboxId, candidates),
         inArray(enrollments.status, ["active", "paused"]),
       ),
       groupBy: [enrollments.mailboxId],

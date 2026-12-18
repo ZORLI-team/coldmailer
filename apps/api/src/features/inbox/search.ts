@@ -14,6 +14,7 @@ import {
   matchesFullText,
   type ScopedRepository,
   type SelectOptions,
+  inJsonList,
 } from "@ce/db";
 import type { VisibleMailbox } from "./visible.ts";
 
@@ -101,7 +102,7 @@ export function searchConditions(
   return {
     mailboxes: kept,
     where: and(
-      companyIds.length === 0 ? undefined : inArray(inboxThreads.companyId, companyIds),
+      companyIds.length === 0 ? undefined : inJsonList(inboxThreads.companyId, companyIds),
       query === null
         ? undefined
         : inArray(

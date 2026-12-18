@@ -60,7 +60,7 @@ async function storeLinks(
     return;
   }
   const rows = links.map((link) => ({ messageId: email.messageId, ...link }));
-  await runtime.db.batch([replace, workspace.insert(trackedLinks, rows)]);
+  await runtime.db.batch([replace, ...workspace.insertMany(trackedLinks, rows)]);
 }
 
 async function tracked(

@@ -1,8 +1,17 @@
+import { D1_BOUND_PARAMETERS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import * as db from "../src/index.ts";
-import { createDatabase, eq, outboxEvents, settings, type ScopedQuery } from "../src/index.ts";
+import {
+  createDatabase,
+  eq,
+  inArray,
+  inJsonList,
+  outboxEvents,
+  settings,
+  type ScopedQuery,
+} from "../src/index.ts";
 import * as schema from "../src/schema/index.ts";
 import { stubD1 } from "./stub-d1.ts";
 
@@ -86,6 +95,25 @@ describe("db.forWorkspace(id)", () => {
     expect(insert.params.filter((param) => param === NOW)).toHaveLength(4);
     expect(() => scoped.insert(settings, [])).toThrow(
       expect.objectContaining({ code: "validation.invalid_input" }),
+    );
+  });
+
+  it("CR-139 refuses a query over D1's bound values, and splits many rows into inserts within it", () => {
+    const many = Array.from({ length: D1_BOUND_PARAMETERS_MAX + 1 }, (_, at) => `s${String(at)}`);
+    expect(() => scoped.select(settings, { where: inArray(settings.section, many) })).toThrow(
+      expect.objectContaining({ code: "db.too_many_parameters" }),
+    );
+    expect(
+      scoped.select(settings, { where: inJsonList(settings.section, many) }).toSQL().params,
+    ).toHaveLength(2);
+    const rows = many.map((section) => ({ section, value: {} }));
+    const inserts = scoped.insertMany(settings, rows);
+    expect(inserts.length).toBeGreaterThan(1);
+    for (const insert of inserts)
+      expect(insert.toSQL().params.length).toBeLessThanOrEqual(D1_BOUND_PARAMETERS_MAX);
+    const inserted = inserts.flatMap((insert) => insert.toSQL().params);
+    expect(inserted.filter((param) => typeof param === "string" && param.startsWith("s"))).toEqual(
+      many,
     );
   });
 

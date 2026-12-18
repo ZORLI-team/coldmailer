@@ -3,6 +3,7 @@
  * filter to every read, update and delete they build, and set the workspace
  * and timestamps on every insert.
  */
+import { D1_BOUND_PARAMETERS_MAX } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
@@ -153,6 +154,48 @@ export class ScopedRepository {
         ? insert.onConflictDoNothing().returning()
         : insert.returning(),
     );
+  }
+
+  /**
+   * `rows` as as many inserts as D1's limit on bound values needs: each
+   * binds at most D1_BOUND_PARAMETERS_MAX values (a row binds its fields,
+   * the column defaults and the scope columns, counted from its own SQL).
+   * Run them in one batch to keep them atomic.
+   */
+  insertMany<T extends ScopedTable>(
+    table: T,
+    rows: readonly NewRow<T>[],
+    options: InsertOptions = {},
+  ): ScopedQuery<Row<T>[]>[] {
+    const chunks: NewRow<T>[][] = [];
+    let chunk: NewRow<T>[] = [];
+    let bound = 0;
+    for (const row of rows) {
+      const size = this.#boundValuesOf(table, row);
+      if (chunk.length > 0 && bound + size > D1_BOUND_PARAMETERS_MAX) {
+        chunks.push(chunk);
+        chunk = [];
+        bound = 0;
+      }
+      chunk.push(row);
+      bound += size;
+    }
+    if (chunk.length > 0) chunks.push(chunk);
+    return chunks.map((list) => this.insert(table, list, options));
+  }
+
+  /** The values one row's insert binds, read from the SQL it builds. */
+  #boundValuesOf<T extends ScopedTable>(table: T, row: NewRow<T>): number {
+    const values = {
+      ...withoutScopeFields(row),
+      workspaceId: this.workspaceId,
+      createdAt: 0,
+      updatedAt: 0,
+    };
+    return this.#context.db
+      .insert(table)
+      .values([values as InferInsertModel<T>])
+      .toSQL().params.length;
   }
 
   update<T extends ScopedTable>(

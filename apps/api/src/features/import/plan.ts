@@ -11,11 +11,11 @@ import {
   and,
   companies,
   contacts,
-  inArray,
   isNull,
   suppressions,
   type Database,
   type ImportSkip,
+  inJsonList,
 } from "@ce/db";
 import { addressHashOf } from "../suppression/index.ts";
 import { slices } from "./chunks.ts";
@@ -38,7 +38,7 @@ async function existingDomains(db: Database, workspaceId: Id<"ws">, domains: rea
   const workspace = db.forWorkspace(workspaceId);
   for (const slice of slices(domains)) {
     const rows = await workspace.select(companies, {
-      where: inArray(companies.domain, slice),
+      where: inJsonList(companies.domain, slice),
       limit: slice.length,
     });
     for (const row of rows) {
@@ -58,7 +58,7 @@ async function existingNames(db: Database, workspaceId: Id<"ws">, companyIds: re
   const workspace = db.forWorkspace(workspaceId);
   for (const slice of slices([...new Set(companyIds)])) {
     const rows = await workspace.select(contacts, {
-      where: and(inArray(contacts.companyId, slice), isNull(contacts.email)),
+      where: and(inJsonList(contacts.companyId, slice), isNull(contacts.email)),
     });
     for (const row of rows) if (row.name !== null) found.add(nameKey(row.companyId, row.name));
   }
@@ -72,7 +72,7 @@ async function existingEmails(db: Database, workspaceId: Id<"ws">, emails: reado
   const workspace = db.forWorkspace(workspaceId);
   for (const slice of slices(emails)) {
     const rows = await workspace.select(contacts, {
-      where: inArray(contacts.email, slice),
+      where: inJsonList(contacts.email, slice),
       limit: slice.length,
     });
     for (const row of rows) if (row.email !== null) found.add(row.email);
@@ -90,7 +90,7 @@ export async function suppressedAmong(
   const found = new Set<string>();
   for (const slice of slices([...byHash.keys()])) {
     const rows = await db.forInstance().select(suppressions, {
-      where: inArray(suppressions.addressHash, slice),
+      where: inJsonList(suppressions.addressHash, slice),
       limit: slice.length,
     });
     for (const row of rows) {

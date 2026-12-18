@@ -9,7 +9,7 @@
 import { RESYNC_THREADS_MAX } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { MailboxAdapter, ThreadLocator } from "@ce/adapters";
-import { and, desc, eq, inArray, messages, threads, type Database } from "@ce/db";
+import { and, desc, eq, messages, threads, type Database, inJsonList } from "@ce/db";
 
 /** Where the mailbox's recent outreach threads are, for the adapter's `resync`. */
 export async function threadLocators(
@@ -28,7 +28,7 @@ export async function threadLocators(
   const rows = await workspace.select(messages, {
     where: and(
       eq(messages.mailboxId, mailboxId),
-      inArray(
+      inJsonList(
         messages.threadId,
         recent.map((thread) => thread.id),
       ),

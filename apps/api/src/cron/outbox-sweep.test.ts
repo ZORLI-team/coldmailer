@@ -64,6 +64,20 @@ describe("the outbox sweeper", () => {
     );
   });
 
+  it("CR-139 marks a full page of one workspace's events sent, within D1's bound values", async () => {
+    const test = testRuntime();
+    const workspaceId = newId("ws");
+    const events = Array.from({ length: QUEUE_SEND_BATCH_MESSAGES }, () =>
+      orderPlaced(workspaceId),
+    );
+    await commitOnly(test, events);
+    test.clock.advance(SWEEP_MS);
+    await runCron(test.runtime, EVERY_SWEEP);
+    const rows = await test.runtime.db.forWorkspace(workspaceId).select(outboxEvents);
+    expect(rows.filter((row) => row.dispatchedAt === null)).toEqual([]);
+    expect(rows).toHaveLength(QUEUE_SEND_BATCH_MESSAGES);
+  });
+
   it("AC-F005-1 leaves rows unsent when the queue refuses, and the cron run fails", async () => {
     const test = testRuntime();
     const event = orderPlaced();

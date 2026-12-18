@@ -4,7 +4,7 @@
  * what fit scoring decided, the person's mark, how many are rated, and the
  * persona's open proposed changes (from marks and review rejections).
  */
-import { and, calibrationMarks, eq, inArray, type Database } from "@ce/db";
+import { and, calibrationMarks, eq, type Database, inJsonList } from "@ce/db";
 import { personaDefinition } from "../../personas/index.ts";
 import type { PersonaViewer } from "../../personas/visible.ts";
 import { changeOf } from "../proposals/decide.ts";
@@ -29,7 +29,7 @@ export async function calibrationView(db: Database, member: PersonaViewer, perso
       : workspace.select(calibrationMarks, {
           where: and(
             eq(calibrationMarks.personaId, personaId),
-            inArray(calibrationMarks.companyId, ids),
+            inJsonList(calibrationMarks.companyId, ids),
           ),
         }),
   ]);

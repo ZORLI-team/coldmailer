@@ -6,7 +6,7 @@
  */
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { contacts, eq, inArray, type ResearchPage } from "@ce/db";
+import { contacts, eq, type ResearchPage, inJsonList } from "@ce/db";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import type { DnsResolver } from "../../domains/index.ts";
 import type { PageCache } from "../../../workflows/research/fetch/cache.ts";
@@ -80,7 +80,7 @@ export async function save(
   const taken = new Set(
     addresses.length === 0
       ? []
-      : (await workspace.select(contacts, { where: inArray(contacts.email, addresses) })).map(
+      : (await workspace.select(contacts, { where: inJsonList(contacts.email, addresses) })).map(
           (row) => row.email,
         ),
   );

@@ -14,12 +14,12 @@ import {
   drafts,
   eq,
   gt,
-  inArray,
   lt,
   messages,
   triageResults,
   type Row,
   type ScopedRepository,
+  inJsonList,
 } from "@ce/db";
 import { INTENT_TABLE, type TriageIntent } from "../triage/intents.ts";
 import type { TriagedReply } from "./draft.ts";
@@ -46,7 +46,7 @@ function isQuiet(result: TriageRow | undefined): boolean {
 async function resultsOf(repository: ScopedRepository, ids: readonly string[]) {
   if (ids.length === 0) return new Map<string, TriageRow>();
   const rows = await repository.select(triageResults, {
-    where: inArray(triageResults.messageId, [...ids]),
+    where: inJsonList(triageResults.messageId, [...ids]),
   });
   return new Map(rows.map((row) => [row.messageId, row]));
 }

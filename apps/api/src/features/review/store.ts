@@ -17,12 +17,12 @@ import {
   desc,
   eq,
   fitScores,
-  inArray,
   not,
   researchBriefs,
   type Row,
   type ScopedQuery,
   type ScopedRepository,
+  inJsonList,
 } from "@ce/db";
 import type { AngleRow } from "../angles/index.ts";
 
@@ -83,11 +83,11 @@ export async function waitingAngles(
   if (fits.length === 0) return [];
   const rows = await workspace.select(angles, {
     where: and(
-      inArray(
+      inJsonList(
         angles.companyId,
         fits.map((fit) => fit.companyId),
       ),
-      inArray(
+      inJsonList(
         angles.runId,
         fits.map((fit) => fit.runId),
       ),
@@ -155,7 +155,7 @@ export async function companiesById(
   ids: readonly string[],
 ): Promise<CompanyRow[]> {
   return await byIds(ids, (list) =>
-    workspace.select(companies, { where: inArray(companies.id, list) }),
+    workspace.select(companies, { where: inJsonList(companies.id, list) }),
   );
 }
 
@@ -164,7 +164,7 @@ export async function contactsById(
   ids: readonly string[],
 ): Promise<ContactRow[]> {
   return await byIds(ids, (list) =>
-    workspace.select(contacts, { where: inArray(contacts.id, list) }),
+    workspace.select(contacts, { where: inJsonList(contacts.id, list) }),
   );
 }
 
@@ -174,7 +174,7 @@ export async function emailsOfContacts(
   ids: readonly string[],
 ): Promise<ContactEmailRow[]> {
   return await byIds(ids, (list) =>
-    workspace.select(contactEmails, { where: inArray(contactEmails.contactId, list) }),
+    workspace.select(contactEmails, { where: inJsonList(contactEmails.contactId, list) }),
   );
 }
 
@@ -183,7 +183,7 @@ export async function fitsOf(
   companyIds: readonly string[],
 ): Promise<FitRow[]> {
   return await byIds(companyIds, (list) =>
-    workspace.select(fitScores, { where: inArray(fitScores.companyId, list) }),
+    workspace.select(fitScores, { where: inJsonList(fitScores.companyId, list) }),
   );
 }
 
@@ -192,6 +192,6 @@ export async function briefsOf(
   companyIds: readonly string[],
 ): Promise<BriefRow[]> {
   return await byIds(companyIds, (list) =>
-    workspace.select(researchBriefs, { where: inArray(researchBriefs.companyId, list) }),
+    workspace.select(researchBriefs, { where: inJsonList(researchBriefs.companyId, list) }),
   );
 }

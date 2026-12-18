@@ -15,7 +15,6 @@ import {
   dncDomains,
   eq,
   gt,
-  inArray,
   inJsonList,
   lt,
   type Database,
@@ -108,7 +107,7 @@ export async function campaignsById(
   ids: readonly string[],
 ): Promise<CampaignRow[]> {
   if (ids.length === 0) return [];
-  return await workspace.select(campaigns, { where: inArray(campaigns.id, [...new Set(ids)]) });
+  return await workspace.select(campaigns, { where: inJsonList(campaigns.id, [...new Set(ids)]) });
 }
 
 /** A page of the do-not-contact domains, in domain order, after `after`. */

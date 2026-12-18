@@ -16,12 +16,12 @@ import {
   asc,
   eq,
   gt,
-  inArray,
   messages,
   threads,
   triageResults,
   type Database,
   type Row,
+  inJsonList,
 } from "@ce/db";
 import { dayAfter } from "../triage/intents.ts";
 import { normalizedAddress } from "./company.ts";
@@ -40,13 +40,13 @@ async function holdingReplies(db: Database, row: EnrollmentRow, limit: number) {
   if (origins.length === 0) return { replies: [], ownThread: null };
   const workspace = db.forWorkspace(workspaceOf(row));
   const opened = await workspace.select(threads, {
-    where: inArray(threads.originMessageId, origins),
+    where: inJsonList(threads.originMessageId, origins),
   });
   const ownThread = opened.find((thread) => thread.originMessageId === row.firstMessageId);
   if (opened.length === 0) return { replies: [], ownThread: null };
   const replies: Row<typeof messages>[] = await workspace.select(messages, {
     where: and(
-      inArray(
+      inJsonList(
         messages.threadId,
         opened.map((thread) => thread.id),
       ),
@@ -114,7 +114,7 @@ export async function settledThrough(
   const others = replies.filter((reply) => reply.id !== triaged);
   if (others.length === 0) return { through: triagedAt, resumeAt: null };
   const results = await db.forWorkspace(workspaceOf(row)).select(triageResults, {
-    where: inArray(
+    where: inJsonList(
       triageResults.messageId,
       others.map((reply) => reply.id),
     ),

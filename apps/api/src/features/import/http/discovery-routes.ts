@@ -7,7 +7,7 @@
  * (`campaigns.launch`). Nothing found is saved until it is imported.
  */
 import { createRoute } from "@hono/zod-openapi";
-import { companies, inArray } from "@ce/db";
+import { companies, inJsonList } from "@ce/db";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { slices } from "../chunks.ts";
@@ -139,7 +139,7 @@ export const searchRoute = defineRoute({
     const known = new Set<string>();
     for (const slice of slices(found.map((company) => company.domain))) {
       const rows = await workspace.select(companies, {
-        where: inArray(companies.domain, slice),
+        where: inJsonList(companies.domain, slice),
         limit: slice.length,
       });
       for (const row of rows) known.add(row.domain);

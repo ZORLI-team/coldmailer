@@ -121,9 +121,10 @@ export function saveQueries(
     ),
   ];
   const kept = extraction?.evidence ?? [];
+  // Many snippets bind more values than one statement takes: as many inserts as needed.
   if (kept.length > 0)
     queries.push(
-      workspace.insert(
+      ...workspace.insertMany(
         evidence,
         kept.map((item) => ({ ...item, companyId: params.companyId, run: brief.run })),
       ),

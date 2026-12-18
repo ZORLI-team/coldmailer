@@ -16,7 +16,6 @@ import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
   eq,
-  inArray,
   mailboxes,
   messages,
   signatures,
@@ -25,6 +24,7 @@ import {
   type DraftReplyMode,
   type Row,
   type ScopedRepository,
+  inJsonList,
 } from "@ce/db";
 import { ownerKeyOf } from "../../send/library.ts";
 import type { BlobReader } from "../../triage/read.ts";
@@ -73,7 +73,9 @@ async function signatureOf(
     ownerKeyOf(mailboxId, null),
     ownerKeyOf(null, userId),
   ];
-  const rows = await repository.select(signatures, { where: inArray(signatures.ownerKey, order) });
+  const rows = await repository.select(signatures, {
+    where: inJsonList(signatures.ownerKey, order),
+  });
   for (const key of order) {
     const text = rows.find((row) => row.ownerKey === key)?.text.trim() ?? "";
     if (text !== "") return text;

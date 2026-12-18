@@ -26,11 +26,12 @@ import {
   isNull,
   lt,
   lte,
-  notInArray,
   outboxEvents,
   processedEvents,
   settings,
   type ScopedRepository,
+  inJsonList,
+  not,
 } from "@ce/db";
 import type { EventRuntime } from "../events/runtime.ts";
 import { DIRECTORY_SECTION_PREFIX } from "../platform/provisioning/records.ts";
@@ -78,14 +79,14 @@ async function purgeAccount(
       and(
         isNotNull(outboxEvents.dispatchedAt),
         lt(outboxEvents.createdAt, cutoff),
-        kept.length === 0 ? undefined : notInArray(outboxEvents.id, kept),
+        kept.length === 0 ? undefined : not(inJsonList(outboxEvents.id, kept)),
       ),
     ),
     repository.delete(
       processedEvents,
       and(
         lt(processedEvents.createdAt, cutoff),
-        kept.length === 0 ? undefined : notInArray(processedEvents.eventId, kept),
+        kept.length === 0 ? undefined : not(inJsonList(processedEvents.eventId, kept)),
       ),
     ),
     // Idempotency keys past IDEMPOTENCY_KEY_TTL_SECONDS (CR-123, API-3); a create clears its own too.
