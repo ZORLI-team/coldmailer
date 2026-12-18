@@ -122,6 +122,6 @@ describe("results", () => {
     );
     installNetwork(resultRoutes({ [RESULTS]: () => apiError(500, "internal.error") }));
     renderAppAt("/results");
-    expect(await screen.findByText("That did not work")).toBeTruthy();
+    expect(await screen.findByText("That did not work.")).toBeTruthy();
   });
 });

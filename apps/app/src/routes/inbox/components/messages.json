@@ -109,7 +109,7 @@
   "inbox.composer.rewritten": "Rewritten. Check the new version before you approve it.",
   "inbox.composer.discard": "Discard",
   "inbox.composer.discarded": "Discarded. Nothing was sent.",
-  "inbox.composer.approved": "Approved. It sends in {seconds} seconds.",
+  "inbox.composer.approved": "Approved. It sends in {seconds} {seconds|second|seconds}.",
   "inbox.composer.undo": "Undo",
   "inbox.composer.undone": "Undone. The reply is back in Needs approval.",
   "inbox.input.title": "Needs your input.",

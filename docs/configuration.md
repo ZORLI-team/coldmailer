@@ -39,7 +39,7 @@ Set these only when the defaults do not fit. Each is a plain variable (or, for `
 
 | Name                                      | Worker                 | Overrides                                                                                                                                                                       |
 | ----------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SETUP_TOKEN`                             | API                    | The setup code. When set, no code is issued and only this value opens setup (any long random string, for example `openssl rand -base64 32`). Use it if the logged code is lost. |
+| `SETUP_TOKEN`                             | API                    | The setup code. When set, no code is issued and only this value opens setup (a random string of at least 32 characters, for example `openssl rand -base64 32`). Use it if the logged code is lost. |
 | `API_BASE_URL`                            | API                    | The API's base URL derived from the request.                                                                                                                                    |
 | `APP_ORIGINS`                             | API                    | The app origins, comma-separated, each an https origin on the API's registrable domain. Takes precedence over origins saved on the setup page.                                  |
 | `BUILDBASE_ORG_ID`, `BUILDBASE_CLIENT_ID` | API                    | BuildBase's public ids, served by `/config.json` only until the setup page saves BuildBase's details. Not needed any more.                                                      |
@@ -74,7 +74,7 @@ Link and open tracking (F-046) is off by default and uses a workspace's active t
 An instance bills nothing by default (self-host, F-050). To run it as a hosted service, an instance admin sets the instance settings section `billing` to `{ "mode": "hosted" }` with `PUT /v1/settings/billing/instance`; no variable or code change is needed, and setting it back to `self_host` turns billing off again. In hosted mode, using the BuildBase organisation entered on the setup page:
 
 - research steps, reply drafts and rewrites, and persona agent turns hold BuildBase credits first and settle at the Workers AI tokens and Browser Run time they used (BILLING_* constants); a workspace without enough credits is told so (`billing.insufficient_credits`), and its drafts wait as Needs your input;
-- each workspace's plan turns the features `autopilot`, `mcp_writes` (the MCP write tools) and `tracking` on or off, and its limits `mailboxes` and `tracking_domains` count connected mailboxes and tracking domains (`billing.limit_reached` at the limit). Set these feature and limit slugs on the plans in the BuildBase console.
+- each workspace's plan turns the features `mcp_writes` (the MCP write tools) and `tracking` on or off, and its limits `mailboxes` and `tracking_domains` count connected mailboxes and tracking domains (`billing.limit_reached` at the limit). Set these feature and limit slugs on the plans in the BuildBase console. (An `autopilot` feature slug is reserved, but autopilot is not built and the slug gates nothing yet.)
 
 The suppression list stays instance-wide in both modes.
 

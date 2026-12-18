@@ -56,8 +56,8 @@ Two families, self-hosted in `fonts/` (SIL Open Font License, files in `assets/L
 | Group | Styles | Use |
 | --- | --- | --- |
 | Website | `site-display` 64/68, `site-heading` 40/46, `site-lead` 20/31, `site-body` 17/27 | Marketing pages; display and heading step down below 768px |
-| Interface | `ui-display` 30/38 to `ui-micro` 12/16 | The app |
-| Letter | `letter-body` 17/27, `letter-quote` 16/24 | Emails and evidence |
+| Interface | `ui-display` 22/28 to `ui-micro` 11/14 | The app |
+| Letter | `letter-body` 15/24, `letter-quote` 14/22 | Emails and evidence |
 | Code | `code-block` 14/22 | Commands |
 
 Headlines never colour, italicise or bold a single word. Running text stays within `measure` (62ch).
@@ -91,7 +91,7 @@ The product's AI acts on people's behalf, so these patterns are mandatory wherev
 
 ## Iconography
 
-The icon set is **Lucide 1.64.0** (ISC licence, `assets/Licences/LICENSE-Lucide.txt`): 18px, stroke width 1.75, round caps and joins, `currentColor`, placed before their label with `space-2`. Each meaning has exactly one icon, listed on the Icons page; add a meaning there before using a new icon. In React use `lucide-react`; elsewhere inline the SVG with class `ce-icon`. Icon-only buttons need `aria-label`. No emoji, no second icon set, no filled illustration icons.
+The icon set is **Lucide 1.64.0** (ISC licence, `assets/Licences/LICENSE-Lucide.txt`): 16px in buttons and navigation (18px elsewhere), stroke width 1.75, round caps and joins, `currentColor`, placed before their label with `space-2`. Each meaning has exactly one icon, listed on the Icons page; add a meaning there before using a new icon. In React use `lucide-react`; elsewhere inline the SVG with class `ce-icon`. Icon-only buttons need `aria-label`. No emoji, no second icon set, no filled illustration icons.
 
 ## Accessibility
 

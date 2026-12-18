@@ -90,9 +90,9 @@ describe("the company screens", () => {
       .getByLabel("Domains or websites", { exact: true })
       .fill(`${DOMAIN_LIST}\nkilnandco.example\nfreshagency.example`);
     await page.getByRole("button", { name: "Check the list" }).click();
-    await page.getByRole("button", { name: "Import 1 companies" }).click();
+    await page.getByRole("button", { name: "Import 1 company" }).click();
     await page
-      .getByText("1 companies and 0 people were added and are ready for research.")
+      .getByText("1 company and 0 people were added and are ready for research.")
       .waitFor();
     await page.goto(`${stack.appOrigin}/companies`);
     await page

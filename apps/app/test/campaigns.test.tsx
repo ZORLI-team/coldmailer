@@ -71,7 +71,7 @@ describe("campaigns", () => {
     expect(await screen.findByText("No campaigns yet")).toBeTruthy();
     installNetwork(campaignRoutes({ [CAMPAIGN]: () => apiError(500, "internal.error") }));
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
-    expect(await screen.findByText("That did not work")).toBeTruthy();
+    expect(await screen.findByText("That did not work.")).toBeTruthy();
   });
 
   it("AC-F042-1 a draft whose checks fail cannot launch and says what to fix", async () => {

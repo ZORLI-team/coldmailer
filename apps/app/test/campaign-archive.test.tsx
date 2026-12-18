@@ -73,7 +73,7 @@ describe("archiving a campaign", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Archive campaign" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(dialog.getByRole("button", { name: "Archive campaign" }));
-    expect(await dialog.findByText("That did not work")).toBeTruthy();
+    expect(await dialog.findByText("That did not work.")).toBeTruthy();
   });
 
   it("T-080 an archived campaign says so, offers no action and keeps its rules read only", async () => {

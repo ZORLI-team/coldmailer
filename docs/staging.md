@@ -27,7 +27,7 @@ Leave these unset on staging. Each replaces something the Workers work out for t
 
 | Name                  | Worker           | Kind     | Replaces                                                                                                                                       |
 | --------------------- | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SETUP_TOKEN`         | `coldmailer-api` | Secret   | The one-time setup code the API writes to its logs. Use it only if that code is lost before the first admin signs in (any long random string). |
+| `SETUP_TOKEN`         | `coldmailer-api` | Secret   | The one-time setup code the API writes to its logs. Use it only if that code is lost before the first admin signs in (a random string of at least 32 characters). |
 | `API_BASE_URL`        | `coldmailer-api` | Variable | The API's base URL, otherwise the origin each request reached.                                                                                 |
 | `APP_ORIGINS`         | `coldmailer-api` | Variable | The app origins the API answers, otherwise those saved on the setup page or any https origin on `zorli.workers.dev`.                           |
 | `BUILDBASE_ORG_ID`    | `coldmailer-api` | Variable | BuildBase's organisation id, served by `/config.json` only until the setup page saves BuildBase's details. Not needed.                         |

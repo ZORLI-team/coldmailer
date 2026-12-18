@@ -26,7 +26,7 @@
   "models.instanceDefault": "Instance default",
   "models.instanceDefaultNamed": "{model} (instance default)",
   "models.chooseFor": "Model for {task}",
-  "models.calls": "{count} calls",
+  "models.calls": "{count} {count|call|calls}",
   "models.saved": "{task} model saved.",
   "models.keySource.workspace": "{model}, workspace key",
   "models.keySource.instance": "{model}, instance key",

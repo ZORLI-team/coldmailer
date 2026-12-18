@@ -100,5 +100,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Asking for a rewrite of a reply waiting for your approval no longer also approves and sends the unedited draft (CR-138).
+- Docs: the permissions console steps include `data.export`; SETUP_TOKEN needs at least 32 characters; migrations take no D1 backup (use Time Travel); Approve and enrol has no undo; autopilot is not built yet (CR-138).
 - The browser no longer reports "Failed to register a ServiceWorker … unsupported MIME type ('text/html')": the app now ships BuildBase's push service worker (`/push-sw.js`), generated from the SDK at build time.
 - CR-123: one address can no longer get two running enrolments from a double click or two reviewers at once (migration 0034 also stops any duplicates already there).

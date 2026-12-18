@@ -76,7 +76,7 @@
   "step.sequence.ready": "Nothing: start from a template and change the words.",
   "step.companies": "Import companies",
   "step.companies.todo": "A CSV, a list of domains, or companies found for you.",
-  "step.companies.done": "{count} companies so far",
+  "step.companies.done": "{count} {count|company|companies} so far",
   "step.companies.doneMore": "More than {count} companies",
   "step.companies.action": "Import companies",
   "step.companies.why": "These are the companies research reads and writes to.",

@@ -165,7 +165,7 @@ describe("importing companies", () => {
     });
     expect(await violations()).toEqual([]);
 
-    await userEvent.click(screen.getByRole("button", { name: "Import 1 companies" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import 1 company" }));
     await screen.findByText("Import finished");
     expect(network.sent(RUN)[0]?.body).toMatchObject({
       source: "csv",
@@ -173,7 +173,7 @@ describe("importing companies", () => {
       mapping: { domain: 1, email: 2 },
     });
     expect(
-      screen.getByText("1 companies and 1 people were added and are ready for research."),
+      screen.getByText("1 company and 1 person were added and are ready for research."),
     ).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "View companies" }));
     await screen.findByRole("heading", { level: 1, name: "Companies" });
