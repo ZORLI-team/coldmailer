@@ -70,7 +70,7 @@ export function scopeOf(context: ApprovalContext): EventScope {
 export async function draftFor(context: ApprovalContext, draftId: string): Promise<DraftRow> {
   const { runtime, approver } = context;
   const draft = await findDraft(runtime.db.forWorkspace(approver.viewer.workspaceId), draftId);
-  await authorizeApproval(runtime.db, approver, draft.mailboxId);
+  await authorizeApproval(runtime.db, approver, draft.mailboxId, draft.threadId);
   return draft;
 }
 

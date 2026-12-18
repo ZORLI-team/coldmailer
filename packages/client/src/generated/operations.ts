@@ -216,6 +216,18 @@ export interface Operations {
     output: Schemas.ArchiveState;
     errorStatus: 401 | 403 | 404 | 409;
   };
+  /** Set who works a shared mailbox's thread: `PUT /v1/threads/{id}/assignee`, needs `mailboxes.send_shared`. */
+  assignThread: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ThreadAssigneeInput;
+    };
+    inputRequired: true;
+    output: Schemas.ThreadAssignee;
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
   /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
   backfillProvisioning: {
     input: Record<string, never>;
@@ -1346,6 +1358,8 @@ export interface Operations {
           | "unsubscribe"
           | "auto_reply"
           | "bounce";
+        /** `me`: only the threads assigned to you (the counts leave this out). */
+        assigned?: "me";
         /** The `next` of the previous page. */
         before?: string;
       };
@@ -2175,6 +2189,8 @@ export interface Operations {
           | "unsubscribe"
           | "auto_reply"
           | "bounce";
+        /** `me`: only the threads assigned to you (the counts leave this out). */
+        assigned?: "me";
         /** The `next` of the previous page. */
         before?: string;
       };
@@ -2758,6 +2774,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  assignThread: {
+    method: "PUT",
+    path: "/v1/threads/{id}/assignee",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "mailboxes.send_shared",
     recentSignIn: false,
   },
   backfillProvisioning: {
@@ -3842,7 +3869,7 @@ export const operations = {
     method: "GET",
     path: "/v1/threads",
     pathParams: [],
-    queryParams: ["view", "mailboxId", "filter", "before"],
+    queryParams: ["view", "mailboxId", "filter", "assigned", "before"],
     headerParams: [],
     body: false,
     successStatus: 200,
@@ -4634,7 +4661,7 @@ export const operations = {
     method: "GET",
     path: "/v1/search",
     pathParams: [],
-    queryParams: ["q", "view", "mailboxId", "filter", "before"],
+    queryParams: ["q", "view", "mailboxId", "filter", "assigned", "before"],
     headerParams: [],
     body: false,
     successStatus: 200,

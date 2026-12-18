@@ -46,6 +46,7 @@ export const searchThreadsRoute = defineRoute({
       mailboxes: search.mailboxes,
       filter: query.filter,
       before: query.before ?? null,
+      assignedTo: query.assigned === "me" ? request.viewer.userId : null,
       where: search.where,
     });
     return c.json({ items: page.items.map(threadRecord), next: page.next }, 200);

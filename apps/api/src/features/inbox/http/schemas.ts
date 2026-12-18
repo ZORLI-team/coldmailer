@@ -24,7 +24,11 @@ const before = z.string().regex(CURSOR_PATTERN).optional().openapi({
   description: "The `next` of the previous page.",
 });
 
-export const threadQuerySchema = z.object({ view, mailboxId, filter, before });
+const assigned = z.enum(["me"]).optional().openapi({
+  description: "`me`: only the threads assigned to you (the counts leave this out).",
+});
+
+export const threadQuerySchema = z.object({ view, mailboxId, filter, assigned, before });
 export const countsQuerySchema = z.object({ view, mailboxId });
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).openapi({
@@ -35,6 +39,7 @@ export const searchQuerySchema = z.object({
   view,
   mailboxId,
   filter,
+  assigned,
   before,
 });
 export const threadParamsSchema = z.object({
@@ -56,6 +61,9 @@ const threadSchema = z
     intent: z.string().nullable(),
     triageStatus: z.enum(["completed", "needs_review"]).nullable(),
     needsReply: z.boolean(),
+    assignedTo: z.string().nullable().openapi({
+      description: "The member who works the thread, in a shared mailbox; null for nobody.",
+    }),
   })
   .openapi("InboxThread");
 
@@ -167,6 +175,7 @@ export function threadRecord(row: InboxThreadRow) {
     intent: row.intent,
     triageStatus: row.triageStatus,
     needsReply: row.needsReply,
+    assignedTo: row.assignedTo,
   };
 }
 
@@ -199,3 +208,19 @@ export function triageRecord(row: Row<typeof triageResults>) {
 export function viewRecord(row: { name: string; filters: SavedViewFilters; updatedAt: number }) {
   return { name: row.name, filters: row.filters, updatedAt: row.updatedAt };
 }
+
+export const assigneeBodySchema = z
+  .strictObject({
+    userId: z.string().min(1).max(64).nullable().openapi({
+      description: "The member to assign (their BuildBase user id), or null for nobody.",
+    }),
+  })
+  .openapi("ThreadAssigneeInput");
+
+export const assigneeAnswerSchema = z
+  .object({
+    threadId: z.string(),
+    assignedTo: z.string().nullable(),
+    assignedAt: z.number().int().nullable(),
+  })
+  .openapi("ThreadAssignee");

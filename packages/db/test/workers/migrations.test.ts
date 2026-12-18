@@ -182,6 +182,7 @@ describe("migrations on local D1", () => {
       "0051_webhook_endpoint_failures.sql",
       "0052_follow_ups.sql",
       "0053_research_per_persona.sql",
+      "0054_thread_assignee.sql",
     ]);
   });
 

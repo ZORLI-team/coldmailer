@@ -65,7 +65,7 @@ async function basisFor(context: ApprovalContext, threadId: string): Promise<Dra
   const [thread] = await repository.select(threads, { where: eq(threads.id, threadId), limit: 1 });
   if (thread === undefined)
     throw new AppError(CORE_ERRORS.notFound, { details: { resourceType: "thread" } });
-  await authorizeApproval(runtime.db, approver, thread.mailboxId);
+  await authorizeApproval(runtime.db, approver, thread.mailboxId, thread.id);
   const [open] = await repository.select(drafts, {
     where: and(eq(drafts.threadId, thread.id), inArray(drafts.status, [...OPEN])),
     limit: 1,

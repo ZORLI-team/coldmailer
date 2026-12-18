@@ -12,7 +12,7 @@ import type { AppEnv } from "../../../http/types.ts";
 import { viewerOf } from "../../../platform/ownership/http/index.ts";
 import { checkWrittenText } from "../../drafting/index.ts";
 import { inboxNow } from "../../inbox/http/context.ts";
-import { DRAFTS_APPROVE_SHARED } from "../access.ts";
+import { DRAFTS_APPROVE_SHARED, MAILBOXES_SEND_SHARED } from "../access.ts";
 import type { ApprovalContext } from "../approve.ts";
 import type { ReadContext } from "../read.ts";
 import { AGENT_WRITER, WRITTEN_BY_HEADER, type TextChecker } from "../written.ts";
@@ -36,7 +36,11 @@ export async function approvalOf(c: Context<AppEnv>): Promise<ApprovalContext & 
   return {
     runtime,
     db: runtime.db,
-    approver: { viewer, approvesShared: await holdsPermission(c, DRAFTS_APPROVE_SHARED) },
+    approver: {
+      viewer,
+      approvesShared: await holdsPermission(c, DRAFTS_APPROVE_SHARED),
+      sendsShared: await holdsPermission(c, MAILBOXES_SEND_SHARED),
+    },
     correlationId: c.get("correlationId"),
     logger: c.get("logger"),
     agentText,

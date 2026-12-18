@@ -789,6 +789,8 @@ export type InboxThread = {
   intent: string | null;
   triageStatus: "completed" | "needs_review" | null;
   needsReply: boolean;
+  /** The member who works the thread, in a shared mailbox; null for nobody. */
+  assignedTo: string | null;
 };
 
 /** Threads per filter, from the inbox's counters. */
@@ -843,6 +845,17 @@ export type InboxIntentPick = {
     | "wrong_person"
     | "unsubscribe"
     | "auto_reply";
+};
+
+export type ThreadAssignee = {
+  threadId: string;
+  assignedTo: string | null;
+  assignedAt: number | null;
+};
+
+export type ThreadAssigneeInput = {
+  /** The member to assign (their BuildBase user id), or null for nobody. */
+  userId: string | null;
 };
 
 export type InboxSavedViews = {

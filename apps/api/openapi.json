@@ -1732,7 +1732,11 @@
             "type": ["string", "null"],
             "enum": ["completed", "needs_review", null]
           },
-          "needsReply": { "type": "boolean" }
+          "needsReply": { "type": "boolean" },
+          "assignedTo": {
+            "type": ["string", "null"],
+            "description": "The member who works the thread, in a shared mailbox; null for nobody."
+          }
         },
         "required": [
           "id",
@@ -1747,7 +1751,8 @@
           "messageCount",
           "intent",
           "triageStatus",
-          "needsReply"
+          "needsReply",
+          "assignedTo"
         ]
       },
       "InboxCounts": {
@@ -1833,6 +1838,28 @@
           }
         },
         "required": ["intent"],
+        "additionalProperties": false
+      },
+      "ThreadAssignee": {
+        "type": "object",
+        "properties": {
+          "threadId": { "type": "string" },
+          "assignedTo": { "type": ["string", "null"] },
+          "assignedAt": { "type": ["integer", "null"] }
+        },
+        "required": ["threadId", "assignedTo", "assignedAt"]
+      },
+      "ThreadAssigneeInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The member to assign (their BuildBase user id), or null for nobody."
+          }
+        },
+        "required": ["userId"],
         "additionalProperties": false
       },
       "InboxSavedViews": {
@@ -10017,6 +10044,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": ["me"],
+              "description": "`me`: only the threads assigned to you (the counts leave this out)."
+            },
+            "required": false,
+            "description": "`me`: only the threads assigned to you (the counts leave this out).",
+            "name": "assigned",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "pattern": "^(\\d{1,15}):(thr_[0-9A-HJKMNP-TV-Z]{26})$",
               "description": "The `next` of the previous page."
             },
@@ -10225,6 +10263,68 @@
         }
       }
     },
+    "/v1/threads/{id}/assignee": {
+      "put": {
+        "operationId": "assignThread",
+        "tags": ["inbox"],
+        "summary": "Set who works a shared mailbox's thread",
+        "description": "The assignee may approve the thread's drafts. Take a free thread or give back your own; assigning anyone else also needs `ownership.manage`.",
+        "x-permission": "mailboxes.send_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ThreadAssigneeInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The thread's assignee now.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ThreadAssignee" } }
+            }
+          },
+          "400": {
+            "description": "The id or the body is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the permission, or the change is someone else's to make (`inbox.assign_not_allowed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such thread you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The thread is in a private mailbox (`inbox.not_shared`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/search": {
       "get": {
         "operationId": "searchThreads",
@@ -10295,6 +10395,17 @@
             "required": false,
             "description": "`all`, `needs_reply`, `needs_review` (Needs a look) or one intent.",
             "name": "filter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["me"],
+              "description": "`me`: only the threads assigned to you (the counts leave this out)."
+            },
+            "required": false,
+            "description": "`me`: only the threads assigned to you (the counts leave this out).",
+            "name": "assigned",
             "in": "query"
           },
           {

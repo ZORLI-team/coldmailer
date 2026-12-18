@@ -56,6 +56,9 @@ export const useArchivePersona = createMutationHook("archivePersona");
 /** Archive the sequence: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/sequences/{id}/archive`, needs `campaigns.launch`. */
 export const useArchiveSequence = createMutationHook("archiveSequence");
 
+/** Set who works a shared mailbox's thread: `PUT /v1/threads/{id}/assignee`, needs `mailboxes.send_shared`. */
+export const useAssignThread = createMutationHook("assignThread");
+
 /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
 export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
 

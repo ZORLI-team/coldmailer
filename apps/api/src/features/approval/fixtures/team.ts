@@ -16,7 +16,13 @@ import { consume, labelled, storedThread } from "../../inbox/fixtures/threads.ts
 
 export { mailboxOf } from "../../inbox/fixtures/inbox.ts";
 
-const MEMBER = ["threads.read_shared", "threads.label", "resources.read", "drafts.approve"];
+const MEMBER = [
+  "threads.read_shared",
+  "threads.label",
+  "resources.read",
+  "drafts.approve",
+  "mailboxes.send_shared",
+];
 const KEYS = {
   admin: [...MEMBER, "ownership.manage", "drafts.approve_shared"],
   editor: MEMBER,

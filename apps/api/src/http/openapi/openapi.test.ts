@@ -174,6 +174,7 @@ describe("the OpenAPI document", () => {
       "/v1/threads",
       "/v1/threads/counts",
       "/v1/threads/{id}",
+      "/v1/threads/{id}/assignee",
       "/v1/threads/{id}/draft",
       "/v1/threads/{id}/intent",
       "/v1/tracking-domains",

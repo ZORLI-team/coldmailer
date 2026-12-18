@@ -41,6 +41,8 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   getThread: tool("read", "get_thread"),
   searchThreads: tool("read", "search_threads"),
   pickThreadIntent: write("/inbox?thread={id}", { name: "set_thread_intent" }),
+  // CR-139: the assignee may approve the thread's drafts.
+  assignThread: never(WHY.approves),
   listSavedViews: read(),
   saveSavedView: write(INBOX, { group: action(SAVED_VIEW, "save") }),
   removeSavedView: write(INBOX, { group: action(SAVED_VIEW, "remove") }),

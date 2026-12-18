@@ -54,6 +54,8 @@ export interface ThreadQuery {
   readonly mailboxes: readonly VisibleMailbox[];
   readonly filter: InboxFilter;
   readonly before: string | null;
+  /** Only the threads assigned to this member (CR-139). */
+  readonly assignedTo?: string | null;
   /** More conditions, from search. */
   readonly where?: SelectOptions["where"];
 }
@@ -69,6 +71,7 @@ export function threadPageQuery(db: Database, workspaceId: Id<"ws">, query: Thre
       gt(inboxThreads.messageCount, 0),
       filterCondition(query.filter),
       before(query.before),
+      query.assignedTo == null ? undefined : eq(inboxThreads.assignedTo, query.assignedTo),
       query.where,
     ),
     orderBy: [desc(inboxThreads.lastActivityAt), desc(inboxThreads.threadId)],

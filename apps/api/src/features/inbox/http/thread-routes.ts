@@ -58,6 +58,7 @@ export const listThreadsRoute = defineRoute({
       mailboxes: readable(chosen(request, query)),
       filter: query.filter,
       before: query.before ?? null,
+      assignedTo: query.assigned === "me" ? request.viewer.userId : null,
     });
     return c.json({ items: page.items.map(threadRecord), next: page.next }, 200);
   },

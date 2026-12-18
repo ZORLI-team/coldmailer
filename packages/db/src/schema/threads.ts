@@ -46,6 +46,12 @@ export const threads = sqliteTable(
     lastMessageAt: integer("last_message_at").notNull(),
     /** The newest message from outside, or null while only the workspace wrote. */
     lastInboundAt: integer("last_inbound_at"),
+    /**
+     * Who works the thread, in a shared mailbox (CR-139, AC-F030-1): a member's
+     * BuildBase user id, or null for nobody. They may approve its drafts.
+     */
+    assignedTo: text("assigned_to"),
+    assignedAt: integer("assigned_at"),
   },
   (table) => [
     uniqueIndex("threads_workspace_origin").on(table.workspaceId, table.originMessageId),
