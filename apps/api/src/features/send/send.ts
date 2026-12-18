@@ -9,7 +9,8 @@
  *    A refusal emits `send.blocked` and stores nothing.
  * 3. A slot from the mailbox's coordinator (pacing, the bounce pause): a
  *    slot later than now answers `deferred` (retry then, with the same key,
- *    which keeps the slot); a full day answers `deferred` until midnight.
+ *    which keeps the slot); a full day answers `deferred` until its 24 hours
+ *    have room again.
  *    A reply asks with priority `reply`: it keeps the spacing and the daily
  *    cap but takes the next free slot ahead of queued cold steps (CR-049).
  * 4. The message is claimed (`sending`, `send.requested`), tracked as its

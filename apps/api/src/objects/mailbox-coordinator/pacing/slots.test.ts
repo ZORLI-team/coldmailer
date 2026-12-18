@@ -11,7 +11,7 @@ import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PACING_POLICY, resolvePolicy } from "./policy.ts";
 import {
-  dailyCapAt,
+  capAt,
   dailyCapOn,
   dayOf,
   MS_PER_DAY,
@@ -47,9 +47,20 @@ describe("send slots", () => {
     const warmedOn = Math.ceil((DAILY_CAP_WARMED - RAMP_START_PER_DAY) / RAMP_STEP_PER_DAY);
     expect(dailyCapOn(warmedOn, DEFAULT_PACING_POLICY)).toBe(DAILY_CAP_WARMED);
     expect(dailyCapOn(warmedOn + 30, DEFAULT_PACING_POLICY)).toBe(DAILY_CAP_WARMED);
-    expect(dailyCapAt(START, null, DEFAULT_PACING_POLICY)).toBe(RAMP_START_PER_DAY);
-    expect(dailyCapAt(START + 2 * MS_PER_DAY, START, DEFAULT_PACING_POLICY)).toBe(
+    const none = { rampStartedAt: null, rampDays: null };
+    expect(capAt(none, START, DEFAULT_PACING_POLICY)).toBe(RAMP_START_PER_DAY);
+    // A state kept before CR-139 still counts calendar days.
+    const legacy = { rampStartedAt: START, rampDays: null };
+    expect(capAt(legacy, START + 2 * MS_PER_DAY, DEFAULT_PACING_POLICY)).toBe(
       RAMP_START_PER_DAY + 2 * RAMP_STEP_PER_DAY,
+    );
+    // CR-139: the ramp climbs on the days the mailbox sent, not across a pause.
+    const paused = { rampStartedAt: START, rampDays: { used: 2, lastDay: dayOf(START) + 1 } };
+    expect(capAt(paused, START + 9 * MS_PER_DAY, DEFAULT_PACING_POLICY)).toBe(
+      RAMP_START_PER_DAY + 2 * RAMP_STEP_PER_DAY,
+    );
+    expect(capAt(paused, START + MS_PER_DAY, DEFAULT_PACING_POLICY)).toBe(
+      RAMP_START_PER_DAY + RAMP_STEP_PER_DAY,
     );
   });
 
@@ -84,14 +95,19 @@ describe("send slots", () => {
     expect(third.answer).toMatchObject({ ok: true, at: later });
   });
 
-  it("AC-F021-2 a day holds no more slots than its cap; the next day allows one ramp step more", () => {
+  it("AC-F021-2 a day holds no more slots than its cap; the next day it sends allows one ramp step more", () => {
     const { state, answers } = reserveMany(fresh(), RAMP_START_PER_DAY, START);
     expect(answers.every((answer) => answer.ok)).toBe(true);
     const full = reserve(state, "one-too-many", DEFAULT_PACING_POLICY, START, lowest);
-    const nextDay = (dayOf(START) + 1) * MS_PER_DAY;
-    expect(full.answer).toEqual({ ok: false, reason: "daily_cap", retryAt: nextDay });
+    expect(full.answer).toEqual({
+      ok: false,
+      reason: "daily_cap",
+      retryAt: START + MS_PER_DAY,
+    });
     expect(full.state.slots).toHaveLength(RAMP_START_PER_DAY);
 
+    // Two days later is only its second sending day (CR-139).
+    const nextDay = START + 2 * MS_PER_DAY;
     const tomorrow = reserveMany(full.state, RAMP_START_PER_DAY + RAMP_STEP_PER_DAY + 1, nextDay);
     expect(tomorrow.answers.filter((answer) => answer.ok)).toHaveLength(
       RAMP_START_PER_DAY + RAMP_STEP_PER_DAY,
@@ -99,13 +115,32 @@ describe("send slots", () => {
     expect(tomorrow.answers.at(-1)).toMatchObject({ ok: false, reason: "daily_cap" });
   });
 
-  it("AC-F021-2 a slot pushed past midnight by the spacing counts on that next day", () => {
-    const lateEvening = (dayOf(START) + 1) * MS_PER_DAY - MS_PER_SECOND;
-    const first = reserve(fresh(), "a", DEFAULT_PACING_POLICY, lateEvening, lowest);
-    const second = reserve(first.state, "b", DEFAULT_PACING_POLICY, lateEvening, lowest);
-    expect(second.answer).toMatchObject({ ok: true, slotsThatDay: 1 });
-    if (!second.answer.ok) throw new Error("expected a slot");
-    expect(dayOf(second.answer.at)).toBe(dayOf(lateEvening) + 1);
+  it("CR-139 the cap holds over any 24 hours, not the UTC day, so a working day across midnight UTC keeps it", () => {
+    const policy = resolvePolicy({ dailyCap: 3, rampStartPerDay: 3, rampStepPerDay: 0 });
+    const evening = (dayOf(START) + 1) * MS_PER_DAY - 3_600_000;
+    let state = fresh();
+    for (const key of ["a", "b", "c"]) state = reserve(state, key, policy, evening, lowest).state;
+    const morning = evening + 2 * 3_600_000;
+    expect(dayOf(morning)).toBe(dayOf(evening) + 1);
+    expect(reserve(state, "d", policy, morning, lowest).answer).toEqual({
+      ok: false,
+      reason: "daily_cap",
+      retryAt: evening + MS_PER_DAY,
+    });
+  });
+
+  it("CR-139 a slot long past its time was never used: the send queues again instead of leaving with the others", () => {
+    const first = reserve(fresh(), "held", DEFAULT_PACING_POLICY, START, lowest);
+    const second = reserve(first.state, "other", DEFAULT_PACING_POLICY, START, lowest);
+    const later = START + 3_600_000;
+    const again = reserve(second.state, "held", DEFAULT_PACING_POLICY, later, lowest);
+    expect(again.answer).toMatchObject({ ok: true, at: later });
+    expect(again.state.slots.filter((slot) => slot.key === "held")).toHaveLength(1);
+    // Within SEND_SPACING_MAX_SECONDS of its time, a retry keeps its slot.
+    const onTime = START + SEND_SPACING_MAX_SECONDS * MS_PER_SECOND;
+    expect(
+      reserve(second.state, "held", DEFAULT_PACING_POLICY, onTime, lowest).answer,
+    ).toMatchObject({ ok: true, at: START });
   });
 
   it("AC-F021-2 the same send keeps its slot; a released slot is free again", () => {
