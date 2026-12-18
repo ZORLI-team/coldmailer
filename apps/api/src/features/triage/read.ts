@@ -6,7 +6,7 @@
  */
 import { AppError } from "@ce/core/errors";
 import PostalMime, { type Email } from "postal-mime";
-import { cleanReply, textFromHtml } from "./clean.ts";
+import { cleanReply, readableReply, textFromHtml } from "./clean.ts";
 import { TRIAGE_ERRORS } from "./errors.ts";
 import type { MailHeaders } from "./rules.ts";
 
@@ -46,6 +46,17 @@ export async function readRaw(raw: ArrayBuffer | Uint8Array): Promise<ReadMessag
       .map((attachment) => attachment.filename ?? "")
       .filter((name) => name !== ""),
   };
+}
+
+/** What the inbox shows of raw message bytes: `readableReply` of its text (CR-139). */
+export async function readShown(raw: ArrayBuffer | Uint8Array): Promise<string> {
+  let email: Email;
+  try {
+    email = await PostalMime.parse(raw);
+  } catch {
+    throw new AppError(TRIAGE_ERRORS.unreadable);
+  }
+  return readableReply(email.text ?? (email.html === undefined ? "" : textFromHtml(email.html)));
 }
 
 /** Reads the stored raw copy at `key`. */

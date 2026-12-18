@@ -2,10 +2,14 @@
 // at a time: the text of a message with a large attachment still shows, no
 // read asks for more than THREAD_RAW_READ_MAX_BYTES, and no more than
 // THREAD_READ_CONCURRENCY reads run at once. Local R2.
-import { THREAD_RAW_READ_MAX_BYTES, THREAD_READ_CONCURRENCY } from "@ce/core/constants";
+import {
+  THREAD_RAW_READ_MAX_BYTES,
+  THREAD_READ_CONCURRENCY,
+  TRIAGE_TEXT_MAX_CHARACTERS,
+} from "@ce/core/constants";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import type { BlobReader } from "../triage/read.ts";
+import { readShown, type BlobReader } from "../triage/read.ts";
 import { textsOf } from "./thread.ts";
 
 function withAttachment(text: string, bytes: number): string {
@@ -59,5 +63,29 @@ describe("reading a thread's messages", () => {
     expect(texts.slice(14)).toEqual([null, null]);
     expect(most).toBeLessThanOrEqual(THREAD_READ_CONCURRENCY);
     expect(Math.max(...lengths)).toBe(THREAD_RAW_READ_MAX_BYTES);
+  });
+
+  it("CR-139 the reading pane shows a message's line breaks, signature and whole length, without the quoted history", async () => {
+    const key = `raw/test/${crypto.randomUUID()}.eml`;
+    const long = "word ".repeat(TRIAGE_TEXT_MAX_CHARACTERS / 4).trim();
+    const text = [
+      "Hi Sam,",
+      "",
+      long,
+      "",
+      "--",
+      "Ana Ruiz",
+      "Head of Finance",
+      "",
+      "On Mon, 16 Nov 2026 at 09:30, Sam <sam@example.com> wrote:",
+      "> The earlier message",
+    ].join("\r\n");
+    await env.BLOBS.put(key, withAttachment(text, 10));
+    const [shown] = await textsOf(env.BLOBS, [key], readShown);
+    expect(shown).toContain("--\nAna Ruiz\nHead of Finance");
+    expect(shown).toContain(long);
+    expect(shown).not.toContain("The earlier message");
+    const [classified] = await textsOf(env.BLOBS, [key]);
+    expect(classified).not.toContain("Ana Ruiz");
   });
 });

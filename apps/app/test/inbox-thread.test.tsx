@@ -119,6 +119,32 @@ describe("an open thread", () => {
     expect(await screen.findByText("Labelled Question.")).toBeTruthy();
   });
 
+  it("CR-139 a label whose actions cannot be taken back asks first", async () => {
+    const intent = `PUT ${API}/v1/threads/${PRIYA}/intent`;
+    const network = installNetwork(
+      inboxRoutes({
+        [THREAD]: () =>
+          json(
+            200,
+            threadView({
+              triage: triage({ status: "needs_review", intent: null, confidence: 0.41 }),
+            }),
+          ),
+        [intent]: () => json(200, { triage: triage({ source: "person", intent: "unsubscribe" }) }),
+      }),
+    );
+    const pane = await openThread();
+    within(pane).getByRole("combobox", { name: "Label" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(await screen.findByRole("option", { name: "Unsubscribe" }));
+    const dialog = await screen.findByRole("dialog", { name: "Label this reply Unsubscribe?" });
+    expect(network.sent(intent)).toEqual([]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Apply label" }));
+    await waitFor(() => {
+      expect(network.sent(intent)[0]?.body).toEqual({ intent: "unsubscribe" });
+    });
+  });
+
   it("CL-UI-04 says when no reply is drafted, and explains a thread that cannot be read", async () => {
     const network = installNetwork(
       inboxRoutes({ [THREAD_DRAFT]: () => json(200, { draft: null }) }),

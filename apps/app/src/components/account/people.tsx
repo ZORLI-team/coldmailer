@@ -26,6 +26,7 @@ import {
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../messages/index.ts";
 import { PersonAttributes } from "../attributes/person-attributes.tsx";
+import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { aw } from "./messages.ts";
 import { Pending } from "./pending.tsx";
 import {
@@ -163,6 +164,8 @@ function lineOf(link: Relationship, people: Map<string, Person>): string {
 
 export function People({ account, changes }: { account: Account; changes: AccountChanges }) {
   const [adding, setAdding] = useState(false);
+  // Removing cannot be undone, so it asks first, as notes and commitments do (CR-139).
+  const [removing, setRemoving] = useState<Relationship | null>(null);
   const people = peopleById(account);
   const total = people.size;
   return (
@@ -208,9 +211,7 @@ export function People({ account, changes }: { account: Account; changes: Accoun
                             line: lineOf(link, people),
                           })}
                           onClick={() => {
-                            changes.removeRelationship.mutate({
-                              path: { id: account.companyId, relationshipId: link.id },
-                            });
+                            setRemoving(link);
                           }}
                         >
                           {aw("account.remove")}
@@ -232,6 +233,28 @@ export function People({ account, changes }: { account: Account; changes: Accoun
         ))
       )}
       <Pending account={account} changes={changes} people={people} />
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title={aw("account.removeTitle")}
+        text={aw("account.removeText")}
+        confirmLabel={aw("account.remove")}
+        caution
+        busy={changes.removeRelationship.isPending}
+        onConfirm={() => {
+          if (removing === null) return;
+          changes.removeRelationship.mutate(
+            { path: { id: account.companyId, relationshipId: removing.id } },
+            {
+              onSuccess: () => {
+                setRemoving(null);
+              },
+            },
+          );
+        }}
+      />
       {adding ? (
         <RelationshipDialog
           account={account}

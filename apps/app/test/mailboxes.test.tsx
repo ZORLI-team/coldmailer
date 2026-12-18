@@ -27,6 +27,7 @@ beforeEach(() => {
 
 const HEALTH = `GET ${API}/v1/mailboxes/health`;
 const DOMAINS = `GET ${API}/v1/domains`;
+const ACCESS = `GET ${API}/v1/auth/access`;
 const PAUSED_ID = "mbx_01JD0000000000000000000003";
 const RESUME = `POST ${API}/v1/mailboxes/${PAUSED_ID}/resume`;
 
@@ -191,6 +192,34 @@ describe("the Mailboxes screen", () => {
       await screen.findByText(
         "Sending resumed from hello@getbrightside.co. Bounces are counted afresh.",
       ),
+    ).toBeTruthy();
+  });
+
+  it("CR-139 only the one who connected a paused mailbox, or an Owner or Admin, may resume it", async () => {
+    const teammates = { ...PAUSED, mine: false };
+    installNetwork(
+      routes({
+        [HEALTH]: () => json(200, { items: [teammates] }),
+        [ACCESS]: () => json(200, { access: { role: "member", isOwner: false, permissions: [] } }),
+      }),
+    );
+    const first = renderAppAt("/mailboxes");
+    const row = within(await table()).getByRole("row", { name: /hello@getbrightside\.co/ });
+    expect(within(row).getByText("Paused for bounces")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Resume/ })).toBeNull();
+    first.unmount();
+    installNetwork(
+      routes({
+        [HEALTH]: () => json(200, { items: [teammates] }),
+        [ACCESS]: () =>
+          json(200, {
+            access: { role: "admin", isOwner: false, permissions: ["ownership.manage"] },
+          }),
+      }),
+    );
+    renderAppAt("/mailboxes");
+    expect(
+      await screen.findByRole("button", { name: "Resume sending from hello@getbrightside.co" }),
     ).toBeTruthy();
   });
 

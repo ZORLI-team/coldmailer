@@ -2,6 +2,8 @@
 // the workspace's WorkspaceLive object, and changes sent only to the open
 // inboxes whose member may read the thread's mailbox.
 import { VISIBLE_MAILBOX_CACHE_SECONDS } from "@ce/core/constants";
+import { createEvent, getEvent } from "@ce/core/events";
+import { newId } from "@ce/core/ids";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deliver } from "../../events/fixtures/messages.ts";
 import { testRuntime } from "../../events/fixtures/runtime.ts";
@@ -120,6 +122,45 @@ describe("live updates", () => {
     // CR-123 PERF-14: the change that finds it stale is still sent before it is closed.
     expect(stale.messages).toHaveLength(1);
     expect(stale.closed).toEqual([LIVE_RENEW_CLOSE_CODE]);
+  });
+
+  it("CR-139 an open inbox hears about a new draft at once", async () => {
+    const t = await team(api);
+    const shared = await mailboxOf(t.workspaceId, t.member, "shared");
+    const thread = await storedThread(t.workspaceId, shared, "Shared", [
+      { direction: "inbound", from: "ana@fieldnote.co", to: shared.address, at: T0, text: "Hi" },
+    ]);
+    await consume(thread.matched);
+    const member = await open(t, t.member);
+    const [matched] = thread.matched;
+    if (matched === undefined) throw new Error("no message");
+    const payload = matched.payload as { messageId: string };
+    const drafted = createEvent(getEvent("draft.created", 1), {
+      workspaceId: t.workspaceId,
+      correlationId: newId("cor"),
+      subject: `thread:${thread.threadId}`,
+      payload: {
+        draftId: newId("drf"),
+        threadId: thread.threadId,
+        mailboxId: shared.id,
+        messageId: payload.messageId,
+        contactId: null,
+        companyId: null,
+        version: 1,
+        status: "needs_approval",
+        reason: null,
+        cause: "triage",
+        failedChecks: [],
+      },
+    });
+    const { runtime } = testRuntime(createHandlerRegistry().on("draft.created", liveNotifier()));
+    expect(await deliver(runtime, drafted)).toMatchObject({ acked: true, retried: false });
+    await vi.waitFor(() => {
+      expect(member.messages).toEqual([
+        { type: "thread.changed", threadId: thread.threadId, mailboxId: shared.id },
+      ]);
+    });
+    member.socket.close();
   });
 
   it("AC-F028-4 CL-EVENT-03 waits for the thread index before telling anyone", async () => {

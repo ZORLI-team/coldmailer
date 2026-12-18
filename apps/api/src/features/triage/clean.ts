@@ -52,23 +52,35 @@ function startsQuote(lines: readonly string[], at: number): boolean {
   return false;
 }
 
-/** The reply's own text: quoted history, quote marks and signature removed. */
-export function cleanReply(text: string): string {
+/** The lines before the quoted history, without `>` lines; with the signature unless `cutSignature`. */
+function ownLines(text: string, cutSignature: boolean): string {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const kept: string[] = [];
   for (let at = 0; at < lines.length; at += 1) {
     const line = lines[at] ?? "";
     if (startsQuote(lines, at)) break;
-    if (SIGNATURE_START.some((pattern) => pattern.test(line.trim()))) break;
+    if (cutSignature && SIGNATURE_START.some((pattern) => pattern.test(line.trim()))) break;
     if (line.trimStart().startsWith(">")) continue;
     kept.push(line.trimEnd());
   }
-  return clip(
-    kept
-      .join("\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim(),
-  );
+  return kept
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** The reply's own text: quoted history, quote marks and signature removed. */
+export function cleanReply(text: string): string {
+  return clip(ownLines(text, true));
+}
+
+/**
+ * What the inbox shows of a message (CR-139): its own text without the
+ * quoted history (the earlier messages are in the thread already), but with
+ * its signature and at its full length, unlike what the classifier reads.
+ */
+export function readableReply(text: string): string {
+  return ownLines(text, false);
 }
 
 /** Text cut to TRIAGE_TEXT_MAX_CHARACTERS. */

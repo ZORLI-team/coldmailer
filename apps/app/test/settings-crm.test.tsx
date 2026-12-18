@@ -160,6 +160,8 @@ describe("Settings: CRM", () => {
     expect(within(row).getByText("Running")).toBeTruthy();
     expect(document.body.textContent).not.toContain(FAKE_TOKEN);
     await userEvent.click(within(row).getByRole("button", { name: "Forget the key for HubSpot" }));
+    // CR-139: a forgotten key cannot be shown again, so it asks first.
+    await userEvent.click(await screen.findByRole("button", { name: "Forget key" }));
     await waitFor(() => {
       expect(network.sent(REMOVE_HUBSPOT_KEY)).toHaveLength(1);
     });

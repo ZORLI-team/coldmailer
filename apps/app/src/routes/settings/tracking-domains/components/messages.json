@@ -4,7 +4,7 @@
   "settings.trackingDomains.text": "A subdomain of your website that links and unsubscribe pages in your emails use.",
   "settings.trackingDomains.action": "Open tracking domains",
   "trackingDomains.title": "Tracking domains",
-  "trackingDomains.text": "Links and unsubscribe pages in your emails can use a subdomain of your own website, such as track.brightside.com, instead of ours. Open and click tracking stays off unless a campaign turns it on.",
+  "trackingDomains.text": "Links and unsubscribe pages in your emails can use a subdomain of your own website, such as track.brightside.com, instead of ours. Open and click tracking stays off until you turn it on below.",
   "trackingDomains.loading": "Loading tracking domains",
   "trackingDomains.notSetUp.title": "Tracking domains are not set up yet",
   "trackingDomains.notSetUp.admin": "Connect Cloudflare for SaaS for this instance below, then add your first tracking domain.",
@@ -64,5 +64,16 @@
   "trackingDomains.setup.connected": "Connected to the zone {zone}. Tracking domains point at {target}.",
   "trackingDomains.setup.token": "API token {masked}",
   "trackingDomains.setup.forget": "Disconnect",
-  "trackingDomains.setup.forgotten": "Cloudflare for SaaS is disconnected."
+  "trackingDomains.setup.forgotten": "Cloudflare for SaaS is disconnected.",
+  "tracking.heading": "Open and click tracking",
+  "tracking.text": "Off until you turn it on. Campaigns and sequence steps can still choose for themselves once it is on.",
+  "tracking.loading": "Loading tracking settings",
+  "tracking.enabled": "Allow tracking",
+  "tracking.enabledText": "Lets this workspace's emails track opens and clicks at all.",
+  "tracking.opens": "Track opens",
+  "tracking.opensText": "What campaigns and steps do unless they say otherwise.",
+  "tracking.clicks": "Track clicks",
+  "tracking.clicksText": "What campaigns and steps do unless they say otherwise.",
+  "tracking.turnedOn": "{name} is on.",
+  "tracking.turnedOff": "{name} is off."
 }

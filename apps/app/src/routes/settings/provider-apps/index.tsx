@@ -11,6 +11,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { paw } from "./components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
+import { SETTINGS_UPDATE, useHolds } from "../../../lib/access.ts";
 import { AppNotices } from "./components/app-notices.tsx";
 import { AppSheet } from "./components/app-sheet.tsx";
 import { AppsTable } from "./components/apps-table.tsx";
@@ -29,7 +30,9 @@ function ProviderAppsScreen() {
   const update = useUpdateApp();
   const [editing, setEditing] = useState<Editing>(null);
   const instanceAdmin = session.data?.session.instanceAdmin === true;
-  const canChange = (app: ProviderApp) => !isInstanceApp(app) || instanceAdmin;
+  // Members read the apps; Owners and Admins change the workspace's own (settings.update).
+  const mayUpdate = useHolds(SETTINGS_UPDATE) !== false;
+  const canChange = (app: ProviderApp) => (isInstanceApp(app) ? instanceAdmin : mayUpdate);
 
   const toggle = (app: ProviderApp) => {
     const disabled = !app.disabled;
@@ -43,17 +46,18 @@ function ProviderAppsScreen() {
     else update.workspace.mutate(input, options);
   };
 
-  const addButton = (
-    <Button
-      variant="primary"
-      onClick={() => {
-        setEditing({ app: null });
-      }}
-    >
-      <Icon name="add" />
-      {paw("providerApps.add")}
-    </Button>
-  );
+  const addButton =
+    !mayUpdate && !instanceAdmin ? undefined : (
+      <Button
+        variant="primary"
+        onClick={() => {
+          setEditing({ app: null });
+        }}
+      >
+        <Icon name="add" />
+        {paw("providerApps.add")}
+      </Button>
+    );
 
   return (
     <div className="ce-app-page ce-settings">

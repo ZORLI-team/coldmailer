@@ -15,9 +15,11 @@ export interface AttentionProps {
   mailboxes: readonly MailboxHealth[];
   busy: boolean;
   onResume: (mailbox: MailboxHealth) => void;
+  /** Whether this person may resume it: the one who connected it, or an Owner or Admin. */
+  mayResume: (mailbox: MailboxHealth) => boolean;
 }
 
-export function Attention({ mailboxes, busy, onResume }: AttentionProps) {
+export function Attention({ mailboxes, busy, onResume, mayResume }: AttentionProps) {
   return needsAction(mailboxes).map((mailbox) =>
     mailbox.status === "reconnect_needed" ? (
       <Banner
@@ -35,15 +37,17 @@ export function Attention({ mailboxes, busy, onResume }: AttentionProps) {
       <Banner
         key={mailbox.id}
         actions={
-          <Button
-            variant="caution"
-            disabled={busy}
-            onClick={() => {
-              onResume(mailbox);
-            }}
-          >
-            {mxw("mailboxes.resume")}
-          </Button>
+          mayResume(mailbox) ? (
+            <Button
+              variant="caution"
+              disabled={busy}
+              onClick={() => {
+                onResume(mailbox);
+              }}
+            >
+              {mxw("mailboxes.resume")}
+            </Button>
+          ) : undefined
         }
       >
         <strong>{mxw("mailboxes.paused.title", { address: mailbox.address })}</strong>{" "}

@@ -3,8 +3,8 @@
  * returned only after `authorizeContentRead` (CR-028): 404 when the member
  * may not know the mailbox exists, 403 for an admin who may see only that a
  * private mailbox exists, and an audited read when the workspace lets admins
- * read private mailboxes. Message text is read from R2 (the newest text of
- * each message, quotes and signatures cut), never kept in D1 or copied
+ * read private mailboxes. Message text is read from R2 (each message's own
+ * text: quoted history cut, signature and full length kept, CR-139), never kept in D1 or copied
  * anywhere else. Only the first THREAD_RAW_READ_MAX_BYTES of each raw copy
  * are read (the text comes before attachments), THREAD_READ_CONCURRENCY at a
  * time (CR-123, PERF-3).
@@ -17,7 +17,7 @@ import {
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { and, desc, eq, inArray, inboxThreads, messages, triageResults, type Row } from "@ce/db";
 import { authorizeContentRead } from "../../platform/ownership/index.ts";
-import { readRaw, type BlobReader } from "../triage/read.ts";
+import { readRaw, readShown, type BlobReader } from "../triage/read.ts";
 import type { InboxThreadRow, ReadContext } from "./list.ts";
 
 export interface ThreadMessage {
@@ -52,25 +52,43 @@ export async function readableThread(
   return thread;
 }
 
-async function textOf(blobs: BlobReader, rawKey: string | null): Promise<string | null> {
+/** How a message's text is read from its raw bytes. */
+type TextReader = (raw: ArrayBuffer) => Promise<string>;
+
+/** The classifier's reading (`cleanReply`): signature cut, clipped. */
+const cleanedText: TextReader = async (raw) => (await readRaw(raw)).text;
+
+async function textOf(
+  blobs: BlobReader,
+  rawKey: string | null,
+  read: TextReader,
+): Promise<string | null> {
   if (rawKey === null) return null;
   try {
     const object = await blobs.get(rawKey, {
       range: { offset: 0, length: THREAD_RAW_READ_MAX_BYTES },
     });
-    return object === null ? null : (await readRaw(await object.arrayBuffer())).text;
+    return object === null ? null : await read(await object.arrayBuffer());
   } catch {
     return null;
   }
 }
 
-/** Each key's text, THREAD_READ_CONCURRENCY reads at a time, in order. */
-export async function textsOf(blobs: BlobReader, keys: readonly (string | null)[]) {
+/**
+ * Each key's text, THREAD_READ_CONCURRENCY reads at a time, in order: as the
+ * classifier reads it unless `read` says otherwise (the reading pane shows
+ * more, `readShown`).
+ */
+export async function textsOf(
+  blobs: BlobReader,
+  keys: readonly (string | null)[],
+  read: TextReader = cleanedText,
+) {
   const texts: (string | null)[] = [];
   for (let at = 0; at < keys.length; at += THREAD_READ_CONCURRENCY)
     texts.push(
       ...(await Promise.all(
-        keys.slice(at, at + THREAD_READ_CONCURRENCY).map((key) => textOf(blobs, key)),
+        keys.slice(at, at + THREAD_READ_CONCURRENCY).map((key) => textOf(blobs, key, read)),
       )),
     );
   return texts;
@@ -103,6 +121,7 @@ export async function readThread(
   const texts = await textsOf(
     blobs,
     ordered.map((row) => row.rawKey),
+    readShown,
   );
   return {
     thread,

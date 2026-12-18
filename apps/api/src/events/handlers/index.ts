@@ -122,6 +122,7 @@ export const handlers = createHandlerRegistry()
   // Notifications (T-038): BuildBase notification events, and Slack for interested replies.
   .on("triage.completed", interestedNotifier())
   .on("draft.created", draftNotifier())
+  .on("draft.created", liveNotifier())
   .on("draft.approval_reminded", reminderNotifier())
   .on("draft.approval_escalated", escalationNotifier())
   .on("credential.revoked", disconnectNotifier())

@@ -3,7 +3,7 @@
 // their versions, people by domain with who introduced whom, and the
 // conversations; a person adds what was said and removes it after a
 // confirmation.
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -120,7 +120,13 @@ describe("the account of a company", () => {
     const line = "Introduced by Raj Patel: “James” (no contact yet)";
     expect(people.getByText(line)).toBeTruthy();
     await userEvent.click(people.getByRole("button", { name: `Remove: ${line}` }));
-    expect(network.sent(REMOVE_JAMES)).toHaveLength(1);
+    // CR-139: it asks first; nothing is removed until then.
+    const dialog = await screen.findByRole("dialog", { name: "Remove this?" });
+    expect(network.sent(REMOVE_JAMES)).toEqual([]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => {
+      expect(network.sent(REMOVE_JAMES)).toHaveLength(1);
+    });
   });
 
   it("CR-130 with no one named the People section shows no pending list", async () => {

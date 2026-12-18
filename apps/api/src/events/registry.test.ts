@@ -88,6 +88,7 @@ describe("the handler registry", () => {
       { type: "triage.needs_review", handler: "inbox.live_notified" },
       { type: "draft.created", handler: "approval.reminders_started" },
       { type: "draft.created", handler: "notifications.draft_waiting" },
+      { type: "draft.created", handler: "inbox.live_notified" },
       { type: "draft.created", handler: "webhooks.deliver" },
       { type: "draft.approved", handler: "approval.reply_held" },
       { type: "draft.approved", handler: "webhooks.deliver" },

@@ -15,6 +15,7 @@ import { dvw } from "./components/messages.ts";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
 import { sw } from "../components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
+import { SettingsLock } from "../components/settings-lock.tsx";
 import { AddEndpoint } from "./components/add-endpoint.tsx";
 import { Deliveries } from "./components/deliveries.tsx";
 import { useDevelopersStyles } from "../../../styles/screens/developers.ts";
@@ -136,26 +137,28 @@ function DevelopersScreen() {
           </Button>
         }
       />
-      <section className="ce-app-settings" aria-label={dvw("developers.webhooks.heading")}>
-        <h2 className="ui-title">{dvw("developers.webhooks.heading")}</h2>
-        <p className="ui-small">
-          {dvw("developers.webhooks.text", { hours: WEBHOOK_OUT_MAX_HOURS })}
-        </p>
-        <Webhooks
-          onRemove={(each) => {
-            setPending({ kind: "endpoint", endpoint: each });
-          }}
-        />
-      </section>
-      <section className="ce-app-settings" aria-label={dvw("developers.keys.heading")}>
-        <h2 className="ui-title">{dvw("developers.keys.heading")}</h2>
-        <p className="ui-small">{dvw("developers.keys.text")}</p>
-        <Keys
-          onRevoke={(each) => {
-            setPending({ kind: "key", key: each });
-          }}
-        />
-      </section>
+      <SettingsLock>
+        <section className="ce-app-settings" aria-label={dvw("developers.webhooks.heading")}>
+          <h2 className="ui-title">{dvw("developers.webhooks.heading")}</h2>
+          <p className="ui-small">
+            {dvw("developers.webhooks.text", { hours: WEBHOOK_OUT_MAX_HOURS })}
+          </p>
+          <Webhooks
+            onRemove={(each) => {
+              setPending({ kind: "endpoint", endpoint: each });
+            }}
+          />
+        </section>
+        <section className="ce-app-settings" aria-label={dvw("developers.keys.heading")}>
+          <h2 className="ui-title">{dvw("developers.keys.heading")}</h2>
+          <p className="ui-small">{dvw("developers.keys.text")}</p>
+          <Keys
+            onRevoke={(each) => {
+              setPending({ kind: "key", key: each });
+            }}
+          />
+        </section>
+      </SettingsLock>
       <ApiProblem
         area="developers"
         error={changes.removeEndpoint.error ?? changes.revokeKey.error}

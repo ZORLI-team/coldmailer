@@ -121,5 +121,10 @@
   "campaigns.dnc.fromList": "From a list, {date}",
   "campaigns.dnc.fromCrm": "From the CRM, {date}",
   "campaigns.dnc.remove": "Remove",
-  "campaigns.dnc.removeFor": "Remove {domain}"
+  "campaigns.dnc.removeFor": "Remove {domain}",
+  "campaigns.dnc.confirmTitle": "Remove {domain} from do-not-contact?",
+  "campaigns.dnc.confirmText": "Campaigns can then enrol and write to people at {domain} again.",
+  "campaigns.dnc.confirm": "Remove domain",
+  "campaigns.launchConfirmTitle": "Launch {name}?",
+  "campaigns.launchConfirmText": "It starts writing to the people you approve in Review, each in their send window, from the mailboxes it uses. You can pause it at any time."
 }

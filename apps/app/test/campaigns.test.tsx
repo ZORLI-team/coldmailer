@@ -2,8 +2,8 @@
 // target, launch checks (AC-F042-1), its one primary action (launch, pause,
 // resume: AC-F042-4), sending rules (pool, A/B subjects, footer) and its
 // enrolments, one of them stuck in sending (Needs a look), then a new
-// campaign (in the wizard since T-093) and the do-not-contact list
-// (AC-F042-3), from a scripted network.
+// campaign (in the wizard since T-093), from a scripted network. The
+// do-not-contact list is in campaigns-dnc.test.tsx.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
@@ -16,8 +16,6 @@ import {
   campaign,
   campaignRoutes,
   CREATE_CAMPAIGN,
-  DNC,
-  DNC_IMPORT,
   LAUNCH,
   PAUSE,
   UPDATE_CAMPAIGN,
@@ -162,6 +160,10 @@ describe("campaigns", () => {
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     await screen.findByText("Launch checks pass");
     await userEvent.click(screen.getByRole("button", { name: "Launch campaign" }));
+    // CR-139: it asks first, as the wizard does; nothing is launched until then.
+    const dialog = await screen.findByRole("dialog", { name: "Launch Agency finance leads?" });
+    expect(network.sent(LAUNCH)).toEqual([]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Launch campaign" }));
     await screen.findByText(/Agency finance leads launched/);
     expect(network.sent(LAUNCH)).toHaveLength(1);
   });
@@ -265,25 +267,5 @@ describe("campaigns", () => {
         optOutLine: "If this isn't relevant, reply 'stop' and I won't write again.",
       },
     });
-  });
-
-  it("AC-F042-3 the do-not-contact list adds domains from a CSV", async () => {
-    const network = installNetwork(
-      campaignRoutes({
-        [DNC_IMPORT]: () => json(200, { added: 2, alreadyListed: 1, invalid: 0 }),
-      }),
-    );
-    renderAppAt("/campaigns/do-not-contact");
-    const table = await screen.findByRole("table", { name: "Do-not-contact domains" });
-    expect(within(table).getByText("orbitalpr.example")).toBeTruthy();
-    await userEvent.type(screen.getByLabelText("Domains or a CSV"), "domain\nacme.example");
-    await userEvent.click(screen.getByRole("button", { name: "Add to the list" }));
-    await screen.findByText("2 added, 1 already listed, 0 not a domain");
-    expect(network.sent(DNC_IMPORT)[0]?.body).toEqual({
-      csv: "domain\nacme.example",
-      source: "csv",
-    });
-    expect(network.sent(DNC)).not.toHaveLength(0);
-    expect(await violations()).toEqual([]);
   });
 });

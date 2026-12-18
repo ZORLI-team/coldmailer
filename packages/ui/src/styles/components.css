@@ -314,6 +314,10 @@
 }
 .ce-letter p {
   margin: 0 0 12px;
+  /* An email's own line breaks stay (signatures, lists), and a long link wraps instead of
+     widening the pane (CR-139). */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .ce-letter p:last-child {
   margin-bottom: 0;

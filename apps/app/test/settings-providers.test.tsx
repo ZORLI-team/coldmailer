@@ -128,6 +128,25 @@ describe("Settings: discovery", () => {
     expect(network.sent(EXA_KEY)).toEqual([]);
   });
 
+  it("CR-139 a Member sees discovery's settings but cannot change them", async () => {
+    installNetwork(
+      routes({
+        [`GET ${API}/v1/auth/access`]: () =>
+          json(200, {
+            access: { role: "member", isOwner: false, permissions: ["settings.read"] },
+          }),
+      }),
+    );
+    renderAppAt("/settings/discovery");
+    expect(await screen.findByText("Only Owners and Admins can change these")).toBeTruthy();
+    const row = await screen.findByRole("listitem", { name: "Exa" });
+    // A disabled fieldset turns them off without their own disabled attribute.
+    expect(within(row).getByRole("switch", { name: "Use Exa" }).matches(":disabled")).toBe(true);
+    expect(
+      within(row).getByRole("button", { name: "Add a key for Exa" }).matches(":disabled"),
+    ).toBe(true);
+  });
+
   it("AC-F036-3 saves the workspace's Exa key, shown only masked, and forgets it", async () => {
     const network = installNetwork(
       routes({
@@ -152,6 +171,8 @@ describe("Settings: discovery", () => {
     await within(row).findByText("On, with this workspace's key ••••a1b2.");
     expect(document.body.textContent).not.toContain("fake-exa-key-a1b2");
     await userEvent.click(within(row).getByRole("button", { name: "Forget the key for Exa" }));
+    // CR-139: a forgotten key cannot be shown again, so it asks first.
+    await userEvent.click(await screen.findByRole("button", { name: "Forget key" }));
     await waitFor(() => {
       expect(network.sent(FORGET_EXA)).toHaveLength(1);
     });
