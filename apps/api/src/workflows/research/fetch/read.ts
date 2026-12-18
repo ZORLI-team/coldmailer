@@ -17,6 +17,7 @@ import { RESEARCH_USER_AGENT, type Robots } from "./robots.ts";
 import { onSite, pageAddress, robotsPath } from "./site.ts";
 
 const MS_PER_SECOND = 1000;
+const NOT_FOUND = 404;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const REFUSALS = new Set([401, 403, 429, 451]);
 const READABLE = /^(text\/html|application\/xhtml\+xml|text\/plain)\b/i;
@@ -60,6 +61,25 @@ export async function getOnce(fetchPage: PageFetch, url: URL, accept: string): P
     signal: AbortSignal.timeout(RESEARCH_PAGE_TIMEOUT_SECONDS * MS_PER_SECOND),
     headers: { Accept: accept, "User-Agent": RESEARCH_USER_AGENT },
   });
+}
+
+/**
+ * GETs a site's robots.txt, following up to RESEARCH_PAGE_REDIRECTS_MAX
+ * redirects (RFC 9309, section 2.3.1.2: an apex that sends robots.txt to
+ * `www` is common). Answers the last response; past the limit, a 404, which
+ * RFC 9309 lets a crawler read as "unavailable" (everything allowed).
+ */
+export async function getRobotsTxt(fetchPage: PageFetch, start: URL): Promise<Response> {
+  let url = start;
+  for (let hops = 0; ; hops += 1) {
+    const response = await getOnce(fetchPage, url, "text/plain");
+    if (!REDIRECTS.has(response.status)) return response;
+    await response.body?.cancel();
+    const location = response.headers.get("Location");
+    if (location === null || hops >= RESEARCH_PAGE_REDIRECTS_MAX)
+      return new Response(null, { status: NOT_FOUND });
+    url = new URL(location, url);
+  }
 }
 
 async function follow(

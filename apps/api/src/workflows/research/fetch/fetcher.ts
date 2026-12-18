@@ -22,7 +22,7 @@ import { pageText } from "../../../features/offers/page/text.ts";
 import { browserPage } from "./browser.ts";
 import type { PageCache, StoredPage } from "./cache.ts";
 import { linksOf, pagesToRead } from "./pick.ts";
-import { fetchPage, getOnce, readCapped, type PageRead } from "./read.ts";
+import { fetchPage, getRobotsTxt, readCapped, type PageRead } from "./read.ts";
 import { robotsFromStatus, UNREACHABLE, type Robots } from "./robots.ts";
 import { homeOf, robotsPath } from "./site.ts";
 
@@ -43,11 +43,7 @@ export interface SiteRead {
 
 async function robotsOf(reader: SiteReader, domain: string): Promise<Robots> {
   try {
-    const response = await getOnce(
-      reader.fetchPage,
-      new URL("/robots.txt", homeOf(domain)),
-      "text/plain",
-    );
+    const response = await getRobotsTxt(reader.fetchPage, new URL("/robots.txt", homeOf(domain)));
     const text = response.ok ? await readCapped(response, RESEARCH_PAGE_MAX_BYTES) : "";
     if (!response.ok) await response.body?.cancel();
     return robotsFromStatus(response.status, text);
