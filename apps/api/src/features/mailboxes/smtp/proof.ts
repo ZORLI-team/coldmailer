@@ -5,26 +5,33 @@
  * account could otherwise send as anyone's address. So before a new address
  * is saved, one check email goes from the address to itself and the inbox is
  * searched for it over IMAP (ADDRESS_CHECK_SEARCHES, each after
- * ADDRESS_CHECK_SEARCH_DELAY_SECONDS).
+ * ADDRESS_CHECK_SEARCH_DELAY_SECONDS); a match counts only when it carries
+ * the email's subject and code, since the IMAP host is one the person names
+ * (CR-144).
  *
  * The email carries a 6-digit code. When the search does not find it (a host
  * filter, a catch-all, slow delivery), the API answers 409
  * `mailbox.address_unproven` and the person sends the same form again with
- * the code. The code's SHA-256 is kept in KV for ADDRESS_CHECK_CODE_MINUTES,
- * keyed by the workspace, the person and the address, and accepts at most
- * ADDRESS_CHECK_ATTEMPTS_MAX wrong tries; then, or once it is used, it is
- * gone and connecting without a code sends a new one. The code and the
- * email's text are never logged.
+ * the code. The code's SHA-256 is kept in D1 (`address_checks`, CR-144) for
+ * ADDRESS_CHECK_CODE_MINUTES, keyed by the workspace, the person and the
+ * address. Each try takes one of ADDRESS_CHECK_ATTEMPTS_MAX in one atomic
+ * update, so parallel guesses cannot race past the limit; once they are
+ * spent, or the code is used, it is gone. At most ADDRESS_CHECK_SENDS_MAX
+ * check emails (each a new code) go out for one key in
+ * ADDRESS_CHECK_SENDS_WINDOW_MINUTES; the rest answer 429
+ * `mailbox.checks_limited`. The code and the email's text are never logged.
  */
 import {
   ADDRESS_CHECK_ATTEMPTS_MAX,
   ADDRESS_CHECK_CODE_MINUTES,
   ADDRESS_CHECK_SEARCHES,
   ADDRESS_CHECK_SEARCH_DELAY_SECONDS,
+  ADDRESS_CHECK_SENDS_MAX,
+  ADDRESS_CHECK_SENDS_WINDOW_MINUTES,
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
-import { z } from "zod";
+import { addressChecks, and, eq, gt, increment, lt, lte, type ScopedRepository } from "@ce/db";
 import type { MailboxesContext } from "../context.ts";
 import { MAILBOX_ERRORS } from "../errors.ts";
 import type { Actor } from "../model.ts";
@@ -36,16 +43,9 @@ import {
 
 const SECONDS_PER_MINUTE = 60;
 const MS_PER_SECOND = 1000;
+const MS_PER_MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND;
 const CODE_DIGITS = 6;
 const CODE_RANGE = 10 ** CODE_DIGITS;
-const KEY_PREFIX = "address_check:";
-
-const checkSchema = z.strictObject({
-  codeHash: z.string().min(1),
-  attempts: z.number().int().min(0),
-  expiresAt: z.number().int(),
-});
-type Check = z.infer<typeof checkSchema>;
 
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -53,7 +53,7 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 async function keyOf(actor: Actor, address: string): Promise<string> {
-  return `${KEY_PREFIX}${await sha256Hex(`${actor.workspaceId}\n${actor.userId}\n${address}`)}`;
+  return sha256Hex(`${actor.workspaceId}\n${actor.userId}\n${address}`);
 }
 
 /** A uniform 6-digit code (rejection sampling keeps every code equally likely). */
@@ -65,24 +65,51 @@ function newCode(): string {
   }
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+function repositoryOf(context: MailboxesContext, actor: Actor): ScopedRepository {
+  return context.runtime.db.forWorkspace(actor.workspaceId);
 }
 
-async function readCheck(kv: KVNamespace, key: string, now: number): Promise<Check | null> {
-  const text = await kv.get(key);
-  if (text === null) return null;
-  const parsed = checkSchema.safeParse(parseJson(text));
-  return parsed.success && parsed.data.expiresAt > now ? parsed.data : null;
+/**
+ * Starts a new check for `key` with `codeHash`, counting it against the
+ * window: a first check inserts the row; a later one replaces the code and
+ * its tries only while the window has room (one conditional update), else
+ * answers 429.
+ */
+async function startCheck(
+  db: ScopedRepository,
+  key: string,
+  codeHash: string,
+  now: number,
+): Promise<void> {
+  const expiresAt = now + ADDRESS_CHECK_CODE_MINUTES * MS_PER_MINUTE;
+  const [inserted] = await db.insert(
+    addressChecks,
+    { key, codeHash, attempts: 0, expiresAt, sends: 1, windowStartedAt: now },
+    { ignoreConflicts: true },
+  );
+  if (inserted !== undefined) return;
+  const fresh = { codeHash, attempts: 0, expiresAt };
+  const byKey = eq(addressChecks.key, key);
+  const windowStart = now - ADDRESS_CHECK_SENDS_WINDOW_MINUTES * MS_PER_MINUTE;
+  // The window has passed: a new one starts with this email.
+  const [restarted] = await db.update(
+    addressChecks,
+    { ...fresh, sends: 1, windowStartedAt: now },
+    and(byKey, lte(addressChecks.windowStartedAt, windowStart)),
+  );
+  if (restarted !== undefined) return;
+  // Within the window: one more email, while there is room.
+  const [updated] = await db.update(
+    addressChecks,
+    { ...fresh, sends: increment(addressChecks.sends, 1) },
+    and(byKey, lt(addressChecks.sends, ADDRESS_CHECK_SENDS_MAX)),
+  );
+  if (updated === undefined) throw new AppError(MAILBOX_ERRORS.checksLimited);
 }
 
-async function saveCheck(kv: KVNamespace, key: string, check: Check, now: number): Promise<void> {
-  const ttl = Math.max(SECONDS_PER_MINUTE, Math.ceil((check.expiresAt - now) / MS_PER_SECOND));
-  await kv.put(key, JSON.stringify(check), { expirationTtl: ttl });
+/** Ends the check for `key`: its code was used, or its email was found. */
+async function endCheck(db: ScopedRepository, key: string): Promise<void> {
+  await db.delete(addressChecks, eq(addressChecks.key, key));
 }
 
 /** Refuses a sign-in the server turned away, naming the server. */
@@ -98,20 +125,30 @@ export function refuseServer(
   });
 }
 
-/** Checks a typed code; a wrong one counts, and the last wrong one ends the check. */
-async function acceptCode(context: MailboxesContext, key: string, code: string): Promise<void> {
+/**
+ * Checks a typed code. The try is taken first, in one update that holds only
+ * while tries are left and the code works, so parallel guesses each take
+ * one; a wrong one says how many are left, and the last ends the check.
+ */
+async function acceptCode(context: MailboxesContext, actor: Actor, key: string, code: string) {
+  const db = repositoryOf(context, actor);
   const now = context.runtime.now();
-  const check = await readCheck(context.kv, key, now);
-  if (check === null)
+  const [check] = await db.update(
+    addressChecks,
+    { attempts: increment(addressChecks.attempts, 1) },
+    and(
+      eq(addressChecks.key, key),
+      lt(addressChecks.attempts, ADDRESS_CHECK_ATTEMPTS_MAX),
+      gt(addressChecks.expiresAt, now),
+    ),
+  );
+  if (check === undefined)
     throw new AppError(MAILBOX_ERRORS.codeInvalid, { details: { expired: true } });
   if ((await sha256Hex(`${key}\n${code}`)) === check.codeHash) {
-    await context.kv.delete(key);
+    await endCheck(db, key);
     return;
   }
-  const attempts = check.attempts + 1;
-  const left = ADDRESS_CHECK_ATTEMPTS_MAX - attempts;
-  if (left <= 0) await context.kv.delete(key);
-  else await saveCheck(context.kv, key, { ...check, attempts }, now);
+  const left = ADDRESS_CHECK_ATTEMPTS_MAX - check.attempts;
   throw new AppError(MAILBOX_ERRORS.codeInvalid, {
     details: { expired: false, attemptsLeft: Math.max(0, left) },
   });
@@ -121,19 +158,14 @@ async function acceptCode(context: MailboxesContext, key: string, code: string):
 async function sendCheck(
   context: MailboxesContext,
   tester: MailServerTester,
+  actor: Actor,
   key: string,
   request: CredentialTestRequest,
 ): Promise<void> {
-  const now = context.runtime.now();
+  const db = repositoryOf(context, actor);
   const code = newCode();
   const minutes = ADDRESS_CHECK_CODE_MINUTES;
-  const expiresAt = now + minutes * SECONDS_PER_MINUTE * MS_PER_SECOND;
-  await saveCheck(
-    context.kv,
-    key,
-    { codeHash: await sha256Hex(`${key}\n${code}`), attempts: 0, expiresAt },
-    now,
-  );
+  await startCheck(db, key, await sha256Hex(`${key}\n${code}`), context.runtime.now());
   const domain = request.address.slice(request.address.lastIndexOf("@") + 1);
   let answer: unknown;
   try {
@@ -156,7 +188,7 @@ async function sendCheck(
     error: MAILBOX_ERRORS.providerFailed,
   });
   if (outcome.kind === "found") {
-    await context.kv.delete(key);
+    await endCheck(db, key);
     return;
   }
   if (outcome.kind === "not_found")
@@ -175,6 +207,6 @@ export async function proveAddress(
   code: string | null,
 ): Promise<void> {
   const key = await keyOf(actor, request.address);
-  if (code !== null) await acceptCode(context, key, code);
-  else await sendCheck(context, tester, key, request);
+  if (code !== null) await acceptCode(context, actor, key, code);
+  else await sendCheck(context, tester, actor, key, request);
 }

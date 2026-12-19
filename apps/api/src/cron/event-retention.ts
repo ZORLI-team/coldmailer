@@ -10,6 +10,7 @@
  * Expired idempotency keys of create requests go in the same pass.
  */
 import {
+  ADDRESS_CHECK_SENDS_WINDOW_MINUTES,
   EVENT_PURGE_HOUR_UTC,
   EVENT_RETENTION_DAYS,
   IDEMPOTENCY_KEY_TTL_SECONDS,
@@ -21,6 +22,7 @@ import {
   and,
   deadLetters,
   gte,
+  addressChecks,
   idempotencyKeys,
   isNotNull,
   isNull,
@@ -38,6 +40,7 @@ import { DIRECTORY_SECTION_PREFIX } from "../platform/provisioning/records.ts";
 
 const MS_PER_DAY = 86_400_000;
 const MS_PER_SECOND = 1000;
+const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 /** Sorts after every character a BuildBase id holds, to end the prefix range. */
 const PREFIX_END = "~";
@@ -93,6 +96,17 @@ async function purgeAccount(
     repository.delete(
       idempotencyKeys,
       lt(idempotencyKeys.createdAt, runtime.now() - IDEMPOTENCY_KEY_TTL_SECONDS * MS_PER_SECOND),
+    ),
+    // SMTP address checks whose code and send window have both passed (CR-144).
+    repository.delete(
+      addressChecks,
+      and(
+        lt(addressChecks.expiresAt, runtime.now()),
+        lt(
+          addressChecks.windowStartedAt,
+          runtime.now() - ADDRESS_CHECK_SENDS_WINDOW_MINUTES * MS_PER_MINUTE,
+        ),
+      ),
     ),
   ]);
   return events.length;

@@ -11,7 +11,8 @@ export async function axeViolations(page: Page): Promise<string[]> {
   await page.waitForFunction(() =>
     document.getAnimations().every((animation) => animation.playState !== "running"),
   );
-  await page.addScriptTag({ content: axeSource });
+  // Evaluated over the DevTools protocol, which the app's script-src policy (CR-144) does not cover.
+  await page.evaluate(axeSource);
   return page.evaluate(async () => {
     const axe = (window as unknown as { axe: typeof import("axe-core") }).axe;
     const result = await axe.run(document, {

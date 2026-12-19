@@ -198,6 +198,8 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `ADDRESS_CHECK_ATTEMPTS_MAX`          | `5`          | attempts   | fixed | Hosted mode: wrong codes accepted for one SMTP address check before a new check email is needed (CR-139).                                                                   |
 | `ADDRESS_CHECK_SEARCHES`              | `4`          | searches   | fixed | Hosted mode: how many times connecting an SMTP mailbox looks for its check email over IMAP before asking for the code (CR-139).                                             |
 | `ADDRESS_CHECK_SEARCH_DELAY_SECONDS`  | `3`          | seconds    | fixed | Hosted mode: the wait before each of those searches (CR-139).                                                                                                               |
+| `ADDRESS_CHECK_SENDS_MAX`             | `5`          | emails     | fixed | Hosted mode: most check emails (each with a new code) one person may ask for one SMTP address in ADDRESS_CHECK_SENDS_WINDOW_MINUTES; the rest answer 429 (CR-144). |
+| `ADDRESS_CHECK_SENDS_WINDOW_MINUTES`  | `60`         | minutes    | fixed | Hosted mode: the window of ADDRESS_CHECK_SENDS_MAX (CR-144). |
 | `R2_DELETE_KEYS_MAX`                  | `1000`       | objects    | fixed | Most R2 objects one delete call removes, and one listing answers (R2's own limit).                                                                                          |
 | `SETUP_STATE_CACHE_SECONDS`           | `5`          | seconds    | fixed | How long an isolate keeps the instance setup state (and the other setup sections) it read, before reading KV again (CR-123, PERF-5).                                        |
 | `IDEMPOTENCY_KEY_TTL_SECONDS`         | `86400`      | seconds    | fixed | How long a create request's `Idempotency-Key` and its first answer are kept: the same key and body within this time answer the first answer again (CR-123, API-3).          |
@@ -299,6 +301,10 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `CRM_PAGE_SIZE`                      | `100` | records    | fixed | Most records one CRM search page asks for (HubSpot's own maximum).                                                                                                 |
 | `MCP_RATE_LIMIT_REQUESTS`            | `120` | requests   | fixed | Most MCP requests one person's agents may make in one MCP_RATE_LIMIT_PERIOD_SECONDS; the rest get 429.                                                             |
 | `MCP_RATE_LIMIT_PERIOD_SECONDS`      | `60`  | seconds    | fixed | The window of the MCP rate limit (Cloudflare's rate limiting binding takes 10 or 60).                                                                              |
+| `API_RATE_LIMIT_REQUESTS`            | `600` | requests   | fixed | Most REST API requests one caller (an API key, else the signed-in person) may make in one API_RATE_LIMIT_PERIOD_SECONDS; the rest get 429 (CR-144). |
+| `API_RATE_LIMIT_PERIOD_SECONDS`      | `60`  | seconds    | fixed | The window of the REST API rate limit (Cloudflare's rate limiting binding takes 10 or 60) (CR-144). |
+| `PUBLIC_RATE_LIMIT_REQUESTS`         | `60`  | requests   | fixed | Most calls one IP address may make in one PUBLIC_RATE_LIMIT_PERIOD_SECONDS to the public routes that check a code or a session (setup, sign-in) or report health; the rest get 429 (CR-144). |
+| `PUBLIC_RATE_LIMIT_PERIOD_SECONDS`   | `60`  | seconds    | fixed | The window of the public routes' rate limit (CR-144). |
 | `MCP_TOOLS_MAX`                      | `120` | tools      | fixed | Most tools of the API's own (hand-written and route tools, CR-122) the MCP endpoint lists; BuildBase's read-only built-ins come on top.                            |
 
 ## Tracking

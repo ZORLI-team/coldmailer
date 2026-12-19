@@ -11,6 +11,7 @@ import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";
 import {
+  addressChecks,
   asc,
   auditLog,
   createDatabase,
@@ -283,6 +284,8 @@ export async function rowsOf(workspaceId: Id<"ws">) {
     ),
     audit: await scope.select(auditLog, { orderBy: [asc(auditLog.seq)] }),
     events: await scope.select(outboxEvents, { orderBy: [asc(outboxEvents.occurredAt)] }),
+    /** Hosted SMTP address checks waiting for a code (CR-144). */
+    checks: await scope.select(addressChecks),
   };
 }
 

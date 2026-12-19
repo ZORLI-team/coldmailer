@@ -11,11 +11,17 @@
  * looks for its Message-ID in the IMAP inbox a few times; `found` means the
  * account reads that address's mail, `not_found` that the API falls back to
  * the code in that email, which only the address's reader can see.
+ *
+ * A Message-ID match alone proves nothing: the IMAP host is one the person
+ * names, and a server they run can answer any search. So a match counts only
+ * when the message it names carries the check email's subject, which holds
+ * the code and travelled only through the SMTP host to the address's real
+ * inbox (CR-144, audit finding S1).
  */
 import { AppError } from "@ce/core/errors";
 import type { MailServerAddress, TcpConnect } from "../contract/types.ts";
 import type { ConnectionOptions } from "./connection.ts";
-import { examine, uidSearch } from "./imap/mailbox.ts";
+import { examine, uidFetch, uidSearch } from "./imap/mailbox.ts";
 import { ImapSession } from "./imap/session.ts";
 import { SmtpSession } from "./smtp/session.ts";
 
@@ -107,6 +113,14 @@ async function sendCheck(
   }
 }
 
+/** Whether the message at `uid` has the check email's subject line, code and all. */
+async function carriesSubject(imap: ImapSession, uid: number, subject: string): Promise<boolean> {
+  const [record] = await uidFetch(imap, String(uid), true);
+  if (record === undefined || record.raw === null) return false;
+  const text = new TextDecoder().decode(record.raw);
+  return text.includes(`Subject: ${subject}\r\n`) || text.includes(`Subject: ${subject}\n`);
+}
+
 async function findCheck(
   connect: TcpConnect,
   options: ConnectionOptions,
@@ -123,7 +137,9 @@ async function findCheck(
         "HEADER Message-ID ",
         { value: `<${request.messageId}>` },
       ]);
-      if (found.length > 0) return true;
+      const newest = found.at(-1);
+      if (newest !== undefined && (await carriesSubject(imap, newest, request.subject)))
+        return true;
     }
     return false;
   } finally {
