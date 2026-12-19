@@ -1775,6 +1775,8 @@ export type CompanySummary = {
   /** When it was archived; absent while it is not. */
   archivedAt?: number;
   people: number;
+  /** The codes of the site signals its latest research saw (CR-141), such as `google_ads`; empty before any. */
+  signals: string[];
 };
 
 export type Company = {
@@ -1793,6 +1795,8 @@ export type Company = {
   /** When it was archived; absent while it is not. */
   archivedAt?: number;
   people: Contact[];
+  /** Every catalog signal its latest research observed (CR-141), present or absent; empty before any. */
+  siteSignals: SiteSignal[];
 };
 
 export type Contact = {
@@ -1803,6 +1807,37 @@ export type Contact = {
   title: string | null;
   timeZone: string | null;
   status: string;
+};
+
+export type SiteSignal = {
+  code:
+    | "google_ads"
+    | "meta_pixel"
+    | "linkedin_insight"
+    | "tiktok_pixel"
+    | "online_booking"
+    | "live_chat"
+    | "hiring_board"
+    | "wordpress"
+    | "shopify"
+    | "wix"
+    | "squarespace"
+    | "webflow"
+    | "hubspot"
+    | "tag_manager";
+  /** What it says: `Runs Google Ads`. */
+  label: string;
+  present: boolean;
+  /** Whether a first email may open with it, citing its quote. */
+  quotable: boolean;
+  /** The matched HTML, word for word from the stored page (whitespace folded); null when absent. */
+  quote: string | null;
+  sourceUrl: string | null;
+  pageTitle: string | null;
+  pagesChecked: number;
+  /** Whether any page checked was read through a real browser. */
+  rendered: boolean;
+  observedAt: number;
 };
 
 export type AccountMemoryReread = {

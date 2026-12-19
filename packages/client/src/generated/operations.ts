@@ -1001,7 +1001,7 @@ export interface Operations {
     output: Schemas.CampaignPage;
     errorStatus: 401 | 403;
   };
-  /** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
+  /** The workspace's companies, newest first, optionally by site signal: `GET /v1/companies`, needs `resources.read`. */
   listCompanies: {
     input: {
       query?: {
@@ -1009,6 +1009,38 @@ export interface Operations {
         before?: string;
         /** `true` lists the archived items instead of the others. */
         archived?: "true" | "false";
+        /** Only companies whose latest research saw this site signal (CR-141), such as `google_ads`. */
+        signal?:
+          | "google_ads"
+          | "meta_pixel"
+          | "linkedin_insight"
+          | "tiktok_pixel"
+          | "online_booking"
+          | "live_chat"
+          | "hiring_board"
+          | "wordpress"
+          | "shopify"
+          | "wix"
+          | "squarespace"
+          | "webflow"
+          | "hubspot"
+          | "tag_manager";
+        /** Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched are left out. */
+        withoutSignal?:
+          | "google_ads"
+          | "meta_pixel"
+          | "linkedin_insight"
+          | "tiktok_pixel"
+          | "online_booking"
+          | "live_chat"
+          | "hiring_board"
+          | "wordpress"
+          | "shopify"
+          | "wix"
+          | "squarespace"
+          | "webflow"
+          | "hubspot"
+          | "tag_manager";
       };
     };
     inputRequired: false;
@@ -3561,7 +3593,7 @@ export const operations = {
     method: "GET",
     path: "/v1/companies",
     pathParams: [],
-    queryParams: ["before", "archived"],
+    queryParams: ["before", "archived", "signal", "withoutSignal"],
     headerParams: [],
     body: false,
     successStatus: 200,

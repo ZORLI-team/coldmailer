@@ -7,18 +7,20 @@
  *
  * 1. `read pages`: robots.txt, the R2 cache, fetch and Browser Run (`fetch/`).
  * 2. `extract`: the model's brief and fields, the quotes verified (`extract/`).
- * 3. `score fit`: the persona's hard rules, then the model's score (T-049,
+ * 3. `detect signals`: the site signals the stored pages show, no request
+ *    of its own (CR-141, `signals.ts`); the quotable ones lead the evidence.
+ * 4. `score fit`: the persona's hard rules, then the model's score (T-049,
  *    `features/fit`); thin research is not scored by the model.
- * 4. `find contacts`: people on the saved pages who match the persona, their
+ * 5. `find contacts`: people on the saved pages who match the persona, their
  *    addresses and each address's checks (T-050, `features/contacts`); not
  *    for a company fit scoring rejected.
- * 5. `write angles`: for a company fit scoring accepted, each contact's
+ * 6. `write angles`: for a company fit scoring accepted, each contact's
  *    angle and first email from the run's evidence, checked by code
  *    (T-051, `features/angles`); not for thin research.
- * 6. `save`: the brief and evidence with `research.completed`; thin research
+ * 7. `save`: the brief, evidence and site signals with `research.completed`; thin research
  *    is flagged for review (AC-F037-4).
  *
- * Steps 1 to 5 are charged in hosted mode (F-050, AC-F050-1): credits are
+ * Steps 1, 2 and 4 to 6 are charged in hosted mode (F-050, AC-F050-1): credits are
  * held before each, and settled at the Workers AI tokens and Browser Run
  * time it used (CR-051, CR-072); with too few credits the run stops as
  * `no_credits` before the step's work.
@@ -38,6 +40,7 @@ import { extract, sourcePages } from "./extract/extract.ts";
 import { readSite } from "./fetch/fetcher.ts";
 import type { ResearchRunParams } from "./params.ts";
 import type { ResearchState, ResearchStep, RunOutcome, StepAnswer } from "./run.ts";
+import { readSignals, signalQueries, withSignalEvidence } from "./signals.ts";
 import { briefOf, endQuery, isRunning, saveQueries, type BriefRow } from "./store.ts";
 
 export interface StepContext {
@@ -176,6 +179,17 @@ export const extractStep = charged("extract", async (context, state) => {
   };
 });
 
+export const detectSignalsStep = guarded("detect signals", async (context, state) => {
+  const { research } = context;
+  const pages = state.extraction?.pages ?? state.pages;
+  const signals = await readSignals(research.site.cache, pages);
+  const extraction =
+    state.extraction === null || signals === null
+      ? state.extraction
+      : withSignalEvidence(state.extraction, signals);
+  return { kind: "continue", state: { ...state, extraction, signals } };
+});
+
 export const scoreFitStep = charged("score fit", async (context, state) => {
   const { extraction } = state;
   await scoreFit(context.research, context.params, {
@@ -212,7 +226,16 @@ export const saveStep = guarded("save", async (context, state, brief) => {
   const kept = extraction?.evidence.length ?? 0;
   const uow = workspace.unitOfWork();
   const saved = { thinReason, pages, extraction };
-  for (const query of saveQueries(workspace, brief, params, saved, runtime.now())) uow.add(query);
+  const now = runtime.now();
+  for (const query of saveQueries(workspace, brief, params, saved, now)) uow.add(query);
+  if (state.signals !== undefined && state.signals !== null)
+    for (const query of signalQueries(
+      workspace,
+      { companyId: params.companyId, run: brief.run, runId: params.runId },
+      state.signals,
+      now,
+    ))
+      uow.add(query);
   await commitAndDispatch(
     runtime,
     uow,
@@ -234,6 +257,7 @@ export const saveStep = guarded("save", async (context, state, brief) => {
 export const RESEARCH_STEPS: readonly ResearchStep<StepContext>[] = [
   readPagesStep,
   extractStep,
+  detectSignalsStep,
   scoreFitStep,
   findContactsStep,
   writeAnglesStep,

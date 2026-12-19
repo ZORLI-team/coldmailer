@@ -4,7 +4,7 @@
  * with their title, address and time zone, then its account (CR-124): what
  * anyone here has told the company, notes, who introduced whom and the
  * conversations, and its timeline (CR-131): who said what to whom, newest
- * first. Research, fit and campaigns join it with the tasks that bring
+ * first, and the site signals its latest research saw (CR-141). Research, fit and campaigns join it with the tasks that bring
  * them (T-048 to T-053).
  */
 import {
@@ -24,6 +24,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { cow } from "../components/messages.ts";
+import { SiteSignals } from "../components/site-signals.tsx";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { AccountPanel } from "../../../components/account/account-panel.tsx";
@@ -116,6 +117,9 @@ function CompanyScreen() {
             </>
           }
         />
+        <h2 className="ui-heading">{cow("companies.signals.title")}</h2>
+        <p className="ce-companies__secondary ui-small">{cow("companies.signals.text")}</p>
+        <SiteSignals signals={company.data.siteSignals ?? []} />
         <h2 className="ui-heading">{cow("companies.account.title")}</h2>
         <AccountPanel companyId={id} />
         <h2 className="ui-heading">{cow("companies.people.title")}</h2>

@@ -94,6 +94,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   RESEARCH_SNIPPET_MAX_CHARACTERS: policy(300, "characters", "fixed"),
   RESEARCH_BRIEF_MAX_CHARACTERS: policy(1000, "characters", "fixed"),
   RESEARCH_FACT_ITEMS_MAX: policy(10, "items", "fixed"),
+  SITE_SIGNAL_EVIDENCE_MAX: policy(3, "snippets", "fixed"),
   FIT_REASON_MAX_CHARACTERS: policy(300, "characters", "fixed"),
   FIT_PAGE_SIZE: policy(50, "rows", "fixed"),
   FIT_EVAL_ACCURACY_MIN: policy(0.9, "ratio", "fixed"),

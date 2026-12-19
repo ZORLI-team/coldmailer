@@ -22,14 +22,32 @@ export type ImportSkip = Schemas.ImportSkip;
 export type ImportMapping = Schemas.ImportMapping;
 export type ImportField = keyof ImportMapping;
 
+export type SiteSignal = Schemas.SiteSignal;
+export type SignalCode = SiteSignal["code"];
+
+/** Which site signals a list keeps (CR-141): one seen, one not seen, or neither. */
+export interface SignalChoice {
+  readonly signal: SignalCode | null;
+  readonly withoutSignal: SignalCode | null;
+}
+
+export const ANY_SIGNAL: SignalChoice = Object.freeze({ signal: null, withoutSignal: null });
+
 /** One page of companies: the first, or the one after `before`. */
-export function useCompanyPage(before: string | null, enabled = true, archived = false) {
+export function useCompanyPage(
+  before: string | null,
+  enabled = true,
+  archived = false,
+  signals: SignalChoice = ANY_SIGNAL,
+) {
   const chosen = useWorkspaceChosen();
   return useListCompanies(
     {
       query: {
         ...(before === null ? {} : { before }),
         ...(archived ? { archived: "true" as const } : {}),
+        ...(signals.signal === null ? {} : { signal: signals.signal }),
+        ...(signals.withoutSignal === null ? {} : { withoutSignal: signals.withoutSignal }),
       },
     },
     { enabled: chosen && enabled },

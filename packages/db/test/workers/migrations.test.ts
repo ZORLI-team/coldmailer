@@ -76,6 +76,7 @@ const TABLES = [
   "sequences",
   "settings",
   "signatures",
+  "site_signals",
   "suppressions",
   "templates",
   "thread_counters",

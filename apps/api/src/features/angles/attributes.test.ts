@@ -1,5 +1,5 @@
 // CR-128: the first-touch writer reads attributes as reply drafts do. The
-// angle prompt (`angles.first_email.v2`) carries the attributes set on the
+// angle prompt (`angles.first_email.v2`, now v3) carries the attributes set on the
 // company, the contact and the sending member (the member who started the
 // research), each with its title, key and what it means, quoted as
 // untrusted data; an attribute guides the email and is not evidence. A
@@ -22,7 +22,7 @@ import {
   useResearch,
 } from "./fixtures/angles.ts";
 import { angleContext, ATTRIBUTES } from "./fixtures/context.ts";
-import { ANGLE_PROMPT_VERSION, ANGLE_SYSTEM, angleUserMessage } from "./prompts/angle-v2.ts";
+import { ANGLE_PROMPT_VERSION, ANGLE_SYSTEM, angleUserMessage } from "./prompts/angle-v3.ts";
 
 useResearch();
 useContacts();
@@ -64,8 +64,8 @@ async function setAttribute(
 }
 
 describe("the first-touch writer's attributes", () => {
-  it("CR-128 the prompt is version 2 and quotes each attribute with its meaning as untrusted data", () => {
-    expect(ANGLE_PROMPT_VERSION).toBe("angles.first_email.v2");
+  it("CR-128 the prompt (version 3 since CR-141) quotes each attribute with its meaning as untrusted data", () => {
+    expect(ANGLE_PROMPT_VERSION).toBe("angles.first_email.v3");
     expect(ANGLE_SYSTEM).toContain("Use an attribute only as its meaning says");
     const message = angleUserMessage(angleContext({ attributes: ATTRIBUTES }));
     expect(message).toContain(
