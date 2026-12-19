@@ -65,6 +65,7 @@ function SendingDomainsScreen() {
               domains={domains.data.items}
               cloudflare={domains.data.cloudflare.connected}
               write={changes.write}
+              selector={changes.selector}
             />
           </>
         )}

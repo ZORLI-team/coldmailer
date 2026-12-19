@@ -2,9 +2,13 @@
  * What to fix (the story of F-022): for each domain that does not pass, the
  * records that failed, why, and the exact record to add, its host and its
  * value each ready to copy (CR-129). SPF and DMARC can be written through
- * Cloudflare when a token is saved (AC-F022-4).
+ * Cloudflare when a token is saved (AC-F022-4). A DKIM record that fails can
+ * be checked under the selector the mail provider uses (CR-145, audit
+ * finding R3), which only the API and agents could set before.
  */
 import { Button, Field, Input, Notice, toast } from "@ce/ui";
+import { useState, type SyntheticEvent } from "react";
+import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { mxw } from "../../components/messages.ts";
 import type { DomainChanges, RecordCheck, SendingDomain } from "../queries.ts";
 import { adviceOf, RECORD_LABEL } from "./labels.ts";
@@ -14,6 +18,54 @@ interface FixProps {
   record: RecordCheck;
   cloudflare: boolean;
   write: DomainChanges["write"];
+  selector: DomainChanges["selector"];
+}
+
+/** The DKIM selector to check: the provider's, such as `google` or `selector1`; empty checks the usual ones. */
+function DkimSelector({
+  domain,
+  selector,
+}: {
+  domain: SendingDomain;
+  selector: DomainChanges["selector"];
+}) {
+  const [value, setValue] = useState(domain.dkimSelector ?? "");
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    const trimmed = value.trim();
+    selector.mutate(
+      { path: { id: domain.id }, body: { dkimSelector: trimmed === "" ? null : trimmed } },
+      {
+        onSuccess: () => {
+          toast(mxw("sendingDomains.selector.saved", { domain: domain.domain }));
+        },
+      },
+    );
+  };
+  return (
+    <form
+      className="ce-app-form__actions"
+      aria-label={mxw("sendingDomains.selector.label", { domain: domain.domain })}
+      onSubmit={submit}
+    >
+      <Field
+        label={mxw("sendingDomains.selector.field")}
+        hint={mxw("sendingDomains.selector.hint")}
+      >
+        <Input
+          value={value}
+          spellCheck={false}
+          onChange={(event) => {
+            setValue(event.target.value);
+          }}
+        />
+      </Field>
+      <Button type="submit" busy={selector.isPending}>
+        {mxw("sendingDomains.selector.check")}
+      </Button>
+      <ApiProblem area="sendingDomains" error={selector.error} />
+    </form>
+  );
 }
 
 function copy(text: string): void {
@@ -27,7 +79,7 @@ function copy(text: string): void {
   );
 }
 
-function RecordFix({ domain, record, cloudflare, write }: FixProps) {
+function RecordFix({ domain, record, cloudflare, write, selector }: FixProps) {
   const { fix } = record;
   const label = mxw(RECORD_LABEL[record.kind]);
   const kind = record.kind === "spf" || record.kind === "dmarc" ? record.kind : null;
@@ -51,6 +103,7 @@ function RecordFix({ domain, record, cloudflare, write }: FixProps) {
             )}
           </>
         )}
+        {record.kind === "dkim" ? <DkimSelector domain={domain} selector={selector} /> : null}
       </div>
       <div className="ce-app-form__actions">
         {fix === null ? null : (
@@ -109,6 +162,7 @@ export function RecordFixes(props: {
   domains: readonly SendingDomain[];
   cloudflare: boolean;
   write: DomainChanges["write"];
+  selector: DomainChanges["selector"];
 }) {
   const failing = props.domains.filter((domain) => domain.status === "failing");
   if (failing.length === 0) return null;
@@ -131,6 +185,7 @@ export function RecordFixes(props: {
                 record={record}
                 cloudflare={props.cloudflare}
                 write={props.write}
+                selector={props.selector}
               />
             )),
         )}

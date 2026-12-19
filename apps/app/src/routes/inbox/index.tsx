@@ -27,6 +27,7 @@ import { CompactFilters } from "./components/compact-filters.tsx";
 import { ScopeFilters } from "./components/list-filters.tsx";
 import { NavFilters } from "./components/nav-filters.tsx";
 import { SearchBox } from "./components/search-box.tsx";
+import { WaitingApprovals } from "./components/waiting-approvals.tsx";
 import { ThreadList } from "./components/thread-list.tsx";
 import { ThreadPane } from "./components/thread-pane.tsx";
 import { useCoalesced, useLiveUpdates } from "./components/use-live-updates.ts";
@@ -116,6 +117,7 @@ function InboxScreen() {
               void navigate({ search: { ...search, assigned: on ? "me" : undefined } });
             }}
           />
+          <WaitingApprovals search={search} />
         </div>
         <ThreadList filters={filters} search={search} />
       </section>

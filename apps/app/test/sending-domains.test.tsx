@@ -171,6 +171,36 @@ describe("the sending domains screen", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-145 a failing DKIM record is checked again under the selector the person names", async () => {
+    const dkimFailing = {
+      ...FAILING,
+      records: [
+        pass("mx"),
+        pass("spf"),
+        { kind: "dkim", status: "missing", problem: null, found: [], selector: null, fix: null },
+        pass("dmarc"),
+      ],
+    };
+    const SELECTOR = `PATCH ${API}/v1/domains/${FAILING_ID}`;
+    const network = installNetwork(
+      routes({
+        [LIST]: () => json(200, list({ items: [domain(), dkimFailing] })),
+        [SELECTOR]: () => json(200, { domain: { ...dkimFailing, dkimSelector: "selector1" } }),
+      }),
+    );
+    renderAppAt("/mailboxes/domains");
+    const form = await screen.findByRole("form", { name: "DKIM selector for trybrightside.co" });
+    await userEvent.type(
+      within(form).getByRole("textbox", { name: "DKIM selector" }),
+      " selector1 ",
+    );
+    await userEvent.click(within(form).getByRole("button", { name: "Check with this selector" }));
+    await waitFor(() => {
+      expect(network.sent(SELECTOR)[0]?.body).toEqual({ dkimSelector: "selector1" });
+    });
+    expect(await violations()).toEqual([]);
+  });
+
   it("CR-129 links back to all mailboxes and domains, wherever the person came from", async () => {
     installNetwork(routes());
     renderAppAt("/mailboxes/domains");

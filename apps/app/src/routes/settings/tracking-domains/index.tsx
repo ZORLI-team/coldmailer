@@ -20,6 +20,7 @@ import { SettingsLock } from "../components/settings-lock.tsx";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CnameRecords } from "./components/cname-records.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
+import { WebsiteDialog } from "./components/website-dialog.tsx";
 import { InstanceSetup } from "./components/instance-setup.tsx";
 import { TrackingSwitches } from "./components/tracking-switches.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -34,6 +35,7 @@ function TrackingDomainsScreen() {
   const session = useReadSession();
   const changes = useTrackingChanges();
   const [removing, setRemoving] = useState<TrackingDomain | null>(null);
+  const [editing, setEditing] = useState<TrackingDomain | null>(null);
   const instanceAdmin = session.data?.session.instanceAdmin === true;
 
   let body;
@@ -76,6 +78,7 @@ function TrackingDomainsScreen() {
                 );
               }}
               onRemove={setRemoving}
+              onWebsite={setEditing}
             />
             <CnameRecords domains={items} />
           </>
@@ -89,6 +92,14 @@ function TrackingDomainsScreen() {
       <SettingsHeader title={tdw("trackingDomains.title")} text={tdw("trackingDomains.text")} />
       <SettingsLock>{body}</SettingsLock>
       {instanceAdmin ? <InstanceSetup changes={changes} /> : null}
+      <WebsiteDialog
+        domain={editing}
+        update={changes.update}
+        onClose={() => {
+          changes.update.reset();
+          setEditing(null);
+        }}
+      />
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => {

@@ -1,7 +1,7 @@
 /**
  * The tracking domains table: each hostname with where its home page sends
  * visitors, its status (Pending, Active, Paused) and its actions: check
- * now, or remove.
+ * now, change the website its home page sends to (CR-145), or remove.
  */
 import {
   Button,
@@ -29,9 +29,10 @@ export interface DomainsTableProps {
   busy: boolean;
   onCheck: (domain: TrackingDomain) => void;
   onRemove: (domain: TrackingDomain) => void;
+  onWebsite: (domain: TrackingDomain) => void;
 }
 
-export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableProps) {
+export function DomainsTable({ domains, busy, onCheck, onRemove, onWebsite }: DomainsTableProps) {
   return (
     <Table>
       <TableCaption>{tdw("trackingDomains.caption")}</TableCaption>
@@ -75,6 +76,13 @@ export function DomainsTable({ domains, busy, onCheck, onRemove }: DomainsTableP
                       }}
                     >
                       {tdw("trackingDomains.checkNow")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        onWebsite(domain);
+                      }}
+                    >
+                      {tdw("trackingDomains.changeWebsite")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() => {
