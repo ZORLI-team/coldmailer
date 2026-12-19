@@ -50,7 +50,23 @@
   // MCP_RATE_LIMIT_PERIOD_SECONDS (checked by src/mcp/wrangler.test.ts). The namespace id is
   // ours to choose; Cloudflare keeps one counter per id and key, created on deploy.
   "ratelimits": [
-    { "name": "MCP_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
+    {
+      "name": "MCP_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 120, "period": 60 }
+    },
+    // CR-144: the REST API per caller (API_RATE_LIMIT_*), and the public
+    // routes that check a code or a session per IP address (PUBLIC_RATE_LIMIT_*).
+    {
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 600, "period": 60 }
+    },
+    {
+      "name": "PUBLIC_RATE_LIMITER",
+      "namespace_id": "1003",
+      "simple": { "limit": 60, "period": 60 }
+    }
   ],
   "queues": {
     // Producers for the F-005 topics (src/events/queues.ts).
@@ -170,6 +186,16 @@
           "name": "MCP_RATE_LIMITER",
           "namespace_id": "1001",
           "simple": { "limit": 120, "period": 60 }
+        },
+        {
+          "name": "API_RATE_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 600, "period": 60 }
+        },
+        {
+          "name": "PUBLIC_RATE_LIMITER",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
         }
       ],
       "queues": {
@@ -268,6 +294,16 @@
           "name": "MCP_RATE_LIMITER",
           "namespace_id": "1001",
           "simple": { "limit": 120, "period": 60 }
+        },
+        {
+          "name": "API_RATE_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 600, "period": 60 }
+        },
+        {
+          "name": "PUBLIC_RATE_LIMITER",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
         }
       ],
       "queues": {

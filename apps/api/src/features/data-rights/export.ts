@@ -28,6 +28,7 @@ export const OMITTED_COLUMNS: Readonly<Record<string, readonly string[]>> = Obje
   vault_entries: ["ciphertext", "iv"],
   data_keys: ["wrappedKey", "iv"],
   api_keys: ["secretHash"],
+  address_checks: ["codeHash"],
 });
 
 export const EXPORT_NOTES: readonly string[] = Object.freeze([

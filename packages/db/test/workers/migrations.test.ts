@@ -11,6 +11,7 @@ const TABLES = [
   "account_note_versions",
   "account_notes",
   "account_relationships",
+  "address_checks",
   "angle_reviews",
   "angles",
   "api_keys",
@@ -186,6 +187,7 @@ describe("migrations on local D1", () => {
       "0054_thread_assignee.sql",
       "0055_site_signals.sql",
       "0056_persona_site_signals.sql",
+      "0057_address_checks.sql",
     ]);
   });
 

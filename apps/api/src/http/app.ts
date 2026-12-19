@@ -8,6 +8,7 @@ import { correlationMiddleware } from "./middleware/correlation.ts";
 import { bodyLimitMiddleware } from "./middleware/body-limit.ts";
 import { corsMiddleware } from "./middleware/cors.ts";
 import { handleError, handleNotFound } from "./middleware/error-handler.ts";
+import { rateLimitMiddleware } from "./middleware/rate-limit.ts";
 import { runtimeConfigMiddleware } from "./middleware/runtime-config.ts";
 import { buildOpenApiDocument } from "./openapi/document.ts";
 import { newApi, register } from "./registry.ts";
@@ -28,6 +29,8 @@ export function createApp(options: CreateAppOptions = {}): Api {
   api.use(correlationMiddleware(options.logSink ? { sink: options.logSink } : {}));
   api.use(runtimeConfigMiddleware(options.configSource ?? runtimeConfigSource));
   api.use(corsMiddleware());
+  // CR-144: REST API rate limits, after CORS so a 429 still reaches the app.
+  api.use(rateLimitMiddleware());
   api.use(bodyLimitMiddleware());
   api.onError(handleError);
   api.notFound(handleNotFound);

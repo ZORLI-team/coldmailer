@@ -79,6 +79,12 @@ export const MAILBOX_ERRORS = Object.freeze({
     description:
       "That code is wrong or has expired. Check the latest check email, or connect again without a code to get a new one.",
   }),
+  checksLimited: defineErrorCode("mailbox.checks_limited", {
+    kind: "permanent",
+    status: 429,
+    description:
+      "Too many check emails were sent for this address in the last hour. Use the code in the latest one, or try again later.",
+  }),
   limitReached: defineErrorCode("mailbox.limit_reached", {
     kind: "permanent",
     status: 422,

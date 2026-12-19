@@ -154,7 +154,7 @@ describe("scripts/setup-cloudflare.mjs", () => {
         ids.add(id);
       }
     }
-    expect(ids.size).toBe(5);
+    expect(ids.size).toBe(5 * staging["ratelimits"].length);
     expect(config.rateLimitNamespaceId("acme-mail", "MCP_RATE_LIMITER")).toBe(acme[0].namespace_id);
   });
 

@@ -4,6 +4,14 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ## Unreleased
 
+### Security
+
+- Exposure audit fixes (CR-144):
+  - Connecting an SMTP mailbox in hosted mode: finding the check email over IMAP now counts only when the message found carries the email's code, so an IMAP server someone runs cannot answer for an address they do not read. Wrong codes are counted so that parallel tries cannot get past ADDRESS_CHECK_ATTEMPTS_MAX, and at most ADDRESS_CHECK_SENDS_MAX check emails go out for one address an hour (then 429 `mailbox.checks_limited`: use the latest code).
+  - The REST API is rate limited: API_RATE_LIMIT_REQUESTS a minute for each API key or signed-in session, and PUBLIC_RATE_LIMIT_REQUESTS a minute for each IP address on `/health`, first-run setup and sign-in. Over the limit the answer is 429 `http.rate_limited` with `Retry-After`. MCP keeps its own limit.
+  - The app's pages now run scripts only from the app itself, so nothing can load code from another host.
+  - Self-hosters: this applies migration 0057 (`address_checks`) and adds two rate limiting bindings, `API_RATE_LIMITER` and `PUBLIC_RATE_LIMITER`, which `node scripts/setup-cloudflare.mjs` writes with ids of their own; nothing to create in Cloudflare. Until a deploy adds them, requests are not limited.
+
 ### Added
 
 - Site signals (CR-141): research now notes concrete facts each company's own pages show in their code (Google Ads, Meta, LinkedIn or TikTok ad tags, online booking, live chat, a linked job board, the site builder, HubSpot, Google Tag Manager), from the pages it already reads, with no extra requests.

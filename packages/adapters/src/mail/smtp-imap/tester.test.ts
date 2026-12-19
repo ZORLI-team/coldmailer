@@ -89,6 +89,29 @@ describe("proving the address (CR-139)", () => {
     expect(waits).toHaveLength(3);
   });
 
+  it("CR-144 a Message-ID match without the check email's subject and code is not found", async () => {
+    const world = smtpImapWorld();
+    const request = proof(world);
+    // The real check email goes elsewhere, and the inbox answers the search with
+    // a message the IMAP host made up: the same Message-ID, but not the code.
+    world.servers.failNext("smtp", "misfile");
+    await world.servers.deliver(
+      SAM,
+      [
+        `From: <${SAM}>`,
+        `To: <${SAM}>`,
+        "Subject: Address check (forged)",
+        `Message-ID: <${request.messageId}>`,
+        "",
+        "No code here.",
+        "",
+      ].join("\r\n"),
+    );
+    expect(await smtpImapTester(world.connect, {}, noWait).prove(request)).toEqual({
+      kind: "not_found",
+    });
+  });
+
   it("CR-139 a refused sign-in is refused, and nothing is sent", async () => {
     const world = smtpImapWorld();
     world.servers.failNext("smtp", "auth");
