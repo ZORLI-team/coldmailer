@@ -30,12 +30,23 @@ export function modelLabel(overview: ModelsOverview, provider: string, model: st
   );
 }
 
-export function optionsFor(overview: ModelsOverview, task: TaskUse): ModelOption[] {
+/**
+ * The choices for a task. At the workspace level a keyed provider may use the
+ * workspace's or the instance's key; at the instance level only the
+ * instance's (CR-145).
+ */
+export function optionsFor(
+  overview: ModelsOverview,
+  task: TaskUse,
+  level: "workspace" | "instance" = "workspace",
+): ModelOption[] {
   return overview.providers.flatMap((provider) => {
     const sources: ModelProfile["keySource"][] =
       provider.key === "required"
         ? [
-            ...(provider.keys.workspace === null ? [] : ["workspace" as const]),
+            ...(level === "instance" || provider.keys.workspace === null
+              ? []
+              : ["workspace" as const]),
             ...(provider.keys.instance === null ? [] : ["instance" as const]),
           ]
         : ["platform"];
@@ -57,13 +68,35 @@ export function optionsFor(overview: ModelsOverview, task: TaskUse): ModelOption
   });
 }
 
-/** The workspace's own profile for exactly this task, if it has one. */
+/** The workspace's (or the instance's) own profile for exactly this task, if it has one. */
 export function workspaceProfileOf(
   overview: ModelsOverview,
   task: TaskUse["task"],
+  level: "workspace" | "instance" = "workspace",
 ): ModelProfile | null {
   return (
-    overview.profiles.find((profile) => profile.level === "workspace" && profile.task === task) ??
-    null
+    overview.profiles.find((profile) => profile.level === level && profile.task === task) ?? null
   );
+}
+
+/** The options for a task, with the saved profile added when the catalog no longer lists it. */
+export function listedOptions(
+  overview: ModelsOverview,
+  task: TaskUse,
+  own: ModelProfile | null,
+  level: "workspace" | "instance" = "workspace",
+): readonly ModelOption[] {
+  const options = optionsFor(overview, task, level);
+  if (own === null || options.some((option) => option.value === choiceOf(own))) return options;
+  return [
+    ...options,
+    {
+      value: choiceOf(own),
+      label: modelLabel(overview, own.provider, own.model),
+      provider: own.provider,
+      model: own.model,
+      keySource: own.keySource,
+      capabilities: own.capabilities,
+    },
+  ];
 }

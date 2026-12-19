@@ -25,8 +25,8 @@ import type { ModelChanges, ModelsOverview, TaskUse } from "../queries.ts";
 import {
   choiceOf,
   DEFAULT_CHOICE,
+  listedOptions,
   modelLabel,
-  optionsFor,
   workspaceProfileOf,
   type ModelOption,
 } from "./choices.ts";
@@ -92,22 +92,8 @@ export function TasksTable({ overview, changes }: TasksTableProps) {
         {overview.tasks.map((task) => {
           const title = mow(`models.task.${task.task}.title`);
           const own = workspaceProfileOf(overview, task.task);
-          const options = optionsFor(overview, task);
           const current = own === null ? DEFAULT_CHOICE : choiceOf(own);
-          const listed =
-            own === null || options.some((option) => option.value === current)
-              ? options
-              : [
-                  ...options,
-                  {
-                    value: current,
-                    label: modelLabel(overview, own.provider, own.model),
-                    provider: own.provider,
-                    model: own.model,
-                    keySource: own.keySource,
-                    capabilities: own.capabilities,
-                  },
-                ];
+          const listed = listedOptions(overview, task, own);
           return (
             <TableRow key={task.task}>
               <TableCell>
