@@ -4,8 +4,6 @@
 
 This is a review of how the system would behave with 100 million leads across all workspaces, and what would have to change. Nothing here is a task yet. The work will come later as change requests and tasks in `TASKS.md`. Until then, `FEATURES.md`, `TASKS.md` and `DECISIONS.md` remain the contract, and agents working on a task should not act on this file.
 
-Visual version: the "Scale review" boards on the Zorli system flow canvas.
-
 ## Summary
 
 The current design serves a few customers with tens of thousands of leads each. It cannot reach 100 million leads. The first wall is the database: every workspace shares one D1 database, which is capped at 10 GB and runs one query at a time. The instance would fill at about 230,000 fully worked leads across all customers combined, or about 6 million leads that are only imported.
