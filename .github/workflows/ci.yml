@@ -35,7 +35,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .turbo/cache
           key: static-${{ runner.os }}-${{ github.sha }}
@@ -60,7 +60,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .turbo/cache
           key: unit-${{ runner.os }}-${{ github.sha }}
@@ -83,7 +83,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .turbo/cache
           key: workers-${{ matrix.shard }}-${{ runner.os }}-${{ github.sha }}
@@ -112,7 +112,7 @@ jobs:
       - id: playwright
         run: echo "version=$(pnpm --filter @ce/app exec playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
       - id: browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
@@ -137,7 +137,7 @@ jobs:
       - id: playwright
         run: echo "version=$(pnpm --filter @ce/app exec playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
       - id: browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
