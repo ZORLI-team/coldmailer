@@ -12,10 +12,9 @@ import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Database } from "@ce/db";
 import { enrol, type EnrolContext, type EnrolRequest } from "../sequences/index.ts";
-import { poolMailbox } from "../sequences/campaign.ts";
 import type { EnrollmentRow } from "../sequences/store.ts";
 import { CAMPAIGN_ERRORS } from "./errors.ts";
-import { canSend } from "./pool.ts";
+import { pickMailbox } from "./pool.ts";
 import { campaignsOfPersona, findCampaign, type CampaignRow } from "./store.ts";
 
 /** The campaign an approved angle of `personaId` is enrolled in. */
@@ -50,9 +49,7 @@ export async function enrolInCampaign(
   const { db } = enrolling.runtime;
   // Each pool mailbox was added by its owner or is shared, so the campaign
   // authorises sending from it, whoever approves (CR-123, FLOW-6).
-  const mailboxId = await poolMailbox(db, workspaceId, campaign.id, {
-    usable: (id) => canSend(db, workspaceId, id),
-  });
+  const mailboxId = await pickMailbox(db, workspaceId, campaign);
   if (mailboxId === null) throw new AppError(CAMPAIGN_ERRORS.noMailbox);
   return await enrol(enrolling, workspaceId, {
     ...request,

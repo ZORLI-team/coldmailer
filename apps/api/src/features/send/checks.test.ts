@@ -24,6 +24,7 @@ import {
   useSend,
   type TestMailbox,
 } from "./fixtures/send.ts";
+import { parseAllowlist } from "./allowlist.ts";
 import { send } from "./send.ts";
 import { sendingSection } from "./settings.ts";
 
@@ -152,6 +153,36 @@ describe("templates and the first-email lint", () => {
       firstEmail: false,
     };
     expect(await send(sendContext(), followUp)).toMatchObject({ outcome: "sent" });
+  });
+
+  it("CR-139 a link in the compliance footer does not fail the first-email lint", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await smtpMailbox(workspaceId);
+    const footer = {
+      optOutLine: "Not for you? Unsubscribe at https://example.com/opt-out",
+      postalAddress: "Brightside Ltd, 1 Example Street, London",
+    };
+    const footed = coldEmail(mailbox, {
+      template: { kind: "inline", subject: "Hello", body: "Hi, a short note." },
+      footer,
+      signature: false,
+    });
+    expect(await send(sendContext(), footed)).toMatchObject({ outcome: "sent" });
+  });
+
+  it("CR-139 a server with a recipient allowlist mails only the addresses and domains on it", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await smtpMailbox(workspaceId);
+    const staging = sendContext({
+      recipientAllowlist: parseAllowlist(" qa@inbox.example , @tests.example "),
+    });
+    const to = (address: string) => coldEmail(mailbox, { to: [{ address, name: "Priya Shah" }] });
+    const outcome = await send(staging, to("priya@northwind.example"));
+    await expectBlocked(mailbox, outcome, "recipient_not_allowed");
+    expect(outcome).toMatchObject({ code: "send.recipient_not_allowed" });
+    expect(await send(staging, to("QA@inbox.example"))).toMatchObject({ outcome: "sent" });
+    expect(await send(staging, to("dev@eu.tests.example"))).toMatchObject({ outcome: "deferred" });
+    expect(parseAllowlist(" , ")).toBeNull();
   });
 
   it("AC-F024-3 the workspace's own lint limits apply, from its sending settings", async () => {

@@ -10,11 +10,13 @@
  * export past EXPORT_MAX_BYTES, or any failure part way, aborts the upload. Secret material (vault ciphertexts, the
  * wrapped data keys, API key hashes) is left out and named in the manifest;
  * raw messages stay in R2 and message text in the search index, so neither
- * is in the zip.
+ * is in the zip. Other members' private mailbox content is left out
+ * (`export-private.ts`).
  */
 import { EXPORT_READ_ROWS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import { rowOrder, workspaceTables, type ScopedRepository, type ScopedTable } from "@ce/db";
+import { PRIVATE_CONTENT_COLUMNS, type Redact } from "./export-private.ts";
 import { EXPORT_LIMITS, MultipartSink, type MultipartLimits } from "./stream/multipart.ts";
 import { StreamingZip } from "./stream/zip-stream.ts";
 
@@ -34,6 +36,7 @@ export const EXPORT_NOTES: readonly string[] = Object.freeze([
   "Secret material is left out: see each table's omittedColumns.",
   "Raw messages are not included; message bodies are kept only in R2 and the search index.",
   "The suppression list is instance-wide and keeps only SHA-256 hashes of addresses; it is not included.",
+  "Other members' private mailbox content is left out: in their rows, each table's redactedColumns are null.",
 ]);
 
 export interface ExportTable {
@@ -41,6 +44,7 @@ export interface ExportTable {
   readonly file: string;
   readonly rows: number;
   readonly omittedColumns: readonly string[];
+  readonly redactedColumns: readonly string[];
 }
 
 export interface ExportManifest {
@@ -71,10 +75,10 @@ function withoutColumns(row: object, omitted: readonly string[]): Record<string,
 /** The table's rows as JSON Lines, one page of EXPORT_READ_ROWS per chunk; counts each row. */
 async function* tableLines(
   repository: ScopedRepository,
-  table: ScopedTable,
-  omitted: readonly string[],
+  source: { name: string; table: ScopedTable; omitted: readonly string[]; redact: Redact },
   counted: (rows: number) => void,
 ): AsyncGenerator<Uint8Array> {
+  const { name, table, omitted, redact } = source;
   const encoder = new TextEncoder();
   for (let offset = 0; ; offset += EXPORT_READ_ROWS) {
     const page = await repository.select(table, {
@@ -85,7 +89,9 @@ async function* tableLines(
     counted(page.length);
     if (page.length > 0)
       yield encoder.encode(
-        page.map((row) => `${JSON.stringify(withoutColumns(row, omitted))}\n`).join(""),
+        page
+          .map((row) => `${JSON.stringify(redact(name, withoutColumns(row, omitted)))}\n`)
+          .join(""),
       );
     if (page.length < EXPORT_READ_ROWS) return;
   }
@@ -99,7 +105,7 @@ async function* tableLines(
 export async function writeExport(
   repository: ScopedRepository,
   bucket: R2Bucket,
-  request: { workspaceId: Id<"ws">; exportId: Id<"evt">; now: number },
+  request: { workspaceId: Id<"ws">; exportId: Id<"evt">; now: number; redact: Redact },
   limits: MultipartLimits = EXPORT_LIMITS,
 ): Promise<WrittenExport> {
   const key = exportKey(request.workspaceId, request.exportId);
@@ -121,11 +127,16 @@ export async function writeExport(
       let rows = 0;
       await archive.add(
         file,
-        tableLines(repository, table, omittedColumns, (count) => {
-          rows += count;
-        }),
+        tableLines(
+          repository,
+          { name, table, omitted: omittedColumns, redact: request.redact },
+          (count) => {
+            rows += count;
+          },
+        ),
       );
-      tables.push({ name, file, rows, omittedColumns });
+      const redactedColumns = PRIVATE_CONTENT_COLUMNS[name]?.columns ?? [];
+      tables.push({ name, file, rows, omittedColumns, redactedColumns });
     }
     const manifest: ExportManifest = {
       format: EXPORT_FORMAT,

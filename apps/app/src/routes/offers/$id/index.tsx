@@ -103,6 +103,10 @@ function OfferScreen() {
         {viewing === undefined ? (
           <OfferEditor
             key={offer.version}
+            onDiscard={() => {
+              changes.save.reset();
+              void current.refetch();
+            }}
             initial={draftOf(offer)}
             saveLabel={ofw("offers.editor.save", { version: offer.version + 1 })}
             saving={changes.save.isPending}

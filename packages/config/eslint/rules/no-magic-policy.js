@@ -17,7 +17,7 @@ const POLICY_WORDS = new Set(
   (
     "cap caps limit limits max min maximum minimum threshold ttl timeout delay delays interval retry retries " +
     "attempts window budget quota ratio rate seconds secs minutes mins hours days ms millis milliseconds size " +
-    "spacing expiration expiry cooldown backoff"
+    "spacing expiration expiry cooldown backoff characters"
   ).split(" "),
 );
 const DURATION_TEXT =
@@ -45,7 +45,9 @@ export function soundsLikePolicy(name) {
 }
 
 /**
- * Number literals in a pure numeric expression (`30`, `-5`, `60 * 60`), or null.
+ * Number literals in a pure numeric expression (`30`, `-5`, `60 * 60`,
+ * `Math.max(A, 86_400)`), or null. A call counts when one of its arguments is
+ * such an expression, so wrapping a number in a call does not hide it.
  * @param {EstreeNode} node
  * @returns {number[] | null}
  */
@@ -56,6 +58,12 @@ function numbersIn(node) {
     const left = numbersIn(node.left);
     const right = numbersIn(node.right);
     return left && right ? [...left, ...right] : null;
+  }
+  if (node.type === "CallExpression") {
+    const found = node.arguments.flatMap((argument) =>
+      argument.type === "SpreadElement" ? [] : (numbersIn(argument) ?? []),
+    );
+    return found.length > 0 ? found : null;
   }
   return null;
 }

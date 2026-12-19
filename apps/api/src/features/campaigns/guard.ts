@@ -2,8 +2,9 @@
  * The campaigns' enrolment guard (`enrollmentGuards`, defined from the
  * route registry): before anyone is enrolled,
  *
- * - a company whose domain is on the do-not-contact list is refused, in a
- *   campaign or not (AC-F042-3);
+ * - a person the do-not-contact list covers is refused, in a campaign or
+ *   not (AC-F042-3): by their address's domain, their company's domain or
+ *   their company record's, a listed domain covering its subdomains (CR-139);
  * - an archived campaign enrols no one (T-080): it gives up its sequence,
  *   so enrolling there by hand is an enrolment outside any campaign
  *   (CR-123, FLOW-8), and approving into it is refused where it is named;
@@ -22,19 +23,16 @@ import { campaignOfSequence } from "../sequences/campaign.ts";
 import { assertNotCoolingDown } from "./cooldown/index.ts";
 import { CAMPAIGN_ERRORS } from "./errors.ts";
 import { companyClaimed } from "./events.ts";
-import { claimOf, dncAmong } from "./store.ts";
+import { personOnDoNotContact } from "../sequences/dnc-match.ts";
+import { claimOf } from "./store.ts";
 
 const NOTHING = Object.freeze({ queries: [], events: [] });
 
 export const campaignGuard: EnrollmentGuard = async (runtime, enrolment) => {
   const { workspaceId, companyDomain } = enrolment;
   const workspace = runtime.db.forWorkspace(workspaceId);
-  const addressDomain = enrolment.address.slice(enrolment.address.lastIndexOf("@") + 1);
-  const blocked = await dncAmong(workspace, [
-    addressDomain,
-    ...(companyDomain === null ? [] : [companyDomain]),
-  ]);
-  if (blocked.size > 0) throw new AppError(CAMPAIGN_ERRORS.doNotContact);
+  if (await personOnDoNotContact(workspace, enrolment))
+    throw new AppError(CAMPAIGN_ERRORS.doNotContact);
 
   const campaign = await campaignOfSequence(runtime.db, workspaceId, enrolment.sequenceId);
   if (campaign === null) return NOTHING;

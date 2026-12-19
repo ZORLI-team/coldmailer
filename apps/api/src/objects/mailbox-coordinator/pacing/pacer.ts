@@ -26,15 +26,7 @@ import {
   type StartSyncInput,
   type SyncNowInput,
 } from "./requests.ts";
-import {
-  dailyCapAt,
-  dayOf,
-  pruned,
-  release,
-  reserve,
-  slotsOnDay,
-  type SlotAnswer,
-} from "./slots.ts";
+import { capAt, MS_PER_DAY, pruned, release, reserve, type SlotAnswer } from "./slots.ts";
 import {
   newPacingState,
   PACING_KEY,
@@ -233,8 +225,9 @@ export class Pacer {
       workspaceId: state.workspaceId,
       paused: state.pausedAt !== null,
       pausedAt: state.pausedAt,
-      dailyCap: dailyCapAt(now, state.rampStartedAt, resolvePolicy(policy)),
-      slotsToday: slotsOnDay(current, dayOf(now)),
+      dailyCap: capAt(current, now, resolvePolicy(policy)),
+      // The slots counting toward the cap now: the last 24 hours' and those queued.
+      slotsToday: current.slots.filter((slot) => slot.at > now - MS_PER_DAY).length,
       bounces: bounceWindow(current, now),
       catchUpAt: state.catchUpAt,
       lastCatchUpAt: state.lastCatchUpAt,

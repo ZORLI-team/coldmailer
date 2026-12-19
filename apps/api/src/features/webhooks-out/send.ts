@@ -3,12 +3,19 @@
  * any delivery (a new delivery of the same body and event id, marked as the
  * replay of the first), or sends a test delivery (`webhook.test`) to check
  * an endpoint. Each is tried at once and written with its outcome, a retry
- * when it failed and an audit entry in one batch.
+ * when it failed, the endpoint's health and an audit entry in one batch.
  */
 import { AppError } from "@ce/core/errors";
 import { createEvent, getEvent, type EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
-import { auditLog, eq, webhookDeliveries, type ScopedQuery, type UnitOfWork } from "@ce/db";
+import {
+  auditLog,
+  eq,
+  webhookDeliveries,
+  webhookRetries,
+  type ScopedQuery,
+  type UnitOfWork,
+} from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { TEST_EVENT_TYPE } from "./catalog.ts";
 import type { Change, WebhookContext } from "./context.ts";
@@ -23,6 +30,7 @@ import {
 } from "./deliveries.ts";
 import { requireEndpoint, type EndpointRow } from "./endpoints.ts";
 import { WEBHOOK_ERRORS } from "./errors.ts";
+import { healthAfter } from "./health.ts";
 import { subjectOf } from "./model.ts";
 import { logExpiryEntry } from "./retention.ts";
 
@@ -99,10 +107,38 @@ export async function deliverOnce(
   uow.add(repository.insert(webhookDeliveries, delivery));
   uow.add(logExpiryEntry(db, workspaceId, context.runtime.now()));
   const sink = unitSink(context, workspaceId, uow, events, emitter);
-  const status = settle(db, workspaceId, delivery, outcome, context.runtime.now(), sink);
+  const now = context.runtime.now();
+  const status = settle(db, workspaceId, delivery, outcome, now, sink);
+  const at = { now, correlationId: emitter.correlationId };
+  for (const query of healthAfter(db, workspaceId, endpoint, outcome, at)) uow.add(query);
   for (const query of extra(delivery.id)) uow.add(query);
   await commitAndDispatch(context.runtime, uow, events, context.logger);
   return { id: delivery.id, status, error: outcome.error };
+}
+
+/**
+ * Makes the delivery without trying it: it waits for the retry job, due now
+ * (an endpoint that keeps failing, `health.ts`). Answers its id.
+ */
+export async function queueDelivery(
+  context: WebhookContext,
+  workspaceId: Id<"ws">,
+  endpoint: EndpointRow,
+  input: NewDelivery,
+): Promise<string> {
+  const { db } = context.runtime;
+  const now = context.runtime.now();
+  const delivery = { ...newDelivery(context, endpoint, input), status: "retrying" as const };
+  await db.batch([
+    db.forWorkspace(workspaceId).insert(webhookDeliveries, delivery),
+    db.forInstance().insert(webhookRetries, {
+      deliveryId: delivery.id,
+      deliveryWorkspaceId: workspaceId,
+      dueAt: now,
+    }),
+    logExpiryEntry(db, workspaceId, now),
+  ]);
+  return delivery.id;
 }
 
 async function deliverNow(

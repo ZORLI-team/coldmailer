@@ -23,7 +23,7 @@ import { buildContext } from "./context/build.ts";
 import type { DraftingSources } from "./context/sources.ts";
 import { DRAFTING_ERRORS } from "./errors.ts";
 import { generateDraft } from "./generate.ts";
-import { writeRun, type Landed } from "./store.ts";
+import { latestVersionOf, writeRun, type Landed } from "./store.ts";
 
 export const rewriteRequestSchema = z.object({
   draftId: idSchema("drf"),
@@ -118,6 +118,7 @@ export async function rewriteDraft(
     },
     {
       existing: draft,
+      latest: await latestVersionOf(repository, draft.id),
       basis,
       context: built.context,
       generation,

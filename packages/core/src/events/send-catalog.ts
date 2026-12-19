@@ -6,11 +6,12 @@
  * that was blocked before any message existed.
  */
 import { z } from "zod";
+import { SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS } from "../constants/index.ts";
 import { idSchema } from "../ids/index.ts";
 import { defineEvent } from "./define.ts";
 
 const purpose = z.enum(["cold", "reply"]);
-const idempotencyKey = z.string().min(1).max(200);
+const idempotencyKey = z.string().min(1).max(SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS);
 
 /** Why a send did not go: a check before the provider was asked said no. */
 export const SEND_BLOCK_REASONS = Object.freeze([
@@ -26,6 +27,7 @@ export const SEND_BLOCK_REASONS = Object.freeze([
   "template_invalid",
   "slot_empty",
   "lint_failed",
+  "recipient_not_allowed",
 ] as const);
 
 export const SEND_EVENTS = Object.freeze({

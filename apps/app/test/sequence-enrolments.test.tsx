@@ -28,7 +28,7 @@ const PATH = `/sequences/${SEQUENCE_ID}`;
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -85,7 +85,8 @@ describe("enrolments", () => {
     await userEvent.type(form.getByLabelText("Email address"), "owen@kilnandco.example");
     await userEvent.type(form.getByLabelText("Name (optional)"), "Owen Price");
     const zone = form.getByLabelText("Time zone");
-    await userEvent.clear(zone);
+    // CR-139: empty (the contact's stored zone), not the operator's own.
+    expect((zone as HTMLInputElement).value).toBe("");
     await userEvent.type(zone, "Europe/London");
     await userEvent.type(form.getByLabelText("first name"), "Owen");
     await userEvent.type(form.getByLabelText("company"), "Kiln and Co");

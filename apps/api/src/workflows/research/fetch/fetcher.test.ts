@@ -86,13 +86,30 @@ describe("reading a company's site", () => {
     );
   });
 
+  it("CR-139 follows a robots.txt redirect from the bare domain to www and honours it", async () => {
+    const { web, domain, reader } = setup();
+    web.site(domain, {
+      robotsOnWww: true,
+      robots: `User-agent: *\nDisallow: /careers`,
+      pages: { "/": `${TEXT}<a href="/careers">Careers</a>`, "/careers": TEXT },
+    });
+    const read = await readSite(reader, domain, ["Careers page"], 8);
+    expect(read.thinReason).toBeNull();
+    expect(read.pages.map((page) => [new URL(page.address).pathname, page.outcome])).toEqual([
+      ["/", "read"],
+      ["/careers", "disallowed"],
+    ]);
+    expect(web.pathsAsked(domain).slice(0, 2)).toEqual(["/robots.txt", "/robots.txt"]);
+  });
+
   it("AC-F037-1 stores each page in R2 under pages/<domain>/<hash>.html and reads it from there for PAGE_CACHE_DAYS", async () => {
     const { web, domain, reader, clock } = setup();
     web.site(domain, { pages: { "/": TEXT } });
     const first = await readSite(reader, domain, [], 1);
     expect(first.pages[0]).toMatchObject({ via: "fetch", outcome: "read" });
     const key = await pageKey(`https://${domain}/`);
-    expect(key).toMatch(new RegExp(`^pages/${domain.replace(/\./g, "\\.")}/[0-9a-f]{64}\\.html$`));
+    expect(key.startsWith(`pages/${domain}/`)).toBe(true);
+    expect(key.slice(`pages/${domain}/`.length)).toMatch(/^[0-9a-f]{64}\.html$/);
     const object = await env.BLOBS.get(key);
     expect(await object?.text()).toBe(TEXT);
     expect(object?.customMetadata).toMatchObject({

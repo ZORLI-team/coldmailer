@@ -17,7 +17,11 @@ import {
 
 export interface MailboxFacts {
   readonly address: string | null;
-  /** The owner's BuildBase user id, or null when nobody owns it. */
+  /**
+   * The owner's BuildBase user id, or null when nobody owns it or its owner
+   * left the workspace and it waits for a new one (CR-139): its notices then
+   * go to the admins, who hand it over.
+   */
   readonly ownerId: string | null;
   readonly scope: "personal" | "shared" | "instance" | null;
 }
@@ -46,7 +50,7 @@ export async function mailboxFacts(
   ]);
   return {
     address: mailbox?.address ?? null,
-    ownerId: scope?.ownerId ?? null,
+    ownerId: scope?.state === "awaiting_transfer" ? null : (scope?.ownerId ?? null),
     scope: scope?.scope ?? null,
   };
 }

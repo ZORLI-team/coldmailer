@@ -1,13 +1,16 @@
 /** Request and answer schemas of `/v1/offers` (F-033). */
 import { z } from "@hono/zod-openapi";
-import { OFFER_LIST_ITEMS_MAX, OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
+import {
+  OFFER_LIST_ITEMS_MAX,
+  OFFER_TEXT_MAX_CHARACTERS,
+  NAME_MAX_CHARACTERS,
+  PRODUCT_PAGE_URL_MAX_CHARACTERS,
+} from "@ce/core/constants";
 import { isReadableAddress } from "../page/address.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const OFFER_ID = new RegExp(`^ofr_${ULID}$`);
 const DRAFT_ID = new RegExp(`^drf_${ULID}$`);
-const NAME_CHARACTERS = 200;
-const ADDRESS_CHARACTERS = 2000;
 
 function readable(value: string): boolean {
   try {
@@ -39,13 +42,13 @@ const text = z.string().trim().min(1).max(OFFER_TEXT_MAX_CHARACTERS);
 const address = z
   .string()
   .trim()
-  .max(ADDRESS_CHARACTERS)
+  .max(PRODUCT_PAGE_URL_MAX_CHARACTERS)
   .refine(readable, "a public https address with a domain name, such as https://example.com");
 const items = z.array(text).max(OFFER_LIST_ITEMS_MAX);
 
 export const offerInputSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(NAME_CHARACTERS).openapi({ example: "InvoiceBot" }),
+    name: z.string().trim().min(1).max(NAME_MAX_CHARACTERS).openapi({ example: "InvoiceBot" }),
     oneLiner: text.openapi({ description: "What the product does and for whom, in one sentence." }),
     productUrl: address.nullable().openapi({ description: "The product's own site." }),
     valueProps: items.openapi({ description: "What the product does for its buyers." }),

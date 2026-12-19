@@ -9,6 +9,7 @@ export {
   buildDemoData,
   DEMO_EPOCH,
   DEMO_SENDER,
+  demoDataAt,
   demoIdFactory,
   type BuildDemoOptions,
 } from "./build.ts";

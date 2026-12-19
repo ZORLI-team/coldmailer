@@ -10,12 +10,12 @@ import type { Id } from "@ce/core/ids";
 import {
   and,
   eq,
-  inArray,
   messages,
   threadParticipants,
   threads,
   type Row,
   type ScopedRepository,
+  inJsonList,
 } from "@ce/db";
 
 export type MessageRow = Row<typeof messages>;
@@ -53,7 +53,7 @@ export async function messagesByRfcIds(
   const found: MessageRow[] = [];
   for (const ids of chunks(unique))
     found.push(
-      ...(await workspace.select(messages, { where: inArray(messages.rfcMessageId, ids) })),
+      ...(await workspace.select(messages, { where: inJsonList(messages.rfcMessageId, ids) })),
     );
   // Filtered here, so the lookup uses messages_workspace_rfc_message_id.
   return found.filter((row) => row.mailboxId === mailboxId);
@@ -104,11 +104,11 @@ export async function threadBySubject(
   if (candidates.length === 0) return null;
   const taking = await workspace.select(threadParticipants, {
     where: and(
-      inArray(
+      inJsonList(
         threadParticipants.threadId,
         candidates.map((thread) => thread.id),
       ),
-      inArray(threadParticipants.address, addresses.slice(0, IDS_PER_QUERY / 2)),
+      inJsonList(threadParticipants.address, addresses.slice(0, IDS_PER_QUERY / 2)),
     ),
   });
   const ids = new Set(taking.map((participant) => participant.threadId));

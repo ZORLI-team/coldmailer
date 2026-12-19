@@ -3,7 +3,7 @@
  * and marks them sent. Delivery is at least once: an event whose send or mark
  * fails stays unsent and the sweeper sends it again (`src/cron/outbox-sweep.ts`).
  */
-import { inArray, outboxEvents, type Database, type OutboxRow } from "@ce/db";
+import { outboxEvents, type Database, type OutboxRow, inJsonList } from "@ce/db";
 import { findEvent, type EventEnvelope, type EventTopic } from "@ce/core/events";
 import { QUEUE_SEND_BATCH_MESSAGES, type TopicProducers } from "./queues.ts";
 
@@ -84,7 +84,7 @@ export async function markDispatched(
     (workspaceId === null ? db.forInstance() : db.forWorkspace(workspaceId)).update(
       outboxEvents,
       { dispatchedAt: now },
-      inArray(
+      inJsonList(
         outboxEvents.id,
         list.map((event) => event.id),
       ),

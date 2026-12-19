@@ -19,6 +19,7 @@ export const BLOCK_STOPS: Readonly<Record<SendBlockReason, StopReason>> = Object
   template_invalid: "content_invalid",
   slot_empty: "content_invalid",
   lint_failed: "content_invalid",
+  recipient_not_allowed: "suppressed",
 });
 
 /**
@@ -34,4 +35,6 @@ export const RECOVERABLE_BLOCKS: ReadonlySet<SendBlockReason> = new Set<SendBloc
   "reconnect_needed",
   "domain_not_added",
   "domain_failing",
+  // A server with a recipient allowlist (staging) holds its runs rather than ending them (CR-139).
+  "recipient_not_allowed",
 ]);

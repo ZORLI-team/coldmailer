@@ -8,11 +8,11 @@
  * - its A/B subject lines: an enrolment's first email takes the one its id
  *   picks, so the lines are spread evenly and the pick never changes;
  * - its compliance footer: the postal address and the opt-out line, added
- *   to every email as data slots (never read as a template);
+ *   to every email after its body (never read as a template, never linted);
  * - its do-not-contact domains: no step goes to a domain on the list
  *   (AC-F042-3).
  */
-import { CAMPAIGN_MAILBOXES_MAX, CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
+import { CAMPAIGN_MAILBOXES_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -26,26 +26,21 @@ import {
   ne,
   or,
   campaignMailboxes,
+  countAll,
   campaigns,
-  dncDomains,
   enrollments,
   eq,
   inArray,
-  type CampaignFooter,
   type Database,
   type Row,
+  inJsonList,
 } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
+import { personOnDoNotContact } from "./dnc-match.ts";
 import { SEQUENCE_ERRORS } from "./errors.ts";
 import { workspaceFooter } from "./settings.ts";
 
 export type CampaignRow = Row<typeof campaigns>;
-
-/** The data slots the footer fills; the names cannot clash with a template's own slots. */
-export const FOOTER_SLOTS = Object.freeze({
-  optOut: "campaign_footer_opt_out",
-  address: "campaign_footer_address",
-});
 
 /** The campaign running the sequence now: archived ones give it up (CR-123, FLOW-8). */
 export async function campaignOfSequence(
@@ -81,6 +76,23 @@ export function enrollmentCampaign(enrollment: {
   };
 }
 
+/**
+ * The campaign an enrolment was made for, archived or not; null outside a
+ * campaign. The engine reads this one, not the sequence's current campaign,
+ * so an archived campaign's enrolments stop rather than send on without
+ * its footer, and never take on a newer campaign's (CR-139).
+ */
+export async function campaignOfEnrollment(
+  db: Database,
+  workspaceId: Id<"ws">,
+  enrollment: { readonly sequenceId: string; readonly createdAt: number },
+): Promise<CampaignRow | null> {
+  const [row] = await db
+    .forWorkspace(workspaceId)
+    .select(campaigns, enrollmentCampaign(enrollment));
+  return row ?? null;
+}
+
 /** Whether the campaign holds its enrolments: it is a draft, or paused. */
 export function campaignHolds(campaign: CampaignRow | null): boolean {
   return campaign !== null && campaign.status !== "active";
@@ -101,40 +113,33 @@ export function campaignSubject(campaign: CampaignRow | null, enrollmentId: stri
   return subjects[subjectVariantOf(enrollmentId, subjects.length)] ?? null;
 }
 
-/** The body with the footer's slots after it, and their values; unchanged without a footer. */
-export function withFooter(
-  body: string,
-  footer: CampaignFooter | null,
-): { body: string; data: Record<string, string> } {
-  if (footer === null) return { body, data: {} };
-  return {
-    body: `${body}\n\n{{${FOOTER_SLOTS.optOut}}}\n{{${FOOTER_SLOTS.address}}}`,
-    data: {
-      [FOOTER_SLOTS.optOut]: footer.optOutLine,
-      [FOOTER_SLOTS.address]: footer.postalAddress,
-    },
-  };
-}
-
-/** Whether the domain is on the workspace's do-not-contact list. */
+/** Whether the workspace's do-not-contact list covers the enrolled person (`dnc-match.ts`). */
 export async function onDoNotContact(
   db: Database,
   workspaceId: Id<"ws">,
-  domain: string | null,
+  person: { address: string; companyDomain: string | null; companyId: string | null },
 ): Promise<boolean> {
-  if (domain === null) return false;
-  const rows = await db.forWorkspace(workspaceId).select(dncDomains, {
-    where: eq(dncDomains.domain, domain.toLowerCase()),
-    limit: 1,
+  return await personOnDoNotContact(db.forWorkspace(workspaceId), person);
+}
+
+/** The mailbox ids of the campaign's pool. */
+export async function campaignPool(
+  db: Database,
+  workspaceId: Id<"ws">,
+  campaignId: string,
+): Promise<string[]> {
+  const rows = await db.forWorkspace(workspaceId).select(campaignMailboxes, {
+    where: eq(campaignMailboxes.campaignId, campaignId),
   });
-  return rows.length > 0;
+  return rows.map((row) => row.mailboxId);
 }
 
 /**
  * The pool mailbox a new or moved enrolment of the campaign sends from: of
  * the pool's mailboxes that can send (`usable`), leaving out `except`, the
- * one with the fewest running or waiting enrolments (counted up to
- * CAMPAIGNS_PAGE_SIZE each), the first added on a tie; null when none can.
+ * one with the fewest running or waiting enrolments (counted by D1, one row
+ * per mailbox, however many there are), the first added on a tie; null when
+ * none can.
  */
 export async function poolMailbox(
   db: Database,
@@ -157,22 +162,22 @@ export async function poolMailbox(
     if (id !== options.except && (await options.usable(id))) candidates.push(id);
   }
   if (candidates.length === 0) return null;
-  const loads = await db.batch(
-    candidates.map((id) =>
-      workspace.select(enrollments, {
-        where: and(
-          eq(enrollments.mailboxId, id),
-          inArray(enrollments.status, ["active", "paused"]),
-        ),
-        limit: CAMPAIGNS_PAGE_SIZE,
-      }),
-    ),
+  const counted = await workspace.aggregate(
+    enrollments,
+    { mailboxId: enrollments.mailboxId, running: countAll },
+    {
+      where: and(
+        inJsonList(enrollments.mailboxId, candidates),
+        inArray(enrollments.status, ["active", "paused"]),
+      ),
+      groupBy: [enrollments.mailboxId],
+    },
   );
-  let best = 0;
-  loads.forEach((rows, at) => {
-    if (rows.length < (loads[best]?.length ?? 0)) best = at;
-  });
-  return candidates[best] ?? null;
+  const load = new Map(counted.map((row) => [row.mailboxId, row.running]));
+  let best: Id<"mbx"> | null = null;
+  for (const id of candidates)
+    if (best === null || (load.get(id) ?? 0) < (load.get(best) ?? 0)) best = id;
+  return best;
 }
 
 /**

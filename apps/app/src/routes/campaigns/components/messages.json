@@ -21,6 +21,8 @@
   "check.main_domain.fix": "Choose mailboxes",
   "check.too_many_mailboxes": "{domain} already has as many sending mailboxes as it safely can, so {mailbox} can't join.",
   "check.too_many_mailboxes.fix": "Choose mailboxes",
+  "check.main_domain_unset": "Name your main domain first, so your everyday email is never used for cold campaigns.",
+  "check.main_domain_unset.fix": "Name your main domain",
   "check.footer_missing": "Every email needs a footer with your postal address and an opt-out line.",
   "check.footer_missing.fix": "Add the footer",
   "check.sequence_slots.one": "The sequence asks the AI to write {slots}, which research never fills in. Write it yourself in the sequence or take it out.",
@@ -121,5 +123,10 @@
   "campaigns.dnc.fromList": "From a list, {date}",
   "campaigns.dnc.fromCrm": "From the CRM, {date}",
   "campaigns.dnc.remove": "Remove",
-  "campaigns.dnc.removeFor": "Remove {domain}"
+  "campaigns.dnc.removeFor": "Remove {domain}",
+  "campaigns.dnc.confirmTitle": "Remove {domain} from do-not-contact?",
+  "campaigns.dnc.confirmText": "Campaigns can then enrol and write to people at {domain} again.",
+  "campaigns.dnc.confirm": "Remove domain",
+  "campaigns.launchConfirmTitle": "Launch {name}?",
+  "campaigns.launchConfirmText": "It starts writing to the people you approve in Review, each in their send window, from the mailboxes it uses. You can pause it at any time."
 }

@@ -22,6 +22,7 @@ const REASONS: Readonly<Record<ImportSkip["reason"], CompaniesWord>> = {
   already_in_workspace: "companies.reason.already_in_workspace",
   suppressed: "companies.reason.suppressed",
   do_not_contact: "companies.reason.do_not_contact",
+  company_archived: "companies.reason.company_archived",
 };
 
 export function SkippedRows({ skipped }: { skipped: readonly ImportSkip[] }) {

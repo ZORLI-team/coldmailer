@@ -7,7 +7,16 @@
  * file at once) and companies on a do-not-contact list are dropped.
  */
 import type { Id } from "@ce/core/ids";
-import { companies, contacts, inArray, suppressions, type Database, type ImportSkip } from "@ce/db";
+import {
+  and,
+  companies,
+  contacts,
+  isNull,
+  suppressions,
+  type Database,
+  type ImportSkip,
+  inJsonList,
+} from "@ce/db";
 import { addressHashOf } from "../suppression/index.ts";
 import { slices } from "./chunks.ts";
 import { doNotContactLists, type DoNotContactLists } from "./dnc.ts";
@@ -25,23 +34,45 @@ export interface ImportPlan {
 
 async function existingDomains(db: Database, workspaceId: Id<"ws">, domains: readonly string[]) {
   const found = new Map<string, Id<"co">>();
+  const archived = new Set<string>();
   const workspace = db.forWorkspace(workspaceId);
   for (const slice of slices(domains)) {
     const rows = await workspace.select(companies, {
-      where: inArray(companies.domain, slice),
+      where: inJsonList(companies.domain, slice),
       limit: slice.length,
     });
-    for (const row of rows) found.set(row.domain, row.id as Id<"co">);
+    for (const row of rows) {
+      found.set(row.domain, row.id as Id<"co">);
+      if (row.archivedAt !== null) archived.add(row.domain);
+    }
+  }
+  return { found, archived };
+}
+
+/**
+ * The people already at these companies with no address, by company and
+ * name lower case: importing the same name-only person again adds nobody (CR-139).
+ */
+async function existingNames(db: Database, workspaceId: Id<"ws">, companyIds: readonly string[]) {
+  const found = new Set<string>();
+  const workspace = db.forWorkspace(workspaceId);
+  for (const slice of slices([...new Set(companyIds)])) {
+    const rows = await workspace.select(contacts, {
+      where: and(inJsonList(contacts.companyId, slice), isNull(contacts.email)),
+    });
+    for (const row of rows) if (row.name !== null) found.add(nameKey(row.companyId, row.name));
   }
   return found;
 }
+
+const nameKey = (companyId: string, name: string) => `${companyId}:${name.trim().toLowerCase()}`;
 
 async function existingEmails(db: Database, workspaceId: Id<"ws">, emails: readonly string[]) {
   const found = new Set<string>();
   const workspace = db.forWorkspace(workspaceId);
   for (const slice of slices(emails)) {
     const rows = await workspace.select(contacts, {
-      where: inArray(contacts.email, slice),
+      where: inJsonList(contacts.email, slice),
       limit: slice.length,
     });
     for (const row of rows) if (row.email !== null) found.add(row.email);
@@ -59,7 +90,7 @@ export async function suppressedAmong(
   const found = new Set<string>();
   for (const slice of slices([...byHash.keys()])) {
     const rows = await db.forInstance().select(suppressions, {
-      where: inArray(suppressions.addressHash, slice),
+      where: inJsonList(suppressions.addressHash, slice),
       limit: slice.length,
     });
     for (const row of rows) {
@@ -80,7 +111,7 @@ export async function planImport(
   const emails = candidates.contacts.flatMap((contact) =>
     contact.email === null ? [] : [contact.email],
   );
-  const [known, blocked, knownEmails, suppressed] = await Promise.all([
+  const [{ found: known, archived }, blocked, knownEmails, suppressed] = await Promise.all([
     existingDomains(db, workspaceId, domains),
     lists.blocked(db.forWorkspace(workspaceId), domains),
     existingEmails(db, workspaceId, emails),
@@ -89,29 +120,52 @@ export async function planImport(
   const skipped: ImportSkip[] = [...candidates.skipped];
   const blockedRows = new Set<number>();
   const added: CompanyCandidate[] = [];
+  const knownNames = await existingNames(db, workspaceId, [...known.values()]);
   for (const company of candidates.companies) {
     if (blocked.has(company.domain)) {
       blockedRows.add(company.row);
       skipped.push(skip(company.row, "company", "do_not_contact"));
+    } else if (archived.has(company.domain)) {
+      // An archived company takes no one in, where nobody would see them (CR-139).
+      blockedRows.add(company.row);
+      skipped.push(skip(company.row, "company", "company_archived"));
     } else if (!known.has(company.domain)) added.push(company);
   }
   const people: ImportPlan["contacts"][number][] = [];
   for (const contact of candidates.contacts) {
-    if (blocked.has(contact.domain)) {
+    const existing = known.get(contact.domain) ?? null;
+    if (blocked.has(contact.domain) || archived.has(contact.domain)) {
       if (!blockedRows.has(contact.row))
-        skipped.push(skip(contact.row, "company", "do_not_contact"));
-    } else if (contact.email !== null && suppressed.has(contact.email))
+        skipped.push(
+          skip(
+            contact.row,
+            "company",
+            blocked.has(contact.domain) ? "do_not_contact" : "company_archived",
+          ),
+        );
+    } else if (
+      contact.email === null &&
+      existing !== null &&
+      contact.name !== null &&
+      knownNames.has(nameKey(existing, contact.name))
+    )
+      skipped.push(skip(contact.row, "contact", "already_in_workspace"));
+    else if (contact.email !== null && suppressed.has(contact.email))
       skipped.push(skip(contact.row, "contact", "suppressed"));
     else if (contact.email !== null && knownEmails.has(contact.email))
       skipped.push(skip(contact.row, "contact", "already_in_workspace"));
-    else people.push({ ...contact, existingCompanyId: known.get(contact.domain) ?? null });
+    else people.push({ ...contact, existingCompanyId: existing });
   }
   const rowsWithPerson = new Set([
     ...candidates.contacts.map((contact) => contact.row),
     ...candidates.skipped.filter((entry) => entry.part === "contact").map((entry) => entry.row),
   ]);
   for (const company of candidates.companies)
-    if (known.has(company.domain) && !rowsWithPerson.has(company.row))
+    if (
+      known.has(company.domain) &&
+      !archived.has(company.domain) &&
+      !rowsWithPerson.has(company.row)
+    )
       skipped.push(skip(company.row, "company", "already_in_workspace"));
   skipped.sort((a, b) => a.row - b.row);
   return { companies: added, contacts: people, skipped };

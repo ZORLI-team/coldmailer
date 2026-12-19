@@ -1,6 +1,7 @@
 /**
  * The company layer of reply drafts (layer 5 of docs/REFERENCE.md, Drafting
- * context; CR-054): the company's brief from its last saved research run and
+ * context; CR-054): the company's brief from its last saved research run
+ * (for whichever persona) and
  * that run's evidence, best first, so a draft can cite it (E labels) and the
  * checker can match each claim about the prospect. Each item's id names the
  * company, the run and the snippet's rank: `<company>/research/<run>/evidence/<rank>`.
@@ -9,7 +10,7 @@
  */
 import { companies, eq, type ScopedRepository } from "@ce/db";
 import type { SourceAnswers, SourceRequest } from "../../features/drafting/index.ts";
-import { briefOf, evidenceOf } from "./store.ts";
+import { evidenceOf, latestSavedBrief } from "./store.ts";
 
 type CompanyAnswer = SourceAnswers["company"];
 
@@ -23,7 +24,7 @@ export async function companyLayer(
   repository: ScopedRepository,
   companyId: string,
 ): Promise<CompanyAnswer | null> {
-  const brief = await briefOf(repository, companyId);
+  const brief = await latestSavedBrief(repository, companyId);
   if (brief?.savedRun === null || brief?.savedRun === undefined) return null;
   const [company] = await repository.select(companies, {
     where: eq(companies.id, companyId),

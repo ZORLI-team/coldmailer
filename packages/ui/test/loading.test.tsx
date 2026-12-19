@@ -5,15 +5,23 @@ import { Button, Loading, LoadingScreen, Skeleton, Spinner } from "../src/index.
 
 // CR-136: one way to show loading and busy states, from @ce/ui.
 describe("busy buttons", () => {
-  it("CR-136 a busy Button is disabled, says aria-busy and shows a spinner before its label", async () => {
+  it("CR-136 CR-139 a busy Button ignores presses, says aria-busy and shows a spinner before its label, and keeps focus", async () => {
     const onClick = vi.fn();
-    render(
+    const { rerender } = render(
+      <Button variant="primary" onClick={onClick}>
+        Sending reply
+      </Button>,
+    );
+    screen.getByRole("button", { name: "Sending reply" }).focus();
+    rerender(
       <Button variant="primary" busy onClick={onClick}>
         Sending reply
       </Button>,
     );
     const button = screen.getByRole("button", { name: "Sending reply" });
-    expect(button).toHaveProperty("disabled", true);
+    // CR-139: aria-disabled rather than disabled, so focus is not dropped to the page.
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.getAttribute("aria-busy")).toBe("true");
     expect(button.firstElementChild?.className).toBe("ce-spinner");
     expect(button.firstElementChild?.getAttribute("aria-hidden")).toBe("true");

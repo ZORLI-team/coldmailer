@@ -54,6 +54,7 @@ describe("the handler registry", () => {
   it("the Worker's registry holds what features added, one line each", () => {
     expect(handlers.list()).toEqual([
       { type: "setting.changed", handler: "settings.cache_invalidator" },
+      { type: "setting.changed", handler: "tracking.retention_rescheduler" },
       { type: "setting.changed", handler: "sequences.sending_unblocked" },
       { type: "member.role_changed", handler: "ownership.member_departures" },
       { type: "workspace.archived", handler: "mailbox_coordinator.workspace_archived" },
@@ -80,6 +81,7 @@ describe("the handler registry", () => {
       { type: "triage.completed", handler: "drafting.reply_drafted" },
       { type: "triage.completed", handler: "notifications.reply_interested" },
       { type: "triage.completed", handler: "sequences.triage_applied" },
+      { type: "triage.completed", handler: "contacts.triage_outcomes" },
       { type: "triage.completed", handler: "results.reply_counted" },
       { type: "triage.completed", handler: "tracking.reply_upgrader" },
       { type: "triage.completed", handler: "crm.sync_interested" },
@@ -88,6 +90,7 @@ describe("the handler registry", () => {
       { type: "triage.needs_review", handler: "inbox.live_notified" },
       { type: "draft.created", handler: "approval.reminders_started" },
       { type: "draft.created", handler: "notifications.draft_waiting" },
+      { type: "draft.created", handler: "inbox.live_notified" },
       { type: "draft.created", handler: "webhooks.deliver" },
       { type: "draft.approved", handler: "approval.reply_held" },
       { type: "draft.approved", handler: "webhooks.deliver" },
@@ -101,6 +104,7 @@ describe("the handler registry", () => {
       { type: "provider_app.broken", handler: "notifications.provider_app_broken" },
       { type: "alert.raised", handler: "notifications.system_alert" },
       { type: "message.received", handler: "sequences.reply_held" },
+      { type: "follow_up.due", handler: "notifications.follow_up_due" },
       { type: "contact.suppressed", handler: "sequences.suppression_stopped" },
       { type: "contact.suppressed", handler: "webhooks.deliver" },
       { type: "credential.removed", handler: "sequences.mailbox_removed" },

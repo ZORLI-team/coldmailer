@@ -16,6 +16,11 @@ export function isAppError(error: unknown): error is AppError {
   return error instanceof AppError;
 }
 
+/** Whether the error is a `conflict`, such as a unique key another write took first. */
+export function isConflict(error: unknown): boolean {
+  return isAppError(error) && error.code === CORE_ERRORS.conflict.code;
+}
+
 /**
  * Any thrown value as an AppError. Anything that is not already one becomes
  * `internal.unexpected`, which is retryable: an unknown failure (a dropped

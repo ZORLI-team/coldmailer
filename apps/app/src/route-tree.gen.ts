@@ -35,6 +35,7 @@ import { Route as CampaignsDoNotContactIndexRouteImport } from "./routes/campaig
 import { Route as CampaignsNewIndexRouteImport } from "./routes/campaigns/new/index";
 import { Route as CompaniesIdIndexRouteImport } from "./routes/companies/$id/index";
 import { Route as CompaniesImportIndexRouteImport } from "./routes/companies/import/index";
+import { Route as CompaniesRejectedIndexRouteImport } from "./routes/companies/rejected/index";
 import { Route as MailboxesConnectIndexRouteImport } from "./routes/mailboxes/connect/index";
 import { Route as MailboxesDomainsIndexRouteImport } from "./routes/mailboxes/domains/index";
 import { Route as OffersIdIndexRouteImport } from "./routes/offers/$id/index";
@@ -186,6 +187,11 @@ const CompaniesImportIndexRoute = CompaniesImportIndexRouteImport.update({
   path: "/companies/import/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const CompaniesRejectedIndexRoute = CompaniesRejectedIndexRouteImport.update({
+  id: "/companies/rejected/",
+  path: "/companies/rejected/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const MailboxesConnectIndexRoute = MailboxesConnectIndexRouteImport.update({
   id: "/mailboxes/connect/",
   path: "/mailboxes/connect/",
@@ -313,6 +319,7 @@ export interface FileRoutesByFullPath {
   "/campaigns/new/": typeof CampaignsNewIndexRoute;
   "/companies/$id/": typeof CompaniesIdIndexRoute;
   "/companies/import/": typeof CompaniesImportIndexRoute;
+  "/companies/rejected/": typeof CompaniesRejectedIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
   "/offers/$id/": typeof OffersIdIndexRoute;
@@ -360,6 +367,7 @@ export interface FileRoutesByTo {
   "/campaigns/new": typeof CampaignsNewIndexRoute;
   "/companies/$id": typeof CompaniesIdIndexRoute;
   "/companies/import": typeof CompaniesImportIndexRoute;
+  "/companies/rejected": typeof CompaniesRejectedIndexRoute;
   "/mailboxes/connect": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains": typeof MailboxesDomainsIndexRoute;
   "/offers/$id": typeof OffersIdIndexRoute;
@@ -408,6 +416,7 @@ export interface FileRoutesById {
   "/campaigns/new/": typeof CampaignsNewIndexRoute;
   "/companies/$id/": typeof CompaniesIdIndexRoute;
   "/companies/import/": typeof CompaniesImportIndexRoute;
+  "/companies/rejected/": typeof CompaniesRejectedIndexRoute;
   "/mailboxes/connect/": typeof MailboxesConnectIndexRoute;
   "/mailboxes/domains/": typeof MailboxesDomainsIndexRoute;
   "/offers/$id/": typeof OffersIdIndexRoute;
@@ -457,6 +466,7 @@ export interface FileRouteTypes {
     | "/campaigns/new/"
     | "/companies/$id/"
     | "/companies/import/"
+    | "/companies/rejected/"
     | "/mailboxes/connect/"
     | "/mailboxes/domains/"
     | "/offers/$id/"
@@ -504,6 +514,7 @@ export interface FileRouteTypes {
     | "/campaigns/new"
     | "/companies/$id"
     | "/companies/import"
+    | "/companies/rejected"
     | "/mailboxes/connect"
     | "/mailboxes/domains"
     | "/offers/$id"
@@ -551,6 +562,7 @@ export interface FileRouteTypes {
     | "/campaigns/new/"
     | "/companies/$id/"
     | "/companies/import/"
+    | "/companies/rejected/"
     | "/mailboxes/connect/"
     | "/mailboxes/domains/"
     | "/offers/$id/"
@@ -599,6 +611,7 @@ export interface RootRouteChildren {
   CampaignsNewIndexRoute: typeof CampaignsNewIndexRoute;
   CompaniesIdIndexRoute: typeof CompaniesIdIndexRoute;
   CompaniesImportIndexRoute: typeof CompaniesImportIndexRoute;
+  CompaniesRejectedIndexRoute: typeof CompaniesRejectedIndexRoute;
   MailboxesConnectIndexRoute: typeof MailboxesConnectIndexRoute;
   MailboxesDomainsIndexRoute: typeof MailboxesDomainsIndexRoute;
   OffersIdIndexRoute: typeof OffersIdIndexRoute;
@@ -804,6 +817,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof CompaniesImportIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/companies/rejected/": {
+      id: "/companies/rejected/";
+      path: "/companies/rejected";
+      fullPath: "/companies/rejected/";
+      preLoaderRoute: typeof CompaniesRejectedIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/mailboxes/connect/": {
       id: "/mailboxes/connect/";
       path: "/mailboxes/connect";
@@ -967,6 +987,7 @@ const rootRouteChildren: RootRouteChildren = {
   CampaignsNewIndexRoute: CampaignsNewIndexRoute,
   CompaniesIdIndexRoute: CompaniesIdIndexRoute,
   CompaniesImportIndexRoute: CompaniesImportIndexRoute,
+  CompaniesRejectedIndexRoute: CompaniesRejectedIndexRoute,
   MailboxesConnectIndexRoute: MailboxesConnectIndexRoute,
   MailboxesDomainsIndexRoute: MailboxesDomainsIndexRoute,
   OffersIdIndexRoute: OffersIdIndexRoute,

@@ -9,7 +9,7 @@
  * a 5xx or an answer we cannot read is `dependency.unavailable`: there is no
  * fallback to sending the token itself. The token is never logged or returned.
  */
-import { SESSION_CACHE_SECONDS } from "@ce/core/constants";
+import { BUILDBASE_SERVICE_SESSION_SECONDS } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { z } from "zod";
 import type { Fetch } from "../../observability/index.ts";
@@ -17,8 +17,6 @@ import { serviceCallRefused } from "./service-session.ts";
 
 const STATUS_BAD_REQUEST = 400;
 const STATUS_FORBIDDEN = 403;
-/** A day: the isolate asks again after SESSION_CACHE_SECONDS anyway. */
-const EXCHANGED_SESSION_SECONDS = Math.max(SESSION_CACHE_SECONDS * 2, 86_400);
 
 const exchangeAnswer = z.union([
   z.object({ sessionId: z.string().min(1) }).transform((answer) => answer.sessionId),
@@ -38,7 +36,7 @@ export async function exchangeServiceToken(
     response = await fetchImpl(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: apiToken, expiresIn: EXCHANGED_SESSION_SECONDS }),
+      body: JSON.stringify({ token: apiToken, expiresIn: BUILDBASE_SERVICE_SESSION_SECONDS }),
     });
   } catch (error) {
     throw new AppError(CORE_ERRORS.unavailable, {

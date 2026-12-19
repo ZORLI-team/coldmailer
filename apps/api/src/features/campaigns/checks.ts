@@ -2,6 +2,8 @@
  * Launch checks (AC-F042-1): a campaign launches only when every one
  * passes. In order:
  *
+ * - the workspace has named its main domain (CR-139), so its everyday mail
+ *   is never sent cold by mistake;
  * - its pool has a mailbox, and every mailbox in it can send
  *   (`usableMailbox`) from a sending domain that passes its DNS checks and
  *   may carry cold email (`sendingAllowed`: not the main domain, within
@@ -27,6 +29,7 @@ export const LAUNCH_PROBLEMS = Object.freeze([
   "domain_not_added",
   "domain_failing",
   "main_domain",
+  "main_domain_unset",
   "too_many_mailboxes",
   "footer_missing",
   "sequence_slots",
@@ -34,7 +37,7 @@ export const LAUNCH_PROBLEMS = Object.freeze([
 export type LaunchProblem = (typeof LAUNCH_PROBLEMS)[number];
 
 export interface LaunchCheck {
-  readonly key: "pool" | "mailbox" | "footer" | "sequence";
+  readonly key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence";
   readonly mailboxId: string | null;
   readonly ok: boolean;
   readonly problem: LaunchProblem | null;
@@ -68,6 +71,7 @@ async function mailboxCheck(
   logger: Logger,
   workspaceId: Id<"ws">,
   mailboxId: Id<"mbx">,
+  mainDomain: string | null,
 ): Promise<LaunchCheck> {
   try {
     const mailbox = await usableMailbox(runtime.db, workspaceId, mailboxId);
@@ -76,7 +80,7 @@ async function mailboxCheck(
       mailboxId,
       address: mailbox.address,
       purpose: "cold",
-      mainDomain: await domainSettings(runtime, logger).mainDomain(workspaceId),
+      mainDomain,
     });
     return check("mailbox", null, mailboxId);
   } catch (error) {
@@ -103,10 +107,18 @@ export async function launchChecks(
   workspaceId: Id<"ws">,
   campaign: CampaignRow,
 ): Promise<LaunchCheck[]> {
-  const pool = await poolOf(runtime.db, workspaceId, campaign.id);
-  const checks: LaunchCheck[] = [check("pool", pool.length === 0 ? "pool_empty" : null)];
+  const [pool, mainDomain] = await Promise.all([
+    poolOf(runtime.db, workspaceId, campaign.id),
+    domainSettings(runtime, logger).mainDomain(workspaceId),
+  ]);
+  const checks: LaunchCheck[] = [
+    check("main_domain", mainDomain === null ? "main_domain_unset" : null),
+    check("pool", pool.length === 0 ? "pool_empty" : null),
+  ];
   for (const entry of pool)
-    checks.push(await mailboxCheck(runtime, logger, workspaceId, entry.mailboxId as Id<"mbx">));
+    checks.push(
+      await mailboxCheck(runtime, logger, workspaceId, entry.mailboxId as Id<"mbx">, mainDomain),
+    );
   const footer = campaign.footer;
   const footerSet =
     footer !== null && footer.postalAddress.trim() !== "" && footer.optOutLine.trim() !== "";

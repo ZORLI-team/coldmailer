@@ -27,6 +27,7 @@ import { dateOf } from "../../sequences/components/labels.ts";
 import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
 import { useCampaignsStyles } from "../../../styles/screens/campaigns.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { useDoNotContact, useDoNotContactChanges } from "../queries.ts";
 
 export const Route = createFileRoute("/campaigns/do-not-contact/")({
@@ -39,6 +40,8 @@ function DoNotContactScreen() {
   const list = useDoNotContact();
   const changes = useDoNotContactChanges();
   const [csv, setCsv] = useState("");
+  // CR-139: removing a domain lets campaigns write there again, so it asks first.
+  const [removing, setRemoving] = useState<string | null>(null);
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -92,7 +95,7 @@ function DoNotContactScreen() {
                   disabled={changes.remove.isPending}
                   aria-label={lw("campaigns.dnc.removeFor", { domain: row.domain })}
                   onClick={() => {
-                    changes.remove.mutate({ path: { domain: row.domain } });
+                    setRemoving(row.domain);
                   }}
                 >
                   {lw("campaigns.dnc.remove")}
@@ -139,6 +142,28 @@ function DoNotContactScreen() {
         </div>
       </form>
       {body}
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title={lw("campaigns.dnc.confirmTitle", { domain: removing ?? "" })}
+        text={lw("campaigns.dnc.confirmText", { domain: removing ?? "" })}
+        confirmLabel={lw("campaigns.dnc.confirm")}
+        caution
+        busy={changes.remove.isPending}
+        onConfirm={() => {
+          if (removing === null) return;
+          changes.remove.mutate(
+            { path: { domain: removing } },
+            {
+              onSettled: () => {
+                setRemoving(null);
+              },
+            },
+          );
+        }}
+      />
     </div>
   );
 }

@@ -83,6 +83,8 @@ export const draftReminders = sqliteTable(
     /** When to tell admins; null once told. */
     escalateAt: integer("escalate_at"),
     dueAt: integer("due_at").notNull(),
+    /** Runs in a row that failed on this row; it is dropped after RETRY_DELAYS_SECONDS of them. */
+    failures: integer("failures").notNull().default(0),
   },
   (table) => [index("draft_reminders_workspace_due").on(table.workspaceId, table.dueAt)],
 );

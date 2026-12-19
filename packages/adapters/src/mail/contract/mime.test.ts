@@ -39,6 +39,15 @@ describe("renderMime", () => {
     expect(read.text?.trim()).toBe("Grüße\nSam");
   });
 
+  it("CR-139 splits a long subject outside ASCII into encoded words of at most 75 characters", async () => {
+    const subject = "Ein längerer Betreff für Grüße aus München, mit 🙂 und noch etwas mehr Text";
+    const raw = renderMime(outgoingMail("sam@sender.example", { subject }), { date: DATE });
+    const words = raw.match(/=\?UTF-8\?B\?[^?]*\?=/g) ?? [];
+    expect(words.length).toBeGreaterThan(1);
+    for (const word of words) expect(word.length).toBeLessThanOrEqual(75);
+    expect((await readMessage(raw)).subject).toBe(subject);
+  });
+
   it("refuses a line break in a header and a reserved header among the extras", () => {
     const base = outgoingMail("sam@sender.example");
     expect(() =>

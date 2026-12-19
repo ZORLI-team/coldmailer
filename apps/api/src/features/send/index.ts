@@ -13,7 +13,7 @@
  * - the inbound sync (T-031) matches replies by the stored Message-IDs;
  * - template and signature screens use `library.ts`.
  */
-export { sendContextFor, type SendBindings } from "./context.ts";
+export { currentBaseUrl, sendContextFor, type SendBindings } from "./context.ts";
 export { SEND_ERRORS } from "./errors.ts";
 export {
   createTemplate,

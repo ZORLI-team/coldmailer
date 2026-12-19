@@ -4,7 +4,7 @@
 // threads.read_shared; settling campaigns.launch.
 import { SEND_STUCK_MINUTES } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
-import { messages } from "@ce/db";
+import { eq, messages } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   clock,
@@ -109,6 +109,26 @@ describe("stuck sends", () => {
     expect(await eventsOf(setUp.workspaceId, "message.sent")).toMatchObject([
       { actor: setUp.as.userId, payload: { messageId, purpose: "cold", threadId: null } },
     ]);
+  });
+
+  it("CR-139 a retry claimed again a moment ago is not stuck, however old the message", async () => {
+    const setUp = await launchedCampaign();
+    const key = `${newId("drf")}:1`;
+    const messageId = await claimed(setUp.workspaceId, setUp.mailboxId, key);
+    clock.advance(SEND_STUCK_MINUTES * MS_PER_MINUTE);
+    const data = db();
+    await data.batch([
+      data
+        .forWorkspace(setUp.workspaceId)
+        .update(messages, { attempts: 2 }, eq(messages.id, messageId)),
+    ]);
+    expect(await (await send("GET", `/v1/sends/stuck?keys=${key}`, setUp.as)).json()).toEqual({
+      items: [],
+    });
+    const early = await send("POST", `/v1/sends/${messageId}/settle`, setUp.as, {
+      outcome: "failed",
+    });
+    expect(early.status).toBe(409);
   });
 
   it("CL-SEC-01 reading needs threads.read_shared and settling campaigns.launch", async () => {

@@ -41,7 +41,15 @@ export const resultThreadsQuerySchema = z.object({
 });
 
 const count = z.number().int();
-const ratesFields = { sent: count, replied: count, positive: count, unsubscribed: count };
+const ratesFields = {
+  sent: count,
+  contacted: count.openapi({
+    description: "People whose first email went in the period: what a reply rate divides by.",
+  }),
+  replied: count,
+  positive: count,
+  unsubscribed: count,
+};
 
 const rateGroupSchema = z
   .object({ key: z.string(), label: z.string(), ...ratesFields })

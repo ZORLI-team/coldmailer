@@ -16,10 +16,12 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { tdw } from "./components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
+import { SettingsLock } from "../components/settings-lock.tsx";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CnameRecords } from "./components/cname-records.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
 import { InstanceSetup } from "./components/instance-setup.tsx";
+import { TrackingSwitches } from "./components/tracking-switches.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { useTrackingChanges, useTrackingDomains, type TrackingDomain } from "./queries.ts";
 
@@ -48,6 +50,7 @@ function TrackingDomainsScreen() {
             )}
           </Notice>
         )}
+        <TrackingSwitches />
         <AddDomain add={changes.add} ready={setup.configured} />
         {items.length === 0 ? (
           <EmptyState
@@ -84,7 +87,7 @@ function TrackingDomainsScreen() {
   return (
     <div className="ce-app-page ce-settings">
       <SettingsHeader title={tdw("trackingDomains.title")} text={tdw("trackingDomains.text")} />
-      {body}
+      <SettingsLock>{body}</SettingsLock>
       {instanceAdmin ? <InstanceSetup changes={changes} /> : null}
       <ConfirmDialog
         open={removing !== null}

@@ -4,7 +4,8 @@
  * agent picks the route with `action`; the other fields are the union of the
  * routes' own (path parameters and query by name, the bodies as one of
  * them), and the route chosen checks its input itself, as its own tool
- * would. Each action keeps its decision: its screen, `needsPerson` and notes.
+ * would. Each action keeps its decision: its screen, `needsPerson` and notes,
+ * and its access, so a read action is not held to the plan's agent writes.
  */
 import { z } from "zod";
 import { AgentToolError, type AgentTool } from "../../platform/buildbase/index.ts";
@@ -58,6 +59,8 @@ export function groupedToolOf(calls: readonly RouteCall[]): AgentTool {
     ...(decisions.some((decision) => decision.destructive === true) ? { destructive: true } : {}),
     ...(decisions.some((decision) => decision.openWorld === true) ? { openWorld: true } : {}),
     inputSchema: jsonSchemaOf(groupShape(calls)),
+    accessOf: (args) =>
+      byAction.get(String(args["action"]))?.decision.access === "read" ? "read" : "write",
     run: (args, api) => {
       const call = byAction.get(String(args["action"]));
       if (call === undefined)

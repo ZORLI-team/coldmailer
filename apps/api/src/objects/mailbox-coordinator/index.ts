@@ -30,8 +30,11 @@ import { tokenRefreshers } from "./refresher.ts";
 import { isRefreshDue, nextRefreshAt } from "./schedule.ts";
 import {
   coordinatorStateSchema,
+  endedBy,
   STATE_KEY,
   trackInputSchema,
+  type AccessTokenAnswer,
+  type AccessTokenRequest,
   type CoordinatorState,
   type CoordinatorStatus,
   type TrackInput,
@@ -39,25 +42,8 @@ import {
 import { readMailboxToken } from "./tokens.ts";
 import { reconnected, stopped } from "./transitions.ts";
 
+export type { AccessTokenAnswer, AccessTokenRequest } from "./state.ts";
 export type CoordinatorEnv = WorkerBindings & CoordinatorBindings & VaultEnv;
-
-export type AccessTokenAnswer =
-  | { readonly ok: true; readonly accessToken: string; readonly expiresAt: number }
-  | {
-      readonly ok: false;
-      readonly reason: "not_tracked" | "reconnect_needed" | "stopped" | "refresh_failed";
-    };
-
-export interface AccessTokenRequest {
-  /** The provider just refused the current token (a 401): refresh now. */
-  readonly rejected?: boolean;
-  readonly correlationId?: string;
-}
-
-/** Why the coordinator no longer refreshes, or null while it does. */
-function endedBy(state: CoordinatorState): "reconnect_needed" | "stopped" | null {
-  return state.health === "reconnect_needed" || state.health === "stopped" ? state.health : null;
-}
 
 export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
   #refreshing: Promise<CoordinatorState | null> | null = null;
@@ -138,6 +124,15 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     return this.#status(await this.#save(await stopped(context, state), context.runtime.now()));
   }
 
+  /**
+   * The mailbox now signs in with a password (SMTP): no tokens to refresh.
+   * Sends and catch-up syncs go on, unlike `stop`.
+   */
+  async untrack(): Promise<void> {
+    await this.ctx.storage.delete(STATE_KEY);
+    await this.#alarm.setRefreshAt(null);
+  }
+
   /** The next send slot (AC-F021-2); refused while sends are paused or the cap is reached. */
   async reserveSlot(input: ReserveSlotInput): Promise<ReserveSlotAnswer> {
     const state = await this.#load();
@@ -189,12 +184,14 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
   }
 
   override async alarm(): Promise<void> {
-    const work = await this.#alarm.work(this.#now());
-    const correlationId = newId("cor");
-    if (work.refresh) await this.#refreshOnce({ correlationId, causationId: null });
-    if (work.catchUp && !(await this.#ended())) await this.#pacer.catchUp(correlationId);
-    if (work.release) await this.#alarm.release(this.#now(), (c, id) => this.#context(c, id));
-    await this.#alarm.arm();
+    await this.#alarm.retryOnError(this.#now(), async () => {
+      const work = await this.#alarm.work(this.#now());
+      const correlationId = newId("cor");
+      if (work.refresh) await this.#refreshOnce({ correlationId, causationId: null });
+      if (work.catchUp && !(await this.#ended())) await this.#pacer.catchUp(correlationId);
+      if (work.release) await this.#alarm.release(this.#now(), (c, id) => this.#context(c, id));
+      await this.#alarm.arm();
+    });
   }
 
   async #ended(): Promise<boolean> {

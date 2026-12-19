@@ -7,8 +7,10 @@
  *
  * A sequence step's email is known by the idempotency key the sequence
  * engine sends it with, `<enrolment id>:<position>` (F-024): the enrolment
- * names the sequence, the prospect's time zone and company domain, and its
- * sequence's campaign, if any.
+ * names the sequence and its version, the prospect's time zone and company
+ * domain, and its sequence's campaign, if any. A step's controls belong to
+ * one version of its sequence (CR-139), so a later version that moves its
+ * steps never hands one step's controls to another.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { idSchema, type Id } from "@ce/core/ids";
@@ -32,6 +34,7 @@ export type ControlRow = Row<typeof trackingControls>;
 export interface EmailSource {
   readonly enrollmentId: Id<"enr">;
   readonly sequenceId: string;
+  readonly version: number;
   readonly position: number;
   readonly campaignId: string | null;
   readonly timeZone: string | null;
@@ -59,6 +62,7 @@ export async function sourceOf(
   return {
     enrollmentId: enrollmentId.data,
     sequenceId: enrollment.sequenceId,
+    version: enrollment.sequenceVersion,
     position: Number(match[2]),
     campaignId: campaign?.id ?? null,
     timeZone: enrollment.timeZone,
@@ -66,23 +70,30 @@ export async function sourceOf(
   };
 }
 
-function control(target: TrackingControlTarget, targetId: string, position: number) {
+/** What a control is for: a campaign (version and position 0), or one step of one sequence version. */
+export interface ControlTarget {
+  readonly target: TrackingControlTarget;
+  readonly targetId: string;
+  readonly version: number;
+  readonly position: number;
+}
+
+function control(target: ControlTarget) {
   return and(
-    eq(trackingControls.target, target),
-    eq(trackingControls.targetId, targetId),
-    eq(trackingControls.position, position),
+    eq(trackingControls.target, target.target),
+    eq(trackingControls.targetId, target.targetId),
+    eq(trackingControls.version, target.version),
+    eq(trackingControls.position, target.position),
   );
 }
 
 export async function findControl(
   db: Database,
   workspaceId: Id<"ws">,
-  target: TrackingControlTarget,
-  targetId: string,
-  position: number,
+  target: ControlTarget,
 ): Promise<ControlRow | null> {
   const [row] = await db.forWorkspace(workspaceId).select(trackingControls, {
-    where: control(target, targetId, position),
+    where: control(target),
     limit: 1,
   });
   return row ?? null;
@@ -122,8 +133,18 @@ export async function controlsOf(
   const [campaign, step] = await Promise.all([
     source.campaignId === null
       ? Promise.resolve(null)
-      : findControl(db, workspaceId, "campaign", source.campaignId, 0),
-    findControl(db, workspaceId, "step", source.sequenceId, source.position),
+      : findControl(db, workspaceId, {
+          target: "campaign",
+          targetId: source.campaignId,
+          version: 0,
+          position: 0,
+        }),
+    findControl(db, workspaceId, {
+      target: "step",
+      targetId: source.sequenceId,
+      version: source.version,
+      position: source.position,
+    }),
   ]);
   return { campaign, step };
 }
@@ -138,25 +159,15 @@ export interface ControlChange {
 export async function saveControl(
   db: Database,
   change: { workspaceId: Id<"ws">; actor: string; correlationId: string },
-  target: { target: TrackingControlTarget; targetId: string; position: number },
+  target: ControlTarget,
   values: ControlChange,
 ): Promise<ControlRow> {
-  const before = await findControl(
-    db,
-    change.workspaceId,
-    target.target,
-    target.targetId,
-    target.position,
-  );
+  const before = await findControl(db, change.workspaceId, target);
   const workspace = db.forWorkspace(change.workspaceId);
   const fields = { ...values, untrackedLinks: [...values.untrackedLinks], updatedBy: change.actor };
   await db.batch([
     workspace.insert(trackingControls, { ...target, ...fields }, { ignoreConflicts: true }),
-    workspace.update(
-      trackingControls,
-      fields,
-      control(target.target, target.targetId, target.position),
-    ),
+    workspace.update(trackingControls, fields, control(target)),
     workspace.insert(auditLog, {
       actor: change.actor,
       action: "tracking.controls_changed",
@@ -166,13 +177,7 @@ export async function saveControl(
       correlationId: change.correlationId,
     }),
   ]);
-  const saved = await findControl(
-    db,
-    change.workspaceId,
-    target.target,
-    target.targetId,
-    target.position,
-  );
+  const saved = await findControl(db, change.workspaceId, target);
   if (saved === null) throw new AppError(CORE_ERRORS.unexpected);
   return saved;
 }

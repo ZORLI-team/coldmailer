@@ -5,7 +5,9 @@
  * escalation (T-036). The mailbox's owner is told, with the thread's subject
  * and a link to it; admins hear of an escalation without the subject, since
  * a private mailbox's content is its owner's (CL-SEC-05). An interested
- * reply in a shared mailbox also goes to the workspace's Slack.
+ * reply in a shared mailbox also goes to the workspace's Slack. A label a
+ * person set by hand (CR-139) tells only the mailbox's owner, and not when
+ * the owner set it: the reply was already announced when it came in.
  */
 import { APPROVAL_ESCALATE_HOURS } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
@@ -21,6 +23,7 @@ const triaged = z.object({
   ...thread,
   intent: z.string(),
   actions: z.array(z.string()),
+  source: z.string(),
 });
 const drafted = z.object({
   ...thread,
@@ -45,7 +48,9 @@ async function aboutThread(
     threadSubject(context.repository, payload.threadId),
     mailboxFacts(context.repository, payload.mailboxId),
   ]);
-  return { subject, mailbox };
+  // A private mailbox waiting for a new owner is told to the admins, without its content.
+  const unowned = mailbox.ownerId === null && mailbox.scope === "personal";
+  return { subject: unowned ? null : subject, mailbox };
 }
 
 export async function interestedReply(
@@ -55,6 +60,8 @@ export async function interestedReply(
   const payload = parseWith(triaged, event.payload, { source: "triage.completed payload" });
   if (!payload.actions.includes(NOTIFY_OWNER)) return null;
   const { subject, mailbox } = await aboutThread(context, payload);
+  const relabelled = payload.source === "person" || payload.source === "agent";
+  if (relabelled && event.actor === mailbox.ownerId) return null;
   const title =
     payload.intent === "meeting_request" ? "A prospect asked to meet" : "A prospect is interested";
   const where = mailbox.address === null ? "" : ` in ${mailbox.address}`;
@@ -64,7 +71,7 @@ export async function interestedReply(
     kind: "reply_interested",
     audience: { kind: "people", userIds: [mailbox.ownerId] },
     data: { title, message: text, link: linkTo(payload.threadId), intent: payload.intent },
-    slack: shared ? { title, text, link: null } : null,
+    slack: shared && !relabelled ? { title, text, link: null } : null,
   };
 }
 
@@ -140,6 +147,30 @@ export async function approvalEscalated(
       title: "A reply has waited too long for approval",
       message: `A reply in ${where} has waited more than ${String(APPROVAL_ESCALATE_HOURS)} hours for approval.`,
       link: "/inbox",
+    },
+    slack: null,
+  };
+}
+
+const followUp = z.object({ ...thread, dueOn: z.iso.date() });
+
+/** A not-now reply named today for a follow-up (CR-139): its mailbox's owner is told. */
+export async function followUpDue(
+  event: EventEnvelope,
+  context: HandlerContext,
+): Promise<Notification> {
+  const payload = parseWith(followUp, event.payload, { source: "follow_up.due payload" });
+  const { subject, mailbox } = await aboutThread(context, payload);
+  return {
+    kind: "follow_up_due",
+    audience:
+      mailbox.ownerId === null
+        ? { kind: "admins" }
+        : { kind: "people", userIds: [mailbox.ownerId] },
+    data: {
+      title: "Time to follow up",
+      message: `${quoted(subject)} asked to hear back today.`,
+      link: linkTo(payload.threadId),
     },
     slack: null,
   };

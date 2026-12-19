@@ -10,6 +10,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
+import { SettingsLock } from "../../settings/components/settings-lock.tsx";
 import { mxw } from "../components/messages.ts";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CloudflareToken } from "./components/cloudflare-token.tsx";
@@ -83,7 +84,7 @@ function SendingDomainsScreen() {
         title={mxw("sendingDomains.title")}
         text={mxw("sendingDomains.text")}
       />
-      {body}
+      <SettingsLock>{body}</SettingsLock>
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => {

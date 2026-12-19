@@ -1,22 +1,28 @@
 /**
- * The two folders the adapter reads, and reading one message as raw RFC
- * 5322 bytes (`/messages/{id}/$value`): the inbox for mail the mailbox
- * received, Sent Items for copies of what it sent.
+ * The folders the adapter reads, and reading one message as raw RFC 5322
+ * bytes (`/messages/{id}/$value`): Sent Items for copies of what the mailbox
+ * sent, and for mail it received the inbox, Junk Email and Archive (CR-139),
+ * since a reply marked as junk or archived before the sync read it is still
+ * a reply. A mailbox may have no Archive folder.
  */
 import type { FetchedMail, MailFolder } from "../contract/types.ts";
 import type { GraphApi } from "./api.ts";
 import type { MessageRef } from "./schemas.ts";
 
 export interface GraphFolder {
-  readonly key: "inbox" | "sent";
+  readonly key: "inbox" | "sent" | "junk" | "archive";
   /** Graph's well-known folder name. */
-  readonly name: "inbox" | "sentitems";
+  readonly name: "inbox" | "sentitems" | "junkemail" | "archive";
   readonly folder: MailFolder;
+  /** The mailbox may not have it: Graph answers 404, and it is not read. */
+  readonly optional: boolean;
 }
 
 export const GRAPH_FOLDERS: readonly GraphFolder[] = Object.freeze([
-  { key: "inbox", name: "inbox", folder: "inbox" },
-  { key: "sent", name: "sentitems", folder: "sent" },
+  { key: "inbox", name: "inbox", folder: "inbox", optional: false },
+  { key: "sent", name: "sentitems", folder: "sent", optional: false },
+  { key: "junk", name: "junkemail", folder: "inbox", optional: true },
+  { key: "archive", name: "archive", folder: "inbox", optional: true },
 ]);
 
 /** The fields every message read asks for. */

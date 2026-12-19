@@ -15,7 +15,7 @@ const time = z.iso.datetime().openapi({ example: "2026-11-15T09:30:00.000Z" });
 const idText = z.string().regex(ID_TEXT);
 
 export const pageQuerySchema = z.object({
-  cursor: z.string().min(1).optional().openapi({ description: "From the previous page." }),
+  before: z.string().min(1).optional().openapi({ description: "The `next` of the previous page." }),
   limit: z.coerce
     .number()
     .int()
@@ -91,7 +91,7 @@ export const handlerRunSchema = z
   .openapi("HandlerRun");
 
 export const eventPageSchema = z
-  .object({ items: z.array(eventRecordSchema), nextCursor: z.string().nullable() })
+  .object({ items: z.array(eventRecordSchema), next: z.string().nullable() })
   .openapi("EventPage");
 
 export const eventDetailSchema = z
@@ -103,7 +103,7 @@ export const eventDetailSchema = z
   .openapi("EventDetail");
 
 export const deadLetterPageSchema = z
-  .object({ items: z.array(deadLetterSchema), nextCursor: z.string().nullable() })
+  .object({ items: z.array(deadLetterSchema), next: z.string().nullable() })
   .openapi("DeadLetterPage");
 
 export type EventRecord = z.infer<typeof eventRecordSchema>;

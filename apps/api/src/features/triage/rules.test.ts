@@ -76,6 +76,13 @@ describe("header rules", () => {
       headerVerdict({ bounce: false, headers: none, subject: "Re: Quick question" }),
     ).toBeNull();
   });
+
+  it("CR-139 a mailto unsubscribe the mail client marked Auto-Submitted is still an unsubscribe", () => {
+    const marked = headers({ "auto-submitted": "auto-generated" });
+    expect(headerVerdict({ bounce: false, headers: marked, subject: "unsubscribe" })).toBe(
+      "unsubscribe",
+    );
+  });
 });
 
 describe("cleaning a reply", () => {

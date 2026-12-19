@@ -12,11 +12,13 @@ import { toAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
 import { parseWith } from "@ce/core/validation";
-import { auditLog, dataExports, eq, type Database } from "@ce/db";
+import { EXPORTS_LISTED } from "@ce/core/constants";
+import { auditLog, dataExports, desc, eq, type Database } from "@ce/db";
 import { z } from "zod";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
+import { privateContentFilter } from "./export-private.ts";
 import { writeExport, type WrittenExport } from "./export.ts";
 import type { MultipartLimits } from "./stream/multipart.ts";
 
@@ -89,6 +91,14 @@ export async function exportOf(db: Database, workspaceId: Id<"ws">, exportId: st
   return row ?? null;
 }
 
+/** The workspace's latest exports, newest first (EXPORTS_LISTED of them). */
+export async function latestExports(db: Database, workspaceId: Id<"ws">) {
+  return await db.forWorkspace(workspaceId).select(dataExports, {
+    orderBy: [desc(dataExports.createdAt), desc(dataExports.id)],
+    limit: EXPORTS_LISTED,
+  });
+}
+
 const requested = z.object({ exportId: idSchema("evt") });
 
 export interface ExportJobDeps {
@@ -154,7 +164,12 @@ export function exportWriter(deps: ExportJobDeps = workerBlobs): EventHandler {
         const written = await writeExport(
           context.repository,
           await deps.blobs(),
-          { workspaceId: event.workspaceId, exportId, now: context.now() },
+          {
+            workspaceId: event.workspaceId,
+            exportId,
+            now: context.now(),
+            redact: await privateContentFilter(context.repository, row.requestedBy),
+          },
           deps.limits,
         );
         finish(context, exportId, { status: "ready", written });

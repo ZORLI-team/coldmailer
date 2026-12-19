@@ -4,6 +4,8 @@
  * and SMTP/IMAP alike: `retryable` codes are retried along
  * RETRY_DELAYS_SECONDS, `mail.unauthorized` asks the coordinator to refresh
  * the token (or the owner to reconnect), the rest are permanent.
+ * `mail.outcome_unknown` is a failure after the message was handed over:
+ * it may have gone out, so it is never sent again on its own (CR-139).
  */
 import { defineErrorCode } from "@ce/core/errors";
 
@@ -41,6 +43,12 @@ export const MAIL_ERRORS = Object.freeze({
     kind: "retryable",
     status: 502,
     description: "The mail provider's answer could not be read. The call is tried again later.",
+  }),
+  outcomeUnknown: defineErrorCode("mail.outcome_unknown", {
+    kind: "permanent",
+    status: 502,
+    description:
+      "The message was handed to the mail provider but its answer was lost, so it may have been sent. It is not sent again: it waits for its copy in Sent, or for a person to settle it.",
   }),
 });
 

@@ -132,6 +132,8 @@ export interface RawOutreachToolDefinition extends ToolTraits {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  /** The access of this call, when it depends on the input (a grouped tool's action); else `access`. */
+  accessOf?: (input: Record<string, unknown>) => ToolAccess;
   run(input: Record<string, unknown>, api: WorkspaceApi): Promise<Record<string, unknown>>;
 }
 
@@ -146,7 +148,8 @@ export function defineRawOutreachTool(definition: RawOutreachToolDefinition): Ag
       const input = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
       const workspaceId =
         typeof input["workspaceId"] === "string" ? input["workspaceId"] : undefined;
-      return runAs(ctx, workspaceId, definition.access, (api) => definition.run(input, api));
+      const access = definition.accessOf?.(input) ?? definition.access;
+      return runAs(ctx, workspaceId, access, (api) => definition.run(input, api));
     },
   });
 }

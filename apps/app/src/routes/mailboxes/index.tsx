@@ -9,6 +9,7 @@
 import { Button, EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../../components/layout/page-header.tsx";
+import { OWNERSHIP_MANAGE, useHolds } from "../../lib/access.ts";
 import { mxw } from "./components/messages.ts";
 import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
@@ -25,6 +26,9 @@ function MailboxesScreen() {
   useMailboxesStyles();
   const health = useMailboxHealth();
   const resume = useResume();
+  // The server lets the one who connected a mailbox, or an Owner or Admin, resume it.
+  const admin = useHolds(OWNERSHIP_MANAGE) === true;
+  const mayResume = (mailbox: MailboxHealth) => mailbox.mine || admin;
   const onResume = (mailbox: MailboxHealth) => {
     resume.mutate(
       { path: { id: mailbox.id } },
@@ -44,7 +48,12 @@ function MailboxesScreen() {
   else
     body = (
       <>
-        <Attention mailboxes={health.data.items} busy={resume.isPending} onResume={onResume} />
+        <Attention
+          mailboxes={health.data.items}
+          busy={resume.isPending}
+          onResume={onResume}
+          mayResume={mayResume}
+        />
         <ApiProblem area="mailboxes" error={resume.error} />
         <section className="ce-app-settings" aria-label={mxw("mailboxes.heading")}>
           <h2 className="ui-title">{mxw("mailboxes.heading")}</h2>
@@ -52,6 +61,7 @@ function MailboxesScreen() {
             mailboxes={health.data.items}
             busy={resume.isPending}
             onResume={onResume}
+            mayResume={mayResume}
           />
         </section>
       </>

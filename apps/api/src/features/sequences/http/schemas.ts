@@ -5,16 +5,15 @@ import {
   SEQUENCE_STEPS_MAX,
   TEMPLATE_MAX_CHARACTERS,
 } from "@ce/core/constants";
-import { isAppError } from "@ce/core/errors";
-import { parseTemplate, SLOT_NAME_PATTERN } from "@ce/core/templates";
+import { isReadableTemplate, SLOT_NAME_PATTERN } from "@ce/core/templates";
 import { STOP_REASONS, PAUSE_REASONS } from "../events.ts";
 import { isTimeZone } from "../window.ts";
+import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const SEQUENCE_ID = new RegExp(`^seq_${ULID}$`);
 const ENROLLMENT_ID = new RegExp(`^enr_${ULID}$`);
 const MAILBOX_ID = new RegExp(`^mbx_${ULID}$`);
-const NAME_CHARACTERS = 200;
 const STATUSES = ["active", "paused", "stopped", "completed"] as const;
 
 export const sequenceParamsSchema = z.object({ id: z.string().regex(SEQUENCE_ID) });
@@ -34,20 +33,10 @@ export const versionQuerySchema = z.object({
   }),
 });
 
-function readable(source: string): boolean {
-  try {
-    parseTemplate(source);
-    return true;
-  } catch (error) {
-    if (isAppError(error)) return false;
-    throw error;
-  }
-}
-
 const templateText = z
   .string()
   .max(TEMPLATE_MAX_CHARACTERS)
-  .refine(readable, "slots are written {{name}}, {{name?}}, {{ai:name}} or {{ai:name?}}");
+  .refine(isReadableTemplate, "slots are written {{name}}, {{name?}}, {{ai:name}} or {{ai:name?}}");
 
 const stepSchema = z
   .strictObject({
@@ -82,7 +71,7 @@ const stepsSchema = z
     error: "follow-ups reply in the first email's thread, so they have no subject",
   });
 
-const name = z.string().trim().min(1).max(NAME_CHARACTERS);
+const name = z.string().trim().min(1).max(NAME_MAX_CHARACTERS);
 
 export const sequenceInputSchema = z
   .strictObject({ name, steps: stepsSchema })
@@ -110,7 +99,7 @@ export const enrolInputSchema = z
     mailboxId: z.string().regex(MAILBOX_ID),
     timeZone: z.string().refine(isTimeZone, "not an IANA time zone").optional().openapi({
       description:
-        "The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC.",
+        "The prospect's IANA time zone, for the send window; the contact's stored one when left out. With neither, the enrolment is refused (`sequence.time_zone_needed`).",
       example: "Europe/Berlin",
     }),
     values: z

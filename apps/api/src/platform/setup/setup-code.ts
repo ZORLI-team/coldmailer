@@ -14,7 +14,7 @@
  * overrides it (docs/configuration.md).
  */
 import { SETUP_CODE_CHARACTERS } from "@ce/core/constants";
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { isConflict } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
 import {
@@ -96,10 +96,6 @@ export interface SetupCodeStore {
    * issued one at the same moment).
    */
   issue(change: SettingChange): Promise<string | null>;
-}
-
-function isConflict(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.conflict.code;
 }
 
 /**

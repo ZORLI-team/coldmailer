@@ -46,6 +46,8 @@ export interface ApiClient {
     id: Id,
     ...args: CallArgs<Id>
   ) => Promise<OperationOutput<Id>>;
+  /** Sends the operation like `call` and answers its body as a Blob (a file to save). */
+  readonly download: <Id extends OperationId>(id: Id, ...args: CallArgs<Id>) => Promise<Blob>;
 }
 
 const NO_CONTENT = 204;
@@ -72,6 +74,7 @@ async function send(
   id: OperationId,
   input: OperationInputShape,
   callOptions: CallOptions,
+  asFile = false,
 ): Promise<unknown> {
   const spec: OperationSpec = operations[id];
   const correlationId =
@@ -97,6 +100,7 @@ async function send(
       cause,
     });
   }
+  if (asFile && response.ok) return await response.blob();
   const body = response.status === NO_CONTENT ? undefined : await readBody(response);
   if (response.ok && body !== NOT_JSON) return body;
   const answered = response.headers.get(CORRELATION_HEADER) ?? correlationId;
@@ -115,6 +119,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       const [input, callOptions] = args;
       const output = await send(options, id, input ?? {}, callOptions ?? {});
       return output as OperationOutput<Id>;
+    },
+    download: async <Id extends OperationId>(id: Id, ...args: CallArgs<Id>) => {
+      const [input, callOptions] = args;
+      return (await send(options, id, input ?? {}, callOptions ?? {}, true)) as Blob;
     },
   };
 }

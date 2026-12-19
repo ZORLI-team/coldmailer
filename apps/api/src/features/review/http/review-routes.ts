@@ -103,7 +103,7 @@ export const approveRoute = defineRoute({
       ...refusals(DRAFTS_APPROVE),
       404: errorResponse("No such angle, campaign, sequence or mailbox in this workspace."),
       409: errorResponse(
-        "Already decided, the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
+        "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
       ),
       422: errorResponse(
         "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, the sequence needs slots the angle cannot fill, or no campaign targets the persona (`campaign.none_for_persona`).",

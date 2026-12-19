@@ -16,7 +16,7 @@ import { scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
 const STATUSES = ["completed", "needs_review"] as const;
-const SOURCES = ["rules", "model", "person"] as const;
+const SOURCES = ["rules", "model", "person", "agent"] as const;
 export type TriageStatus = (typeof STATUSES)[number];
 export type TriageSource = (typeof SOURCES)[number];
 

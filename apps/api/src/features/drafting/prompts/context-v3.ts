@@ -161,11 +161,17 @@ export function renderContext(context: DraftingContext): string {
       ? "## 5 Company\nNo research saved."
       : [
           "## 5 Company",
-          `Name: ${company.name}`,
-          ...(company.brief === null ? [] : [`Brief: ${company.brief}`]),
+          // The name, brief and page titles come from the company's own pages: data, quoted (CR-139).
+          quoteUntrusted(
+            "company",
+            [
+              `Name: ${company.name}`,
+              ...(company.brief === null ? [] : [`Brief: ${company.brief}`]),
+            ].join("\n"),
+          ),
           ...company.evidence.map(
             (item) =>
-              `${item.label}${item.title === null ? "" : ` (${item.title})`}:\n${quoteUntrusted(item.label, item.quote)}`,
+              `${item.label}:\n${quoteUntrusted(item.label, item.title === null ? item.quote : `Page: ${item.title}\n${item.quote}`)}`,
           ),
         ].join("\n"),
     [

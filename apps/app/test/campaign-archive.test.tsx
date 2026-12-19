@@ -36,7 +36,7 @@ beforeEach(() => {
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -73,7 +73,7 @@ describe("archiving a campaign", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Archive campaign" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(dialog.getByRole("button", { name: "Archive campaign" }));
-    expect(await dialog.findByText("That did not work")).toBeTruthy();
+    expect(await dialog.findByText("That did not work.")).toBeTruthy();
   });
 
   it("T-080 an archived campaign says so, offers no action and keeps its rules read only", async () => {

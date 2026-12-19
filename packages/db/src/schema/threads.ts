@@ -46,6 +46,12 @@ export const threads = sqliteTable(
     lastMessageAt: integer("last_message_at").notNull(),
     /** The newest message from outside, or null while only the workspace wrote. */
     lastInboundAt: integer("last_inbound_at"),
+    /**
+     * Who works the thread, in a shared mailbox (CR-139, AC-F030-1): a member's
+     * BuildBase user id, or null for nobody. They may approve its drafts.
+     */
+    assignedTo: text("assigned_to"),
+    assignedAt: integer("assigned_at"),
   },
   (table) => [
     uniqueIndex("threads_workspace_origin").on(table.workspaceId, table.originMessageId),
@@ -64,6 +70,8 @@ export const threads = sqliteTable(
       table.mailboxId,
       table.lastMessageAt,
     ),
+    // A company's threads: the account page, its timeline and data rights (CR-139).
+    index("threads_workspace_company").on(table.workspaceId, table.companyId, table.lastMessageAt),
   ],
 );
 
@@ -101,6 +109,12 @@ export const mailboxSyncs = sqliteTable(
     /** Gmail push: when the watch ends and when it is renewed. */
     watchExpiresAt: integer("watch_expires_at"),
     watchRenewAt: integer("watch_renew_at"),
+    /** Since when every run has failed, and the last failure's code; null while runs succeed. */
+    failingSince: integer("failing_since"),
+    lastErrorCode: text("last_error_code"),
+    /** The provider id of a message that failed to store, and how many runs it failed. */
+    heldMessageId: text("held_message_id"),
+    heldAttempts: integer("held_attempts").notNull().default(0),
   },
   (table) => [index("mailbox_syncs_workspace").on(table.workspaceId, table.mailboxId)],
 );

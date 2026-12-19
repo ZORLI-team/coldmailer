@@ -71,7 +71,8 @@ export const startDraftRoute = defineRoute({
       404: errorResponse("There is no such thread you may see."),
       409: errorResponse(
         "The thread has an open draft (`approval.draft_open`), no labelled message from the " +
-          "prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), or " +
+          "prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), an " +
+          "automatic one (`approval.automatic_reply`), or " +
           "its newest message was already answered (`approval.already_answered`).",
       ),
     },

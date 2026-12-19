@@ -48,6 +48,10 @@ function inputType(operation: Operation): string {
     const required = operation.queryParams.some((parameter) => parameter.required);
     parts.push(`query${required ? "" : "?"}: ${parametersType(operation.queryParams)};`);
   }
+  if (operation.headerParams.length > 0) {
+    const required = operation.headerParams.some((parameter) => parameter.required);
+    parts.push(`headers${required ? "" : "?"}: ${parametersType(operation.headerParams)};`);
+  }
   if (operation.body !== null)
     parts.push(
       `body${operation.body.required ? "" : "?"}: ${schemaToType(operation.body.schema, IN_OPERATIONS)};`,
@@ -60,6 +64,7 @@ export function inputRequired(operation: Operation): boolean {
   return (
     operation.pathParams.length > 0 ||
     operation.queryParams.some((parameter) => parameter.required) ||
+    operation.headerParams.some((parameter) => parameter.required) ||
     operation.body?.required === true
   );
 }
@@ -78,6 +83,8 @@ export interface OperationSpec {
   readonly path: string;
   readonly pathParams: readonly string[];
   readonly queryParams: readonly string[];
+  /** Headers the caller may set from \`input.headers\`. */
+  readonly headerParams: readonly string[];
   /** Whether a JSON body is sent. */
   readonly body: boolean;
   readonly successStatus: number;
@@ -100,6 +107,7 @@ function renderOperations(operations: readonly Operation[]): string {
       path: operation.path,
       pathParams: operation.pathParams.map((parameter) => parameter.name),
       queryParams: operation.queryParams.map((parameter) => parameter.name),
+      headerParams: operation.headerParams.map((parameter) => parameter.name),
       body: operation.body !== null,
       successStatus: operation.successStatus,
       permission: operation.permission,

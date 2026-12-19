@@ -104,7 +104,7 @@ export function routes(extra: Routes = {}, admin = true): Routes {
 
 export async function violations(): Promise<string[]> {
   const found = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return found.violations.map((violation) => violation.id);

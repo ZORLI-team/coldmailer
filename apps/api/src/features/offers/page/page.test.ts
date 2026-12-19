@@ -47,4 +47,10 @@ describe("a page's words", () => {
     expect(page.text).toHaveLength(OFFER_PAGE_TEXT_MAX_CHARACTERS);
     expect([page.title, page.description]).toEqual([null, null]);
   });
+
+  it("CR-139 an entity past Unicode is a replacement character, not a crash", () => {
+    expect(pageText("<p>a &#99999999; b &#x110000; c &#0; d</p>").text).toBe(
+      "a \uFFFD b \uFFFD c \uFFFD d",
+    );
+  });
 });

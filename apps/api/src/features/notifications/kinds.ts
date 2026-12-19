@@ -18,6 +18,7 @@ export const NOTIFICATION_KINDS = Object.freeze([
   "provider_app_broken",
   "system_alert",
   "research_finished",
+  "follow_up_due",
 ] as const);
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

@@ -11,7 +11,12 @@ import type {
   OAuthConnector,
   RevokeRequest,
 } from "../oauth/connector.ts";
-import type { CredentialTestRequest, MailServerTester } from "../smtp/tester.ts";
+import type {
+  AddressProofRequest,
+  AddressProofOutcome,
+  CredentialTestRequest,
+  MailServerTester,
+} from "../smtp/tester.ts";
 
 const TOKEN_LIFETIME_S = 3600;
 
@@ -79,9 +84,14 @@ export function scriptedConnector(): OAuthConnector {
 export const tester = {
   requests: [] as CredentialTestRequest[],
   answer: { kind: "ok" } as unknown,
+  /** Check emails asked for (hosted mode, CR-139), and what proving answers. */
+  proofs: [] as AddressProofRequest[],
+  proofAnswer: { kind: "found" } as unknown,
   reset() {
     this.requests.length = 0;
     this.answer = { kind: "ok" };
+    this.proofs.length = 0;
+    this.proofAnswer = { kind: "found" };
   },
 };
 
@@ -90,6 +100,10 @@ export function scriptedTester(): MailServerTester {
     test(request) {
       tester.requests.push(request);
       return Promise.resolve(tester.answer as { kind: "ok" });
+    },
+    prove(request) {
+      tester.proofs.push(request);
+      return Promise.resolve(tester.proofAnswer as AddressProofOutcome);
     },
   };
 }

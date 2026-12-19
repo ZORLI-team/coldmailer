@@ -5,7 +5,9 @@
  * the Cloudflare for SaaS zone with its subdomains. Any other host reached
  * the Worker as a custom hostname: when it is a tracking domain it is served
  * as one, otherwise it is refused (421). Before Cloudflare for SaaS is set
- * up every host goes to the API, as before.
+ * up (or once it is disconnected) every other host goes to the API, as
+ * before, except a known tracking hostname, which keeps serving the links in
+ * mail already sent (CR-139).
  *
  * On a tracking host, `/robots.txt` disallows all crawling, `/` redirects to
  * the domain's company website, and the paths features add (open and click
@@ -98,9 +100,12 @@ export async function resolveHost(
     const runtime = createEventRuntime(env);
     const cache = kvSettingsCache(env.CACHE, runtime.now);
     const zone = zoneOf(await trackingSettings(runtime, logger, cache).setup());
-    if (zone === null || withinZone(host, zone.zoneName) || host === zone.cnameTarget) return "api";
+    if (zone !== null && (withinZone(host, zone.zoneName) || host === zone.cnameTarget))
+      return "api";
     const found = await findHostname(runtime.db, host);
-    if (found === null) return "unknown";
+    // Without a zone (before setup, or after it was disconnected) an unknown host still reaches
+    // the API, but a known tracking hostname keeps serving its links (CR-139).
+    if (found === null) return zone === null ? "api" : "unknown";
     return {
       hostname: found.hostname,
       domainId: found.domainId,

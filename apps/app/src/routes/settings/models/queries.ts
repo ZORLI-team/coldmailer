@@ -16,8 +16,8 @@ import {
   useUpdateSetting,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type ModelsOverview = Schemas.ModelsOverview;
 export type TaskUse = Schemas.ModelTaskUse;
@@ -28,10 +28,6 @@ export type ModelProfile = Schemas.ModelProfile;
 export const MODELS_SECTION = "models";
 /** The instance settings section naming AI Gateway. */
 export const GATEWAY_SECTION = "model_gateway";
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useModels() {
   return useGetModels({}, { enabled: useWorkspaceChosen() });

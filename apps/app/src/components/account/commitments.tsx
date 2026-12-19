@@ -62,12 +62,21 @@ function CommitmentDialog({ account, changes, editing, open, onOpenChange }: Dia
   };
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    const body = { kind, text: text.trim(), contactId: person === NOBODY ? null : person };
+    const contactId = person === NOBODY ? null : person;
+    const body = { kind, text: text.trim(), contactId };
     if (editing === null)
       changes.addCommitment.mutate({ path: { id: account.companyId }, body }, done);
     else
+      // Only what changed, so an address it was sent to and a confirmed figure stay.
       changes.updateCommitment.mutate(
-        { path: { id: account.companyId, commitmentId: editing.id }, body },
+        {
+          path: { id: account.companyId, commitmentId: editing.id },
+          body: {
+            ...(kind === editing.kind ? {} : { kind }),
+            ...(body.text === editing.text ? {} : { text: body.text }),
+            ...(contactId === editing.contactId ? {} : { contactId }),
+          },
+        },
         done,
       );
   };

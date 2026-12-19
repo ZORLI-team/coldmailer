@@ -6,6 +6,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
+import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
 import { filterCounts } from "../filter-counts.ts";
 import { pickIntent } from "../intent.ts";
 import { listThreads } from "../list.ts";
@@ -57,6 +58,7 @@ export const listThreadsRoute = defineRoute({
       mailboxes: readable(chosen(request, query)),
       filter: query.filter,
       before: query.before ?? null,
+      assignedTo: query.assigned === "me" ? request.viewer.userId : null,
     });
     return c.json({ items: page.items.map(threadRecord), next: page.next }, 200);
   },
@@ -144,7 +146,9 @@ export const pickIntentRoute = defineRoute({
       },
       400: errorResponse("The id or the intent is invalid."),
       401: signedOut,
-      403: errorResponse("Missing the `threads.label` permission, or the mailbox is private."),
+      403: errorResponse(
+        "Missing the `threads.label` permission, the mailbox is private, or an agent picked a label that lets follow-ups go on (`inbox.agent_may_not_resume`).",
+      ),
       404: errorResponse("There is no such thread you may see."),
       409: errorResponse("No reply in the thread was triaged."),
     },
@@ -154,6 +158,7 @@ export const pickIntentRoute = defineRoute({
     const row = await pickIntent(request, {
       threadId: c.req.valid("param").id,
       intent: c.req.valid("json").intent,
+      byAgent: c.req.header(WRITTEN_BY_HEADER) === AGENT_WRITER,
     });
     return c.json({ triage: triageRecord(row) }, 200);
   },

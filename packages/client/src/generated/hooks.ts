@@ -56,6 +56,9 @@ export const useArchivePersona = createMutationHook("archivePersona");
 /** Archive the sequence: hidden from lists (`?archived=true` shows it), kept whole; refused while in use: `POST /v1/sequences/{id}/archive`, needs `campaigns.launch`. */
 export const useArchiveSequence = createMutationHook("archiveSequence");
 
+/** Set who works a shared mailbox's thread: `PUT /v1/threads/{id}/assignee`, needs `mailboxes.send_shared`. */
+export const useAssignThread = createMutationHook("assignThread");
+
 /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
 export const useBackfillProvisioning = createMutationHook("backfillProvisioning");
 
@@ -154,7 +157,7 @@ export const useGetCampaign = createQueryHook("getCampaign");
 /** One company and the people known there: `GET /v1/companies/{id}`, needs `resources.read`. */
 export const useGetCompany = createQueryHook("getCompany");
 
-/** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
+/** Where one company stands for a persona (by default, the one last scored): `GET /v1/fit/{companyId}`, needs `resources.read`. */
 export const useGetCompanyFit = createQueryHook("getCompanyFit");
 
 /** Who said what to whom at a company, newest first: `GET /v1/companies/{id}/timeline`, needs `resources.read`. */
@@ -298,6 +301,9 @@ export const useListEnrollments = createQueryHook("listEnrollments");
 /** Search the workspace's events: `GET /v1/events`, needs `events.read`. */
 export const useListEvents = createQueryHook("listEvents");
 
+/** The workspace's latest exports, newest first (at most EXPORTS_LISTED): `GET /v1/exports`, needs `data.export`. */
+export const useListExports = createQueryHook("listExports");
+
 /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
 export const useListImports = createQueryHook("listImports");
 
@@ -352,7 +358,7 @@ export const useListStuckSends = createQueryHook("listStuckSends");
 /** List the threads of the mailboxes you may read, newest first: `GET /v1/threads`, needs `threads.read_shared`. */
 export const useListThreads = createQueryHook("listThreads");
 
-/** List the tracking controls of the workspace's campaigns and sequence steps: `GET /v1/tracking/controls`, needs `resources.read`. */
+/** List the tracking controls of the workspace's campaigns and of its sequences' current steps: `GET /v1/tracking/controls`, needs `resources.read`. */
 export const useListTrackingControls = createQueryHook("listTrackingControls");
 
 /** List the workspace's tracking domains and the CNAME record each needs: `GET /v1/tracking-domains`, needs `settings.read`. */

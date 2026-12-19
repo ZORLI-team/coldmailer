@@ -1,0 +1,9 @@
+-- CR-139: reply rates divide by the people contacted, not the emails sent,
+-- and replies count on the day their enrolment's first cold email went.
+ALTER TABLE `result_counts` ADD `contacted` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE `result_enrollments` ADD `first_sent_at` integer;--> statement-breakpoint
+-- Each enrolment's first counted cold email.
+UPDATE `result_enrollments` SET `first_sent_at` = (SELECT MIN(`s`.`sent_at`) FROM `result_sends` AS `s` WHERE `s`.`workspace_id` IS `result_enrollments`.`workspace_id` AND `s`.`enrollment_id` = `result_enrollments`.`enrollment_id`);--> statement-breakpoint
+-- The contacts already counted: one for each first email, in its day, campaign bucket and groups.
+WITH `firsts` AS (SELECT `s`.* FROM `result_sends` AS `s` WHERE NOT EXISTS (SELECT 1 FROM `result_sends` AS `earlier` WHERE `earlier`.`workspace_id` IS `s`.`workspace_id` AND `earlier`.`enrollment_id` = `s`.`enrollment_id` AND (`earlier`.`sent_at` < `s`.`sent_at` OR (`earlier`.`sent_at` = `s`.`sent_at` AND `earlier`.`message_id` < `s`.`message_id`))))
+UPDATE `result_counts` SET `contacted` = (SELECT COUNT(*) FROM `firsts` AS `f` WHERE `f`.`workspace_id` IS `result_counts`.`workspace_id` AND strftime('%Y-%m-%d', `f`.`sent_at` / 1000, 'unixepoch') = `result_counts`.`day` AND (`result_counts`.`campaign` = '*' OR `result_counts`.`campaign` = COALESCE(`f`.`campaign_id`, 'none')) AND ((`result_counts`.`dimension` = 'total' AND `result_counts`.`key` = 'all') OR (`result_counts`.`dimension` = 'persona' AND `result_counts`.`key` = `f`.`persona_id`) OR (`result_counts`.`dimension` = 'angle' AND `result_counts`.`key` = `f`.`angle_key`) OR (`result_counts`.`dimension` = 'step' AND `result_counts`.`key` = CAST(`f`.`position` AS TEXT)) OR (`result_counts`.`dimension` = 'mailbox' AND `result_counts`.`key` = `f`.`mailbox_id`))) WHERE `result_counts`.`dimension` IN ('total', 'persona', 'angle', 'step', 'mailbox');

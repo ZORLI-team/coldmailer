@@ -40,7 +40,8 @@ export async function batchView(db: Database, workspaceId: Id<"ws">, batch: Batc
     briefsFor(workspace, ids),
   ]);
   const company = new Map(rows.map((row) => [row.id, row]));
-  const brief = new Map(briefs.map((row) => [row.companyId, row]));
+  // Each item names its run; the company may have other personas' briefs too (CR-139).
+  const brief = new Map(briefs.map((row) => [row.runId, row]));
   const counts: Record<ItemOutcome, number> = {
     queued: 0,
     running: 0,
@@ -50,7 +51,11 @@ export async function batchView(db: Database, workspaceId: Id<"ws">, batch: Batc
   };
   const items = batch.items.map((item) => {
     const found = company.get(item.companyId);
-    const { outcome, reason } = outcomeOf(batch, item, brief.get(item.companyId));
+    const { outcome, reason } = outcomeOf(
+      batch,
+      item,
+      item.runId === null ? undefined : brief.get(item.runId),
+    );
     counts[outcome] += 1;
     return {
       companyId: item.companyId,

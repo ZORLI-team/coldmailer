@@ -39,6 +39,7 @@ export {
   pauseNotifier,
   providerAppNotifier,
   reminderNotifier,
+  followUpNotifier,
   type NotificationBuilder,
 } from "./handlers.ts";
 export { notificationRoutes } from "./http/index.ts";

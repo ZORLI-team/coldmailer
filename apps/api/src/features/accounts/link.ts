@@ -47,6 +47,7 @@ import {
   plannedPeople,
   planPeople,
   settleCreated,
+  settleInvented,
   type PeoplePlan,
 } from "./people.ts";
 
@@ -291,4 +292,5 @@ export async function linkMessage(
   });
   for (const query of writes) context.add(query);
   settleCreated(repository, add, plan);
+  settleInvented(repository, add, plan);
 }

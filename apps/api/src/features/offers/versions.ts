@@ -6,7 +6,7 @@
  * the same version race on the versions' unique index; the second is told
  * the version changed.
  */
-import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
+import { AppError, isConflict } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { and, eq, offerVersions, offers, type Database } from "@ce/db";
 import { claimResource } from "../../platform/ownership/index.ts";
@@ -110,8 +110,7 @@ export async function saveOfferVersion(
       ),
     ]);
   } catch (error) {
-    if (isAppError(error) && error.code === CORE_ERRORS.conflict.code)
-      throw new AppError(OFFER_ERRORS.versionChanged, { cause: error });
+    if (isConflict(error)) throw new AppError(OFFER_ERRORS.versionChanged, { cause: error });
     throw error;
   }
   return await offerDefinition(db, workspaceId, offerId);

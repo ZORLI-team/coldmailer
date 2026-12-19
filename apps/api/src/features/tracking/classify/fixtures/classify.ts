@@ -36,7 +36,10 @@ export async function handled(event: EventEnvelope) {
     handlers: registry,
     logSink: (_level, line) => handlerLogs.push(line),
   });
-  return await deliver(runtime, event);
+  const result = await deliver(runtime, event);
+  // A click inside its burst window is retried: the next `classifyAll` delivers it again.
+  if (result.retried) delivered.delete(event.id);
+  return result;
 }
 
 /** The workspace's outbox events, oldest first. */

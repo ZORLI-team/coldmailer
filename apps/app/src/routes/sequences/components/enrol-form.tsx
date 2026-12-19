@@ -28,10 +28,6 @@ export interface EnrolFormProps {
   enrol: SequenceChanges["enrol"];
 }
 
-function localTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
-
 const keyOf = (slot: Slot) => `${slot.kind}:${slot.name}`;
 
 export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
@@ -42,7 +38,8 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
   const [picked, setMailboxId] = useState("");
   // The first usable mailbox until one is picked (the list may arrive after the form).
   const mailboxId = picked !== "" ? picked : (usable[0]?.id ?? "");
-  const [timeZone, setTimeZone] = useState(localTimeZone);
+  // Empty: the contact's stored time zone. Never the operator's own, which is rarely the prospect's (CR-139).
+  const [timeZone, setTimeZone] = useState("");
   const [values, setValues] = useState<Record<string, string>>({});
 
   const onSubmit = (event: SyntheticEvent) => {
@@ -63,7 +60,7 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
           email: email.trim(),
           name: name.trim() === "" ? null : name.trim(),
           mailboxId,
-          timeZone: timeZone.trim(),
+          ...(timeZone.trim() === "" ? {} : { timeZone: timeZone.trim() }),
           values: { data: pick("data"), ai: pick("ai") },
         },
       },
@@ -72,6 +69,7 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
           toast(sqw("sequences.enrol.done", { email: email.trim() }));
           setEmail("");
           setName("");
+          setTimeZone("");
           setValues({});
         },
       },

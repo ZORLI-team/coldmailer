@@ -145,7 +145,7 @@ When every step is done, Home says **You're set up** and what happens from here.
 
 **Takes** a few minutes a day.
 
-Every first email waits for you in **Review**, best fit first, with the research behind each claim. **Approve and enrol** enrols the contact and sends it on the campaign's schedule (you have 30 seconds to take it back), **Edit draft** changes it first, and **Reject** skips the company with a reason.
+Every first email waits for you in **Review**, best fit first, with the research behind each claim. **Approve and enrol** enrols the contact and sends it on the campaign's schedule (there is no undo, so check the email first), **Edit draft** changes it first, and **Reject** skips the company with a reason.
 
 ![Review: a first email with its evidence](../screenshots/review/1280-light.png)
 

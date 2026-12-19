@@ -63,6 +63,7 @@ async function sentTo(body: string) {
   return {
     workspaceId,
     mailbox,
+    raj,
     companyId,
     path: `/v1/companies/${companyId}/account`,
     owner: { workspaceId, userId: OWNER },
@@ -224,5 +225,21 @@ describe("suggested commitments", () => {
       200,
     );
     expect(mine.items).toHaveLength(1);
+  });
+
+  it("CR-139 a teammate's private mailbox's suggestions are never shown to the model", async () => {
+    suggestWith([
+      { kind: "discount", text: "the usual discount applies to your first order", value: null },
+    ]);
+    const t = await sentTo(USUAL);
+    await db()
+      .forWorkspace(t.workspaceId)
+      .update(accountCommitmentSuggestions, { mailboxId: "mbx_private" });
+    const before = suggestingCalls().length;
+    await writeTo(t.mailbox, t.raj, "Hi Raj,\n\nFollowing up on the plan. Worth a call?", "Plan");
+    const later = suggestingCalls().slice(before);
+    expect(later.length).toBeGreaterThan(0);
+    for (const call of later)
+      expect(JSON.stringify(call.body)).not.toContain("applies to your first order");
   });
 });

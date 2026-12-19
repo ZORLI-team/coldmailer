@@ -23,7 +23,7 @@ import {
   type Database,
 } from "@ce/db";
 import { authorizeContentRead } from "../../platform/ownership/index.ts";
-import { mayApprove, ownershipOf, type Approver } from "./access.ts";
+import { assigneeOf, mayApprove, ownershipOf, type Approver } from "./access.ts";
 import {
   draftedVersion,
   findDraft,
@@ -49,15 +49,22 @@ export interface DraftView {
   readonly canApprove: boolean;
 }
 
-async function authorizeMailbox(context: ReadContext, mailboxId: string): Promise<boolean> {
+async function authorizeMailbox(
+  context: ReadContext,
+  mailboxId: string,
+  threadId: string,
+): Promise<boolean> {
   const { viewer } = context.approver;
   await authorizeContentRead(context.db, {
     viewer,
     resource: { resourceType: "mailbox", resourceId: mailboxId },
     correlationId: context.correlationId,
   });
-  const owner = await ownershipOf(context.db.forWorkspace(viewer.workspaceId), mailboxId);
-  return owner !== null && mayApprove(owner, context.approver);
+  const repository = context.db.forWorkspace(viewer.workspaceId);
+  const owner = await ownershipOf(repository, mailboxId);
+  return (
+    owner !== null && mayApprove(owner, context.approver, await assigneeOf(repository, threadId))
+  );
 }
 
 async function viewOf(context: ReadContext, draft: DraftRow, canApprove: boolean) {
@@ -73,7 +80,11 @@ async function viewOf(context: ReadContext, draft: DraftRow, canApprove: boolean
 export async function readDraft(context: ReadContext, draftId: string): Promise<DraftView> {
   const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
   const draft = await findDraft(repository, draftId);
-  return await viewOf(context, draft, await authorizeMailbox(context, draft.mailboxId));
+  return await viewOf(
+    context,
+    draft,
+    await authorizeMailbox(context, draft.mailboxId, draft.threadId),
+  );
 }
 
 /** The thread's newest draft, or null when it has none. */
@@ -85,7 +96,7 @@ export async function readThreadDraft(
   const [thread] = await repository.select(threads, { where: eq(threads.id, threadId), limit: 1 });
   if (thread === undefined)
     throw new AppError(CORE_ERRORS.notFound, { details: { resourceType: "thread", threadId } });
-  const canApprove = await authorizeMailbox(context, thread.mailboxId);
+  const canApprove = await authorizeMailbox(context, thread.mailboxId, thread.id);
   const [draft] = await repository.select(drafts, {
     where: eq(drafts.threadId, threadId),
     orderBy: [desc(drafts.basisAt), desc(drafts.createdAt)],
@@ -133,7 +144,7 @@ export async function readVersions(
 ): Promise<{ items: VersionRow[]; next: number | null }> {
   const repository = context.db.forWorkspace(context.approver.viewer.workspaceId);
   const draft = await findDraft(repository, draftId);
-  await authorizeMailbox(context, draft.mailboxId);
+  await authorizeMailbox(context, draft.mailboxId, draft.threadId);
   const rows = await repository.select(draftVersions, {
     where: and(
       eq(draftVersions.draftId, draft.id),

@@ -15,7 +15,11 @@
  * so a template copies into a workspace only when it is something a person
  * could have saved there.
  */
-import { PERSONA_TEXT_MAX_CHARACTERS, PERSONA_WHY_MAX_CHARACTERS } from "@ce/core/constants";
+import {
+  PERSONA_TEXT_MAX_CHARACTERS,
+  PERSONA_WHY_MAX_CHARACTERS,
+  NAME_MAX_CHARACTERS,
+} from "@ce/core/constants";
 import { z } from "zod";
 import { personaInputSchema } from "../personas/http/schemas.ts";
 import { LIST_PARTS } from "../personas/index.ts";
@@ -30,8 +34,6 @@ export const TEMPLATE_COLLECTIONS: Readonly<Record<TemplateKind, string>> = Obje
   sequence: "sequence-templates",
 });
 
-const NAME_CHARACTERS = 200;
-
 const optionalText = (characters: number) =>
   z
     .string()
@@ -41,7 +43,7 @@ const optionalText = (characters: number) =>
     .transform((text) => (text === undefined || text === null || text === "" ? null : text));
 
 const headerSchema = z.object({
-  name: z.string().trim().min(1).max(NAME_CHARACTERS),
+  name: z.string().trim().min(1).max(NAME_MAX_CHARACTERS),
   description: optionalText(PERSONA_WHY_MAX_CHARACTERS),
   industry: optionalText(PERSONA_TEXT_MAX_CHARACTERS),
 });

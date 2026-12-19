@@ -5,11 +5,7 @@
  * campaign screens' hooks, which refresh what they touch.
  */
 import { useGetCampaign, useListCompanies } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 /** The draft the wizard is building; nothing is read before there is one. */
 export function useDraft(id: string | undefined) {

@@ -15,8 +15,8 @@ import {
   useWriteSendingDomainRecords,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type SendingDomain = Schemas.SendingDomain;
 export type DomainList = Schemas.SendingDomainList;
@@ -24,10 +24,6 @@ export type RecordCheck = SendingDomain["records"][number];
 
 /** The settings section holding the workspace's main domain. */
 export const MAIN_DOMAIN_SECTION = "sending_domains";
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useDomains() {
   return useListSendingDomains({}, { enabled: useWorkspaceChosen() });

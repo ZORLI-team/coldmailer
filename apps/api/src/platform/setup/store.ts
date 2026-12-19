@@ -4,7 +4,7 @@
  * instead of being lost. That is what makes "the first person to sign in"
  * exactly one person (AC-F009-3).
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { isConflict } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
 import { type AccountSettings, type SettingChange } from "../settings/index.ts";
 import {
@@ -33,10 +33,6 @@ export interface SetupStore {
    * instance admin afterwards.
    */
   claimFirstAdmin(userId: string, change: SettingChange): Promise<boolean>;
-}
-
-function isConflict(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.conflict.code;
 }
 
 export interface SetupStoreOptions {

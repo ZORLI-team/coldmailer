@@ -5,6 +5,7 @@
 // Token lifecycle; AC-F017-4).
 import { RETRY_DELAYS_SECONDS, TOKEN_REFRESH_DEGRADED_AFTER } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
+import { randomMasterKey } from "../../platform/vault/fixtures/vault.ts";
 import {
   appRow,
   clock,
@@ -22,6 +23,8 @@ import {
   setAppDisabled,
   useCoordinator,
 } from "./fixtures/coordinator.ts";
+import { coordinatorOverrides, setCoordinatorOverrides } from "./overrides.ts";
+import { alarmOf } from "./pacing/fixtures/pacing.ts";
 
 useCoordinator();
 
@@ -158,5 +161,28 @@ describe("refresh failures", () => {
     ]);
     expect(await refreshFailuresOf(workspaceId, app.id)).toHaveLength(0);
     expect(await mailbox.stub.status()).toMatchObject({ failures: 2, health: "healthy" });
+  });
+
+  it("CR-139 a refresh that throws (the vault cannot be read) sets the alarm again instead of losing it", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await connect(workspaceId, await providerApp(workspaceId));
+    clock.advance(MS_PER_HOUR);
+    const working = setCoordinatorOverrides({
+      ...coordinatorOverrides(),
+      masterKey: randomMasterKey(),
+    });
+    try {
+      await fireAlarm(mailbox);
+    } finally {
+      setCoordinatorOverrides(working);
+    }
+    expect(await alarmOf(mailbox.stub)).toBe(
+      clock.now() + (RETRY_DELAYS_SECONDS[0] ?? 0) * MS_PER_SECOND,
+    );
+    clock.advance((RETRY_DELAYS_SECONDS[0] ?? 0) * MS_PER_SECOND);
+    refresher.answers.push(refreshed("fake-access-token-1"));
+    await fireAlarm(mailbox);
+    expect(refresher.requests).toHaveLength(1);
+    expect(await mailbox.stub.status()).toMatchObject({ health: "healthy", failures: 0 });
   });
 });

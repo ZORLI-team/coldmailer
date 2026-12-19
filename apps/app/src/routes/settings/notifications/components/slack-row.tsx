@@ -11,6 +11,7 @@ import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { t } from "../../../../messages/index.ts";
 import { ntw } from "./messages.ts";
 import { SettingsRow } from "../../components/settings-row.tsx";
+import { SETTINGS_UPDATE, useHolds } from "../../../../lib/access.ts";
 import { useSlack, useSlackChanges } from "../queries.ts";
 
 const FORM_ID = "slack-webhook-form";
@@ -87,6 +88,8 @@ export function SlackSettings() {
   const slack = useSlack();
   const changes = useSlackChanges();
   const [editing, setEditing] = useState(false);
+  // Members see whether it is set; Owners and Admins change it (settings.update).
+  const mayUpdate = useHolds(SETTINGS_UPDATE) !== false;
   const masked = slack.data?.masked ?? null;
   const text = slack.isError
     ? ntw("slack.unavailable")
@@ -101,27 +104,29 @@ export function SlackSettings() {
           title={ntw("slack.title")}
           text={text}
           action={
-            <span className="ce-app-form__actions">
-              {masked === null ? null : (
+            mayUpdate ? (
+              <span className="ce-app-form__actions">
+                {masked === null ? null : (
+                  <Button
+                    variant="quiet"
+                    disabled={changes.remove.isPending}
+                    onClick={() => {
+                      changes.remove.mutate({}, { onSuccess: () => toast(ntw("slack.removed")) });
+                    }}
+                  >
+                    {ntw("slack.remove")}
+                  </Button>
+                )}
                 <Button
-                  variant="quiet"
-                  disabled={changes.remove.isPending}
+                  disabled={slack.isPending || slack.isError}
                   onClick={() => {
-                    changes.remove.mutate({}, { onSuccess: () => toast(ntw("slack.removed")) });
+                    setEditing(true);
                   }}
                 >
-                  {ntw("slack.remove")}
+                  {masked === null ? ntw("slack.add") : ntw("slack.change")}
                 </Button>
-              )}
-              <Button
-                disabled={slack.isPending || slack.isError}
-                onClick={() => {
-                  setEditing(true);
-                }}
-              >
-                {masked === null ? ntw("slack.add") : ntw("slack.change")}
-              </Button>
-            </span>
+              </span>
+            ) : null
           }
         />
       </ul>

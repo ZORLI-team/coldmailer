@@ -9,6 +9,7 @@
 import { fillMessage } from "../../messages/fill.ts";
 import { t, type MessageKey } from "../../messages/index.ts";
 import words from "./messages.json";
+import { SETTINGS_PROBLEMS } from "./settings-problems.ts";
 
 export type WordKey = MessageKey | keyof typeof words;
 
@@ -121,6 +122,8 @@ export const PROBLEMS = {
       "approval.undo_closed": "inbox.problem.undoClosed",
       "approval.body_invalid": "inbox.problem.bodyInvalid",
       "inbox.nothing_to_label": "inbox.problem.nothingToLabel",
+      "inbox.assign_not_allowed": "inbox.problem.assignNotAllowed",
+      "inbox.not_shared": "inbox.problem.notShared",
     },
   },
   mailboxConnect: {
@@ -138,6 +141,7 @@ export const PROBLEMS = {
       "mailbox.limit_reached": "mailboxConnect.problem.limit_reached",
       "mailbox.credentials_refused": "mailboxConnect.problem.credentials_refused",
       "mailbox.server_unreachable": "mailboxConnect.problem.server_unreachable",
+      "mailbox.code_invalid": "mailboxConnect.problem.code_invalid",
       "auth.forbidden": "mailboxConnect.forbidden",
     },
   },
@@ -202,12 +206,18 @@ export const PROBLEMS = {
       "provider_app.invalid_fields": "providerApps.problem.invalidFields",
     },
   },
+  replyVoice: {
+    title: "replyVoice.problemTitle",
+    codes: { "auth.forbidden": "replyVoice.forbidden" },
+  },
+  ...SETTINGS_PROBLEMS,
   results: { title: "results.problemTitle", codes: { "auth.forbidden": "results.forbidden" } },
   review: {
     title: "review.problemTitle",
     codes: {
       "auth.forbidden": "review.forbidden",
       "review.not_enrollable": "review.problem.notEnrollable",
+      "review.angle_offer_differs": "review.problem.offerDiffers",
       "review.time_zone_needed": "review.problem.timeZone",
       "review.sequence_slots_missing": "review.problem.slots",
       "review.angle_flagged": "review.problem.flagged",
@@ -236,6 +246,7 @@ export const PROBLEMS = {
       "auth.forbidden": "sequences.forbidden",
       "sequence.version_changed": "sequences.versionChanged",
       "sequence.footer_required": "sequences.footer.missingTitle",
+      "sequence.time_zone_needed": "review.problem.timeZone",
     },
   },
   setup: { title: "setup.problemTitle", codes: SETUP_CODES },

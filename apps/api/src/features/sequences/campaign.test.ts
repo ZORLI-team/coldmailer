@@ -120,6 +120,28 @@ describe("enrolments of a campaign", () => {
     expect(await enrollmentNow(row)).toMatchObject({ status: "completed", stepsSent: 2 });
   });
 
+  it("CR-139 archiving stops the campaign's enrolments at their next wake: nothing more is sent", async () => {
+    const setUp = await campaignSetUp();
+    moveToMonday(10);
+    const row = await enrolled(setUp.mailbox, setUp.sequenceId);
+    await check(row);
+    expect(raw(setUp.mailbox.address)).toHaveLength(1);
+    const data = db();
+    await data.batch([
+      data
+        .forWorkspace(setUp.workspaceId)
+        .update(
+          campaigns,
+          { status: "archived", archivedAt: clock.now(), archivedBy: "usr_owner" },
+          eq(campaigns.id, setUp.campaignId),
+        ),
+    ]);
+    clock.advance(3 * MS_PER_DAY);
+    expect(await check(row, 2)).toMatchObject({ done: true, status: "stopped" });
+    expect(raw(setUp.mailbox.address)).toHaveLength(1);
+    expect(await enrollmentNow(row)).toMatchObject({ stopReason: "stopped_by_person" });
+  });
+
   it("AC-F042-4 a draft campaign's enrolments wait for its launch", async () => {
     const setUp = await campaignSetUp({ status: "draft" });
     moveToMonday(10);

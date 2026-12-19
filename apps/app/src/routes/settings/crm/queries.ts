@@ -14,18 +14,14 @@ import {
   useUpdateSetting,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type CrmProvider = Schemas.CrmProvider;
 export type CrmImportResult = Schemas.CrmDoNotContactImportResult;
 
 /** The workspace settings section listing the CRMs it turned on. */
 export const CRM_SECTION = "crm";
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useCrms() {
   return useListCrms({}, { enabled: useWorkspaceChosen() });

@@ -6,11 +6,20 @@ import { z } from "@hono/zod-openapi";
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const COMPANY_ID = new RegExp(`^co_${ULID}$`);
 
+const PERSONA_ID = new RegExp(`^prs_${ULID}$`);
+const CURSOR = new RegExp(`^co_${ULID}~prs_${ULID}$`);
+
 export const companyParamsSchema = z.object({ companyId: z.string().regex(COMPANY_ID) });
+export const personaQuerySchema = z.object({
+  personaId: z.string().regex(PERSONA_ID).optional().openapi({
+    description:
+      "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out.",
+  }),
+});
 export const rejectedQuerySchema = z.object({
   before: z
     .string()
-    .regex(COMPANY_ID)
+    .regex(CURSOR)
     .optional()
     .openapi({ description: "The `next` of the previous page." }),
 });
@@ -38,6 +47,17 @@ export const fitSchema = z
   })
   .openapi("FitScore");
 
+export const rejectedFitSchema = fitSchema
+  .extend({
+    companyName: z.string().nullable(),
+    companyDomain: z.string().nullable(),
+    personaName: z
+      .string()
+      .nullable()
+      .openapi({ description: "The persona's name, or null when it is private to someone else." }),
+  })
+  .openapi("RejectedCompany");
+
 export const rejectedPageSchema = z
-  .object({ items: z.array(fitSchema), next: z.string().nullable() })
+  .object({ items: z.array(rejectedFitSchema), next: z.string().nullable() })
   .openapi("RejectedCompanies");

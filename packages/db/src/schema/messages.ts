@@ -26,6 +26,8 @@ export type MessageStatus = (typeof STATUSES)[number];
 export interface MessageAddresses {
   to: string[];
   cc: string[];
+  /** An inbound message's Reply-To, when it named one (CR-139). */
+  replyTo?: string[];
 }
 
 export const messages = sqliteTable(

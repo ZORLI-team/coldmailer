@@ -3,7 +3,8 @@
  * roles of the workspace's permission maps in BuildBase (the workspace's
  * own map for a role, else the organisation's), each limited to the keys
  * the person making the key holds there, so a key never does more than its
- * maker. BuildBase's own `workspace:` keys and the instance's keys are left
+ * maker. The workspace's owner holds every workspace key (as the permission
+ * guard lets them, CR-139), so the owner's keys get their role's keys. BuildBase's own `workspace:` keys and the instance's keys are left
  * out. Read with the maker's session, as `permissions.check` reads them.
  */
 import type { Context } from "hono";
@@ -29,14 +30,14 @@ export interface RoleMaps {
 
 export type RoleSource = (c: Context<AppEnv>) => Promise<RoleMaps>;
 
-/** The role maps limited to `mine`, from the workspace's and the organisation's maps. */
+/** The role maps limited to `mine` (`all` for the owner), from the workspace's and the organisation's maps. */
 export function roleMaps(
   maps: readonly (Record<string, string[]> | undefined)[],
-  mine: readonly string[],
+  mine: readonly string[] | "all",
 ): RoleMaps {
   const merged: Record<string, string[]> = {};
   for (const map of maps) for (const [role, keys] of Object.entries(map ?? {})) merged[role] = keys;
-  const held = new Set(mine);
+  const held = new Set(mine === "all" ? Object.values(merged).flat() : mine);
   return Object.freeze({
     roles: Object.keys(merged).sort(),
     grants(role: string) {
@@ -63,7 +64,10 @@ export const buildBaseRoles: RoleSource = async (c) => {
     http.orgSettings(),
     (await facade.sessions()).access(session, workspace),
   ]);
-  return roleMaps([settings.workspace?.permissions, found?.permissions], access.permissions);
+  return roleMaps(
+    [settings.workspace?.permissions, found?.permissions],
+    access.isOwner ? "all" : access.permissions,
+  );
 };
 
 let source: RoleSource = buildBaseRoles;

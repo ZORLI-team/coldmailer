@@ -8,7 +8,7 @@ import { CORE_ERRORS, AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { signatureTextSchema, templateInputSchema, type TemplateInput } from "@ce/core/templates";
-import { and, eq, inArray, signatures, templates, type Database, type Row } from "@ce/db";
+import { and, eq, signatures, templates, type Database, type Row, inJsonList } from "@ce/db";
 
 export type TemplateRow = Row<typeof templates>;
 export type SignatureRow = Row<typeof signatures>;
@@ -109,7 +109,7 @@ export async function signatureFor(
       ? [ownerKeyOf(mailboxId, null)]
       : [ownerKeyOf(mailboxId, userId), ownerKeyOf(mailboxId, null), ownerKeyOf(null, userId)];
   const rows = await db.forWorkspace(workspaceId).select(signatures, {
-    where: and(inArray(signatures.ownerKey, order)),
+    where: and(inJsonList(signatures.ownerKey, order)),
     limit: order.length,
   });
   for (const key of order) {

@@ -17,7 +17,7 @@
   "research.stopped.stopped_by_person": "Research stopped. Runs already going finished.",
   "research.stopped.workspace_archived": "Research stopped: this workspace is archived.",
   "research.stopped.persona_gone": "Research stopped: this persona version is gone.",
-  "research.stoppedText": "{count} companies were not researched. Research the rest when you are ready.",
+  "research.stoppedText": "{count} {count|company was|companies were} not researched. Research the rest when you are ready.",
   "research.skipped": "Skipped:",
   "research.reason.do_not_contact": "{count} on your do-not-contact list",
   "research.reason.running": "{count} being researched already",

@@ -53,6 +53,8 @@ export const resultEnrollments = sqliteTable(
     replyMailboxId: text("reply_mailbox_id"),
     repliedAt: integer("replied_at"),
     unsubscribedAt: integer("unsubscribed_at"),
+    /** When its first cold email went: replies and unsubscribes count on that day (CR-139). */
+    firstSentAt: integer("first_sent_at"),
     enrolledAt: integer("enrolled_at").notNull(),
   },
   (table) => [
@@ -121,6 +123,8 @@ export const resultCounts = sqliteTable(
     /** A label kept with the key when nothing else names it (an angle's use case). */
     label: text("label"),
     sent: integer("sent").notNull(),
+    /** Enrolments whose first cold email went that day: what reply rates divide by (CR-139). */
+    contacted: integer("contacted").notNull().default(0),
     replied: integer("replied").notNull(),
     positive: integer("positive").notNull(),
     unsubscribed: integer("unsubscribed").notNull(),

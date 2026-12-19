@@ -170,6 +170,7 @@ export function threadAnswer(state, thread) {
     intent: thread.triage?.intent ?? null,
     triageStatus: thread.triage?.status ?? null,
     needsReply: last?.direction === "inbound",
+    assignedTo: null,
   };
 }
 

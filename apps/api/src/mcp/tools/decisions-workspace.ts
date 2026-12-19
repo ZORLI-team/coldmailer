@@ -3,7 +3,9 @@
  * domains, models, notifications, events and workspace settings. Every
  * update that neither sends email nor takes a secret is an agent's
  * (CR-125): discarding a draft or undoing its approval, choosing models,
- * sharing, and workspace settings, except turning Pause all sending off.
+ * un-sharing, and workspace settings, except the changes `person-changes.ts`
+ * keeps for a person (CR-139): turning Pause all sending off, the spend cap,
+ * the main domain, a blank footer, reading private mailboxes, and sharing a mailbox.
  */
 import {
   action,
@@ -14,8 +16,8 @@ import {
   write,
   WHY,
   type AgentDecision,
-  type ToolArgs,
 } from "./decision-kinds.ts";
+import { settingNeedsPerson, sharesItem } from "./person-changes.ts";
 
 const INBOX = "/inbox";
 const MAILBOXES = "/mailboxes";
@@ -30,20 +32,7 @@ const MODEL = { name: "choose_model", title: "Choose or clear the model for a sl
 // CR-127: saving and removing a view share one tool, so attributes fit within MCP_TOOLS_MAX.
 const SAVED_VIEW = { name: "manage_saved_view", title: "Save or remove one of your inbox views" };
 
-/** The workspace's safety stop (`features/sequences/settings.ts`). */
-export const SENDING_PAUSE_SECTION = "sending_pause";
-
-/**
- * Pausing all sending is an agent's to do; turning it off restarts email, so
- * any value of the section but `paused: true` is a person's (CR-125).
- */
-export function resumesSending(args: ToolArgs): string | undefined {
-  if (args["section"] !== SENDING_PAUSE_SECTION) return undefined;
-  const body = args["body"];
-  const value = typeof body === "object" && body !== null ? (body as ToolArgs)["value"] : null;
-  const paused = typeof value === "object" && value !== null ? (value as ToolArgs)["paused"] : null;
-  return paused === true ? undefined : "Turning Pause all sending off restarts email";
-}
+export { resumesSending, SENDING_PAUSE_SECTION } from "./person-changes.ts";
 
 export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
   // The inbox (T-034).
@@ -52,6 +41,8 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   getThread: tool("read", "get_thread"),
   searchThreads: tool("read", "search_threads"),
   pickThreadIntent: write("/inbox?thread={id}", { name: "set_thread_intent" }),
+  // CR-139: the assignee may approve the thread's drafts.
+  assignThread: never(WHY.approves),
   listSavedViews: read(),
   saveSavedView: write(INBOX, { group: action(SAVED_VIEW, "save") }),
   removeSavedView: write(INBOX, { group: action(SAVED_VIEW, "remove") }),
@@ -103,8 +94,11 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   replayDeadLetter: never("replaying a handler may send email; operations are a person's"),
   // Workspace settings (T-016): no workspace section holds a secret; instance ones answer 409.
   getSetting: read({ name: "get_workspace_setting" }),
-  updateSetting: write(SETTINGS, { name: "update_workspace_setting", needsPerson: resumesSending }),
+  updateSetting: write(SETTINGS, {
+    name: "update_workspace_setting",
+    needsPerson: settingNeedsPerson,
+  }),
   // Sharing (T-016): who sees a person's mailbox and items; the owner's own call, as in the app.
   listResources: read({ name: "list_items_of_kind" }),
-  changeResourceScope: write(MAILBOXES, { name: "change_item_scope" }),
+  changeResourceScope: write(MAILBOXES, { name: "change_item_scope", needsPerson: sharesItem }),
 });

@@ -4,6 +4,7 @@
 // active again. Against the fake Cloudflare API and a fake clock.
 import {
   TRACKING_DOMAIN_PENDING_CHECK_MINUTES,
+  TRACKING_DOMAIN_PENDING_EXPIRY_DAYS,
   TRACKING_DOMAIN_RECHECK_HOURS,
 } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
@@ -28,6 +29,7 @@ useTrackingApi();
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 async function activeDomain() {
   const { workspaceId, archive } = await provisionedWorkspace();
@@ -119,12 +121,35 @@ describe("tracking domain checks", () => {
     expect(entry?.dueAt).toBe(clock.now() + TRACKING_DOMAIN_RECHECK_HOURS * HOUR);
   });
 
-  it("T-057 a domain whose workspace is archived leaves the schedule", async () => {
-    const { workspaceId, archive } = await activeDomain();
+  it("T-057 CR-139 a domain whose workspace is archived leaves the schedule, and Cloudflare, once Cloudflare answers", async () => {
+    const { workspaceId, hostname, archive } = await activeDomain();
     await archive();
+    saas.down = true;
+    clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * HOUR);
+    expect(await checkDueTrackingDomains(jobContext())).toBe(0);
+    expect((await trackingRowsOf(workspaceId)).hostnames).toHaveLength(1);
+    saas.down = false;
     clock.advance(TRACKING_DOMAIN_RECHECK_HOURS * HOUR);
     expect(await checkDueTrackingDomains(jobContext())).toBe(0);
     expect((await trackingRowsOf(workspaceId)).hostnames).toEqual([]);
+    expect(saas.hostnames.map((each) => each.hostname)).not.toContain(hostname);
+  });
+
+  it("CR-139 a domain still pending after TRACKING_DOMAIN_PENDING_EXPIRY_DAYS is removed, freeing its hostname", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    await connectInstance(as);
+    const hostname = uniqueHostname();
+    await send("POST", "/v1/tracking-domains", as, { hostname });
+    clock.advance(TRACKING_DOMAIN_PENDING_EXPIRY_DAYS * DAY - MINUTE);
+    expect(await checkDueTrackingDomains(jobContext())).toBe(1);
+    expect(await statusOf(workspaceId)).toEqual({ status: "pending", problem: "cname_pending" });
+    clock.advance(TRACKING_DOMAIN_PENDING_CHECK_MINUTES * MINUTE);
+    expect(await checkDueTrackingDomains(jobContext())).toBe(0);
+    const rows = await trackingRowsOf(workspaceId);
+    expect([rows.domains, rows.hostnames]).toEqual([[], []]);
+    expect(saas.hostnames.map((each) => each.hostname)).not.toContain(hostname);
+    expect(rows.audit.map((entry) => entry.action)).toContain("tracking_domain.removed");
   });
 
   it("T-057 the checks run as the tracking_domains job of the every-minute Cron Trigger", () => {

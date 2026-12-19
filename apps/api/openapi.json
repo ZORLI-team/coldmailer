@@ -137,9 +137,9 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/EventRecord" } },
-          "nextCursor": { "type": ["string", "null"] }
+          "next": { "type": ["string", "null"] }
         },
-        "required": ["items", "nextCursor"]
+        "required": ["items", "next"]
       },
       "EventRecord": {
         "type": "object",
@@ -208,9 +208,9 @@
         "type": "object",
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/DeadLetter" } },
-          "nextCursor": { "type": ["string", "null"] }
+          "next": { "type": ["string", "null"] }
         },
-        "required": ["items", "nextCursor"]
+        "required": ["items", "next"]
       },
       "DeadLetter": {
         "type": "object",
@@ -873,6 +873,21 @@
         },
         "required": ["type", "id", "scope", "ownerId", "state"]
       },
+      "AwaitingItem": {
+        "allOf": [
+          { "$ref": "#/components/schemas/OwnedResource" },
+          {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": ["string", "null"],
+                "description": "A mailbox's address, or a persona's, offer's or provider app's name; null when its row is gone."
+              }
+            },
+            "required": ["label"]
+          }
+        ]
+      },
       "ProviderAppList": {
         "type": "object",
         "properties": {
@@ -1243,6 +1258,11 @@
             "type": "string",
             "enum": ["personal", "shared"],
             "description": "`personal`: private, its content its owner's alone; `shared`: every member sees it."
+          },
+          "verificationCode": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "Hosted mode: the 6-digit code from the check email, after a 409 `mailbox.address_unproven`."
           }
         },
         "required": ["address", "password", "smtp", "imap", "visibility"],
@@ -1358,7 +1378,7 @@
       "DnsRecordFix": {
         "type": ["object", "null"],
         "properties": {
-          "type": { "type": "string", "enum": ["MX", "TXT"] },
+          "type": { "type": "string", "enum": ["MX", "TXT", "CNAME"] },
           "host": { "type": "string" },
           "value": {
             "type": ["string", "null"],
@@ -1717,7 +1737,11 @@
             "type": ["string", "null"],
             "enum": ["completed", "needs_review", null]
           },
-          "needsReply": { "type": "boolean" }
+          "needsReply": { "type": "boolean" },
+          "assignedTo": {
+            "type": ["string", "null"],
+            "description": "The member who works the thread, in a shared mailbox; null for nobody."
+          }
         },
         "required": [
           "id",
@@ -1732,7 +1756,8 @@
           "messageCount",
           "intent",
           "triageStatus",
-          "needsReply"
+          "needsReply",
+          "assignedTo"
         ]
       },
       "InboxCounts": {
@@ -1773,7 +1798,10 @@
           "status": { "type": "string", "enum": ["completed", "needs_review"] },
           "intent": { "type": ["string", "null"] },
           "confidence": { "type": ["number", "null"] },
-          "source": { "type": ["string", "null"], "enum": ["rules", "model", "person", null] },
+          "source": {
+            "type": ["string", "null"],
+            "enum": ["rules", "model", "person", "agent", null]
+          },
           "reviewReason": { "type": ["string", "null"] },
           "summary": { "type": ["string", "null"] },
           "questions": { "type": "array", "items": { "type": "string" } }
@@ -1815,6 +1843,28 @@
           }
         },
         "required": ["intent"],
+        "additionalProperties": false
+      },
+      "ThreadAssignee": {
+        "type": "object",
+        "properties": {
+          "threadId": { "type": "string" },
+          "assignedTo": { "type": ["string", "null"] },
+          "assignedAt": { "type": ["integer", "null"] }
+        },
+        "required": ["threadId", "assignedTo", "assignedAt"]
+      },
+      "ThreadAssigneeInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The member to assign (their BuildBase user id), or null for nobody."
+          }
+        },
+        "required": ["userId"],
         "additionalProperties": false
       },
       "InboxSavedViews": {
@@ -2384,7 +2434,7 @@
           "mailboxId": { "type": "string", "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$" },
           "timeZone": {
             "type": "string",
-            "description": "The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC.",
+            "description": "The prospect's IANA time zone, for the send window; the contact's stored one when left out. With neither, the enrolment is refused (`sequence.time_zone_needed`).",
             "example": "Europe/Berlin"
           },
           "values": {
@@ -2481,7 +2531,12 @@
                 },
                 "required": ["sent", "bounced", "rate"]
               },
-              "pauseRate": { "type": "number", "minimum": 0, "maximum": 1 }
+              "pauseRate": { "type": "number", "minimum": 0, "maximum": 1 },
+              "domain": {
+                "type": "string",
+                "enum": ["pending", "passing", "failing", "not_added"],
+                "description": "Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass."
+              }
             },
             "required": [
               "paused",
@@ -2492,8 +2547,25 @@
               "rampStepPerDay",
               "warming",
               "bounces",
-              "pauseRate"
+              "pauseRate",
+              "domain"
             ]
+          },
+          "reading": {
+            "type": "object",
+            "properties": {
+              "lastReadAt": { "type": ["integer", "null"] },
+              "failingSince": {
+                "type": ["integer", "null"],
+                "description": "Since when every read of the mailbox has failed; null while reads succeed."
+              },
+              "errorCode": {
+                "type": ["string", "null"],
+                "description": "The last failed read's code."
+              }
+            },
+            "required": ["lastReadAt", "failingSince", "errorCode"],
+            "description": "How replies are read from the mailbox (CR-139)."
           }
         },
         "required": [
@@ -2505,7 +2577,8 @@
           "mine",
           "access",
           "status",
-          "sending"
+          "sending",
+          "reading"
         ]
       },
       "ResumedMailbox": {
@@ -3353,7 +3426,7 @@
           },
           "draft": { "$ref": "#/components/schemas/PersonaAgentDraftInput" }
         },
-        "required": ["text", "draft"],
+        "required": ["text"],
         "additionalProperties": false
       },
       "PersonaAgentDraftInput": {
@@ -3572,7 +3645,7 @@
           "research"
         ],
         "additionalProperties": false,
-        "description": "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it."
+        "description": "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. Left out, the agent works on the draft it last wrote, else the persona's current version, else an empty persona."
       },
       "PersonaTemplateList": {
         "type": "object",
@@ -4700,7 +4773,8 @@
               "duplicate_in_file",
               "already_in_workspace",
               "suppressed",
-              "do_not_contact"
+              "do_not_contact",
+              "company_archived"
             ]
           }
         },
@@ -4978,10 +5052,27 @@
       "RejectedCompanies": {
         "type": "object",
         "properties": {
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/FitScore" } },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/RejectedCompany" } },
           "next": { "type": ["string", "null"] }
         },
         "required": ["items", "next"]
+      },
+      "RejectedCompany": {
+        "allOf": [
+          { "$ref": "#/components/schemas/FitScore" },
+          {
+            "type": "object",
+            "properties": {
+              "companyName": { "type": ["string", "null"] },
+              "companyDomain": { "type": ["string", "null"] },
+              "personaName": {
+                "type": ["string", "null"],
+                "description": "The persona's name, or null when it is private to someone else."
+              }
+            },
+            "required": ["companyName", "companyDomain", "personaName"]
+          }
+        ]
       },
       "FitScore": {
         "type": "object",
@@ -5071,8 +5162,8 @@
           "title": { "type": ["string", "null"], "maxLength": 200 },
           "source": {
             "type": "string",
-            "enum": ["page", "pattern", "finder", "import"],
-            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, or an import."
+            "enum": ["page", "pattern", "finder", "import", "referral"],
+            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, an import, or a reply that named them as the person to write to."
           },
           "sourceDetail": {
             "type": ["string", "null"],
@@ -5151,7 +5242,10 @@
             "properties": {
               "address": { "type": "string" },
               "status": { "type": "string", "enum": ["valid", "risky", "invalid", "unchecked"] },
-              "source": { "type": "string", "enum": ["page", "pattern", "finder", "import"] },
+              "source": {
+                "type": "string",
+                "enum": ["page", "pattern", "finder", "import", "referral"]
+              },
               "checkedAt": { "type": "integer" }
             },
             "required": ["address", "status", "source", "checkedAt"],
@@ -5234,7 +5328,10 @@
                     "type": "string",
                     "enum": ["valid", "risky", "invalid", "unchecked"]
                   },
-                  "source": { "type": "string", "enum": ["page", "pattern", "finder", "import"] },
+                  "source": {
+                    "type": "string",
+                    "enum": ["page", "pattern", "finder", "import", "referral"]
+                  },
                   "checkedAt": { "type": "integer" }
                 },
                 "required": ["address", "status", "source", "checkedAt"],
@@ -5731,7 +5828,10 @@
       "CampaignLaunchCheck": {
         "type": "object",
         "properties": {
-          "key": { "type": "string", "enum": ["pool", "mailbox", "footer", "sequence"] },
+          "key": {
+            "type": "string",
+            "enum": ["main_domain", "pool", "mailbox", "footer", "sequence"]
+          },
           "mailboxId": { "type": ["string", "null"] },
           "ok": { "type": "boolean" },
           "problem": {
@@ -5742,6 +5842,7 @@
               "domain_not_added",
               "domain_failing",
               "main_domain",
+              "main_domain_unset",
               "too_many_mailboxes",
               "footer_missing",
               "sequence_slots",
@@ -5966,11 +6067,15 @@
             "type": "object",
             "properties": {
               "sent": { "type": "integer" },
+              "contacted": {
+                "type": "integer",
+                "description": "People whose first email went in the period: what a reply rate divides by."
+              },
               "replied": { "type": "integer" },
               "positive": { "type": "integer" },
               "unsubscribed": { "type": "integer" }
             },
-            "required": ["sent", "replied", "positive", "unsubscribed"]
+            "required": ["sent", "contacted", "replied", "positive", "unsubscribed"]
           },
           "byPersona": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
           "byAngle": { "type": "array", "items": { "$ref": "#/components/schemas/ResultGroup" } },
@@ -6015,11 +6120,15 @@
           "key": { "type": "string" },
           "label": { "type": "string" },
           "sent": { "type": "integer" },
+          "contacted": {
+            "type": "integer",
+            "description": "People whose first email went in the period: what a reply rate divides by."
+          },
           "replied": { "type": "integer" },
           "positive": { "type": "integer" },
           "unsubscribed": { "type": "integer" }
         },
-        "required": ["key", "label", "sent", "replied", "positive", "unsubscribed"]
+        "required": ["key", "label", "sent", "contacted", "replied", "positive", "unsubscribed"]
       },
       "ResultModelGroup": {
         "type": "object",
@@ -6246,6 +6355,10 @@
           "campaignId": { "type": ["string", "null"] },
           "sequenceId": { "type": ["string", "null"] },
           "position": { "type": ["integer", "null"] },
+          "version": {
+            "type": ["integer", "null"],
+            "description": "The sequence version the step's controls belong to; null for a campaign."
+          },
           "opens": { "type": ["boolean", "null"] },
           "clicks": { "type": ["boolean", "null"] },
           "untrackedLinks": { "type": "array", "items": { "type": "string" } },
@@ -6257,6 +6370,7 @@
           "campaignId",
           "sequenceId",
           "position",
+          "version",
           "opens",
           "clicks",
           "untrackedLinks",
@@ -6386,6 +6500,15 @@
           "description": { "type": "string" },
           "events": { "type": "array", "items": { "type": "string" } },
           "enabled": { "type": "boolean" },
+          "failingSince": {
+            "type": ["integer", "null"],
+            "description": "Since when every delivery has failed; null after a success. New deliveries then wait for the retry job."
+          },
+          "disabledReason": {
+            "type": ["string", "null"],
+            "enum": ["failing", null],
+            "description": "`failing` when it was turned off for failing WEBHOOK_OUT_MAX_HOURS; turn it on again to resume."
+          },
           "secretLast4": {
             "type": "string",
             "description": "The signing secret's last 4 characters."
@@ -6399,6 +6522,8 @@
           "description",
           "events",
           "enabled",
+          "failingSince",
+          "disabledReason",
           "secretLast4",
           "createdAt",
           "createdBy"
@@ -6639,9 +6764,10 @@
         "properties": {
           "added": { "type": "integer", "minimum": 0 },
           "alreadyListed": { "type": "integer", "minimum": 0 },
-          "invalid": { "type": "integer", "minimum": 0 }
+          "invalid": { "type": "integer", "minimum": 0 },
+          "truncated": { "type": "boolean" }
         },
-        "required": ["added", "alreadyListed", "invalid"]
+        "required": ["added", "alreadyListed", "invalid", "truncated"]
       },
       "AgentConnection": {
         "type": "object",
@@ -6693,6 +6819,13 @@
           "bytes",
           "failureCode"
         ]
+      },
+      "DataExports": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/DataExport" } }
+        },
+        "required": ["items"]
       },
       "DeletedPerson": {
         "type": "object",
@@ -6810,11 +6943,11 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "description": "From the previous page."
+              "description": "The `next` of the previous page."
             },
             "required": false,
-            "description": "From the previous page.",
-            "name": "cursor",
+            "description": "The `next` of the previous page.",
+            "name": "before",
             "in": "query"
           },
           {
@@ -6974,11 +7107,11 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "description": "From the previous page."
+              "description": "The `next` of the previous page."
             },
             "required": false,
-            "description": "From the previous page.",
-            "name": "cursor",
+            "description": "The `next` of the previous page.",
+            "name": "before",
             "in": "query"
           },
           {
@@ -7437,7 +7570,7 @@
             }
           },
           "403": {
-            "description": "The setup code stopped working (after the first admin only SETUP_TOKEN opens this route), or the caller is not an instance admin.",
+            "description": "The setup code stopped working (after the first admin only SETUP_TOKEN opens this route), or the caller is not an instance admin, or an admin's sign-in is not recent enough.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -7495,7 +7628,7 @@
             }
           },
           "403": {
-            "description": "The setup code stopped working, or the caller is not an instance admin.",
+            "description": "The setup code stopped working, the caller is not an instance admin, or an admin's sign-in is not recent enough.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -8206,7 +8339,7 @@
                   "properties": {
                     "items": {
                       "type": "array",
-                      "items": { "$ref": "#/components/schemas/OwnedResource" }
+                      "items": { "$ref": "#/components/schemas/AwaitingItem" }
                     },
                     "next": { "type": ["string", "null"] }
                   },
@@ -8768,7 +8901,7 @@
         "operationId": "connectSmtpMailbox",
         "tags": ["mailboxes"],
         "summary": "Connect a mailbox with SMTP and IMAP",
-        "description": "Only SMTP ports 465 and 587 and IMAP port 993 are accepted. Both servers are signed in to before anything is saved; the password goes to the vault.",
+        "description": "Only SMTP ports 465 and 587 and IMAP port 993 are accepted. Both servers are signed in to before anything is saved; the password goes to the vault. In hosted mode a new address is also checked: one check email is sent to it and looked for over IMAP; when it is not found, 409 `mailbox.address_unproven` asks for the code that email carries.",
         "x-permission": "mailboxes.connect",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
@@ -8804,13 +8937,13 @@
             }
           },
           "409": {
-            "description": "The address is connected in another workspace, or by another member.",
+            "description": "The address is connected elsewhere, or (hosted mode) it needs the check email's code.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "422": {
-            "description": "A server refused the sign-in or could not be reached.",
+            "description": "A server refused the sign-in or could not be reached, or a wrong code.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -9916,6 +10049,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": ["me"],
+              "description": "`me`: only the threads assigned to you (the counts leave this out)."
+            },
+            "required": false,
+            "description": "`me`: only the threads assigned to you (the counts leave this out).",
+            "name": "assigned",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "pattern": "^(\\d{1,15}):(thr_[0-9A-HJKMNP-TV-Z]{26})$",
               "description": "The `next` of the previous page."
             },
@@ -10104,7 +10248,7 @@
             }
           },
           "403": {
-            "description": "Missing the `threads.label` permission, or the mailbox is private.",
+            "description": "Missing the `threads.label` permission, the mailbox is private, or an agent picked a label that lets follow-ups go on (`inbox.agent_may_not_resume`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -10117,6 +10261,68 @@
           },
           "409": {
             "description": "No reply in the thread was triaged.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/threads/{id}/assignee": {
+      "put": {
+        "operationId": "assignThread",
+        "tags": ["inbox"],
+        "summary": "Set who works a shared mailbox's thread",
+        "description": "The assignee may approve the thread's drafts. Take a free thread or give back your own; assigning anyone else also needs `ownership.manage`.",
+        "x-permission": "mailboxes.send_shared",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ThreadAssigneeInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The thread's assignee now.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ThreadAssignee" } }
+            }
+          },
+          "400": {
+            "description": "The id or the body is invalid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the permission, or the change is someone else's to make (`inbox.assign_not_allowed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "There is no such thread you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "The thread is in a private mailbox (`inbox.not_shared`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -10194,6 +10400,17 @@
             "required": false,
             "description": "`all`, `needs_reply`, `needs_review` (Needs a look) or one intent.",
             "name": "filter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["me"],
+              "description": "`me`: only the threads assigned to you (the counts leave this out)."
+            },
+            "required": false,
+            "description": "`me`: only the threads assigned to you (the counts leave this out).",
+            "name": "assigned",
             "in": "query"
           },
           {
@@ -10977,7 +11194,7 @@
             }
           },
           "409": {
-            "description": "The thread has an open draft (`approval.draft_open`), no labelled message from the prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), or its newest message was already answered (`approval.already_answered`).",
+            "description": "The thread has an open draft (`approval.draft_open`), no labelled message from the prospect (`approval.nothing_to_answer`), a closing one (`approval.thread_closed`), an automatic one (`approval.automatic_reply`), or its newest message was already answered (`approval.already_answered`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -11358,7 +11575,7 @@
             }
           },
           "403": {
-            "description": "Missing `campaigns.launch`, or the mailbox is someone else's private one or cannot send.",
+            "description": "Missing `campaigns.launch`, or the mailbox is someone else's private one, cannot send, or is not in the pool of the campaign the sequence runs for.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -11376,7 +11593,7 @@
             }
           },
           "422": {
-            "description": "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`).",
+            "description": "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`), or no time zone was given and none is stored for the contact (`sequence.time_zone_needed`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -14808,7 +15025,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}$",
+              "pattern": "^co_[0-9A-HJKMNP-TV-Z]{26}~prs_[0-9A-HJKMNP-TV-Z]{26}$",
               "description": "The `next` of the previous page."
             },
             "required": false,
@@ -14843,7 +15060,7 @@
       "get": {
         "operationId": "getCompanyFit",
         "tags": ["fit"],
-        "summary": "Where one company stands for the persona its last research read for",
+        "summary": "Where one company stands for a persona (by default, the one last scored)",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -14852,6 +15069,17 @@
             "required": true,
             "name": "companyId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out."
+            },
+            "required": false,
+            "description": "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out.",
+            "name": "personaId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -14895,6 +15123,17 @@
             "required": true,
             "name": "companyId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$",
+              "description": "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out."
+            },
+            "required": false,
+            "description": "The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out.",
+            "name": "personaId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -15238,7 +15477,7 @@
             }
           },
           "409": {
-            "description": "Already decided, the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
+            "description": "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -17162,7 +17401,7 @@
       "get": {
         "operationId": "listTrackingControls",
         "tags": ["tracking"],
-        "summary": "List the tracking controls of the workspace's campaigns and sequence steps",
+        "summary": "List the tracking controls of the workspace's campaigns and of its sequences' current steps",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
@@ -18116,6 +18355,33 @@
           },
           "403": {
             "description": "Missing `data.export`, or the sign-in is not recent enough.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listExports",
+        "tags": ["data-rights"],
+        "summary": "The workspace's latest exports, newest first (at most EXPORTS_LISTED)",
+        "x-permission": "data.export",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The latest exports.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DataExports" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `data.export`.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

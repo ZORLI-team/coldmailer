@@ -7,7 +7,7 @@ import { useSetupApi } from "./fixtures/setup-api.ts";
 import { loggedCodes, setupFlow, type Answer } from "./fixtures/setup-flow.ts";
 
 const api = useSetupApi();
-const { saveWith, signInFirst } = setupFlow(api);
+const { saveWith, signInFirst, savedOrigins } = setupFlow(api);
 
 describe("the setup code (D-024)", () => {
   it("AC-F009-3 D-024 without SETUP_TOKEN, the code the API wrote to its logs opens setup", async () => {
@@ -120,6 +120,18 @@ describe("the app origins (D-024)", () => {
       body: JSON.stringify({ token: "nope", origins: [] }),
     });
     expect(wrongCode.status).toBe(401);
+  });
+
+  it("CR-139 the first admin's sign-in pins their origin as the app's only origin", async () => {
+    await saveWith(api.setupToken);
+    expect((await put([])).status).toBe(200);
+    expect(await savedOrigins()).toEqual([]);
+    const first = await signInFirst("first@example.com", api.setupToken, "https://app.example.com");
+    expect(first.admin).toBe(true);
+    expect(await savedOrigins()).toEqual(["https://app.example.com"]);
+    // Later sign-ins never replace what is saved.
+    await signInFirst("second@example.com", api.setupToken, "https://other.example.com");
+    expect(await savedOrigins()).toEqual(["https://app.example.com"]);
   });
 
   it("AC-F007-3 D-024 after setup, /config.json and CORS work with no variable set", async () => {

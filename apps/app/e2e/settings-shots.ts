@@ -6,7 +6,9 @@
  * screen (`provider-apps`, `models`, `discovery`, `contact-finding`,
  * `tracking-domains`, `crm`, `attributes` (CR-127), `developers`), to
  * docs/screenshots/settings/, and Attributes with a teammate picked under
- * Whose values (`attributes-team`, CR-129);
+ * Whose values (`attributes-team`, CR-129), and the sending rules sheet open
+ * (`sending`, CR-139), Delete a person's sheet open (`data-rights`, CR-139), and Members who left
+ * with Give to…'s sheet open (`transfers`, CR-139, the waiting items stubbed);
  * Settings: deployment (``, `tested`, `agent-client`), to
  * docs/screenshots/deployment/. Also the openers the browser checks share.
  * `pnpm screenshots` saves them with every screen; `node e2e/settings-shots.ts`
@@ -15,7 +17,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Page } from "playwright";
+import { chromium, type Locator, type Page } from "playwright";
 import { openDeployment, saveAgentClient, sectionOf, shootDeployment } from "./deployment-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -81,6 +83,74 @@ export async function openTeammateValues(stack: Stack, page: Page): Promise<void
   await page.mouse.move(0, 0);
 }
 
+/**
+ * Opens a sheet with the page at its top: a click would scroll the button
+ * into view, and a full-page capture then draws the sheet part-way down.
+ */
+async function openSheetAtTop(button: Locator): Promise<void> {
+  await button.evaluate((element) => {
+    window.scrollTo(0, 0);
+    if (element instanceof HTMLElement) element.click();
+  });
+}
+
+/** Settings with the sending rules sheet open (CR-139). */
+export async function openSendingRules(stack: Stack, page: Page): Promise<void> {
+  await openSettingsScreen(stack, page, "/settings", "Settings");
+  await openSheetAtTop(
+    page.getByRole("region", { name: "Sending" }).getByRole("button", { name: "Edit" }),
+  );
+  await page.getByRole("dialog", { name: "Sending rules" }).waitFor();
+}
+
+/** Settings with Data and privacy's Delete a person sheet open (CR-139). */
+export async function openDeletePerson(stack: Stack, page: Page): Promise<void> {
+  await openSettingsScreen(stack, page, "/settings", "Settings");
+  await openSheetAtTop(
+    page
+      .getByRole("region", { name: "Data and privacy" })
+      .getByRole("button", { name: "Delete a person" }),
+  );
+  await page.getByRole("dialog", { name: "Delete a person" }).waitFor();
+}
+
+/** Settings with a stubbed member who left and Give to…'s sheet open (CR-139). */
+export async function openGiveItems(stack: Stack, page: Page): Promise<void> {
+  const item = (type: string, id: string, label: string) => ({
+    type,
+    id,
+    scope: "personal",
+    ownerId: "cccccccccccccccccccccccc",
+    state: "awaiting_transfer",
+    label,
+  });
+  await page.route(`${stack.apiOrigin}/v1/ownership/transfers`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: {
+        "Access-Control-Allow-Origin": stack.appOrigin,
+        "Access-Control-Allow-Credentials": "true",
+      },
+      body: JSON.stringify({
+        items: [
+          item("mailbox", "mbx_01JD0000000000000000000031", "lee.leaver@example.com"),
+          item("persona", "prs_01JD0000000000000000000032", "Agency finance lead"),
+          item("offer", "off_01JD0000000000000000000033", "Month-end close audit"),
+        ],
+        next: null,
+      }),
+    }),
+  );
+  await openSettingsScreen(stack, page, "/settings", "Settings");
+  await openSheetAtTop(
+    page
+      .getByRole("region", { name: "Members who left" })
+      .getByRole("button", { name: "Give to…" }),
+  );
+  await page.getByRole("dialog", { name: "Give their items to a member" }).waitFor();
+}
+
 /** A settings screen once its title, its first read and the shell are on the page. */
 export async function openSettingsScreen(
   stack: Stack,
@@ -121,6 +191,11 @@ export async function shootSettings(
     await shootIn("settings", state, SETTINGS_WIDTHS, (page) =>
       openSettingsScreen(stack, page, path, heading),
     );
+  await shootIn("settings", "sending", SETTINGS_WIDTHS, (page) => openSendingRules(stack, page));
+  await shootIn("settings", "data-rights", SETTINGS_WIDTHS, (page) =>
+    openDeletePerson(stack, page),
+  );
+  await shootIn("settings", "transfers", SETTINGS_WIDTHS, (page) => openGiveItems(stack, page));
   addTeammate(stack);
   await shootIn("settings", "attributes-team", SETTINGS_WIDTHS, (page) =>
     openTeammateValues(stack, page),

@@ -74,6 +74,15 @@ function outcomeAfter(facts: EnrollmentFacts, messageId: string, intent: TriageI
 
 const delta = (after: boolean, before: boolean) => Number(after) - Number(before);
 
+/**
+ * The day an enrolment's outcome counts on: the day its first cold email
+ * went, so a period's replies are those of the people it contacted
+ * (CR-139); the event's own day when no send was counted.
+ */
+function cohortDay(facts: EnrollmentFacts, occurredAt: number): string {
+  return dayOf(facts.firstSentAt ?? occurredAt);
+}
+
 export function replyCounter(): EventHandler {
   return Object.freeze({
     name: RESULT_HANDLERS.replyCounted,
@@ -111,7 +120,7 @@ export function replyCounter(): EventHandler {
       );
       const queries = countQueries(
         workspace,
-        { day: dayOf(event.occurredAt), campaignId: facts.campaignId },
+        { day: cohortDay(facts, event.occurredAt), campaignId: facts.campaignId },
         groupsOf(facts, position ?? step.position, mailboxId ?? step.mailboxId),
         {
           replied: delta(after.replied, facts.replied),
@@ -154,7 +163,7 @@ export function unsubscribeCounter(): EventHandler {
       );
       const queries = countQueries(
         workspace,
-        { day: dayOf(event.occurredAt), campaignId: facts.campaignId },
+        { day: cohortDay(facts, event.occurredAt), campaignId: facts.campaignId },
         groupsOf(facts, step.position, message.mailboxId),
         { unsubscribed: 1 },
       );

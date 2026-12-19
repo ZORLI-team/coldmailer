@@ -62,3 +62,21 @@ export type CoordinatorStatus = Pick<
   | "sendsPaused"
   | "failures"
 > & { readonly nextRefreshAt: number | null };
+
+/** Why the coordinator no longer refreshes, or null while it does. */
+export function endedBy(state: CoordinatorState): "reconnect_needed" | "stopped" | null {
+  return state.health === "reconnect_needed" || state.health === "stopped" ? state.health : null;
+}
+
+export type AccessTokenAnswer =
+  | { readonly ok: true; readonly accessToken: string; readonly expiresAt: number }
+  | {
+      readonly ok: false;
+      readonly reason: "not_tracked" | "reconnect_needed" | "stopped" | "refresh_failed";
+    };
+
+export interface AccessTokenRequest {
+  /** The provider just refused the current token (a 401): refresh now. */
+  readonly rejected?: boolean;
+  readonly correlationId?: string;
+}

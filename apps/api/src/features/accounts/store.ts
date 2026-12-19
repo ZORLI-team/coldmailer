@@ -37,9 +37,6 @@ import { IMPORT_ERRORS } from "../import/errors.ts";
 /** Whether the reader may see what came from this mailbox; null is a person's or agent's entry. */
 export type Readable = (mailboxId: string | null) => boolean;
 
-/** Only manual entries: for drafts and readers who may read no mailbox. */
-export const manualOnly: Readable = (mailboxId) => mailboxId === null;
-
 /** Readable when manual, or from one of `mailboxIds`. */
 export function fromMailboxes(mailboxIds: readonly string[]): Readable {
   const set = new Set(mailboxIds);

@@ -18,6 +18,8 @@ export const replyHoldSchema = z.strictObject({
   approvalId: idSchema("evt"),
   dueAt: z.number().int().nonnegative(),
   correlationId: z.string().min(1).max(200),
+  /** Releases that failed in a row (CR-139); absent in a hold stored before. */
+  failures: z.number().int().nonnegative().optional(),
 });
 export type ReplyHold = z.output<typeof replyHoldSchema>;
 export type ReplyHoldInput = z.input<typeof replyHoldSchema>;

@@ -30,6 +30,7 @@ import {
   triageResults,
   type Row,
   type ScopedRepository,
+  inJsonList,
 } from "@ce/db";
 import { readStored, type BlobReader, type ReadMessage } from "../../triage/read.ts";
 import type { ColleagueThread, ThreadEntry, ThreadLayer } from "./layers.ts";
@@ -78,8 +79,8 @@ async function withAndSent(
   const [people, parties, sent] = await Promise.all([
     contactIds.length === 0
       ? []
-      : repository.select(contacts, { where: inArray(contacts.id, contactIds) }),
-    repository.select(threadParticipants, { where: inArray(threadParticipants.threadId, ids) }),
+      : repository.select(contacts, { where: inJsonList(contacts.id, contactIds) }),
+    repository.select(threadParticipants, { where: inJsonList(threadParticipants.threadId, ids) }),
     Promise.all(
       ids.map(async (id) => {
         const [last] = await repository.select(messages, {
@@ -121,7 +122,7 @@ async function colleaguesOf(
     where: and(
       eq(threads.companyId, thread.companyId),
       ne(threads.id, thread.id),
-      inArray(threads.mailboxId, mailboxIds),
+      inJsonList(threads.mailboxId, mailboxIds),
     ),
     orderBy: [desc(threads.lastMessageAt)],
     limit: DRAFT_COLLEAGUE_THREADS_MAX,
@@ -129,7 +130,7 @@ async function colleaguesOf(
   if (rows.length === 0) return [];
   const [labels, details] = await Promise.all([
     repository.select(triageResults, {
-      where: inArray(
+      where: inJsonList(
         triageResults.threadId,
         rows.map((row) => row.id),
       ),
@@ -167,7 +168,7 @@ export async function loadThread(
   const [read, labels, colleagues] = await Promise.all([
     Promise.all(ordered.map((row) => readOrNull(blobs, row.rawKey))),
     repository.select(triageResults, {
-      where: inArray(
+      where: inJsonList(
         triageResults.messageId,
         ordered.map((row) => row.id),
       ),

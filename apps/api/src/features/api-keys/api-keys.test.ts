@@ -222,4 +222,13 @@ describe("roleMaps", () => {
     expect(maps.grants("owner")).toBeNull();
     expect(maps.grants("constructor")).toBeNull();
   });
+
+  it("CR-139 the workspace's owner holds every workspace key, so their keys get their role's keys", () => {
+    const maps = roleMaps(
+      [{ member: ["resources.read", "workspace:invite"], admin: ["settings.update"] }],
+      "all",
+    );
+    expect(maps.grants("member")).toEqual(["resources.read"]);
+    expect(maps.grants("admin")).toEqual(["settings.update"]);
+  });
 });

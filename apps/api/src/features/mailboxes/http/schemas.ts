@@ -68,6 +68,14 @@ export const smtpMailboxSchema = z
     smtp: server.openapi({ description: "Port 465 (TLS) or 587 (STARTTLS)." }),
     imap: server.openapi({ description: "Port 993 (TLS)." }),
     visibility,
+    verificationCode: z
+      .string()
+      .regex(/^\d{6}$/)
+      .optional()
+      .openapi({
+        description:
+          "Hosted mode: the 6-digit code from the check email, after a 409 `mailbox.address_unproven`.",
+      }),
   })
   .openapi("SmtpMailbox");
 

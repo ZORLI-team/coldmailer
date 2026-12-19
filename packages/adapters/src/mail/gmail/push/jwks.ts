@@ -2,8 +2,10 @@
  * Google's public signing keys, fetched from where Google publishes them and
  * kept in this isolate for as long as Google's Cache-Control allows. A key
  * id not in the kept set is fetched again once, so a key Google rotated in
- * is found at once.
+ * is found at once, but at most once per GOOGLE_KEYS_REFETCH_MIN_SECONDS, so
+ * tokens with made-up key ids cannot make every request download them.
  */
+import { GOOGLE_KEYS_REFETCH_MIN_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { z } from "zod";
 import { MAIL_ERRORS } from "../../contract/errors.ts";
@@ -25,6 +27,8 @@ const jwksSchema = z.object({ keys: z.array(z.unknown()) });
 interface Kept {
   readonly keys: readonly GoogleKey[];
   readonly until: number;
+  /** When these keys were downloaded. */
+  readonly at: number;
 }
 
 const kept = new Map<typeof fetch, Kept>();
@@ -51,7 +55,7 @@ async function download(fetcher: typeof fetch, now: number): Promise<Kept> {
     const parsed = jwkSchema.safeParse(key);
     return parsed.success ? [parsed.data] : [];
   });
-  return { keys, until: now + maxAgeOf(response) * MS_PER_SECOND };
+  return { keys, until: now + maxAgeOf(response) * MS_PER_SECOND, at: now };
 }
 
 /** Google's key `kid`, or null when Google does not publish it. */
@@ -61,9 +65,13 @@ export async function googleKey(
   now: number,
 ): Promise<GoogleKey | null> {
   const cached = kept.get(fetcher);
-  const fresh = cached !== undefined && cached.until > now;
-  const known = fresh ? cached.keys.find((key) => key.kid === kid) : undefined;
-  if (known !== undefined) return known;
+  const recent =
+    cached !== undefined && now - cached.at < GOOGLE_KEYS_REFETCH_MIN_SECONDS * MS_PER_SECOND;
+  if (cached !== undefined && (cached.until > now || recent)) {
+    const known = cached.keys.find((key) => key.kid === kid);
+    if (known !== undefined) return known;
+    if (recent) return null;
+  }
   const loaded = await download(fetcher, now);
   kept.set(fetcher, loaded);
   return loaded.keys.find((key) => key.kid === kid) ?? null;

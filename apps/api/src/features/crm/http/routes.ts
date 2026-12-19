@@ -119,7 +119,10 @@ export const importCrmDncRoute = defineRoute({
       provider: c.req.valid("param").provider,
       userId: member.userId,
     });
-    c.get("logger").info("do-not-contact domains imported from a CRM", { added: result.added });
+    c.get("logger").info("do-not-contact domains imported from a CRM", {
+      added: result.added,
+      truncated: result.truncated,
+    });
     return c.json(result, 200);
   },
 });

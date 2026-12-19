@@ -16,7 +16,7 @@ import { ApiClientProvider, useApiClient } from "../src/hooks/api-provider.tsx";
 import { apiQueryKey } from "../src/hooks/query-hook.ts";
 import { API_BASE, apiError, json, mockApi, type MockApi } from "./fixtures/mock-api.ts";
 
-const page = { items: [], nextCursor: null };
+const page = { items: [], next: null };
 
 function setup(api: MockApi) {
   const queryClient = new QueryClient({

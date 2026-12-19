@@ -3,7 +3,7 @@
  * one for the instance), stored only wrapped by MASTER_KEY. A key that does
  * not unwrap means MASTER_KEY changed: `vault.master_key_wrong` (AC-F008-4).
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, isConflict } from "@ce/core/errors";
 import { dataKeys, desc, eq, isNull, type Database, type ScopedRepository } from "@ce/db";
 import { importAesKey, KEY_BYTES, open, randomBytes, seal } from "./crypto.ts";
 import { VAULT_ERRORS } from "./errors.ts";
@@ -62,7 +62,7 @@ export class DataKeyring {
       ]);
     } catch (error) {
       // Another request created the account's key first: use that one.
-      if (!(error instanceof AppError && error.code === CORE_ERRORS.conflict.code)) throw error;
+      if (!isConflict(error)) throw error;
       const raced = await this.current(scope);
       if (raced === null) throw error;
       return raced;

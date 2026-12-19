@@ -2,23 +2,18 @@
 // the navigation opens the queue, best fit first, with the open contact's
 // first email footnoted to its evidence (AC-F015-5); loading, empty and
 // error states (CL-UI-04); approve and enrol, edited or not, and reject with
-// a reason from the fixed list (AC-F041-1, AC-F041-3); and calibration on
-// the persona screen (AC-F041-2).
+// a reason from the fixed list (AC-F041-1, AC-F041-3). Calibration on
+// the persona screen is in calibration.test.tsx (AC-F041-2).
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
-import { PERSONA_ID } from "./fixtures/personas.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import {
-  APPLY,
   APPROVE,
-  calibration,
-  CALIBRATION,
   DANIEL,
   ITEM,
-  MARK,
   NEXT,
   QUEUE,
   REJECT,
@@ -27,7 +22,6 @@ import {
   reviewRoutes,
   RUN,
   SLOTS,
-  START,
 } from "./fixtures/review.ts";
 import { resetSdk } from "./fixtures/sdk.ts";
 import { CAMPAIGN_ID } from "./fixtures/campaigns.ts";
@@ -47,7 +41,7 @@ beforeEach(() => {
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -235,52 +229,5 @@ describe("the review queue", () => {
     await pane.findByText("Needs a look");
     pane.getByText("A quote is not on its page.");
     expect(pane.queryByText("Quote matches the saved page")).toBeNull();
-  });
-});
-
-describe("calibration on the persona screen", () => {
-  it("AC-F041-2 lists the sample with marks, marks a company, and applies a suggested change", async () => {
-    const network = installNetwork(
-      reviewRoutes({
-        [MARK]: () => json(200, calibration()),
-        [APPLY]: () => json(200, { version: 4 }),
-      }),
-    );
-    renderAppAt(`/personas/${PERSONA_ID}`);
-    const panel = within(await screen.findByRole("region", { name: "Check 3 sample companies" }));
-    await panel.findByText("1 of 3 rated");
-    const lumen = within(panel.getByRole("group", { name: "Your call on Lumen Works" }));
-    expect(lumen.getByRole("button", { name: "Not a fit" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    const kiln = within(panel.getByRole("group", { name: "Your call on Kiln and Co" }));
-    expect(kiln.getByRole("button", { name: "Fit" })).toHaveProperty("disabled", true);
-    const northwind = within(panel.getByRole("group", { name: "Your call on Northwind Studio" }));
-    await userEvent.click(northwind.getByRole("button", { name: "Fit" }));
-    await waitFor(() => {
-      expect(network.sent(MARK)[0]?.body).toEqual({ mark: "fit" });
-    });
-    panel.getByText("Ask for a closer match: 67 of 100");
-    await userEvent.click(panel.getByRole("button", { name: "Apply" }));
-    await screen.findByText("Saved version 4");
-    expect(network.sent(APPLY)[0]?.body).toEqual({ key: "raise_threshold:67" });
-    expect(await violations()).toEqual([]);
-  });
-
-  it("AC-F041-2 before a calibration, research of the sample can be started", async () => {
-    const network = installNetwork(
-      reviewRoutes({
-        [CALIBRATION]: () => json(200, calibration({ calibration: null, proposals: [] })),
-        [START]: () => json(201, calibration()),
-      }),
-    );
-    renderAppAt(`/personas/${PERSONA_ID}`);
-    const panel = within(await screen.findByRole("region", { name: "Check 10 sample companies" }));
-    await userEvent.click(
-      await panel.findByRole("button", { name: "Research 10 sample companies" }),
-    );
-    await waitFor(() => {
-      expect(network.sent(START)).toHaveLength(1);
-    });
   });
 });

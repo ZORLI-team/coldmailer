@@ -66,6 +66,14 @@ export const endpointSchema = z
     description: z.string(),
     events: z.array(z.string()),
     enabled: z.boolean(),
+    failingSince: z.number().int().nullable().openapi({
+      description:
+        "Since when every delivery has failed; null after a success. New deliveries then wait for the retry job.",
+    }),
+    disabledReason: z.enum(["failing"]).nullable().openapi({
+      description:
+        "`failing` when it was turned off for failing WEBHOOK_OUT_MAX_HOURS; turn it on again to resume.",
+    }),
     secretLast4: z.string().openapi({ description: "The signing secret's last 4 characters." }),
     createdAt: z.number().int(),
     createdBy: z.string(),

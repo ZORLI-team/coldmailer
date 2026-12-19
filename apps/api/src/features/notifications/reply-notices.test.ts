@@ -1,8 +1,10 @@
 // T-038: notifications about replies reach the right people through BuildBase
 // notification events (AC-F031-1), with the fake BuildBase.
 import { newId } from "@ce/core/ids";
+import { and, eq, resourceScopes } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
+  database,
   eventOf,
   handle,
   notificationsIn,
@@ -103,6 +105,52 @@ describe("reply notifications", () => {
     expect(notificationsIn(api, seeded.workspace._id).map((n) => n.data?.["title"])).toEqual([
       "A prospect asked to meet",
     ]);
+  });
+
+  it("CR-139 a hand-set label tells the owner only when someone else set it", async () => {
+    const { workspaceId, seeded, member, boxes } = await teamWithMailboxes(api);
+    const [box] = boxes;
+    if (box === undefined) throw new Error("no mailbox");
+    const threadId = await threadIn(workspaceId, box.id);
+    const handler = interestedNotifier(harness.deps);
+    const relabel = (actor: string) => ({
+      ...eventOf("triage.completed", workspaceId, "message:r", {
+        ...triaged(threadId, box.id, "interested", ["stop_company", "notify_owner"]),
+        source: "person",
+      }),
+      actor,
+    });
+    await handle(handler, relabel(member._id));
+    expect(notificationsIn(api, seeded.workspace._id)).toEqual([]);
+    await handle(handler, relabel("usr_colleague"));
+    expect(notificationsIn(api, seeded.workspace._id).map((n) => n.userId)).toEqual([member._id]);
+  });
+
+  it("CR-139 a mailbox whose owner left tells the admins instead, without its subject", async () => {
+    const { workspaceId, seeded, member, admin, boxes } = await teamWithMailboxes(api);
+    const [box] = boxes;
+    if (box === undefined) throw new Error("no mailbox");
+    const threadId = await threadIn(workspaceId, box.id, "Re: Private pricing");
+    const rows = database();
+    await rows.batch([
+      rows
+        .forWorkspace(workspaceId)
+        .update(
+          resourceScopes,
+          { state: "awaiting_transfer" },
+          and(eq(resourceScopes.resourceType, "mailbox"), eq(resourceScopes.resourceId, box.id)),
+        ),
+    ]);
+    await handle(
+      interestedNotifier(harness.deps),
+      eventOf("triage.completed", workspaceId, "message:d", {
+        ...triaged(threadId, box.id, "interested", ["stop_company", "notify_owner"]),
+      }),
+    );
+    const sent = notificationsIn(api, seeded.workspace._id);
+    expect(sent.map((n) => n.userId)).not.toContain(member._id);
+    expect(sent.map((n) => n.userId)).toContain(admin._id);
+    expect(JSON.stringify(sent)).not.toContain("Private pricing");
   });
 
   it("AC-F031-1 a draft awaiting approval or needing input tells the owner; a person's own rewrite does not", async () => {

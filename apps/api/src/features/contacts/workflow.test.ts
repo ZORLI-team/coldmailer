@@ -7,7 +7,12 @@
 import { MAX_CONTACTS_PER_COMPANY, REVERIFY_EMAIL_AFTER_DAYS } from "@ce/core/constants";
 import { HUNTER_API_KEY_SECRET } from "@ce/adapters/finders";
 import { ZEROBOUNCE_API_KEY_SECRET } from "@ce/adapters/verifiers";
+import { newId } from "@ce/core/ids";
+import { createLogger } from "@ce/core/logger";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { createEventRuntime } from "../../events/runtime.ts";
+import { suppressAddress } from "../suppression/index.ts";
 import {
   clock,
   contactHosts,
@@ -61,6 +66,27 @@ describe("contact finding in the research run", () => {
     expect(hunter.requested).toEqual([]);
     expect(zeroBounce.requested).toEqual([]);
     expect(new Set(contactHosts)).toEqual(new Set(["cloudflare-dns.com"]));
+  });
+
+  it("CR-139 an address on the suppression list is not added back by contact finding", async () => {
+    const setUp = await contactSetUp();
+    const runtime = createEventRuntime(env);
+    await suppressAddress(
+      { runtime, logger: createLogger({ correlationId: "cor_test", sink: () => undefined }) },
+      {
+        workspaceId: setUp.workspaceId,
+        address: `james.okafor@${setUp.domain}`,
+        reason: "unsubscribed",
+        contactId: null,
+        unsubscribe: null,
+        actor: null,
+        correlationId: newId("cor"),
+      },
+    );
+    await run(setUp);
+    const { people, emails } = await peopleOf(setUp.workspaceId, setUp.companyId);
+    expect(people.map((person) => person.name)).not.toContain("James Okafor");
+    expect(emails.map((email) => email.address)).not.toContain(`james.okafor@${setUp.domain}`);
   });
 
   it("AC-F039-2 learns the domain's pattern from the page's addresses and checks syntax, MX and pattern", async () => {

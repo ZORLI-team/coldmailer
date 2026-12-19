@@ -16,12 +16,15 @@ import type { Context, MiddlewareHandler } from "hono";
 import { WORKSPACE_HEADER } from "../../platform/buildbase/workspaces.ts";
 import type { AppEnv } from "../types.ts";
 import { CORRELATION_HEADER } from "./correlation.ts";
+import { IDEMPOTENCY_HEADER, REPLAYED_HEADER } from "./idempotency.ts";
 
-// The app names the workspace it acts in with X-Workspace-Id (T-014, CR-026).
+// The app names the workspace it acts in with X-Workspace-Id (T-014, CR-026), and
+// may name a create with Idempotency-Key so a retry is not made twice (CR-123).
 export const CORS_ALLOWED_HEADERS = Object.freeze([
   "Content-Type",
   CORRELATION_HEADER,
   WORKSPACE_HEADER,
+  IDEMPOTENCY_HEADER,
 ]);
 export const CORS_ALLOWED_METHODS = Object.freeze([
   "GET",
@@ -52,7 +55,7 @@ export function corsMiddleware(): MiddlewareHandler<AppEnv> {
         credentials: true,
         allowMethods: [...CORS_ALLOWED_METHODS],
         allowHeaders: [...CORS_ALLOWED_HEADERS],
-        exposeHeaders: [CORRELATION_HEADER],
+        exposeHeaders: [CORRELATION_HEADER, REPLAYED_HEADER],
         // The app sends its workspace header on nearly every call, so without this each call
         // would wait for a preflight first. An allowed origin always gets the same answer.
         maxAge: CORS_PREFLIGHT_CACHE_SECONDS,

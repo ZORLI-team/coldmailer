@@ -6,7 +6,11 @@
  *   recorded open or click by the rules (`rules.ts`) and the signals file,
  *   store the label on its `tracking_events` row and emit
  *   `tracking.classified`. A click that makes a burst with clicks on other
- *   links relabels those clicks Machine too (each with its own event).
+ *   links relabels those clicks Machine too (each with its own event). A
+ *   click that would be a person is labelled only once its burst window has
+ *   passed (CR-139): it is retried until then, so a scanner's first click
+ *   never reaches automations or webhooks as a person before its second
+ *   click shows it is a machine.
  * - `triage.completed` for a reply (not automatic mail): the message it
  *   answers has its earlier opens upgraded to A person (AC-F047-3).
  *
@@ -15,6 +19,7 @@
  * react to `tracking.classified` with the label `person` only (AC-F047-2).
  */
 import { TRACKING_ACTIVITY_EVENTS_MAX, TRACKING_CLICK_BURST_SECONDS } from "@ce/core/constants";
+import { AppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { TRACKING_SIGNALS, type TrackingLabel } from "@ce/core/tracking-signals";
@@ -38,6 +43,7 @@ import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../../events/registry.ts";
 import { NOT_A_REPLY } from "../../results/keys.ts";
 import { TRIAGE_INTENTS } from "../../triage/intents.ts";
+import { CLASSIFY_ERRORS } from "./errors.ts";
 import { classifyHit, inClickBurst, type Verdict } from "./rules.ts";
 
 export const CLASSIFY_HANDLERS = Object.freeze({
@@ -134,6 +140,11 @@ export function trackingClassifier(): EventHandler {
       const { opens, clicks } = await othersOf(workspace, row);
       const sentAt = await sentAtOf(workspace, row.messageId);
       const verdict = classifyHit(row, { sentAt, others: [...opens, ...clicks] }, TRACKING_SIGNALS);
+      const burstEndsAt = row.occurredAt + TRACKING_CLICK_BURST_SECONDS * MS_PER_SECOND;
+      if (row.kind === "click" && verdict.label !== "machine" && context.now() < burstEndsAt)
+        throw new AppError(CLASSIFY_ERRORS.burstOpen, {
+          details: { retryAfterSeconds: TRACKING_CLICK_BURST_SECONDS },
+        });
       relabel(context, row, verdict);
       if (verdict.reason !== "click_burst") return;
       for (const other of clicks)

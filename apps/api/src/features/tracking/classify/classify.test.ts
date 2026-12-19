@@ -3,6 +3,7 @@
 // different clients would; the recorded events are delivered to the
 // classification handlers; a reply is stored and triaged. Fake hosts, a
 // fake clock and fake networks only.
+import { TRACKING_CLICK_BURST_SECONDS } from "@ce/core/constants";
 import { TRACKING_SIGNALS, triggersAutomations } from "@ce/core/tracking-signals";
 import { describe, expect, it } from "vitest";
 import { AGENTS } from "./fixtures/requests.ts";
@@ -59,6 +60,7 @@ describe("machine versus person classification", () => {
     await hit(host, open, { userAgent: AGENTS.googleProxy });
     clock.advance(MINUTE);
     await hit(host, second, { userAgent: AGENTS.safari });
+    clock.advance(TRACKING_CLICK_BURST_SECONDS * SECOND);
     await classifyAll(workspaceId);
 
     expect(await labelsOf(workspaceId)).toEqual([
@@ -84,13 +86,14 @@ describe("machine versus person classification", () => {
     expect(JSON.stringify(classified)).not.toContain("198.51.100");
   });
 
-  it("AC-F047-1 several links clicked within a second or two are all a machine, the first one relabelled", async () => {
+  it("AC-F047-1 CR-139 several links clicked within a second or two are all a machine, and never a person first", async () => {
     const { workspaceId, host, clicks } = await sentFollowUp();
     const [first = "", second = ""] = clicks;
     clock.advance(30 * MINUTE);
     await hit(host, first, { userAgent: AGENTS.chrome });
     await classifyAll(workspaceId);
-    expect((await labelsOf(workspaceId))[0]).toMatchObject({ label: "person" });
+    // Inside its burst window the click waits, unlabelled.
+    expect((await labelsOf(workspaceId))[0]).toMatchObject({ label: null });
     clock.advance(SECOND);
     await hit(host, second, { userAgent: AGENTS.chrome });
     await classifyAll(workspaceId);
@@ -99,13 +102,26 @@ describe("machine versus person classification", () => {
       { kind: "click", linkPosition: 2, label: "machine", reason: "click_burst" },
     ]);
     expect((await classifiedOf(workspaceId)).map((each) => [each.label, each.previous])).toEqual([
-      ["person", null],
       ["machine", null],
-      ["machine", "person"],
+      ["machine", null],
     ]);
     // Classifying again changes nothing.
+    clock.advance(TRACKING_CLICK_BURST_SECONDS * SECOND);
     await classifyAll(workspaceId);
-    expect(await classifiedOf(workspaceId)).toHaveLength(3);
+    expect(await classifiedOf(workspaceId)).toHaveLength(2);
+  });
+
+  it("CR-139 a lone click is a person once its burst window has passed", async () => {
+    const { workspaceId, host, clicks } = await sentFollowUp();
+    clock.advance(30 * MINUTE);
+    await hit(host, clicks[0] ?? "", { userAgent: AGENTS.chrome });
+    await classifyAll(workspaceId);
+    expect(await classifiedOf(workspaceId)).toEqual([]);
+    clock.advance(TRACKING_CLICK_BURST_SECONDS * SECOND);
+    await classifyAll(workspaceId);
+    expect(await labelsOf(workspaceId)).toEqual([
+      { kind: "click", linkPosition: 1, label: "person", reason: "browser" },
+    ]);
   });
 
   it("AC-F047-2 only events labelled A person can trigger automations", async () => {
@@ -115,6 +131,7 @@ describe("machine versus person classification", () => {
     await hit(host, clicks[0] ?? "", { userAgent: AGENTS.headless });
     clock.advance(MINUTE);
     await hit(host, clicks[1] ?? "", { userAgent: AGENTS.firefox });
+    clock.advance(TRACKING_CLICK_BURST_SECONDS * SECOND);
     await classifyAll(workspaceId);
     const triggering = (await classifiedOf(workspaceId)).filter((each) =>
       triggersAutomations(each.label as "person" | "likely_person" | "machine"),

@@ -21,7 +21,11 @@ export async function findContactsInRun(
   pages: readonly ResearchPage[],
 ): Promise<FindSummary | null> {
   const { runtime, logger } = research;
-  const fit = await fitOf(runtime.db.forWorkspace(params.workspaceId), params.companyId);
+  const fit = await fitOf(
+    runtime.db.forWorkspace(params.workspaceId),
+    params.companyId,
+    params.personaId,
+  );
   if (fit?.runId === params.runId && fit.status === "rejected") {
     logger.info("contacts not looked for: fit rejected", { runId: params.runId });
     return null;

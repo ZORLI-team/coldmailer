@@ -6,7 +6,7 @@
  * text that was sent; the person edits both and picks the offer when the
  * workspace has several. Nothing shows without an offer to save to.
  */
-import { useAddApprovedAnswer, useListOffers } from "@ce/client";
+import { useAddApprovedAnswer } from "@ce/client";
 import { OFFER_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import {
   Button,
@@ -33,6 +33,7 @@ import { t } from "../../../messages/index.ts";
 import { iw } from "./messages.ts";
 import { useThread, type Draft } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { useEveryOffer } from "../../../lib/every-page.ts";
 
 export interface SaveAnswerProps {
   draft: Draft;
@@ -41,7 +42,7 @@ export interface SaveAnswerProps {
 
 export function SaveAnswer({ draft, threadId }: SaveAnswerProps) {
   const chosen = useSaaSWorkspaces().currentWorkspace !== null;
-  const offers = useListOffers({}, { enabled: chosen });
+  const offers = useEveryOffer(false, chosen);
   const thread = useThread(threadId);
   const queryClient = useQueryClient();
   const save = useAddApprovedAnswer({

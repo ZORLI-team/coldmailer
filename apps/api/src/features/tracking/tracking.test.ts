@@ -77,6 +77,26 @@ describe("link tracking", () => {
     expect(JSON.stringify(events)).not.toContain("203.0.113");
   });
 
+  it("CR-139 a prefetched link is refused and not recorded; following it records the click", async () => {
+    const { workspaceId, mailbox, host } = await trackedWorkspace({ clicks: true });
+    await sentId(sendContext(), followUp(mailbox));
+    const [token = ""] = tokensIn(await deliveredText(mailbox), host.hostname, "/c/");
+    const url = `https://${host.hostname}/c/${token}`;
+    const agent = { "user-agent": "Mozilla/5.0 (Macintosh)" };
+    const prefetches: Record<string, string>[] = [
+      { "sec-purpose": "prefetch" },
+      { purpose: "prefetch" },
+    ];
+    for (const prefetch of prefetches) {
+      const refused = await fetchOn(url, { headers: { ...agent, ...prefetch } });
+      expect(refused.status).toBe(503);
+      expect(refused.headers.get("location")).toBeNull();
+    }
+    expect((await trackingRowsOf(workspaceId)).rows).toEqual([]);
+    expect((await fetchOn(url, { headers: agent })).status).toBe(302);
+    expect((await trackingRowsOf(workspaceId)).rows).toHaveLength(1);
+  });
+
   it("AC-F046-1 open-redirect attempts fail: no destination is ever read from the request", async () => {
     const { workspaceId, mailbox, host } = await trackedWorkspace({ clicks: true });
     await sentId(sendContext(), followUp(mailbox));
@@ -134,7 +154,7 @@ describe("link tracking", () => {
     await saveControl(
       db(),
       change,
-      { target: "campaign", targetId: campaignId, position: 0 },
+      { target: "campaign", targetId: campaignId, version: 0, position: 0 },
       {
         opens: null,
         clicks: true,
@@ -144,7 +164,7 @@ describe("link tracking", () => {
     await saveControl(
       db(),
       change,
-      { target: "step", targetId: sequenceId, position: 3 },
+      { target: "step", targetId: sequenceId, version: 1, position: 3 },
       {
         opens: null,
         clicks: false,

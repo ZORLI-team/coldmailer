@@ -66,17 +66,16 @@ async function namedItems(
   const unique = [...new Set(ids)];
   const found = new Map((await companiesOf(workspace, unique)).map((row) => [row.id, row.domain]));
   const blocked = await doNotContactLists.blocked(workspace, [...found.values()]);
-  const briefs = new Map(
-    (await briefsFor(workspace, [...found.keys()])).map((row) => [row.companyId, row]),
-  );
+  // Every persona's brief of each company: a run for any of them keeps the company busy.
+  const briefs = await briefsFor(workspace, [...found.keys()]);
   return unique.map((companyId) => {
     const domain = found.get(companyId);
-    const brief = briefs.get(companyId);
+    const own = briefs.filter((brief) => brief.companyId === companyId);
     let reason: string | null = null;
     if (domain === undefined) reason = "not_found";
     else if (blocked.has(domain)) reason = "do_not_contact";
-    else if (brief?.status === "running") reason = "running";
-    else if (brief !== undefined && isResearchedFor(brief, personaId, personaVersion))
+    else if (own.some((brief) => brief.status === "running")) reason = "running";
+    else if (own.some((brief) => isResearchedFor(brief, personaId, personaVersion)))
       reason = "researched";
     return { companyId, state: reason === null ? "queued" : "skipped", runId: null, reason };
   });

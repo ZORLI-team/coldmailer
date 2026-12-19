@@ -1,6 +1,10 @@
 // T-028: the daily recheck (AC-F022-2) run by the every-minute Cron
 // Trigger, on local D1 with a fake clock and the fake resolver.
-import { DOMAIN_CHECKS_PER_SWEEP, DOMAIN_RECHECK_HOURS } from "@ce/core/constants";
+import {
+  DOMAIN_CHECKS_PER_SWEEP,
+  DOMAIN_INCONCLUSIVE_RECHECK_MINUTES,
+  DOMAIN_RECHECK_HOURS,
+} from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId, type Id } from "@ce/core/ids";
 import { env } from "cloudflare:workers";
@@ -25,7 +29,8 @@ import { recheckDueDomains } from "./recheck.ts";
 
 useDomainsApi();
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 const logs: string[] = [];
 const runtime = () => createEventRuntime(env, { now: () => clock.now() });
 const run = () =>
@@ -96,7 +101,7 @@ describe("the daily recheck", () => {
     expect(await run()).toBe(0);
   });
 
-  it("T-028 a failed lookup keeps the domain's status; an archived workspace's domains leave the schedule", async () => {
+  it("T-028 CR-139 a failed lookup keeps the domain's status and is tried again soon; an archived workspace's domains leave the schedule", async () => {
     await clearSchedule();
     const { workspaceId, archive } = await provisionedWorkspace();
     await added(member(workspaceId), uniqueDomain());
@@ -109,6 +114,15 @@ describe("the daily recheck", () => {
       status: "inconclusive",
       failed: ["mx", "spf", "dkim", "dmarc"],
     });
+    expect(rows.schedule[0]?.dueAt).toBe(
+      clock.now() + DOMAIN_INCONCLUSIVE_RECHECK_MINUTES * MINUTE,
+    );
+    dns.unreachable = false;
+    clock.advance(DOMAIN_INCONCLUSIVE_RECHECK_MINUTES * MINUTE);
+    expect(await run()).toBe(1);
+    expect((await domainRowsOf(workspaceId)).schedule[0]?.dueAt).toBe(
+      clock.now() + DOMAIN_RECHECK_HOURS * HOUR,
+    );
     await archive();
     clock.advance(DOMAIN_RECHECK_HOURS * HOUR);
     expect(await run()).toBe(0);

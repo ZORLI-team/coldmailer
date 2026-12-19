@@ -61,6 +61,7 @@ describe("sequences", () => {
     const enrol = await post(team, team.reviewer, `/v1/sequences/${sequence.id}/enrollments`, {
       email: prospect(),
       mailboxId: box?.id,
+      timeZone: "Europe/Berlin",
     });
     expect(enrol.status).toBe(403);
   });
@@ -163,6 +164,7 @@ describe("manual enrolment", () => {
     const again = await post(team, team.admin, `/v1/sequences/${sequence.id}/enrollments`, {
       email,
       mailboxId: box.id,
+      timeZone: "Europe/Berlin",
     });
     expect(again.status).toBe(409);
 
@@ -183,6 +185,7 @@ describe("manual enrolment", () => {
         await post(team, team.admin, `/v1/sequences/${sequence.id}/enrollments`, {
           email,
           mailboxId: box.id,
+          timeZone: "Europe/Berlin",
         })
       ).status,
     ).toBe(201);
@@ -199,13 +202,23 @@ describe("manual enrolment", () => {
     const { id } = await saved.json<{ id: string }>();
     const path = `/v1/sequences/${id}/enrollments`;
     const startedBefore = runs.started.length;
-    const refused = await post(team, team.admin, path, { email: prospect(), mailboxId: box.id });
+    const refused = await post(team, team.admin, path, {
+      email: prospect(),
+      mailboxId: box.id,
+      timeZone: "Europe/Berlin",
+    });
     expect(refused.status).toBe(422);
     expect(await refused.json()).toMatchObject({ error: { code: "sequence.footer_required" } });
     expect(runs.started).toHaveLength(startedBefore);
     await complianceFooterFor(team.workspaceId);
     expect(
-      (await post(team, team.admin, path, { email: prospect(), mailboxId: box.id })).status,
+      (
+        await post(team, team.admin, path, {
+          email: prospect(),
+          mailboxId: box.id,
+          timeZone: "Europe/Berlin",
+        })
+      ).status,
     ).toBe(201);
   });
 
@@ -217,10 +230,22 @@ describe("manual enrolment", () => {
     const path = `/v1/sequences/${sequence.id}/enrollments`;
     // The member's private mailbox: the admin may not send from it; its owner may.
     expect(
-      (await post(team, team.admin, path, { email: prospect(), mailboxId: box.id })).status,
+      (
+        await post(team, team.admin, path, {
+          email: prospect(),
+          mailboxId: box.id,
+          timeZone: "Europe/Berlin",
+        })
+      ).status,
     ).toBe(403);
     expect(
-      (await post(team, team.member, path, { email: prospect(), mailboxId: box.id })).status,
+      (
+        await post(team, team.member, path, {
+          email: prospect(),
+          mailboxId: box.id,
+          timeZone: "Europe/Berlin",
+        })
+      ).status,
     ).toBe(201);
 
     const suppressed = prospect();
@@ -239,7 +264,11 @@ describe("manual enrolment", () => {
         correlationId: newId("cor"),
       },
     );
-    const refused = await post(team, team.member, path, { email: suppressed, mailboxId: box.id });
+    const refused = await post(team, team.member, path, {
+      email: suppressed,
+      mailboxId: box.id,
+      timeZone: "Europe/Berlin",
+    });
     expect(refused.status).toBe(409);
     expect(await refused.json()).toMatchObject({ error: { code: "sequence.address_suppressed" } });
     const badZone = await post(team, team.member, path, {
@@ -248,9 +277,14 @@ describe("manual enrolment", () => {
       timeZone: "Mars/Olympus",
     });
     expect(badZone.status).toBe(400);
+    // CR-139: no time zone given and none stored for the contact: refused, never UTC.
+    const noZone = await post(team, team.member, path, { email: prospect(), mailboxId: box.id });
+    expect(noZone.status).toBe(422);
+    expect(await noZone.json()).toMatchObject({ error: { code: "sequence.time_zone_needed" } });
     const unknown = await post(team, team.member, `/v1/sequences/${newId("seq")}/enrollments`, {
       email: prospect(),
       mailboxId: box.id,
+      timeZone: "Europe/Berlin",
     });
     expect(unknown.status).toBe(404);
   });

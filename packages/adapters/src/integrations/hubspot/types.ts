@@ -31,6 +31,11 @@ export interface InterestedReply {
   readonly contact: CrmPerson | null;
   /** The name a new deal gets. */
   readonly dealName: string;
+  /**
+   * The CRM's ids from an earlier sync of this company (CR-139): used
+   * instead of a search, which can lag behind a record just created.
+   */
+  readonly known?: { readonly companyId: string } | undefined;
 }
 
 /** The CRM's ids for what was synced. */

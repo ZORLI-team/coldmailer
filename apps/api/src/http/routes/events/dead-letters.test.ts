@@ -34,7 +34,7 @@ describe("/v1/dead-letters", () => {
           replayable: true,
         }),
       ],
-      nextCursor: null,
+      next: null,
     });
 
     const correlationId = newId("cor");
@@ -98,14 +98,11 @@ describe("/v1/dead-letters", () => {
       await call("/v1/dead-letters?limit=2&status=all", workspaceId)
     ).json<Page<DeadLetterRecord>>();
     expect(first.items).toHaveLength(2);
-    expect(first.nextCursor).not.toBeNull();
+    expect(first.next).not.toBeNull();
     const second = await (
-      await call(
-        `/v1/dead-letters?limit=2&status=all&cursor=${first.nextCursor ?? ""}`,
-        workspaceId,
-      )
+      await call(`/v1/dead-letters?limit=2&status=all&before=${first.next ?? ""}`, workspaceId)
     ).json<Page<DeadLetterRecord>>();
-    expect(second).toMatchObject({ nextCursor: null });
+    expect(second).toMatchObject({ next: null });
     expect(second.items).toHaveLength(1);
     const ids = [...first.items, ...second.items].map((each) => each.id);
     expect(new Set(ids).size).toBe(3);

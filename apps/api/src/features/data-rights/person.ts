@@ -8,6 +8,7 @@
  */
 import type { Id } from "@ce/core/ids";
 import {
+  and,
   companies,
   contactEmails,
   contacts,
@@ -16,6 +17,7 @@ import {
   enrollments,
   inJsonList,
   messages,
+  ne,
   or,
   resultSends,
   threadParticipants,
@@ -40,6 +42,8 @@ export interface Person {
   /** The contacts' full names (two words or more), to find evidence that names them. */
   readonly names: readonly string[];
   readonly companyDomains: readonly string[];
+  /** Their companies, which name-only introductions are matched within (CR-139). */
+  readonly companyIds: readonly string[];
   readonly enrollmentIds: readonly string[];
   readonly threads: readonly { id: string; mailboxId: string }[];
   readonly messages: readonly FoundMessage[];
@@ -81,8 +85,12 @@ async function threadsOf(
   addresses: readonly string[],
   messageThreadIds: readonly string[],
 ) {
+  // A thread they were only copied on is someone else's conversation: it stays (CR-139).
   const participants = await repository.select(threadParticipants, {
-    where: inJsonList(threadParticipants.address, addresses),
+    where: and(
+      inJsonList(threadParticipants.address, addresses),
+      ne(threadParticipants.role, "cc"),
+    ),
   });
   return repository.select(threads, {
     where: or(
@@ -120,18 +128,30 @@ export async function findPerson(
       ...(quoted.length === 0 ? [] : [containsAny(messages.addresses, quoted)]),
     ),
   });
+  // Messages they wrote, were sent or were addressed to; one they were only copied on stays.
+  const mine = new Set(addresses);
+  const sent = new Set([
+    ...sends.map((row) => row.messageId),
+    ...enrolled.flatMap((row) => (row.firstMessageId === null ? [] : [row.firstMessageId])),
+  ]);
+  const theirs = direct.filter(
+    (row) =>
+      mine.has(row.fromAddress) ||
+      sent.has(row.id) ||
+      row.addresses.to.some((address) => mine.has(address.toLowerCase())),
+  );
   const found = await threadsOf(
     repository,
     contactIds,
     addresses,
-    direct.flatMap((row) => (row.threadId === null ? [] : [row.threadId])),
+    theirs.flatMap((row) => (row.threadId === null ? [] : [row.threadId])),
   );
   const threadIds = found.map((row) => row.id);
   const inThreads = await repository.select(messages, {
     where: inJsonList(messages.threadId, threadIds),
   });
   const allMessages = new Map(
-    [...direct, ...inThreads].map((row) => [row.id, { id: row.id, rawKey: row.rawKey }]),
+    [...theirs, ...inThreads].map((row) => [row.id, { id: row.id, rawKey: row.rawKey }]),
   );
   const draftRows = await repository.select(drafts, {
     where: or(inJsonList(drafts.threadId, threadIds), inJsonList(drafts.contactId, contactIds)),
@@ -151,6 +171,7 @@ export async function findPerson(
       ),
     ),
     companyDomains: unique(companyRows.map((row) => row.domain)),
+    companyIds: unique(companyRows.map((row) => row.id)),
     enrollmentIds,
     threads: found.map((row) => ({ id: row.id, mailboxId: row.mailboxId })),
     messages: [...allMessages.values()],

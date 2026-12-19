@@ -4,6 +4,7 @@
 // and count limits. In self-host mode nothing reaches BuildBase.
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import type { ModelKeySource } from "@ce/core/models";
 import { fakeBrowserRun } from "@ce/testing/browser";
 import { createFakeBuildBase } from "@ce/testing/buildbase";
 import { FakeClock } from "@ce/testing/clock";
@@ -40,8 +41,17 @@ function billed(mode: BillingMode = "hosted") {
 }
 
 /** A runner whose every answer used `tokens` on `provider`. */
-function runnerOn(provider: string, tokens = { input: 1500, output: 600 }): ModelRunner {
-  const answer = { tokens, model: "m", provider };
+function runnerOn(
+  provider: string,
+  tokens = { input: 1500, output: 600 },
+  keySource?: ModelKeySource,
+): ModelRunner {
+  const answer = {
+    tokens,
+    model: "m",
+    provider,
+    ...(keySource === undefined ? {} : { keySource }),
+  };
   return {
     chat: () => Promise.resolve({ ...answer, text: "hi" }),
     structured: () => Promise.resolve({ ...answer, value: {} as never }),
@@ -162,6 +172,26 @@ describe("meters", () => {
     expect(creditsOf(meter)).toBe(1);
     expect(creditsOf({ tokens: 0, browserMs: 0 })).toBe(0);
     expect(creditsOf({ tokens: 2001, browserMs: 10_001 })).toBe(5);
+  });
+
+  it("CR-139 counts by whose key paid: the instance's key counts on any provider, the workspace's never", async () => {
+    const meter = newMeter();
+    const tokens = { input: 100, output: 20 };
+    await meteredRunner(runnerOn("anthropic", tokens, "instance"), meter).chat(call, {
+      messages: [],
+    });
+    expect(meter.tokens).toBe(120);
+    await meteredRunner(runnerOn("workers-ai", tokens, "workspace"), meter).chat(call, {
+      messages: [],
+    });
+    await meteredRunner(runnerOn("openai", tokens, "workspace"), meter).chat(call, {
+      messages: [],
+    });
+    expect(meter.tokens).toBe(120);
+    await meteredRunner(runnerOn("workers-ai", tokens, "platform"), meter).chat(call, {
+      messages: [],
+    });
+    expect(meter.tokens).toBe(240);
   });
 
   it("CR-069 times a failed Browser Run read too", async () => {

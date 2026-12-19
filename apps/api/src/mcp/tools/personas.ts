@@ -124,8 +124,8 @@ export const messagePersonaBuilderTool = defineOutreachTool({
     text: z.string().trim().min(1).max(PERSONA_AGENT_MESSAGE_MAX_CHARACTERS),
   }),
   run: async ({ personaId: id, text }, api) => {
-    const { draft } = await api.get(`/v1/personas/${id}/agent`);
-    const answer = await api.send("POST", `/v1/personas/${id}/agent/messages`, { text, draft });
+    // No draft: the agent works on the one it last wrote, the saved version, or an empty one.
+    const answer = await api.send("POST", `/v1/personas/${id}/agent/messages`, { text });
     const path = id === "new" ? `${APP_PATHS.personas}/new` : APP_PATHS.persona(id);
     return linked(answer, api.appUrl(path));
   },

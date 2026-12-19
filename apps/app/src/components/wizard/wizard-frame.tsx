@@ -17,6 +17,8 @@ import { useViewport } from "../layout/viewport.ts";
 import { zt } from "./messages.ts";
 import { canOpen, numberOf, type WizardStep } from "./steps.ts";
 import "../../styles/screens/wizard.css";
+import { useStepFocus } from "../../lib/step-focus.ts";
+import { usePageTitle } from "../../lib/page-title.ts";
 
 export interface StepNavProps<Id extends string> {
   steps: readonly WizardStep<Id>[];
@@ -155,13 +157,15 @@ export function WizardQuestion<Id extends string>({
   children,
   footer,
 }: WizardQuestionProps<Id>) {
+  usePageTitle(title);
+  const heading = useStepFocus(current, current !== steps[0]?.id);
   return (
     <section className="ce-wz__question" aria-labelledby="ce-wz-title">
       <div className="ce-wz__intro">
         <span className="ui-label ce-wz__muted">
           {zt("step.of", { number: numberOf(steps, current), total: steps.length })}
         </span>
-        <h1 id="ce-wz-title" className="ui-display">
+        <h1 id="ce-wz-title" className="ui-display" ref={heading} tabIndex={-1}>
           {title}
         </h1>
         {text === undefined ? null : <p className="ui-body ce-wz__muted">{text}</p>}

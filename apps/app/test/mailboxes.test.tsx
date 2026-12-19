@@ -16,6 +16,7 @@ import {
   readyRoutes,
   type Routes,
 } from "./fixtures/fake-api.ts";
+import { mailbox, sending } from "./fixtures/mailbox-health.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 
@@ -27,38 +28,9 @@ beforeEach(() => {
 
 const HEALTH = `GET ${API}/v1/mailboxes/health`;
 const DOMAINS = `GET ${API}/v1/domains`;
+const ACCESS = `GET ${API}/v1/auth/access`;
 const PAUSED_ID = "mbx_01JD0000000000000000000003";
 const RESUME = `POST ${API}/v1/mailboxes/${PAUSED_ID}/resume`;
-
-function sending(overrides: Record<string, unknown> = {}) {
-  return {
-    paused: false,
-    pausedAt: null,
-    slotsToday: 18,
-    dailyCap: 30,
-    warmedCap: 30,
-    rampStepPerDay: 2,
-    warming: false,
-    bounces: { sent: 240, bounced: 1, rate: 1 / 240 },
-    pauseRate: 0.03,
-    ...overrides,
-  };
-}
-
-function mailbox(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "mbx_01JD0000000000000000000001",
-    address: "sam@trybrightside.co",
-    displayName: "Sam Patel",
-    provider: "google",
-    visibility: "shared",
-    mine: true,
-    access: "full",
-    status: "connected",
-    sending: sending(),
-    ...overrides,
-  };
-}
 
 const SIGNED_OUT = mailbox({
   id: "mbx_01JD0000000000000000000002",
@@ -136,7 +108,7 @@ function routes(extra: Routes = {}): Routes {
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -171,6 +143,32 @@ describe("the Mailboxes screen", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-139 a mailbox whose domain is not passing says its sends are paused", async () => {
+    const onFailing = mailbox({ sending: sending({ domain: "failing" }) });
+    installNetwork(routes({ [HEALTH]: () => json(200, { items: [onFailing] }) }));
+    renderAppAt("/mailboxes");
+    const row = within(await table()).getByRole("row", { name: /sam@trybrightside\.co/ });
+    expect(within(row).getByText("Paused until its domain passes")).toBeTruthy();
+    expect(within(row).queryByText("Healthy")).toBeNull();
+  });
+
+  it("CR-139 a mailbox whose replies keep failing to be read says since when", async () => {
+    const failing = mailbox({
+      reading: {
+        lastReadAt: Date.UTC(2026, 10, 5, 9, 0),
+        failingSince: Date.UTC(2026, 10, 5, 9, 5),
+        errorCode: "mail.unavailable",
+      },
+    });
+    installNetwork(routes({ [HEALTH]: () => json(200, { items: [failing] }) }));
+    renderAppAt("/mailboxes");
+    const banner = (
+      await screen.findByText("Replies to sam@trybrightside.co are not being read.")
+    ).closest("[role='status']");
+    expect(banner?.textContent).toContain("(mail.unavailable)");
+    expect(banner?.textContent).toContain("reconnect the mailbox");
+  });
+
   it("AC-F021-3 says a mailbox is paused for bounces and resumes it", async () => {
     const network = installNetwork(
       routes({ [RESUME]: () => json(200, { mailbox: { ...PAUSED, sending: sending() } }) }),
@@ -191,6 +189,34 @@ describe("the Mailboxes screen", () => {
       await screen.findByText(
         "Sending resumed from hello@getbrightside.co. Bounces are counted afresh.",
       ),
+    ).toBeTruthy();
+  });
+
+  it("CR-139 only the one who connected a paused mailbox, or an Owner or Admin, may resume it", async () => {
+    const teammates = { ...PAUSED, mine: false };
+    installNetwork(
+      routes({
+        [HEALTH]: () => json(200, { items: [teammates] }),
+        [ACCESS]: () => json(200, { access: { role: "member", isOwner: false, permissions: [] } }),
+      }),
+    );
+    const first = renderAppAt("/mailboxes");
+    const row = within(await table()).getByRole("row", { name: /hello@getbrightside\.co/ });
+    expect(within(row).getByText("Paused for bounces")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Resume/ })).toBeNull();
+    first.unmount();
+    installNetwork(
+      routes({
+        [HEALTH]: () => json(200, { items: [teammates] }),
+        [ACCESS]: () =>
+          json(200, {
+            access: { role: "admin", isOwner: false, permissions: ["ownership.manage"] },
+          }),
+      }),
+    );
+    renderAppAt("/mailboxes");
+    expect(
+      await screen.findByRole("button", { name: "Resume sending from hello@getbrightside.co" }),
     ).toBeTruthy();
   });
 

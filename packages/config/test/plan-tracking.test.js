@@ -131,7 +131,8 @@ function taskCommits() {
     cwd: repoRoot,
     encoding: "utf8",
   });
-  if (log.status !== 0) return [];
+  // A failed read must not pass as "no task commits" (CI checks out the whole history).
+  if (log.status !== 0) throw new Error(`git log failed: ${log.stderr}`);
   return log.stdout
     .split("\0")
     .slice(1)
@@ -194,7 +195,10 @@ describe("plan tracking (F-002)", () => {
   });
 
   it("AC-F002-1 every task commit updates docs/plan/TASKS.md in the same commit", () => {
-    for (const commit of taskCommits())
+    const commits = taskCommits();
+    // The history holds task commits, so an empty list means it was not read.
+    expect(commits.length).toBeGreaterThan(0);
+    for (const commit of commits)
       expect(commit.files, commit.subject).toContain("docs/plan/TASKS.md");
   });
 

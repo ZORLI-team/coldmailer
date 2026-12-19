@@ -24,6 +24,8 @@ export function statusOf(mailbox: MailboxHealth): StatusLabel {
       break;
   }
   if (mailbox.sending.paused) return { label: "mailboxes.status.paused", tone: "critical" };
+  if (mailbox.sending.domain !== "passing")
+    return { label: "mailboxes.status.domain", tone: "caution" };
   if (mailbox.sending.warming) return { label: "mailboxes.status.warming", tone: "accent" };
   return { label: "mailboxes.status.healthy", tone: "positive" };
 }
@@ -47,5 +49,15 @@ export function needsAction(mailboxes: readonly MailboxHealth[]): MailboxHealth[
     (mailbox) =>
       mailbox.access === "full" &&
       (mailbox.status === "reconnect_needed" || mailbox.sending.paused),
+  );
+}
+
+/** The mailboxes whose replies keep failing to be read; a signed-out one already says so. */
+export function notRead(mailboxes: readonly MailboxHealth[]): MailboxHealth[] {
+  return mailboxes.filter(
+    (mailbox) =>
+      mailbox.access === "full" &&
+      mailbox.status !== "reconnect_needed" &&
+      mailbox.reading.failingSince !== null,
   );
 }

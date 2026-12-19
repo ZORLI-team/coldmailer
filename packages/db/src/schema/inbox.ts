@@ -65,6 +65,8 @@ export const inboxThreads = sqliteTable(
     triageStatus: text("triage_status", { enum: TRIAGE_STATUSES }),
     /** They wrote last and their intent asks for a reply (or is not known yet). */
     needsReply: integer("needs_reply", { mode: "boolean" }).notNull(),
+    /** The thread's assignee, copied from `threads` (CR-139). */
+    assignedTo: text("assigned_to"),
   },
   (table) => [
     index("inbox_threads_workspace_activity").on(
@@ -77,6 +79,18 @@ export const inboxThreads = sqliteTable(
       table.mailboxId,
       table.lastActivityAt,
       table.threadId,
+    ),
+    // Assigned to me (CR-139).
+    index("inbox_threads_workspace_assignee").on(
+      table.workspaceId,
+      table.assignedTo,
+      table.lastActivityAt,
+    ),
+    // The inbox's `company:` filter and a company's threads (CR-139).
+    index("inbox_threads_workspace_company").on(
+      table.workspaceId,
+      table.companyId,
+      table.lastActivityAt,
     ),
   ],
 );

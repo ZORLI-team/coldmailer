@@ -14,6 +14,7 @@ import {
   type EventRuntimeOverrides,
 } from "../events/runtime.ts";
 import { remindApprovers } from "../features/approval/index.ts";
+import { dueFollowUps } from "../features/contacts/outcomes/index.ts";
 import { exportExpirer } from "../features/data-rights/index.ts";
 import { recheckSendingDomains } from "../features/domains/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
@@ -37,13 +38,15 @@ export type CronJob = (runtime: EventRuntime, logger: Logger) => Promise<unknown
 
 /** Every job with the interval it runs at, in seconds. */
 const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
-  { name: "outbox_sweep", everySeconds: OUTBOX_SWEEP_SECONDS, job: sweepOutbox },
   // The alert check (AC-F006-4) runs every minute, the smallest Cron interval.
   { name: "alert_check", everySeconds: SECONDS_PER_MINUTE, job: checkAlerts },
+  { name: "outbox_sweep", everySeconds: OUTBOX_SWEEP_SECONDS, job: sweepOutbox },
   // The daily DNS recheck of sending domains (AC-F022-2) takes the due ones each minute.
   { name: "domain_recheck", everySeconds: SECONDS_PER_MINUTE, job: recheckSendingDomains },
   // Approval reminders and escalations (AC-F030-4) take the due drafts each minute.
   { name: "approval_reminders", everySeconds: SECONDS_PER_MINUTE, job: remindApprovers },
+  // Not-now follow-ups (CR-139): the owners of the threads whose day has come are told, each minute.
+  { name: "follow_ups", everySeconds: SECONDS_PER_MINUTE, job: dueFollowUps },
   // Microsoft 365 subscriptions (AC-F044-2): made, renewed and recovered when due, each minute.
   { name: "graph_subscriptions", everySeconds: SECONDS_PER_MINUTE, job: keepGraphSubscriptionsJob },
   // Tracking domains (AC-F045-3): pending ones until active, the others daily, the due ones each minute.
@@ -66,7 +69,7 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   },
 ];
 
-/** Schedule to jobs; jobs that share a schedule run together, in order. */
+/** Schedule to jobs; jobs that share a schedule run together, side by side. */
 function bySchedule(
   jobs: typeof JOBS,
 ): Readonly<Record<string, Readonly<Record<string, CronJob>>>> {
@@ -81,19 +84,24 @@ function bySchedule(
 /** Schedule to jobs. Every key must be in `triggers.crons` of wrangler.jsonc. */
 export const CRON_JOBS = bySchedule(JOBS);
 
-/** Runs the jobs of one schedule; one failing job does not stop the others, and fails the run. */
+/**
+ * Runs the jobs of one schedule side by side (CR-139), so a slow job (a long
+ * outbox backlog, a slow provider) does not hold up the others, the alert
+ * check among them. One failing job does not stop the others, and fails the run.
+ */
 export async function runCron(runtime: EventRuntime, cron: string): Promise<void> {
   const logger = loggerFor(runtime, runtime.newId("cor"), { cron });
+  const jobs = Object.entries(CRON_JOBS[cron] ?? {});
+  const results = await Promise.allSettled(
+    jobs.map(([name, job]) => job(runtime, logger.child({ job: name }))),
+  );
   const failures: unknown[] = [];
-  for (const [name, job] of Object.entries(CRON_JOBS[cron] ?? {})) {
-    try {
-      await job(runtime, logger.child({ job: name }));
-    } catch (error) {
-      const { code, kind } = toAppError(error);
-      logger.error("cron job failed", { job: name, code, kind });
-      failures.push(error);
-    }
-  }
+  results.forEach((result, index) => {
+    if (result.status === "fulfilled") return;
+    const { code, kind } = toAppError(result.reason);
+    logger.error("cron job failed", { job: jobs[index]?.[0], code, kind });
+    failures.push(result.reason);
+  });
   if (failures.length > 0) throw toAppError(failures[0]);
 }
 

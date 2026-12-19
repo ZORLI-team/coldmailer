@@ -20,8 +20,10 @@ import {
   type ApprovalContext,
 } from "./approve.ts";
 import { APPROVAL_ERRORS } from "./errors.ts";
+import { waitingAgain } from "./reminders.ts";
 import { draftEvent } from "./events.ts";
-import { PERSON_EDIT, PERSON_WRITER, versionOf, type DraftRow } from "./store.ts";
+import { versionOf, type DraftRow } from "./store.ts";
+import { basisOfDraft, writtenText } from "./written.ts";
 
 const EDITABLE = ["needs_input", "needs_approval"] as const;
 const DISCARDABLE = ["drafting", "needs_input", "needs_approval"] as const;
@@ -40,7 +42,7 @@ function expectVersion(draft: DraftRow, version: number): void {
     throw new AppError(APPROVAL_ERRORS.versionChanged, { details: { version: draft.version } });
 }
 
-/** Stores the person's text as the draft's next version, ready for approval. */
+/** Stores the person's text (or their agent's, checked) as the draft's next version. */
 export async function editDraft(
   context: ApprovalContext,
   request: { draftId: string; version: number; body: string },
@@ -52,6 +54,7 @@ export async function editDraft(
     throw new AppError(APPROVAL_ERRORS.notWaiting, { details: { status: draft.status } });
   expectVersion(draft, request.version);
   const body = checkedBody(request.body);
+  const written = await writtenText(context, basisOfDraft(draft), body);
   const current = await versionOf(repository, draft.id, draft.version);
   const version = draft.version + 1;
   const details = current?.details ?? {
@@ -63,10 +66,10 @@ export async function editDraft(
     sources: {},
   };
   const next = {
-    status: "needs_approval" as const,
-    statusReason: null,
+    status: written.status,
+    statusReason: written.statusReason,
     version,
-    failedChecks: [],
+    failedChecks: written.failedChecks,
   };
   try {
     const results = await runtime.db.batch([
@@ -79,20 +82,20 @@ export async function editDraft(
         draftId: draft.id,
         version,
         attempt: 1,
-        status: "passed",
+        status: written.version.status,
         body,
         details,
-        failedChecks: [],
+        failedChecks: written.failedChecks,
         trims: [],
         instruction: null,
-        provider: PERSON_WRITER,
-        model: PERSON_WRITER,
-        promptVersion: PERSON_EDIT,
+        provider: written.version.provider,
+        model: written.version.model,
+        promptVersion: written.version.promptVersion,
         requestedBy: approver.viewer.userId,
       }),
       auditRow(context, "draft.edited", draft, {
         before: { status: draft.status, version: draft.version },
-        after: { status: next.status, version },
+        after: { status: next.status, version, written: written.written },
       }),
     ]);
     if (results[0].length === 0) throw new AppError(CORE_ERRORS.conflict);
@@ -105,7 +108,15 @@ export async function editDraft(
       });
     throw error;
   }
-  context.logger.info("approval.edited", { version, characters: body.length });
+  // One that waited for input starts waiting for approval now: its reminders start (CR-139).
+  if (draft.status === "needs_input" && next.status === "needs_approval")
+    await runtime.db.batch(waitingAgain(runtime, draft, runtime.now()));
+  context.logger.info("approval.edited", {
+    version,
+    characters: body.length,
+    written: written.written,
+    failedChecks: written.failedChecks,
+  });
   return { ...draft, ...next };
 }
 

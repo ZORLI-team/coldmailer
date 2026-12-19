@@ -1,0 +1,55 @@
+/**
+ * The data rights' data (F-052, CR-139): the workspace's latest exports
+ * (read again every few seconds while one is being written), asking for a
+ * new one, downloading a ready one, and deleting a person everywhere.
+ */
+import { EXPORT_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
+import {
+  useApiClient,
+  useDeletePerson,
+  useListExports,
+  useRequestExport,
+  type Schemas,
+} from "@ce/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
+
+export type DataExport = Schemas.DataExport;
+export type DeletedPerson = Schemas.DeletedPerson;
+
+const MS_PER_SECOND = 1000;
+
+export function useExports() {
+  return useListExports(undefined, {
+    enabled: useWorkspaceChosen(),
+    refetchInterval: (query) =>
+      query.state.data?.items.some((item) => item.status === "pending") === true
+        ? EXPORT_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND
+        : false,
+  });
+}
+
+export function useAskForExport() {
+  const queryClient = useQueryClient();
+  return useRequestExport({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["listExports"] }),
+  });
+}
+
+/** Downloads a ready export's zip and hands it to the browser to save. */
+export function useSaveExport() {
+  const client = useApiClient();
+  return async (item: DataExport, fileName: string) => {
+    const file = await client.download("downloadExport", { path: { id: item.id } });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+}
+
+export function useForgetPerson() {
+  return useDeletePerson();
+}

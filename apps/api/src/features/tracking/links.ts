@@ -14,8 +14,12 @@ export interface FoundLink {
   readonly url: string;
 }
 
-/** A URL in plain text: up to whitespace, quotes or angle brackets. */
-const TEXT_URL = /\bhttps?:\/\/[^\s<>"'`]+/gi;
+/**
+ * A URL in plain text: up to whitespace, straight or curly quotes, angle
+ * brackets, guillemets or an en or em dash, none of which a URL holds
+ * unencoded (CR-139).
+ */
+const TEXT_URL = /\bhttps?:\/\/[^\s<>"'`\u2018\u2019\u201C\u201D\u00AB\u00BB\u2013\u2014]+/gi;
 /** An `href` of the HTML part, quoted either way. */
 const HREF = /(\bhref\s*=\s*)(["'])(https?:\/\/[^"'\s<>]+)\2/gi;
 /** Sentence punctuation that ends a URL written in text rather than belonging to it. */

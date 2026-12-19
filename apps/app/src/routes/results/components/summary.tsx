@@ -1,4 +1,8 @@
-/** Sent, replies, positive replies and unsubscribes for the period, each opening its threads. */
+/**
+ * Sent, replies, positive replies and unsubscribes for the period, each
+ * opening its threads. Shares are of the people contacted in the period
+ * (their first email went then), not of the emails sent (CR-139).
+ */
 import { rsw, type ResultsWord } from "./messages.ts";
 import type { Period, RateMeasure, Results } from "../queries.ts";
 import { countOf, shareOf } from "./format.ts";
@@ -38,7 +42,10 @@ export function Summary({ results, period }: { results: Results; period: Period 
             {measure === "sent" ? null : (
               <span className="ce-results__muted ui-small">
                 {" "}
-                {rsw("results.ofSent", { share: shareOf(totals[measure], totals.sent) })}
+                {rsw("results.ofContacted", {
+                  share: shareOf(totals[measure], totals.contacted),
+                  contacted: totals.contacted,
+                })}
               </span>
             )}
           </dd>

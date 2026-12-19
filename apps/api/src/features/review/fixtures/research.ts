@@ -61,6 +61,7 @@ const recording = {
     return Promise.resolve();
   },
   stop: () => Promise.resolve(),
+  isRunning: () => Promise.resolve(true),
 };
 export const handler = researchBatchAdvancer({
   runtime: () => Promise.resolve(runtime()),

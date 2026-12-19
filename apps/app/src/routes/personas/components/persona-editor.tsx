@@ -8,7 +8,7 @@
  * anything is sent.
  */
 import type { ApiError } from "@ce/client";
-import { Button, CheckboxField, Field, Input } from "@ce/ui";
+import { Button, CheckboxField, Field, Input, Notice } from "@ce/ui";
 import { useEffect, useState, type SyntheticEvent } from "react";
 import { pew } from "./messages.ts";
 import { CompaniesField } from "./companies-field.tsx";
@@ -16,11 +16,14 @@ import { problemsOf, type LinePart, type PersonaDraft } from "./draft.ts";
 import { LinePartField } from "./line-part-field.tsx";
 import { OfferField } from "./offer-field.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { ResearchField } from "./research-field.tsx";
 import { SeniorityField } from "./seniority-field.tsx";
 
 export interface PersonaEditorProps {
   initial: PersonaDraft;
+  /** Discard changes also reads the latest saved version, so a newer one shows (CR-139). */
+  onDiscard?: () => void;
   /** The saved offer, named before the workspace's offers load. */
   offer: { id: string; name: string | null } | null;
   saveLabel: string;
@@ -37,18 +40,26 @@ export interface PersonaEditorProps {
 
 export function PersonaEditor(props: PersonaEditorProps) {
   const { initial, offer, saveLabel, saving, error, onSave, isNew = false } = props;
-  const { proposal = null, onDraftChange } = props;
+  const { proposal = null, onDraftChange, onDiscard } = props;
   const [draft, setDraft] = useState(proposal ?? initial);
   const [applied, setApplied] = useState(proposal);
+  // An agent's draft that arrived after the person typed waits for them (CR-139).
+  const [waiting, setWaiting] = useState<PersonaDraft | null>(null);
   if (proposal !== applied) {
     setApplied(proposal);
-    if (proposal !== null) setDraft(proposal);
+    if (proposal !== null) {
+      const typed = JSON.stringify(draft) !== JSON.stringify(applied ?? initial);
+      if (typed) setWaiting(proposal);
+      else setDraft(proposal);
+    }
   }
   useEffect(() => {
     onDraftChange?.(draft);
   }, [draft, onDraftChange]);
   const [shared, setShared] = useState(false);
   const [tried, setTried] = useState(false);
+  // Off once saved, so the save's own navigation is not asked about.
+  const [submitted, setSubmitted] = useState(false);
   const problems = problemsOf(draft);
   const changed = JSON.stringify(draft) !== JSON.stringify(initial);
   const problem = (key: string) => {
@@ -57,11 +68,13 @@ export function PersonaEditor(props: PersonaEditorProps) {
   };
   const change = (next: Partial<PersonaDraft>) => {
     setDraft({ ...draft, ...next });
+    setSubmitted(false);
   };
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTried(true);
     if (Object.keys(problems).length > 0) return;
+    setSubmitted(true);
     onSave(draft, shared);
   };
   const lines = (part: LinePart) => (
@@ -107,6 +120,29 @@ export function PersonaEditor(props: PersonaEditorProps) {
           }}
         />
       ) : null}
+      <UnsavedGuard dirty={changed && !submitted} />
+      {waiting === null ? null : (
+        <Notice title={pew("personas.editor.agentWaiting")}>
+          <span className="ce-app-form__actions">
+            <Button
+              onClick={() => {
+                setDraft(waiting);
+                setWaiting(null);
+              }}
+            >
+              {pew("personas.editor.agentUse")}
+            </Button>
+            <Button
+              variant="quiet"
+              onClick={() => {
+                setWaiting(null);
+              }}
+            >
+              {pew("personas.editor.agentKeep")}
+            </Button>
+          </span>
+        </Notice>
+      )}
       <ApiProblem area="personas" error={error} />
       <div className="ce-app-form__actions">
         <Button
@@ -123,6 +159,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
             onClick={() => {
               setDraft(initial);
               setTried(false);
+              onDiscard?.();
             }}
           >
             {pew("personas.editor.discard")}

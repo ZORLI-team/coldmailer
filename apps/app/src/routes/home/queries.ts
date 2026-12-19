@@ -20,10 +20,7 @@ import {
 } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQuery } from "@tanstack/react-query";
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 /** Every campaign of the workspace, every page. */
 function useAllCampaigns(enabled: boolean) {

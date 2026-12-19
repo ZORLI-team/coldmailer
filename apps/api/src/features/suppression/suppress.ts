@@ -8,7 +8,7 @@
  * unsubscribe routes (`/u/{token}`), triage for unsubscribe replies (T-033),
  * bounces (T-031) and deleting a person (T-065).
  */
-import { CORE_ERRORS, isAppError } from "@ce/core/errors";
+import { isConflict } from "@ce/core/errors";
 import { createEvent, getEvent, type EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -81,10 +81,6 @@ function eventsOf(runtime: EventRuntime, request: SuppressRequest): EventInput[]
     ),
   );
   return events;
-}
-
-function isConflict(error: unknown): boolean {
-  return isAppError(error) && error.code === CORE_ERRORS.conflict.code;
 }
 
 /** Suppresses the address hash everywhere; says whether it was already suppressed. */

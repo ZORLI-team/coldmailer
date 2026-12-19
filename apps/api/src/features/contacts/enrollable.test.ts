@@ -172,4 +172,21 @@ describe("enrollable addresses", () => {
       checkedAt: clock.now(),
     });
   });
+
+  it("CR-139 a re-check DNS cannot answer keeps the last result instead of refusing the address", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const old = clock.now() - REVERIFY_EMAIL_AFTER_DAYS * MS_PER_DAY;
+    await checkedAddress(workspaceId, `maya@${DOMAIN}`, { status: "valid", checkedAt: old });
+    dns.failing.add(DOMAIN);
+    const context = await gate(workspaceId);
+    expect(await enrollableAddress(context, workspaceId, `maya@${DOMAIN}`)).toMatchObject({
+      allowed: true,
+      email: { status: "valid", checkedAt: old },
+    });
+    expect(await emailRowOf(db().forWorkspace(workspaceId), `maya@${DOMAIN}`)).toMatchObject({
+      status: "valid",
+      checkedAt: old,
+    });
+    dns.failing.delete(DOMAIN);
+  });
 });

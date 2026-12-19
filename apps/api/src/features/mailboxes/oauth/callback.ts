@@ -18,6 +18,7 @@ import { connectMailbox, type Connection } from "../connect.ts";
 import type { MailboxesContext } from "../context.ts";
 import { MAILBOX_ERRORS } from "../errors.ts";
 import { normalizeAddress } from "../model.ts";
+import { findByAddress } from "../store.ts";
 import { clientSecretOf, usableApp, type UsableApp } from "./app.ts";
 import { exchangeOutcomeSchema, type ExchangeOutcome } from "./connector.ts";
 import { takeState, type OAuthState } from "./state.ts";
@@ -106,6 +107,27 @@ function connectionOf(
   };
 }
 
+/**
+ * A provider revokes the whole grant for the person and app, so revoking
+ * the new tokens would also cut off a connected mailbox on the same grant
+ * (CR-139): one in this workspace with this address and app, or, for an
+ * instance app, one in another workspace this request cannot see.
+ */
+async function grantMayBeShared(
+  context: MailboxesContext,
+  stored: OAuthState,
+  app: UsableApp,
+  address: string,
+): Promise<boolean> {
+  if (app.scope === "instance") return true;
+  const existing = await findByAddress(
+    context.runtime.db,
+    stored.workspaceId,
+    normalizeAddress(address),
+  );
+  return existing !== null && existing.providerAppId === app.id;
+}
+
 async function complete(
   context: MailboxesContext,
   stored: OAuthState,
@@ -123,6 +145,12 @@ async function complete(
     );
     return { mailboxId: mailbox.id as Id<"mbx">, reconnect };
   } catch (error) {
+    if (await grantMayBeShared(context, stored, app, tokens.address)) {
+      context.logger.warn("new tokens kept: a connected mailbox may share their grant", {
+        code: toAppError(error).code,
+      });
+      throw error;
+    }
     await revokeQuietly(context, app.connector, {
       clientId: app.row.clientId,
       clientSecret,

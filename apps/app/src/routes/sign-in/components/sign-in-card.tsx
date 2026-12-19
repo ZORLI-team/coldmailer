@@ -14,8 +14,10 @@ import { signInFailure } from "../../../lib/sign-in-failure.ts";
 import { t } from "../../../messages/index.ts";
 import { st } from "./messages.ts";
 import { SignInFailed } from "./sign-in-failed.tsx";
+import { usePageTitle } from "../../../lib/page-title.ts";
 
 export function SignInCard({ redirect }: { redirect?: string | undefined }) {
+  usePageTitle(t("signIn.title"));
   const { isAuthenticated, isLoading, isRedirecting, isSessionUnverified, signIn } = useSaaSAuth();
   const navigate = useNavigate();
   const failed = useSyncExternalStore(signInFailure.subscribe, signInFailure.current);

@@ -1,6 +1,7 @@
 /**
  * The IMAP operations the adapter uses, over one signed-in session: finding
- * the Sent folder (SPECIAL-USE `\Sent`, else a usual name), a folder's
+ * the Sent and Junk folders (SPECIAL-USE `\Sent` and `\Junk`, else a usual
+ * name), a folder's
  * UIDVALIDITY and UIDNEXT (EXAMINE: read-only, nothing is marked), UID
  * SEARCH, UID FETCH without setting `\Seen` (BODY.PEEK), and APPEND with its
  * APPENDUID. Every answer is checked before it is used (CL-CODE-04).
@@ -41,8 +42,41 @@ function word(token: ImapToken | undefined): string {
   return token?.t === "atom" ? token.v.toUpperCase() : "";
 }
 
-/** The Sent folder's name, or null when the account has none. */
-export async function findSentFolder(session: ImapSession): Promise<string | null> {
+/** Names mail apps give the Junk folder, for servers without SPECIAL-USE; compared without case. */
+const JUNK_NAMES = [
+  "junk",
+  "junk e-mail",
+  "junk email",
+  "spam",
+  "bulk mail",
+  "inbox.junk",
+  "inbox/junk",
+  "inbox.spam",
+  "inbox/spam",
+  "[gmail]/spam",
+];
+
+/** The account's Sent and Junk folders; null for one it does not have. */
+export interface ImapFolders {
+  readonly sent: string | null;
+  readonly junk: string | null;
+}
+
+function folderNamed(
+  folders: readonly { name: string; attributes: string[] }[],
+  attribute: string,
+  names: readonly string[],
+): string | null {
+  const special = folders.find((folder) => folder.attributes.includes(attribute));
+  if (special) return special.name;
+  for (const wanted of names) {
+    const named = folders.find((folder) => folder.name.toLowerCase() === wanted);
+    if (named) return named.name;
+  }
+  return null;
+}
+
+export async function findFolders(session: ImapSession): Promise<ImapFolders> {
   const answer = await session.expectOk(['LIST "" "*"'], "list");
   const folders: { name: string; attributes: string[] }[] = [];
   for (const tokens of answer.untagged) {
@@ -51,13 +85,10 @@ export async function findSentFolder(session: ImapSession): Promise<string | nul
     const name = textOf(tokens[3]);
     if (name !== null) folders.push({ name, attributes });
   }
-  const special = folders.find((folder) => folder.attributes.includes("\\SENT"));
-  if (special) return special.name;
-  for (const wanted of SENT_NAMES) {
-    const named = folders.find((folder) => folder.name.toLowerCase() === wanted);
-    if (named) return named.name;
-  }
-  return null;
+  return {
+    sent: folderNamed(folders, "\\SENT", SENT_NAMES),
+    junk: folderNamed(folders, "\\JUNK", JUNK_NAMES),
+  };
 }
 
 /** Opens the folder read-only and answers its UIDVALIDITY and UIDNEXT. */

@@ -29,7 +29,7 @@ export const saveBuildBaseRoute = defineRoute({
       400: errorResponse("The body is not valid."),
       401: errorResponse("The setup code is wrong, or nobody is signed in."),
       403: errorResponse(
-        "The setup code stopped working (after the first admin only SETUP_TOKEN opens this route), or the caller is not an instance admin.",
+        "The setup code stopped working (after the first admin only SETUP_TOKEN opens this route), or the caller is not an instance admin, or an admin's sign-in is not recent enough.",
       ),
       409: errorResponse("Setup changed at the same time; load it again and retry."),
       422: errorResponse("BuildBase refused the details; `details.fields` names which."),

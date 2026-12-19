@@ -148,7 +148,7 @@ Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Var
 6. **Webhook.** Add the webhook the wizard shows in the BuildBase console and save its signing secret. The wizard sets up the workspaces BuildBase already has and shows when BuildBase's last event reached the instance.
 7. **AI agents (optional).** Save the BuildBase agent client ([buildbase.md](buildbase.md), section 4), or skip it for now.
 8. The finished page tests everything again (**Test all again**) and lists what to do next. It also reminds you to check, in Cloudflare, that `MASTER_KEY` is a secret: the instance cannot see that itself.
-9. As the instance admin, open **Settings** > **AI models** > **AI Gateway** and enter your account id and the gateway id `<prefix>` (the script printed both). Without it the built-in Workers AI models still run; the gateway adds logs, and carries calls to any outside model provider a workspace adds.
+9. As the instance admin, open **Settings** > **AI models** > **AI Gateway** and enter your account id and the gateway id `<prefix>` (the script printed both). Without it the built-in Workers AI models still run; the gateway carries calls to any outside model provider a workspace adds. The script creates it with logging off, because prompts carry email bodies and a data-rights erase cannot reach the gateway's logs; keep it off. A gateway made by an earlier version of the script has logging on: turn logging off in that gateway's settings in the Cloudflare dashboard.
 10. Add the provider apps your team signs in with: [google.md](google.md), [microsoft.md](microsoft.md).
 
 Check the API at any time: `https://<prefix>-api.<your subdomain>.workers.dev/health` answers `setup.status`, `setup.adminClaimed` and `vault.status`.

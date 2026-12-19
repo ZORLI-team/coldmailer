@@ -4,7 +4,10 @@
  * is given when it can be known: MX, SPF and DKIM depend on the mail
  * provider, so they come from the domain's Google or Microsoft mailboxes;
  * DMARC starts at `p=none`, which reports without rejecting. SPF and DMARC
- * are the records Cloudflare can write for the admin (AC-F022-4).
+ * are the records Cloudflare can write for the admin (AC-F022-4). Microsoft
+ * 365 publishes DKIM keys behind CNAME records at `selector1` and
+ * `selector2` (CR-139), so its DKIM fix is a CNAME, whose target the admin
+ * copies from Microsoft's Defender portal.
  */
 import type { MailboxProvider } from "@ce/db";
 import type { DomainMailbox } from "./mailboxes.ts";
@@ -12,7 +15,7 @@ import { selectorsFor } from "./mailboxes.ts";
 import type { DnsRecordKind, DomainChecks } from "./model.ts";
 
 export interface RecordFix {
-  type: "MX" | "TXT";
+  type: "MX" | "TXT" | "CNAME";
   /** The full name the record goes on. */
   host: string;
   /** The record's value, or null when only the mail provider can give it (a DKIM key). */
@@ -22,6 +25,8 @@ export interface RecordFix {
 }
 
 export const DMARC_STARTER = "v=DMARC1; p=none";
+
+const MICROSOFT_SELECTORS: ReadonlySet<string> = new Set(["selector1", "selector2"]);
 
 const SPF_INCLUDES: Readonly<Partial<Record<MailboxProvider, string>>> = {
   google: "include:_spf.google.com",
@@ -61,8 +66,9 @@ export function fixFor(
     }
     case "dkim": {
       const selector = check.selector ?? selectorsFor(named, mailboxes)[0] ?? "default";
+      const microsoft = providers.includes("microsoft") && MICROSOFT_SELECTORS.has(selector);
       return {
-        type: "TXT",
+        type: microsoft ? "CNAME" : "TXT",
         host: `${selector}._domainkey.${domain}`,
         value: null,
         writable: false,

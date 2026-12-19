@@ -5,6 +5,8 @@
  * archived campaign has no action left.
  */
 import { Button, toast } from "@ce/ui";
+import { useState } from "react";
+import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
 import { lw } from "./messages.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
 import { ArchiveCampaign } from "./archive-campaign.tsx";
@@ -19,21 +21,39 @@ function PrimaryAction({
   changes: CampaignChanges;
   busy: boolean;
 }) {
+  const [asking, setAsking] = useState(false);
   const path = { path: { id: campaign.id } };
+  // Launching starts writing to people, so it asks first, as the wizard does (CR-139).
   if (campaign.status === "draft")
     return (
-      <Button
-        busy={busy}
-        variant="primary"
-        disabled={busy || !campaign.ready}
-        onClick={() => {
-          changes.launch.mutate(path, {
-            onSuccess: () => toast(lw("campaigns.launched", { name: campaign.name })),
-          });
-        }}
-      >
-        {lw("campaigns.launch")}
-      </Button>
+      <>
+        <Button
+          busy={busy}
+          variant="primary"
+          disabled={busy || !campaign.ready}
+          onClick={() => {
+            setAsking(true);
+          }}
+        >
+          {lw("campaigns.launch")}
+        </Button>
+        <ConfirmDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title={lw("campaigns.launchConfirmTitle", { name: campaign.name })}
+          text={lw("campaigns.launchConfirmText")}
+          confirmLabel={lw("campaigns.launch")}
+          busy={busy}
+          onConfirm={() => {
+            changes.launch.mutate(path, {
+              onSuccess: () => toast(lw("campaigns.launched", { name: campaign.name })),
+              onSettled: () => {
+                setAsking(false);
+              },
+            });
+          }}
+        />
+      </>
     );
   if (campaign.status === "active")
     return (

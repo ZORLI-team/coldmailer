@@ -25,16 +25,21 @@ That is the only required value. Until it is set, `GET /health` on the API answe
 
 Leave these unset on staging. Each replaces something the Workers work out for themselves (docs/configuration.md says how); set one only when the default does not fit. They are set the same way as `MASTER_KEY` (plain text variables, except `SETUP_TOKEN`, a secret), and `keep_vars` in each `wrangler.jsonc` stops a deploy from erasing them.
 
-| Name                  | Worker           | Kind     | Replaces                                                                                                                                       |
-| --------------------- | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SETUP_TOKEN`         | `coldmailer-api` | Secret   | The one-time setup code the API writes to its logs. Use it only if that code is lost before the first admin signs in (any long random string). |
-| `API_BASE_URL`        | `coldmailer-api` | Variable | The API's base URL, otherwise the origin each request reached.                                                                                 |
-| `APP_ORIGINS`         | `coldmailer-api` | Variable | The app origins the API answers, otherwise those saved on the setup page or any https origin on `zorli.workers.dev`.                           |
-| `BUILDBASE_ORG_ID`    | `coldmailer-api` | Variable | BuildBase's organisation id, served by `/config.json` only until the setup page saves BuildBase's details. Not needed.                         |
-| `BUILDBASE_CLIENT_ID` | `coldmailer-api` | Variable | BuildBase's auth client id, as above. Not needed.                                                                                              |
-| `API_BASE_URL`        | `coldmailer-app` | Variable | The API's address guessed from the app's own (`coldmailer-api.zorli.workers.dev`).                                                             |
+| Name                       | Worker           | Kind     | Replaces                                                                                                                                                          |
+| -------------------------- | ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SETUP_TOKEN`              | `coldmailer-api` | Secret   | The one-time setup code the API writes to its logs. Use it only if that code is lost before the first admin signs in (a random string of at least 32 characters). |
+| `API_BASE_URL`             | `coldmailer-api` | Variable | The API's base URL, otherwise the origin each request reached.                                                                                                    |
+| `APP_ORIGINS`              | `coldmailer-api` | Variable | The app origins the API answers, otherwise those saved on the setup page or any https origin on `zorli.workers.dev`.                                              |
+| `BUILDBASE_ORG_ID`         | `coldmailer-api` | Variable | BuildBase's organisation id, served by `/config.json` only until the setup page saves BuildBase's details. Not needed.                                            |
+| `BUILDBASE_CLIENT_ID`      | `coldmailer-api` | Variable | BuildBase's auth client id, as above. Not needed.                                                                                                                 |
+| `SEND_RECIPIENT_ALLOWLIST` | `coldmailer-api` | Variable | Who may be mailed, otherwise anyone. Set it on staging to the test addresses and domains (see below).                                                             |
+| `API_BASE_URL`             | `coldmailer-app` | Variable | The API's address guessed from the app's own (`coldmailer-api.zorli.workers.dev`).                                                                                |
 
 Build variables for Workers Builds (`NODE_VERSION`, `TURBO_TELEMETRY_DISABLED`, `WRANGLER_SEND_METRICS`) are not runtime variables; they are listed in docs/deploy.md.
+
+## Recipient allowlist
+
+Set `SEND_RECIPIENT_ALLOWLIST` on `coldmailer-api` (a plain variable, kept across deploys by `keep_vars`) to the test addresses and domains staging may mail, comma-separated, for example `@example.com,qa@yourdomain.example`. While it is set, staging sends to no one else: a message to any other address is blocked as `recipient_not_allowed`, and a sequence run waits instead of ending. docs/configuration.md describes the variable.
 
 ## First-run setup on staging
 

@@ -56,6 +56,11 @@ export const controlSchema = z
     campaignId: z.string().nullable(),
     sequenceId: z.string().nullable(),
     position: z.number().int().nullable(),
+    version: z
+      .number()
+      .int()
+      .nullable()
+      .describe("The sequence version the step's controls belong to; null for a campaign."),
     opens: switchSchema,
     clicks: switchSchema,
     untrackedLinks: z.array(z.string()),

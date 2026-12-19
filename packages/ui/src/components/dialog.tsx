@@ -1,10 +1,12 @@
 /**
  * Dialog, ported from shadcn/ui on Radix Dialog and restyled to ce-dialog
  * (design/system/components/Dialog): one decision that cannot be undone, the
- * safe action first. Escape and the scrim close it; focus returns to the trigger.
+ * safe action first. Escape and the scrim close it; focus returns to the trigger,
+ * or, for a dialog opened without one, to whatever had focus when it opened
+ * (CR-139), so a keyboard or screen reader user is not dropped at the top.
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import type { ComponentProps } from "react";
+import { useRef, type ComponentProps } from "react";
 import { cn } from "../lib/cn.ts";
 
 export const Dialog = DialogPrimitive.Root;
@@ -28,14 +30,31 @@ export function DialogOverlay({
 export function DialogContent({
   className,
   children,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content>) {
+  // What had focus as the dialog opened, read before focus moves into it.
+  const opener = useRef<Element | null>(null);
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn("ce-dialog ce-ui-dialog", className)}
+        onOpenAutoFocus={(event) => {
+          opener.current = document.activeElement;
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          const back = opener.current;
+          if (event.defaultPrevented) return;
+          if (back instanceof HTMLElement && back !== document.body && back.isConnected) {
+            event.preventDefault();
+            back.focus();
+          }
+        }}
         {...props}
       >
         {children}

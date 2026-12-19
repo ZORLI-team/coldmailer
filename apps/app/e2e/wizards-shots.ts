@@ -196,6 +196,32 @@ export async function shootMailboxWizard(stack: Stack, page: Page, shootAt: Shoo
     await shot.goto(`${connect}?provider=smtp`);
     await onStep(shot, TITLES.smtp);
   });
+  await shootAt("smtp-code", WIZARD_WIDTHS, async (shot) => {
+    // Hosted mode's answer when the check email was not found over IMAP (CR-139).
+    await shot.route(`${stack.apiOrigin}/v1/mailboxes/smtp`, (route) =>
+      route.fulfill({
+        status: 409,
+        json: {
+          error: {
+            code: "mailbox.address_unproven",
+            kind: "permanent",
+            message: "Enter the code.",
+            details: { codeMinutes: 30 },
+            correlationId: "cor_shot",
+          },
+        },
+      }),
+    );
+    await shot.goto(`${connect}?provider=smtp`);
+    await onStep(shot, TITLES.smtp);
+    const form = shot.getByRole("form", { name: "Connect with SMTP and IMAP" });
+    await form.getByLabel("Email address").fill("sam@example.com");
+    await form.getByLabel("App password").fill("fake-app-password");
+    await form.getByLabel("SMTP server").fill("smtp.example.com");
+    await form.getByLabel("IMAP server").fill("imap.example.com");
+    await shot.getByRole("button", { name: "Test and connect" }).click();
+    await form.getByLabel("6-digit code").fill("482913");
+  });
   await shootAt("ready", WIZARD_WIDTHS, async (shot) => {
     await shot.goto(`${connect}?provider=smtp&connected=${demo}`);
     await onStep(shot, `${DEMO_MAILBOX} is connected`);

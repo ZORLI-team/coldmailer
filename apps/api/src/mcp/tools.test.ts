@@ -112,7 +112,7 @@ describe("replies wait for approval", () => {
   it("AC-F049-3 queue_reply_for_approval sets the reply and leaves it waiting for a person; nothing is sent", async () => {
     const t = await mcpTeam(api);
     const mailbox = await mailboxOf(t.workspaceId, t.member, "personal");
-    const { draftId, threadId } = await waitingDraftIn(t.workspaceId, mailbox.id);
+    const { draftId, threadId } = await waitingDraftIn(t.workspaceId, mailbox);
     const member = await agentToken(api, t.member);
     const workspaceId = t.buildBaseId;
 

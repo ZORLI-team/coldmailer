@@ -23,6 +23,7 @@ import {
   type CoordinatorBindings,
 } from "../../objects/mailbox-coordinator/client.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
+import { isSuppressed } from "../suppression/index.ts";
 import { waitingAgain } from "./reminders.ts";
 import { sendReleased } from "./send-reply.ts";
 import { findApproval } from "./store.ts";
@@ -127,6 +128,7 @@ export function replySender(): EventHandler {
           waitAgain: async (draft) => {
             await runtime.db.batch(waitingAgain(runtime, draft, context.now()));
           },
+          suppressed: (address) => isSuppressed(runtime.db, address),
           now: context.now,
           logger: context.logger,
         },

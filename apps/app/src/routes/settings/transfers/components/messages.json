@@ -1,0 +1,18 @@
+{
+  "transfers.heading": "Members who left",
+  "transfers.row.title": "Items of a member who left",
+  "transfers.row.mailbox": "Mailboxes: {labels}",
+  "transfers.row.persona": "Personas: {labels}",
+  "transfers.row.offer": "Offers: {labels}",
+  "transfers.row.provider_app": "Provider apps: {labels}",
+  "transfers.row.gone": "one no longer found",
+  "transfers.row.action": "Give to…",
+  "transfers.sheet.title": "Give their items to a member",
+  "transfers.sheet.text": "The member you pick owns these items from now on.",
+  "transfers.sheet.recipient": "New owner",
+  "transfers.sheet.pick": "Pick a member",
+  "transfers.sheet.you": "You",
+  "transfers.sheet.submit": "Give items",
+  "transfers.done": "{count} {count|item|items} given to {name}.",
+  "transfers.sheet.mailboxes": "Mailboxes stay disconnected until the new owner connects them again."
+}

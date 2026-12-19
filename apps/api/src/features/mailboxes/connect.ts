@@ -17,7 +17,7 @@
  * 402 `billing.limit_reached` at the limit), and given back if the save fails.
  */
 import { MAILBOXES_MAX } from "@ce/core/constants";
-import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, isConflict, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
   and,
@@ -171,8 +171,7 @@ async function addNew(context: MailboxesContext, connection: Connection): Promis
     await billing.release(workspaceId, PLAN_LIMITS.mailboxes, id).catch((cleanup: unknown) => {
       logger.warn("mailbox claim left on the plan", { code: toAppError(cleanup).code });
     });
-    if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
-      throw new AppError(MAILBOX_ERRORS.addressTaken, { cause: error });
+    if (isConflict(error)) throw new AppError(MAILBOX_ERRORS.addressTaken, { cause: error });
     throw error;
   }
   return readMailbox(repository, id);
@@ -201,6 +200,9 @@ async function reconnect(
       mailboxes,
       {
         ...mailboxFields(connection, runtime.now()),
+        // A reconnect keeps its place among the domain's mailboxes (CR-139): the
+        // first MAX_MAILBOXES_PER_DOMAIN connected are the ones that send cold.
+        connectedAt: existing.connectedAt,
         displayName: connection.displayName ?? existing.displayName,
       },
       eq(mailboxes.id, id),
@@ -250,7 +252,7 @@ async function coordinate(context: MailboxesContext, connection: Connection, mai
   const { credential, app, actor, provider } = connection;
   const stub = coordinatorFor(context.coordinators, mailboxId);
   if (credential.kind === "password" || app === null || provider === "smtp") {
-    await stub.stop({ correlationId: actor.correlationId, causationId: null });
+    await stub.untrack();
     return;
   }
   await stub.track({

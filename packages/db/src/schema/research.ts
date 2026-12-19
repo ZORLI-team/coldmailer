@@ -2,8 +2,10 @@
  * Research (F-037, built by T-048): what one company's pages say, for one
  * persona version, with the quotes that back it.
  *
- * - `research_briefs`: one row per company, rewritten by each run: the run
- *   (its number and its `cor_` id, which is also its Workflow instance; the
+ * - `research_briefs`: one row per company and persona (each persona reads
+ *   the site for its own kinds of page, so one persona's run never replaces
+ *   another's brief; CR-139), rewritten by that persona's runs: the run
+ *   (its number, counted across the company's briefs, and its `cor_` id, which is also its Workflow instance; the
  *   brief of the last saved run stays readable while a new one runs),
  *   the persona version it read for, where it stands (`running`,
  *   `completed`, `thin`, `failed`, `stopped`), the brief and the extracted
@@ -50,9 +52,9 @@ export const researchBriefs = sqliteTable(
   "research_briefs",
   {
     ...scopeColumns(),
-    /** The `co_` id of the company. One brief per company. */
+    /** The `co_` id of the company. One brief per company and persona. */
     companyId: text("company_id").notNull(),
-    /** 1 for the company's first run, then 2, 3 and on. */
+    /** 1 for the company's first run, then 2, 3 and on, across its personas' briefs. */
     run: integer("run").notNull(),
     /** The run's `cor_` id: its Workflow instance. */
     runId: text("run_id").notNull(),
@@ -82,7 +84,11 @@ export const researchBriefs = sqliteTable(
     finishedAt: integer("finished_at"),
   },
   (table) => [
-    uniqueIndex("research_briefs_workspace_company").on(table.workspaceId, table.companyId),
+    uniqueIndex("research_briefs_workspace_company_persona").on(
+      table.workspaceId,
+      table.companyId,
+      table.personaId,
+    ),
     index("research_briefs_workspace_status").on(table.workspaceId, table.status),
   ],
 );

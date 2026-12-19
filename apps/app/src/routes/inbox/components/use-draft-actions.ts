@@ -4,8 +4,11 @@
  * so offers Undo for as long as the undo window is open, and Undo returns
  * the draft to Needs approval. The toasts are the mutations' own, so they
  * still come when the composer has already moved on to the next state.
+ * Saving the edit makes a new version, and the composer starts afresh for
+ * it; so the inbox is refreshed only once the approval has settled, and an
+ * approval that fails after an edit says so in a toast (CR-139).
  */
-import { useApproveDraft, useUndoDraftApproval } from "@ce/client";
+import { useApproveDraft, useEditDraft, useUndoDraftApproval } from "@ce/client";
 import { toast } from "@ce/ui";
 import { useCallback } from "react";
 import { iw } from "./messages.ts";
@@ -40,19 +43,35 @@ export function useDraftActions(draft: Draft) {
     },
   });
 
-  const { edit } = changes;
+  // Saved without refreshing: the refresh would start the composer afresh mid-approval.
+  const edit = useEditDraft();
   /** Approves the draft; with `text`, saves it as a new version first. */
   const approve = useCallback(
     async (text: string | null) => {
       let version = draft.version;
-      if (text !== null) {
+      if (text === null) {
+        await approveChange.mutateAsync({ path: { id }, body: { version } });
+        return;
+      }
+      try {
         const edited = await edit.mutateAsync({ path: { id }, body: { version, body: text } });
         version = edited.draft?.version ?? version;
+        await approveChange
+          .mutateAsync({ path: { id }, body: { version } })
+          .catch((error: unknown) => {
+            toast(iw("inbox.composer.approveFailedAfterEdit"));
+            throw error;
+          });
+      } finally {
+        await refresh();
       }
-      await approveChange.mutateAsync({ path: { id }, body: { version } });
     },
-    [approveChange, edit, id, draft.version],
+    [approveChange, edit, id, draft.version, refresh],
   );
 
-  return { changes: { ...changes, approve: approveChange, undo: undoChange }, approve, undo };
+  return {
+    changes: { ...changes, saveToApprove: edit, approve: approveChange, undo: undoChange },
+    approve,
+    undo,
+  };
 }

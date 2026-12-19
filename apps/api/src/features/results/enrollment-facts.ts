@@ -102,6 +102,7 @@ async function derive(
     replyMailboxId: null,
     repliedAt: null,
     unsubscribedAt: null,
+    firstSentAt: null,
     enrolledAt: enrollment.createdAt,
   };
 }

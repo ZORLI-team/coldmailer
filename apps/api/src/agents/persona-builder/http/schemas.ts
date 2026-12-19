@@ -18,9 +18,9 @@ export const agentMessageSchema = z
     text: z.string().trim().min(1).max(PERSONA_AGENT_MESSAGE_MAX_CHARACTERS).openapi({
       example: "We want agencies that bill clients every month. Skip anyone under 10 people.",
     }),
-    draft: builderDraftSchema.openapi({
+    draft: builderDraftSchema.optional().openapi({
       description:
-        "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it.",
+        "The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. Left out, the agent works on the draft it last wrote, else the persona's current version, else an empty persona.",
     }),
   })
   .openapi("PersonaAgentMessage");

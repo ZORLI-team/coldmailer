@@ -111,6 +111,28 @@ describe("the HubSpot CRM adapter", () => {
     ]);
   });
 
+  it("CR-139 a company synced before is used by its id, so a lagging search adds no second one", async () => {
+    const fake = createFakeHubSpot();
+    fake.searchLags = true;
+    const adapter = build(fake);
+    const first = await adapter.syncInterested({ ...reply, contact: null });
+    const again = await adapter.syncInterested({
+      ...reply,
+      contact: null,
+      known: { companyId: first.companyId },
+    });
+    expect(again).toMatchObject({ companyId: first.companyId, dealCreated: false });
+    expect(fake.records.companies).toHaveLength(1);
+    // One HubSpot no longer has (deleted or merged) is found or created again.
+    fake.searchLags = false;
+    const gone = await adapter.syncInterested({
+      ...reply,
+      contact: null,
+      known: { companyId: "1" },
+    });
+    expect(gone.companyId).toBe(first.companyId);
+  });
+
   it("AC-F048-4 without a known contact, the company gets the deal; a lost race for a contact finds it", async () => {
     const fake = createFakeHubSpot();
     const adapter = build(fake);

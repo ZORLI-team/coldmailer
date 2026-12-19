@@ -29,7 +29,7 @@ import {
 } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { eq, threads, type CampaignFooter } from "@ce/db";
+import type { CampaignFooter } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/index.ts";
 import type { OutboundMessage, SendOutcome } from "../send/index.ts";
@@ -37,14 +37,13 @@ import { findMessage } from "../send/index.ts";
 import { workerAddressGate, type AddressGate } from "./address-gate.ts";
 import {
   campaignHolds,
-  campaignOfSequence,
-  campaignSubject,
+  campaignOfEnrollment,
   onDoNotContact,
-  withFooter,
   type CampaignRow,
 } from "./campaign.ts";
 import type { StopReason } from "./events.ts";
 import { BLOCK_STOPS, RECOVERABLE_BLOCKS } from "./blocks.ts";
+import { mailboxRemoved, messageOf } from "./outbound.ts";
 import { newReplyFor } from "./replies.ts";
 import { stepPolicy } from "./settings.ts";
 import {
@@ -58,6 +57,7 @@ import {
 import {
   completeEnrollment,
   countAttempt,
+  extendHold,
   pauseEnrollment,
   recordSent,
   resumeEnrollment,
@@ -69,9 +69,6 @@ import { nextWindowOpening } from "./window.ts";
 
 const MS_PER_SECOND = 1000;
 const WAIT_MAX_MS = SEQUENCE_WAIT_MAX_DAYS * MS_PER_DAY;
-/** The data slot a follow-up's subject is filled from: the first email's subject as sent. */
-export const THREAD_SUBJECT_SLOT = "thread_subject";
-const FOLLOW_UP_SUBJECT = `Re: {{${THREAD_SUBJECT_SLOT}}}`;
 
 export interface EngineContext {
   readonly runtime: EventRuntime;
@@ -104,58 +101,6 @@ function dueAt(row: EnrollmentRow, step: StepRow): number {
   return (row.lastSentAt ?? row.createdAt) + delay;
 }
 
-async function threadIdOf(runtime: EventRuntime, row: EnrollmentRow): Promise<Id<"thr"> | null> {
-  if (row.firstMessageId === null) return null;
-  const [thread] = await runtime.db.forWorkspace(workspaceOf(row)).select(threads, {
-    where: eq(threads.originMessageId, row.firstMessageId),
-    limit: 1,
-  });
-  return (thread?.id ?? null) as Id<"thr"> | null;
-}
-
-async function messageOf(
-  context: EngineContext,
-  row: EnrollmentRow,
-  step: StepRow,
-  campaign: CampaignRow | null,
-  workspaceFooter: CampaignFooter | null,
-): Promise<OutboundMessage> {
-  const first = row.stepsSent === 0;
-  const lastRfcId = row.rfcMessageIds.at(-1) ?? null;
-  // A campaign's footer, else the workspace's (CR-123, FLOW-2).
-  const footed = withFooter(step.body, campaign?.footer ?? workspaceFooter);
-  return {
-    workspaceId: workspaceOf(row),
-    mailboxId: row.mailboxId,
-    idempotencyKey: `${row.id}:${step.position}`,
-    purpose: "cold",
-    firstEmail: first,
-    to: [{ address: row.address, name: row.name }],
-    template: {
-      kind: "inline",
-      subject: first
-        ? (campaignSubject(campaign, row.id) ?? step.subject ?? "")
-        : FOLLOW_UP_SUBJECT,
-      body: footed.body,
-    },
-    values: {
-      data: { ...row.values.data, ...footed.data, [THREAD_SUBJECT_SLOT]: row.threadSubject },
-      ai: row.values.ai,
-    },
-    thread: first
-      ? null
-      : {
-          threadId: await threadIdOf(context.runtime, row),
-          inReplyTo: lastRfcId,
-          references: row.rfcMessageIds,
-          providerThreadId: row.providerThreadId,
-        },
-    senderUserId: row.enrolledBy,
-    actor: "system",
-    correlationId: context.correlationId,
-  };
-}
-
 async function retryLater(change: ChangeContext, row: EnrollmentRow, now: number) {
   const attempts = await countAttempt(change, row);
   const delay = RETRY_DELAYS_SECONDS[attempts - 1];
@@ -178,11 +123,14 @@ async function sendStep(
   switch (outcome.outcome) {
     case "sent":
     case "already_sent": {
-      const first = row.stepsSent === 0;
+      // A held enrolment resumes once its step went out (CR-139).
+      const current =
+        row.status === "paused" ? ((await resumeEnrollment(change, row)) ?? row) : row;
+      const first = current.stepsSent === 0;
       const stored = first
-        ? await findMessage(runtime.db, workspaceOf(row), outcome.messageId)
+        ? await findMessage(runtime.db, workspaceOf(current), outcome.messageId)
         : null;
-      const next = await recordSent(change, row, {
+      const next = await recordSent(change, current, {
         messageId: outcome.messageId,
         rfcMessageId: outcome.rfcMessageId,
         sentAt: outcome.sentAt,
@@ -208,10 +156,21 @@ async function sendStep(
   }
 }
 
-/** Holds the run (`sending_blocked`) until SEQUENCE_BLOCKED_RETRY_HOURS, or until woken. */
+/**
+ * Holds the run (`sending_blocked`) until SEQUENCE_BLOCKED_RETRY_HOURS, or
+ * until woken. A mailbox removed while the enrolment was paused for a reply
+ * or out of office never comes back: it waits for its campaign's pool
+ * (`mailbox_removed`) instead of trying again every few hours (CR-139).
+ */
 async function held(change: ChangeContext, row: EnrollmentRow, now: number) {
+  if (await mailboxRemoved(change.runtime.db, row)) {
+    await pauseEnrollment(change, row, "mailbox_removed");
+    return waitLong;
+  }
   const resumeAt = now + SEQUENCE_BLOCKED_RETRY_HOURS * MS_PER_HOUR;
-  await pauseEnrollment(change, row, "sending_blocked", { resumeAt });
+  if (row.status === "paused" && row.pauseReason === "sending_blocked")
+    await extendHold(change, row, resumeAt);
+  else await pauseEnrollment(change, row, "sending_blocked", { resumeAt });
   return waitUntil(now, resumeAt);
 }
 
@@ -227,9 +186,10 @@ async function afterPause(
   now: number,
 ): Promise<EnrollmentRow | CheckResult> {
   if (row.status !== "paused") return row;
-  const resumesItself =
-    row.pauseReason === "out_of_office" || row.pauseReason === "sending_blocked";
-  if (resumesItself && row.resumeAt !== null && row.resumeAt <= now)
+  const due = row.resumeAt !== null && row.resumeAt <= now;
+  // A held enrolment tries again still held: it resumes only once a step goes out (CR-139).
+  if (due && row.pauseReason === "sending_blocked") return row;
+  if (due && row.pauseReason === "out_of_office")
     return (await resumeEnrollment(change, row)) ?? row;
   return row.resumeAt === null ? waitLong : waitUntil(now, row.resumeAt);
 }
@@ -274,13 +234,15 @@ export async function checkEnrollment(
   }
   if (
     row.companyDomain !== null &&
-    (await companyStopped(runtime.db, params.workspaceId, row.companyDomain))
+    (await companyStopped(runtime.db, params.workspaceId, row.companyDomain, row.createdAt))
   ) {
     return await stopped(change, row, "company_replied");
   }
-  const campaign = await campaignOfSequence(runtime.db, params.workspaceId, row.sequenceId);
+  const campaign = await campaignOfEnrollment(runtime.db, params.workspaceId, row);
+  // Archived: it stops now, even before the archive's stopper reaches it (CR-139).
+  if (campaign?.status === "archived") return await stopped(change, row, "stopped_by_person");
   if (campaignHolds(campaign)) return waitLong;
-  if (await onDoNotContact(runtime.db, params.workspaceId, row.companyDomain))
+  if (await onDoNotContact(runtime.db, params.workspaceId, row))
     return await stopped(change, row, "do_not_contact");
 
   const due = dueAt(row, step);
@@ -295,6 +257,16 @@ export async function checkEnrollment(
     const gate = context.addressGate ?? (await workerAddressGate(runtime, logger));
     if (!(await gate(params.workspaceId, row.address)).allowed)
       return await stopped(change, row, "address_not_enrollable");
+  }
+  // The checks above take time (DNS, the address re-check): a reply stored meanwhile holds the step too (CR-139).
+  if ((await newReplyFor(runtime.db, row)) !== null) {
+    await pauseEnrollment(change, row, "reply");
+    return waitLong;
+  }
+  // The footer is checked at enrolment, but it can be cleared since: no cold email goes without one (CR-139).
+  if ((campaign?.footer ?? policy.footer) === null) {
+    logger.warn("sequence step held: no compliance footer", { enrollmentId: row.id });
+    return await held(change, row, now);
   }
   return await sendStep(context, change, row, steps, step, campaign, policy.footer);
 }

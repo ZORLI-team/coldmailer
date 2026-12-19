@@ -1,0 +1,23 @@
+{
+  "voice.heading": "Replies",
+  "voice.title": "Reply voice",
+  "voice.off": "Not set. Reply drafts use a plain, friendly tone and offer no booking link.",
+  "voice.tone": "Tone set.",
+  "voice.noTone": "No tone guide.",
+  "voice.phrases": "{count} banned phrases.",
+  "voice.noPhrases": "No banned phrases.",
+  "voice.link": "Booking link set.",
+  "voice.noLink": "No booking link.",
+  "voice.unavailable": "The reply voice could not be read.",
+  "voice.edit": "Edit",
+  "voice.dialogTitle": "Reply voice",
+  "voice.dialogText": "Every reply draft follows this. A draft that uses a banned phrase is held for you to fix.",
+  "voice.toneLabel": "Tone guide",
+  "voice.toneHint": "A sentence or two, such as: Plain and warm. Short sentences. No exclamation marks.",
+  "voice.phrasesLabel": "Banned phrases",
+  "voice.phrasesHint": "One per line.",
+  "voice.linkLabel": "Booking link",
+  "voice.linkHint": "Offered when someone asks to meet. Starts with https://",
+  "voice.save": "Save reply voice",
+  "voice.saved": "Reply voice saved."
+}

@@ -9,11 +9,11 @@ import {
   RESEARCH_MAX_PAGES,
 } from "@ce/core/constants";
 import { SENIORITY_LEVELS } from "../model.ts";
+import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const PERSONA_ID = new RegExp(`^prs_${ULID}$`);
 const OFFER_ID = new RegExp(`^ofr_${ULID}$`);
-const NAME_CHARACTERS = 200;
 
 export const personaParamsSchema = z.object({ id: z.string().regex(PERSONA_ID) });
 export const pageQuerySchema = z.object({
@@ -87,7 +87,12 @@ const seniorityPart = z
 
 export const personaInputSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(NAME_CHARACTERS).openapi({ example: "Agency finance lead" }),
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(NAME_MAX_CHARACTERS)
+      .openapi({ example: "Agency finance lead" }),
     offerId: z.string().regex(OFFER_ID).nullable().openapi({
       description: "The offer this persona is for (an offer in the workspace), or null.",
     }),

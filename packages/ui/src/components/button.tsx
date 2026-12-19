@@ -2,8 +2,9 @@
  * Button, ported from the admin-dashboard's shadcn/ui button and restyled to
  * the design system's ce-btn (design/system/components/Button). One primary
  * button per screen; `asChild` renders a link styled as a button. `busy`
- * marks the action as running: the button is disabled, says aria-busy and
- * shows a Spinner before its label.
+ * marks the action as running: the button says aria-busy and aria-disabled,
+ * ignores presses and shows a Spinner before its label. It stays focusable,
+ * so focus is not dropped to the page while the action runs (CR-139).
  */
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -29,7 +30,7 @@ export type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     /** Render the child element (a link) with the button's look. */
     asChild?: boolean;
-    /** The button's action is running: disabled, aria-busy, a Spinner before the label. */
+    /** The button's action is running: aria-busy, presses ignored, a Spinner before the label. */
     busy?: boolean;
   };
 
@@ -42,12 +43,13 @@ export function Button({
   disabled,
   children,
   type = "button",
+  onClick,
   ...props
 }: ButtonProps) {
   const classes = cn(buttonVariants({ variant, size }), className);
   if (asChild) {
     return (
-      <Slot data-slot="button" className={classes} {...props}>
+      <Slot data-slot="button" className={classes} onClick={onClick} {...props}>
         {children}
       </Slot>
     );
@@ -58,8 +60,16 @@ export function Button({
       className={classes}
       {...props}
       type={type}
-      disabled={disabled === true || busy}
+      disabled={disabled === true}
+      aria-disabled={busy ? true : undefined}
       aria-busy={busy ? true : undefined}
+      onClick={(event) => {
+        if (busy) {
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
     >
       {busy ? <Spinner /> : null}
       {children}

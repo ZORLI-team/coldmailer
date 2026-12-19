@@ -183,6 +183,7 @@ describe("archiving a campaign", () => {
     const manual = await send("POST", `/v1/sequences/${setUp.sequenceId}/enrollments`, setUp.as, {
       email: "lena@kiln.example",
       mailboxId: setUp.mailboxId,
+      timeZone: "Europe/Berlin",
     });
     expect(manual.status).toBe(201);
     const claims = await db().forWorkspace(setUp.workspaceId).select(companyClaims);

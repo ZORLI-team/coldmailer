@@ -1,15 +1,14 @@
 /** Request and answer schemas of `/v1/notifications` (F-031). */
 import { isSlackWebhookUrl } from "@ce/adapters/integrations/slack";
 import { z } from "@hono/zod-openapi";
-
-const URL_CHARACTERS = 500;
+import { SLACK_WEBHOOK_URL_MAX_CHARACTERS } from "@ce/core/constants";
 
 export const slackWebhookSchema = z
   .strictObject({
     url: z
       .string()
       .trim()
-      .max(URL_CHARACTERS)
+      .max(SLACK_WEBHOOK_URL_MAX_CHARACTERS)
       .refine(isSlackWebhookUrl, "not a Slack incoming webhook URL")
       .openapi({
         description:

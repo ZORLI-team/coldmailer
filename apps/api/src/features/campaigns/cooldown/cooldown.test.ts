@@ -52,6 +52,7 @@ async function finishedContact() {
       email: row.address,
       name: "Daniel Okafor",
       mailboxId: setUp.mailboxId,
+      timeZone: "Europe/Berlin",
     });
   return {
     ...setUp,

@@ -17,6 +17,12 @@ export const DB_ERRORS = Object.freeze({
     status: 500,
     description: "This unit of work was already committed.",
   }),
+  tooManyParameters: defineErrorCode("db.too_many_parameters", {
+    kind: "permanent",
+    status: 500,
+    description:
+      "A query binds more values than D1 takes in one statement (D1_BOUND_PARAMETERS_MAX); bind a list as one JSON value with inJsonList, or split the work.",
+  }),
   writeFailed: defineErrorCode("db.write_failed", {
     kind: "retryable",
     status: 503,

@@ -21,7 +21,7 @@ import {
   syncStarter,
 } from "../../features/inbound/handlers.ts";
 import { reminderStarter, replyHolder, replySender } from "../../features/approval/handlers.ts";
-import { draftingSources } from "../../features/drafting/index.ts";
+import { draftingSources, schedulingSource, voiceSource } from "../../features/drafting/index.ts";
 import {
   proposalsFromMarks,
   proposalsFromRejections,
@@ -51,6 +51,7 @@ import {
   pauseNotifier,
   providerAppNotifier,
   reminderNotifier,
+  followUpNotifier,
 } from "../../features/notifications/handlers.ts";
 import {
   bounceStopper,
@@ -64,8 +65,11 @@ import {
   workspaceArchiver,
 } from "../../features/sequences/stop-handlers.ts";
 import { replyUpgrader, trackingClassifier } from "../../features/tracking/classify/index.ts";
+import { retentionRescheduler } from "../../features/tracking/retention-change.ts";
 import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
 import { crmSyncer } from "../../features/crm/index.ts";
+import { closedContactGuard, triageOutcomes } from "../../features/contacts/outcomes/index.ts";
+import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
 import { triager } from "../../features/triage/handlers.ts";
 import { coordinatorArchiver } from "../../objects/mailbox-coordinator/archive.ts";
@@ -90,9 +94,17 @@ outreachDirectory.define(companyDomainDirectory);
 draftingSources.define("account", "accounts", accountSource);
 // Attributes (CR-127): reply drafts read the values set on the company, the contact and the sender.
 draftingSources.define("attributes", "attributes", attributeSource);
+// The workspace's reply voice (CR-139): tone, banned phrases and the booking link.
+draftingSources.define("voice", "reply_voice", voiceSource);
+draftingSources.define("scheduling", "reply_voice", schedulingSource);
+
+// A contact closed by a not-interested reply is never enrolled again (CR-139).
+enrollmentGuards.define("closed_contacts", closedContactGuard);
 
 export const handlers = createHandlerRegistry()
   .on("setting.changed", settingsCacheInvalidator())
+  // A lowered tracking retention (CR-139) also purges the opens and clicks already stored.
+  .on("setting.changed", retentionRescheduler())
   .on("member.role_changed", memberDepartures())
   .on("workspace.archived", coordinatorArchiver())
   .on("workspace.archived", mailboxesRetirer())
@@ -122,6 +134,7 @@ export const handlers = createHandlerRegistry()
   // Notifications (T-038): BuildBase notification events, and Slack for interested replies.
   .on("triage.completed", interestedNotifier())
   .on("draft.created", draftNotifier())
+  .on("draft.created", liveNotifier())
   .on("draft.approval_reminded", reminderNotifier())
   .on("draft.approval_escalated", escalationNotifier())
   .on("credential.revoked", disconnectNotifier())
@@ -132,6 +145,9 @@ export const handlers = createHandlerRegistry()
   // Sequence engine (T-039): replies hold, triage stops or pauses, then the Workflows are woken.
   .on("message.received", sequenceReplyHolder())
   .on("triage.completed", triageApplier())
+  // What triage asks of prospects (CR-139): close a contact, add a referral, schedule a follow-up.
+  .on("triage.completed", triageOutcomes())
+  .on("follow_up.due", followUpNotifier())
   .on("bounce.detected", bounceStopper())
   .on("contact.suppressed", suppressionStopper())
   .on("credential.removed", mailboxRemover())

@@ -11,7 +11,7 @@
  * `./removed/`); the same workspace adding it again picks it back up.
  */
 import { TRACKING_DOMAINS_MAX } from "@ce/core/constants";
-import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
+import { AppError, isConflict, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { auditLog, eq, trackingDomains, trackingHostnames, type ScopedRepository } from "@ce/db";
 import { PLAN_LIMITS, workerBilling } from "../../platform/billing/index.ts";
@@ -140,7 +140,7 @@ export async function addTrackingDomain(
         context.logger.warn("custom hostname left on Cloudflare", { domainId: id, code });
       });
     await giveBack();
-    if (error instanceof AppError && error.code === CORE_ERRORS.conflict.code)
+    if (isConflict(error))
       throw new AppError(TRACKING_DOMAIN_ERRORS.alreadyAdded, {
         details: { hostname },
         cause: error,

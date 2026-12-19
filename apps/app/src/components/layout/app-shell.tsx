@@ -9,6 +9,7 @@
  */
 import { useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useHomeOnWorkspaceSwitch } from "../app/workspace-switch-home.ts";
 import { AppHeader } from "./app-header.tsx";
 import { AppNav } from "./app-nav.tsx";
 import { CommandMenu, useCommandShortcut } from "./command-menu.tsx";
@@ -37,6 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setMenuOpen(true);
   }, []);
   useCommandShortcut(openCommand);
+  useHomeOnWorkspaceSwitch();
 
   return (
     <div className="ce-app" data-shape={viewport} data-tabs={tabs ? "" : undefined}>

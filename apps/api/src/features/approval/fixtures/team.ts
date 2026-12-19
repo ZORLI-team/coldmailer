@@ -12,10 +12,17 @@ import type { FakeUser } from "@ce/testing/buildbase";
 import type { WebhooksApi } from "../../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { storedWorkspace } from "../../../platform/provisioning/index.ts";
 import { database } from "../../inbox/fixtures/inbox.ts";
+import { consume, labelled, storedThread } from "../../inbox/fixtures/threads.ts";
 
 export { mailboxOf } from "../../inbox/fixtures/inbox.ts";
 
-const MEMBER = ["threads.read_shared", "threads.label", "resources.read", "drafts.approve"];
+const MEMBER = [
+  "threads.read_shared",
+  "threads.label",
+  "resources.read",
+  "drafts.approve",
+  "mailboxes.send_shared",
+];
 const KEYS = {
   admin: [...MEMBER, "ownership.manage", "drafts.approve_shared"],
   editor: MEMBER,
@@ -58,28 +65,67 @@ export type Team = Awaited<ReturnType<typeof team>>;
 export const BODY =
   "Hi Priya,\n\nYes, it works with QuickBooks Online.\n\nWould a short call work?";
 
-/** A thread in `mailboxId` with a draft waiting for approval at version 1. */
-export async function waitingDraftIn(workspaceId: Id<"ws">, mailboxId: Id<"mbx">) {
+/**
+ * The prospect's labelled question in a stored thread, so a draft's context
+ * can be built for it (an agent's text is checked against that context).
+ */
+async function storedQuestion(workspaceId: Id<"ws">, mailbox: { id: Id<"mbx">; address: string }) {
+  const now = Date.now();
+  const thread = await storedThread(workspaceId, mailbox, "Invoices", [
+    {
+      direction: "outbound",
+      from: mailbox.address,
+      to: "priya@copperleaf.co",
+      at: now - 2,
+      text: "Hello Priya",
+    },
+    {
+      direction: "inbound",
+      from: "priya@copperleaf.co",
+      to: mailbox.address,
+      at: now - 1,
+      text: "Does it work with QuickBooks?",
+    },
+  ]);
+  await consume([...thread.matched]);
+  await labelled(workspaceId, thread, { intent: "interested", status: "completed" });
+  const messageId = thread.messageIds.at(-1);
+  if (messageId === undefined) throw new Error("no message stored");
+  return { threadId: thread.threadId, messageId };
+}
+
+/**
+ * A thread in the mailbox with a draft waiting for approval at version 1.
+ * Given the mailbox with its address, the thread and the message it answers
+ * are stored as the inbox stores them; given only its id, just the thread row.
+ */
+export async function waitingDraftIn(
+  workspaceId: Id<"ws">,
+  mailbox: Id<"mbx"> | { id: Id<"mbx">; address: string },
+) {
   const db = database();
   const repository = db.forWorkspace(workspaceId);
-  const threadId = newId("thr");
+  const mailboxId = typeof mailbox === "string" ? mailbox : mailbox.id;
+  const stored = typeof mailbox === "string" ? null : await storedQuestion(workspaceId, mailbox);
+  const threadId = stored?.threadId ?? newId("thr");
   const draftId = newId("drf");
-  const messageId = newId("msg");
+  const messageId = stored?.messageId ?? newId("msg");
   const now = Date.now();
+  const threadRow = repository.insert(threads, {
+    id: threadId,
+    mailboxId,
+    originMessageId: newId("msg"),
+    startedBy: "us",
+    subject: "Invoices",
+    subjectKey: "invoices",
+    providerThreadId: null,
+    contactId: null,
+    companyId: null,
+    lastMessageAt: now,
+    lastInboundAt: now,
+  });
   await db.batch([
-    repository.insert(threads, {
-      id: threadId,
-      mailboxId,
-      originMessageId: newId("msg"),
-      startedBy: "us",
-      subject: "Invoices",
-      subjectKey: "invoices",
-      providerThreadId: null,
-      contactId: null,
-      companyId: null,
-      lastMessageAt: now,
-      lastInboundAt: now,
-    }),
+    ...(stored === null ? [threadRow] : []),
     repository.insert(drafts, {
       id: draftId,
       threadId,

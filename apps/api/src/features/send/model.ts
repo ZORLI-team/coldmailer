@@ -4,7 +4,11 @@
  * replies, and the API and MCP tools later. It is parsed with zod before
  * anything happens (CL-CODE-04). What it answers is a `SendOutcome`.
  */
-import { SEND_RECIPIENTS_MAX, TEMPLATE_MAX_CHARACTERS } from "@ce/core/constants";
+import {
+  SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS,
+  SEND_RECIPIENTS_MAX,
+  TEMPLATE_MAX_CHARACTERS,
+} from "@ce/core/constants";
 import { idSchema, type Id } from "@ce/core/ids";
 import { SLOT_NAME_PATTERN } from "@ce/core/templates";
 import { messageIdSchema } from "@ce/adapters";
@@ -24,6 +28,7 @@ export const SEND_BLOCK_REASONS = Object.freeze([
   "template_invalid",
   "slot_empty",
   "lint_failed",
+  "recipient_not_allowed",
 ] as const);
 export type SendBlockReason = (typeof SEND_BLOCK_REASONS)[number];
 
@@ -66,7 +71,7 @@ export const outboundMessageSchema = z
     workspaceId: idSchema("ws"),
     mailboxId: idSchema("mbx"),
     /** The caller's key for this one message, such as `<enrolment>:<step>` or `<draft>:<version>`. */
-    idempotencyKey: z.string().min(1).max(200),
+    idempotencyKey: z.string().min(1).max(SEND_IDEMPOTENCY_KEY_MAX_CHARACTERS),
     /** `cold`: a first email or sequence step; `reply`: an answer in a thread. */
     purpose: z.enum(["cold", "reply"]),
     /** A sequence's first email, which must pass the content lint (AC-F024-3). */
@@ -79,6 +84,15 @@ export const outboundMessageSchema = z
       .strictObject({ data: slotValues.default({}), ai: slotValues.default({}) })
       .default({ data: {}, ai: {} }),
     thread: threadSchema.nullable().default(null),
+    /**
+     * The compliance footer of a cold email: written after the body, before
+     * the signature, and outside the first-email lint, which reads only what
+     * the sender wrote (CR-139), as the review's check does.
+     */
+    footer: z
+      .strictObject({ optOutLine: z.string(), postalAddress: z.string() })
+      .nullable()
+      .default(null),
     /** The member sending, whose signature is used (with the mailbox's). */
     senderUserId: z.string().min(1).max(200).nullable().default(null),
     /** False leaves the signature off. */

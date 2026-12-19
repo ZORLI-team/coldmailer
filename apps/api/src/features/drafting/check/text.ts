@@ -27,6 +27,7 @@ export function wordCount(text: string): number {
 const PRICE = new RegExp(
   [
     String.raw`[$€£¥₹]\s?\d`,
+    String.raw`\d\s?[$€£¥₹]`,
     String.raw`\d[\d,.]*\s?(?:usd|eur|gbp|inr|dollars?|euros?|pounds?)\b`,
     String.raw`\d[\d,.]*\s?(?:\/|per |a )\s?(?:mo|month|year|yr|user|seat|invoice)\b`,
   ].join("|"),
@@ -38,8 +39,20 @@ export function namesPrice(text: string): boolean {
   return PRICE.test(text);
 }
 
+const PRICE_WITH_AMOUNT = new RegExp(
+  String.raw`[$€£¥₹]\s?\d[\d,.]*|\d[\d,.]*\s?(?:[$€£¥₹]|usd|eur|gbp|inr|dollars?|euros?|pounds?)`,
+  "gi",
+);
+
+/** The figures that are amounts of a price in the text. */
+export function priceFiguresOf(text: string): string[] {
+  return [...text.matchAll(PRICE_WITH_AMOUNT)].flatMap((match) => figuresOf(match[0]));
+}
+
+// A bare domain with no path ("acme.io") counts too when it ends in a common top-level
+// domain (CR-139); file names such as "report.pdf" do not.
 const LINK =
-  /\bhttps?:\/\/[^\s<>()"']+|\bwww\.[^\s<>()"']+|(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\/[^\s<>()"']*/gi;
+  /\bhttps?:\/\/[^\s<>()"']+|\bwww\.[^\s<>()"']+|(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\/[^\s<>()"']*|(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|ai|app|dev|biz|info|us|uk|de|fr|eu|in|ca|au|nl|es|it|xyz|me|so|ly|sh|tech|cloud)\b(?![@\w-])/gi;
 
 /** The links in the text, trailing punctuation dropped. */
 export function linksOf(text: string): string[] {

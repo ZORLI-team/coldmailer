@@ -3,7 +3,9 @@
  * pacing alarm (`objects/mailbox-coordinator/pacing/alarm.ts`, the next
  * token refresh and catch-up sync) also fires for the earliest held reply.
  * An alarm that fired only for replies does not refresh the token early.
- * A release that fails is held again after the first of RETRY_DELAYS_SECONDS.
+ * A release that fails is held again along RETRY_DELAYS_SECONDS; once they
+ * run out, the approval fails and the draft waits for its approver again
+ * (CR-139), instead of being retried every few seconds for ever.
  */
 import { RETRY_DELAYS_SECONDS } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
@@ -14,10 +16,16 @@ import {
 } from "../../../objects/mailbox-coordinator/pacing/alarm.ts";
 import type { PacingState } from "../../../objects/mailbox-coordinator/pacing/state.ts";
 import { ReplyHolds, type ReplyHold, type ReplyHoldInput } from "./holds.ts";
-import { releaseHeld, type ReleaseContext } from "./release.ts";
+import { giveUpHeld, releaseHeld, type ReleaseContext } from "./release.ts";
 
 const MS_PER_SECOND = 1000;
-const RETRY_MS = (RETRY_DELAYS_SECONDS[0] ?? 1) * MS_PER_SECOND;
+
+/** The wait after `failures` releases in a row failed (the last delay repeats). */
+function retryMs(failures: number): number {
+  const last = RETRY_DELAYS_SECONDS.length - 1;
+  const seconds = RETRY_DELAYS_SECONDS[Math.min(failures - 1, last)] ?? RETRY_DELAYS_SECONDS[last];
+  return (seconds ?? 1) * MS_PER_SECOND;
+}
 
 export interface HoldingWork extends AlarmWork {
   /** A held reply is due. */
@@ -89,8 +97,23 @@ export class HoldingAlarm extends CoordinatorAlarm {
       else await this.#holds.drop(hold.draftId, hold.approvalId);
     } catch (error) {
       const { code, kind } = toAppError(error);
-      context.logger.error("approved reply release failed; held again", { code, kind });
-      await this.#holds.put({ ...hold, dueAt: now + RETRY_MS });
+      const failures = (hold.failures ?? 0) + 1;
+      if (failures > RETRY_DELAYS_SECONDS.length && (await this.#giveUp(context, hold))) return;
+      context.logger.error("approved reply release failed; held again", { code, kind, failures });
+      await this.#holds.put({ ...hold, failures, dueAt: now + retryMs(failures) });
     }
+  }
+
+  /** Fails the approval for good; false when even that could not be saved. */
+  async #giveUp(context: ReleaseContext, hold: ReplyHold): Promise<boolean> {
+    try {
+      await giveUpHeld(context, hold);
+    } catch (error) {
+      const { code, kind } = toAppError(error);
+      context.logger.error("approved reply could not be failed; held again", { code, kind });
+      return false;
+    }
+    await this.#holds.drop(hold.draftId, hold.approvalId);
+    return true;
   }
 }

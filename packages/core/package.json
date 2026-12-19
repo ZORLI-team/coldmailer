@@ -12,7 +12,7 @@
   },
   "scripts": {
     "typecheck": "ce-typecheck",
-    "test": "vitest run --passWithNoTests --coverage.thresholds.lines=90"
+    "test": "vitest run --coverage --coverage.thresholds.lines=90"
   },
   "dependencies": {
     "zod": "^4.6.7"

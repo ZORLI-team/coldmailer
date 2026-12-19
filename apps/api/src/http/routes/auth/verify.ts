@@ -4,7 +4,8 @@
  * setup saved in the vault, and sets the HttpOnly, Secure, SameSite=Lax
  * session cookie. The first person to sign in after setup with the setup
  * claim cookie (left when this browser entered the setup code, D-024)
- * becomes instance admin, which retires the code (AC-F009-3).
+ * becomes instance admin, which retires the code (AC-F009-3), and pins the
+ * browser's origin as the app's only origin when none was saved (CR-139).
  */
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute, PUBLIC } from "../../registry.ts";
@@ -49,6 +50,7 @@ export const verifySignInRoute = defineRoute({
       session.user.id,
       c.get("correlationId"),
       claim,
+      c.req.header("Origin"),
     );
     if (instanceAdmin && claim !== undefined) clearSetupClaim(c);
     setSessionCookie(c, session.sessionId);

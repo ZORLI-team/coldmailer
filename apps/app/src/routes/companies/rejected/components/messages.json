@@ -1,0 +1,21 @@
+{
+  "rejected.title": "Rejected by fit",
+  "rejected.text": "Companies fit scoring set aside for a persona, with the reason. Move one back when you know better: it is researched again and its people go to review.",
+  "rejected.link": "Rejected by fit",
+  "rejected.loading": "Loading rejected companies",
+  "rejected.emptyTitle": "No rejected companies",
+  "rejected.emptyText": "When research scores a company below a persona's threshold, or a hard rule rules it out, it is listed here.",
+  "rejected.caption": "Companies rejected by fit scoring, newest first, with the persona, the score and the reason",
+  "rejected.column.company": "Company",
+  "rejected.column.persona": "Persona",
+  "rejected.column.score": "Score",
+  "rejected.column.reason": "Reason",
+  "rejected.column.action": "Action",
+  "rejected.privatePersona": "Someone else's persona",
+  "rejected.score": "{score} of {threshold} needed",
+  "rejected.rule": "Ruled out",
+  "rejected.moveBack": "Move back",
+  "rejected.moveBackLabel": "Move {name} back",
+  "rejected.moved": "{name} moved back. It will be researched again.",
+  "rejected.more": "Show more"
+}

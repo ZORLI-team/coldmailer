@@ -1,5 +1,10 @@
 /** Request and answer schemas of `/v1/review` and a persona's calibration (F-041). */
-import { ANGLE_SLOT_MAX_CHARACTERS, ANGLE_SLOTS_MAX, FIT_SCORE_MAX } from "@ce/core/constants";
+import {
+  ANGLE_SLOT_MAX_CHARACTERS,
+  ANGLE_SLOTS_MAX,
+  FIT_SCORE_MAX,
+  PERSONA_PROPOSAL_KEY_MAX_CHARACTERS,
+} from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
 import { isTimeZone } from "../../sequences/window.ts";
 import { CALIBRATION_MARKS, REJECT_REASONS } from "../events.ts";
@@ -7,7 +12,6 @@ import { PROPOSAL_KINDS } from "../proposals/propose.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const id = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_${ULID}$`));
-const KEY_CHARACTERS = 300;
 
 export const contactParamsSchema = z.object({ contactId: id("ct") });
 export const personaParamsSchema = z.object({ id: id("prs") });
@@ -22,7 +26,7 @@ const addressSchema = z
   .object({
     address: z.string(),
     status: z.enum(["valid", "risky", "invalid", "unchecked"]),
-    source: z.enum(["page", "pattern", "finder", "import"]),
+    source: z.enum(["page", "pattern", "finder", "import", "referral"]),
     checkedAt: z.number().int(),
   })
   .nullable()
@@ -169,7 +173,7 @@ export const markSchema = z
   .openapi("CalibrationMarkInput");
 
 export const proposalKeySchema = z
-  .strictObject({ key: z.string().min(1).max(KEY_CHARACTERS) })
+  .strictObject({ key: z.string().min(1).max(PERSONA_PROPOSAL_KEY_MAX_CHARACTERS) })
   .openapi("PersonaProposalKey");
 
 export const calibrationSchema = z

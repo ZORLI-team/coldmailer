@@ -55,11 +55,11 @@ describe("send slots", () => {
       expect(gap).toBeGreaterThanOrEqual(SEND_SPACING_MIN_SECONDS);
       expect(gap).toBeLessThanOrEqual(SEND_SPACING_MAX_SECONDS);
     }
-    const nextDay = morning - (morning % MS_PER_DAY) + MS_PER_DAY;
+    // CR-139: free again once the first of the 24 hours' slots leaves them.
     expect(await mailbox.stub.reserveSlot({ ...idsOf(mailbox), key: "msg-over" })).toEqual({
       ok: false,
       reason: "daily_cap",
-      retryAt: nextDay,
+      retryAt: morning + MS_PER_DAY,
     });
     expect(await mailbox.stub.pacing()).toMatchObject({
       dailyCap: RAMP_START_PER_DAY,
@@ -67,13 +67,15 @@ describe("send slots", () => {
       paused: false,
     });
 
+    const nextDay = morning + MS_PER_DAY;
     clock.set(nextDay);
     const tomorrow = await mailbox.stub.reserveSlot({ ...idsOf(mailbox), key: "msg-over" });
     expect(tomorrow).toMatchObject({
       ok: true,
       at: nextDay,
       dailyCap: RAMP_START_PER_DAY + RAMP_STEP_PER_DAY,
-      slotsThatDay: 1,
+      // The first day's later slots are still within its 24 hours.
+      slotsThatDay: RAMP_START_PER_DAY,
     });
   });
 

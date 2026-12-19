@@ -14,13 +14,15 @@
  * actions in a bar at the bottom. Below 1200 px the list's head is the
  * title, Search, Filters and one row of pills (`compact-filters.tsx`); on a
  * desktop the labels, mailboxes and saved views sit in the navigation under
- * Inbox (`nav-filters.tsx`, CR-135).
+ * Inbox (`nav-filters.tsx`, CR-135). Assigned to me (`assigned=me`, CR-139)
+ * narrows the list to the shared threads you work on.
  */
 import { EmptyState } from "@ce/ui";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useViewport } from "../../components/layout/viewport.ts";
 import { iw } from "./components/messages.ts";
+import { AssignedToggle } from "./components/assignee.tsx";
 import { CompactFilters } from "./components/compact-filters.tsx";
 import { ScopeFilters } from "./components/list-filters.tsx";
 import { NavFilters } from "./components/nav-filters.tsx";
@@ -38,25 +40,33 @@ import {
   type ViewFilters,
 } from "./components/search-params.ts";
 import { useInboxRefresh } from "./queries.ts";
+import { usePageTitle } from "../../lib/page-title.ts";
 
 export const Route = createFileRoute("/inbox/")({
   validateSearch: parseInboxSearch,
   component: InboxScreen,
 });
 
-/** The address bar for a set of filters: defaults are left out, the open thread is kept. */
-function searchFor(filters: ViewFilters, thread: string | undefined): InboxSearch {
+/**
+ * The address bar for a set of filters: defaults are left out; the open
+ * thread and Assigned to me are kept.
+ */
+function searchFor(
+  filters: ViewFilters,
+  kept: Pick<InboxSearch, "thread" | "assigned">,
+): InboxSearch {
   return {
+    ...kept,
     view: filters.view === DEFAULT_VIEW ? undefined : filters.view,
     filter: filters.filter === DEFAULT_FILTER ? undefined : filters.filter,
     mailbox: filters.mailboxId ?? undefined,
     q: filters.query ?? undefined,
-    thread,
   };
 }
 
 function InboxScreen() {
   useInboxStyles();
+  usePageTitle(iw("inbox.title"));
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/inbox/" });
   const filters = filtersOf(search);
@@ -68,7 +78,9 @@ function InboxScreen() {
   const compact = useViewport() !== "desktop";
 
   const show = (next: ViewFilters) => {
-    void navigate({ search: searchFor(next, search.thread) });
+    void navigate({
+      search: searchFor(next, { thread: search.thread, assigned: search.assigned }),
+    });
   };
   const onSearch = (query: string | null) => {
     // A search looks through every label; a pill narrows it after.
@@ -98,6 +110,12 @@ function InboxScreen() {
               <NavFilters filters={filters} show={show} />
             </>
           )}
+          <AssignedToggle
+            on={search.assigned === "me"}
+            onChange={(on) => {
+              void navigate({ search: { ...search, assigned: on ? "me" : undefined } });
+            }}
+          />
         </div>
         <ThreadList filters={filters} search={search} />
       </section>

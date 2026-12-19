@@ -127,6 +127,28 @@ describe("the consumer router", () => {
     ]);
   });
 
+  it("CR-139 waits at least as long as a provider's Retry-After asks, up to the last delay", async () => {
+    const asked = 90;
+    const busy = counting(
+      "test.busy",
+      () => new AppError(CORE_ERRORS.rateLimited, { details: { retryAfterSeconds: asked } }),
+    );
+    const test = testRuntime(createHandlerRegistry().on("test_order.placed", busy));
+    const event = orderPlaced();
+    expect(await deliver(test.runtime, event)).toMatchObject({
+      retried: true,
+      delaySeconds: asked,
+    });
+    const greedy = counting(
+      "test.greedy",
+      () => new AppError(CORE_ERRORS.rateLimited, { details: { retryAfterSeconds: 10 ** 9 } }),
+    );
+    const capped = testRuntime(createHandlerRegistry().on("test_order.placed", greedy));
+    expect(await deliver(capped.runtime, orderPlaced())).toMatchObject({
+      delaySeconds: Math.max(...RETRY_DELAYS_SECONDS),
+    });
+  });
+
   it("AC-F005-3 treats an unknown thrown value as retryable", async () => {
     const broken = counting("test.broken", () => new TypeError("boom"));
     const test = testRuntime(createHandlerRegistry().on("test_order.placed", broken));

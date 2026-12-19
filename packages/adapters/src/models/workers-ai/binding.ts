@@ -72,11 +72,12 @@ export function bindingProvider(options: BindingOptions): ModelProvider {
         },
         textAnswer,
       );
+      const tokens = tokensOf(answer.usage);
       const value =
         typeof answer.response === "string"
-          ? readJsonAnswer(answer.response)
-          : (answer.response ?? readJsonAnswer(""));
-      return { value, tokens: tokensOf(answer.usage), model: options.model };
+          ? readJsonAnswer(answer.response, tokens)
+          : (answer.response ?? readJsonAnswer("", tokens));
+      return { value, tokens, model: options.model };
     },
     async embed(input) {
       const answer = await run({ text: [...input.texts] }, embedAnswer);

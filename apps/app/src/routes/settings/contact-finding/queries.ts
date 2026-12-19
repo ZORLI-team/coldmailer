@@ -12,8 +12,8 @@ import {
   useUpdateSetting,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type ContactProvider = Schemas.ContactProvider;
 
@@ -49,10 +49,6 @@ export function withProvider(
   const field = provider.kind === "finder" ? "finders" : "verifiers";
   const others = rules[field].filter((each) => each !== provider.provider);
   return { ...rules, [field]: on ? [...others, provider.provider] : others };
-}
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
 }
 
 export function useContactProviders() {

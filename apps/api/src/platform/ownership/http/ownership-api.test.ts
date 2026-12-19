@@ -4,6 +4,7 @@
 // (AC-F013-3) and private mailboxes (AC-F013-4).
 import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES } from "@ce/core/constants";
 import type { FakeUser } from "@ce/testing/buildbase";
+import { mailboxes } from "@ce/db";
 import { seedWorkspace } from "@ce/testing/seed";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -182,6 +183,19 @@ describe("member-leave transfers", () => {
     const t = await team();
     const mailbox = await claim(t.workspaceId, "mailbox", t.member._id, "personal");
     const persona = await claim(t.workspaceId, "persona", t.member._id, "personal");
+    const db = createEventRuntime(env).db;
+    await db.batch([
+      db.forWorkspace(t.workspaceId).insert(mailboxes, {
+        id: mailbox.resourceId,
+        address: "leaver@example.com",
+        displayName: null,
+        provider: "smtp",
+        providerAppId: null,
+        providerAppScope: null,
+        connectedBy: t.member._id,
+        connectedAt: Date.now(),
+      }),
+    ]);
     await api.send("workspace.member_removed", {
       workspace: t.seeded.workspace,
       userId: t.member._id,
@@ -192,12 +206,15 @@ describe("member-leave transfers", () => {
     const pending = await t.as(t.admin, "/v1/ownership/transfers");
     expect(pending.status).toBe(200);
     const page = await pending.json<{
-      items: { id: string; ownerId: string; state: string }[];
+      items: { id: string; ownerId: string; state: string; label: string | null }[];
     }>();
-    expect(page.items.map((item) => [item.id, item.ownerId, item.state]).sort()).toEqual(
+    // CR-139: each item carries what the admin knows it by; a row that is gone has no label.
+    expect(
+      page.items.map((item) => [item.id, item.ownerId, item.state, item.label]).sort(),
+    ).toEqual(
       [
-        [mailbox.resourceId, t.member._id, "awaiting_transfer"],
-        [persona.resourceId, t.member._id, "awaiting_transfer"],
+        [mailbox.resourceId, t.member._id, "awaiting_transfer", "leaver@example.com"],
+        [persona.resourceId, t.member._id, "awaiting_transfer", null],
       ].sort(),
     );
     expect(await listed(t, t.colleague, "persona")).toEqual([]);

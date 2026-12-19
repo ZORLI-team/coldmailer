@@ -9,12 +9,11 @@ import { z } from "@hono/zod-openapi";
 import { DISCOVERY_PROVIDERS } from "../discovery/section.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
 import { SKIP_REASONS } from "../rows.ts";
+import { PROVIDER_KEY_MAX_CHARACTERS, DISCOVERY_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const COMPANY_ID = new RegExp(`^co_${ULID}$`);
 const IMPORT_ID = new RegExp(`^cor_${ULID}$`);
-const KEY_CHARACTERS = 500;
-const QUERY_CHARACTERS = 500;
 
 export const companyParamsSchema = z.object({ id: z.string().regex(COMPANY_ID) });
 export const importParamsSchema = z.object({ id: z.string().regex(IMPORT_ID) });
@@ -162,11 +161,11 @@ export const providerListSchema = z
   .object({ items: z.array(providerStateSchema) })
   .openapi("DiscoveryProviders");
 export const providerKeySchema = z
-  .strictObject({ key: z.string().trim().min(1).max(KEY_CHARACTERS) })
+  .strictObject({ key: z.string().trim().min(1).max(PROVIDER_KEY_MAX_CHARACTERS) })
   .openapi("DiscoveryKey");
 export const searchInputSchema = z
   .strictObject({
-    query: z.string().trim().min(1).max(QUERY_CHARACTERS),
+    query: z.string().trim().min(1).max(DISCOVERY_QUERY_MAX_CHARACTERS),
     limit: z.number().int().min(1).max(DISCOVERY_RESULTS_MAX).default(DISCOVERY_RESULTS_MAX),
   })
   .openapi("DiscoverySearch");

@@ -34,6 +34,7 @@ describe("preconditions stop the run before anything is sent", () => {
       "precondition.mailbox",
     ],
     ["test mode is off", { testMode: false }, "precondition.test_mode"],
+    ["the workspace has no compliance footer", { footer: false }, "precondition.footer"],
     ["no model can run triage and drafting", { modelRuns: false }, "precondition.models"],
     [
       "the refresh token is another account's",

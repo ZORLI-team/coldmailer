@@ -40,7 +40,9 @@ export interface RuleInput {
 /** What the headers alone say, or null when the classifier must read the text. */
 export function headerVerdict(input: RuleInput): HeaderVerdict | null {
   if (input.bounce) return "bounce";
-  if (isAutomatic(input.headers)) return "auto_reply";
+  // Mail clients send the mailto unsubscribe themselves, often marked
+  // Auto-Submitted: it is still the person's request (CR-139).
   if (isMailtoUnsubscribe(input.subject)) return "unsubscribe";
+  if (isAutomatic(input.headers)) return "auto_reply";
   return null;
 }

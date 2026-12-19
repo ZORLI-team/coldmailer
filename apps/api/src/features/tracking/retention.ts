@@ -5,12 +5,17 @@
  * `expires_at`, and schedules each again at its next expiry (or one
  * retention period on, when none is left, so the entry never has to be
  * removed while another request records a hit).
+ *
+ * Each row's `expires_at` is set when it is recorded, so the purge also
+ * deletes rows older than the workspace's current retention days: lowering
+ * the setting removes what is already stored too (CR-139), and
+ * `retention-change.ts` brings the workspace's next purge forward.
  */
 import { TRACKING_PURGE_WORKSPACES_PER_SWEEP } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { asc, eq, lte, trackingEvents, trackingExpiry } from "@ce/db";
+import { asc, eq, lte, or, trackingEvents, trackingExpiry } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { MS_PER_DAY } from "./record.ts";
 import { trackingSettingsOf } from "./settings.ts";
@@ -28,23 +33,24 @@ async function purgeWorkspace(
 ): Promise<number> {
   const workspaceId = parseId(eventsWorkspaceId, "ws");
   const workspace = runtime.db.forWorkspace(workspaceId);
-  const [deleted] = await runtime.db.batch([
-    workspace.delete(trackingEvents, lte(trackingEvents.expiresAt, now)),
-  ]);
-  const [next] = await workspace.select(trackingEvents, {
-    orderBy: [asc(trackingEvents.expiresAt)],
-    limit: 1,
-  });
   const { retentionDays } = await trackingSettingsOf(runtime, logger, workspaceId);
-  const later = now + retentionDays * MS_PER_DAY;
+  const kept = retentionDays * MS_PER_DAY;
+  const [deleted] = await runtime.db.batch([
+    workspace.delete(
+      trackingEvents,
+      or(lte(trackingEvents.expiresAt, now), lte(trackingEvents.occurredAt, now - kept)),
+    ),
+  ]);
+  const [[next], [oldest]] = await runtime.db.batch([
+    workspace.select(trackingEvents, { orderBy: [asc(trackingEvents.expiresAt)], limit: 1 }),
+    workspace.select(trackingEvents, { orderBy: [asc(trackingEvents.occurredAt)], limit: 1 }),
+  ]);
+  const later = now + kept;
+  const dueAt = Math.min(next?.expiresAt ?? later, (oldest?.occurredAt ?? now) + kept, later);
   await runtime.db.batch([
     runtime.db
       .forInstance()
-      .update(
-        trackingExpiry,
-        { dueAt: Math.min(next?.expiresAt ?? later, later) },
-        eq(trackingExpiry.eventsWorkspaceId, eventsWorkspaceId),
-      ),
+      .update(trackingExpiry, { dueAt }, eq(trackingExpiry.eventsWorkspaceId, eventsWorkspaceId)),
   ]);
   return deleted.length;
 }

@@ -33,7 +33,7 @@ const problemsOf = (campaign: CampaignAnswer) =>
   campaign.checks.filter((each) => !each.ok).map((each) => each.problem);
 
 describe("/v1/campaigns", () => {
-  it("AC-F042-1 a campaign launches only once its mailboxes and domains pass checks and its footer is set", async () => {
+  it("AC-F042-1 CR-139 a campaign launches only once the main domain is named, its mailboxes and domains pass checks and its footer is set", async () => {
     const setUp = await waitingAngle();
     const mailboxId = await mailboxFor(setUp.as);
     const sequenceId = await sequenceFor(setUp.as);
@@ -43,7 +43,7 @@ describe("/v1/campaigns", () => {
       mailboxIds: [mailboxId],
     });
     expect(draft).toMatchObject({ status: "draft", ready: false });
-    expect(problemsOf(draft)).toEqual(["domain_not_added", "footer_missing"]);
+    expect(problemsOf(draft)).toEqual(["main_domain_unset", "domain_not_added", "footer_missing"]);
 
     const refused = await send("POST", `/v1/campaigns/${draft.id}/launch`, setUp.as);
     expect(refused.status).toBe(422);

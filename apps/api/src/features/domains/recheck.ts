@@ -4,8 +4,8 @@
  * earliest first, at most DOMAIN_CHECKS_PER_SWEEP a run, each as `system`
  * with its own correlation id. A domain whose workspace is archived, or
  * which is gone, leaves the schedule. A check that cannot run is logged by
- * code and tried again after DOMAIN_RECHECK_HOURS, so it never holds back
- * the others.
+ * code and tried again after DOMAIN_INCONCLUSIVE_RECHECK_MINUTES, so it
+ * never holds back the others.
  */
 import { DOMAIN_CHECKS_PER_SWEEP } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
@@ -80,7 +80,11 @@ export async function recheckDueDomains(
       const { db } = runtime;
       const workspaceId = parseId(each.domainWorkspaceId, "ws");
       await db.batch([
-        ...scheduleRecheck(db, { id: each.domainId, workspaceId }, nextCheckAt(runtime.now())),
+        ...scheduleRecheck(
+          db,
+          { id: each.domainId, workspaceId },
+          nextCheckAt(runtime.now(), true),
+        ),
       ]);
     }
   }

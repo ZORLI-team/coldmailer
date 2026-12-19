@@ -2,7 +2,8 @@
  * Starting a research run (F-037) for one company and one persona version
  * (its current one unless another is named): only in an active workspace
  * (AC-F012-2), only for a company and persona version that exist, and not
- * while the company has a run going. The brief takes the new run and
+ * while the company has a run going (for any persona). The persona's brief
+ * takes the new run and
  * `research.started` is committed with it (CL-ARCH-06); then the run's
  * Workflow starts. A Workflow that cannot start ends the run as failed
  * (`not_started`). Review and calibration (T-052) and campaigns (T-053)
@@ -20,7 +21,7 @@ import { RESEARCH_ERRORS } from "./errors.ts";
 import { researchEvent } from "./events.ts";
 import type { ResearchRunParams } from "./params.ts";
 import type { ResearchRuns } from "./runs.ts";
-import { briefOf, endQuery, startQuery } from "./store.ts";
+import { briefsOf, endQuery, startQuery } from "./store.ts";
 
 export interface ResearchStarter {
   readonly runtime: EventRuntime;
@@ -63,8 +64,14 @@ export async function startResearch(
     (await versionOf(workspace, persona.id, version)) === null
   )
     throw new AppError(RESEARCH_ERRORS.personaNotFound);
-  const existing = await briefOf(workspace, input.companyId);
-  if (existing?.status === "running") throw new AppError(RESEARCH_ERRORS.alreadyRunning);
+  // One run per company at a time, whichever persona it reads for, so run
+  // numbers stay unique; a brief still `running` whose Workflow died does not count (CR-139).
+  const briefs = await briefsOf(workspace, input.companyId);
+  for (const brief of briefs)
+    if (brief.status === "running" && (await runs.isRunning(brief.runId)))
+      throw new AppError(RESEARCH_ERRORS.alreadyRunning);
+  const existing = briefs.find((brief) => brief.personaId === input.personaId) ?? null;
+  const lastRun = Math.max(0, ...briefs.map((brief) => brief.run));
   const params: ResearchRunParams = {
     workspaceId: input.workspaceId,
     companyId: input.companyId,
@@ -76,7 +83,7 @@ export async function startResearch(
   };
   await commitAndDispatch(
     runtime,
-    workspace.unitOfWork().add(startQuery(workspace, existing, params, runtime.now())),
+    workspace.unitOfWork().add(startQuery(workspace, existing, lastRun, params, runtime.now())),
     [researchEvent(runtime, "research.started", params)],
     logger,
   );

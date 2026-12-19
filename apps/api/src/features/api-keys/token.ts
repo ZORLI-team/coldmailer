@@ -5,10 +5,10 @@
  * key is compared with it in constant time.
  */
 import { idSchema, type Id } from "@ce/core/ids";
+import { API_KEY_SHOWN_CHARACTERS } from "@ce/core/constants";
 
 export const KEY_PREFIX = "cmk";
 const SECRET_BYTES = 32;
-const SHOWN_CHARACTERS = 8;
 const SECRET = /^[A-Za-z0-9_-]{43}$/;
 
 export interface ParsedKey {
@@ -34,7 +34,7 @@ export async function newKey(workspaceId: Id<"ws">, keyId: Id<"key">) {
   return {
     token: [KEY_PREFIX, workspaceId, keyId, secret].join("."),
     secretHash: await hashOf(secret),
-    prefix: secret.slice(0, SHOWN_CHARACTERS),
+    prefix: secret.slice(0, API_KEY_SHOWN_CHARACTERS),
   };
 }
 

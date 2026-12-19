@@ -4,7 +4,7 @@
 // commitments, notes and relationships. A private mailbox's commitments
 // reach only those who may read it, in the API and in other drafts.
 import type { Id } from "@ce/core/ids";
-import { and, companies, eq, resourceScopes } from "@ce/db";
+import { accountCommitments, and, companies, eq, resourceScopes } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   api,
@@ -110,6 +110,28 @@ describe("the account API", () => {
     expect(wrongPerson.status).toBe(422);
     expect((await api("DELETE", `${path}/commitments/${added.id}`, owner)).status).toBe(200);
     expect((await api("DELETE", `${path}/commitments/${added.id}`, owner)).status).toBe(404);
+  });
+
+  it("CR-139 an edit that leaves the words alone keeps the confirmed figure and the address", async () => {
+    const { path, owner, workspaceId, domain } = await quotedAccount();
+    const account = await json<Account>(await api("GET", path, owner), 200);
+    const quoted = account.commitments[0];
+    const figure = { type: "price" as const, currency: "EUR", amount: 45, period: "user/month" };
+    await db()
+      .forWorkspace(workspaceId)
+      .update(accountCommitments, { value: figure }, eq(accountCommitments.id, quoted?.id ?? ""));
+    const changed = await json<{ value: unknown; toAddress: string | null }>(
+      await api("PATCH", `${path}/commitments/${quoted?.id ?? ""}`, owner, { saidAt: 1 }),
+      200,
+    );
+    expect(changed).toMatchObject({ value: figure, toAddress: `raj@${domain}` });
+    const reworded = await json<{ value: unknown }>(
+      await api("PATCH", `${path}/commitments/${quoted?.id ?? ""}`, owner, {
+        text: "It is $59 per user per month.",
+      }),
+      200,
+    );
+    expect(reworded.value).toMatchObject({ amount: 59, currency: "USD" });
   });
 
   it("CR-124 keeps every version of a note with who saved it, and refuses a stale edit", async () => {

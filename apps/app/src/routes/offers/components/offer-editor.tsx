@@ -15,9 +15,12 @@ import { AgentDraft } from "./agent-draft.tsx";
 import { draftOf, problemsOf, type ListKey, type OfferDraft } from "./draft.ts";
 import { ListField } from "./list-field.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 
 export interface OfferEditorProps {
   initial: OfferDraft;
+  /** Discard changes also reads the latest saved version, so a newer one shows (CR-139). */
+  onDiscard?: () => void;
   saveLabel: string;
   saving: boolean;
   error: ApiError | null;
@@ -35,11 +38,14 @@ const LISTS: readonly { key: ListKey; prefix: "valueProps" | "proofPoints" }[] =
 ];
 
 export function OfferEditor(props: OfferEditorProps) {
-  const { initial, saveLabel, saving, error, onSave, agent, isNew = false } = props;
+  const { initial, saveLabel, saving, error, onSave, agent, isNew = false, onDiscard } = props;
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);
+  // The fields as last sent to be saved: the save's own navigation is not asked about.
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const problems = problemsOf(draft);
   const changed = JSON.stringify(draft) !== JSON.stringify(initial);
+  const dirty = changed && JSON.stringify(draft) !== submitted;
   const problem = (key: string) => {
     const found = tried ? problems[key] : undefined;
     return found === undefined ? undefined : ofw(found);
@@ -51,6 +57,7 @@ export function OfferEditor(props: OfferEditorProps) {
     event.preventDefault();
     setTried(true);
     if (Object.keys(problems).length > 0) return;
+    setSubmitted(JSON.stringify(draft));
     onSave(draft);
   };
   return (
@@ -61,6 +68,7 @@ export function OfferEditor(props: OfferEditorProps) {
         onSubmit={onSubmit}
         noValidate
       >
+        <UnsavedGuard dirty={dirty} />
         <Field label={ofw("offers.editor.name")} error={problem("name")}>
           <Input
             value={draft.name}
@@ -148,6 +156,7 @@ export function OfferEditor(props: OfferEditorProps) {
               onClick={() => {
                 setDraft(initial);
                 setTried(false);
+                onDiscard?.();
               }}
             >
               {ofw("offers.editor.discard")}

@@ -100,6 +100,12 @@ function zonedTime(year: number, month: number, day: number, minutes: number, ti
   return second;
 }
 
+/** When a local date (`YYYY-MM-DD`) begins in the zone: its midnight there, not in UTC. */
+export function startOfLocalDay(day: string, timeZone: string): number {
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
+  return zonedTime(year, month, date, 0, timeZone);
+}
+
 /**
  * The earliest time at or after `from` inside the window in `timeZone`, or
  * null when the window never opens (no days, or an end not after its start).

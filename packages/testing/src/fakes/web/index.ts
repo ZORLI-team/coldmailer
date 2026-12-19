@@ -28,6 +28,8 @@ export interface FakeWebSite {
   readonly pages: Readonly<Record<string, string | FakeWebPage>>;
   /** The text of `/robots.txt`, or none (404). */
   readonly robots?: string;
+  /** The bare domain's robots.txt redirects (301) to `www.`'s, as many sites do. */
+  readonly robotsOnWww?: boolean;
 }
 
 export interface FakeWeb {
@@ -44,6 +46,7 @@ export interface FakeWeb {
   reset(): void;
 }
 
+const MOVED = 301;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
 const HTML = "text/html; charset=utf-8";
@@ -94,6 +97,13 @@ export function createFakeWeb(): FakeWeb {
       if (status !== undefined)
         return Promise.resolve(
           new Response("Access denied", { status, headers: { "Content-Type": HTML } }),
+        );
+      if (url.pathname === "/robots.txt" && site?.robotsOnWww === true && host === url.hostname)
+        return Promise.resolve(
+          new Response(null, {
+            status: MOVED,
+            headers: { Location: `https://www.${host}/robots.txt` },
+          }),
         );
       if (url.pathname === "/robots.txt")
         return Promise.resolve(

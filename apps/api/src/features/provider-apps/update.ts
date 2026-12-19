@@ -3,8 +3,11 @@
  * (replaced in the vault, audited there) and disabling or enabling it. New
  * credentials (a client id or secret) clear a `broken` mark: the admin fixed
  * what the provider refused. Each change is audited without the secret.
+ * The vault is written before the app's row; when the row then cannot be
+ * written, the vault is put back as it was (CR-139), so a new secret never
+ * sits beside the old client id.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { AppError, CORE_ERRORS, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { eq, providerApps } from "@ce/db";
 import type { AccountVault, SecretMetadata } from "../../platform/vault/index.ts";
@@ -102,8 +105,16 @@ export async function updateApp(
   assertFields(fields);
   if (fields.name !== row.name) await assertNameFree(context, account, id, fields.name);
   const vault = vaultOf(context, account);
-  const before = await describeSecret(vault, secretNameOf(id));
+  const name = secretNameOf(id);
+  const before = await describeSecret(vault, name);
+  const previous =
+    changes.clientSecret === undefined || before === null ? null : (await vault.get(name)).reveal();
   const after = await storeSecret(vault, id, before, changes.clientSecret, change);
+  const putBack = async () => {
+    if (changes.clientSecret === undefined) return;
+    if (previous === null) await vault.delete(name, change);
+    else await vault.replace(name, previous, change);
+  };
   const disabled = changes.disabled ?? row.disabledAt !== null;
   const newCredentials = changes.clientSecret !== undefined || fields.clientId !== row.clientId;
   const repository = repositoryOf(db, account);
@@ -133,6 +144,12 @@ export async function updateApp(
       throw new AppError(CORE_ERRORS.notFound, { details: { providerAppId: id } });
     return updated;
   } catch (error) {
+    await putBack().catch((cleanup: unknown) => {
+      context.logger.error("provider app secret not put back", {
+        providerAppId: id,
+        code: toAppError(cleanup).code,
+      });
+    });
     throw nameTakenOr(error, fields.name);
   }
 }
