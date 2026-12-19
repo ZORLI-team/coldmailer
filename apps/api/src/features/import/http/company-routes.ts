@@ -17,6 +17,7 @@ import {
 } from "./schemas.ts";
 import { companySummary, companyView } from "./views.ts";
 import { archivedQuery, wantsArchived } from "../../archiving/query.ts";
+import { signalFilterFrom, signalQuery } from "../../site-signals/index.ts";
 
 const TAGS = ["companies"];
 const json = <Schema>(description: string, schema: Schema) => ({
@@ -31,8 +32,8 @@ export const listCompaniesRoute = defineRoute({
     path: "/",
     operationId: "listCompanies",
     tags: TAGS,
-    summary: "The workspace's companies, newest first",
-    request: { query: pageQuerySchema.extend(archivedQuery) },
+    summary: "The workspace's companies, newest first, optionally by site signal",
+    request: { query: pageQuerySchema.extend(archivedQuery).extend(signalQuery) },
     responses: {
       200: json("A page of companies, with the number of people known at each.", companyPageSchema),
       401: errorResponse("Not signed in."),
@@ -46,6 +47,7 @@ export const listCompaniesRoute = defineRoute({
       db.forWorkspace(member.workspaceId),
       query.before ?? null,
       wantsArchived(query),
+      signalFilterFrom(query),
     );
     return c.json({ items: page.items.map(companySummary), next: page.next }, 200);
   },
@@ -69,10 +71,10 @@ export const getCompanyRoute = defineRoute({
   }),
   handler: async (c) => {
     const { member, db } = await importsOf(c);
-    const { company, people } = await companyWithPeople(
+    const { company, people, signals } = await companyWithPeople(
       db.forWorkspace(member.workspaceId),
       c.req.valid("param").id,
     );
-    return c.json(companyView(company, people), 200);
+    return c.json(companyView(company, people, signals), 200);
   },
 });

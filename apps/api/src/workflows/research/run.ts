@@ -6,6 +6,7 @@
  * retries ends the run as failed (`error`) in one more step. The loop
  * knows nothing of Workflows: tests drive it with a fake runner.
  */
+import type { SignalReading } from "@ce/core/site-signals";
 import type { ResearchPage } from "@ce/db";
 import type { Extraction } from "./extract/extract.ts";
 import type { SiteThinReason } from "./fetch/fetcher.ts";
@@ -19,6 +20,8 @@ export interface ResearchState {
   /** What the persona looks for, from the version the run reads for. */
   readonly focus: ExtractFocus | null;
   readonly extraction: Extraction | null;
+  /** The site signals the stored pages show (CR-141); null or missing before `detect signals`, or when no page was read. */
+  readonly signals?: SignalReading | null;
 }
 
 export const EMPTY_STATE: ResearchState = Object.freeze({

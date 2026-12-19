@@ -32,6 +32,12 @@ export interface ScorePersona {
   readonly negatives: readonly string[];
   readonly pains: readonly string[];
   readonly disqualifiers: readonly string[];
+  /** Site signal rules (CR-141): read by the hard rules and the boost, not shown to the model. */
+  readonly siteSignals?: {
+    readonly required: readonly string[];
+    readonly excluded: readonly string[];
+    readonly boosted: readonly string[];
+  };
 }
 
 /** What the prompt says of the company: what the workspace imported, and what research wrote. */

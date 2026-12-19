@@ -271,7 +271,7 @@ export const useListCampaignEnrollments = createQueryHook("listCampaignEnrollmen
 /** The workspace's campaigns, newest first: `GET /v1/campaigns`, needs `resources.read`. */
 export const useListCampaigns = createQueryHook("listCampaigns");
 
-/** The workspace's companies, newest first: `GET /v1/companies`, needs `resources.read`. */
+/** The workspace's companies, newest first, optionally by site signal: `GET /v1/companies`, needs `resources.read`. */
 export const useListCompanies = createQueryHook("listCompanies");
 
 /** A company's people's addresses, with where each came from and its last check: `GET /v1/contacts/emails`, needs `resources.read`. */

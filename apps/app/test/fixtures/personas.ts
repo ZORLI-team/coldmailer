@@ -64,6 +64,7 @@ export function persona(overrides: Record<string, unknown> = {}) {
     pains: { values: ["Chasing late invoices by hand"], why: null },
     disqualifiers: { values: ["Fewer than 10 staff"], why: "You asked to skip small teams." },
     research: { pages: ["Careers page"], maxPages: 8, fitThreshold: 60, why: null },
+    siteSignals: { required: [], excluded: [], boosted: [], why: null },
     scope: "shared",
     mine: true,
     savedBy: "u1",

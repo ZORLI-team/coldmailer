@@ -110,9 +110,21 @@ An attribute is one named fact the workspace keeps about a company, a contact or
 
 A workspace defines at most ATTRIBUTES_MAX. Owners and Admins define them (`settings.update`); everyone who may see the workspace's records reads them; whoever may change a company's account (`threads.label`) sets values on companies and contacts, and their own as a member; another member's need `settings.update`. A company's account (`GET /v1/companies/{id}/account`) answers the values set on it and its people. Changing an attribute's choices keeps values already set. Deleting a person deletes the values set on their contact.
 
-The first-touch writer reads the same attributes (CR-128, prompt `angles.first_email.v2`): those set on the company, the contact written to and the member who started the research (the first email is written before a mailbox is chosen), at most DRAFT_ATTRIBUTES_MAX in that order, each with its title, key, meaning and value, quoted as untrusted data. An attribute guides the email and is not evidence a claim may cite; a figure an attribute gives is not counted as invented.
+The first-touch writer reads the same attributes (CR-128, prompt `angles.first_email.v2`, now `v3`): those set on the company, the contact written to and the member who started the research (the first email is written before a mailbox is chosen), at most DRAFT_ATTRIBUTES_MAX in that order, each with its title, key, meaning and value, quoted as untrusted data. An attribute guides the email and is not evidence a claim may cite; a figure an attribute gives is not counted as invented.
 
-## Approval
+## Site signals (CR-141)
+
+Each research run checks the HTML of the pages it stored (no request of its own) for every signal of the catalog in `@ce/core/site-signals`: ad tags (Google Ads, Meta, LinkedIn, TikTok), online booking, live chat, a linked job board, the site builder, HubSpot and Google Tag Manager. Every signal is kept as an observation of that run in `site_signals`, present or absent; a company's current value of a signal is its latest run's, and earlier runs stay as history. A present signal's quote is the tag that matched (or the text around it, within RESEARCH_SNIPPET_MAX_CHARACTERS), word for word from the stored HTML with whitespace folded, with the page, its capture time and hash.
+
+| Use | Present signal | Absent signal |
+| --- | --- | --- |
+| Filter companies (`signal`, `withoutSignal` on `GET /v1/companies` and `list_companies`) | Yes | Yes, only for companies whose pages were read |
+| Evidence a first email may cite | Quotable ones only (not site builders or tag managers), at most SITE_SIGNAL_EVIDENCE_MAX, ranked before the model's snippets, `supports` `signal:<code>` | Never: a widget can load late or sit on a page research did not read |
+| Angle prompt (`angles.first_email.v3`) | Marked "site signal" with its label; the email opens with it in plain words and quotes the code it rests on | Not given |
+| Persona rules (fit's `signal` hard rule) | An `excluded` code turns the company away; each `boosted` code adds SITE_SIGNAL_BOOST_POINTS to the model's score (at most FIT_SCORE_MAX), named in the reason | A `required` code turns the company away |
+
+Persona rules run after size, region and disqualifier, before any model call, and never on a company whose pages were not read. A persona version saved without `siteSignals` keeps the previous version's; versions saved before CR-141 have none. The model is not shown the rules.
+
 
 States: drafting, needs_input, needs_approval, approved, sending, sent, discarded. A new prospect message moves any waiting draft back to drafting.
 

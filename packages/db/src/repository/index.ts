@@ -17,6 +17,8 @@ export {
   sumOf,
   coalesceOf,
   olderThanCursor,
+  isLatestSiteSignal,
+  siteSignalIs,
 } from "./expressions.ts";
 export { outboxEventSchema, type OutboxEvent } from "./outbox-event.ts";
 export {

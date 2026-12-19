@@ -44,3 +44,30 @@
 .ce-import__domains {
   min-height: calc(var(--space-24) * 2);
 }
+/* Site signals (CR-141): the list's filter, a row's chips and a company's signals. */
+.ce-companies__signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-end;
+}
+.ce-companies__signal-select {
+  min-width: var(--card-min);
+}
+.ce-companies__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.ce-companies__site-signals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--content-max);
+}
+.ce-companies__site-signal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}

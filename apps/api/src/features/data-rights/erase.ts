@@ -38,6 +38,7 @@ import {
   eq,
   enrollments,
   evidence,
+  siteSignals,
   inboxSearchDocuments,
   inboxThreads,
   inJsonList,
@@ -266,7 +267,11 @@ export function eraseStatements(
     ),
     ...(quotes.length === 0
       ? []
-      : [repository.delete(evidence, containsAny(evidence.snippet, quotes))]),
+      : [
+          repository.delete(evidence, containsAny(evidence.snippet, quotes)),
+          // A site signal's quote is page code, but a tag can carry a name (CR-141).
+          repository.delete(siteSignals, containsAny(siteSignals.snippet, quotes)),
+        ]),
     repository.delete(
       contactEmails,
       or(

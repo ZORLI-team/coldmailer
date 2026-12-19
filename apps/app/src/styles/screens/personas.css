@@ -84,3 +84,9 @@
 .ce-persona__muted {
   color: var(--ink-secondary);
 }
+/* Site signals (CR-141): one choice per signal, in columns that wrap. */
+.ce-persona__signals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
+  gap: var(--space-3);
+}

@@ -7,6 +7,7 @@
  * person. Discovery spends the provider's credits on the workspace's own key,
  * which a person saves in the app's settings.
  */
+import { SITE_SIGNAL_CODES } from "@ce/core/site-signals";
 import { z } from "zod";
 import { DISCOVERY_PROVIDERS } from "../../features/import/index.ts";
 import { importInputSchema, searchInputSchema } from "../../features/import/http/schemas.ts";
@@ -21,10 +22,24 @@ export const listCompaniesTool = defineOutreachTool({
   name: "list_companies",
   title: "List companies",
   description:
-    "Lists the workspace's companies, newest first, with how many people are known at each, a page at a time.",
+    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (CR-141: concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking.",
   access: "read",
-  input: z.object({ workspaceId: workspaceField, before }),
-  run: ({ before: page }, api) => api.get("/v1/companies", { before: page }),
+  input: z.object({
+    workspaceId: workspaceField,
+    before,
+    signal: z
+      .enum(SITE_SIGNAL_CODES as [string, ...string[]])
+      .optional()
+      .describe("Only companies whose latest research saw this site signal."),
+    withoutSignal: z
+      .enum(SITE_SIGNAL_CODES as [string, ...string[]])
+      .optional()
+      .describe(
+        "Only companies whose latest research read their pages and did not see this signal.",
+      ),
+  }),
+  run: ({ before: page, signal, withoutSignal }, api) =>
+    api.get("/v1/companies", { before: page, signal, withoutSignal }),
 });
 
 export const getCompanyTool = defineOutreachTool({

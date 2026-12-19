@@ -77,3 +77,31 @@ export function olderThanCursor(
 ): SQL {
   return sql`(${time} < ${cursor.at} or (${time} = ${cursor.at} and (${key.prefix} || ${key.id}) < ${cursor.key}))`;
 }
+
+/**
+ * Whether the company in `company` (a `co_` id column of a row whose
+ * workspace is in `workspace`) has the site signal `code` present (or, with
+ * `present` false, absent) in the latest research run that observed it
+ * (CR-141, `site_signals`). A company never observed matches neither.
+ */
+export function siteSignalIs(
+  company: SQLiteColumn,
+  workspace: SQLiteColumn,
+  code: string,
+  present: boolean,
+): SQL {
+  return sql`${company} in (select s.company_id from site_signals s where s.workspace_id = ${workspace} and s.code = ${code} and s.present = ${present ? 1 : 0} and s.run = (select max(t.run) from site_signals t where t.workspace_id = s.workspace_id and t.company_id = s.company_id and t.code = s.code))`;
+}
+
+/**
+ * Whether a `site_signals` row is its company's latest observation of its
+ * signal: no later run of the company observed the same code (CR-141).
+ */
+export function isLatestSiteSignal(
+  run: SQLiteColumn,
+  workspace: SQLiteColumn,
+  company: SQLiteColumn,
+  code: SQLiteColumn,
+): SQL {
+  return sql`${run} = (select max(t.run) from site_signals t where t.workspace_id = ${workspace} and t.company_id = ${company} and t.code = ${code})`;
+}

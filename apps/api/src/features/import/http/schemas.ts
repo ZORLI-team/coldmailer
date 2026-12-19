@@ -6,6 +6,7 @@ import {
   IMPORT_FIELD_MAX_CHARACTERS,
 } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
+import { siteSignalSchema } from "../../site-signals/index.ts";
 import { DISCOVERY_PROVIDERS } from "../discovery/section.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
 import { SKIP_REASONS } from "../rows.ts";
@@ -125,7 +126,14 @@ const companyFields = {
     .openapi({ description: "When it was archived; absent while it is not." }),
 };
 export const companySummarySchema = z
-  .object({ ...companyFields, people: z.number().int() })
+  .object({
+    ...companyFields,
+    people: z.number().int(),
+    signals: z.array(z.string()).openapi({
+      description:
+        "The codes of the site signals its latest research saw (CR-141), such as `google_ads`; empty before any.",
+    }),
+  })
   .openapi("CompanySummary");
 export const companyPageSchema = z
   .object({ items: z.array(companySummarySchema), next: z.string().nullable() })
@@ -142,7 +150,14 @@ export const contactSchema = z
   })
   .openapi("Contact");
 export const companySchema = z
-  .object({ ...companyFields, people: z.array(contactSchema) })
+  .object({
+    ...companyFields,
+    people: z.array(contactSchema),
+    siteSignals: z.array(siteSignalSchema).openapi({
+      description:
+        "Every catalog signal its latest research observed (CR-141), present or absent; empty before any.",
+    }),
+  })
   .openapi("Company");
 
 export const providerStateSchema = z
