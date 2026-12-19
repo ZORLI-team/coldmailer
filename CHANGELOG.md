@@ -14,6 +14,13 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Reachable from the app (CR-145), where before only the API and agents could do it:
+  - **Campaigns**: a campaign's open and click tracking (on, off, or follow the workspace) and the links never tracked, in its side panel; a sequence shows each step's tracking.
+  - **Inbox**: shared drafts waiting for your approval are listed above the threads; a message you sent folds its opens and clicks (people only, or machines and scanners too); a draft folds its earlier versions, with each rewrite's instruction and the checks a version did not pass.
+  - **Sending domains**: a failing DKIM record can be checked again with another selector.
+  - **Settings → Tracking domains**: change the website a tracking domain's home page sends visitors to.
+  - **Settings → AI models**: instance admins choose the instance's default model for each task and save or forget the instance's provider keys.
+  - **Settings → Event log**: Owners and Admins search the workspace's events by type or chain and see failed events, and send one again (`events.read`, `dead_letters.replay`).
 - Site signals (CR-141): research now notes concrete facts each company's own pages show in their code (Google Ads, Meta, LinkedIn or TikTok ad tags, online booking, live chat, a linked job board, the site builder, HubSpot, Google Tag Manager), from the pages it already reads, with no extra requests.
   - **Companies** filters by "Their site shows" and "Their site does not show" (for example: runs Google Ads, no online booking seen), and each row lists its signals. A company's page shows each signal with the code it was found in and the page.
   - First emails open with a signal when there is one ("Saw you're running Google Ads…") and cite its code as the source, like any evidence (prompt `angles.first_email.v3`). A signal not seen only helps pick companies: it is never claimed in an email.

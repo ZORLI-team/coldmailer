@@ -9,87 +9,29 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  API,
-  apiError,
-  installNetwork,
-  json,
-  readyRoutes,
-  SESSION,
-  type Routes,
-} from "./fixtures/fake-api.ts";
+import { API, apiError, installNetwork, json, SESSION } from "./fixtures/fake-api.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
+import {
+  ADD,
+  domain,
+  ID,
+  LIST,
+  list,
+  routes,
+  SAVE_SETUP,
+  SAVE_TRACKING,
+  SETUP,
+  TARGET,
+  TRACKING,
+  trackingSetting,
+} from "./fixtures/tracking-domains.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
 beforeEach(() => {
   resetSdk();
 });
-
-const LIST = `GET ${API}/v1/tracking-domains`;
-const ADD = `POST ${API}/v1/tracking-domains`;
-const SETUP = `GET ${API}/v1/tracking-domains/setup`;
-const SAVE_SETUP = `PUT ${API}/v1/tracking-domains/setup`;
-const TRACKING_SETTING = `GET ${API}/v1/settings/tracking`;
-const SAVE_TRACKING = `PUT ${API}/v1/settings/tracking`;
-const TARGET = "track.coldmailer.example";
-const ID = "dom_01JD0000000000000000000001";
-
-function domain(overrides: Record<string, unknown> = {}) {
-  return {
-    id: ID,
-    hostname: "track.brightside.example",
-    websiteUrl: "https://brightside.example",
-    status: "pending",
-    problem: "cname_pending",
-    hostnameStatus: "pending",
-    certificateStatus: "pending_validation",
-    checkedAt: 1,
-    activeSince: null,
-    pausedSince: null,
-    cname: { type: "CNAME", host: "track.brightside.example", value: TARGET },
-    tracking: false,
-    ...overrides,
-  };
-}
-
-function list(items: unknown[], configured = true) {
-  return { items, max: 5, setup: { configured, cnameTarget: configured ? TARGET : null } };
-}
-
-const TRACKING = {
-  enabled: false,
-  opens: false,
-  clicks: false,
-  untrackedLinks: [],
-  retentionDays: 90,
-};
-
-function trackingSetting(value: Record<string, unknown>, version = 0) {
-  return {
-    setting: {
-      section: "tracking",
-      scope: "workspace",
-      layer: "workspace",
-      value,
-      source: version === 0 ? "default" : "workspace",
-      version,
-      updatedAt: null,
-      updatedBy: null,
-      limits: [],
-    },
-  };
-}
-
-function routes(extra: Routes = {}): Routes {
-  return {
-    ...readyRoutes(),
-    [LIST]: () => json(200, list([])),
-    [TRACKING_SETTING]: () => json(200, trackingSetting(TRACKING)),
-    ...extra,
-  };
-}
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
