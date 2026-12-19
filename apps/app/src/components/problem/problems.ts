@@ -99,6 +99,14 @@ export const PROBLEMS = {
       [RECENT_SIGN_IN]: "trackingDomains.recentSignIn",
     },
   },
+  events: {
+    title: "trackingDomains.problemTitle",
+    codes: {
+      "auth.forbidden": "events.problem.forbidden",
+      "dead_letter.already_replayed": "events.problem.alreadyReplayed",
+      "resource.not_found": "events.problem.notFound",
+    },
+  },
   inbox: {
     title: "inbox.problem.title",
     codes: {
