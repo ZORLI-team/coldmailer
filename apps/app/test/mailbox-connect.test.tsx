@@ -59,7 +59,7 @@ const OPTIONS_BODY = {
 function mailbox(overrides: Record<string, unknown> = {}) {
   return {
     id: "mbx_01JD0000000000000000000001",
-    address: "sam@trybrightside.co",
+    address: "sam@trybrightside.example",
     displayName: "Sam Rivera",
     provider: "google",
     providerAppId: "app_01JD0000000000000000000001",
@@ -75,7 +75,7 @@ const MAILBOXES = [
   mailbox(),
   mailbox({
     id: "mbx_01JD0000000000000000000002",
-    address: "ada@trybrightside.co",
+    address: "ada@trybrightside.example",
     provider: "smtp",
     providerAppId: null,
     mine: false,
@@ -121,10 +121,12 @@ describe("the connect a mailbox screen", () => {
     renderAppAt("/mailboxes/connect");
     await screen.findByRole("heading", { level: 1, name: PROVIDER_TITLE });
     const list = await screen.findByRole("region", { name: "Connected mailboxes" });
-    expect(within(list).getByText("sam@trybrightside.co")).toBeTruthy();
+    expect(within(list).getByText("sam@trybrightside.example")).toBeTruthy();
     expect(within(list).getByText("Reconnect needed")).toBeTruthy();
     expect(within(list).getByText("SMTP and IMAP, shared, connected by a teammate")).toBeTruthy();
-    expect(within(list).queryByRole("button", { name: "Remove ada@trybrightside.co" })).toBeNull();
+    expect(
+      within(list).queryByRole("button", { name: "Remove ada@trybrightside.example" }),
+    ).toBeNull();
     expect(await violations()).toEqual([]);
     // CR-146: Google and SMTP with IMAP are the only ways to connect.
     expect(screen.getAllByRole("radio")).toHaveLength(2);
@@ -160,7 +162,7 @@ describe("the connect a mailbox screen", () => {
     ).toBe(true);
     // CR-146: a mailbox connected while Microsoft was supported can still be removed.
     expect(await screen.findByText(/^Microsoft, no longer supported/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove sam@trybrightside.co" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove sam@trybrightside.example" })).toBeTruthy();
   });
 
   it("AC-F018-1 gives a one-time sign-in link to open in another browser, without leaving the page", async () => {
@@ -198,7 +200,7 @@ describe("the connect a mailbox screen", () => {
     renderAppAt("/mailboxes/connect");
     await pickProvider(/^Any mailbox with SMTP and IMAP/);
     const form = await screen.findByRole("form", { name: "Connect with SMTP and IMAP" });
-    await userEvent.type(within(form).getByLabelText("Email address"), "sam@trybrightside.co");
+    await userEvent.type(within(form).getByLabelText("Email address"), "sam@trybrightside.example");
     await userEvent.type(within(form).getByLabelText("App password"), "fake-app-password");
     await userEvent.type(within(form).getByLabelText("SMTP server"), "smtp.fastmail.com");
     await userEvent.click(within(form).getByRole("radio", { name: "587 (STARTTLS)" }));
@@ -210,7 +212,7 @@ describe("the connect a mailbox screen", () => {
       within(form).getByText(/The mail server refused this address and password/),
     ).toBeTruthy();
     expect(network.sent(SMTP)[0]?.body).toEqual({
-      address: "sam@trybrightside.co",
+      address: "sam@trybrightside.example",
       password: "fake-app-password",
       smtp: { host: "smtp.fastmail.com", port: 587 },
       imap: { host: "imap.fastmail.com", port: 993 },
@@ -222,7 +224,10 @@ describe("the connect a mailbox screen", () => {
     await waitFor(() => {
       expect(screen.queryByRole("form", { name: "Connect with SMTP and IMAP" })).toBeNull();
     });
-    await screen.findByRole("heading", { level: 1, name: "sam@trybrightside.co is connected" });
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "sam@trybrightside.example is connected",
+    });
   });
 
   it("AC-F018-2 shows the outcome the provider's return reports", async () => {
@@ -247,15 +252,15 @@ describe("the connect a mailbox screen", () => {
     );
     renderAppAt("/mailboxes/connect");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Remove sam@trybrightside.co" }),
+      await screen.findByRole("button", { name: "Remove sam@trybrightside.example" }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "Remove sam@trybrightside.co?" });
+    const dialog = await screen.findByRole("dialog", { name: "Remove sam@trybrightside.example?" });
     expect(within(dialog).getByText(/its sign-in is revoked/)).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
     await waitFor(() => {
       expect(network.sent(`DELETE ${API}/v1/mailboxes/${id}`)).toHaveLength(1);
     });
-    expect(await screen.findByText("sam@trybrightside.co is removed.")).toBeTruthy();
+    expect(await screen.findByText("sam@trybrightside.example is removed.")).toBeTruthy();
   });
 
   it("CL-UI-04 shows loading, then the empty list, and a problem when the options fail", async () => {

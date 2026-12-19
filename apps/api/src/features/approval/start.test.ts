@@ -33,13 +33,13 @@ async function repliedThread(
     {
       direction: "outbound",
       from: mailbox.address,
-      to: "priya@copperleaf.co",
+      to: "priya@copperleaf.example",
       at: NOW - 2,
       text: "Hello Priya",
     },
     {
       direction: "inbound",
-      from: "priya@copperleaf.co",
+      from: "priya@copperleaf.example",
       to: mailbox.address,
       at: NOW - 1,
       text: "Does it work with QuickBooks?",

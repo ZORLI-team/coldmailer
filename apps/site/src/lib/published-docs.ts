@@ -76,6 +76,11 @@ export const PUBLISHED_DOCS: readonly PublishedDoc[] = [
     slug: "docs/guide/working-with-your-agent",
     group: "Using the app",
   },
+  {
+    source: "docs/guide/working-as-a-team.md",
+    slug: "docs/guide/working-as-a-team",
+    group: "Using the app",
+  },
   { source: "docs/configuration.md", slug: "docs/configuration", group: "Running an instance" },
   { source: "docs/DOMAINS.md", slug: "docs/domains", group: "Running an instance" },
   {

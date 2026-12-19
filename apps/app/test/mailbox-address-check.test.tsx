@@ -20,7 +20,7 @@ beforeEach(() => {
 const SMTP = `POST ${API}/v1/mailboxes/smtp`;
 const MAILBOX = {
   id: "mbx_01JD0000000000000000000001",
-  address: "sam@trybrightside.co",
+  address: "sam@trybrightside.example",
   displayName: null,
   provider: "smtp",
   providerAppId: null,
@@ -48,7 +48,7 @@ function network() {
 async function fillForm() {
   renderAppAt("/mailboxes/connect?provider=smtp");
   const form = await screen.findByRole("form", { name: "Connect with SMTP and IMAP" });
-  await userEvent.type(within(form).getByLabelText("Email address"), "sam@trybrightside.co");
+  await userEvent.type(within(form).getByLabelText("Email address"), "sam@trybrightside.example");
   await userEvent.type(within(form).getByLabelText("App password"), "fake-app-password");
   await userEvent.type(within(form).getByLabelText("SMTP server"), "smtp.fastmail.com");
   await userEvent.type(within(form).getByLabelText("IMAP server"), "imap.fastmail.com");
@@ -61,7 +61,7 @@ describe("the check email's code (hosted mode)", () => {
     const net = network();
     const form = await fillForm();
     const code = await within(form).findByLabelText("6-digit code");
-    expect(within(form).getByText(/sent a check email to sam@trybrightside.co/)).toBeTruthy();
+    expect(within(form).getByText(/sent a check email to sam@trybrightside.example/)).toBeTruthy();
     expect(within(form).getByText(/works for 30 minutes/)).toBeTruthy();
     expect(within(form).queryByRole("alert")).toBeNull();
     const results = await axe.run(document.body, {
@@ -82,9 +82,12 @@ describe("the check email's code (hosted mode)", () => {
     await userEvent.clear(within(form).getByLabelText("6-digit code"));
     await userEvent.type(within(form).getByLabelText("6-digit code"), "482913");
     await userEvent.click(screen.getByRole("button", { name: "Connect with this code" }));
-    await screen.findByRole("heading", { level: 1, name: "sam@trybrightside.co is connected" });
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "sam@trybrightside.example is connected",
+    });
     expect(net.sent(SMTP)[2]?.body).toMatchObject({
-      address: "sam@trybrightside.co",
+      address: "sam@trybrightside.example",
       verificationCode: "482913",
     });
   });

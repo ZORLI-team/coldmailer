@@ -236,7 +236,7 @@ export async function unownedMailbox(workspaceId: Id<"ws">): Promise<Id<"mbx">> 
   await db.batch([
     db.forWorkspace(workspaceId).insert(mailboxes, {
       id,
-      address: `team-${crypto.randomUUID().slice(0, 6)}@trybrightside.co`,
+      address: `team-${crypto.randomUUID().slice(0, 6)}@trybrightside.example`,
       displayName: "Team",
       provider: "smtp",
       providerAppId: null,

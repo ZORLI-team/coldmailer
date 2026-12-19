@@ -115,7 +115,7 @@ describe("profiles", () => {
     const as = member(workspaceId);
     const mailboxId = await mailboxAt(
       workspaceId,
-      `sam-${crypto.randomUUID().slice(0, 6)}@trybrightside.co`,
+      `sam-${crypto.randomUUID().slice(0, 6)}@trybrightside.example`,
     );
     const body = { level: "mailbox", task: null, ...workersAi };
     const unknown = await send("PUT", "/v1/models/profiles", as, {

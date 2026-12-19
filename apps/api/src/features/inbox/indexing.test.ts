@@ -10,7 +10,7 @@ import { consume, inboxOf, labelled, storedThread, threadRow } from "./fixtures/
 import { SEARCH_INDEX } from "./search.ts";
 
 const api = useWebhooksApi();
-const PROSPECT = "priya@copperleaf.co";
+const PROSPECT = "priya@copperleaf.example";
 
 async function inbox() {
   const t = await team(api);
@@ -29,7 +29,7 @@ async function inbox() {
     {
       direction: "outbound",
       from: mailbox.address,
-      to: "daniel@northwind.co",
+      to: "daniel@northwind.example",
       at: T0 + HOUR,
       text: "Hi Daniel",
     },
@@ -123,7 +123,7 @@ describe("the search index", () => {
       orderBy: [asc(inboxSearchDocuments.seq)],
     });
     expect(documents.map((row) => [row.messageId, row.sender, row.body])).toEqual([
-      [replied.messageIds[0], expect.stringContaining("@trybrightside.co"), ""],
+      [replied.messageIds[0], expect.stringContaining("@trybrightside.example"), ""],
       [replied.messageIds[1], PROSPECT, ""],
     ]);
     const found = async (query: string) =>
@@ -133,8 +133,8 @@ describe("the search index", () => {
         })
       ).map((row) => row.messageId);
     expect(await found('"quickbooks"*')).toEqual([replied.messageIds[1]]);
-    expect(await found('sender : "copperleaf.co"')).toEqual([replied.messageIds[1]]);
-    expect(await found('recipients : "priya@copperleaf.co"')).toEqual([replied.messageIds[0]]);
+    expect(await found('sender : "copperleaf.example"')).toEqual([replied.messageIds[1]]);
+    expect(await found('recipients : "priya@copperleaf.example"')).toEqual([replied.messageIds[0]]);
     expect(await found('"retainer"*')).toHaveLength(2);
     // Raw copies stay in R2 only.
     expect(

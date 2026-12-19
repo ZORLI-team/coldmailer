@@ -70,7 +70,7 @@ export async function mailboxOf(
   workspaceId: Id<"ws">,
   owner: FakeUser,
   scope: ResourceScope,
-  address = `${owner.email.split("@")[0] ?? "me"}-${crypto.randomUUID().slice(0, 6)}@trybrightside.co`,
+  address = `${owner.email.split("@")[0] ?? "me"}-${crypto.randomUUID().slice(0, 6)}@trybrightside.example`,
 ): Promise<{ id: Id<"mbx">; address: string }> {
   const id = newId("mbx");
   const db = database();

@@ -122,7 +122,7 @@ describe("overlays and inputs", () => {
         <DialogTrigger>Remove mailbox</DialogTrigger>
         <DialogContent>
           <DialogBody>
-            <DialogTitle>Remove sam@trybrightside.co?</DialogTitle>
+            <DialogTitle>Remove sam@trybrightside.example?</DialogTitle>
             <DialogDescription>Its threads stay readable.</DialogDescription>
           </DialogBody>
           <DialogFooter>Actions</DialogFooter>
@@ -130,7 +130,7 @@ describe("overlays and inputs", () => {
       </Dialog>,
     );
     await user.click(screen.getByRole("button", { name: "Remove mailbox" }));
-    const dialog = screen.getByRole("dialog", { name: "Remove sam@trybrightside.co?" });
+    const dialog = screen.getByRole("dialog", { name: "Remove sam@trybrightside.example?" });
     expect(dialog.className).toContain("ce-dialog");
     expect(within(dialog).getByText("Its threads stay readable.").className).toBe(
       "ce-dialog__text",

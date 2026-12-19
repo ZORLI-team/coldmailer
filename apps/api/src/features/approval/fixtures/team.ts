@@ -75,13 +75,13 @@ async function storedQuestion(workspaceId: Id<"ws">, mailbox: { id: Id<"mbx">; a
     {
       direction: "outbound",
       from: mailbox.address,
-      to: "priya@copperleaf.co",
+      to: "priya@copperleaf.example",
       at: now - 2,
       text: "Hello Priya",
     },
     {
       direction: "inbound",
-      from: "priya@copperleaf.co",
+      from: "priya@copperleaf.example",
       to: mailbox.address,
       at: now - 1,
       text: "Does it work with QuickBooks?",

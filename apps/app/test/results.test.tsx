@@ -110,13 +110,13 @@ describe("results", () => {
           json(200, {
             ...results({ byPersona: [], byAngle: [], byStep: [], byMailbox: [], byModel: [] }),
             totals: { sent: 0, replied: 0, positive: 0, unsubscribed: 0 },
-            busyDomains: [{ domain: "trybrightside.co", sent: 2000, limit: 2000 }],
+            busyDomains: [{ domain: "trybrightside.example", sent: 2000, limit: 2000 }],
           }),
       }),
     );
     renderAppAt("/results");
     expect(await screen.findByText("No results yet")).toBeTruthy();
-    expect(screen.getByText("trybrightside.co reached its daily volume")).toBeTruthy();
+    expect(screen.getByText("trybrightside.example reached its daily volume")).toBeTruthy();
     // CR-118: the empty state's way on.
     expect(screen.getByRole("link", { name: "See your campaigns" }).getAttribute("href")).toBe(
       "/campaigns",

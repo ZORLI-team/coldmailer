@@ -51,7 +51,7 @@ const NEW_ID = "mbx_01JD0000000000000000000009";
 function mailbox(overrides: Record<string, unknown> = {}) {
   return {
     id: "mbx_01JD0000000000000000000001",
-    address: "sam@trybrightside.co",
+    address: "sam@trybrightside.example",
     displayName: "Sam Rivera",
     provider: "google",
     providerAppId: "app_01JD0000000000000000000001",
@@ -129,7 +129,7 @@ describe("the connect a mailbox wizard", () => {
   it("T-093 the provider's return opens the last step: the mailbox the server saved and how its sending ramps up", async () => {
     installNetwork(routes());
     renderAppAt("/mailboxes/connect?connected=mbx_01JD0000000000000000000001");
-    await title("sam@trybrightside.co is connected");
+    await title("sam@trybrightside.example is connected");
     expect(screen.getByText(/Mailbox connected/)).toBeTruthy();
     expect(
       screen.getByText(
@@ -161,10 +161,10 @@ describe("the connect a mailbox wizard", () => {
     // The mailbox owner signs in elsewhere; the server now lists the new mailbox.
     network.routes[LIST] = () =>
       json(200, {
-        items: [mailbox(), mailbox({ id: NEW_ID, address: "ops@trybrightside.co" })],
+        items: [mailbox(), mailbox({ id: NEW_ID, address: "ops@trybrightside.example" })],
       });
     await userEvent.click(screen.getByRole("button", { name: "Check now" }));
-    await title("ops@trybrightside.co is connected");
+    await title("ops@trybrightside.example is connected");
     expect(currentPath()).toBe(`/mailboxes/connect?provider=google&connected=${NEW_ID}`);
   });
 
