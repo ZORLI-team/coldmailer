@@ -130,7 +130,15 @@ function SequenceScreen() {
               );
             }}
             aside={
-              <SendingRules saveWindow={changes.saveWindow} saveSetting={changes.saveSetting} />
+              <SendingRules
+                saveWindow={changes.saveWindow}
+                saveSetting={changes.saveSetting}
+                tracking={{
+                  sequenceId: id,
+                  version: sequence.version,
+                  steps: sequence.steps.length,
+                }}
+              />
             }
           />
         ) : (

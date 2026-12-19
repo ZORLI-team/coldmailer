@@ -1,0 +1,56 @@
+/**
+ * Drafts waiting for approval in shared mailboxes (CR-145, audit finding R2;
+ * AC-F030-1): someone who approves teammates' drafts (`drafts.approve_shared`)
+ * sees how many wait, and opens each thread from the list. The API and agents
+ * had this queue (`GET /v1/drafts/waiting`, `list_waiting_drafts`); the app
+ * did not, so an approver could not see what waited for them. Hidden when
+ * nothing waits, or for anyone else.
+ */
+import { TextLink, WhyDisclosure } from "@ce/ui";
+import { Link } from "@tanstack/react-router";
+import { useHolds } from "../../../lib/access.ts";
+import { useMailboxes, useWaitingSharedDrafts, type InboxSearch } from "../queries.ts";
+import { rowTime } from "./format.ts";
+import { intentKey, isIntent } from "./labels.ts";
+import { iw } from "./messages.ts";
+
+const APPROVE_SHARED = "drafts.approve_shared";
+
+export function WaitingApprovals({ search }: { search: InboxSearch }) {
+  const approves = useHolds(APPROVE_SHARED) === true;
+  const waiting = useWaitingSharedDrafts(approves);
+  const mailboxes = useMailboxes().data?.items ?? [];
+  const items = waiting.data?.items ?? [];
+  if (!approves || items.length === 0) return null;
+  const addressOf = (id: string) =>
+    mailboxes.find((mailbox) => mailbox.id === id)?.address ?? iw("inbox.waiting.mailboxGone");
+  const summary =
+    items.length === 1
+      ? iw("inbox.waiting.summaryOne")
+      : iw("inbox.waiting.summary", { count: items.length });
+  return (
+    <div className="ce-inbox__assigned">
+      <WhyDisclosure summary={summary}>
+        <ul aria-label={iw("inbox.waiting.label")} className="ce-sequence__list">
+          {items.map((item) => (
+            <li key={item.id}>
+              {iw("inbox.waiting.item", {
+                intent: isIntent(item.intent) ? iw(intentKey(item.intent)) : item.intent,
+                mailbox: addressOf(item.mailboxId),
+                when: rowTime(item.updatedAt),
+              })}{" "}
+              <TextLink asChild size="label">
+                <Link to="/inbox" search={{ ...search, thread: item.threadId }}>
+                  {iw("inbox.waiting.open")}
+                </Link>
+              </TextLink>
+            </li>
+          ))}
+        </ul>
+        {waiting.data?.next === null ? null : (
+          <p className="ui-small">{iw("inbox.waiting.more")}</p>
+        )}
+      </WhyDisclosure>
+    </div>
+  );
+}

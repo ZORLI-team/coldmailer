@@ -235,7 +235,8 @@ describe("sending rules", () => {
         "Monday to Friday, 08:00 to 17:30 in each prospect's time zone",
       ),
     ).toBeTruthy();
-    expect(within(rules).getByText("Tracking is off.")).toBeTruthy();
+    // CR-145: a saved sequence sets each step's own tracking beside its rules.
+    expect(within(rules).getByText("Tracking per step")).toBeTruthy();
     await userEvent.click(within(rules).getByRole("button", { name: "Change window" }));
     const form = within(within(rules).getByRole("form", { name: "Send window" }));
     await userEvent.click(form.getByRole("checkbox", { name: "Friday" }));
