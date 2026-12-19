@@ -61,7 +61,7 @@ describe("the persona screens", () => {
     expect(await skip.getByLabel("Why", { exact: true }).inputValue()).toBe(
       "You asked to skip small teams.",
     );
-    expect(await form.getByLabel("Why", { exact: true }).count()).toBe(9);
+    expect(await form.getByLabel("Why", { exact: true }).count()).toBe(10);
     await page.close();
   });
 
