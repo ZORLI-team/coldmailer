@@ -17,7 +17,7 @@ describe("static file headers", () => {
 
   it("CR-144 scripts run only from the app itself and index.html's theme script, by its hash", () => {
     const page = readFileSync(join(process.cwd(), "index.html"), "utf8");
-    const inline = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+    const inline = [...page.matchAll(/<script>([\s\S]*?)<\/script\s*>/gi)].map(
       (match) => match[1] ?? "",
     );
     expect(inline).toHaveLength(1);
