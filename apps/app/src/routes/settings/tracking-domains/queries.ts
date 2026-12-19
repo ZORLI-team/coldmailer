@@ -12,6 +12,7 @@ import {
   useListTrackingDomains,
   useRemoveTrackingDomain,
   useSaveTrackingDomainsSetup,
+  useUpdateTrackingDomain,
   type Schemas,
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -42,6 +43,8 @@ export function useTrackingChanges() {
     add: useAddTrackingDomain({ onSuccess }),
     check: useCheckTrackingDomain({ onSuccess }),
     remove: useRemoveTrackingDomain({ onSuccess }),
+    /** Where a domain's home page sends visitors (CR-145). */
+    update: useUpdateTrackingDomain({ onSuccess }),
     saveSetup: useSaveTrackingDomainsSetup({ onSuccess }),
     forgetSetup: useForgetTrackingDomainsSetup({ onSuccess }),
   };

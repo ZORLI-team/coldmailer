@@ -207,6 +207,40 @@ describe("Settings: tracking domains", () => {
     expect(await screen.findByText("track.brightside.example removed.")).toBeTruthy();
   });
 
+  it("CR-145 changing where a domain's home page sends visitors saves the new website", async () => {
+    const active = domain({ status: "active", problem: null, tracking: true, activeSince: 1 });
+    const UPDATE = `PATCH ${API}/v1/tracking-domains/${ID}`;
+    const network = installNetwork(
+      routes({
+        [LIST]: () => json(200, list([active])),
+        [UPDATE]: () =>
+          json(200, { domain: { ...active, websiteUrl: "https://www.brightside.example" } }),
+      }),
+    );
+    renderAppAt("/settings/tracking-domains");
+    const row = await screen.findByRole("row", { name: /track\.brightside\.example/ });
+    await userEvent.click(within(row).getByRole("button", { name: /Actions for/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Change website" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Where track.brightside.example sends visitors",
+    });
+    const field = within(dialog).getByLabelText("Website (https)");
+    await userEvent.clear(field);
+    await userEvent.type(field, "https://www.brightside.example");
+    expect(await violations()).toEqual([]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save website" }));
+    await waitFor(() => {
+      expect(network.sent(UPDATE)[0]?.body).toEqual({
+        websiteUrl: "https://www.brightside.example",
+      });
+    });
+    expect(
+      await screen.findByText(
+        "track.brightside.example now sends visitors to the website you named.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("AC-F045-1 before the instance is set up, members are told to ask an instance admin", async () => {
     installNetwork(routes({ [LIST]: () => json(200, list([], false)) }));
     renderAppAt("/settings/tracking-domains");

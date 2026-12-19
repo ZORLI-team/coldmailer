@@ -18,6 +18,7 @@ import {
   useGetThreadDraft,
   useListMailboxes,
   useListSavedViews,
+  useListWaitingSharedDrafts,
   usePickThreadIntent,
   useRemoveSavedView,
   useRewriteDraft,
@@ -59,6 +60,7 @@ const INBOX_QUERIES: ReadonlySet<string> = new Set([
   "countThreads",
   "getThread",
   "getThreadDraft",
+  "listWaitingSharedDrafts",
 ]);
 
 export function useInboxRefresh(): () => Promise<void> {
@@ -191,4 +193,15 @@ export function useProspects(
     { query: { contactIds, companyIds } },
     { enabled: useWorkspaceChosen() && enabled && (contactIds !== "" || companyIds !== "") },
   );
+}
+
+export type WaitingDraft = Schemas.WaitingDraft;
+
+/**
+ * The drafts that wait for approval in shared mailboxes, newest change first
+ * (CR-145, audit finding R2): only for people who approve teammates' drafts.
+ */
+export function useWaitingSharedDrafts(enabled: boolean) {
+  const chosen = useWorkspaceChosen();
+  return useListWaitingSharedDrafts({}, { enabled: chosen && enabled });
 }

@@ -4,7 +4,7 @@
  * primary action (launch, pause or resume) beside archiving it (T-080),
  * its launch checks, its sequence's steps (written on the sequence's own
  * screen), its sending rules (pool, A/B subjects, footer, model) and its
- * enrolments. An archived campaign says so instead of its checks, and its
+ * enrolments, and its own open and click tracking (CR-145). An archived campaign says so instead of its checks, and its
  * rules are read only. A campaign made before its persona was edited says
  * so and offers the current version (CR-123, FLOW-5). A draft opens the new campaign wizard at its first
  * unfinished step (T-093). The page header (T-094, CR-114) puts the
@@ -21,6 +21,7 @@ import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
 import { useSendingMailboxes, useSequence } from "../../sequences/queries.ts";
 import { CampaignEnrolments } from "../components/campaign-enrolments.tsx";
 import { CampaignRules } from "../components/campaign-rules.tsx";
+import { CampaignTracking } from "../../../components/tracking/campaign-tracking.tsx";
 import { STATUS, targetLine } from "../components/labels.ts";
 import { LaunchChecks } from "../components/launch-checks.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -123,6 +124,7 @@ function CampaignScreen() {
               mailboxes={known}
               update={changes.update}
             />
+            <CampaignTracking campaignId={shown.id} archived={shown.status === "archived"} />
           </aside>
         </div>
         <CampaignEnrolments campaign={shown} addressOf={addressOf} />

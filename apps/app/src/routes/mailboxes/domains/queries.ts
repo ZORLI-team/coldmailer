@@ -11,6 +11,7 @@ import {
   useListSendingDomains,
   useRemoveSendingDomain,
   useSaveCloudflareToken,
+  useUpdateSendingDomain,
   useUpdateSetting,
   useWriteSendingDomainRecords,
   type Schemas,
@@ -52,6 +53,8 @@ export function useDomainChanges() {
     check: useCheckSendingDomain({ onSuccess }),
     remove: useRemoveSendingDomain({ onSuccess }),
     write: useWriteSendingDomainRecords({ onSuccess }),
+    /** Names the DKIM selector to check, then checks again (CR-145). */
+    selector: useUpdateSendingDomain({ onSuccess }),
     saveToken: useSaveCloudflareToken({ onSuccess }),
     forgetToken: useForgetCloudflareToken({ onSuccess }),
     saveMainDomain: useUpdateSetting({ onSuccess }),
