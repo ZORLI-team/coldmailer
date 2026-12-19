@@ -1,15 +1,20 @@
 /**
  * Settings: models' data (F-026): what the workspace's tasks use, the
  * providers and their keys, this month's usage, the workspace's `models`
- * rules and, for instance admins, the instance's AI Gateway. Every change
+ * rules and, for instance admins, the instance's AI Gateway, default models
+ * and provider keys (CR-145, audit finding R5). Every change
  * refreshes the overview once it lands.
  */
 import {
+  useForgetInstanceModelProviderKey,
   useForgetModelProviderKey,
   useGetInstanceSetting,
   useGetModels,
   useGetSetting,
+  useRemoveInstanceModelProfile,
   useRemoveModelProfile,
+  useSaveInstanceModelProfile,
+  useSaveInstanceModelProviderKey,
   useSaveModelProfile,
   useSaveModelProviderKey,
   useUpdateInstanceSetting,
@@ -63,6 +68,10 @@ export function useModelChanges() {
     forgetKey: useForgetModelProviderKey({ onSuccess }),
     saveRules: useUpdateSetting({ onSuccess }),
     saveGateway: useUpdateInstanceSetting({ onSuccess }),
+    saveInstanceProfile: useSaveInstanceModelProfile({ onSuccess }),
+    removeInstanceProfile: useRemoveInstanceModelProfile({ onSuccess }),
+    saveInstanceKey: useSaveInstanceModelProviderKey({ onSuccess }),
+    forgetInstanceKey: useForgetInstanceModelProviderKey({ onSuccess }),
   };
 }
 

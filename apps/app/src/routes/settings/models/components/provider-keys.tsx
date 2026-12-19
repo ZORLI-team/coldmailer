@@ -1,32 +1,88 @@
 /**
  * The workspace's keys for model providers (D-024: kept in the vault, shown
  * only masked). A key is entered in a side sheet; saving or forgetting one needs
- * a recent sign-in, which the API asks for when it is too old.
+ * a recent sign-in, which the API asks for when it is too old. With
+ * `scope="instance"` it lists the instance's keys for instance admins
+ * (CR-145, audit finding R5).
  */
 import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../../messages/index.ts";
-import { mow } from "./messages.ts";
+import { mow, type ModelsWord } from "./messages.ts";
 import type { ModelChanges, ModelProvider } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 
-const FORM_ID = "model-key-form";
+type KeyScope = "workspace" | "instance";
+
+type KeyWords = Record<
+  | "heading"
+  | "text"
+  | "add"
+  | "forget"
+  | "forgetTitle"
+  | "forgetText"
+  | "forgotten"
+  | "saved"
+  | "dialogTitle",
+  ModelsWord
+>;
+
+const WORDS: Record<KeyScope, KeyWords> = {
+  workspace: {
+    heading: "models.keys.heading",
+    text: "models.keys.text",
+    add: "models.keys.add",
+    forget: "models.keys.forget",
+    forgetTitle: "models.keys.forgetTitle",
+    forgetText: "models.keys.forgetText",
+    forgotten: "models.keys.forgotten",
+    saved: "models.keys.saved",
+    dialogTitle: "models.keys.dialogTitle",
+  },
+  instance: {
+    heading: "models.instanceKeys.heading",
+    text: "models.instanceKeys.text",
+    add: "models.instanceKeys.add",
+    forget: "models.instanceKeys.forget",
+    forgetTitle: "models.instanceKeys.forgetTitle",
+    forgetText: "models.instanceKeys.forgetText",
+    forgotten: "models.instanceKeys.forgotten",
+    saved: "models.instanceKeys.done",
+    dialogTitle: "models.instanceKeys.dialogTitle",
+  },
+};
+
+type SaveKey = ModelChanges["saveKey"] | ModelChanges["saveInstanceKey"];
 
 interface ProviderKeysProps {
   providers: readonly ModelProvider[];
-  changes: Pick<ModelChanges, "saveKey" | "forgetKey">;
+  changes: Pick<ModelChanges, "saveKey" | "forgetKey" | "saveInstanceKey" | "forgetInstanceKey">;
+  scope?: KeyScope;
+}
+
+function statusOf(provider: ModelProvider, scope: KeyScope): string {
+  const saved = provider.keys[scope];
+  if (saved !== null)
+    return mow(scope === "instance" ? "models.instanceKeys.saved" : "models.keys.workspace", {
+      masked: saved,
+    });
+  if (scope === "workspace" && provider.keys.instance !== null) return mow("models.keys.instance");
+  return provider.key === "optional" ? mow("models.keys.optional") : mow("models.keys.missing");
 }
 
 function KeySheet({
   provider,
   save,
+  scope,
   onClose,
 }: {
   provider: ModelProvider;
-  save: ModelChanges["saveKey"];
+  save: SaveKey;
+  scope: KeyScope;
   onClose: () => void;
 }) {
+  const formId = `model-key-form-${scope}`;
   const [key, setKey] = useState("");
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -35,7 +91,7 @@ function KeySheet({
       { path: { provider: provider.id }, body: { key: key.trim() } },
       {
         onSuccess: () => {
-          toast(mow("models.keys.saved", { provider: provider.name }));
+          toast(mow(WORDS[scope].saved, { provider: provider.name }));
           onClose();
         },
       },
@@ -49,7 +105,7 @@ function KeySheet({
       }}
     >
       <SheetContent
-        title={mow("models.keys.dialogTitle", { provider: provider.name })}
+        title={mow(WORDS[scope].dialogTitle, { provider: provider.name })}
         description={mow("models.keys.dialogText")}
         closeLabel={t("app.close")}
         footer={
@@ -60,7 +116,7 @@ function KeySheet({
             <Button
               busy={save.isPending}
               type="submit"
-              form={FORM_ID}
+              form={formId}
               variant="primary"
               disabled={save.isPending || key.trim() === ""}
             >
@@ -69,7 +125,7 @@ function KeySheet({
           </>
         }
       >
-        <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
+        <form id={formId} className="ce-app-form" onSubmit={onSubmit}>
           <Field label={mow("models.keys.label")} hint={mow("models.keys.hint")}>
             <Input
               type="password"
@@ -87,25 +143,22 @@ function KeySheet({
   );
 }
 
-export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
+export function ProviderKeys({ providers, changes, scope = "workspace" }: ProviderKeysProps) {
+  const words = WORDS[scope];
+  const instance = scope === "instance";
+  const save = instance ? changes.saveInstanceKey : changes.saveKey;
+  const forget = instance ? changes.forgetInstanceKey : changes.forgetKey;
   const [editing, setEditing] = useState<ModelProvider | null>(null);
   const [forgetting, setForgetting] = useState<ModelProvider | null>(null);
   const keyed = providers.filter((provider) => provider.key !== "none");
   return (
-    <section className="ce-app-settings" aria-label={mow("models.keys.heading")}>
-      <h2 className="ui-title">{mow("models.keys.heading")}</h2>
-      <p className="ui-body">{mow("models.keys.text")}</p>
+    <section className="ce-app-settings" aria-label={mow(words.heading)}>
+      <h2 className="ui-title">{mow(words.heading)}</h2>
+      <p className="ui-body">{mow(words.text)}</p>
       <ul className="ce-app-settings__list">
         {keyed.map((provider) => {
-          const saved = provider.keys.workspace;
-          const status =
-            saved !== null
-              ? mow("models.keys.workspace", { masked: saved })
-              : provider.keys.instance !== null
-                ? mow("models.keys.instance")
-                : provider.key === "optional"
-                  ? mow("models.keys.optional")
-                  : mow("models.keys.missing");
+          const saved = provider.keys[scope];
+          const status = statusOf(provider, scope);
           return (
             <li key={provider.id} className="ce-app-settings__row">
               <span className="ce-app-settings__text">
@@ -118,41 +171,41 @@ export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
                     setEditing(provider);
                   }}
                 >
-                  {mow("models.keys.add", { provider: provider.name })}
+                  {mow(words.add, { provider: provider.name })}
                 </Button>
               ) : (
                 <Button
-                  disabled={changes.forgetKey.isPending}
+                  disabled={forget.isPending}
                   onClick={() => {
                     setForgetting(provider);
                   }}
                 >
-                  {mow("models.keys.forget", { provider: provider.name })}
+                  {mow(words.forget, { provider: provider.name })}
                 </Button>
               )}
             </li>
           );
         })}
       </ul>
-      <ApiProblem area="models" error={changes.forgetKey.error} />
+      <ApiProblem area="models" error={forget.error} />
       {/* A forgotten key cannot be shown again, so it asks first (CR-139). */}
       <ConfirmDialog
         open={forgetting !== null}
         onOpenChange={(open) => {
           if (!open) setForgetting(null);
         }}
-        title={mow("models.keys.forgetTitle", { provider: forgetting?.name ?? "" })}
-        text={mow("models.keys.forgetText", { provider: forgetting?.name ?? "" })}
+        title={mow(words.forgetTitle, { provider: forgetting?.name ?? "" })}
+        text={mow(words.forgetText, { provider: forgetting?.name ?? "" })}
         confirmLabel={mow("models.keys.forgetConfirm")}
         caution
-        busy={changes.forgetKey.isPending}
+        busy={forget.isPending}
         onConfirm={() => {
           if (forgetting === null) return;
           const chosen = forgetting;
-          changes.forgetKey.mutate(
+          forget.mutate(
             { path: { provider: chosen.id } },
             {
-              onSuccess: () => toast(mow("models.keys.forgotten", { provider: chosen.name })),
+              onSuccess: () => toast(mow(words.forgotten, { provider: chosen.name })),
               onSettled: () => {
                 setForgetting(null);
               },
@@ -163,7 +216,8 @@ export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
       {editing === null ? null : (
         <KeySheet
           provider={editing}
-          save={changes.saveKey}
+          save={save}
+          scope={scope}
           onClose={() => {
             setEditing(null);
           }}
