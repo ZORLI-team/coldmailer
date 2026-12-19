@@ -1,12 +1,14 @@
 /**
  * The thread's messages, oldest first: earlier ones folded to who, when and
  * their first line; the newest open, set as a letter. Message text is the
- * newest part of each message (quotes and signatures cut by the API).
+ * newest part of each message (quotes and signatures cut by the API). Each
+ * message we sent folds its opens and clicks under it (CR-145).
  */
 import { iw } from "./messages.ts";
 import type { InboxMessage } from "../queries.ts";
 import { messageTime } from "./format.ts";
 import { LetterText } from "./letter-text.tsx";
+import { MessageActivity } from "../../../components/tracking/message-activity.tsx";
 
 function senderOf(message: InboxMessage): string {
   return message.direction === "outbound" ? iw("inbox.message.you") : message.from;
@@ -24,9 +26,16 @@ function Meta({ message }: { message: InboxMessage }) {
 }
 
 function Body({ message }: { message: InboxMessage }) {
-  if (message.text === null)
-    return <p className="ui-small ce-inbox__muted">{iw("inbox.message.noText")}</p>;
-  return <LetterText text={message.text} />;
+  return (
+    <>
+      {message.text === null ? (
+        <p className="ui-small ce-inbox__muted">{iw("inbox.message.noText")}</p>
+      ) : (
+        <LetterText text={message.text} />
+      )}
+      {message.direction === "outbound" ? <MessageActivity messageId={message.id} /> : null}
+    </>
+  );
 }
 
 export function MessageList({ messages }: { messages: readonly InboxMessage[] }) {

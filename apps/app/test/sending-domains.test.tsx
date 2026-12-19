@@ -7,115 +7,28 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  API,
-  apiError,
-  installNetwork,
-  json,
-  readyRoutes,
-  type Routes,
-} from "./fixtures/fake-api.ts";
+import { API, apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
+import {
+  ADD,
+  domain,
+  FAILING,
+  FAILING_ID,
+  LIST,
+  list,
+  pass,
+  routes,
+  SAVE_SETTING,
+  setting,
+  SETTING,
+} from "./fixtures/sending-domains.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
 beforeEach(() => {
   resetSdk();
 });
-
-const LIST = `GET ${API}/v1/domains`;
-const ADD = `POST ${API}/v1/domains`;
-const SETTING = `GET ${API}/v1/settings/sending_domains`;
-const SAVE_SETTING = `PUT ${API}/v1/settings/sending_domains`;
-const PASSING_ID = "dom_01JD0000000000000000000001";
-const FAILING_ID = "dom_01JD0000000000000000000002";
-
-const pass = (kind: string) => ({
-  kind,
-  status: "pass",
-  problem: null,
-  found: [],
-  selector: null,
-  fix: null,
-});
-
-function domain(overrides: Record<string, unknown> = {}) {
-  return {
-    id: PASSING_ID,
-    domain: "getbrightside.co",
-    status: "passing",
-    dkimSelector: null,
-    checkedAt: 1,
-    failingSince: null,
-    main: false,
-    sendsPaused: false,
-    mailboxes: { addresses: ["hello@getbrightside.co"], max: 3 },
-    records: ["mx", "spf", "dkim", "dmarc"].map(pass),
-    ...overrides,
-  };
-}
-
-const FAILING = domain({
-  id: FAILING_ID,
-  domain: "trybrightside.co",
-  status: "failing",
-  sendsPaused: true,
-  mailboxes: { addresses: ["sam@trybrightside.co", "alex@trybrightside.co"], max: 3 },
-  records: [
-    pass("mx"),
-    pass("spf"),
-    pass("dkim"),
-    {
-      kind: "dmarc",
-      status: "missing",
-      problem: null,
-      found: [],
-      selector: null,
-      fix: {
-        type: "TXT",
-        host: "_dmarc.trybrightside.co",
-        value: "v=DMARC1; p=none",
-        writable: true,
-      },
-    },
-  ],
-});
-
-function list(overrides: Record<string, unknown> = {}) {
-  return {
-    items: [domain(), FAILING],
-    suggestions: ["brightside.com"],
-    mainDomain: null,
-    cloudflare: { connected: false, masked: null },
-    ...overrides,
-  };
-}
-
-function setting(mainDomain: string | null, version = 0) {
-  return {
-    setting: {
-      section: "sending_domains",
-      scope: "workspace",
-      layer: "workspace",
-      value: { mainDomain },
-      source: version === 0 ? "default" : "workspace",
-      version,
-      updatedAt: null,
-      updatedBy: null,
-      limits: [],
-    },
-  };
-}
-
-function routes(extra: Routes = {}): Routes {
-  return {
-    ...readyRoutes(),
-    [LIST]: () => json(200, list()),
-    [SETTING]: () => json(200, setting(null)),
-    ...extra,
-  };
-}
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {

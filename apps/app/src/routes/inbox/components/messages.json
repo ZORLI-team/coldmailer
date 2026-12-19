@@ -216,5 +216,13 @@
   "inbox.waiting.more": "More are waiting: open them from Needs reply.",
   "inbox.waiting.mailboxGone": "a mailbox you no longer see",
   "inbox.empty.assignedTitle": "Nothing assigned to you",
-  "inbox.empty.assignedText": "Take a thread of a shared mailbox to work on it, and it shows here."
+  "inbox.empty.assignedText": "Take a thread of a shared mailbox to work on it, and it shows here.",
+  "inbox.versions.summary": "Earlier versions",
+  "inbox.versions.loading": "Loading versions",
+  "inbox.versions.heading": "Version {version}, {at}",
+  "inbox.versions.model": "Written by {model}",
+  "inbox.versions.rewrite": "Rewritten by {model} when asked: {instruction}",
+  "inbox.versions.failed": "Did not pass: {checks}",
+  "inbox.versions.none": "This is the first version.",
+  "inbox.versions.more": "Older versions"
 }

@@ -33,9 +33,10 @@ export function useTrackingChanges() {
   };
 }
 
-export function useMessageActivity(messageId: string, all: boolean) {
+/** A sent message's opens and clicks, read only once `enabled` (its disclosure is open). */
+export function useMessageActivity(messageId: string, all: boolean, enabled = true) {
   return useGetMessageTrackingActivity(
     { path: { messageId }, query: all ? { include: "all" } : {} },
-    { enabled: useWorkspaceChosen() },
+    { enabled: useWorkspaceChosen() && enabled },
   );
 }
