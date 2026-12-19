@@ -76,6 +76,7 @@ const TABLES = [
   "sequences",
   "settings",
   "signatures",
+  "site_signals",
   "suppressions",
   "templates",
   "thread_counters",
@@ -183,6 +184,8 @@ describe("migrations on local D1", () => {
       "0052_follow_ups.sql",
       "0053_research_per_persona.sql",
       "0054_thread_assignee.sql",
+      "0055_site_signals.sql",
+      "0056_persona_site_signals.sql",
     ]);
   });
 

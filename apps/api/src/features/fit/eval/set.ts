@@ -33,6 +33,8 @@ export const evalPersonaSchema = z.strictObject({
   negatives: words,
   pains: words,
   disqualifiers: words,
+  /** Site signal rules by code (CR-141). */
+  siteSignals: z.strictObject({ required: words, excluded: words, boosted: words }).optional(),
   threshold: z.number().refine(isFitScore).default(FIT_THRESHOLD_DEFAULT),
 });
 export type EvalPersona = z.output<typeof evalPersonaSchema>;
@@ -63,6 +65,14 @@ export const fitCaseSchema = z.strictObject({
         hiring: words,
         tools: words,
         signals: words,
+      })
+      .optional(),
+    /** What research's read of its pages saw (CR-141): codes seen and not, over the pages read. */
+    siteSignals: z
+      .strictObject({
+        present: words,
+        absent: words,
+        pagesChecked: z.number().int().positive(),
       })
       .optional(),
   }),

@@ -2,13 +2,15 @@
  * The persona's hard rules (F-038, AC-F038-1), run before any model call:
  * a company outside the persona's staff range, outside every region it
  * names, or showing one of its disqualifiers or negative keywords is
- * rejected with the rule and a plain reason. A rule decides only on what it
- * can read: an unknown size or an unknown place never rejects; the model
- * weighs it instead.
+ * rejected with the rule and a plain reason. So is one whose pages lacked a
+ * site signal the persona requires, or showed one it excludes (CR-141). A
+ * rule decides only on what it can read: an unknown size, an unknown place
+ * or pages never read never reject; the model weighs it instead.
  */
+import { siteSignalOf } from "../site-signals/index.ts";
 import { countriesOf, countriesOfAll } from "./regions.ts";
 
-export const FIT_RULES = Object.freeze(["size", "region", "disqualifier"] as const);
+export const FIT_RULES = Object.freeze(["size", "region", "disqualifier", "signal"] as const);
 export type FitRule = (typeof FIT_RULES)[number];
 
 /** What the rules read of a persona version. */
@@ -18,7 +20,26 @@ export interface FitPersona {
   readonly locations: readonly string[];
   readonly disqualifiers: readonly string[];
   readonly negatives: readonly string[];
+  /** Site signal codes a company must show, and must not show (CR-141); none when absent. */
+  readonly siteSignals?: {
+    readonly required: readonly string[];
+    readonly excluded: readonly string[];
+  };
 }
+
+/** What research's latest read of the company's pages saw (CR-141): codes seen and not seen. */
+export interface FitSiteSignals {
+  readonly present: readonly string[];
+  readonly absent: readonly string[];
+  /** How many pages were read. */
+  readonly pagesChecked: number;
+}
+
+const signalWords = (code: string, present: boolean): string => {
+  const definition = siteSignalOf(code);
+  if (definition === null) return code;
+  return present ? definition.label : definition.absentLabel;
+};
 
 /** What the rules read of a company: what an import named, and what research found. */
 export interface FitCompany {
@@ -30,6 +51,8 @@ export interface FitCompany {
   readonly locations: readonly string[];
   /** The brief and what research said it does and for whom. */
   readonly text: readonly string[];
+  /** The site signals its pages showed, or null/absent when none was read. */
+  readonly siteSignals?: FitSiteSignals | null;
 }
 
 export type RuleVerdict =
@@ -104,9 +127,31 @@ function disqualifierRule(persona: FitPersona, company: FitCompany): RuleVerdict
   return PASSED;
 }
 
-/** Runs the rules in order (size, region, disqualifier); the first that rejects decides. */
+function signalRule(persona: FitPersona, company: FitCompany): RuleVerdict {
+  const wanted = persona.siteSignals;
+  const seen = company.siteSignals ?? null;
+  if (wanted === undefined || seen === null) return PASSED;
+  const pages = `${seen.pagesChecked} ${seen.pagesChecked === 1 ? "page" : "pages"}`;
+  for (const code of wanted.required)
+    if (seen.absent.includes(code))
+      return {
+        passed: false,
+        rule: "signal",
+        reason: `${signalWords(code, false)} on the ${pages} read, and the persona requires it.`,
+      };
+  for (const code of wanted.excluded)
+    if (seen.present.includes(code))
+      return {
+        passed: false,
+        rule: "signal",
+        reason: `${signalWords(code, true)}, which the persona rules out.`,
+      };
+  return PASSED;
+}
+
+/** Runs the rules in order (size, region, disqualifier, signal); the first that rejects decides. */
 export function checkFitRules(persona: FitPersona, company: FitCompany): RuleVerdict {
-  for (const rule of [sizeRule, regionRule, disqualifierRule]) {
+  for (const rule of [sizeRule, regionRule, disqualifierRule, signalRule]) {
     const verdict = rule(persona, company);
     if (!verdict.passed) return verdict;
   }

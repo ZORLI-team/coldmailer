@@ -1,5 +1,6 @@
 /** Request and answer schemas of `/v1/personas` (F-034). */
 import { z } from "@hono/zod-openapi";
+import { SITE_SIGNAL_CODES } from "@ce/core/site-signals";
 import {
   FIT_SCORE_MAX,
   FIT_THRESHOLD_DEFAULT,
@@ -85,6 +86,36 @@ const seniorityPart = z
   })
   .openapi({ description: "Seniority levels to write to." });
 
+const signalCodes = z
+  .array(z.enum(SITE_SIGNAL_CODES as [string, ...string[]]))
+  .max(SITE_SIGNAL_CODES.length);
+
+const siteSignalsPart = z
+  .strictObject({
+    required: signalCodes.default([]).openapi({
+      description:
+        "Codes a company's pages must show; one whose pages were read and lacked it is turned away.",
+    }),
+    excluded: signalCodes.default([]).openapi({
+      description: "Codes a company's pages must not show; one that shows it is turned away.",
+    }),
+    boosted: signalCodes.default([]).openapi({
+      description: "Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown.",
+    }),
+    why,
+  })
+  .refine(
+    (part) => {
+      const all = [...part.required, ...part.excluded, ...part.boosted];
+      return new Set(all).size === all.length;
+    },
+    { error: "a signal is listed twice", path: ["required"] },
+  )
+  .openapi({
+    description:
+      "How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept.",
+  });
+
 export const personaInputSchema = z
   .strictObject({
     name: z
@@ -105,6 +136,7 @@ export const personaInputSchema = z
     pains: listPart("The problems the offer solves for these people."),
     disqualifiers: listPart("Skip when: what rules a company out."),
     research: researchPart,
+    siteSignals: siteSignalsPart.optional(),
   })
   .openapi("PersonaInput");
 
@@ -167,6 +199,16 @@ export const personaSchema = z
       fitThreshold: z.number().int(),
       why: z.string().nullable(),
     }),
+    siteSignals: z
+      .object({
+        required: z.array(z.string()),
+        excluded: z.array(z.string()),
+        boosted: z.array(z.string()),
+        why: z.string().nullable(),
+      })
+      .openapi({
+        description: "How fit scoring uses site signals (CR-141); empty lists when none.",
+      }),
     ...sharing,
     savedBy: z.string().openapi({ description: "Who saved this version." }),
     savedAt: z.number().int(),

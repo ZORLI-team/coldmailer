@@ -3,6 +3,7 @@
  * was saved, with its why note (AC-F034-1).
  */
 import type { ReactNode } from "react";
+import { signalLabel } from "../../../components/site-signals/labels.ts";
 import { pew, type PersonasWord } from "./messages.ts";
 import type { Persona } from "../queries.ts";
 import { LINE_PARTS, SENIORITY, type LinePart } from "./draft.ts";
@@ -46,6 +47,15 @@ function staffOf({ employeesMin: min, employeesMax: max }: Persona["companies"])
   return pew("personas.view.anySize");
 }
 
+function SignalRules({ rules }: { rules: Persona["siteSignals"] }) {
+  const lines = (["required", "excluded", "boosted"] as const)
+    .filter((kind) => rules[kind].length > 0)
+    .map((kind) =>
+      pew(`personas.view.siteSignals.${kind}`, { labels: rules[kind].map(signalLabel).join(", ") }),
+    );
+  return <Values values={lines} />;
+}
+
 export function PersonaView({ persona }: { persona: Persona }) {
   const { companies, research } = persona;
   const lines = (part: LinePart) => (
@@ -65,6 +75,9 @@ export function PersonaView({ persona }: { persona: Persona }) {
         <Values values={companies.locations} />
       </Shown>
       {LINE_PARTS.slice(1).map(lines)}
+      <Shown legend="personas.siteSignals.legend" why={persona.siteSignals.why}>
+        <SignalRules rules={persona.siteSignals} />
+      </Shown>
       <Shown legend="personas.research.legend" why={research.why}>
         <Values values={research.pages} />
         <p className="ui-body">

@@ -24,5 +24,23 @@
     "pains": ["Answering security questionnaires"],
     "disqualifiers": ["government contractor"],
     "threshold": 65
+  },
+  "dental-growth": {
+    "name": "Owner of a dental practice that advertises",
+    "industries": ["Dental practices", "Dentists"],
+    "employeesMin": null,
+    "employeesMax": null,
+    "locations": ["US", "UK"],
+    "signals": ["Running paid search ads"],
+    "keywords": ["dentist"],
+    "negatives": [],
+    "pains": ["Paying for ad clicks that never book"],
+    "disqualifiers": [],
+    "siteSignals": {
+      "required": ["google_ads"],
+      "excluded": ["online_booking"],
+      "boosted": []
+    },
+    "threshold": 60
   }
 }

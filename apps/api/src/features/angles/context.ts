@@ -23,6 +23,8 @@ export interface LabelledText {
 export interface AngleEvidence extends LabelledText {
   readonly url: string | null;
   readonly title: string | null;
+  /** The site signal it backs (`Runs Google Ads`), when it is one (CR-141); its text is page code. */
+  readonly signal?: string | null;
 }
 
 export interface AngleContext {

@@ -21,6 +21,13 @@ import {
   type ScopedRepository,
   inJsonList,
 } from "@ce/db";
+import {
+  currentSignals,
+  NO_SIGNAL_FILTER,
+  signalFilterOf,
+  type SignalFilter,
+  type SiteSignalRow,
+} from "../site-signals/index.ts";
 import { slices } from "./chunks.ts";
 import { IMPORT_ERRORS } from "./errors.ts";
 
@@ -28,7 +35,11 @@ export type CompanyRow = Row<typeof companies>;
 export type ContactRow = Row<typeof contacts>;
 
 export interface CompanyPage {
-  readonly items: readonly (CompanyRow & { readonly people: number })[];
+  readonly items: readonly (CompanyRow & {
+    readonly people: number;
+    /** Its current site signals (CR-141), present and absent. */
+    readonly signals: readonly SiteSignalRow[];
+  })[];
   /** The `before` of the next page, or null on the last. */
   readonly next: string | null;
 }
@@ -46,22 +57,27 @@ export async function companyPage(
   workspace: ScopedRepository,
   before: string | null,
   archived = false,
+  signals: SignalFilter = NO_SIGNAL_FILTER,
 ): Promise<CompanyPage> {
   const rows = await workspace.select(companies, {
     where: and(
       before === null ? undefined : lt(companies.id, before),
       archived ? isNotNull(companies.archivedAt) : isNull(companies.archivedAt),
+      signalFilterOf(signals),
     ),
     orderBy: [desc(companies.id)],
     limit: COMPANIES_PAGE_SIZE + 1,
   });
   const page = rows.slice(0, COMPANIES_PAGE_SIZE);
-  const counts = await peopleCounts(
-    workspace,
-    page.map((row) => row.id),
-  );
+  const ids = page.map((row) => row.id);
+  const counts = await peopleCounts(workspace, ids);
+  const found = await currentSignals(workspace, ids);
   return {
-    items: page.map((row) => ({ ...row, people: counts.get(row.id) ?? 0 })),
+    items: page.map((row) => ({
+      ...row,
+      people: counts.get(row.id) ?? 0,
+      signals: found.get(row.id) ?? [],
+    })),
     next: rows.length > COMPANIES_PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,
   };
 }
@@ -70,15 +86,16 @@ export async function companyPage(
 export async function companyWithPeople(
   workspace: ScopedRepository,
   id: string,
-): Promise<{ company: CompanyRow; people: ContactRow[] }> {
+): Promise<{ company: CompanyRow; people: ContactRow[]; signals: SiteSignalRow[] }> {
   const [company] = await workspace.select(companies, { where: eq(companies.id, id), limit: 1 });
   if (company === undefined) throw new AppError(IMPORT_ERRORS.companyNotFound);
+  const signals = (await currentSignals(workspace, [id])).get(id) ?? [];
   const people = await workspace.select(contacts, {
     where: eq(contacts.companyId, id),
     orderBy: [asc(contacts.id)],
     limit: COMPANIES_PAGE_SIZE,
   });
-  return { company, people };
+  return { company, people, signals };
 }
 
 /** The person with this id, else with this address (any case), in the workspace; null when none. */

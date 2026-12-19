@@ -2956,6 +2956,17 @@
             },
             "required": ["pages", "maxPages", "fitThreshold", "why"]
           },
+          "siteSignals": {
+            "type": "object",
+            "properties": {
+              "required": { "type": "array", "items": { "type": "string" } },
+              "excluded": { "type": "array", "items": { "type": "string" } },
+              "boosted": { "type": "array", "items": { "type": "string" } },
+              "why": { "type": ["string", "null"] }
+            },
+            "required": ["required", "excluded", "boosted", "why"],
+            "description": "How fit scoring uses site signals (CR-141); empty lists when none."
+          },
           "scope": {
             "type": "string",
             "enum": ["personal", "shared"],
@@ -2988,6 +2999,7 @@
           "pains",
           "disqualifiers",
           "research",
+          "siteSignals",
           "scope",
           "mine",
           "savedBy",
@@ -3217,6 +3229,94 @@
             "required": ["pages", "why"],
             "additionalProperties": false,
             "description": "How research reads each company, and the fit score that qualifies it."
+          },
+          "siteSignals": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_pixel",
+                    "linkedin_insight",
+                    "tiktok_pixel",
+                    "online_booking",
+                    "live_chat",
+                    "hiring_board",
+                    "wordpress",
+                    "shopify",
+                    "wix",
+                    "squarespace",
+                    "webflow",
+                    "hubspot",
+                    "tag_manager"
+                  ]
+                },
+                "maxItems": 14,
+                "default": [],
+                "description": "Codes a company's pages must show; one whose pages were read and lacked it is turned away."
+              },
+              "excluded": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_pixel",
+                    "linkedin_insight",
+                    "tiktok_pixel",
+                    "online_booking",
+                    "live_chat",
+                    "hiring_board",
+                    "wordpress",
+                    "shopify",
+                    "wix",
+                    "squarespace",
+                    "webflow",
+                    "hubspot",
+                    "tag_manager"
+                  ]
+                },
+                "maxItems": 14,
+                "default": [],
+                "description": "Codes a company's pages must not show; one that shows it is turned away."
+              },
+              "boosted": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_pixel",
+                    "linkedin_insight",
+                    "tiktok_pixel",
+                    "online_booking",
+                    "live_chat",
+                    "hiring_board",
+                    "wordpress",
+                    "shopify",
+                    "wix",
+                    "squarespace",
+                    "webflow",
+                    "hubspot",
+                    "tag_manager"
+                  ]
+                },
+                "maxItems": 14,
+                "default": [],
+                "description": "Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown."
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["why"],
+            "additionalProperties": false,
+            "description": "How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept."
           }
         },
         "required": [
@@ -3629,6 +3729,94 @@
             "required": ["pages", "why"],
             "additionalProperties": false,
             "description": "How research reads each company, and the fit score that qualifies it."
+          },
+          "siteSignals": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_pixel",
+                    "linkedin_insight",
+                    "tiktok_pixel",
+                    "online_booking",
+                    "live_chat",
+                    "hiring_board",
+                    "wordpress",
+                    "shopify",
+                    "wix",
+                    "squarespace",
+                    "webflow",
+                    "hubspot",
+                    "tag_manager"
+                  ]
+                },
+                "maxItems": 14,
+                "default": [],
+                "description": "Codes a company's pages must show; one whose pages were read and lacked it is turned away."
+              },
+              "excluded": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_pixel",
+                    "linkedin_insight",
+                    "tiktok_pixel",
+                    "online_booking",
+                    "live_chat",
+                    "hiring_board",
+                    "wordpress",
+                    "shopify",
+                    "wix",
+                    "squarespace",
+                    "webflow",
+                    "hubspot",
+                    "tag_manager"
+                  ]
+                },
+                "maxItems": 14,
+                "default": [],
+                "description": "Codes a company's pages must not show; one that shows it is turned away."
+              },
+              "boosted": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "google_ads",
+                    "meta_pixel",
+                    "linkedin_insight",
+                    "tiktok_pixel",
+                    "online_booking",
+                    "live_chat",
+                    "hiring_board",
+                    "wordpress",
+                    "shopify",
+                    "wix",
+                    "squarespace",
+                    "webflow",
+                    "hubspot",
+                    "tag_manager"
+                  ]
+                },
+                "maxItems": 14,
+                "default": [],
+                "description": "Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown."
+              },
+              "why": {
+                "type": ["string", "null"],
+                "maxLength": 500,
+                "description": "Why this part is what it is, in a sentence or two."
+              }
+            },
+            "required": ["why"],
+            "additionalProperties": false,
+            "description": "How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept."
           }
         },
         "required": [
@@ -3893,7 +4081,12 @@
             "type": "integer",
             "description": "When it was archived; absent while it is not."
           },
-          "people": { "type": "integer" }
+          "people": { "type": "integer" },
+          "signals": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The codes of the site signals its latest research saw (CR-141), such as `google_ads`; empty before any."
+          }
         },
         "required": [
           "id",
@@ -3907,7 +4100,8 @@
           "importId",
           "addedBy",
           "addedAt",
-          "people"
+          "people",
+          "signals"
         ]
       },
       "Company": {
@@ -3932,7 +4126,12 @@
             "type": "integer",
             "description": "When it was archived; absent while it is not."
           },
-          "people": { "type": "array", "items": { "$ref": "#/components/schemas/Contact" } }
+          "people": { "type": "array", "items": { "$ref": "#/components/schemas/Contact" } },
+          "siteSignals": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SiteSignal" },
+            "description": "Every catalog signal its latest research observed (CR-141), present or absent; empty before any."
+          }
         },
         "required": [
           "id",
@@ -3946,7 +4145,8 @@
           "importId",
           "addedBy",
           "addedAt",
-          "people"
+          "people",
+          "siteSignals"
         ]
       },
       "Contact": {
@@ -3961,6 +4161,60 @@
           "status": { "type": "string" }
         },
         "required": ["id", "email", "name", "firstName", "title", "timeZone", "status"]
+      },
+      "SiteSignal": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "meta_pixel",
+              "linkedin_insight",
+              "tiktok_pixel",
+              "online_booking",
+              "live_chat",
+              "hiring_board",
+              "wordpress",
+              "shopify",
+              "wix",
+              "squarespace",
+              "webflow",
+              "hubspot",
+              "tag_manager"
+            ]
+          },
+          "label": { "type": "string", "description": "What it says: `Runs Google Ads`." },
+          "present": { "type": "boolean" },
+          "quotable": {
+            "type": "boolean",
+            "description": "Whether a first email may open with it, citing its quote."
+          },
+          "quote": {
+            "type": ["string", "null"],
+            "description": "The matched HTML, word for word from the stored page (whitespace folded); null when absent."
+          },
+          "sourceUrl": { "type": ["string", "null"] },
+          "pageTitle": { "type": ["string", "null"] },
+          "pagesChecked": { "type": "integer" },
+          "rendered": {
+            "type": "boolean",
+            "description": "Whether any page checked was read through a real browser."
+          },
+          "observedAt": { "type": "integer" }
+        },
+        "required": [
+          "code",
+          "label",
+          "present",
+          "quotable",
+          "quote",
+          "sourceUrl",
+          "pageTitle",
+          "pagesChecked",
+          "rendered",
+          "observedAt"
+        ]
       },
       "AccountMemoryReread": {
         "type": "object",
@@ -5089,7 +5343,10 @@
           },
           "score": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
           "threshold": { "type": "integer", "minimum": 0, "maximum": 100 },
-          "rule": { "type": ["string", "null"], "enum": ["size", "region", "disqualifier", null] },
+          "rule": {
+            "type": ["string", "null"],
+            "enum": ["size", "region", "disqualifier", "signal", null]
+          },
           "reason": {
             "type": "string",
             "maxLength": 300,
@@ -13097,7 +13354,7 @@
       "get": {
         "operationId": "listCompanies",
         "tags": ["companies"],
-        "summary": "The workspace's companies, newest first",
+        "summary": "The workspace's companies, newest first, optionally by site signal",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [
@@ -13121,6 +13378,58 @@
             "required": false,
             "description": "`true` lists the archived items instead of the others.",
             "name": "archived",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google_ads",
+                "meta_pixel",
+                "linkedin_insight",
+                "tiktok_pixel",
+                "online_booking",
+                "live_chat",
+                "hiring_board",
+                "wordpress",
+                "shopify",
+                "wix",
+                "squarespace",
+                "webflow",
+                "hubspot",
+                "tag_manager"
+              ],
+              "description": "Only companies whose latest research saw this site signal (CR-141), such as `google_ads`."
+            },
+            "required": false,
+            "description": "Only companies whose latest research saw this site signal (CR-141), such as `google_ads`.",
+            "name": "signal",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google_ads",
+                "meta_pixel",
+                "linkedin_insight",
+                "tiktok_pixel",
+                "online_booking",
+                "live_chat",
+                "hiring_board",
+                "wordpress",
+                "shopify",
+                "wix",
+                "squarespace",
+                "webflow",
+                "hubspot",
+                "tag_manager"
+              ],
+              "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched are left out."
+            },
+            "required": false,
+            "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched are left out.",
+            "name": "withoutSignal",
             "in": "query"
           }
         ],

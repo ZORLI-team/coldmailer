@@ -17,7 +17,9 @@ import {
   TextLink,
 } from "@ce/ui";
 import { cow, type CompaniesWord } from "./messages.ts";
-import { useCompanyPage, type CompanySummary } from "../queries.ts";
+import { SignalChips } from "./site-signals.tsx";
+import { signalLabel } from "../../../components/site-signals/labels.ts";
+import { ANY_SIGNAL, useCompanyPage, type CompanySummary, type SignalChoice } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatDate } from "../../../lib/format.ts";
 
@@ -62,6 +64,9 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
           <TableCell>{company.people}</TableCell>
           <TableCell>{cow(SOURCES[company.source])}</TableCell>
           <TableCell>{formatDate(company.addedAt)}</TableCell>
+          <TableCell>
+            <SignalChips labels={company.signals.map(signalLabel)} />
+          </TableCell>
         </TableRow>
       ))}
     </>
@@ -69,10 +74,10 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
 }
 
 /** The pages after the first that the person asked for, in order. */
-function useLaterPages(archived: boolean) {
+function useLaterPages(archived: boolean, signals: SignalChoice) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [pages, setPages] = useState<readonly (Page & { cursor: string })[]>([]);
-  const next = useCompanyPage(cursor, cursor !== null, archived);
+  const next = useCompanyPage(cursor, cursor !== null, archived, signals);
   useEffect(() => {
     if (cursor === null || next.data === undefined) return;
     const { data } = next;
@@ -83,8 +88,16 @@ function useLaterPages(archived: boolean) {
   return { pages, loading: next.isFetching, error: next.error, load: setCursor };
 }
 
-export function CompanyRows({ first, archived }: { first: Page; archived: boolean }) {
-  const later = useLaterPages(archived);
+export function CompanyRows({
+  first,
+  archived,
+  signals = ANY_SIGNAL,
+}: {
+  first: Page;
+  archived: boolean;
+  signals?: SignalChoice;
+}) {
+  const later = useLaterPages(archived, signals);
   const lastPage = later.pages.at(-1);
   const next = lastPage === undefined ? first.next : lastPage.next;
   return (
@@ -98,6 +111,7 @@ export function CompanyRows({ first, archived }: { first: Page; archived: boolea
             <TableHead>{cow("companies.column.people")}</TableHead>
             <TableHead>{cow("companies.column.source")}</TableHead>
             <TableHead>{cow("companies.column.added")}</TableHead>
+            <TableHead>{cow("companies.column.signals")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

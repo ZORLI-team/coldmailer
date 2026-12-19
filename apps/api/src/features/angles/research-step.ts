@@ -20,6 +20,7 @@ import { commitAndDispatch } from "../../events/publish.ts";
 import type { KeptEvidence } from "../../workflows/research/extract/evidence.ts";
 import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
+import { signalLabelOf } from "../../workflows/research/signals.ts";
 import { evidenceId } from "../../workflows/research/source.ts";
 import { attributesLayerOf } from "../attributes/index.ts";
 import { CAMPAIGN_ERRORS, campaignForPersona } from "../campaigns/index.ts";
@@ -109,6 +110,7 @@ export async function writeAnglesInRun(
       text: item.snippet,
       url: item.sourceUrl,
       title: item.pageTitle,
+      signal: signalLabelOf(item.supports),
     })),
   );
   const summary = { written: 0, ready: 0 };

@@ -32,6 +32,7 @@ export function company(overrides: Record<string, unknown> = {}) {
     addedBy: "u1",
     addedAt: NOW,
     people: 3,
+    signals: [],
     ...overrides,
   };
 }
@@ -88,6 +89,7 @@ export function companyRoutes(extra: Routes = {}): Routes {
             status: "new",
           },
         ],
+        siteSignals: [],
       }),
     [PREVIEW]: () => json(200, preview()),
     [RUN]: () =>
