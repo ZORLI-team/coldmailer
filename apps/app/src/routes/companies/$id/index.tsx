@@ -119,7 +119,7 @@ function CompanyScreen() {
         />
         <h2 className="ui-heading">{cow("companies.signals.title")}</h2>
         <p className="ce-companies__secondary ui-small">{cow("companies.signals.text")}</p>
-        <SiteSignals signals={company.data.siteSignals ?? []} />
+        <SiteSignals signals={company.data.siteSignals} />
         <h2 className="ui-heading">{cow("companies.account.title")}</h2>
         <AccountPanel companyId={id} />
         <h2 className="ui-heading">{cow("companies.people.title")}</h2>

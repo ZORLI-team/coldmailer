@@ -97,26 +97,26 @@ describe("site signals", () => {
   });
 
   it("CR-141 a company shows each signal seen with its code and page, and those not seen", async () => {
-    const network = installNetwork(companyRoutes());
-    const base = network.routes[ONE];
-    network.routes[ONE] = async () => {
-      const answer = typeof base === "function" ? await base() : base;
-      const body = (await (answer as Response).json()) as Record<string, unknown>;
-      return json(200, {
-        ...body,
-        siteSignals: [
-          signal("google_ads", {
-            label: "Runs Google Ads",
-            present: true,
-            quote: QUOTE,
-            sourceUrl: "https://copperleafdigital.example/",
-            pageTitle: "Copperleaf Digital",
+    installNetwork(
+      companyRoutes({
+        [ONE]: () =>
+          json(200, {
+            ...company(),
+            people: [],
+            siteSignals: [
+              signal("google_ads", {
+                label: "Runs Google Ads",
+                present: true,
+                quote: QUOTE,
+                sourceUrl: "https://copperleafdigital.example/",
+                pageTitle: "Copperleaf Digital",
+              }),
+              signal("online_booking", { label: "No online booking seen" }),
+              signal("live_chat", { label: "No live chat seen" }),
+            ],
           }),
-          signal("online_booking", { label: "No online booking seen" }),
-          signal("live_chat", { label: "No live chat seen" }),
-        ],
-      });
-    };
+      }),
+    );
     renderAppAt(`/companies/${COMPANY_ID}`);
     await screen.findByRole("heading", { level: 2, name: "Signals on their site" });
     expect(screen.getByText("Runs Google Ads")).toBeTruthy();

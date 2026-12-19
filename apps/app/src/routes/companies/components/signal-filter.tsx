@@ -2,12 +2,12 @@
  * The site signal filter of the companies list (CR-141): one signal their
  * pages show ("Runs Google Ads") and one they were read for and did not
  * show ("No online booking seen"), each "Any" by default. Labels come from
- * the catalog in `@ce/core/site-signals`.
+ * `signal-labels.ts`, the words of the API's catalog.
  */
-import { SITE_SIGNALS } from "@ce/core/site-signals";
 import { Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ce/ui";
 import { cow } from "./messages.ts";
 import type { SignalChoice, SignalCode } from "../queries.ts";
+import { SIGNAL_CODES, SIGNAL_WORDS } from "./signal-labels.ts";
 
 const ANY = "any";
 
@@ -31,9 +31,9 @@ function SignalSelect(props: {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ANY}>{cow("companies.signals.any")}</SelectItem>
-            {SITE_SIGNALS.map((each) => (
-              <SelectItem key={each.code} value={each.code}>
-                {props.absent ? each.absentLabel : each.label}
+            {SIGNAL_CODES.map((code) => (
+              <SelectItem key={code} value={code}>
+                {props.absent ? SIGNAL_WORDS[code].absentLabel : SIGNAL_WORDS[code].label}
               </SelectItem>
             ))}
           </SelectContent>

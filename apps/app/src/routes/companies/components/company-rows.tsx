@@ -17,8 +17,8 @@ import {
   TextLink,
 } from "@ce/ui";
 import { cow, type CompaniesWord } from "./messages.ts";
-import { siteSignalOf } from "@ce/core/site-signals";
 import { SignalChips } from "./site-signals.tsx";
+import { signalLabel } from "./signal-labels.ts";
 import { ANY_SIGNAL, useCompanyPage, type CompanySummary, type SignalChoice } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatDate } from "../../../lib/format.ts";
@@ -62,9 +62,7 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
             )}
           </TableCell>
           <TableCell>
-            <SignalChips
-              labels={(company.signals ?? []).map((code) => siteSignalOf(code)?.label ?? code)}
-            />
+            <SignalChips labels={company.signals.map(signalLabel)} />
           </TableCell>
           <TableCell>{company.people}</TableCell>
           <TableCell>{cow(SOURCES[company.source])}</TableCell>
