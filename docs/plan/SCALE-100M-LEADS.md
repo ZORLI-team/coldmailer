@@ -1,0 +1,186 @@
+# Scaling to 100 million leads: review and plan
+
+19 December 2026 · branch `main` at `9b44a3c` (after PR #30) · status: **proposal, not scheduled**
+
+This is a review of how the system would behave with 100 million leads across all workspaces, and what would have to change. Nothing here is a task yet. The work will come later as change requests and tasks in `TASKS.md`. Until then, `FEATURES.md`, `TASKS.md` and `DECISIONS.md` remain the contract, and agents working on a task should not act on this file.
+
+Visual version: the "Scale review" boards on the Zorli system flow canvas.
+
+## Summary
+
+The current design serves a few customers with tens of thousands of leads each. It cannot reach 100 million leads. The first wall is the database: every workspace shares one D1 database, which is capped at 10 GB and runs one query at a time. The instance would fill at about 230,000 fully worked leads across all customers combined, or about 6 million leads that are only imported.
+
+After the database, the limits are the shared Workers AI rate limit, the human review step, import size, and a set of small per-minute sweeps. Sending volume is limited by design (human-volume pacing). That limit should be explained to users, not removed.
+
+Much of the design already scales: keyset paging, one coordinator per mailbox, email bodies in R2, idempotent handlers, batched fan-out, and results built from counters.
+
+## Assumptions
+
+- 100M contacts at about 33M companies (`MAX_CONTACTS_PER_COMPANY` = 3).
+- 3-step sequences, so about 300M sent emails.
+- A 3% reply rate, so about 3M replies.
+- Row sizes are estimated from the schema in `packages/db/src/schema/` and the text caps in `CONSTANTS.md` (brief up to 1,000 characters, snippets up to 300, page text up to 6,000). Real sizes depend on the data.
+- Cloudflare limits as published in December 2026 (sources at the end).
+
+## How 100M leads would flow
+
+| Stage | Volume | What limits it |
+| --- | --- | --- |
+| 1. Import | 100M contacts | `IMPORT_ROWS_MAX` = 1,000 rows per CSV, so about 100,000 uploads. No bulk import or bulk API. |
+| 2. Research | 33M companies | About 6 model calls and up to 8 page reads per company, so about 200M AI calls. Workers AI allows 300 text-generation calls a minute per account: about 15 months. |
+| 3. Review | 100M first emails | A person approves each one. At 10 seconds each that is about 280,000 hours, roughly 140 people for a year. Autopilot is described but not built. |
+| 4. Send | 300M emails | `DAILY_CAP_WARMED` = 30 a day per mailbox. One year needs about 27,000 warmed mailboxes on 9,000 or more domains (`MAX_MAILBOXES_PER_DOMAIN` = 3). |
+| 5. Sync and store | 300M+ messages | Raw mail is about 2 TB in R2. Each message adds D1 rows for messages, threads, inbox and search. |
+| 6. Replies | About 3M | Triage, a draft (often a rewrite) and a person's approval each: about 9M AI calls plus people's time. |
+| 7. Events | About 7B rows a year | Every change writes an outbox event, plus a processed mark per handler. Both are kept `EVENT_RETENTION_DAYS` = 365 days in the same D1 database. |
+
+## Estimated D1 size at 100M leads
+
+| Tables | Rows | Size |
+| --- | --- | ---: |
+| contacts, contact_emails | 100M + 100M | 85 GB |
+| companies, fit_scores | 33M + 33M | 26 GB |
+| research_briefs | 33M | 132 GB |
+| evidence (up to 12 quotes per company) | 400M | 200 GB |
+| angles, angle_reviews | 100M + 100M | 310 GB |
+| enrollments | 100M | 120 GB |
+| messages (3 steps and replies) | 303M | 212 GB |
+| threads, thread_participants, inbox_threads | 100M + 200M + 100M | 120 GB |
+| Search index (FTS5 keeps every body) | 303M | 454 GB |
+| outbox_events and processed_events, 365 days | about 7B | 1,190 GB |
+| model_usage | about 500M | 150 GB |
+| Results tables | about 500M | 125 GB |
+| **Total with indexes (about 1.4 times)** | **about 10B rows** | **about 4.4 TB** |
+
+That is about 44 KB per fully worked lead, against a 10 GB cap per database and 1 TB per account (raisable on request).
+
+Outside D1, at the same scale:
+
+- **R2:** about 2 TB of raw mail, plus about 20 TB of cached pages a month (8 per company, cached `PAGE_CACHE_DAYS` = 30). That costs storage, not speed.
+- **Queues:** fine. 5,000 messages a second per queue, and events carry ids only, far under the 128 KB message limit.
+- **Workflows:** watch the start rate. There is one `SequenceWorkflow` per enrolment, and starts are capped at 100 a second per Workflow, so 100M enrolments take about 12 days to start. Up to 2M instances can queue and 50,000 run at once.
+- **Durable Objects:** fine. There is one `MailboxCoordinator` per mailbox, so sending and sync spread out. `WorkspaceLive` is one per workspace and could run hot for a very large team.
+- **KV:** fine. It holds short caches only.
+
+## Bottlenecks, in the order they break
+
+Severity: **Blocker** stops the product before 100M. **High** badly hurts users at scale. **Medium** lags or degrades. **By design** is a deliberate limit to explain, not fix.
+
+### SCALE-1 · Blocker · One D1 database for all customers
+
+- **What breaks:** the database fills its 10 GB cap at about 230,000 fully worked leads across every workspace. D1 runs one query at a time per database (roughly 1,000 simple queries a second), so one customer's big import or research batch slows everyone's inbox and handlers. When the queue fills, D1 answers "overloaded".
+- **Who feels it:** everyone at once. The inbox and lists slow down, then writes fail instance-wide. A send that cannot record itself stops.
+- **Fix:** give each workspace its own D1 database. Cloudflare allows up to 1M databases per account, with 100,000 included. `ScopedRepository` (`db.forWorkspace(workspaceId)`) is already the seam. Keep a small instance database for the workspace directory, suppressions, provider apps and instance settings. Move cold data (old evidence, old messages' metadata, events) to R2. Very large workspaces may later need a second split, by time.
+- **Touches:** `packages/db` repository and migrations runner, `wrangler.jsonc` (bindings or the D1 HTTP API for dynamic databases), provisioning (create a database on `workspace.created`), cross-workspace sweeps in `src/cron/`.
+
+### SCALE-2 · Blocker · The event log is kept 365 days in D1
+
+- **What breaks:** outbox events, plus one processed mark per handler, are the largest data in the system: about 1.2 TB at this scale.
+- **Who feels it:** admins and the instance operator. The database fills even when nobody sends more.
+- **Fix:** keep `processed_events` only for the retry window (days, not a year). Keep `outbox_events` 30 days in D1 and archive older ones to R2 (or Logpush) for the event explorer and audits. Lower `EVENT_RETENTION_DAYS` for D1 and add an archive retention constant.
+- **Touches:** `src/cron/event-retention.ts`, the event explorer reads, `CONSTANTS.md`.
+
+### SCALE-3 · Blocker · One AI rate limit shared by the whole account
+
+- **What breaks:** Workers AI allows 300 text-generation calls a minute per account by default (20 for models that need the Paid plan). Research (extract, fit, contacts, angles), triage, drafting and the commitment suggestion on every sent message (CR-131) all share it.
+- **Who feels it:** every customer. Research queues stall, and reply drafts arrive late, which is worse than slow research.
+- **Fix:**
+  - Put a scheduler in front of every model call, with priorities (replies, then research, then suggestions) and a fair share per workspace.
+  - Skip the commitment suggestion model on templated cold sequence steps, where the rules have already read the text.
+  - Merge extract and fit into one structured call where quality allows.
+  - Prefer customer keys (Anthropic, OpenAI or compatible) when a workspace has them, and ask Cloudflare for a higher limit.
+- **Touches:** `src/features/models/`, `packages/adapters/src/models/`, the research steps, `src/features/accounts/` suggestions.
+
+### SCALE-4 · High · The search index lives in D1
+
+- **What breaks:** the FTS5 index `inbox_search` holds every message body, about 450 GB here. The text is cleared from `inbox_search_documents` but stays in the index. A common word can match millions of threads before the page limit applies.
+- **Who feels it:** team inbox users. Search slows, then times out at D1's 30-second query cap.
+- **Fix:** index only inbound mail and the last 12 months, or move search to a per-workspace index. A per-workspace D1 (SCALE-1) keeps each index small.
+
+### SCALE-5 · High · Importing 1,000 rows at a time
+
+- **What breaks:** 100M contacts means about 100,000 uploads (`IMPORT_ROWS_MAX` = 1,000, `IMPORT_CSV_MAX_CHARACTERS` = 2M), with dedupe and do-not-contact checks repeated in each.
+- **Who feels it:** founders and agencies with big lists. They spend hours uploading and end up with duplicates across files.
+- **Fix:** add a bulk import. The file is uploaded to R2, then a queue job processes it in chunks with progress and a final report. Add an API endpoint for CRM sync.
+
+### SCALE-6 · High · A person approves every first email
+
+- **What breaks:** about 280,000 hours of review for 100M angles. Autopilot is described in REFERENCE.md but not built (CR-138).
+- **Who feels it:** reviewers and agency clients. The review queue never empties, so campaigns never reach their list.
+- **Fix:** bulk approve by campaign with a random sample to read. Once a persona is calibrated, auto-approve angles that pass every check. Make review keyboard-first. Reply approval stays human by default.
+
+### SCALE-7 · High · Stop-on-reply depends on a healthy D1
+
+- **What breaks:** before each step, the reply check (`features/sequences/replies.ts`) reads stored messages. If sync or ingest is slowed by an overloaded database, a step can send before the reply is stored.
+- **Who feels it:** prospects who already replied get another email. That breaks the product's core promise.
+- **Fix:** give sync and ingest priority over bulk work, and alert on sync lag per mailbox. Hold a mailbox's cold sends while its last good sync is older than a few minutes (`mailbox_syncs.last_read_at`).
+
+### SCALE-8 · Medium · Research runs 3 at a time per persona
+
+- **What breaks:** each persona has one running batch of `RESEARCH_BATCH_MAX_COMPANIES` = 100, run `RESEARCH_BATCH_CONCURRENCY` = 3 at a time. If a run takes a minute, that is about 4,000 companies a day per persona, and someone must click "Research the rest" again every 100.
+- **Who feels it:** founders. A list of 1M companies takes most of a year.
+- **Fix:** let batches continue on their own until the list is done. Raise concurrency by plan, and run a fair scheduler across workspaces, sharing the AI budget from SCALE-3.
+
+### SCALE-9 · Medium · Per-minute sweeps with small caps
+
+- **What breaks:** the every-minute Cron Trigger works through small fixed batches:
+  - `DOMAIN_CHECKS_PER_SWEEP` = 3
+  - `TRACKING_DOMAIN_CHECKS_PER_SWEEP` = 10
+  - `APPROVAL_REMINDERS_PER_SWEEP` = 50
+  - `WEBHOOK_RETRIES_PER_SWEEP` = 25
+  - `WEBHOOK_PURGE_WORKSPACES_PER_SWEEP` and `TRACKING_PURGE_WORKSPACES_PER_SWEEP` = 10
+
+  That is fine for 100 customers, but hours or days behind at 10,000.
+- **Who feels it:** admins (stale DNS status blocks sending late), reviewers (late reminders) and webhook receivers (late retries).
+- **Fix:** scale each cap with its backlog, or queue one message per due item (with `delaySeconds`) instead of sweeping.
+
+### SCALE-10 · Medium · Exports are capped at 1 GB
+
+- **What breaks:** `EXPORT_MAX_BYTES` = 1 GB. A large workspace cannot export everything, and a data-rights export must be complete.
+- **Who feels it:** workspace owners and their legal requests.
+- **Fix:** export table by table to R2 in parts, with no total cap, and link the parts.
+
+### SCALE-11 · By design · Sending is human volume
+
+- **What it means:** 30 a day per warmed mailbox, 3 mailboxes per domain, and `CAMPAIGN_MAILBOXES_MAX` = 20 mailboxes per campaign, so one campaign tops out at 600 a day. 100M leads need about 27,000 warmed mailboxes for a year.
+- **Who feels it:** users who expect blasts.
+- **Fix:** keep the limit, since it protects deliverability. Show a time-to-finish forecast on the campaign screen so expectations are right. Consider a higher per-campaign mailbox cap for agency plans.
+
+## Who it affects
+
+| Who | What they feel |
+| --- | --- |
+| Prospects | Stop-on-reply and unsubscribe must hold under load. They are most at risk from a slow D1 (SCALE-7). |
+| Founders | Import limits, research speed and review time decide how fast a list becomes outreach (SCALE-5, 6, 8). |
+| Teams and agencies | Shared inbox speed and search, review queues, and many mailboxes per workspace (SCALE-1, 4, 6). |
+| Reviewers | Approval volume is the human bottleneck, and reminders lag when sweeps fall behind (SCALE-6, 9). |
+| Workspace admins | DNS checks, exports and mailbox health status go stale under sweep backlogs (SCALE-9, 10). |
+| Instance operator | One shared database and one AI quota mean every customer's growth affects everyone. AI and storage cost grow with them (SCALE-1, 2, 3). |
+
+## Already built to scale
+
+- **Keyset paging everywhere.** No query uses OFFSET, so page 1,000 costs the same as page 1.
+- **One coordinator per mailbox.** Sending, pacing and sync spread across Durable Objects.
+- **Bodies kept out of D1.** Raw mail is in R2, queues carry ids, and the search copy is cleared after indexing.
+- **Idempotent handlers.** Retries and redeliveries never double-send or double-count.
+- **Batched fan-out.** Campaign wakes go 200 enrolments a message (`CAMPAIGN_FANOUT_BATCH_SIZE`), and event purges spread across an hour.
+- **Results from counters.** Result pages read counters kept by events and never scan mail.
+- **D1's 100-parameter limit is handled.** Long id lists use `json_each` (`inJsonList`), not `IN (...)`.
+
+## Suggested order
+
+1. Split D1 per workspace and trim the event log (SCALE-1, SCALE-2). This lifts the 10 GB wall and the shared-queries ceiling together, and it shrinks SCALE-4.
+2. Put an AI scheduler in front of every model call: replies first, fair shares per workspace, customer keys preferred (SCALE-3).
+3. Guard stop-on-reply: sync gets priority, and sends hold while a mailbox's sync is stale (SCALE-7).
+4. Add bulk import through R2 and a queue, and batches that continue on their own (SCALE-5, SCALE-8).
+5. Review at scale: bulk approve with sampling, then auto-approve once a persona is calibrated (SCALE-6).
+6. Replace small per-minute sweeps with queued due items, uncap exports, and add the campaign forecast (SCALE-9, 10, 11).
+
+Each step becomes a change request in `CHANGE-REQUESTS.md` and then tasks in `TASKS.md` when it is picked up. Step 1 also needs a decision in `DECISIONS.md` (database per workspace, and how migrations run across many databases).
+
+## Sources
+
+- [Cloudflare D1 limits](https://developers.cloudflare.com/d1/platform/limits/): 10 GB per database, one query at a time, 100 bound parameters, 30-second queries.
+- [Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/limits/): text generation 300 requests a minute per account by default.
+- [Queues limits](https://developers.cloudflare.com/queues/platform/limits/): 5,000 messages a second per queue, 128 KB messages.
+- [Workflows limits](https://developers.cloudflare.com/workflows/reference/limits/): 100 starts a second per Workflow, 2M queued, 50,000 running.
