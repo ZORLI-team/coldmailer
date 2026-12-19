@@ -40,7 +40,7 @@ import { extract, sourcePages } from "./extract/extract.ts";
 import { readSite } from "./fetch/fetcher.ts";
 import type { ResearchRunParams } from "./params.ts";
 import type { ResearchState, ResearchStep, RunOutcome, StepAnswer } from "./run.ts";
-import { readSignals, signalQueries, withSignalEvidence } from "./signals.ts";
+import { fitSignalsOf, readSignals, signalQueries, withSignalEvidence } from "./signals.ts";
 import { briefOf, endQuery, isRunning, saveQueries, type BriefRow } from "./store.ts";
 
 export interface StepContext {
@@ -196,6 +196,7 @@ export const scoreFitStep = charged("score fit", async (context, state) => {
     thinReason: state.siteThin ?? extraction?.thinReason ?? null,
     brief: extraction?.brief ?? null,
     facts: extraction?.facts ?? null,
+    siteSignals: fitSignalsOf(state.signals ?? null),
   });
   return { kind: "continue", state };
 });

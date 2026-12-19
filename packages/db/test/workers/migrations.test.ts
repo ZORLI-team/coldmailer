@@ -185,6 +185,7 @@ describe("migrations on local D1", () => {
       "0053_research_per_persona.sql",
       "0054_thread_assignee.sql",
       "0055_site_signals.sql",
+      "0056_persona_site_signals.sql",
     ]);
   });
 

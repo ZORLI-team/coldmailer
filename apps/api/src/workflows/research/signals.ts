@@ -8,6 +8,7 @@
  * present or absent, in `site_signals` with the brief.
  */
 import { RESEARCH_EVIDENCE_MAX, SITE_SIGNAL_EVIDENCE_MAX } from "@ce/core/constants";
+import type { FitSiteSignals } from "@ce/core/fit";
 import {
   detectSiteSignals,
   siteSignalOf,
@@ -137,4 +138,14 @@ export function signalQueries(
       })),
     ),
   ];
+}
+
+/** What fit scoring reads of a reading (CR-141): the codes seen and not seen, over the pages read. */
+export function fitSignalsOf(reading: SignalReading | null): FitSiteSignals | null {
+  if (reading === null) return null;
+  return {
+    present: reading.observations.filter((each) => each.present).map((each) => each.code),
+    absent: reading.observations.filter((each) => !each.present).map((each) => each.code),
+    pagesChecked: reading.pagesChecked,
+  };
 }

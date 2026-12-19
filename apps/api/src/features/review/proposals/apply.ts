@@ -24,6 +24,7 @@ export function contentOf(row: PersonaVersionRow): PersonaContent {
     pains: row.pains,
     disqualifiers: row.disqualifiers,
     research: row.research,
+    ...(row.siteSignals === null ? {} : { siteSignals: row.siteSignals }),
   };
 }
 

@@ -2,7 +2,7 @@
  * A persona being edited (F-034), laid out as design/screens/Persona.dc.html:
  * its name and offer with the save action on top, then each part (who you
  * write to, seniority, companies, buying signals, skip when, pains,
- * keywords, negative keywords, research) with the why note under it
+ * keywords, negative keywords, site signals (CR-141), research) with the why note under it
  * (AC-F034-1). Saving a persona that exists writes a new version; saved
  * versions never change (AC-F034-2). Problems are said by the field before
  * anything is sent.
@@ -19,6 +19,7 @@ import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { ResearchField } from "./research-field.tsx";
 import { SeniorityField } from "./seniority-field.tsx";
+import { SiteSignalsField } from "./site-signals-field.tsx";
 
 export interface PersonaEditorProps {
   initial: PersonaDraft;
@@ -49,8 +50,9 @@ export function PersonaEditor(props: PersonaEditorProps) {
     setApplied(proposal);
     if (proposal !== null) {
       const typed = JSON.stringify(draft) !== JSON.stringify(applied ?? initial);
-      if (typed) setWaiting(proposal);
-      else setDraft(proposal);
+      const kept = { ...proposal, siteSignals: proposal.siteSignals ?? draft.siteSignals };
+      if (typed) setWaiting(kept);
+      else setDraft(kept);
     }
   }
   useEffect(() => {
@@ -186,6 +188,12 @@ export function PersonaEditor(props: PersonaEditorProps) {
         {lines("pains")}
         {lines("keywords")}
         {lines("negatives")}
+        <SiteSignalsField
+          value={draft.siteSignals}
+          onChange={(siteSignals) => {
+            change({ siteSignals });
+          }}
+        />
         <ResearchField
           value={draft.research}
           problems={research}

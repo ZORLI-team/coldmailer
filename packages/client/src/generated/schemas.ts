@@ -1407,6 +1407,13 @@ export type Persona = {
     fitThreshold: number;
     why: string | null;
   };
+  /** How fit scoring uses site signals (CR-141); empty lists when none. */
+  siteSignals: {
+    required: string[];
+    excluded: string[];
+    boosted: string[];
+    why: string | null;
+  };
   /** personal: only its owner sees it; shared: everyone in the workspace. */
   scope: "personal" | "shared";
   /** Whether you own it (and may share or un-share it). */
@@ -1490,6 +1497,62 @@ export type PersonaInput = {
     pages: string[];
     maxPages?: number;
     fitThreshold?: number;
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept. */
+  siteSignals?: {
+    /** Codes a company's pages must show; one whose pages were read and lacked it is turned away. */
+    required?: (
+      | "google_ads"
+      | "meta_pixel"
+      | "linkedin_insight"
+      | "tiktok_pixel"
+      | "online_booking"
+      | "live_chat"
+      | "hiring_board"
+      | "wordpress"
+      | "shopify"
+      | "wix"
+      | "squarespace"
+      | "webflow"
+      | "hubspot"
+      | "tag_manager"
+    )[];
+    /** Codes a company's pages must not show; one that shows it is turned away. */
+    excluded?: (
+      | "google_ads"
+      | "meta_pixel"
+      | "linkedin_insight"
+      | "tiktok_pixel"
+      | "online_booking"
+      | "live_chat"
+      | "hiring_board"
+      | "wordpress"
+      | "shopify"
+      | "wix"
+      | "squarespace"
+      | "webflow"
+      | "hubspot"
+      | "tag_manager"
+    )[];
+    /** Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown. */
+    boosted?: (
+      | "google_ads"
+      | "meta_pixel"
+      | "linkedin_insight"
+      | "tiktok_pixel"
+      | "online_booking"
+      | "live_chat"
+      | "hiring_board"
+      | "wordpress"
+      | "shopify"
+      | "wix"
+      | "squarespace"
+      | "webflow"
+      | "hubspot"
+      | "tag_manager"
+    )[];
     /** Why this part is what it is, in a sentence or two. */
     why: string | null;
   };
@@ -1651,6 +1714,62 @@ export type PersonaAgentDraftInput = {
     pages: string[];
     maxPages?: number;
     fitThreshold?: number;
+    /** Why this part is what it is, in a sentence or two. */
+    why: string | null;
+  };
+  /** How fit scoring uses site signals (CR-141), by code from the catalog. Left out of a new version, the previous version's rules are kept. */
+  siteSignals?: {
+    /** Codes a company's pages must show; one whose pages were read and lacked it is turned away. */
+    required?: (
+      | "google_ads"
+      | "meta_pixel"
+      | "linkedin_insight"
+      | "tiktok_pixel"
+      | "online_booking"
+      | "live_chat"
+      | "hiring_board"
+      | "wordpress"
+      | "shopify"
+      | "wix"
+      | "squarespace"
+      | "webflow"
+      | "hubspot"
+      | "tag_manager"
+    )[];
+    /** Codes a company's pages must not show; one that shows it is turned away. */
+    excluded?: (
+      | "google_ads"
+      | "meta_pixel"
+      | "linkedin_insight"
+      | "tiktok_pixel"
+      | "online_booking"
+      | "live_chat"
+      | "hiring_board"
+      | "wordpress"
+      | "shopify"
+      | "wix"
+      | "squarespace"
+      | "webflow"
+      | "hubspot"
+      | "tag_manager"
+    )[];
+    /** Codes that add SITE_SIGNAL_BOOST_POINTS each to the fit score when shown. */
+    boosted?: (
+      | "google_ads"
+      | "meta_pixel"
+      | "linkedin_insight"
+      | "tiktok_pixel"
+      | "online_booking"
+      | "live_chat"
+      | "hiring_board"
+      | "wordpress"
+      | "shopify"
+      | "wix"
+      | "squarespace"
+      | "webflow"
+      | "hubspot"
+      | "tag_manager"
+    )[];
     /** Why this part is what it is, in a sentence or two. */
     why: string | null;
   };
@@ -2407,7 +2526,7 @@ export type FitScore = {
   source: "rules" | "model" | "person";
   score: number | null;
   threshold: number;
-  rule: "size" | "region" | "disqualifier" | null;
+  rule: "size" | "region" | "disqualifier" | "signal" | null;
   /** One plain line: why it was accepted, rejected or left unscored. */
   reason: string;
   scoredAt: number;

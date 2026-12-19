@@ -4,7 +4,9 @@
  * the client's code type, so a signal added to the API fails typecheck here
  * until it has words.
  */
-import type { SignalCode } from "../queries.ts";
+import type { Schemas } from "@ce/client";
+
+export type SignalCode = Schemas.SiteSignal["code"];
 
 export interface SignalWords {
   readonly label: string;

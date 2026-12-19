@@ -8,7 +8,7 @@
  * event. A step the Workflow runs again after its commit changes nothing.
  */
 import { FIT_REASON_MAX_CHARACTERS } from "@ce/core/constants";
-import { checkFitRules, type FitCompany } from "@ce/core/fit";
+import { checkFitRules, type FitCompany, type FitSiteSignals } from "@ce/core/fit";
 import { and, companies, eq, personaVersions, type ResearchFacts } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { ResearchContext } from "../../workflows/research/deps.ts";
@@ -24,6 +24,8 @@ export interface ResearchFound {
   readonly thinReason: string | null;
   readonly brief: string | null;
   readonly facts: ResearchFacts | null;
+  /** What the run's `detect signals` step saw (CR-141); null or absent when no page was read. */
+  readonly siteSignals?: FitSiteSignals | null;
 }
 
 type PersonaVersionRow = typeof personaVersions.$inferSelect;
@@ -41,6 +43,15 @@ export function scorePersonaOf(version: PersonaVersionRow): ScorePersona {
     negatives: version.negatives.values,
     pains: version.pains.values,
     disqualifiers: version.disqualifiers.values,
+    ...(version.siteSignals === null
+      ? {}
+      : {
+          siteSignals: {
+            required: version.siteSignals.required,
+            excluded: version.siteSignals.excluded,
+            boosted: version.siteSignals.boosted,
+          },
+        }),
   };
 }
 
@@ -74,6 +85,7 @@ export function factsFor(
     text: [found.brief, facts?.whatTheyDo, facts?.whoTheyServe].filter(
       (line): line is string => typeof line === "string",
     ),
+    siteSignals: found.siteSignals ?? null,
   };
 }
 

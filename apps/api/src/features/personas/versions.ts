@@ -58,6 +58,15 @@ function versionRow(personaId: string, version: number, content: PersonaContent,
       locations: [...content.companies.locations],
     },
     research: { ...content.research, pages: [...content.research.pages] },
+    siteSignals:
+      content.siteSignals === undefined
+        ? null
+        : {
+            required: [...content.siteSignals.required],
+            excluded: [...content.siteSignals.excluded],
+            boosted: [...content.siteSignals.boosted],
+            why: content.siteSignals.why,
+          },
     savedBy: actor,
   };
 }
@@ -116,9 +125,15 @@ export async function savePersonaVersion(
     throw new AppError(PERSONA_ERRORS.versionChanged, { details: { version: current.version } });
   await assertOffer(db, workspaceId, input.content.offerId);
   const version = current.version + 1;
+  // A save that leaves out the site signal rules keeps the previous version's (CR-141).
+  const previous =
+    input.content.siteSignals === undefined
+      ? ((await versionOf(workspace, personaId, current.version))?.siteSignals ?? null)
+      : null;
+  const content = previous === null ? input.content : { ...input.content, siteSignals: previous };
   try {
     await db.batch([
-      workspace.insert(personaVersions, versionRow(personaId, version, input.content, userId)),
+      workspace.insert(personaVersions, versionRow(personaId, version, content, userId)),
       workspace.update(
         personas,
         { name: input.content.name, version, offerId: input.content.offerId, updatedBy: userId },

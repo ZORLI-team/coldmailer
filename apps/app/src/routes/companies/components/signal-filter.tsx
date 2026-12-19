@@ -2,12 +2,12 @@
  * The site signal filter of the companies list (CR-141): one signal their
  * pages show ("Runs Google Ads") and one they were read for and did not
  * show ("No online booking seen"), each "Any" by default. Labels come from
- * `signal-labels.ts`, the words of the API's catalog.
+ * `components/site-signals/labels.ts`, the words of the API's catalog.
  */
 import { Field, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ce/ui";
 import { cow } from "./messages.ts";
 import type { SignalChoice, SignalCode } from "../queries.ts";
-import { SIGNAL_CODES, SIGNAL_WORDS } from "./signal-labels.ts";
+import { SIGNAL_CODES, SIGNAL_WORDS } from "../../../components/site-signals/labels.ts";
 
 const ANY = "any";
 

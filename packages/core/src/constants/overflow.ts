@@ -1,7 +1,7 @@
 /**
  * The constants that no longer fit in `index.ts` (FILE_MAX_LINES): the input
  * limits, BuildBase service session, stuck-send check and outbox sweep cap
- * added by CR-139, the site signal evidence cap (CR-141),
+ * added by CR-139, the site signal evidence cap and boost (CR-141),
  * and the budgets.
  * `index.ts` re-exports them.
  */
@@ -11,6 +11,7 @@ export const SEND_RECONCILE_HOURS = POLICY_CONSTANTS.SEND_RECONCILE_HOURS.value;
 export const OUTBOX_SWEEP_PAGES_MAX = POLICY_CONSTANTS.OUTBOX_SWEEP_PAGES_MAX.value;
 export const REQUEST_BODY_MAX_BYTES = POLICY_CONSTANTS.REQUEST_BODY_MAX_BYTES.value;
 export const SITE_SIGNAL_EVIDENCE_MAX = POLICY_CONSTANTS.SITE_SIGNAL_EVIDENCE_MAX.value;
+export const SITE_SIGNAL_BOOST_POINTS = POLICY_CONSTANTS.SITE_SIGNAL_BOOST_POINTS.value;
 export const TRACKING_DOMAIN_PENDING_EXPIRY_DAYS =
   POLICY_CONSTANTS.TRACKING_DOMAIN_PENDING_EXPIRY_DAYS.value;
 

@@ -6,7 +6,12 @@
  * model that cannot answer (invalid twice, not configured, spend cap)
  * leaves the company unscored for a person; anything retryable is thrown.
  */
-import { FIT_REASON_MAX_CHARACTERS } from "@ce/core/constants";
+import {
+  FIT_REASON_MAX_CHARACTERS,
+  FIT_SCORE_MAX,
+  SITE_SIGNAL_BOOST_POINTS,
+} from "@ce/core/constants";
+import { siteSignalOf } from "@ce/core/site-signals";
 import { isAppError } from "@ce/core/errors";
 import { checkFitRules, fitStatusOf, type FitCompany, type FitRule } from "@ce/core/fit";
 import type { ModelCall, ModelRunner } from "../models/index.ts";
@@ -48,6 +53,21 @@ export type FitDecision =
     }
   | { readonly status: "unscored"; readonly source: "model"; readonly reason: string };
 
+/**
+ * The points the persona's boosted site signals add (CR-141):
+ * SITE_SIGNAL_BOOST_POINTS for each one the company's pages showed, and the
+ * note the reason gets ("+10 for Runs Google Ads.").
+ */
+export function signalBoost(
+  boosted: readonly string[],
+  seen: FitCompany["siteSignals"],
+): { points: number; note: string } {
+  const shown = boosted.filter((code) => seen?.present.includes(code) === true);
+  const points = shown.length * SITE_SIGNAL_BOOST_POINTS;
+  const labels = shown.map((code) => siteSignalOf(code)?.label ?? code).join(", ");
+  return { points, note: points === 0 ? "" : `+${String(points)} for ${labels}.` };
+}
+
 /** The start of the reason an unscored company keeps; the model error code follows. */
 const UNSCORED = "The model could not score this company";
 
@@ -63,6 +83,9 @@ export async function scoreCompany(
       locations: input.persona.locations,
       disqualifiers: input.persona.disqualifiers,
       negatives: input.persona.negatives,
+      ...(input.persona.siteSignals === undefined
+        ? {}
+        : { siteSignals: input.persona.siteSignals }),
     },
     input.facts,
   );
@@ -91,11 +114,13 @@ export async function scoreCompany(
       return { status: "unscored", source: "model", reason: `${UNSCORED} (${error.code}).` };
     throw error;
   }
+  const boost = signalBoost(input.persona.siteSignals?.boosted ?? [], input.facts.siteSignals);
+  const score = Math.min(FIT_SCORE_MAX, answer.value.score + boost.points);
   return {
-    status: fitStatusOf(answer.value.score, input.threshold),
+    status: fitStatusOf(score, input.threshold),
     source: "model",
-    score: answer.value.score,
-    reason: answer.value.reason,
+    score,
+    reason: boost.points === 0 ? answer.value.reason : `${answer.value.reason} ${boost.note}`,
     model: answer.model,
     provider: answer.provider,
     promptVersion: FIT_SCORE_PROMPT_VERSION,

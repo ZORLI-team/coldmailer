@@ -149,5 +149,14 @@
   "templates.persona.emptyText": "The shared library has no persona templates for this choice. Build the persona part by part instead.",
   "templates.persona.titles": "Writes to: {titles}",
   "templates.persona.noTitles": "Names no job titles yet.",
-  "templates.persona.started": "Started {name} from a template."
+  "templates.persona.started": "Started {name} from a template.",
+  "personas.siteSignals.legend": "Site signals",
+  "personas.siteSignals.hint": "Facts research finds in each company's page code. Required: a company whose pages lack it is skipped. Ruled out: one that shows it is skipped. Boost: it raises the fit score.",
+  "personas.siteSignals.off": "Not used",
+  "personas.siteSignals.required": "Required",
+  "personas.siteSignals.excluded": "Ruled out",
+  "personas.siteSignals.boosted": "Boost",
+  "personas.view.siteSignals.required": "Required: {labels}",
+  "personas.view.siteSignals.excluded": "Ruled out: {labels}",
+  "personas.view.siteSignals.boosted": "Boost: {labels}"
 }

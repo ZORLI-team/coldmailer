@@ -18,7 +18,7 @@ import {
 } from "@ce/ui";
 import { cow, type CompaniesWord } from "./messages.ts";
 import { SignalChips } from "./site-signals.tsx";
-import { signalLabel } from "./signal-labels.ts";
+import { signalLabel } from "../../../components/site-signals/labels.ts";
 import { ANY_SIGNAL, useCompanyPage, type CompanySummary, type SignalChoice } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { formatDate } from "../../../lib/format.ts";

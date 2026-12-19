@@ -8,7 +8,8 @@
  * - `persona_versions`: the content of one version: its name, the offer it
  *   sells, and each part (titles, seniority, company filters, signals,
  *   keywords, negative keywords, pains, disqualifiers and research settings),
- *   each with the why note that explains it (AC-F034-1).
+ *   each with the why note that explains it (AC-F034-1), and its site
+ *   signal rules (CR-141).
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
@@ -33,6 +34,18 @@ export interface PersonaResearchPart {
   pages: string[];
   maxPages: number;
   fitThreshold: number;
+  why: string | null;
+}
+
+/**
+ * How the persona uses site signals (CR-141), by catalog code: a company
+ * whose pages lacked a required one, or showed an excluded one, is turned
+ * away before the model; each boosted one its pages show adds to the score.
+ */
+export interface PersonaSiteSignalPart {
+  required: string[];
+  excluded: string[];
+  boosted: string[];
   why: string | null;
 }
 
@@ -76,6 +89,8 @@ export const personaVersions = sqliteTable(
     pains: text("pains", { mode: "json" }).$type<PersonaListPart>().notNull(),
     disqualifiers: text("disqualifiers", { mode: "json" }).$type<PersonaListPart>().notNull(),
     research: text("research", { mode: "json" }).$type<PersonaResearchPart>().notNull(),
+    /** Its site signal rules (CR-141); null for versions saved before them, read as none. */
+    siteSignals: text("site_signals", { mode: "json" }).$type<PersonaSiteSignalPart>(),
     /** BuildBase user id of who saved this version. */
     savedBy: text("saved_by").notNull(),
   },
