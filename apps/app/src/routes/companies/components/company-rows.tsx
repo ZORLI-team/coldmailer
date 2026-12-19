@@ -61,12 +61,12 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
               <StatusChip>{company.status}</StatusChip>
             )}
           </TableCell>
-          <TableCell>
-            <SignalChips labels={company.signals.map(signalLabel)} />
-          </TableCell>
           <TableCell>{company.people}</TableCell>
           <TableCell>{cow(SOURCES[company.source])}</TableCell>
           <TableCell>{formatDate(company.addedAt)}</TableCell>
+          <TableCell>
+            <SignalChips labels={company.signals.map(signalLabel)} />
+          </TableCell>
         </TableRow>
       ))}
     </>
@@ -108,10 +108,10 @@ export function CompanyRows({
           <TableRow>
             <TableHead>{cow("companies.column.company")}</TableHead>
             <TableHead>{cow("companies.column.status")}</TableHead>
-            <TableHead>{cow("companies.column.signals")}</TableHead>
             <TableHead>{cow("companies.column.people")}</TableHead>
             <TableHead>{cow("companies.column.source")}</TableHead>
             <TableHead>{cow("companies.column.added")}</TableHead>
+            <TableHead>{cow("companies.column.signals")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
