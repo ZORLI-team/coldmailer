@@ -30,6 +30,7 @@ export {
 } from "./schemas.ts";
 export { SIGNATURE_SEPARATOR, withoutSignature, withSignature } from "./signature.ts";
 export {
+  isReadableTemplate,
   parseTemplate,
   SLOT_KINDS,
   SLOT_NAME_PATTERN,

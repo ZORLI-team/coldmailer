@@ -7,6 +7,7 @@ import { IMPORT_CSV_MAX_CHARACTERS, IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { Button, Field, FileDrop, Notice, SegmentedControl, Textarea } from "@ce/ui";
 import { useState } from "react";
 import { formatCount } from "../../../lib/format.ts";
+import { readText } from "../../../lib/read-text.ts";
 import { t } from "../../../messages/index.ts";
 import { cow } from "./messages.ts";
 
@@ -54,7 +55,7 @@ export function SourceStep({
             onFiles={(files) => {
               const [file] = files;
               if (file === undefined) return;
-              void file.text().then((text) => {
+              void readText(file).then((text) => {
                 if (text.length > IMPORT_CSV_MAX_CHARACTERS) {
                   setTooLarge(file.name);
                   return;

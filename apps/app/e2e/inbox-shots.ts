@@ -6,7 +6,8 @@
  * approval with Undo in the toast. The approval is answered by the browser
  * (page.route) from the real draft, so nothing is approved or sent. T-094
  * (CR-114): every state at 375, 834 and 1280 px; below 1200 px also the
- * Filters sheet, and the reply's More actions menu.
+ * Filters sheet, and the reply's More actions menu. CR-139: Priya's thread
+ * shows who works it and Assign to, the demo's mailbox being shared.
  */
 import { UNDO_WINDOW_SECONDS } from "@ce/core/constants";
 import type { Page } from "playwright";

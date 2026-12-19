@@ -6,11 +6,14 @@
  * Everything goes into the caller's batch (a handler's, or a unit of work
  * for a rewrite), so the rows and their events commit together. A version
  * number is unique per draft, so two runs that race on one draft cannot
- * both commit.
+ * both commit. The row moves only from the state the run read: a draft a
+ * person approved meanwhile keeps its approved version (CR-139), and the
+ * next run numbers its versions after any the losing run stored.
  */
 import { newId, type Id } from "@ce/core/ids";
 import {
   and,
+  desc,
   draftVersions,
   drafts,
   eq,
@@ -59,6 +62,8 @@ export interface DraftBasis {
 export interface DraftRun {
   /** The waiting draft this run replaces, or null for a new draft. */
   readonly existing: DraftRow | null;
+  /** The highest version stored for `existing` (`latestVersionOf`), when the caller read it. */
+  readonly latest?: number;
   readonly basis: DraftBasis;
   readonly context: DraftingContext;
   readonly generation: Generation;
@@ -84,11 +89,24 @@ export interface Landed {
   readonly reason: DraftInputReason | null;
 }
 
+/** The highest version stored for a draft: above its row's when a run lost to an approval. */
+export async function latestVersionOf(
+  repository: ScopedRepository,
+  draftId: string,
+): Promise<number> {
+  const [row] = await repository.select(draftVersions, {
+    where: eq(draftVersions.draftId, draftId),
+    orderBy: [desc(draftVersions.version)],
+    limit: 1,
+  });
+  return row?.version ?? 0;
+}
+
 /** Adds the run's rows and events to `sink`; answers where the draft landed. */
 export function writeRun(repository: ScopedRepository, sink: BatchSink, run: DraftRun): Landed {
   const { existing, basis, generation } = run;
   const draftId = (existing?.id ?? newId("drf")) as Id<"drf">;
-  const start = existing?.version ?? 0;
+  const start = Math.max(existing?.version ?? 0, run.latest ?? 0);
   const sources = sourcesOf(run.context);
   const attempts = generation.attempts;
   const last = attempts.at(-1);
@@ -117,7 +135,11 @@ export function writeRun(repository: ScopedRepository, sink: BatchSink, run: Dra
       : repository.update(
           drafts,
           row,
-          and(eq(drafts.id, existing.id), eq(drafts.version, existing.version)),
+          and(
+            eq(drafts.id, existing.id),
+            eq(drafts.version, existing.version),
+            eq(drafts.status, existing.status),
+          ),
         ),
   );
   const draft = { id: draftId, ...basis };

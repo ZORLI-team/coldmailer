@@ -46,15 +46,26 @@ function live(row: EnrollmentRow): SQL | undefined {
   return and(eq(enrollments.id, row.id), inArray(enrollments.status, LIVE_STATUSES));
 }
 
+/**
+ * Commits a change with its event. The row is read again first: one that
+ * ended since the caller read it (a stop racing a send, two handlers at
+ * once) changes nothing and emits no event, answering null (CR-139). The
+ * update keeps its own live-status guard for the moment between.
+ */
 async function commit(
   context: ChangeContext,
   row: EnrollmentRow,
   changes: RowChanges<typeof enrollments>,
   event: (next: EnrollmentRow) => EventInput,
-): Promise<EnrollmentRow> {
+): Promise<EnrollmentRow | null> {
   const { runtime, logger } = context;
   const workspace = runtime.db.forWorkspace(workspaceOf(row));
-  const next = { ...row, ...changes } as EnrollmentRow;
+  const [fresh] = await workspace.select(enrollments, {
+    where: eq(enrollments.id, row.id),
+    limit: 1,
+  });
+  if (fresh === undefined || !isLive(fresh)) return null;
+  const next = { ...fresh, ...changes } as EnrollmentRow;
   const uow = workspace.unitOfWork().add(workspace.update(enrollments, changes, live(row)));
   await commitAndDispatch(runtime, uow, [event(next)], logger);
   return next;
@@ -78,7 +89,7 @@ export async function stopEnrollment(
   const stopped = await commit(context, row, changes, (next) =>
     enrollmentStopped(context.runtime, next, context.cause, reason, messageId),
   );
-  context.logger.info("enrollment stopped", { enrollmentId: row.id, reason });
+  if (stopped !== null) context.logger.info("enrollment stopped", { enrollmentId: row.id, reason });
   return stopped;
 }
 
@@ -102,7 +113,7 @@ export async function pauseEnrollment(
   const paused = await commit(context, row, changes, (next) =>
     enrollmentPaused(context.runtime, next, context.cause, reason, resumeAt),
   );
-  context.logger.info("enrollment paused", { enrollmentId: row.id, reason });
+  if (paused !== null) context.logger.info("enrollment paused", { enrollmentId: row.id, reason });
   return paused;
 }
 
@@ -122,7 +133,7 @@ export async function resumeEnrollment(
   const resumed = await commit(context, row, changes, (next) =>
     enrollmentResumed(context.runtime, next, context.cause),
   );
-  context.logger.info("enrollment resumed", { enrollmentId: row.id });
+  if (resumed !== null) context.logger.info("enrollment resumed", { enrollmentId: row.id });
   return resumed;
 }
 
@@ -186,6 +197,33 @@ export async function recordSent(
     messageId: sent.messageId,
   });
   return next;
+}
+
+/**
+ * Moves the next try of an enrolment already held (`sending_blocked`) to
+ * `resumeAt`, without an event: trying again and being turned back again is
+ * not a new pause, so a long block does not announce a pause and a resume
+ * every few hours (CR-139).
+ */
+export async function extendHold(
+  context: ChangeContext,
+  row: EnrollmentRow,
+  resumeAt: number,
+): Promise<void> {
+  const { db } = context.runtime;
+  await db.batch([
+    db
+      .forWorkspace(workspaceOf(row))
+      .update(
+        enrollments,
+        { resumeAt },
+        and(
+          live(row),
+          eq(enrollments.status, "paused"),
+          eq(enrollments.pauseReason, "sending_blocked"),
+        ),
+      ),
+  ]);
 }
 
 /** Counts a turned-back try of the current step (no event: nothing others react to). */
@@ -252,6 +290,7 @@ export async function moveEnrollment(
       fromMailboxId: row.mailboxId,
     }),
   );
-  context.logger.info("enrollment moved", { enrollmentId: row.id, mailboxId: move.mailboxId });
+  if (moved !== null)
+    context.logger.info("enrollment moved", { enrollmentId: row.id, mailboxId: move.mailboxId });
   return moved;
 }

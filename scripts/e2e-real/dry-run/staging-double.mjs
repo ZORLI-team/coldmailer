@@ -134,6 +134,8 @@ export function createStagingDouble(world) {
         if (sequence === undefined) return failure(404, "sequence.not_found", "No such sequence.");
         if (body.mailboxId !== state.mailbox.id)
           return failure(403, "auth.forbidden", "Not your mailbox.");
+        if (!scenario.footer)
+          return failure(422, "sequence.footer_required", "Save the compliance footer first.");
         /** @type {import("./staging-state.mjs").Enrolment} */
         const enrolment = {
           id: newId("enr"),

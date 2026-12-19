@@ -8,9 +8,13 @@
  * against the stored page by `extract`). Thin research, or research with
  * no evidence, gets no angle: a person reviews it first. Each contact's
  * row and `angle.drafted` commit together, so a step the Workflow runs
- * again skips the contacts already written.
+ * again skips the contacts already written. When a campaign targets the
+ * persona (the one an approval would enrol into), the angle is written for
+ * its persona version and its offer, so the first email sells what the
+ * campaign's replies will (CR-139).
  */
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
+import { isAppError } from "@ce/core/errors";
 import { and, asc, companies, contacts, eq, personaVersions } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { KeptEvidence } from "../../workflows/research/extract/evidence.ts";
@@ -18,6 +22,7 @@ import type { ResearchContext } from "../../workflows/research/deps.ts";
 import type { ResearchRunParams } from "../../workflows/research/params.ts";
 import { evidenceId } from "../../workflows/research/source.ts";
 import { attributesLayerOf } from "../attributes/index.ts";
+import { CAMPAIGN_ERRORS, campaignForPersona } from "../campaigns/index.ts";
 import { fitOf } from "../fit/index.ts";
 import { sendingPolicy } from "../send/index.ts";
 import type { AngleContext } from "./context.ts";
@@ -42,8 +47,20 @@ export interface AngleSummary {
   readonly ready: number;
 }
 
+/** The campaign an approved angle of this persona would enrol into, or null when none targets it. */
+async function receivingCampaign(research: ResearchContext, params: ResearchRunParams) {
+  return await campaignForPersona(research.runtime.db, params.workspaceId, params.personaId).catch(
+    (error: unknown) => {
+      if (isAppError(error) && error.code === CAMPAIGN_ERRORS.noCampaign.code) return null;
+      throw error;
+    },
+  );
+}
+
 async function runInputs(research: ResearchContext, params: ResearchRunParams) {
   const workspace = research.runtime.db.forWorkspace(params.workspaceId);
+  const campaign = await receivingCampaign(research, params);
+  const personaVersion = campaign?.personaVersion ?? params.personaVersion;
   const [company] = await workspace.select(companies, {
     where: eq(companies.id, params.companyId),
     limit: 1,
@@ -51,7 +68,7 @@ async function runInputs(research: ResearchContext, params: ResearchRunParams) {
   const [version] = await workspace.select(personaVersions, {
     where: and(
       eq(personaVersions.personaId, params.personaId),
-      eq(personaVersions.version, params.personaVersion),
+      eq(personaVersions.version, personaVersion),
     ),
     limit: 1,
   });
@@ -60,7 +77,9 @@ async function runInputs(research: ResearchContext, params: ResearchRunParams) {
     orderBy: [asc(contacts.id)],
     limit: MAX_CONTACTS_PER_COMPANY,
   });
-  return { workspace, company, version, people };
+  // A campaign without an offer of its own sells its persona's.
+  const offerId = campaign?.offerId ?? version?.offerId ?? null;
+  return { workspace, company, version, people, offerId };
 }
 
 export async function writeAnglesInRun(
@@ -70,14 +89,18 @@ export async function writeAnglesInRun(
 ): Promise<AngleSummary | null> {
   const { runtime, logger } = research;
   if (found.thin || found.evidence.length === 0) return null;
-  const fit = await fitOf(runtime.db.forWorkspace(params.workspaceId), params.companyId);
+  const fit = await fitOf(
+    runtime.db.forWorkspace(params.workspaceId),
+    params.companyId,
+    params.personaId,
+  );
   if (fit?.runId !== params.runId || fit.status !== "accepted") {
     logger.info("angles not written: fit not accepted", { runId: params.runId });
     return null;
   }
-  const { workspace, company, version, people } = await runInputs(research, params);
+  const { workspace, company, version, people, offerId } = await runInputs(research, params);
   if (company === undefined || version === undefined) return null;
-  const offer = await offerContext(workspace, version.offerId);
+  const offer = await offerContext(workspace, offerId);
   const { lint } = await sendingPolicy(runtime, logger, params.workspaceId);
   const evidence = labelled(
     "E",
@@ -122,7 +145,7 @@ export async function writeAnglesInRun(
       companyId: params.companyId,
       runId: params.runId,
       personaId: params.personaId,
-      personaVersion: params.personaVersion,
+      personaVersion: version.version,
       offerId: offer?.offerId ?? null,
       offerVersion: offer?.version ?? null,
       template: context.template,

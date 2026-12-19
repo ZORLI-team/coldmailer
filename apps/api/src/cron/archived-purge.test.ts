@@ -5,7 +5,15 @@
 import { ARCHIVED_WORKSPACE_RETENTION_DAYS } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
-import { auditLog, eq, offers, sequenceAddresses } from "@ce/db";
+import {
+  auditLog,
+  eq,
+  offers,
+  sequenceAddresses,
+  trackingExpiry,
+  webhookLogExpiry,
+  webhookRetries,
+} from "@ce/db";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "../events/fixtures/database.ts";
@@ -27,7 +35,7 @@ function buildBaseId(): string {
     .join("");
 }
 
-/** A provisioned workspace with an offer, an address row and two R2 objects. */
+/** A provisioned workspace with an offer, four instance index rows and two R2 objects. */
 async function workspaceWithData(test: TestRuntime) {
   const buildBaseWorkspaceId = buildBaseId();
   const context = (kind: "provision" | "archive") =>
@@ -58,6 +66,13 @@ async function workspaceWithData(test: TestRuntime) {
       enrollmentWorkspaceId: workspaceId,
       enrollmentId: newId("enr"),
     }),
+    db.forInstance().insert(webhookRetries, {
+      deliveryId: newId("dlv"),
+      deliveryWorkspaceId: workspaceId,
+      dueAt: 0,
+    }),
+    db.forInstance().insert(trackingExpiry, { eventsWorkspaceId: workspaceId, dueAt: 0 }),
+    db.forInstance().insert(webhookLogExpiry, { logWorkspaceId: workspaceId, dueAt: 0 }),
   ]);
   await env.BLOBS.put(`raw/${workspaceId}/${newId("msg")}.eml`, "raw");
   await env.BLOBS.put(`exports/${workspaceId}/${newId("evt")}.zip`, "zip");
@@ -66,17 +81,21 @@ async function workspaceWithData(test: TestRuntime) {
 
 async function leftOf(test: TestRuntime, workspaceId: Id<"ws">) {
   const { db } = test.runtime;
-  const [rows, addresses, raw, exported] = await Promise.all([
+  const instance = db.forInstance();
+  const [rows, addresses, retries, tracking, logs, raw, exported] = await Promise.all([
     db.forWorkspace(workspaceId).select(offers),
-    db.forInstance().select(sequenceAddresses, {
+    instance.select(sequenceAddresses, {
       where: eq(sequenceAddresses.enrollmentWorkspaceId, workspaceId),
     }),
+    instance.select(webhookRetries, { where: eq(webhookRetries.deliveryWorkspaceId, workspaceId) }),
+    instance.select(trackingExpiry, { where: eq(trackingExpiry.eventsWorkspaceId, workspaceId) }),
+    instance.select(webhookLogExpiry, { where: eq(webhookLogExpiry.logWorkspaceId, workspaceId) }),
     env.BLOBS.list({ prefix: `raw/${workspaceId}/` }),
     env.BLOBS.list({ prefix: `exports/${workspaceId}/` }),
   ]);
   return {
     offers: rows.length,
-    addresses: addresses.length,
+    indexRows: addresses.length + retries.length + tracking.length + logs.length,
     objects: raw.objects.length + exported.objects.length,
     record: (await workspaceRecord(db, workspaceId)) !== null,
   };
@@ -99,7 +118,7 @@ describe("purging archived workspaces", () => {
     await archived.archive();
     test.clock.advance((ARCHIVED_WORKSPACE_RETENTION_DAYS - 1) * MS_PER_DAY);
     await runForAnHour(test);
-    const kept = { offers: 1, addresses: 1, objects: 2, record: true };
+    const kept = { offers: 1, indexRows: 4, objects: 2, record: true };
     expect(await leftOf(test, archived.workspaceId)).toEqual(kept);
     expect(await leftOf(test, active.workspaceId)).toEqual(kept);
   });
@@ -113,13 +132,13 @@ describe("purging archived workspaces", () => {
     await runForAnHour(test);
     expect(await leftOf(test, archived.workspaceId)).toEqual({
       offers: 0,
-      addresses: 0,
+      indexRows: 0,
       objects: 0,
       record: false,
     });
     expect(await leftOf(test, active.workspaceId)).toEqual({
       offers: 1,
-      addresses: 1,
+      indexRows: 4,
       objects: 2,
       record: true,
     });

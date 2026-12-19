@@ -128,4 +128,15 @@ describe("header rules before any model call", () => {
     const [row] = await triageRows(workspaceId);
     expect(row).toMatchObject({ intent: "unsubscribe", source: "rules" });
   });
+
+  it("CR-139 an unsubscribe sent from another address also suppresses the address we mailed", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await connectedSmtp(workspaceId);
+    const cold = await sendCold(mailbox);
+    const alias = { name: "Priya Shah", address: "priya.forwarded@elsewhere.example" };
+    await replyTo(mailbox, { ...cold, subject: "unsubscribe" }, "", { from: alias });
+    await runHandlers(workspaceId, ["message.stored"]);
+    expect(await isSuppressed(db(), alias.address)).toBe(true);
+    expect(await isSuppressed(db(), cold.to.address)).toBe(true);
+  });
 });

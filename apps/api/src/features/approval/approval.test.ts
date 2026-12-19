@@ -5,6 +5,7 @@
 // tests run the coordinator's alarm with `runDurableObjectAlarm`.
 import { UNDO_WINDOW_SECONDS } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
+import { eq, threads } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { deliver } from "../../events/fixtures/messages.ts";
 import { consumer } from "../inbound/fixtures/inbound.ts";
@@ -16,6 +17,7 @@ import {
   approvalRows,
   approverFor,
   clock,
+  db,
   draftOf,
   eventsOfType,
   fireAlarm,
@@ -71,6 +73,23 @@ describe("approving a draft", () => {
     expect(reply?.sentAt).toBeGreaterThanOrEqual(approval.sendAt);
     const [stored] = await approvalRows(replied.workspaceId);
     expect(stored).toMatchObject({ state: "sent", messageId: reply?.id, approvedBy: "usr_owner" });
+  });
+
+  it("CR-139 a prospect subject holding {{ is sent as written, not read as a slot", async () => {
+    const replied = await waitingDraft();
+    const draft = await draftOf(replied.workspaceId, replied.draftId);
+    const data = db();
+    await data.batch([
+      data
+        .forWorkspace(replied.workspaceId)
+        .update(threads, { subject: "Pricing {{ for Q3" }, eq(threads.id, draft.threadId)),
+    ]);
+    const context = approvalContext(approverFor(replied.workspaceId));
+    await approveDraft(context, { draftId: replied.draftId, version: replied.version });
+    await runHandlers(replied.workspaceId, ["draft.approved"]);
+    expect(await untilSent(replied)).toBe("sent");
+    const [reply] = await sentReplies(replied.workspaceId);
+    expect(reply?.subject).toBe("Re: Pricing {{ for Q3");
   });
 
   it("AC-F030-2 undo inside the window returns the draft to Needs approval and nothing is sent", async () => {

@@ -105,6 +105,10 @@ function SequenceScreen() {
         {viewing === undefined ? (
           <SequenceEditor
             key={sequence.version}
+            onDiscard={() => {
+              changes.save.reset();
+              void current.refetch();
+            }}
             initial={draftOf(sequence)}
             saveLabel={sqw("sequences.editor.save", { version: sequence.version + 1 })}
             saving={changes.save.isPending}

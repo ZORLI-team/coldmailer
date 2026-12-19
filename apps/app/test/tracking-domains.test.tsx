@@ -31,6 +31,8 @@ const LIST = `GET ${API}/v1/tracking-domains`;
 const ADD = `POST ${API}/v1/tracking-domains`;
 const SETUP = `GET ${API}/v1/tracking-domains/setup`;
 const SAVE_SETUP = `PUT ${API}/v1/tracking-domains/setup`;
+const TRACKING_SETTING = `GET ${API}/v1/settings/tracking`;
+const SAVE_TRACKING = `PUT ${API}/v1/settings/tracking`;
 const TARGET = "track.coldmailer.example";
 const ID = "dom_01JD0000000000000000000001";
 
@@ -56,13 +58,42 @@ function list(items: unknown[], configured = true) {
   return { items, max: 5, setup: { configured, cnameTarget: configured ? TARGET : null } };
 }
 
+const TRACKING = {
+  enabled: false,
+  opens: false,
+  clicks: false,
+  untrackedLinks: [],
+  retentionDays: 90,
+};
+
+function trackingSetting(value: Record<string, unknown>, version = 0) {
+  return {
+    setting: {
+      section: "tracking",
+      scope: "workspace",
+      layer: "workspace",
+      value,
+      source: version === 0 ? "default" : "workspace",
+      version,
+      updatedAt: null,
+      updatedBy: null,
+      limits: [],
+    },
+  };
+}
+
 function routes(extra: Routes = {}): Routes {
-  return { ...readyRoutes(), [LIST]: () => json(200, list([])), ...extra };
+  return {
+    ...readyRoutes(),
+    [LIST]: () => json(200, list([])),
+    [TRACKING_SETTING]: () => json(200, trackingSetting(TRACKING)),
+    ...extra,
+  };
 }
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -77,6 +108,30 @@ describe("Settings: tracking domains", () => {
     await screen.findByRole("heading", { level: 1, name: "Tracking domains" });
     expect(currentPath()).toBe("/settings/tracking-domains");
     expect(await screen.findByText("No tracking domains yet")).toBeTruthy();
+  });
+
+  it("CR-139 tracking is off until the workspace turns it on here, keeping its other values", async () => {
+    const network = installNetwork(
+      routes({
+        [SAVE_TRACKING]: () => json(200, trackingSetting({ ...TRACKING, enabled: true }, 1)),
+      }),
+    );
+    renderAppAt("/settings/tracking-domains");
+    const section = await screen.findByRole("region", { name: "Open and click tracking" });
+    const allow = await within(section).findByRole("switch", { name: "Allow tracking" });
+    expect(allow.getAttribute("aria-checked")).toBe("false");
+    expect(within(section).getByRole("switch", { name: "Track opens" }).matches(":disabled")).toBe(
+      true,
+    );
+    expect(await violations()).toEqual([]);
+    await userEvent.click(allow);
+    await waitFor(() => {
+      expect(network.sent(SAVE_TRACKING)[0]?.body).toEqual({
+        value: { ...TRACKING, enabled: true },
+        version: 0,
+      });
+    });
+    expect(await screen.findByText("Allow tracking is on.")).toBeTruthy();
   });
 
   it("AC-F045-1 adding a domain shows the CNAME to add and Pending, then Active after Check now", async () => {

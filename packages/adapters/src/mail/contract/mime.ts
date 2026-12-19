@@ -12,6 +12,11 @@ import { outgoingMailSchema } from "./types.ts";
 const CRLF = "\r\n";
 /** RFC 2045: encoded lines are at most 76 characters. */
 const BASE64_LINE = 76;
+/**
+ * RFC 2047 section 2: an encoded word is at most 75 characters. 45 UTF-8
+ * bytes make 60 base64 characters, plus the 12 of `=?UTF-8?B?` and `?=`.
+ */
+const ENCODED_WORD_BYTES = 45;
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
@@ -77,10 +82,25 @@ function formatAddress(address: MailAddress): string {
   return `${name} <${address.address}>`;
 }
 
-/** Leaves printable ASCII as it is; anything else becomes an RFC 2047 UTF-8 base64 word. */
+/**
+ * Leaves printable ASCII as it is; anything else becomes RFC 2047 UTF-8
+ * base64 words of at most 75 characters each, split between characters and
+ * folded onto continuation lines (a reader joins adjacent words).
+ */
 function encodeWord(text: string): string {
   if (PRINTABLE_ASCII.test(text)) return text;
-  return `=?UTF-8?B?${base64(new TextEncoder().encode(text))}?=`;
+  const encoder = new TextEncoder();
+  const words: string[] = [];
+  let chunk = "";
+  for (const char of text) {
+    if (chunk !== "" && encoder.encode(chunk + char).length > ENCODED_WORD_BYTES) {
+      words.push(chunk);
+      chunk = "";
+    }
+    chunk += char;
+  }
+  if (chunk !== "") words.push(chunk);
+  return words.map((word) => `=?UTF-8?B?${base64(encoder.encode(word))}?=`).join(`${CRLF} `);
 }
 
 function textPart(subtype: "plain" | "html", body: string): string[] {

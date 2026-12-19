@@ -4,12 +4,13 @@
 // colleague enrolled after a company's reply is held by it as colleagues
 // enrolled before it are. Local D1 and the fake SMTP and IMAP servers.
 import { newId, type Id } from "@ce/core/ids";
-import { campaignMailboxes, campaigns } from "@ce/db";
+import { campaignMailboxes, campaigns, enrollments } from "@ce/db";
 import { describe, expect, it } from "vitest";
 // The registry first, as the Worker loads it.
 import "../../events/handlers/index.ts";
 import { reassignWaiting } from "../campaigns/pool.ts";
 import { findCampaign } from "../campaigns/store.ts";
+import { poolMailbox } from "./campaign.ts";
 import {
   check,
   clock,
@@ -77,7 +78,30 @@ const removed = (mailbox: TestMailbox) =>
     revokedAtProvider: false,
   });
 
+/** `count` running enrolments from `mailbox`, copies of one enrolled the usual way. */
+async function runningFrom(mailbox: TestMailbox, sequenceId: Id<"seq">, count: number) {
+  const row = await enrolled(mailbox, sequenceId);
+  const data = db();
+  const workspace = data.forWorkspace(mailbox.workspaceId);
+  await data.batch(
+    Array.from({ length: count - 1 }, () =>
+      workspace.insert(enrollments, { ...row, id: newId("enr"), address: prospectAt() }),
+    ),
+  );
+}
+
 describe("a campaign's mailbox pool", () => {
+  it("CR-139 a new enrolment goes to the mailbox with the fewest, counted past a page", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const busy = await smtpMailbox(workspaceId);
+    const lighter = await smtpMailbox(workspaceId);
+    const { sequenceId, campaignId } = await campaignWithPool(workspaceId, [busy, lighter]);
+    await runningFrom(busy, sequenceId, 60);
+    await runningFrom(lighter, sequenceId, 55);
+    const usable = () => Promise.resolve(true);
+    expect(await poolMailbox(db(), workspaceId, campaignId, { usable })).toBe(lighter.mailboxId);
+  });
+
   it("AC-F018-4 a removed mailbox's enrolments move to another mailbox of the pool", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const first = await smtpMailbox(workspaceId);

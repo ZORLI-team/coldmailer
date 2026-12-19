@@ -19,7 +19,7 @@
  *    report about a message the workspace sent adds `bounce.detected` for
  *    each recipient it names (AC-F025-3).
  */
-import { CORE_ERRORS, AppError, isAppError } from "@ce/core/errors";
+import { AppError, isConflict } from "@ce/core/errors";
 import type { EventInput } from "@ce/core/events";
 import { newId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -110,8 +110,13 @@ async function bounceEvents(
     (row) => row.direction === "outbound" && row.rfcMessageId === mail.report?.bouncedMessageId,
   );
   if (mail.report === null || bounced === undefined) return [];
+  // Only someone the bounced message went to: a report naming anyone else is
+  // forged or confused, and must not suppress them (CR-139).
+  const mailed = new Set(
+    [...bounced.addresses.to, ...bounced.addresses.cc].map((address) => address.toLowerCase()),
+  );
   const events: EventInput[] = [];
-  for (const recipient of mail.report.recipients)
+  for (const recipient of mail.report.recipients.filter((each) => mailed.has(each.address)))
     events.push(
       bounceDetected(
         context,
@@ -165,7 +170,7 @@ async function store(context: IngestContext, fetched: FetchedMail, mail: ParsedM
       templateId: null,
       subject: mail.subject,
       fromAddress: mail.from ?? "",
-      addresses: { to: [...mail.to], cc: [...mail.cc] },
+      addresses: { to: [...mail.to], cc: [...mail.cc], replyTo: [...mail.replyTo] },
       rawKey,
       sentAt: mail.date ?? at,
       failureCode: null,
@@ -184,10 +189,6 @@ async function store(context: IngestContext, fetched: FetchedMail, mail: ParsedM
     await context.blobs.delete(rawKey);
     throw error;
   }
-}
-
-function isConflict(error: unknown): boolean {
-  return isAppError(error) && error.code === CORE_ERRORS.conflict.code;
 }
 
 /** Reads, places and stores one fetched message; says what became of it. */

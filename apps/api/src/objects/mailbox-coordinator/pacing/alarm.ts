@@ -5,6 +5,7 @@
  * catch-up is not scheduled while the mailbox needs reconnecting or the
  * coordinator is stopped.
  */
+import { retryDelayMs } from "../schedule.ts";
 import type { PacingState } from "./state.ts";
 
 /** The key of the next token refresh time in the object's storage. */
@@ -79,6 +80,20 @@ export class CoordinatorAlarm {
     const at = nextAlarmAt(await this.refreshAt(), await this.#pacing(), await this.#tokenEnded());
     if (at === null) await this.#storage.deleteAlarm();
     else await this.#storage.setAlarm(at);
+  }
+
+  /**
+   * Runs a firing alarm's work. When it throws (a database or vault error),
+   * the alarm is set again after the first of RETRY_DELAYS_SECONDS instead of
+   * being lost once the runtime's own retries run out. A refresh that threw
+   * has logged its error.
+   */
+  async retryOnError(now: number, run: () => Promise<void>): Promise<void> {
+    try {
+      await run();
+    } catch {
+      await this.#storage.setAlarm(now + retryDelayMs(1));
+    }
   }
 
   async work(now: number): Promise<AlarmWork> {

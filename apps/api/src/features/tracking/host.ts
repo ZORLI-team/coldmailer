@@ -10,9 +10,13 @@
  * - an open token of one of the workspace's messages records the open and
  *   answers a transparent GIF; anything else is 404.
  *
- * GET and HEAD are recorded (F-047 tells a HEAD or a prefetch from a
- * person); other methods are 405. A hit that cannot be recorded is logged
- * and still answered, so a reader always reaches the page.
+ * GET and HEAD are recorded (F-047 tells a HEAD from a person); other
+ * methods are 405. A prefetch (`Sec-Purpose`, `Purpose` or `X-Moz` saying
+ * so) is never recorded (CR-139): a click's prefetch is refused with 503,
+ * which browsers take as "fetch it again when followed", so the person's
+ * own click is the one recorded; an open's prefetch gets the image. A hit
+ * that cannot be recorded is logged and still answered, so a reader always
+ * reaches the page.
  */
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
@@ -30,6 +34,8 @@ import { readClickToken, readOpenToken } from "./token.ts";
 const HTTP_FOUND = 302;
 const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
+const HTTP_UNAVAILABLE = 503;
+const PREFETCH_HEADERS = ["sec-purpose", "purpose", "x-purpose", "x-moz"];
 const READS = new Set(["GET", "HEAD"]);
 const HEADERS = {
   "x-robots-tag": "noindex, nofollow",
@@ -59,6 +65,13 @@ function text(body: string, status: number, headers: Record<string, string> = {}
 }
 
 const notFound = () => text("This link is not valid.\n", HTTP_NOT_FOUND);
+
+/** Whether the request is a browser's or mail app's prefetch rather than someone following the link. */
+export function isPrefetch(request: Request): boolean {
+  return PREFETCH_HEADERS.some((name) =>
+    /\b(?:prefetch|prerender|preview)\b/i.test(request.headers.get(name) ?? ""),
+  );
+}
 
 function tokenOf(request: Request, prefix: string): string | null {
   const token = new URL(request.url).pathname.slice(prefix.length);
@@ -106,6 +119,8 @@ export async function serveClick(
     limit: 1,
   });
   if (stored === undefined) return notFound();
+  if (isPrefetch(request))
+    return text("Not prefetched.\n", HTTP_UNAVAILABLE, { "retry-after": "0" });
   await record(context, host.workspaceId, { kind: "click", ...link }, request);
   return new Response(null, { status: HTTP_FOUND, headers: { location: stored.url, ...HEADERS } });
 }
@@ -130,7 +145,8 @@ export async function serveOpen(
     limit: 1,
   });
   if (message === undefined) return notFound();
-  await record(context, host.workspaceId, { kind: "open", messageId }, request);
+  if (!isPrefetch(request))
+    await record(context, host.workspaceId, { kind: "open", messageId }, request);
   return new Response(request.method === "HEAD" ? null : PIXEL, {
     status: 200,
     headers: { "content-type": "image/gif", ...HEADERS },

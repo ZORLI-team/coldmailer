@@ -38,7 +38,7 @@ import {
   threadRoutes,
 } from "../../features/inbox/index.ts";
 import { modelGatewaySection, modelRoutes, modelsSection } from "../../features/models/index.ts";
-import { draftingSources } from "../../features/drafting/index.ts";
+import { draftingSources, replyVoiceSection } from "../../features/drafting/index.ts";
 import {
   companyRoutes,
   contactDirectory,
@@ -167,8 +167,8 @@ tokenRefreshers.define("microsoft", microsoft.refresher);
 mailServerTesters.define(smtpImapTester((address, options) => connect(address, options)));
 // Sending domains (T-028): the workspace's main domain, and the resolver the DNS checks ask.
 settingsSections.define(sendingDomainsSection).define(dnsResolverSection);
-// Send interface (T-030): the workspace's sending values (pacing and the first-email lint).
-settingsSections.define(sendingSection);
+// Send interface (T-030): sending values (pacing, first-email lint); reply voice (CR-139).
+settingsSections.define(sendingSection).define(replyVoiceSection);
 // AI model layer (T-032): the workspace's rules for members and spend cap, and the instance's AI Gateway.
 settingsSections.define(modelsSection).define(modelGatewaySection);
 // AI agents (CR-111): the BuildBase auth client agents sign in with; its secret is in the vault.

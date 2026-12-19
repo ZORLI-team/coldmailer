@@ -12,7 +12,7 @@
   },
   "scripts": {
     "typecheck": "ce-typecheck",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --coverage --coverage.thresholds.lines=80"
   },
   "dependencies": {
     "@ce/brand": "workspace:*",

@@ -32,6 +32,7 @@ interface Group {
   key: string;
   label: string;
   sent: number;
+  contacted: number;
   replied: number;
   positive: number;
   unsubscribed: number;
@@ -87,6 +88,7 @@ describe("/v1/results", () => {
     const threadId = newId("thr");
     expect((await resultsOf(setUp.as)).totals).toEqual({
       sent: 0,
+      contacted: 0,
       replied: 0,
       positive: 0,
       unsubscribed: 0,
@@ -97,15 +99,16 @@ describe("/v1/results", () => {
     await replyTriaged(setUp.workspaceId, { ...setUp, threadId, intent: "interested" });
 
     const results = await resultsOf(setUp.as);
-    const counts = { sent: 2, replied: 1, positive: 1, unsubscribed: 0 };
+    // Two emails to one person: the reply rate divides by the person (CR-139).
+    const counts = { sent: 2, contacted: 1, replied: 1, positive: 1, unsubscribed: 0 };
     expect(results.totals).toEqual(counts);
     expect(results.byPersona).toEqual([
       { key: setUp.persona.id, label: expect.any(String) as string, ...counts },
     ]);
     expect(results.byAngle).toEqual([{ key: USE_CASE.toLowerCase(), label: USE_CASE, ...counts }]);
     expect(results.byStep).toEqual([
-      { key: "1", label: "1", sent: 1, replied: 0, positive: 0, unsubscribed: 0 },
-      { key: "2", label: "2", sent: 1, replied: 1, positive: 1, unsubscribed: 0 },
+      { key: "1", label: "1", sent: 1, contacted: 1, replied: 0, positive: 0, unsubscribed: 0 },
+      { key: "2", label: "2", sent: 1, contacted: 0, replied: 1, positive: 1, unsubscribed: 0 },
     ]);
     expect(results.byMailbox).toEqual([
       {
@@ -140,6 +143,7 @@ describe("/v1/results", () => {
     await stepSent(setUp.workspaceId, { ...setUp, position: 1, threadId: newId("thr") });
     const results = await resultsOf(setUp.as);
     expect(Object.keys(results.totals).sort()).toEqual([
+      "contacted",
       "positive",
       "replied",
       "sent",
@@ -196,6 +200,7 @@ describe("/v1/results", () => {
     await replyTriaged(setUp.workspaceId, { ...setUp, threadId, intent: "unsubscribe" });
     expect((await resultsOf(setUp.as)).totals).toEqual({
       sent: 1,
+      contacted: 1,
       replied: 1,
       positive: 0,
       unsubscribed: 1,

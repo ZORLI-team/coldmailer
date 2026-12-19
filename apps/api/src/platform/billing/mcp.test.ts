@@ -95,7 +95,7 @@ describe("MCP write tools", () => {
     const team = await mcpTeam(api);
     t.fake.setPlan(team.buildBaseId, { planSlug: "free", features: {}, limits: {} });
     const mailbox = await mailboxOf(team.workspaceId, team.member, "personal");
-    const { draftId } = await waitingDraftIn(team.workspaceId, mailbox.id);
+    const { draftId } = await waitingDraftIn(team.workspaceId, mailbox);
     const token = await agentToken(api, team.member);
     const queue = (version: number) =>
       callTool(api, token, "queue_reply_for_approval", {

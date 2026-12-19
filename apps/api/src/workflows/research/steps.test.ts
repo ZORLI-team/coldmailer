@@ -26,7 +26,7 @@ import { readPagesStep, type StepContext } from "./steps.ts";
 useResearch();
 
 /** Runs are recorded, not started, so each step can be driven by hand. */
-function recordingRuns(fail = false) {
+function recordingRuns(fail = false, alive = true) {
   const started: ResearchRunParams[] = [];
   const runs: ResearchRuns = {
     start: (params) => {
@@ -35,6 +35,7 @@ function recordingRuns(fail = false) {
       return Promise.resolve();
     },
     stop: () => Promise.resolve(),
+    isRunning: () => Promise.resolve(alive),
   };
   return { started, runs };
 }
@@ -79,6 +80,19 @@ describe("research steps and starts", () => {
       ["research.started", undefined],
       ["research.failed", "workspace_archived"],
     ]);
+  });
+
+  it("CR-139 a brief left running by a Workflow that died does not block a new run", async () => {
+    const { input, workspaceId, companyId } = await setUp();
+    const first = await startResearch({ ...starter(), runs: recordingRuns().runs }, input);
+    const { runs, started } = recordingRuns(false, false);
+    const second = await startResearch({ ...starter(), runs }, input);
+    expect(started.map((params) => params.runId)).toEqual([second.runId]);
+    expect(second.runId).not.toBe(first.runId);
+    expect((await researchOf(workspaceId, companyId)).brief).toMatchObject({
+      status: "running",
+      runId: second.runId,
+    });
   });
 
   it("a run the brief no longer names stops without writing; a second start waits for the first", async () => {

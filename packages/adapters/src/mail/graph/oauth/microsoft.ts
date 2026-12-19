@@ -41,8 +41,8 @@ const tokenSchema = z.object({
 });
 const errorSchema = z.object({ error: z.string() });
 const meSchema = z.object({
-  mail: z.string().nullable().optional(),
   userPrincipalName: z.string().min(1),
+  proxyAddresses: z.array(z.string()).nullable().optional(),
   displayName: z.string().nullable().optional(),
 });
 const addressSchema = z.email();
@@ -103,20 +103,33 @@ async function postToken(
   });
 }
 
+/**
+ * The mailbox's own address: the primary `SMTP:` proxy address, which
+ * Exchange allows only on a domain the tenant verified, else the sign-in
+ * name (also on a verified domain, or the personal account's own). The
+ * `mail` attribute is never trusted (CR-139): a tenant admin can type any
+ * address into it for a user with no mailbox.
+ */
+function addressOf(profile: z.infer<typeof meSchema>): string {
+  const primary = profile.proxyAddresses?.find((entry) => entry.startsWith("SMTP:"));
+  return primary === undefined ? profile.userPrincipalName : primary.slice("SMTP:".length);
+}
+
 /** The signed-in account's address and name, from Graph's `/me`. */
 async function me(fetcher: typeof fetch, accessToken: string) {
   let response: Response;
   try {
-    response = await fetcher(`${GRAPH_ROOT}/me?$select=mail,userPrincipalName,displayName`, {
-      headers: { authorization: `Bearer ${accessToken}` },
-    });
+    response = await fetcher(
+      `${GRAPH_ROOT}/me?$select=userPrincipalName,proxyAddresses,displayName`,
+      {
+        headers: { authorization: `Bearer ${accessToken}` },
+      },
+    );
   } catch (error) {
     throw new AppError(MAIL_ERRORS.unavailable, { details: { source: "graph me" }, cause: error });
   }
   const profile = meSchema.safeParse(await response.json().catch(() => null));
-  const address = addressSchema.safeParse(
-    profile.success ? (profile.data.mail ?? profile.data.userPrincipalName) : null,
-  );
+  const address = addressSchema.safeParse(profile.success ? addressOf(profile.data) : null);
   if (!response.ok || !profile.success || !address.success)
     throw new AppError(MAIL_ERRORS.badResponse, { details: { source: "graph me" } });
   return { address: address.data.toLowerCase(), displayName: profile.data.displayName ?? null };

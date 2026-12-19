@@ -1,0 +1,2 @@
+CREATE INDEX `inbox_threads_workspace_company` ON `inbox_threads` (`workspace_id`,`company_id`,`last_activity_at`);--> statement-breakpoint
+CREATE INDEX `threads_workspace_company` ON `threads` (`workspace_id`,`company_id`,`last_message_at`);

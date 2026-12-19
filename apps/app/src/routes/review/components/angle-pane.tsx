@@ -132,7 +132,11 @@ function Body({ item }: { item: ReviewItem }) {
           open
           onOpenChange={setApproving}
           item={item}
-          slots={edited ? slots : null}
+          slots={
+            edited
+              ? Object.fromEntries(item.aiSlots.map((name) => [name, slots[name] ?? ""]))
+              : null
+          }
           approve={decisions.approve}
         />
       ) : null}

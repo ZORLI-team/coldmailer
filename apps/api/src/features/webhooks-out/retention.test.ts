@@ -3,7 +3,7 @@
 // job of the every-minute Cron Trigger. Fake clock, receiver and secrets only.
 import { WEBHOOK_DELIVERY_RETENTION_DAYS } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
-import { eq, webhookDeliveries, webhookLogExpiry, webhookRetries } from "@ce/db";
+import { eq, webhookDeliveries, webhookEndpoints, webhookLogExpiry, webhookRetries } from "@ce/db";
 import { afterEach, describe, expect, it } from "vitest";
 import { added, deliveriesOf, setUp } from "./fixtures/endpoints.ts";
 import {
@@ -63,6 +63,13 @@ describe("delivery log retention", () => {
     expect(await dueAtOf(workspaceId)).toBe(start + RETENTION);
 
     clock.advance(10 * DAY);
+    // As if the endpoint had answered since: the next delivery is tried at once (CR-139).
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(workspaceId)
+        .update(webhookEndpoints, { failingSince: null }, eq(webhookEndpoints.id, endpoint.id)),
+    ]);
     receiver.answer(200);
     await deliver(campaignLaunched(workspaceId));
     const newer = (await deliveriesOf(as, endpoint.id)).find((each) => each.id !== old?.id);

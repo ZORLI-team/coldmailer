@@ -16,8 +16,8 @@ import {
   useUpdateAttribute,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type Attribute = Schemas.Attribute;
 export type AttributeValue = Schemas.AttributeValue;
@@ -29,10 +29,6 @@ export const TARGETS: readonly AttributeTarget[] = ["company", "contact", "membe
 export const VALUE_TYPES: readonly ValueType[] = ["text", "number", "yes_no", "choice"];
 /** On the member routes, `me` names the person signed in. */
 export const ME = "me";
-
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
 
 export function useAttributeList(archived = false) {
   return useListAttributes(

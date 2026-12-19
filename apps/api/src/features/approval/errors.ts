@@ -58,6 +58,12 @@ export const APPROVAL_ERRORS = Object.freeze({
     description:
       "The prospect's newest message closes the thread (not interested, unsubscribe or a bounce): nothing may be sent.",
   }),
+  automaticReply: defineErrorCode("approval.automatic_reply", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "The prospect's newest message is an automatic reply (out of office or an auto-responder): a reply would go to a machine.",
+  }),
   alreadyAnswered: defineErrorCode("approval.already_answered", {
     kind: "permanent",
     status: 409,

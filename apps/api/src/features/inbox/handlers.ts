@@ -76,19 +76,24 @@ const INDEXED_BY: Readonly<Record<string, string>> = Object.freeze({
   "triage.needs_review": INBOX_HANDLERS.labelIndexed,
 });
 
+/** Events an open inbox hears about at once: nothing is indexed for them (CR-139: new drafts). */
+const UNINDEXED: ReadonlySet<string> = new Set(["draft.created"]);
+
 export function liveNotifier(): EventHandler {
   return Object.freeze({
     name: INBOX_HANDLERS.liveNotified,
     async handle(event: EventEnvelope, context: HandlerContext) {
       const target = targetOf(event);
       const indexer = INDEXED_BY[event.type];
-      if (indexer === undefined) return;
-      const [indexed] = await context.repository.select(processedEvents, {
-        where: and(eq(processedEvents.eventId, event.id), eq(processedEvents.handler, indexer)),
-        limit: 1,
-      });
-      if (indexed === undefined)
-        throw new AppError(INBOX_ERRORS.notIndexedYet, { details: { eventId: event.id } });
+      if (indexer === undefined && !UNINDEXED.has(event.type)) return;
+      if (indexer !== undefined) {
+        const [indexed] = await context.repository.select(processedEvents, {
+          where: and(eq(processedEvents.eventId, event.id), eq(processedEvents.handler, indexer)),
+          limit: 1,
+        });
+        if (indexed === undefined)
+          throw new AppError(INBOX_ERRORS.notIndexedYet, { details: { eventId: event.id } });
+      }
       const workspaceId = event.workspaceId as Id<"ws">;
       try {
         const { WORKSPACE_LIVE } = await bindings();

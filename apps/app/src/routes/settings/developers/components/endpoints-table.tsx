@@ -1,7 +1,7 @@
 /**
  * The webhook endpoints table: each address with the events it takes and
- * whether it is on, and its actions: see deliveries, send a test, turn off
- * or on, remove.
+ * whether it is on, failing (since when) or turned off for failing (CR-139),
+ * and its actions: see deliveries, send a test, turn off or on, remove.
  */
 import {
   Button,
@@ -20,6 +20,7 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import { formatMoment } from "../../../../lib/format.ts";
 import { dvw } from "./messages.ts";
 import type { WebhookEndpoint } from "../queries.ts";
 
@@ -60,9 +61,7 @@ export function EndpointsTable(props: EndpointsTableProps) {
               <TableStack primary={endpoint.url} secondary={endpoint.events.join(", ")} />
             </TableCell>
             <TableCell>
-              <StatusChip tone={endpoint.enabled ? "positive" : "waiting"}>
-                {dvw(endpoint.enabled ? "developers.endpoints.on" : "developers.endpoints.off")}
-              </StatusChip>
+              <EndpointState endpoint={endpoint} />
             </TableCell>
             <TableCell>
               <DropdownMenu>
@@ -98,5 +97,31 @@ export function EndpointsTable(props: EndpointsTableProps) {
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+/** On, failing since when, off, or turned off for failing, with a note saying what happens. */
+function EndpointState({ endpoint }: { endpoint: WebhookEndpoint }) {
+  const since = endpoint.failingSince === null ? "" : formatMoment(endpoint.failingSince);
+  if (!endpoint.enabled && endpoint.disabledReason === "failing")
+    return (
+      <TableStack
+        primary={<StatusChip tone="critical">{dvw("developers.endpoints.turnedOff")}</StatusChip>}
+        secondary={dvw("developers.endpoints.turnedOffNote", { since })}
+      />
+    );
+  if (endpoint.enabled && endpoint.failingSince !== null)
+    return (
+      <TableStack
+        primary={
+          <StatusChip tone="caution">{dvw("developers.endpoints.failing", { since })}</StatusChip>
+        }
+        secondary={dvw("developers.endpoints.failingNote", { since })}
+      />
+    );
+  return (
+    <StatusChip tone={endpoint.enabled ? "positive" : "waiting"}>
+      {dvw(endpoint.enabled ? "developers.endpoints.on" : "developers.endpoints.off")}
+    </StatusChip>
   );
 }

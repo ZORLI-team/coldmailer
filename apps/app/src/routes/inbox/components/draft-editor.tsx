@@ -23,6 +23,7 @@ import {
 } from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { useViewport } from "../../../components/layout/viewport.ts";
 import type { Draft, InboxMessage } from "../queries.ts";
 import { DraftSources } from "./draft-sources.tsx";
@@ -74,11 +75,19 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
   const changed = text.trim() !== (draft.body ?? "").trim();
   const waiting = draft.status === "needs_approval";
   const allowed = draft.canApprove;
-  const busy = [changes.approve, changes.edit, changes.rewrite, changes.discard].some(
-    (change) => change.isPending,
-  );
+  const busy = [
+    changes.saveToApprove,
+    changes.approve,
+    changes.edit,
+    changes.rewrite,
+    changes.discard,
+  ].some((change) => change.isPending);
   const error =
-    changes.approve.error ?? changes.edit.error ?? changes.rewrite.error ?? changes.discard.error;
+    changes.saveToApprove.error ??
+    changes.approve.error ??
+    changes.edit.error ??
+    changes.rewrite.error ??
+    changes.discard.error;
 
   const saveEdit = () => {
     changes.edit.mutate(
@@ -99,6 +108,9 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
   };
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
+    // Only this form's own submit approves or saves: a dialog's form rendered
+    // inside it must never count as pressing Approve (CR-139).
+    if (event.target !== event.currentTarget) return;
     if (!allowed || busy || text.trim() === "") return;
     if (!waiting) {
       saveEdit();
@@ -206,6 +218,7 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
         aria-label={iw("inbox.composer.label")}
         onSubmit={submit}
       >
+        <UnsavedGuard dirty={changed && !busy} />
         <div className="ce-inbox__composer-head">
           {from === null ? null : <span>{iw("inbox.composer.from", { address: from })}</span>}
           <span className="ui-small ce-inbox__muted">
@@ -234,7 +247,8 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
           open={rewriting}
           onOpenChange={setRewriting}
           title={iw("inbox.rewrite.title")}
-          text={iw("inbox.rewrite.text")}
+          // CR-139: a rewrite replaces the text, so edits not saved yet are said to go.
+          text={iw(changed ? "inbox.rewrite.textEdited" : "inbox.rewrite.text")}
           label={iw("inbox.rewrite.label")}
           submitLabel={iw("inbox.rewrite.action")}
           multiline

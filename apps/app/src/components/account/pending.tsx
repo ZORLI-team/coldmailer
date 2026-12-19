@@ -5,6 +5,8 @@
  * or an import adds them.
  */
 import { Button } from "@ce/ui";
+import { useState } from "react";
+import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { aw } from "./messages.ts";
 import {
   nameOf,
@@ -30,6 +32,8 @@ export function Pending({
   changes: AccountChanges;
   people: Map<string, Person>;
 }) {
+  // Removing cannot be undone, so it asks first, as notes and commitments do (CR-139).
+  const [removing, setRemoving] = useState<Introduction | null>(null);
   if (account.introductions.length === 0) return null;
   return (
     <div className="ce-account__group">
@@ -51,13 +55,7 @@ export function Pending({
                   aria-label={aw("account.people.removeLink", { line })}
                   disabled={changes.removeIntroduction.isPending}
                   onClick={() => {
-                    changes.removeIntroduction.mutate({
-                      path: {
-                        id: account.companyId,
-                        introducedBy: introduction.introducedBy,
-                        name: introduction.name,
-                      },
-                    });
+                    setRemoving(introduction);
                   }}
                 >
                   {aw("account.remove")}
@@ -67,6 +65,34 @@ export function Pending({
           );
         })}
       </ul>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+        title={aw("account.removeTitle")}
+        text={aw("account.removeText")}
+        confirmLabel={aw("account.remove")}
+        caution
+        busy={changes.removeIntroduction.isPending}
+        onConfirm={() => {
+          if (removing === null) return;
+          changes.removeIntroduction.mutate(
+            {
+              path: {
+                id: account.companyId,
+                introducedBy: removing.introducedBy,
+                name: removing.name,
+              },
+            },
+            {
+              onSuccess: () => {
+                setRemoving(null);
+              },
+            },
+          );
+        }}
+      />
     </div>
   );
 }

@@ -28,6 +28,7 @@ import { enrol, type EnrolRequest } from "../enrol.ts";
 import { checkEnrollment, type CheckResult, type EngineContext } from "../engine.ts";
 import type { SequenceRunParams, SequenceRuns } from "../runs.ts";
 import type { EnrollmentRow } from "../store.ts";
+import { complianceFooterFor } from "./footer.ts";
 import { logger } from "./records.ts";
 import { MS_PER_DAY } from "../timing.ts";
 
@@ -109,7 +110,10 @@ export function prospectAt(
 
 const VALUES: EnrollmentValues = { data: { company: "Northwind", first_name: "Priya" }, ai: {} };
 
-/** Enrols `address` as the owner would, with recording Workflows. */
+/**
+ * Enrols `address` as the owner would, with recording Workflows; the
+ * workspace's compliance footer is saved first, since no step goes without one.
+ */
 export async function enrolled(
   mailbox: TestMailbox,
   sequenceId: Id<"seq">,
@@ -117,6 +121,7 @@ export async function enrolled(
   overrides: Partial<EnrolRequest> = {},
   runs = recordingRuns(),
 ): Promise<EnrollmentRow> {
+  await complianceFooterFor(mailbox.workspaceId);
   return await enrol(
     {
       runtime: runtime(),

@@ -56,6 +56,7 @@ export {
 } from "./context/sources.ts";
 export { fitContext } from "./context/trim.ts";
 export { draftReply, outdateDrafts, type DraftingDeps } from "./draft.ts";
+export { newerMessages } from "./owed.ts";
 export { DRAFTING_ERRORS } from "./errors.ts";
 export { DRAFT_CHECKS, DRAFT_INPUT_REASONS, type DraftCheck } from "./events.ts";
 export { generateDraft } from "./generate.ts";
@@ -96,3 +97,5 @@ export async function draftOnRequest(
 }
 export { draftAnswerSchema, type DraftAnswer } from "./schema.ts";
 export { WAITING_STATUSES, type DraftBasis, type Landed } from "./store.ts";
+export { replyVoiceSection, schedulingSource, voiceSource } from "./voice.ts";
+export { checkWrittenText, type WrittenTextDeps } from "./written-text.ts";

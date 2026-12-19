@@ -11,8 +11,8 @@ workers.dev works for trying the product, but spam filters distrust its links, s
 
 Pick two hosts on one registrable domain, named so that the app's first label has `app` where the API's has `api`:
 
-| Worker | Host |
-| --- | --- |
+| Worker         | Host              |
+| -------------- | ----------------- |
 | `<prefix>-app` | `app.example.com` |
 | `<prefix>-api` | `api.example.com` |
 
@@ -24,7 +24,8 @@ With that naming nothing needs configuring: the app finds its API by swapping `a
 4. **Google:** add `https://api.example.com/v1/mailboxes/oauth/callback` to each Google client's redirect URIs, and change any Gmail push subscription's URL to the new push endpoint ([google.md](google.md)).
 5. **Microsoft:** add the same redirect URI to each Entra app ([microsoft.md](microsoft.md)).
 6. Open `https://app.example.com`, sign in, and connect (or reconnect) one mailbox to check the round trip.
-7. Once everything works on the new hosts, remove the old workers.dev redirect URIs from Google, Microsoft and BuildBase. You can also turn off the workers.dev address of each Worker (**Settings** > **Domains & Routes**).
+7. Set the API Worker's `API_BASE_URL` variable to `https://api.example.com` ([configuration.md](../configuration.md)), so sequences that are already running put the new address in their unsubscribe links too.
+8. Once everything works on the new hosts, remove the old workers.dev redirect URIs from Google, Microsoft and BuildBase. Keep the API Worker's workers.dev address on: email already sent carries unsubscribe links on it, and they must keep working. Leave Cloudflare for SaaS connected for the same reason while any tracking domain has been used.
 
 Mailboxes that are already connected keep working: their sign-ins do not depend on the redirect URI after they are made.
 

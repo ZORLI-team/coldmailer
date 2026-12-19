@@ -16,6 +16,7 @@
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { slotsOf } from "@ce/core/templates";
+import { and, eq, fitScores } from "@ce/db";
 import { findEnrollment, type EnrollmentRow } from "../sequences/store.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { angleFor, dataValuesOf, type AngleRow } from "../angles/index.ts";
@@ -74,20 +75,33 @@ export async function decidableAngle(
     throw new AppError(REVIEW_ERRORS.notFound);
   if ((await reviewOf(db.forWorkspace(member.workspaceId), contactId, runId)) !== null)
     throw new AppError(REVIEW_ERRORS.alreadyReviewed);
+  // Only what the review list offers: the run that scored the company, while it fits (CR-139).
+  const [fit] = await db.forWorkspace(member.workspaceId).select(fitScores, {
+    where: and(eq(fitScores.companyId, angle.companyId), eq(fitScores.personaId, angle.personaId)),
+    limit: 1,
+  });
+  if (fit?.runId !== angle.runId || fit.status !== "accepted")
+    throw new AppError(REVIEW_ERRORS.angleStale, { details: { fit: fit?.status ?? null } });
   return angle;
 }
 
 /** The slot texts to enrol with, and whether the person changed any. */
 export function approvedSlots(angle: AngleRow, changes: Readonly<Record<string, string>> = {}) {
   const names = aiSlotsOf(angle);
-  const unknown = Object.keys(changes).filter((name) => !names.includes(name));
+  // A slot the template lacks may come back as the AI wrote it; only a change to one is refused.
+  const unknown = Object.keys(changes).filter(
+    (name) => !names.includes(name) && changes[name] !== angle.slots[name],
+  );
   if (unknown.length > 0) throw new AppError(REVIEW_ERRORS.slotUnknown, { details: { unknown } });
   const slots: Record<string, string> = {};
   for (const name of names) {
     const text = (changes[name] ?? angle.slots[name] ?? "").trim();
     if (text !== "") slots[name] = text;
   }
-  const edited = names.some((name) => (slots[name] ?? "") !== (angle.slots[name] ?? "").trim());
+  // Dropping a slot the template lacks (check `slot_unknown`) changes what the AI wrote too.
+  const edited =
+    names.some((name) => (slots[name] ?? "") !== (angle.slots[name] ?? "").trim()) ||
+    Object.keys(angle.slots).some((name) => !names.includes(name));
   if (angle.status === "flagged" && !edited)
     throw new AppError(REVIEW_ERRORS.flagged, { details: { reason: angle.reason } });
   return { slots, edited };
@@ -204,6 +218,11 @@ export async function approveAngle(
     company: { name: company?.name ?? null, domain: company?.domain ?? verdict.email.domain },
   });
   const target = await targetOf(enrolling, workspaceId, angle.personaId, input);
+  const sells = target.kind === "campaign" ? target.campaign.offerId : null;
+  if (target.kind === "campaign" && sells !== null && sells !== angle.offerId)
+    throw new AppError(REVIEW_ERRORS.offerDiffers, {
+      details: { campaignId: target.campaign.id, offerId: target.campaign.offerId },
+    });
   const sequenceId = target.kind === "campaign" ? target.campaign.sequenceId : target.sequenceId;
   await assertSequenceFilled(enrolling, workspaceId, sequenceId, { data, ai: slots });
 

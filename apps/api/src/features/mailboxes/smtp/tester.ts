@@ -8,6 +8,10 @@
  *
  * Ports are checked before the tester is asked: SMTP_PORTS (465 with TLS,
  * 587 with STARTTLS) and IMAP_PORTS (993 with TLS).
+ *
+ * `prove` (CR-139, hosted mode) sends one check email from the address to
+ * itself and looks for it over IMAP: `found` shows the person reads that
+ * address; `not_found` sends the API to the code that email carries.
  */
 import { z } from "zod";
 
@@ -38,8 +42,29 @@ export const credentialTestOutcomeSchema = z.discriminatedUnion("kind", [
 ]);
 export type CredentialTestOutcome = z.infer<typeof credentialTestOutcomeSchema>;
 
+export interface AddressProofRequest extends CredentialTestRequest {
+  /** The check email's Message-ID, without angle brackets. */
+  readonly messageId: string;
+  readonly subject: string;
+  /** ASCII text that carries the code. */
+  readonly text: string;
+  readonly searches: number;
+  readonly searchDelayMs: number;
+}
+
+export const addressProofOutcomeSchema = z.discriminatedUnion("kind", [
+  /** The check email reached the account's inbox. */
+  z.strictObject({ kind: z.literal("found") }),
+  /** It was sent, but not found in the inbox. */
+  z.strictObject({ kind: z.literal("not_found") }),
+  z.strictObject({ kind: z.literal("refused"), server }),
+  z.strictObject({ kind: z.literal("unreachable"), server }),
+]);
+export type AddressProofOutcome = z.infer<typeof addressProofOutcomeSchema>;
+
 export interface MailServerTester {
   test(request: CredentialTestRequest): Promise<CredentialTestOutcome>;
+  prove(request: AddressProofRequest): Promise<AddressProofOutcome>;
 }
 
 export interface MailServerTesters {

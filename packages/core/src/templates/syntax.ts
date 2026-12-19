@@ -10,7 +10,7 @@
  * without its `}}`, makes the template invalid, so a typo never reaches a
  * prospect as a literal brace.
  */
-import { AppError } from "../errors/index.ts";
+import { AppError, isAppError } from "../errors/index.ts";
 import { TEMPLATE_ERRORS } from "./errors.ts";
 
 export const SLOT_KINDS = Object.freeze(["data", "ai"] as const);
@@ -55,6 +55,17 @@ export function parseTemplate(source: string, field = "body"): TemplatePart[] {
     at = close + CLOSE.length;
   }
   return parts;
+}
+
+/** Whether `source` parses as a template (every `{{` a well-formed slot). */
+export function isReadableTemplate(source: string): boolean {
+  try {
+    parseTemplate(source);
+    return true;
+  } catch (error) {
+    if (isAppError(error)) return false;
+    throw error;
+  }
 }
 
 /** The distinct slots of the given template texts; a slot required anywhere is required. */

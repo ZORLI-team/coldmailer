@@ -38,6 +38,7 @@ describe("research handlers", () => {
         stopped.push(runId);
         return Promise.resolve();
       },
+      isRunning: () => Promise.resolve(true),
     };
     const companies = [
       await companyIn(workspaceId, northwindDomain()),

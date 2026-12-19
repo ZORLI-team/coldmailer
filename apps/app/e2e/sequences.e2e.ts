@@ -56,7 +56,12 @@ describe("the Mailboxes screen", () => {
     await page.goto(`${stack.appOrigin}/mailboxes`);
     await page.getByRole("heading", { level: 1, name: "Mailboxes and domains" }).waitFor();
     await mailboxRow(page, "founder@example.com").getByText("0 of 5").waitFor();
-    expect(await mailboxRow(page, "founder@example.com").getByText("Warming up").count()).toBe(1);
+    // Its domain's DNS is missing, so the domain status outranks warming up (CR-139).
+    expect(
+      await mailboxRow(page, "founder@example.com")
+        .getByText("Paused until its domain passes")
+        .count(),
+    ).toBe(1);
     await mailboxRow(page, "alex@example.com").getByText("Reconnect needed").waitFor();
     await page.getByText("alex@example.com was signed out.").waitFor();
     await page

@@ -52,23 +52,35 @@ function startsQuote(lines: readonly string[], at: number): boolean {
   return false;
 }
 
-/** The reply's own text: quoted history, quote marks and signature removed. */
-export function cleanReply(text: string): string {
+/** The lines before the quoted history, without `>` lines; with the signature unless `cutSignature`. */
+function ownLines(text: string, cutSignature: boolean): string {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const kept: string[] = [];
   for (let at = 0; at < lines.length; at += 1) {
     const line = lines[at] ?? "";
     if (startsQuote(lines, at)) break;
-    if (SIGNATURE_START.some((pattern) => pattern.test(line.trim()))) break;
+    if (cutSignature && SIGNATURE_START.some((pattern) => pattern.test(line.trim()))) break;
     if (line.trimStart().startsWith(">")) continue;
     kept.push(line.trimEnd());
   }
-  return clip(
-    kept
-      .join("\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim(),
-  );
+  return kept
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** The reply's own text: quoted history, quote marks and signature removed. */
+export function cleanReply(text: string): string {
+  return clip(ownLines(text, true));
+}
+
+/**
+ * What the inbox shows of a message (CR-139): its own text without the
+ * quoted history (the earlier messages are in the thread already), but with
+ * its signature and at its full length, unlike what the classifier reads.
+ */
+export function readableReply(text: string): string {
+  return ownLines(text, false);
 }
 
 /** Text cut to TRIAGE_TEXT_MAX_CHARACTERS. */
@@ -78,14 +90,25 @@ export function clip(text: string): string {
     : `${text.slice(0, TRIAGE_TEXT_MAX_CHARACTERS).trimEnd()} [cut]`;
 }
 
+/** `text` without `pattern`, removed until none is left (a removal can join a new match). */
+function removeAll(text: string, pattern: RegExp): string {
+  let current = text;
+  for (;;) {
+    const next = current.replace(pattern, "");
+    if (next === current) return current;
+    current = next;
+  }
+}
+
 /** Plain text from an HTML-only message: tags dropped, entities and breaks kept readable. */
 export function textFromHtml(html: string): string {
-  return html
-    .replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<blockquote[\s\S]*?<\/blockquote>/gi, "")
+  const breaks = removeAll(
+    removeAll(html, /<(script|style|head)[^>]*>[\s\S]*?<\/\1\s*>/gi),
+    /<blockquote[\s\S]*?<\/blockquote\s*>/gi,
+  )
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li|tr|h\d)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<\/(p|div|li|tr|h\d)>/gi, "\n");
+  return removeAll(breaks, /<[^>]*>/g)
     .replace(/&nbsp;/gi, " ")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")

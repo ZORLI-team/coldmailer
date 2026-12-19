@@ -15,13 +15,13 @@ import {
   dncDomains,
   eq,
   gt,
-  inArray,
   inJsonList,
   lt,
   type Database,
   type Row,
   type ScopedRepository,
 } from "@ce/db";
+import { dncCovered } from "../sequences/dnc-match.ts";
 
 export type CampaignRow = Row<typeof campaigns>;
 export type PoolRow = Row<typeof campaignMailboxes>;
@@ -108,7 +108,7 @@ export async function campaignsById(
   ids: readonly string[],
 ): Promise<CampaignRow[]> {
   if (ids.length === 0) return [];
-  return await workspace.select(campaigns, { where: inArray(campaigns.id, [...new Set(ids)]) });
+  return await workspace.select(campaigns, { where: inJsonList(campaigns.id, [...new Set(ids)]) });
 }
 
 /** A page of the do-not-contact domains, in domain order, after `after`. */
@@ -123,14 +123,10 @@ export async function dncPage(
   });
 }
 
-/** Which of these domains (lower case) are on the list. */
+/** Which of these domains (lower case) the list covers, itself or by a parent domain (CR-139). */
 export async function dncAmong(
   workspace: ScopedRepository,
   domains: readonly string[],
 ): Promise<Set<string>> {
-  if (domains.length === 0) return new Set();
-  const rows = await workspace.select(dncDomains, {
-    where: inJsonList(dncDomains.domain, [...new Set(domains)]),
-  });
-  return new Set(rows.map((row) => row.domain));
+  return await dncCovered(workspace, domains);
 }

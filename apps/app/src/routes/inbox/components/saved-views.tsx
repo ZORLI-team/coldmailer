@@ -26,9 +26,7 @@ import {
 } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { TextDialog } from "./text-dialog.tsx";
-
-/** The API's limit on a saved view's name (`PUT /v1/saved-views/{name}`). */
-const VIEW_NAME_CHARACTERS = 80;
+import { SAVED_VIEW_NAME_MAX_CHARACTERS } from "@ce/core/constants";
 
 function sameFilters(a: ViewFilters, b: SavedView["filters"]): boolean {
   return (
@@ -105,7 +103,7 @@ export function SavedViews({ current, onOpen }: SavedViewsProps) {
         text={iw("inbox.views.saveText")}
         label={iw("inbox.views.name")}
         submitLabel={iw("inbox.views.saveAction")}
-        maxLength={VIEW_NAME_CHARACTERS}
+        maxLength={SAVED_VIEW_NAME_MAX_CHARACTERS}
         busy={changes.save.isPending}
         onSubmit={(name) => {
           changes.save.mutate(

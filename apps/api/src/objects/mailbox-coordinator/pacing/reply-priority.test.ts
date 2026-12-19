@@ -39,7 +39,8 @@ describe("reply priority (CR-049)", () => {
     expect([slotAt(queued, "b"), slotAt(queued, "c")]).toEqual([START + GAP, START + 2 * GAP]);
 
     const { state, answer } = reply(queued, "r");
-    expect(answer).toMatchObject({ ok: true, key: "r", at: START + GAP, slotsThatDay: 4 });
+    // The slots in the 24 hours up to it: the one leaving now and its own (CR-139).
+    expect(answer).toMatchObject({ ok: true, key: "r", at: START + GAP, slotsThatDay: 2 });
     expect(slotAt(state, "b")).toBe(START + 2 * GAP);
     expect(slotAt(state, "c")).toBe(START + 3 * GAP);
     // A moved cold send asking again under its key is told its new, later slot.
@@ -82,11 +83,12 @@ describe("reply priority (CR-049)", () => {
     expect(answer).toEqual({
       ok: false,
       reason: "daily_cap",
-      retryAt: (dayOf(now) + 1) * MS_PER_DAY,
+      // CR-139: the 24 hours are full until the first of them leaves.
+      retryAt: START + MS_PER_DAY,
     });
   });
 
-  it("AC-F021-2 CR-049 a day full only of queued cold sends gives the reply its slot and moves the last cold one to the next day", () => {
+  it("AC-F021-2 CR-049 a day full only of queued cold sends gives the reply its slot and moves the last cold one a day on", () => {
     const keys = Array.from({ length: RAMP_START_PER_DAY - 1 }, (_, index) => `q-${String(index)}`);
     const queued = withQueue(keys);
     expect(cold(queued, "one-too-many").answer).toMatchObject({ ok: false, reason: "daily_cap" });
@@ -96,6 +98,6 @@ describe("reply priority (CR-049)", () => {
     const today = state.slots.filter((slot) => dayOf(slot.at) === dayOf(START));
     expect(today).toHaveLength(RAMP_START_PER_DAY);
     const last = `q-${String(RAMP_START_PER_DAY - 2)}`;
-    expect(slotAt(state, last)).toBe((dayOf(START) + 1) * MS_PER_DAY);
+    expect(slotAt(state, last)).toBe(START + MS_PER_DAY);
   });
 });

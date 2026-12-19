@@ -8,6 +8,8 @@ export interface OperationSpec {
   readonly path: string;
   readonly pathParams: readonly string[];
   readonly queryParams: readonly string[];
+  /** Headers the caller may set from `input.headers`. */
+  readonly headerParams: readonly string[];
   /** Whether a JSON body is sent. */
   readonly body: boolean;
   readonly successStatus: number;
@@ -214,6 +216,18 @@ export interface Operations {
     output: Schemas.ArchiveState;
     errorStatus: 401 | 403 | 404 | 409;
   };
+  /** Set who works a shared mailbox's thread: `PUT /v1/threads/{id}/assignee`, needs `mailboxes.send_shared`. */
+  assignThread: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.ThreadAssigneeInput;
+    };
+    inputRequired: true;
+    output: Schemas.ThreadAssignee;
+    errorStatus: 400 | 401 | 403 | 404 | 422;
+  };
   /** Provision BuildBase workspaces no webhook provisioned: `POST /v1/provisioning/backfill`, needs `instance_settings.update`, and a recent sign-in. */
   backfillProvisioning: {
     input: Record<string, never>;
@@ -334,6 +348,10 @@ export interface Operations {
   /** Create a draft campaign: offer, persona version, sequence, mailbox pool: `POST /v1/campaigns`, needs `campaigns.launch`. */
   createCampaign: {
     input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
       body: Schemas.CampaignInput;
     };
     inputRequired: true;
@@ -343,6 +361,10 @@ export interface Operations {
   /** Create an offer (its version 1), shared with the workspace: `POST /v1/offers`, needs `offers.update`. */
   createOffer: {
     input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
       body: Schemas.OfferInput;
     };
     inputRequired: true;
@@ -352,6 +374,10 @@ export interface Operations {
   /** Create a persona (its version 1), personal unless shared: `POST /v1/personas`, needs `offers.update`. */
   createPersona: {
     input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
       body: Schemas.NewPersonaInput;
     };
     inputRequired: true;
@@ -361,6 +387,10 @@ export interface Operations {
   /** Create a sequence (its version 1): `POST /v1/sequences`, needs `campaigns.launch`. */
   createSequence: {
     input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
       body: Schemas.SequenceInput;
     };
     inputRequired: true;
@@ -449,6 +479,10 @@ export interface Operations {
     input: {
       path: {
         id: string;
+      };
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
       };
       body: Schemas.EnrolmentInput;
     };
@@ -557,11 +591,15 @@ export interface Operations {
     output: Schemas.Company;
     errorStatus: 401 | 403 | 404;
   };
-  /** Where one company stands for the persona its last research read for: `GET /v1/fit/{companyId}`, needs `resources.read`. */
+  /** Where one company stands for a persona (by default, the one last scored): `GET /v1/fit/{companyId}`, needs `resources.read`. */
   getCompanyFit: {
     input: {
       path: {
         companyId: string;
+      };
+      query?: {
+        /** The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out. */
+        personaId?: string;
       };
     };
     inputRequired: true;
@@ -1007,8 +1045,8 @@ export interface Operations {
   listDeadLetters: {
     input: {
       query?: {
-        /** From the previous page. */
-        cursor?: string;
+        /** The `next` of the previous page. */
+        before?: string;
         /** Rows per page, at most EVENTS_PAGE_SIZE. */
         limit?: number;
         /** Unresolved dead letters have not been replayed. */
@@ -1072,8 +1110,8 @@ export interface Operations {
   listEvents: {
     input: {
       query?: {
-        /** From the previous page. */
-        cursor?: string;
+        /** The `next` of the previous page. */
+        before?: string;
         /** Rows per page, at most EVENTS_PAGE_SIZE. */
         limit?: number;
         /** Only this chain of events. */
@@ -1090,6 +1128,13 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.EventPage;
     errorStatus: 400 | 401 | 403;
+  };
+  /** The workspace's latest exports, newest first (at most EXPORTS_LISTED): `GET /v1/exports`, needs `data.export`. */
+  listExports: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.DataExports;
+    errorStatus: 401 | 403;
   };
   /** The workspace's latest imports, newest first: `GET /v1/imports`, needs `resources.read`. */
   listImports: {
@@ -1160,7 +1205,7 @@ export interface Operations {
     };
     inputRequired: false;
     output: {
-      items: Schemas.OwnedResource[];
+      items: Schemas.AwaitingItem[];
       next: string | null;
     };
     errorStatus: 400 | 401 | 403;
@@ -1313,6 +1358,8 @@ export interface Operations {
           | "unsubscribe"
           | "auto_reply"
           | "bounce";
+        /** `me`: only the threads assigned to you (the counts leave this out). */
+        assigned?: "me";
         /** The `next` of the previous page. */
         before?: string;
       };
@@ -1321,7 +1368,7 @@ export interface Operations {
     output: Schemas.InboxThreadPage;
     errorStatus: 400 | 401 | 403;
   };
-  /** List the tracking controls of the workspace's campaigns and sequence steps: `GET /v1/tracking/controls`, needs `resources.read`. */
+  /** List the tracking controls of the workspace's campaigns and of its sequences' current steps: `GET /v1/tracking/controls`, needs `resources.read`. */
   listTrackingControls: {
     input: Record<string, never>;
     inputRequired: false;
@@ -1387,6 +1434,10 @@ export interface Operations {
     input: {
       path: {
         companyId: string;
+      };
+      query?: {
+        /** The persona whose fit is meant; the one last scored (or, to move back, last rejected) when left out. */
+        personaId?: string;
       };
     };
     inputRequired: true;
@@ -1883,6 +1934,10 @@ export interface Operations {
   /** Import companies and people from a CSV or a domain list: `POST /v1/imports`, needs `campaigns.launch`. */
   runImport: {
     input: {
+      headers?: {
+        /** Optional. A key you choose (at most 255 characters) so a retried create is not made twice: the same key and body within 86400 seconds answer the first answer again, with `Idempotent-Replayed: true`. */
+        "Idempotency-Key"?: string;
+      };
       body: Schemas.ImportInput;
     };
     inputRequired: true;
@@ -2134,6 +2189,8 @@ export interface Operations {
           | "unsubscribe"
           | "auto_reply"
           | "bounce";
+        /** `me`: only the threads assigned to you (the counts leave this out). */
+        assigned?: "me";
         /** The `next` of the previous page. */
         before?: string;
       };
@@ -2526,6 +2583,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/commitments",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "threads.label",
@@ -2536,6 +2594,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/notes",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "threads.label",
@@ -2546,6 +2605,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/relationships",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "threads.label",
@@ -2556,6 +2616,7 @@ export const operations = {
     path: "/v1/offers/{id}/answers",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "offers.update",
@@ -2566,6 +2627,7 @@ export const operations = {
     path: "/v1/provider-apps/instance",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "instance_settings.update",
@@ -2576,6 +2638,7 @@ export const operations = {
     path: "/v1/provider-apps",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "settings.update",
@@ -2586,6 +2649,7 @@ export const operations = {
     path: "/v1/domains",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "settings.update",
@@ -2596,6 +2660,7 @@ export const operations = {
     path: "/v1/tracking-domains",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "settings.update",
@@ -2606,6 +2671,7 @@ export const operations = {
     path: "/v1/webhook-endpoints",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "settings.update",
@@ -2616,6 +2682,7 @@ export const operations = {
     path: "/v1/personas/{id}/proposals/apply",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "offers.update",
@@ -2626,6 +2693,7 @@ export const operations = {
     path: "/v1/review/{contactId}/approve",
     pathParams: ["contactId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
@@ -2636,6 +2704,7 @@ export const operations = {
     path: "/v1/drafts/{id}/approve",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
@@ -2646,6 +2715,7 @@ export const operations = {
     path: "/v1/attributes/{attributeId}/archive",
     pathParams: ["attributeId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -2656,6 +2726,7 @@ export const operations = {
     path: "/v1/campaigns/{id}/archive",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -2666,6 +2737,7 @@ export const operations = {
     path: "/v1/companies/{id}/archive",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -2676,6 +2748,7 @@ export const operations = {
     path: "/v1/offers/{id}/archive",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "offers.update",
@@ -2686,6 +2759,7 @@ export const operations = {
     path: "/v1/personas/{id}/archive",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "offers.update",
@@ -2696,9 +2770,21 @@ export const operations = {
     path: "/v1/sequences/{id}/archive",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  assignThread: {
+    method: "PUT",
+    path: "/v1/threads/{id}/assignee",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "mailboxes.send_shared",
     recentSignIn: false,
   },
   backfillProvisioning: {
@@ -2706,6 +2792,7 @@ export const operations = {
     path: "/v1/provisioning/backfill",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -2716,6 +2803,7 @@ export const operations = {
     path: "/v1/resources/{type}/{id}/scope",
     pathParams: ["type", "id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "resources.share",
@@ -2726,6 +2814,7 @@ export const operations = {
     path: "/v1/domains/{id}/check",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -2736,6 +2825,7 @@ export const operations = {
     path: "/v1/tracking-domains/{id}/check",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -2746,6 +2836,7 @@ export const operations = {
     path: "/v1/attributes/values/{target}/{entityId}/{attributeId}",
     pathParams: ["target", "entityId", "attributeId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.label",
@@ -2756,6 +2847,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/suggestions/{suggestionId}/confirm",
     pathParams: ["id", "suggestionId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "threads.label",
@@ -2766,6 +2858,7 @@ export const operations = {
     path: "/v1/mailboxes/smtp",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "mailboxes.connect",
@@ -2776,6 +2869,7 @@ export const operations = {
     path: "/v1/threads/counts",
     pathParams: [],
     queryParams: ["view", "mailboxId"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -2786,6 +2880,7 @@ export const operations = {
     path: "/v1/api-keys",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "settings.update",
@@ -2796,6 +2891,7 @@ export const operations = {
     path: "/v1/attributes",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "settings.update",
@@ -2806,6 +2902,7 @@ export const operations = {
     path: "/v1/campaigns",
     pathParams: [],
     queryParams: [],
+    headerParams: ["Idempotency-Key"],
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
@@ -2816,6 +2913,7 @@ export const operations = {
     path: "/v1/offers",
     pathParams: [],
     queryParams: [],
+    headerParams: ["Idempotency-Key"],
     body: true,
     successStatus: 201,
     permission: "offers.update",
@@ -2826,6 +2924,7 @@ export const operations = {
     path: "/v1/personas",
     pathParams: [],
     queryParams: [],
+    headerParams: ["Idempotency-Key"],
     body: true,
     successStatus: 201,
     permission: "offers.update",
@@ -2836,6 +2935,7 @@ export const operations = {
     path: "/v1/sequences",
     pathParams: [],
     queryParams: [],
+    headerParams: ["Idempotency-Key"],
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
@@ -2846,6 +2946,7 @@ export const operations = {
     path: "/v1/people/delete",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "data.export",
@@ -2856,6 +2957,7 @@ export const operations = {
     path: "/v1/drafts/{id}/discard",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
@@ -2866,6 +2968,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/suggestions/{suggestionId}/dismiss",
     pathParams: ["id", "suggestionId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.label",
@@ -2876,6 +2979,7 @@ export const operations = {
     path: "/v1/personas/{id}/proposals/dismiss",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "offers.update",
@@ -2886,6 +2990,7 @@ export const operations = {
     path: "/v1/exports/{id}/file",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "data.export",
@@ -2896,6 +3001,7 @@ export const operations = {
     path: "/v1/offers/draft",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "offers.update",
@@ -2906,6 +3012,7 @@ export const operations = {
     path: "/v1/drafts/{id}/body",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
@@ -2916,6 +3023,7 @@ export const operations = {
     path: "/v1/sequences/{id}/enrollments",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: ["Idempotency-Key"],
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
@@ -2926,6 +3034,7 @@ export const operations = {
     path: "/v1/domains/cloudflare-token",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -2936,6 +3045,7 @@ export const operations = {
     path: "/v1/models/instance/keys/{provider}",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -2946,6 +3056,7 @@ export const operations = {
     path: "/v1/models/keys/{provider}",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -2956,6 +3067,7 @@ export const operations = {
     path: "/v1/tracking-domains/setup",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -2966,6 +3078,7 @@ export const operations = {
     path: "/v1/companies/{id}/account",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -2976,6 +3089,7 @@ export const operations = {
     path: "/v1/mcp/connection",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -2986,6 +3100,7 @@ export const operations = {
     path: "/v1/attributes/values/{target}/{entityId}",
     pathParams: ["target", "entityId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -2996,6 +3111,7 @@ export const operations = {
     path: "/v1/personas/{id}/calibration",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3006,6 +3122,7 @@ export const operations = {
     path: "/v1/campaigns/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3016,6 +3133,7 @@ export const operations = {
     path: "/v1/companies/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3025,7 +3143,8 @@ export const operations = {
     method: "GET",
     path: "/v1/fit/{companyId}",
     pathParams: ["companyId"],
-    queryParams: [],
+    queryParams: ["personaId"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3036,6 +3155,7 @@ export const operations = {
     path: "/v1/companies/{id}/timeline",
     pathParams: ["id"],
     queryParams: ["cursor"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3046,6 +3166,7 @@ export const operations = {
     path: "/config.json",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3056,6 +3177,7 @@ export const operations = {
     path: "/v1/deployment",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.read",
@@ -3066,6 +3188,7 @@ export const operations = {
     path: "/v1/drafts/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3076,6 +3199,7 @@ export const operations = {
     path: "/v1/events/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "events.read",
@@ -3086,6 +3210,7 @@ export const operations = {
     path: "/v1/exports/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "data.export",
@@ -3096,6 +3221,7 @@ export const operations = {
     path: "/health",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3106,6 +3232,7 @@ export const operations = {
     path: "/v1/imports/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3116,6 +3243,7 @@ export const operations = {
     path: "/v1/settings/{section}/instance",
     pathParams: ["section"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.read",
@@ -3126,6 +3254,7 @@ export const operations = {
     path: "/v1/mailboxes/connect-options",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
@@ -3136,6 +3265,7 @@ export const operations = {
     path: "/v1/mailboxes/health",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3146,6 +3276,7 @@ export const operations = {
     path: "/v1/tracking/messages/{messageId}/activity",
     pathParams: ["messageId"],
     queryParams: ["include"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3156,6 +3287,7 @@ export const operations = {
     path: "/v1/models",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3166,6 +3298,7 @@ export const operations = {
     path: "/v1/offers/{id}",
     pathParams: ["id"],
     queryParams: ["version"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3176,6 +3309,7 @@ export const operations = {
     path: "/openapi.json",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3186,6 +3320,7 @@ export const operations = {
     path: "/v1/personas/{id}",
     pathParams: ["id"],
     queryParams: ["version"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3196,6 +3331,7 @@ export const operations = {
     path: "/v1/personas/{id}/agent",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3206,6 +3342,7 @@ export const operations = {
     path: "/v1/personas/{id}/research",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3216,6 +3353,7 @@ export const operations = {
     path: "/v1/campaigns/directory",
     pathParams: [],
     queryParams: ["contactIds", "companyIds"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3226,6 +3364,7 @@ export const operations = {
     path: "/v1/results",
     pathParams: [],
     queryParams: ["campaignId", "days"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3236,6 +3375,7 @@ export const operations = {
     path: "/v1/review/{contactId}",
     pathParams: ["contactId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3246,6 +3386,7 @@ export const operations = {
     path: "/v1/sequences/{id}",
     pathParams: ["id"],
     queryParams: ["version"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3256,6 +3397,7 @@ export const operations = {
     path: "/v1/settings/{section}",
     pathParams: ["section"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3266,6 +3408,7 @@ export const operations = {
     path: "/v1/setup/status",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3276,6 +3419,7 @@ export const operations = {
     path: "/v1/notifications/slack",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3286,6 +3430,7 @@ export const operations = {
     path: "/v1/threads/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3296,6 +3441,7 @@ export const operations = {
     path: "/v1/drafts",
     pathParams: [],
     queryParams: ["threadId"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3306,6 +3452,7 @@ export const operations = {
     path: "/v1/tracking-domains/setup",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.read",
@@ -3316,6 +3463,7 @@ export const operations = {
     path: "/v1/crm/{provider}/do-not-contact/import",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -3326,6 +3474,7 @@ export const operations = {
     path: "/v1/campaigns/do-not-contact/import",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -3336,6 +3485,7 @@ export const operations = {
     path: "/v1/live/tickets",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3346,6 +3496,7 @@ export const operations = {
     path: "/v1/campaigns/{id}/launch",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -3356,6 +3507,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/suggestions",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3366,6 +3518,7 @@ export const operations = {
     path: "/v1/api-keys",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -3376,6 +3529,7 @@ export const operations = {
     path: "/v1/attributes",
     pathParams: [],
     queryParams: ["appliesTo", "archived"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3386,6 +3540,7 @@ export const operations = {
     path: "/v1/campaigns/{id}/enrollments",
     pathParams: ["id"],
     queryParams: ["before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3396,6 +3551,7 @@ export const operations = {
     path: "/v1/campaigns",
     pathParams: [],
     queryParams: ["before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3406,6 +3562,7 @@ export const operations = {
     path: "/v1/companies",
     pathParams: [],
     queryParams: ["before", "archived"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3416,6 +3573,7 @@ export const operations = {
     path: "/v1/contacts/emails",
     pathParams: [],
     queryParams: ["companyId"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3426,6 +3584,7 @@ export const operations = {
     path: "/v1/contacts/providers",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3436,6 +3595,7 @@ export const operations = {
     path: "/v1/crm",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3445,7 +3605,8 @@ export const operations = {
     method: "GET",
     path: "/v1/dead-letters",
     pathParams: [],
-    queryParams: ["cursor", "limit", "status"],
+    queryParams: ["before", "limit", "status"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "events.read",
@@ -3456,6 +3617,7 @@ export const operations = {
     path: "/v1/discovery",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3466,6 +3628,7 @@ export const operations = {
     path: "/v1/campaigns/do-not-contact",
     pathParams: [],
     queryParams: ["after"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3476,6 +3639,7 @@ export const operations = {
     path: "/v1/drafts/{id}/versions",
     pathParams: ["id"],
     queryParams: ["before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3486,6 +3650,7 @@ export const operations = {
     path: "/v1/sequences/{id}/enrollments",
     pathParams: ["id"],
     queryParams: ["before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3495,10 +3660,22 @@ export const operations = {
     method: "GET",
     path: "/v1/events",
     pathParams: [],
-    queryParams: ["cursor", "limit", "correlationId", "subject", "type", "since", "until"],
+    queryParams: ["before", "limit", "correlationId", "subject", "type", "since", "until"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "events.read",
+    recentSignIn: false,
+  },
+  listExports: {
+    method: "GET",
+    path: "/v1/exports",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "data.export",
     recentSignIn: false,
   },
   listImports: {
@@ -3506,6 +3683,7 @@ export const operations = {
     path: "/v1/imports",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3516,6 +3694,7 @@ export const operations = {
     path: "/v1/provider-apps/instance",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.read",
@@ -3526,6 +3705,7 @@ export const operations = {
     path: "/v1/template-library/personas",
     pathParams: [],
     queryParams: ["industry"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3536,6 +3716,7 @@ export const operations = {
     path: "/v1/template-library/sequences",
     pathParams: [],
     queryParams: ["industry"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3546,6 +3727,7 @@ export const operations = {
     path: "/v1/mailboxes",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3556,6 +3738,7 @@ export const operations = {
     path: "/v1/offers",
     pathParams: [],
     queryParams: ["before", "archived"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3566,6 +3749,7 @@ export const operations = {
     path: "/v1/ownership/transfers",
     pathParams: [],
     queryParams: ["after"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "ownership.manage",
@@ -3576,6 +3760,7 @@ export const operations = {
     path: "/v1/personas",
     pathParams: [],
     queryParams: ["after", "archived"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3586,6 +3771,7 @@ export const operations = {
     path: "/v1/provider-apps",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3596,6 +3782,7 @@ export const operations = {
     path: "/v1/fit/rejected",
     pathParams: [],
     queryParams: ["before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3606,6 +3793,7 @@ export const operations = {
     path: "/v1/resources",
     pathParams: [],
     queryParams: ["type", "after"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3616,6 +3804,7 @@ export const operations = {
     path: "/v1/results/threads",
     pathParams: [],
     queryParams: ["campaignId", "days", "dimension", "key", "measure", "offset"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3626,6 +3815,7 @@ export const operations = {
     path: "/v1/review",
     pathParams: [],
     queryParams: ["offset"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3636,6 +3826,7 @@ export const operations = {
     path: "/v1/saved-views",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3646,6 +3837,7 @@ export const operations = {
     path: "/v1/domains",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3656,6 +3848,7 @@ export const operations = {
     path: "/v1/sequences",
     pathParams: [],
     queryParams: ["before", "archived"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3666,6 +3859,7 @@ export const operations = {
     path: "/v1/sends/stuck",
     pathParams: [],
     queryParams: ["threadId", "keys"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3675,7 +3869,8 @@ export const operations = {
     method: "GET",
     path: "/v1/threads",
     pathParams: [],
-    queryParams: ["view", "mailboxId", "filter", "before"],
+    queryParams: ["view", "mailboxId", "filter", "assigned", "before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3686,6 +3881,7 @@ export const operations = {
     path: "/v1/tracking/controls",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "resources.read",
@@ -3696,6 +3892,7 @@ export const operations = {
     path: "/v1/tracking-domains",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.read",
@@ -3706,6 +3903,7 @@ export const operations = {
     path: "/v1/drafts/waiting",
     pathParams: [],
     queryParams: ["before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "drafts.approve_shared",
@@ -3716,6 +3914,7 @@ export const operations = {
     path: "/v1/webhook-endpoints/{id}/deliveries",
     pathParams: ["id"],
     queryParams: ["before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -3726,6 +3925,7 @@ export const operations = {
     path: "/v1/webhook-endpoints",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -3736,6 +3936,7 @@ export const operations = {
     path: "/v1/personas/{id}/calibration/marks/{companyId}",
     pathParams: ["id", "companyId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "offers.update",
@@ -3745,7 +3946,8 @@ export const operations = {
     method: "POST",
     path: "/v1/fit/{companyId}/move-back",
     pathParams: ["companyId"],
-    queryParams: [],
+    queryParams: ["personaId"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -3756,6 +3958,7 @@ export const operations = {
     path: "/v1/campaigns/{id}/pause",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -3766,6 +3969,7 @@ export const operations = {
     path: "/v1/threads/{id}/intent",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "threads.label",
@@ -3776,6 +3980,7 @@ export const operations = {
     path: "/v1/imports/preview",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -3786,6 +3991,7 @@ export const operations = {
     path: "/v1/auth/access",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3796,6 +4002,7 @@ export const operations = {
     path: "/v1/auth/session",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3806,6 +4013,7 @@ export const operations = {
     path: "/v1/webhooks/buildbase",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3816,6 +4024,7 @@ export const operations = {
     path: "/v1/webhooks/gmail/{account}/{providerAppId}",
     pathParams: ["account", "providerAppId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3826,6 +4035,7 @@ export const operations = {
     path: "/v1/webhooks/graph/{channel}",
     pathParams: ["channel"],
     queryParams: ["validationToken"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -3836,6 +4046,7 @@ export const operations = {
     path: "/v1/review/{contactId}/reject",
     pathParams: ["contactId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
@@ -3846,6 +4057,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/commitments/{commitmentId}",
     pathParams: ["id", "commitmentId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.label",
@@ -3856,6 +4068,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/introductions/{introducedBy}/{name}",
     pathParams: ["id", "introducedBy", "name"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.label",
@@ -3866,6 +4079,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/notes/{noteId}",
     pathParams: ["id", "noteId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.label",
@@ -3876,6 +4090,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/relationships/{relationshipId}",
     pathParams: ["id", "relationshipId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.label",
@@ -3886,6 +4101,7 @@ export const operations = {
     path: "/v1/offers/{id}/answers/{number}",
     pathParams: ["id", "number"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "offers.update",
@@ -3896,6 +4112,7 @@ export const operations = {
     path: "/v1/contacts/providers/{provider}/key",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -3906,6 +4123,7 @@ export const operations = {
     path: "/v1/crm/{provider}/key",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -3916,6 +4134,7 @@ export const operations = {
     path: "/v1/deployment/agent-client",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -3926,6 +4145,7 @@ export const operations = {
     path: "/v1/discovery/{provider}/key",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -3936,6 +4156,7 @@ export const operations = {
     path: "/v1/campaigns/do-not-contact/{domain}",
     pathParams: ["domain"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -3946,6 +4167,7 @@ export const operations = {
     path: "/v1/models/instance/profiles",
     pathParams: [],
     queryParams: ["task"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -3956,6 +4178,7 @@ export const operations = {
     path: "/v1/mailboxes/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
@@ -3966,6 +4189,7 @@ export const operations = {
     path: "/v1/models/profiles",
     pathParams: [],
     queryParams: ["level", "scopeId", "task"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -3976,6 +4200,7 @@ export const operations = {
     path: "/v1/saved-views/{name}",
     pathParams: ["name"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -3986,6 +4211,7 @@ export const operations = {
     path: "/v1/domains/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -3996,6 +4222,7 @@ export const operations = {
     path: "/v1/notifications/slack",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -4006,6 +4233,7 @@ export const operations = {
     path: "/v1/tracking-domains/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -4016,6 +4244,7 @@ export const operations = {
     path: "/v1/webhook-endpoints/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -4026,6 +4255,7 @@ export const operations = {
     path: "/v1/dead-letters/{id}/replay",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 202,
     permission: "dead_letters.replay",
@@ -4036,6 +4266,7 @@ export const operations = {
     path: "/v1/webhook-endpoints/{id}/deliveries/{deliveryId}/replay",
     pathParams: ["id", "deliveryId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -4046,6 +4277,7 @@ export const operations = {
     path: "/v1/exports",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 202,
     permission: "data.export",
@@ -4056,6 +4288,7 @@ export const operations = {
     path: "/v1/companies/account-memory/reread",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4066,6 +4299,7 @@ export const operations = {
     path: "/v1/personas/{id}/research",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 202,
     permission: "offers.update",
@@ -4076,6 +4310,7 @@ export const operations = {
     path: "/v1/personas/{id}/agent",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "offers.update",
@@ -4086,6 +4321,7 @@ export const operations = {
     path: "/v1/attributes/{attributeId}/restore",
     pathParams: ["attributeId"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -4096,6 +4332,7 @@ export const operations = {
     path: "/v1/companies/{id}/restore",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4106,6 +4343,7 @@ export const operations = {
     path: "/v1/offers/{id}/restore",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "offers.update",
@@ -4116,6 +4354,7 @@ export const operations = {
     path: "/v1/personas/{id}/restore",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "offers.update",
@@ -4126,6 +4365,7 @@ export const operations = {
     path: "/v1/sequences/{id}/restore",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4136,6 +4376,7 @@ export const operations = {
     path: "/v1/campaigns/{id}/resume",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4146,6 +4387,7 @@ export const operations = {
     path: "/v1/mailboxes/{id}/resume",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "mailboxes.connect",
@@ -4156,6 +4398,7 @@ export const operations = {
     path: "/v1/api-keys/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -4166,6 +4409,7 @@ export const operations = {
     path: "/v1/drafts/{id}/rewrite",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
@@ -4176,6 +4420,7 @@ export const operations = {
     path: "/v1/deployment/checks/{check}",
     pathParams: ["check"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "instance_settings.read",
@@ -4186,6 +4431,7 @@ export const operations = {
     path: "/v1/imports",
     pathParams: [],
     queryParams: [],
+    headerParams: ["Idempotency-Key"],
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
@@ -4196,6 +4442,7 @@ export const operations = {
     path: "/v1/webhooks/buildbase/secret",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -4206,6 +4453,7 @@ export const operations = {
     path: "/v1/domains/cloudflare-token",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4216,6 +4464,7 @@ export const operations = {
     path: "/v1/contacts/providers/{provider}/key",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4226,6 +4475,7 @@ export const operations = {
     path: "/v1/crm/{provider}/key",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4236,6 +4486,7 @@ export const operations = {
     path: "/v1/deployment/agent-client",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -4246,6 +4497,7 @@ export const operations = {
     path: "/v1/deployment/buildbase",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -4256,6 +4508,7 @@ export const operations = {
     path: "/v1/discovery/{provider}/key",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4266,6 +4519,7 @@ export const operations = {
     path: "/v1/models/instance/profiles",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -4276,6 +4530,7 @@ export const operations = {
     path: "/v1/models/instance/keys/{provider}",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -4286,6 +4541,7 @@ export const operations = {
     path: "/v1/models/profiles",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4296,6 +4552,7 @@ export const operations = {
     path: "/v1/models/keys/{provider}",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4306,6 +4563,7 @@ export const operations = {
     path: "/v1/offers/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "offers.update",
@@ -4316,6 +4574,7 @@ export const operations = {
     path: "/v1/personas/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "offers.update",
@@ -4326,6 +4585,7 @@ export const operations = {
     path: "/v1/saved-views/{name}",
     pathParams: ["name"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -4336,6 +4596,7 @@ export const operations = {
     path: "/v1/sequences/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4346,6 +4607,7 @@ export const operations = {
     path: "/v1/setup/app-origins",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "public",
@@ -4356,6 +4618,7 @@ export const operations = {
     path: "/v1/setup/buildbase",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "public",
@@ -4366,6 +4629,7 @@ export const operations = {
     path: "/v1/notifications/slack",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4376,6 +4640,7 @@ export const operations = {
     path: "/v1/tracking-domains/setup",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -4386,6 +4651,7 @@ export const operations = {
     path: "/v1/discovery/{provider}/search",
     pathParams: ["provider"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4395,7 +4661,8 @@ export const operations = {
     method: "GET",
     path: "/v1/search",
     pathParams: [],
-    queryParams: ["q", "view", "mailboxId", "filter", "before"],
+    queryParams: ["q", "view", "mailboxId", "filter", "assigned", "before"],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "threads.read_shared",
@@ -4406,6 +4673,7 @@ export const operations = {
     path: "/v1/personas/{id}/agent/messages",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "offers.update",
@@ -4416,6 +4684,7 @@ export const operations = {
     path: "/v1/attributes/values/{target}/{entityId}/{attributeId}",
     pathParams: ["target", "entityId", "attributeId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "threads.label",
@@ -4426,6 +4695,7 @@ export const operations = {
     path: "/v1/tracking/controls/campaigns/{campaignId}",
     pathParams: ["campaignId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4436,6 +4706,7 @@ export const operations = {
     path: "/v1/tracking/controls/sequences/{sequenceId}/steps/{position}",
     pathParams: ["sequenceId", "position"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4446,6 +4717,7 @@ export const operations = {
     path: "/v1/sends/{id}/settle",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4456,6 +4728,7 @@ export const operations = {
     path: "/v1/auth/signout",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "public",
@@ -4466,6 +4739,7 @@ export const operations = {
     path: "/v1/personas/{id}/calibration",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 201,
     permission: "offers.update",
@@ -4476,6 +4750,7 @@ export const operations = {
     path: "/v1/template-library/personas/{id}/start",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "offers.update",
@@ -4486,6 +4761,7 @@ export const operations = {
     path: "/v1/template-library/sequences/{id}/start",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "campaigns.launch",
@@ -4496,6 +4772,7 @@ export const operations = {
     path: "/v1/mailboxes/oauth/start",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "mailboxes.connect",
@@ -4506,6 +4783,7 @@ export const operations = {
     path: "/v1/threads/{id}/draft",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 201,
     permission: "drafts.approve",
@@ -4516,6 +4794,7 @@ export const operations = {
     path: "/v1/enrollments/{id}/stop",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4526,6 +4805,7 @@ export const operations = {
     path: "/v1/personas/{id}/research/stop",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "offers.update",
@@ -4536,6 +4816,7 @@ export const operations = {
     path: "/v1/webhook-endpoints/{id}/test",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "settings.update",
@@ -4546,6 +4827,7 @@ export const operations = {
     path: "/v1/ownership/transfers",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "ownership.manage",
@@ -4556,6 +4838,7 @@ export const operations = {
     path: "/v1/drafts/{id}/undo",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: false,
     successStatus: 200,
     permission: "drafts.approve",
@@ -4566,6 +4849,7 @@ export const operations = {
     path: "/v1/review/{contactId}/reject/undo",
     pathParams: ["contactId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "drafts.approve",
@@ -4576,6 +4860,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/commitments/{commitmentId}",
     pathParams: ["id", "commitmentId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "threads.label",
@@ -4586,6 +4871,7 @@ export const operations = {
     path: "/v1/companies/{id}/account/notes/{noteId}",
     pathParams: ["id", "noteId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "threads.label",
@@ -4596,6 +4882,7 @@ export const operations = {
     path: "/v1/attributes/{attributeId}",
     pathParams: ["attributeId"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4606,6 +4893,7 @@ export const operations = {
     path: "/v1/campaigns/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "campaigns.launch",
@@ -4616,6 +4904,7 @@ export const operations = {
     path: "/v1/provider-apps/instance/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -4626,6 +4915,7 @@ export const operations = {
     path: "/v1/settings/{section}/instance",
     pathParams: ["section"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
@@ -4636,6 +4926,7 @@ export const operations = {
     path: "/v1/provider-apps/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4646,6 +4937,7 @@ export const operations = {
     path: "/v1/domains/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4656,6 +4948,7 @@ export const operations = {
     path: "/v1/settings/{section}",
     pathParams: ["section"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4666,6 +4959,7 @@ export const operations = {
     path: "/v1/tracking-domains/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4676,6 +4970,7 @@ export const operations = {
     path: "/v1/webhook-endpoints/{id}",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",
@@ -4686,6 +4981,7 @@ export const operations = {
     path: "/v1/setup/verify",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "public",
@@ -4696,6 +4992,7 @@ export const operations = {
     path: "/v1/auth/verify",
     pathParams: [],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "public",
@@ -4706,6 +5003,7 @@ export const operations = {
     path: "/v1/domains/{id}/records",
     pathParams: ["id"],
     queryParams: [],
+    headerParams: [],
     body: true,
     successStatus: 200,
     permission: "settings.update",

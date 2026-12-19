@@ -52,7 +52,7 @@ export type Error = {
 
 export type EventPage = {
   items: EventRecord[];
-  nextCursor: string | null;
+  next: string | null;
 };
 
 export type EventRecord = {
@@ -88,7 +88,7 @@ export type HandlerRun = {
 
 export type DeadLetterPage = {
   items: DeadLetter[];
-  nextCursor: string | null;
+  next: string | null;
 };
 
 export type DeadLetter = {
@@ -396,6 +396,11 @@ export type OwnedResource = {
   state: "active" | "awaiting_transfer" | "awaiting_reconnection";
 };
 
+export type AwaitingItem = OwnedResource & {
+  /** A mailbox's address, or a persona's, offer's or provider app's name; null when its row is gone. */
+  label: string | null;
+};
+
 export type ProviderAppList = {
   items: ProviderApp[];
   /** The redirect URI to register with the provider for any app added here. */
@@ -551,6 +556,8 @@ export type SmtpMailbox = {
   };
   /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
   visibility: "personal" | "shared";
+  /** Hosted mode: the 6-digit code from the check email, after a 409 `mailbox.address_unproven`. */
+  verificationCode?: string;
 };
 
 export type RemovedMailbox = {
@@ -608,7 +615,7 @@ export type DnsRecordCheck = {
 };
 
 export type DnsRecordFix = {
-  type: "MX" | "TXT";
+  type: "MX" | "TXT" | "CNAME";
   host: string;
   /** The value to enter, or null when only the mail provider can give it. */
   value: string | null;
@@ -784,6 +791,8 @@ export type InboxThread = {
   intent: string | null;
   triageStatus: "completed" | "needs_review" | null;
   needsReply: boolean;
+  /** The member who works the thread, in a shared mailbox; null for nobody. */
+  assignedTo: string | null;
 };
 
 /** Threads per filter, from the inbox's counters. */
@@ -815,7 +824,7 @@ export type InboxTriage = {
   status: "completed" | "needs_review";
   intent: string | null;
   confidence: number | null;
-  source: "rules" | "model" | "person" | null;
+  source: "rules" | "model" | "person" | "agent" | null;
   reviewReason: string | null;
   summary: string | null;
   questions: string[];
@@ -838,6 +847,17 @@ export type InboxIntentPick = {
     | "wrong_person"
     | "unsubscribe"
     | "auto_reply";
+};
+
+export type ThreadAssignee = {
+  threadId: string;
+  assignedTo: string | null;
+  assignedAt: number | null;
+};
+
+export type ThreadAssigneeInput = {
+  /** The member to assign (their BuildBase user id), or null for nobody. */
+  userId: string | null;
 };
 
 export type InboxSavedViews = {
@@ -1131,7 +1151,7 @@ export type EnrolmentInput = {
   /** The name the To header carries. */
   name?: string | null;
   mailboxId: string;
-  /** The prospect's IANA time zone, for the send window; the contact's stored one when left out, else UTC. */
+  /** The prospect's IANA time zone, for the send window; the contact's stored one when left out. With neither, the enrolment is refused (`sequence.time_zone_needed`). */
   timeZone?: string;
   /** Slot values: `data` such as first_name and company, `ai` such as opener. */
   values?: {
@@ -1188,6 +1208,16 @@ export type MailboxHealth = {
       rate: number;
     };
     pauseRate: number;
+    /** Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass. */
+    domain: "pending" | "passing" | "failing" | "not_added";
+  };
+  /** How replies are read from the mailbox (CR-139). */
+  reading: {
+    lastReadAt: number | null;
+    /** Since when every read of the mailbox has failed; null while reads succeed. */
+    failingSince: number | null;
+    /** The last failed read's code. */
+    errorCode: string | null;
   };
 };
 
@@ -1551,10 +1581,10 @@ export type PersonaAgentDraft = {
 
 export type PersonaAgentMessage = {
   text: string;
-  draft: PersonaAgentDraftInput;
+  draft?: PersonaAgentDraftInput;
 };
 
-/** The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. */
+/** The persona as the editor holds it now, saved or not (its name may still be blank); the agent works on it. Left out, the agent works on the draft it last wrote, else the persona's current version, else an empty persona. */
 export type PersonaAgentDraftInput = {
   name: string;
   /** The offer this persona is for (an offer in the workspace), or null. */
@@ -2190,7 +2220,8 @@ export type ImportSkip = {
     | "duplicate_in_file"
     | "already_in_workspace"
     | "suppressed"
-    | "do_not_contact";
+    | "do_not_contact"
+    | "company_archived";
 };
 
 export type ImportInput =
@@ -2319,8 +2350,15 @@ export type AttributeValueInput = {
 };
 
 export type RejectedCompanies = {
-  items: FitScore[];
+  items: RejectedCompany[];
   next: string | null;
+};
+
+export type RejectedCompany = FitScore & {
+  companyName: string | null;
+  companyDomain: string | null;
+  /** The persona's name, or null when it is private to someone else. */
+  personaName: string | null;
 };
 
 export type FitScore = {
@@ -2371,8 +2409,8 @@ export type ContactEmail = {
   contactId: string;
   name: string | null;
   title: string | null;
-  /** Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, or an import. */
-  source: "page" | "pattern" | "finder" | "import";
+  /** Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, an import, or a reply that named them as the person to write to. */
+  source: "page" | "pattern" | "finder" | "import" | "referral";
   /** The page's address, the pattern, or the finder's name; null for an import. */
   sourceDetail: string | null;
   status: "valid" | "risky" | "invalid" | "unchecked";
@@ -2417,7 +2455,7 @@ export type ReviewQueueItem = {
   email: {
     address: string;
     status: "valid" | "risky" | "invalid" | "unchecked";
-    source: "page" | "pattern" | "finder" | "import";
+    source: "page" | "pattern" | "finder" | "import" | "referral";
     checkedAt: number;
   } | null;
   score: number | null;
@@ -2458,7 +2496,7 @@ export type ReviewItem = {
     email: {
       address: string;
       status: "valid" | "risky" | "invalid" | "unchecked";
-      source: "page" | "pattern" | "finder" | "import";
+      source: "page" | "pattern" | "finder" | "import" | "referral";
       checkedAt: number;
     } | null;
   };
@@ -2696,7 +2734,7 @@ export type CampaignFooter = {
 } | null;
 
 export type CampaignLaunchCheck = {
-  key: "pool" | "mailbox" | "footer" | "sequence";
+  key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence";
   mailboxId: string | null;
   ok: boolean;
   problem:
@@ -2705,6 +2743,7 @@ export type CampaignLaunchCheck = {
     | "domain_not_added"
     | "domain_failing"
     | "main_domain"
+    | "main_domain_unset"
     | "too_many_mailboxes"
     | "footer_missing"
     | "sequence_slots"
@@ -2816,6 +2855,8 @@ export type Results = {
   partial: boolean;
   totals: {
     sent: number;
+    /** People whose first email went in the period: what a reply rate divides by. */
+    contacted: number;
     replied: number;
     positive: number;
     unsubscribed: number;
@@ -2837,6 +2878,8 @@ export type ResultGroup = {
   key: string;
   label: string;
   sent: number;
+  /** People whose first email went in the period: what a reply rate divides by. */
+  contacted: number;
   replied: number;
   positive: number;
   unsubscribed: number;
@@ -2958,6 +3001,8 @@ export type TrackingControl = {
   campaignId: string | null;
   sequenceId: string | null;
   position: number | null;
+  /** The sequence version the step's controls belong to; null for a campaign. */
+  version: number | null;
   opens: boolean | null;
   clicks: boolean | null;
   untrackedLinks: string[];
@@ -3040,6 +3085,10 @@ export type WebhookEndpoint = {
   description: string;
   events: string[];
   enabled: boolean;
+  /** Since when every delivery has failed; null after a success. New deliveries then wait for the retry job. */
+  failingSince: number | null;
+  /** `failing` when it was turned off for failing WEBHOOK_OUT_MAX_HOURS; turn it on again to resume. */
+  disabledReason: "failing" | null;
   /** The signing secret's last 4 characters. */
   secretLast4: string;
   createdAt: number;
@@ -3167,6 +3216,7 @@ export type CrmDoNotContactImportResult = {
   added: number;
   alreadyListed: number;
   invalid: number;
+  truncated: boolean;
 };
 
 export type AgentConnection = {
@@ -3193,6 +3243,10 @@ export type DataExport = {
   /** The zip's size, once ready. */
   bytes: number | null;
   failureCode: string | null;
+};
+
+export type DataExports = {
+  items: DataExport[];
 };
 
 export type DeletedPerson = {

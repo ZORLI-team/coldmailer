@@ -24,11 +24,21 @@ const ENTITIES: Readonly<Record<string, string>> = {
 const HEX = 16;
 const DECIMAL = 10;
 
+const LAST_CODE_POINT = 0x10ffff;
+const REPLACEMENT = "\uFFFD";
+
+/** A numeric entity's character; one past Unicode (`&#99999999;`) is U+FFFD, never a crash (CR-139). */
+function character(code: number): string {
+  return Number.isInteger(code) && code > 0 && code <= LAST_CODE_POINT
+    ? String.fromCodePoint(code)
+    : REPLACEMENT;
+}
+
 function decode(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
     if (name.startsWith("#x") || name.startsWith("#X"))
-      return String.fromCodePoint(Number.parseInt(name.slice(2), HEX));
-    if (name.startsWith("#")) return String.fromCodePoint(Number.parseInt(name.slice(1), DECIMAL));
+      return character(Number.parseInt(name.slice(2), HEX));
+    if (name.startsWith("#")) return character(Number.parseInt(name.slice(1), DECIMAL));
     return ENTITIES[name.toLowerCase()] ?? whole;
   });
 }

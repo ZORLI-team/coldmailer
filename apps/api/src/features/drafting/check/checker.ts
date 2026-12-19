@@ -22,6 +22,7 @@ import {
   linkAllowed,
   linksOf,
   namesPrice,
+  priceFiguresOf,
   wordCount,
 } from "./text.ts";
 
@@ -42,8 +43,13 @@ function labelsOf(context: DraftingContext) {
   return { evidence, theirs, messages, facts };
 }
 
-/** Every text the model was given, for the figures a draft may name. */
-export function contextCorpus(context: DraftingContext): string {
+/**
+ * Every text the model was given, for the figures a draft may name. With
+ * `ours`, only what we know (the prospect's own words left out), for the
+ * figures of a price: a prospect writing "$5" never makes a $5 price
+ * supported (CR-139).
+ */
+export function contextCorpus(context: DraftingContext, ours = false): string {
   const {
     voice,
     offer,
@@ -65,15 +71,19 @@ export function contextCorpus(context: DraftingContext): string {
     ...(company?.evidence.map((item) => item.quote) ?? []),
     contact.title ?? "",
     ...contact.outcomes,
-    thread.subject,
+    ours ? "" : thread.subject,
     // Not the messages' times: they would let any day or month number through.
-    ...thread.messages.map((entry) => (entry.summarised ? entry.summary : entry.text)),
-    ...thread.colleagues.map(
-      (each) => `${each.subject} ${each.summary} ${each.with ?? ""} ${each.lastSent ?? ""}`,
-    ),
-    triage.summary ?? "",
-    ...triage.questions.map((question) => question.text),
-    ...triage.proposedTimes,
+    ...thread.messages
+      .filter((entry) => !ours || entry.from === "us")
+      .map((entry) => (entry.summarised ? entry.summary : entry.text)),
+    ...(ours
+      ? []
+      : thread.colleagues.map(
+          (each) => `${each.subject} ${each.summary} ${each.with ?? ""} ${each.lastSent ?? ""}`,
+        )),
+    ours ? "" : (triage.summary ?? ""),
+    ...(ours ? [] : triage.questions.map((question) => question.text)),
+    ...(ours ? [] : triage.proposedTimes),
     ...(memory?.items.map((item) => item.text) ?? []),
     scheduling.bookingLink ?? "",
     ...(account?.commitments.map((item) => `${item.text} ${item.to ?? ""}`) ?? []),
@@ -114,6 +124,10 @@ function textFailures(answer: DraftAnswer, context: DraftingContext): CheckFailu
   const given = new Set(figuresOf(contextCorpus(context)));
   for (const figure of new Set(figuresOf(answer.body)))
     if (!given.has(figure)) failures.push({ check: "unsupported_figure", detail: figure });
+  const ours = new Set(figuresOf(contextCorpus(context, true)));
+  for (const figure of new Set(priceFiguresOf(answer.body)))
+    if (given.has(figure) && !ours.has(figure))
+      failures.push({ check: "unsupported_figure", detail: figure });
   if (context.offer?.pricingPublished !== true && namesPrice(answer.body))
     failures.push({ check: "price_not_published", detail: "price" });
   const allowed = {
@@ -176,6 +190,31 @@ export function checkDraft(answer: DraftAnswer, context: DraftingContext): Check
     ...commitmentFailures(answer.body, context.account, context.attributes),
     ...questionFailures(answer, context),
     ...formFailures(answer, context),
+  ];
+}
+
+/** Checks that read what the model listed beside its text, which written text does not have. */
+const LISTED_ONLY: readonly DraftCheck[] = ["no_next_step", "wrong_language"];
+
+/**
+ * The checks a reply written outside the model (by a person's agent) is held
+ * to: figures, prices, links, earlier commitments, length and signature.
+ * Claims, questions, language and next step need what the model lists with
+ * its text, so they are left out.
+ */
+export function writtenTextFailures(body: string, context: DraftingContext): CheckFailure[] {
+  const answer: DraftAnswer = {
+    body,
+    language: context.rules.language,
+    next_step: "",
+    questions: [],
+    claims: [],
+    unanswerable: [],
+  };
+  return [
+    ...textFailures(answer, context),
+    ...commitmentFailures(body, context.account, context.attributes),
+    ...formFailures(answer, context).filter((failure) => !LISTED_ONLY.includes(failure.check)),
   ];
 }
 

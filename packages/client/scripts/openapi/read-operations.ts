@@ -24,6 +24,8 @@ export interface Operation {
   readonly recentSignIn: boolean;
   readonly pathParams: readonly Parameter[];
   readonly queryParams: readonly Parameter[];
+  /** Headers the caller may set, such as `Idempotency-Key` on create routes. */
+  readonly headerParams: readonly Parameter[];
   /** The JSON request body, or null when the operation takes none. */
   readonly body: { readonly required: boolean; readonly schema: JsonSchema } | null;
   readonly successStatus: number;
@@ -79,6 +81,7 @@ function readOperation(path: string, method: HttpMethod, operation: JsonSchema):
     recentSignIn: operation["x-recent-sign-in"] === true,
     pathParams: readParameters(operation, "path"),
     queryParams: readParameters(operation, "query"),
+    headerParams: readParameters(operation, "header"),
     body:
       body === null
         ? null

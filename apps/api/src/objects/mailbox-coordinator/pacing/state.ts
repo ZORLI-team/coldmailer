@@ -13,6 +13,15 @@ export const slotKeySchema = z.string().min(1).max(200);
 
 const timed = z.strictObject({ key: slotKeySchema, at: z.number().int() });
 
+/** The ramp's progress in days the mailbox had slots on: a pause does not climb it (CR-139). */
+const rampDaysSchema = z.strictObject({
+  /** How many days had slots, the last one included. */
+  used: z.number().int().positive(),
+  /** The last of them (a UTC day number, `dayOf`). */
+  lastDay: z.number().int(),
+});
+export type RampDays = z.infer<typeof rampDaysSchema>;
+
 /** Whose slot it is: cold sends queue in order; replies go ahead of queued cold sends (CR-049). */
 export const slotPrioritySchema = z.enum(["cold", "reply"]);
 export type SlotPriority = z.infer<typeof slotPrioritySchema>;
@@ -23,8 +32,10 @@ const slot = timed.extend({ reply: z.literal(true).optional() });
 export const pacingStateSchema = z.strictObject({
   mailboxId: idSchema("mbx"),
   workspaceId: idSchema("ws"),
-  /** The first slot ever reserved: day 0 of the ramp. */
+  /** The first slot ever reserved. */
   rampStartedAt: z.number().int().nullable(),
+  /** The ramp's sending days; null before the first, or in a state kept before CR-139. */
+  rampDays: rampDaysSchema.nullable().default(null),
   /** Reserved send slots, kept for the bounce window and today's count. */
   slots: z.array(slot).readonly(),
   /** Bounces the inbound sync reported, kept for the bounce window. */
@@ -55,6 +66,7 @@ export function newPacingState(identity: PacingIdentity): PacingState {
   return {
     ...identity,
     rampStartedAt: null,
+    rampDays: null,
     slots: [],
     bounces: [],
     windowStartsAt: null,

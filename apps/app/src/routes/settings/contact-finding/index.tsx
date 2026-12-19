@@ -13,6 +13,7 @@ import { useState } from "react";
 import { cfw } from "./components/messages.ts";
 import { sw } from "../components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
+import { SettingsLock } from "../components/settings-lock.tsx";
 import { KeySheet } from "../discovery/components/key-sheet.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ProviderRow } from "../discovery/components/provider-row.tsx";
@@ -108,7 +109,7 @@ function ContactFindingScreen() {
   return (
     <div className="ce-app-page ce-settings">
       <SettingsHeader title={cfw("contactFinding.title")} text={cfw("contactFinding.text")} />
-      {body}
+      <SettingsLock>{body}</SettingsLock>
       {editing === null ? null : (
         <KeySheet
           name={editing.name}

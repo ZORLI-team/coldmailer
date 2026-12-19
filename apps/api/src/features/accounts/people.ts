@@ -7,6 +7,7 @@
  */
 import { newId, type Id } from "@ce/core/ids";
 import {
+  accountCommitmentSuggestions,
   accountCommitments,
   accountIntroductions,
   accountRelationships,
@@ -37,6 +38,8 @@ export function namesOf(headers: MailHeaders | undefined): Map<string, string> {
 export interface PeoplePlan {
   /** The contact id of each business address the workspace now knows. */
   readonly contactIds: ReadonlyMap<string, string>;
+  /** The contact id this plan made for each new address, in case another batch made it first. */
+  readonly invented: ReadonlyMap<string, string>;
   /** The company made from a domain in this plan, if any: its id and domain. */
   readonly created: { readonly id: Id<"co">; readonly domain: string } | null;
   /** The company id of each domain the workspace keeps (or now makes). */
@@ -97,11 +100,13 @@ export async function planPeople(
     );
   }
   const contactIds = new Map(known.map((contact) => [contact.email ?? "", contact.id]));
+  const invented = new Map<string, string>();
   for (const address of business) {
     const companyId = companyIds.get(companyDomainOf(address) ?? "");
     if (contactIds.has(address) || companyId === undefined) continue;
     const id = newId("ct");
     contactIds.set(address, id);
+    invented.set(address, id);
     const name = request.names.get(address) ?? null;
     add(
       repository.insert(
@@ -122,7 +127,7 @@ export async function planPeople(
       ),
     );
   }
-  return { contactIds, created, companyIds };
+  return { contactIds, invented, created, companyIds };
 }
 
 /** The company id of `domain` as the batch leaves it, for rows written with a guessed one. */
@@ -153,4 +158,46 @@ export function settleCreated(
   add(repository.update(contacts, { companyId }, eq(contacts.companyId, guessed)));
   for (const table of [accountCommitments, accountRelationships, accountIntroductions])
     add(repository.update(table, { companyId }, eq(table.companyId, guessed)));
+}
+
+/**
+ * Rows a batch wrote with a contact id it made, pointed at the contact the
+ * address really has (CR-139): when another batch added the address first,
+ * this batch's contact was not written and its id names no one. A
+ * relationship both batches recorded then collides, which fails the batch
+ * and retries the event, and the retry reads the contact.
+ */
+export function settleInvented(
+  repository: ScopedRepository,
+  add: (query: ScopedQuery<unknown>) => void,
+  plan: PeoplePlan,
+): void {
+  for (const [address, guessed] of plan.invented) {
+    const contactId = repository.first(contacts, contacts.id, {
+      where: eq(contacts.email, address),
+    });
+    for (const table of [accountCommitments, accountCommitmentSuggestions])
+      add(repository.update(table, { contactId }, eq(table.contactId, guessed)));
+    add(
+      repository.update(
+        accountRelationships,
+        { contactId },
+        eq(accountRelationships.contactId, guessed),
+      ),
+    );
+    add(
+      repository.update(
+        accountRelationships,
+        { relatedContactId: contactId },
+        eq(accountRelationships.relatedContactId, guessed),
+      ),
+    );
+    add(
+      repository.update(
+        accountIntroductions,
+        { introducedBy: contactId },
+        eq(accountIntroductions.introducedBy, guessed),
+      ),
+    );
+  }
 }

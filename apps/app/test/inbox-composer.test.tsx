@@ -7,7 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { API, installNetwork, json } from "./fixtures/fake-api.ts";
+import { API, apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import {
   approval,
   draft,
@@ -41,7 +41,7 @@ const DISCARD = `POST ${API}/v1/drafts/${DRAFT}/discard`;
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -143,6 +143,29 @@ describe("the composer", () => {
     });
   });
 
+  it("CR-139 an approval that fails after an edit says so, and the edit stays saved", async () => {
+    const network = installNetwork(
+      inboxRoutes({
+        [EDIT]: () => json(200, { draft: draft({ version: 2, body: "Hi Priya, yes." }) }),
+        [APPROVE]: () => apiError(409, "draft.version_conflict"),
+      }),
+    );
+    await openThread();
+    const form = await composer();
+    const text = within(form).getByLabelText("Reply text");
+    await userEvent.clear(text);
+    await userEvent.type(text, "Hi Priya, yes.");
+    network.routes[THREAD_DRAFT] = () =>
+      json(200, { draft: draft({ version: 2, body: "Hi Priya, yes." }) });
+    await userEvent.click(within(form).getByRole("button", { name: "Approve and send" }));
+    expect(
+      await screen.findByText(
+        "Your edit is saved, but the reply was not approved. Check it and approve it again.",
+      ),
+    ).toBeTruthy();
+    expect(network.sent(APPROVE)[0]?.body).toEqual({ version: 2 });
+  });
+
   it("AC-F030-3 a sent reply shows when it went out and what was changed from the draft", async () => {
     const sentAt = Date.UTC(2026, 10, 5, 10, 0);
     installNetwork(
@@ -235,5 +258,26 @@ describe("the composer", () => {
     await waitFor(() => {
       expect(network.sent(DISCARD)[0]?.body).toEqual({ version: 2 });
     });
+  });
+  it("CR-139 asking for a rewrite of a draft waiting for approval never approves or saves it", async () => {
+    const network = installNetwork(
+      inboxRoutes({
+        [THREAD_DRAFT]: () => json(200, { draft: draft({ status: "needs_approval", version: 2 }) }),
+        [APPROVE]: () => json(200, { draft: draft({ status: "approved", version: 2 }) }),
+        [EDIT]: () => json(200, { draft: draft({ version: 3 }) }),
+        [REWRITE]: () => json(200, { draft: draft({ status: "needs_approval", version: 3 }) }),
+      }),
+    );
+    await openThread();
+    const form = await composer();
+    await userEvent.click(within(form).getByRole("button", { name: "Ask for a rewrite" }));
+    const dialog = await screen.findByRole("dialog", { name: "Ask for a rewrite" });
+    await userEvent.type(within(dialog).getByLabelText("What should change?"), "Shorter");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Rewrite" }));
+    await waitFor(() => {
+      expect(network.sent(REWRITE)[0]?.body).toEqual({ version: 2, instruction: "Shorter" });
+    });
+    expect(network.sent(APPROVE)).toEqual([]);
+    expect(network.sent(EDIT)).toEqual([]);
   });
 });

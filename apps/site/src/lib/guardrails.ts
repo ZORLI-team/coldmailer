@@ -39,7 +39,7 @@ export function guardrails(policy: Map<string, string>): Guardrail[] {
     { what: "Unsubscribe", rule: "One click, honoured at once in every workspace" },
     {
       what: "Tracking",
-      rule: "Off until you turn it on; opens are never tracked for recipients in France",
+      rule: "Off until you turn it on; opens are never tracked for recipients we can place in France (by time zone or domain)",
     },
   ];
 }

@@ -39,7 +39,9 @@ export const saveAppOriginsRoute = defineRoute({
       },
       400: errorResponse("The body is not valid."),
       401: errorResponse("The setup code is wrong, or nobody is signed in."),
-      403: errorResponse("The setup code stopped working, or the caller is not an instance admin."),
+      403: errorResponse(
+        "The setup code stopped working, the caller is not an instance admin, or an admin's sign-in is not recent enough.",
+      ),
       409: errorResponse("Setup changed at the same time; load it again and retry."),
       422: errorResponse(
         "An origin is not an https origin on the API's domain, or the list leaves out this page's own.",
@@ -48,7 +50,7 @@ export const saveAppOriginsRoute = defineRoute({
   }),
   handler: async (c) => {
     const body = c.req.valid("json");
-    const access = await setupAccess(c, body.token);
+    const access = await setupAccess(c, body.token, true);
     const apiHost = new URL(c.req.url).hostname;
     const origins = body.origins.map((origin) => origin.replace(/\/+$/, ""));
     const invalid = origins.filter(

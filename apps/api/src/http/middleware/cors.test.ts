@@ -5,6 +5,7 @@ import { CORS_PREFLIGHT_CACHE_SECONDS } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { API_ORIGIN, APP_ORIGIN, CONFIGURED, get, testApp } from "../fixtures/http.ts";
 import { CORRELATION_HEADER } from "./correlation.ts";
+import { IDEMPOTENCY_HEADER, REPLAYED_HEADER } from "./idempotency.ts";
 
 function preflight(origin: string, env: object = CONFIGURED) {
   const { app } = testApp();
@@ -40,6 +41,14 @@ describe("CORS", () => {
     expect(response.headers.get("Access-Control-Allow-Credentials")).toBe("true");
     expect(response.headers.get("Access-Control-Allow-Methods")).toContain("POST");
     expect(response.headers.get("Access-Control-Allow-Headers")).toContain(CORRELATION_HEADER);
+  });
+
+  it("CR-123 the app may send Idempotency-Key on a create and read whether it was replayed", async () => {
+    const answer = await preflight(APP_ORIGIN);
+    expect(answer.headers.get("Access-Control-Allow-Headers")).toContain(IDEMPOTENCY_HEADER);
+    const { app } = testApp();
+    const response = await get(app, "/health", { Origin: APP_ORIGIN });
+    expect(response.headers.get("Access-Control-Expose-Headers")).toContain(REPLAYED_HEADER);
   });
 
   it("CR-123 PERF-4 a browser may reuse an allowed preflight's answer instead of asking again", async () => {

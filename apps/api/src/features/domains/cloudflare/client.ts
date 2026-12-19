@@ -6,24 +6,16 @@
  * `domain.cloudflare_refused`; no answer within DNS_LOOKUP_TIMEOUT_SECONDS,
  * a 5xx or an unreadable answer is `domain.cloudflare_unavailable`.
  */
-import { DNS_LOOKUP_TIMEOUT_SECONDS } from "@ce/core/constants";
-import { AppError } from "@ce/core/errors";
 import { z } from "zod";
+import { cloudflareApi } from "../../../platform/cloudflare/api.ts";
 import type { Fetcher } from "../dns/doh.ts";
 import { DOMAIN_ERRORS } from "../errors.ts";
 
-export const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
+export { CLOUDFLARE_API } from "../../../platform/cloudflare/api.ts";
 
-const MS_PER_SECOND = 1000;
-const HTTP_SERVER_ERROR = 500;
 /** `ttl: 1` is Cloudflare's "automatic". */
 const AUTOMATIC_TTL = 1;
 
-const envelope = z.object({
-  success: z.boolean(),
-  errors: z.array(z.object({ code: z.number().optional() })).optional(),
-  result: z.unknown(),
-});
 const zones = z.array(z.object({ id: z.string().min(1), name: z.string() }));
 const records = z.array(z.object({ id: z.string(), content: z.string() }));
 
@@ -42,38 +34,13 @@ export function unquoted(content: string): string {
 }
 
 export function cloudflareDns(options: { fetch: Fetcher; token: string }): CloudflareDns {
-  async function call(path: string, init: RequestInit = {}): Promise<unknown> {
-    let response: Response;
-    try {
-      response = await options.fetch(`${CLOUDFLARE_API}${path}`, {
-        ...init,
-        headers: { authorization: `Bearer ${options.token}`, "content-type": "application/json" },
-        signal: AbortSignal.timeout(DNS_LOOKUP_TIMEOUT_SECONDS * MS_PER_SECOND),
-      });
-    } catch (error) {
-      throw new AppError(DOMAIN_ERRORS.cloudflareUnavailable, { cause: error });
-    }
-    if (response.status >= HTTP_SERVER_ERROR)
-      throw new AppError(DOMAIN_ERRORS.cloudflareUnavailable, {
-        details: { status: response.status },
-      });
-    const parsed = envelope.safeParse(await response.json().catch(() => null));
-    if (!parsed.success) throw new AppError(DOMAIN_ERRORS.cloudflareUnavailable);
-    if (!response.ok || !parsed.data.success)
-      throw new AppError(DOMAIN_ERRORS.cloudflareRefused, {
-        details: {
-          status: response.status,
-          codes: (parsed.data.errors ?? []).flatMap((error) => error.code ?? []),
-        },
-      });
-    return parsed.data.result;
-  }
-
-  function resultOf<Schema extends z.ZodType>(schema: Schema, value: unknown): z.output<Schema> {
-    const parsed = schema.safeParse(value);
-    if (!parsed.success) throw new AppError(DOMAIN_ERRORS.cloudflareUnavailable);
-    return parsed.data;
-  }
+  const { call, resultOf } = cloudflareApi({
+    ...options,
+    errors: {
+      refused: DOMAIN_ERRORS.cloudflareRefused,
+      unavailable: DOMAIN_ERRORS.cloudflareUnavailable,
+    },
+  });
 
   return {
     async verify() {

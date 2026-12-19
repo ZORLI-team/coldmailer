@@ -3,24 +3,48 @@
  * WEBHOOK_RETRIES_PER_SWEEP deliveries due soonest are tried again, each
  * written with its outcome in its own batch. A delivery whose endpoint was
  * turned off fails (`endpoint_disabled`) instead of being posted; a retry
- * left behind by a removed endpoint or delivery is dropped.
+ * left behind by a removed endpoint or delivery is dropped. Each retry is
+ * claimed first by moving its due time past the longest a run can take
+ * (CR-139), so two overlapping runs never post the same delivery twice.
+ * A retry whose delivery cannot be read for another reason (D1 down) is
+ * kept for a later run, never dropped (CR-139).
  */
-import { WEBHOOK_RETRIES_PER_SWEEP } from "@ce/core/constants";
-import { toAppError } from "@ce/core/errors";
+import { WEBHOOK_OUT_TIMEOUT_SECONDS, WEBHOOK_RETRIES_PER_SWEEP } from "@ce/core/constants";
+import { isAppError, toAppError } from "@ce/core/errors";
 import type { EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { asc, eq, lte, webhookEndpoints, webhookRetries, type Row } from "@ce/db";
+import { and, asc, eq, lte, webhookEndpoints, webhookRetries, type Row } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { WebhookContext } from "./context.ts";
 import { attempt, settle } from "./deliveries.ts";
+import { WEBHOOK_ERRORS } from "./errors.ts";
+import { healthAfter } from "./health.ts";
 import { requireDelivery, unitSink } from "./send.ts";
 import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { createVault } from "../../platform/vault/index.ts";
 import { webhookFetch } from "./network.ts";
 
 const SYSTEM = "system";
+const MS_PER_SECOND = 1000;
+/** The longest one run can take: every retry of a sweep waiting out its timeout. */
+const CLAIM_MS = WEBHOOK_RETRIES_PER_SWEEP * WEBHOOK_OUT_TIMEOUT_SECONDS * MS_PER_SECOND;
+
+/** Takes the retry for this run; false when another run took it first. */
+async function claim(context: WebhookContext, retry: Row<typeof webhookRetries>) {
+  const { db, now } = context.runtime;
+  const [rows] = await db.batch([
+    db
+      .forInstance()
+      .update(
+        webhookRetries,
+        { dueAt: now() + CLAIM_MS },
+        and(eq(webhookRetries.deliveryId, retry.deliveryId), eq(webhookRetries.dueAt, retry.dueAt)),
+      ),
+  ]);
+  return rows.length > 0;
+}
 
 async function retryOne(
   context: WebhookContext,
@@ -32,7 +56,13 @@ async function retryOne(
   const instance = db.forInstance();
   const drop = () =>
     instance.delete(webhookRetries, eq(webhookRetries.deliveryId, retry.deliveryId));
-  const delivery = await requireDelivery(context, workspaceId, retry.deliveryId).catch(() => null);
+  // Only a delivery that is gone drops its retry; any other failure keeps it (CR-139).
+  const delivery = await requireDelivery(context, workspaceId, retry.deliveryId).catch(
+    (error: unknown) => {
+      if (isAppError(error) && error.code === WEBHOOK_ERRORS.notFound.code) return null;
+      throw error;
+    },
+  );
   const repository = db.forWorkspace(workspaceId);
   const [endpoint] =
     delivery === null
@@ -60,6 +90,10 @@ async function retryOne(
     sink,
     disabled ? "endpoint_disabled" : "gave_up",
   );
+  if (!disabled) {
+    const at = { now: context.runtime.now(), correlationId };
+    for (const query of healthAfter(db, workspaceId, endpoint, outcome, at)) uow.add(query);
+  }
   await commitAndDispatch(context.runtime, uow, events, context.logger);
   return status;
 }
@@ -75,6 +109,7 @@ export async function retryWebhookDeliveries(context: WebhookContext): Promise<n
   for (const retry of due) {
     const correlationId = context.runtime.newId("cor");
     try {
+      if (!(await claim(context, retry))) continue;
       const status = await retryOne(context, retry, correlationId);
       context.logger.info("webhook delivery retried", { deliveryId: retry.deliveryId, status });
     } catch (error) {

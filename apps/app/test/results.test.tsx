@@ -22,7 +22,7 @@ beforeEach(() => {
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -38,16 +38,17 @@ describe("results", () => {
     expect(screen.getByRole("link", { name: "1,240 sent: show the threads" }).textContent).toBe(
       "1,240",
     );
-    expect(screen.getAllByText("7.7% of sent")).toHaveLength(1);
+    // CR-139: shares are of the 620 people contacted, not the 1,240 emails sent.
+    expect(screen.getAllByText("15.5% of 620 people contacted")).toHaveLength(1);
     const chart = screen.getByRole("list", { name: "Reply rate and positive rate by persona" });
     expect(within(chart).getByText("Agency finance lead")).toBeTruthy();
-    expect(within(chart).getByText("7.7% replied")).toBeTruthy();
-    expect(within(chart).getByText("2.5% positive")).toBeTruthy();
+    expect(within(chart).getByText("15.5% replied")).toBeTruthy();
+    expect(within(chart).getByText("5% positive")).toBeTruthy();
     const angles = screen.getByRole("table", {
       name: "Sends, replies and positive replies by angle",
     });
     const angle = within(angles).getByRole("row", { name: /Hiring a billing role/ });
-    expect(within(angle).getByText("4.1%")).toBeTruthy();
+    expect(within(angle).getByText("8.3%")).toBeTruthy();
     const steps = screen.getByRole("table", { name: "Sends and replies by step" });
     expect(within(steps).getByText("1, first email")).toBeTruthy();
     expect(within(steps).getByText("53.1%")).toBeTruthy();
@@ -81,7 +82,7 @@ describe("results", () => {
     // 4 totals, 2 per persona, 3 for each angle, step and mailbox row, 2 per model.
     expect(links).toHaveLength(4 + 2 + 3 * 5 + 2 * 2);
     await userEvent.click(
-      screen.getByRole("link", { name: "Agency finance lead: 2.5% positive. Show the threads" }),
+      screen.getByRole("link", { name: "Agency finance lead: 5% positive. Show the threads" }),
     );
     await screen.findByRole("heading", { level: 1, name: "Positive replies" });
     expect(currentPath()).toContain("/results/threads");
@@ -122,6 +123,6 @@ describe("results", () => {
     );
     installNetwork(resultRoutes({ [RESULTS]: () => apiError(500, "internal.error") }));
     renderAppAt("/results");
-    expect(await screen.findByText("That did not work")).toBeTruthy();
+    expect(await screen.findByText("That did not work.")).toBeTruthy();
   });
 });

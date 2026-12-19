@@ -15,10 +15,14 @@ import { repoRoot } from "./helpers.js";
 const read = (rel) => readFileSync(join(repoRoot, rel), "utf8");
 
 /**
+ * @typedef {Record<string, unknown> & { env?: Record<string, Record<string, unknown>> }} WranglerConfig
+ */
+
+/**
  * A wrangler.jsonc without its whole-line comments (the only kind the
  * repository's configurations use).
  * @param {string} rel
- * @returns {Record<string, any>}
+ * @returns {WranglerConfig}
  */
 function wranglerConfig(rel) {
   const text = read(rel)
@@ -81,7 +85,7 @@ const app = wranglerConfig("apps/app/wrangler.jsonc");
 const TOP_LEVEL = '--env=""';
 const STAGING = "--env staging";
 /** The deployed API Worker: its `staging` environment. */
-const deployedApi = /** @type {Record<string, any>} */ (api["env"]?.["staging"] ?? {});
+const deployedApi = api.env?.["staging"] ?? {};
 /** Bindings an environment does not inherit, so `staging` repeats the top level's. */
 const BINDINGS = [
   "d1_databases",
@@ -135,9 +139,10 @@ describe("the staging deploy", () => {
     const created = migrations.flatMap((migration) => migration.new_sqlite_classes ?? []);
     expect(new Set(created).size).toBe(created.length);
     for (const config of [api, deployedApi, api["env"]?.["dev"] ?? {}]) {
-      const objects = /** @type {{ class_name: string }[]} */ (
-        config["durable_objects"]?.["bindings"] ?? []
+      const durable = /** @type {{ bindings?: { class_name: string }[] } | undefined} */ (
+        config["durable_objects"]
       );
+      const objects = durable?.bindings ?? [];
       for (const { class_name } of objects) expect(created, class_name).toContain(class_name);
       // Migrations are inherited from the top level, never repeated in an environment.
       if (config !== api) expect(config["migrations"]).toBeUndefined();

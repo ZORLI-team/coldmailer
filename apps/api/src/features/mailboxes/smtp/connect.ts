@@ -4,19 +4,27 @@
  * are accepted; both servers are signed in to through the SMTP and IMAP
  * adapter's tester before anything is saved; then the mailbox is connected
  * (or its owner reconnects it) with the password in the vault.
+ *
+ * In hosted mode a new address is proven too (`proof.ts`, CR-139): a check
+ * email found over IMAP, or the code it carries. A reconnect of an address
+ * the workspace already has is not checked again.
  */
 import { IMAP_PORTS, SMTP_PORTS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
+import { workerBilling } from "../../../platform/billing/index.ts";
 import { isWorkspaceActive } from "../../../platform/provisioning/directory.ts";
 import { connectMailbox, type Connected } from "../connect.ts";
 import type { MailboxesContext } from "../context.ts";
 import { MAILBOX_ERRORS } from "../errors.ts";
 import { normalizeAddress, type Actor, type Visibility } from "../model.ts";
+import { findByAddress } from "../store.ts";
+import { proveAddress, refuseServer } from "./proof.ts";
 import {
   credentialTestOutcomeSchema,
   type CredentialTestRequest,
   type MailServer,
+  type MailServerTester,
 } from "./tester.ts";
 
 /** Submission with STARTTLS (RFC 6409); the other accepted ports speak TLS from the start. */
@@ -37,6 +45,8 @@ export interface SmtpConnectRequest {
   readonly password: string;
   readonly smtp: ServerInput;
   readonly imap: ServerInput;
+  /** Hosted mode: the check email's code, when the API asked for it. */
+  readonly verificationCode?: string | null;
 }
 
 function serverOf(input: ServerInput): MailServer {
@@ -48,7 +58,10 @@ function serverOf(input: ServerInput): MailServer {
 }
 
 /** Asks the tester to sign in to both servers; refuses with what failed where. */
-async function test(context: MailboxesContext, request: CredentialTestRequest): Promise<void> {
+async function test(
+  context: MailboxesContext,
+  request: CredentialTestRequest,
+): Promise<MailServerTester> {
   const tester = context.testers.get();
   if (tester === null)
     throw new AppError(MAILBOX_ERRORS.providerUnavailable, { details: { provider: "smtp" } });
@@ -62,14 +75,14 @@ async function test(context: MailboxesContext, request: CredentialTestRequest): 
     source: "mail server test",
     error: MAILBOX_ERRORS.providerFailed,
   });
-  if (outcome.kind === "refused")
-    throw new AppError(MAILBOX_ERRORS.credentialsRefused, { details: { server: outcome.server } });
-  if (outcome.kind === "unreachable") {
-    const server = request[outcome.server];
-    throw new AppError(MAILBOX_ERRORS.serverUnreachable, {
-      details: { server: outcome.server, host: server.host, port: server.port },
-    });
-  }
+  if (outcome.kind !== "ok") refuseServer(outcome, request);
+  return tester;
+}
+
+/** Hosted mode, a new address: is it read by this account? (CR-139) */
+async function needsProof(context: MailboxesContext, actor: Actor, address: string) {
+  if ((await workerBilling().mode()) !== "hosted") return false;
+  return (await findByAddress(context.runtime.db, actor.workspaceId, address)) === null;
 }
 
 export async function connectSmtp(
@@ -85,12 +98,15 @@ export async function connectSmtp(
     throw new AppError(MAILBOX_ERRORS.workspaceInactive);
   const address = normalizeAddress(request.address);
   const servers = { smtp: serverOf(smtp), imap: serverOf(imap) };
-  await test(context, {
+  const credentials: CredentialTestRequest = {
     address,
     username: request.username,
     password: request.password,
     ...servers,
-  });
+  };
+  const tester = await test(context, credentials);
+  if (await needsProof(context, actor, address))
+    await proveAddress(context, tester, actor, credentials, request.verificationCode ?? null);
   return connectMailbox(context, {
     actor,
     visibility: request.visibility,

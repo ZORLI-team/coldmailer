@@ -37,8 +37,8 @@ function filtersOf(query: EventQuery): SQL[] {
     query.since === undefined ? undefined : gte(outboxEvents.createdAt, Date.parse(query.since)),
     query.until === undefined ? undefined : lt(outboxEvents.createdAt, Date.parse(query.until)),
   ];
-  if (query.cursor !== undefined) {
-    const { createdAt, key } = decodeCursor(query.cursor);
+  if (query.before !== undefined) {
+    const { createdAt, key } = decodeCursor(query.before);
     filters.push(
       or(
         lt(outboxEvents.createdAt, createdAt),
@@ -56,7 +56,7 @@ export async function listEvents(repository: ScopedRepository, query: EventQuery
     limit: query.limit + 1,
   });
   const page = pageOf(rows, query.limit, (row) => ({ createdAt: row.createdAt, key: row.id }));
-  return { items: page.items.map(eventRecord), nextCursor: page.nextCursor };
+  return { items: page.items.map(eventRecord), next: page.next };
 }
 
 export const listEventsRoute = defineRoute({

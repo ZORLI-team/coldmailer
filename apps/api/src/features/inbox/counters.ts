@@ -120,6 +120,7 @@ function refresh(repository: ScopedRepository, target: IndexTarget): ScopedQuery
       companyId: repository.first(threads, threads.companyId, thread),
       lastActivityAt: repository.first(threads, threads.lastMessageAt, thread),
       lastInboundAt: repository.first(threads, threads.lastInboundAt, thread),
+      assignedTo: repository.first(threads, threads.assignedTo, thread),
       participants: repository.jsonArray(
         threadParticipants,
         threadParticipants.address,

@@ -6,6 +6,7 @@
  * changes the draft saves it before moving on; launching stays a person's
  * click on the review, after a confirmation.
  */
+import type { Schemas } from "@ce/client";
 import { Button, Loading, Notice } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -50,6 +51,22 @@ function Shell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+/**
+ * The personas to pick from for the offer: those written for it first, then
+ * those written for no offer, which suit any (CR-139: hiding them left a new
+ * workspace's first persona unpickable).
+ */
+function personasFor(
+  personas: readonly Schemas.PersonaSummary[],
+  offerId: string | null,
+): Schemas.PersonaSummary[] {
+  if (offerId === null) return [...personas];
+  return [
+    ...personas.filter((persona) => persona.offer?.id === offerId),
+    ...personas.filter((persona) => persona.offer === null),
+  ];
 }
 
 export function CampaignWizard({ search, go }: CampaignWizardProps) {
@@ -133,7 +150,8 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
     body = (
       <PersonaStep
         {...common}
-        personas={personas.filter((persona) => offerId === null || persona.offer?.id === offerId)}
+        personas={personasFor(personas, offerId)}
+        offerId={offerId}
         offerName={offers.find((offer) => offer.id === offerId)?.name ?? null}
         chosen={personaId}
         draft={draft}

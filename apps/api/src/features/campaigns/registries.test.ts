@@ -2,7 +2,7 @@
 // reply drafts in a campaign's thread read the offer it sells (CR-067), mail
 // from a claimed company is known to the outreach filter (CR-050), and an
 // enrolment names the contact's stored time zone when none is given (CR-071).
-import { contacts, enrollments, eq } from "@ce/db";
+import { and, angles, contacts, enrollments, eq } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { outreachDirectory } from "../inbound/directory.ts";
 import { campaignOfferSource } from "./offer-source.ts";
@@ -47,6 +47,24 @@ describe("campaigns in other features", () => {
       offerId: offer.id,
     });
     await send("POST", `/v1/campaigns/${campaign.id}/launch`, setUp.as);
+    // CR-139: an angle written for another offer would pitch one thing and reply with another.
+    const mismatched = await send("POST", `/v1/review/${setUp.contactId}/approve`, setUp.as, {
+      runId: setUp.runId,
+    });
+    expect(mismatched.status).toBe(409);
+    expect(await mismatched.json()).toMatchObject({
+      error: { code: "review.angle_offer_differs" },
+    });
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(setUp.workspaceId)
+        .update(
+          angles,
+          { offerId: offer.id, offerVersion: 1 },
+          and(eq(angles.contactId, setUp.contactId), eq(angles.runId, setUp.runId)),
+        ),
+    ]);
     const approved = await send("POST", `/v1/review/${setUp.contactId}/approve`, setUp.as, {
       runId: setUp.runId,
     });
@@ -112,6 +130,7 @@ describe("campaigns in other features", () => {
       email: "someone@elsewhere.example",
       mailboxId,
     });
-    expect(await unknown.json()).toMatchObject({ timeZone: "UTC" });
+    // CR-139: with none stored either, the enrolment is refused rather than sent on UTC hours.
+    expect(await unknown.json()).toMatchObject({ error: { code: "sequence.time_zone_needed" } });
   });
 });

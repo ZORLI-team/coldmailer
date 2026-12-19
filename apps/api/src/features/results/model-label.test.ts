@@ -6,7 +6,7 @@ describe("a model's name on Results", () => {
     expect(modelLabelOf("workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast")).toBe(
       "Workers AI, large",
     );
-    expect(modelLabelOf("anthropic/claude-sonnet-4-5")).toBe("Claude, Sonnet");
+    expect(modelLabelOf("anthropic/claude-sonnet-5-5")).toBe("Claude Sonnet 5.5");
   });
 
   it("AC-F043-3 a model its provider does not list is named by the provider and the model id", () => {

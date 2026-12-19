@@ -29,6 +29,8 @@ export interface MailboxesTableProps {
   mailboxes: readonly MailboxHealth[];
   busy: boolean;
   onResume: (mailbox: MailboxHealth) => void;
+  /** Whether this person may resume it: the one who connected it, or an Owner or Admin. */
+  mayResume: (mailbox: MailboxHealth) => boolean;
 }
 
 function connectionOf(mailbox: MailboxHealth): string {
@@ -58,7 +60,7 @@ function SentToday({ mailbox }: { mailbox: MailboxHealth }) {
   );
 }
 
-export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProps) {
+export function MailboxesTable({ mailboxes, busy, onResume, mayResume }: MailboxesTableProps) {
   return (
     <Table>
       <TableCaption>{mxw("mailboxes.caption")}</TableCaption>
@@ -121,7 +123,7 @@ export function MailboxesTable({ mailboxes, busy, onResume }: MailboxesTableProp
                 <StatusChip tone={status.tone}>{mxw(status.label)}</StatusChip>
               </TableCell>
               <TableCell>
-                {mailbox.sending.paused && mailbox.access === "full" ? (
+                {mailbox.sending.paused && mayResume(mailbox) ? (
                   <Button
                     disabled={busy}
                     onClick={() => {

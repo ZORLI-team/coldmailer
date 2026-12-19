@@ -14,13 +14,26 @@
  *   topic and `minutes` the oldest one's age.
  *
  * "Crossed" means within the last check interval, so the check keeps no state.
+ *
+ * The alert must not wait on the pipeline it watches (CR-139): after the
+ * commit, the check runs the `alert.raised` handlers itself, at once. The
+ * processed mark makes the queued copy a no-op; if the inline run fails, the
+ * queued copy (or the sweeper) still delivers it.
  */
 import { DLQ_ALERT_MINUTES, QUEUE_LAG_ALERT_MINUTES } from "@ce/core/constants";
-import { createEvent, EVENT_CATALOG, type EventTopic } from "@ce/core/events";
+import { toAppError } from "@ce/core/errors";
+import {
+  createEvent,
+  EVENT_CATALOG,
+  parseEvent,
+  type EventEnvelope,
+  type EventTopic,
+} from "@ce/core/events";
 import type { Logger } from "@ce/core/logger";
 import type { BacklogSummary } from "@ce/db";
 import { groupBy, topicOf } from "../events/dispatcher.ts";
 import { commitAndDispatch } from "../events/publish.ts";
+import { runHandler } from "../events/run-handler.ts";
 import type { EventRuntime } from "../events/runtime.ts";
 
 const MS_PER_MINUTE = 60_000;
@@ -114,5 +127,27 @@ export async function checkAlerts(runtime: EventRuntime, logger: Logger): Promis
   );
   await commitAndDispatch(runtime, runtime.db.forInstance().unitOfWork(), events, logger);
   for (const payload of alerts) logger.warn("alert raised", { ...payload });
+  await notifyNow(
+    runtime,
+    events.map((event) => parseEvent(event)),
+    logger,
+  );
   return alerts;
+}
+
+/** Runs the alert handlers on the committed events now, first attempt; a failure is left to the queue. */
+async function notifyNow(
+  runtime: EventRuntime,
+  events: readonly EventEnvelope[],
+  logger: Logger,
+): Promise<void> {
+  for (const event of events)
+    for (const handler of runtime.handlers.handlersFor(event.type)) {
+      try {
+        await runHandler(runtime, event, handler, 1, logger);
+      } catch (error) {
+        const { code, kind } = toAppError(error);
+        logger.warn("alert left for the queue", { handler: handler.name, code, kind });
+      }
+    }
 }

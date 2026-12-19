@@ -54,7 +54,7 @@ export function call(path: string, workspaceId: string | null, init: RequestInit
 
 export interface Page<Item> {
   items: Item[];
-  nextCursor: string | null;
+  next: string | null;
 }
 export interface Detail {
   event: EventRecord;

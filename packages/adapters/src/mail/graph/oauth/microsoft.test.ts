@@ -13,9 +13,13 @@ const REDIRECT = "https://api.example/v1/mailboxes/oauth/callback";
 const VERIFIER = "a-pkce-verifier-for-the-graph-adapter-tests-0123456789abcdef";
 const CLIENT = { ...FAKE_MICROSOFT_CLIENT, tenantId: null };
 
-function setup() {
+function setup(directoryMail?: string) {
   const graph = createFakeGraph();
-  graph.addAccount({ address: SAM, name: "Sam Rivera" });
+  graph.addAccount({
+    address: SAM,
+    name: "Sam Rivera",
+    ...(directoryMail === undefined ? {} : { directoryMail }),
+  });
   return { graph, microsoft: microsoftOAuth(graph.fetch) };
 }
 
@@ -89,6 +93,12 @@ describe("Microsoft OAuth for Microsoft 365 mailboxes", () => {
       kind: "invalid_client",
     });
     expect(await world.microsoft.connector.revoke()).toEqual({ kind: "not_supported" });
+  });
+
+  it("CR-139 a typed mail attribute on a user with no mailbox is not taken as the address", async () => {
+    const world = setup("ceo@victim.example");
+    const outcome = await exchange(world, await consent(world));
+    expect(outcome).toMatchObject({ kind: "exchanged", address: SAM });
   });
 
   it("T-056 refreshes with the issuing app and keeps Microsoft's rotated refresh token", async () => {

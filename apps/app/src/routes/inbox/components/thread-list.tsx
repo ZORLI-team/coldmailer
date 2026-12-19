@@ -37,7 +37,9 @@ function Chips({ thread }: { thread: InboxThread }) {
   );
 }
 
-function emptyText(filters: ViewFilters): { title: string; text: string } {
+function emptyText(filters: ViewFilters, assigned: boolean): { title: string; text: string } {
+  if (assigned && filters.query === null && filters.filter === "all")
+    return { title: iw("inbox.empty.assignedTitle"), text: iw("inbox.empty.assignedText") };
   if (filters.query !== null)
     return {
       title: iw("inbox.empty.searchTitle", { query: filters.query }),
@@ -73,7 +75,7 @@ export interface ThreadListProps {
 function EmptyList({ filters, search }: ThreadListProps) {
   const mailboxes = useMailboxes();
   const noMailbox = mailboxes.data !== undefined && mailboxes.data.items.length === 0;
-  const empty = emptyText(filters);
+  const empty = emptyText(filters, search.assigned === "me");
   // A search has its own Clear search button beside the box.
   const searching = filters.query !== null;
   let action = null;
@@ -103,7 +105,7 @@ function EmptyList({ filters, search }: ThreadListProps) {
 }
 
 export function ThreadList({ filters, search }: ThreadListProps) {
-  const pages = useThreadPages(filters);
+  const pages = useThreadPages(filters, search.assigned === "me");
   const prospects = useProspects(pages.data?.pages.flatMap((page) => page.items) ?? []);
   if (pages.isPending) return <Loading shape="list" label={iw("inbox.loading")} />;
   if (pages.isError) return <ApiProblem area="inbox" error={pages.error} />;

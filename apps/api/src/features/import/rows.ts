@@ -29,6 +29,7 @@ export const SKIP_REASONS = [
   "already_in_workspace",
   "suppressed",
   "do_not_contact",
+  "company_archived",
 ] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
 
@@ -143,8 +144,11 @@ function domainOf(
     return domain === null ? { reason: "invalid_domain" } : { domain };
   }
   if (email === null) return { reason: "missing_domain" };
-  const domain = companyDomainOf(email);
-  return domain === null ? { reason: "personal_email_domain" } : { domain };
+  const fromEmail = companyDomainOf(email);
+  if (fromEmail === null) return { reason: "personal_email_domain" };
+  // Normalised like a domain column, so `Acme.com.` and `acme.com` are one company (CR-139).
+  const domain = normalizeDomain(fromEmail);
+  return domain === null ? { reason: "invalid_domain" } : { domain };
 }
 
 function readRow(collector: Collector, row: number, values: Values): void {

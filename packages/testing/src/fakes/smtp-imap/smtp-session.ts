@@ -45,10 +45,11 @@ export function smtpSession(core: MailHostCore, wire: Wire): Session {
     envelope = null;
     if (current === null) return;
     core.state.submissions.push({ from: current.from, recipients: current.to, raw });
+    const misfiled = takeMailFailure(core, "smtp", "misfile");
     for (const recipient of new Set(current.to)) {
       const account = core.state.accounts.get(recipient);
       const inbox = account ? findFolder(account, "INBOX") : null;
-      if (inbox) await appendMessage(inbox, raw, core.clock.now());
+      if (inbox && !misfiled) await appendMessage(inbox, raw, core.clock.now());
     }
     reply(`250 2.0.0 OK queued as fake${core.state.submissions.length}`);
   };

@@ -3,13 +3,15 @@
  * changes the steps an enrolment runs; it writes the next version's steps
  * and moves the sequence to it, so only new enrolments use it. Two edits
  * of the same version race on the steps' unique index; the second is told
- * the version changed.
+ * the version changed. The steps' tracking controls are carried to the
+ * steps that stay the same (`./step-controls.ts`).
  */
 import { AppError, CORE_ERRORS, isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { and, eq, sequenceSteps, sequences } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { SEQUENCE_ERRORS } from "./errors.ts";
+import { carriedControls } from "./step-controls.ts";
 import { findSequence, stepsOf, type SequenceRow, type StepRow } from "./store.ts";
 
 export interface StepInput {
@@ -78,9 +80,18 @@ export async function saveVersion(
     });
   const version = current.version + 1;
   const workspace = runtime.db.forWorkspace(workspaceId);
+  const before = await stepsOf(runtime.db, workspaceId, sequenceId, current.version);
+  const controls = await carriedControls(
+    runtime.db,
+    workspaceId,
+    current,
+    { before, after: input.steps },
+    version,
+  );
   try {
     await runtime.db.batch([
       workspace.insert(sequenceSteps, stepRows(sequenceId, version, input.steps)),
+      ...controls,
       workspace.update(
         sequences,
         { name: input.name, version, updatedBy: actor },

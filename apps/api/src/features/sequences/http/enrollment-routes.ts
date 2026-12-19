@@ -14,7 +14,7 @@ import { enrol } from "../enrol.ts";
 import { SEQUENCE_ERRORS } from "../errors.ts";
 import { enrollmentPage, findEnrollment, findSequence } from "../store.ts";
 import { stopEnrollment } from "../transitions.ts";
-import { assertFooterFor } from "../campaign.ts";
+import { assertFooterFor, campaignOfSequence, campaignPool } from "../campaign.ts";
 import { enrolContextOf, sequencesOf } from "./context.ts";
 import {
   enrolInputSchema,
@@ -64,12 +64,12 @@ export const enrolRoute = defineRoute({
       400: errorResponse("The address, mailbox or time zone is not valid."),
       401: signedOut,
       403: errorResponse(
-        `Missing \`${CAMPAIGNS_LAUNCH}\`, or the mailbox is someone else's private one or cannot send.`,
+        `Missing \`${CAMPAIGNS_LAUNCH}\`, or the mailbox is someone else's private one, cannot send, or is not in the pool of the campaign the sequence runs for.`,
       ),
       404: errorResponse("No such sequence in this workspace."),
       409: errorResponse("The address is suppressed, or already in a running sequence here."),
       422: errorResponse(
-        "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`).",
+        "The sequence runs for no campaign and the workspace has no compliance footer (`sequence.footer_required`), or no time zone was given and none is stored for the contact (`sequence.time_zone_needed`).",
       ),
       503: errorResponse("The sequence could not be started just now; try again."),
     },
@@ -79,12 +79,24 @@ export const enrolRoute = defineRoute({
     const { id } = c.req.valid("param");
     const body = c.req.valid("json");
     await assertFooterFor(context.runtime, context.logger, context.workspaceId, id);
+    // Never UTC by default: a send window there is the middle of the night for most (CR-139).
+    const timeZone = body.timeZone ?? (await storedTimeZone(context, body.email));
+    if (timeZone === null) throw new AppError(SEQUENCE_ERRORS.timeZoneNeeded);
+    // A campaign's sequence sends only from the campaign's pool (CR-139).
+    const campaign = await campaignOfSequence(context.runtime.db, context.workspaceId, id);
+    if (campaign !== null) {
+      const pool = await campaignPool(context.runtime.db, context.workspaceId, campaign.id);
+      if (!pool.includes(body.mailboxId))
+        throw new AppError(SEQUENCE_ERRORS.mailboxNotInPool, {
+          details: { mailboxId: body.mailboxId, campaignId: campaign.id },
+        });
+    }
     const row = await enrol(context, context.workspaceId, {
       sequenceId: id,
       mailboxId: body.mailboxId as Id<"mbx">,
       address: body.email,
       name: body.name,
-      timeZone: body.timeZone ?? (await storedTimeZone(context, body.email)) ?? "UTC",
+      timeZone,
       values: body.values,
     });
     return c.json(enrollmentView(row), 201);

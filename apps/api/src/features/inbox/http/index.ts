@@ -1,5 +1,6 @@
 /** The inbox API (F-028), registered in `src/http/routes/index.ts`. */
 import type { ApiRoute } from "../../../http/registry.ts";
+import { assignThreadRoute } from "./assign-route.ts";
 import { issueLiveTicketRoute, openLiveRoute } from "./live-routes.ts";
 import { searchThreadsRoute } from "./search-routes.ts";
 import {
@@ -19,6 +20,7 @@ export const threadRoutes: readonly ApiRoute[] = [
   threadCountsRoute,
   getThreadRoute,
   pickIntentRoute,
+  assignThreadRoute,
 ];
 export const searchRoutes: readonly ApiRoute[] = [searchThreadsRoute];
 export const liveRoutes: readonly ApiRoute[] = [issueLiveTicketRoute, openLiveRoute];

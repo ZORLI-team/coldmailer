@@ -9,6 +9,7 @@ import { t } from "../../../../messages/index.ts";
 import { mow } from "./messages.ts";
 import type { ModelChanges, ModelProvider } from "../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 
 const FORM_ID = "model-key-form";
 
@@ -88,6 +89,7 @@ function KeySheet({
 
 export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
   const [editing, setEditing] = useState<ModelProvider | null>(null);
+  const [forgetting, setForgetting] = useState<ModelProvider | null>(null);
   const keyed = providers.filter((provider) => provider.key !== "none");
   return (
     <section className="ce-app-settings" aria-label={mow("models.keys.heading")}>
@@ -122,13 +124,7 @@ export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
                 <Button
                   disabled={changes.forgetKey.isPending}
                   onClick={() => {
-                    changes.forgetKey.mutate(
-                      { path: { provider: provider.id } },
-                      {
-                        onSuccess: () =>
-                          toast(mow("models.keys.forgotten", { provider: provider.name })),
-                      },
-                    );
+                    setForgetting(provider);
                   }}
                 >
                   {mow("models.keys.forget", { provider: provider.name })}
@@ -139,6 +135,31 @@ export function ProviderKeys({ providers, changes }: ProviderKeysProps) {
         })}
       </ul>
       <ApiProblem area="models" error={changes.forgetKey.error} />
+      {/* A forgotten key cannot be shown again, so it asks first (CR-139). */}
+      <ConfirmDialog
+        open={forgetting !== null}
+        onOpenChange={(open) => {
+          if (!open) setForgetting(null);
+        }}
+        title={mow("models.keys.forgetTitle", { provider: forgetting?.name ?? "" })}
+        text={mow("models.keys.forgetText", { provider: forgetting?.name ?? "" })}
+        confirmLabel={mow("models.keys.forgetConfirm")}
+        caution
+        busy={changes.forgetKey.isPending}
+        onConfirm={() => {
+          if (forgetting === null) return;
+          const chosen = forgetting;
+          changes.forgetKey.mutate(
+            { path: { provider: chosen.id } },
+            {
+              onSuccess: () => toast(mow("models.keys.forgotten", { provider: chosen.name })),
+              onSettled: () => {
+                setForgetting(null);
+              },
+            },
+          );
+        }}
+      />
       {editing === null ? null : (
         <KeySheet
           provider={editing}

@@ -65,6 +65,7 @@ const researchRuns: ResearchRuns = {
     return Promise.resolve();
   },
   stop: () => Promise.resolve(),
+  isRunning: () => Promise.resolve(true),
 };
 
 /** Installs the recording Workflows for the file's tests. */

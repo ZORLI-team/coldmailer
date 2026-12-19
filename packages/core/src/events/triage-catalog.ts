@@ -77,7 +77,7 @@ export const TRIAGE_EVENTS = Object.freeze({
       ...ids,
       intent: z.enum(TRIAGE_INTENT_VALUES),
       confidence: z.number().min(0).max(1).nullable(),
-      source: z.enum(["rules", "model", "person"]),
+      source: z.enum(["rules", "model", "person", "agent"]),
       actions: z.array(z.enum(TRIAGE_ACTION_VALUES)),
       reply: z.enum(TRIAGE_REPLY_VALUES),
       resumeOn: day.nullable(),
@@ -98,6 +98,22 @@ export const TRIAGE_EVENTS = Object.freeze({
       reason: z.enum(TRIAGE_REVIEW_REASONS),
       intent: z.enum(TRIAGE_INTENT_VALUES).nullable(),
       confidence: z.number().min(0).max(1).nullable(),
+    }),
+    { topic: "ai" },
+  ),
+  /**
+   * The day a not-now reply named has come (CR-139): the mailbox's owner is
+   * told to follow up. Subject: `thread:<id>`.
+   */
+  followUpDue: defineEvent(
+    "follow_up.due",
+    1,
+    z.strictObject({
+      threadId: idSchema("thr"),
+      mailboxId: idSchema("mbx"),
+      messageId: idSchema("msg"),
+      contactId: idSchema("ct").nullable(),
+      dueOn: day,
     }),
     { topic: "ai" },
   ),

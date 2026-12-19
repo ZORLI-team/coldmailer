@@ -58,6 +58,6 @@ A new version of coldmailer is new code in the upstream repository. Upgrading me
 
 ## If something goes wrong
 
-- **A migration failed:** nothing was deployed, and the previous version is still serving. Cloudflare keeps a D1 backup taken before migrations apply, and D1's Time Travel can restore the database to any minute of the last 30 days (`wrangler d1 time-travel`). Fix the cause, then deploy again.
+- **A migration failed:** nothing was deployed, and the previous version is still serving. No backup is taken when migrations apply, but D1's Time Travel can restore the database to any minute of the last 30 days (`wrangler d1 time-travel`). Fix the cause, then deploy again.
 - **The new version misbehaves:** roll the Worker back to its previous version in the dashboard (**Workers & Pages** > the Worker > **Deployments**). Rolling back code does not undo migrations; the previous version still works with the newer schema because migrations only add.
 - **Never change `MASTER_KEY`** during an upgrade: the stored secrets can only be read with the key they were stored under.

@@ -18,6 +18,12 @@ export const SEND_ERRORS = Object.freeze({
     description:
       "The mailbox's sign-in could not be used just now (it needs reconnecting, or a refresh failed).",
   }),
+  recipientNotAllowed: defineErrorCode("send.recipient_not_allowed", {
+    kind: "permanent",
+    status: 403,
+    description:
+      "This server only mails the addresses and domains in SEND_RECIPIENT_ALLOWLIST, and a recipient is not on it.",
+  }),
   credentialsMissing: defineErrorCode("send.credentials_missing", {
     kind: "permanent",
     status: 409,

@@ -2,7 +2,7 @@
 // Local D1, R2 and the mailbox's coordinator with the fake SMTP and IMAP
 // servers and a fake clock; no real mail host is reached.
 import { SEND_SPACING_MAX_SECONDS, SEQUENCE_BLOCKED_RETRY_HOURS } from "@ce/core/constants";
-import { eq, sendingDomains } from "@ce/db";
+import { eq, sendingDomains, settings as settingRows } from "@ce/db";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
@@ -252,6 +252,28 @@ describe("pre-send checks", () => {
     );
     expect(body).toContain(WORKSPACE_FOOTER.optOutLine);
     expect(body.trimEnd().endsWith(WORKSPACE_FOOTER.postalAddress)).toBe(true);
+  });
+
+  it("CR-139 a footer cleared after enrolment holds the step instead of sending it bare", async () => {
+    const { workspaceId, mailbox, sequenceId } = await setup();
+    moveToMonday(9);
+    const row = await enrolled(mailbox, sequenceId);
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(workspaceId)
+        .update(
+          settingRows,
+          { value: { postalAddress: "", optOutLine: "" } },
+          eq(settingRows.section, "compliance_footer"),
+        ),
+    ]);
+    expect(await check(row)).toMatchObject({ done: false });
+    expect(servers.submissions(mailbox.address)).toHaveLength(0);
+    expect(await enrollmentNow(row)).toMatchObject({
+      status: "paused",
+      pauseReason: "sending_blocked",
+    });
   });
 
   it("AC-F012-2 an archived workspace's enrolments stop before any step", async () => {

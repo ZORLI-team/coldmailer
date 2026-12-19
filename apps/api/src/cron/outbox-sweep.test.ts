@@ -64,6 +64,20 @@ describe("the outbox sweeper", () => {
     );
   });
 
+  it("CR-139 marks a full page of one workspace's events sent, within D1's bound values", async () => {
+    const test = testRuntime();
+    const workspaceId = newId("ws");
+    const events = Array.from({ length: QUEUE_SEND_BATCH_MESSAGES }, () =>
+      orderPlaced(workspaceId),
+    );
+    await commitOnly(test, events);
+    test.clock.advance(SWEEP_MS);
+    await runCron(test.runtime, EVERY_SWEEP);
+    const rows = await test.runtime.db.forWorkspace(workspaceId).select(outboxEvents);
+    expect(rows.filter((row) => row.dispatchedAt === null)).toEqual([]);
+    expect(rows).toHaveLength(QUEUE_SEND_BATCH_MESSAGES);
+  });
+
   it("AC-F005-1 leaves rows unsent when the queue refuses, and the cron run fails", async () => {
     const test = testRuntime();
     const event = orderPlaced();
@@ -84,10 +98,11 @@ describe("the outbox sweeper", () => {
     expect(cronEvery(OUTBOX_SWEEP_SECONDS * 5)).toBe("*/5 * * * *");
     // The alert check (T-010) shares the every-minute schedule.
     expect(Object.keys(CRON_JOBS[EVERY_SWEEP] ?? {})).toEqual([
-      "outbox_sweep",
       "alert_check",
+      "outbox_sweep",
       "domain_recheck",
       "approval_reminders",
+      "follow_ups",
       "graph_subscriptions",
       "tracking_domains",
       "tracking_retention",
@@ -105,9 +120,11 @@ describe("the outbox sweeper", () => {
       now: () => test.clock.now(),
       logSink: (_level, line) => test.logs.push(line),
     });
-    const line = JSON.parse(test.logs.at(-1) ?? "{}") as Record<string, unknown>;
+    const line = test.logs
+      .map((each) => JSON.parse(each) as Record<string, unknown>)
+      .find((each) => each["msg"] === "outbox sweep sent unsent events");
     expect(line).toMatchObject({ msg: "outbox sweep sent unsent events", job: "outbox_sweep" });
-    expect(line.correlationId).toMatch(/^cor_/);
+    expect(line?.["correlationId"]).toMatch(/^cor_/);
   });
 
   it("the Worker exports scheduled(), which ignores a schedule with no jobs", async () => {

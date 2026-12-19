@@ -176,9 +176,9 @@ export function triageApplier(deps: SequenceDeps = workerDeps): EventHandler {
           ),
         );
       } else if (actions.includes("pause_contact")) {
-        const resumeAt = outOfOfficeResumeAt(seen, payload.resumeOn);
         collect(
           await changeEach(runtime, workspaceId, parties.contact, async (row) => {
+            const resumeAt = outOfOfficeResumeAt(seen, payload.resumeOn, row.timeZone);
             // The pause starts only once no earlier reply holding them still waits for
             // triage or stops them, or it would hide that reply; until then they stay
             // held, and the last of those replies' triage starts it (AC-F032-5).

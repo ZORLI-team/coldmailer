@@ -118,6 +118,12 @@ export function wizardRoutes(
             offer: { id: "ofr_01JD0000000000000000000009", name: "Other offer" },
             scope: "personal",
           }),
+          summary({
+            id: "prs_01JD0000000000000000000008",
+            name: "Head of operations",
+            version: 1,
+            offer: null,
+          }),
         ],
         next: null,
       }),

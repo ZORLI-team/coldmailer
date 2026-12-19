@@ -20,7 +20,7 @@
 import type { ContactEmailChecks } from "@ce/db";
 
 export type EmailStatus = "valid" | "risky" | "invalid" | "unchecked";
-export type EmailSource = "page" | "pattern" | "finder" | "import";
+export type EmailSource = "page" | "pattern" | "finder" | "import" | "referral";
 
 export interface Verdict {
   readonly status: EmailStatus;

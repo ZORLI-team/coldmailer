@@ -12,6 +12,7 @@
 import { AppError } from "@ce/core/errors";
 import type { z } from "zod";
 import { MAIL_ERRORS } from "../contract/errors.ts";
+import { retryAfterSeconds } from "../contract/retry-after.ts";
 import type { MailboxAdapterContext } from "../contract/types.ts";
 
 export const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
@@ -61,12 +62,15 @@ function urlOf(call: GraphCall): string {
 }
 
 /** The mail error for a Graph status, or null for a success. */
-export function errorForStatus(status: number): AppError | null {
+export function errorForStatus(status: number, retryAfter?: number): AppError | null {
   if (status >= HTTP_OK && status < HTTP_REDIRECT) return null;
   const details = { status };
   if (status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN)
     return new AppError(MAIL_ERRORS.unauthorized, { details });
-  if (status === HTTP_TOO_MANY) return new AppError(MAIL_ERRORS.rateLimited, { details });
+  if (status === HTTP_TOO_MANY)
+    return new AppError(MAIL_ERRORS.rateLimited, {
+      details: retryAfter === undefined ? details : { ...details, retryAfterSeconds: retryAfter },
+    });
   if (status >= HTTP_SERVER_ERROR) return new AppError(MAIL_ERRORS.unavailable, { details });
   return new AppError(MAIL_ERRORS.rejected, { details });
 }
@@ -115,7 +119,7 @@ export function graphApi(context: MailboxAdapterContext): GraphApi {
       await response.body?.cancel();
       return response.status === HTTP_GONE ? response : null;
     }
-    const failure = errorForStatus(response.status);
+    const failure = errorForStatus(response.status, retryAfterSeconds(response.headers));
     if (failure !== null) {
       await response.body?.cancel();
       throw failure;

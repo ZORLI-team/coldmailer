@@ -226,7 +226,15 @@ export function eraseStatements(
       or(
         inJsonList(accountIntroductions.introducedBy, contactIds),
         inJsonList(accountIntroductions.threadId, threadIds),
-        inJsonList(accountIntroductions.nameKey, nameKeysOf(person.names)),
+        // By name only at one of their companies: "Dana" elsewhere is someone else (CR-139).
+        ...(person.companyIds.length === 0
+          ? []
+          : [
+              and(
+                inJsonList(accountIntroductions.nameKey, nameKeysOf(person.names)),
+                inJsonList(accountIntroductions.companyId, person.companyIds),
+              ),
+            ]),
       ),
     ),
     repository.delete(
@@ -245,7 +253,15 @@ export function eraseStatements(
         inJsonList(accountHistory.entityId, contactIds),
         inJsonList(accountHistory.toAddress, addresses),
         inJsonList(accountHistory.threadId, threadIds),
-        inJsonList(accountHistory.nameKey, nameKeysOf(person.names)),
+        // By name only at one of their companies: "Dana" elsewhere is someone else (CR-139).
+        ...(person.companyIds.length === 0
+          ? []
+          : [
+              and(
+                inJsonList(accountHistory.nameKey, nameKeysOf(person.names)),
+                inJsonList(accountHistory.companyId, person.companyIds),
+              ),
+            ]),
       ),
     ),
     ...(quotes.length === 0

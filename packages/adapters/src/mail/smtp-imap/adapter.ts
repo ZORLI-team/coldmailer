@@ -22,7 +22,7 @@ import type {
 } from "../contract/types.ts";
 import { outgoingMailSchema } from "../contract/types.ts";
 import type { ConnectionOptions } from "./connection.ts";
-import { append, examine, findSentFolder } from "./imap/mailbox.ts";
+import { append, examine, findFolders, type ImapFolders } from "./imap/mailbox.ts";
 import { ImapSession } from "./imap/session.ts";
 import type { SmtpImapConfig } from "./manifest.ts";
 import { currentCursor, readChangesFrom, resyncThreads } from "./read.ts";
@@ -58,12 +58,12 @@ export function createSmtpImapAdapter(
 
   /** One signed-in IMAP session for `work`, closed whatever happens. */
   async function withImap<T>(
-    work: (session: ImapSession, sentFolder: string | null) => Promise<T>,
+    work: (session: ImapSession, folders: ImapFolders) => Promise<T>,
   ): Promise<T> {
     const session = await ImapSession.open(context.connect, credentials.imap, options);
     try {
       await session.login(credentials.username, credentials.password);
-      const result = await work(session, await findSentFolder(session));
+      const result = await work(session, await findFolders(session));
       await session.logout();
       return result;
     } catch (error) {
@@ -88,9 +88,9 @@ export function createSmtpImapAdapter(
   /** APPENDs the sent bytes to Sent, marked read; null when there is no Sent folder or it failed. */
   async function appendSentCopy(raw: string): Promise<string | null> {
     try {
-      return await withImap(async (session, sentFolder) => {
-        if (sentFolder === null) return null;
-        const landed = await append(session, sentFolder, new TextEncoder().encode(raw));
+      return await withImap(async (session, { sent }) => {
+        if (sent === null) return null;
+        const landed = await append(session, sent, new TextEncoder().encode(raw));
         if (landed === null) return null;
         return `sent:${String(landed.uidValidity)}:${String(landed.uid)}`;
       });
@@ -125,10 +125,10 @@ export function createSmtpImapAdapter(
         sentAt: new Date(sentAt).toISOString(),
       };
     },
-    currentPosition: () => withImap((session, sent) => currentCursor(session, sent)),
+    currentPosition: () => withImap((session, folders) => currentCursor(session, folders)),
     readChanges: (cursor, { limit }) =>
-      withImap((session, sent) => readChangesFrom(session, sent, cursor, limit)),
-    resync: (threads) => withImap((session, sent) => resyncThreads(session, sent, threads)),
+      withImap((session, folders) => readChangesFrom(session, folders, cursor, limit)),
+    resync: (threads) => withImap((session, folders) => resyncThreads(session, folders, threads)),
     close: () => Promise.resolve(),
     saveSentCopy(input, sentAt) {
       const mail = parseWith(outgoingMailSchema, input, {

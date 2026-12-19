@@ -1,0 +1,22 @@
+/**
+ * Whether the person signed in holds a workspace permission (docs/permissions.md):
+ * an Owner holds every one. `undefined` until the workspace's access is read,
+ * so a screen does not lock its controls while it loads; the server checks
+ * every change either way.
+ */
+import { useReadAccess } from "@ce/client";
+import { useWorkspaceChosen } from "./workspace-chosen.ts";
+
+export function useHolds(permission: string): boolean | undefined {
+  const access = useReadAccess({}, { enabled: useWorkspaceChosen() });
+  const held = access.data?.access;
+  if (held === undefined) return undefined;
+  return held.isOwner || held.permissions.includes(permission);
+}
+
+/** Changing the workspace's settings: Owners and Admins. */
+export const SETTINGS_UPDATE = "settings.update";
+/** Acting on members' mailboxes as an Owner or Admin. */
+export const OWNERSHIP_MANAGE = "ownership.manage";
+/** Working shared mailboxes' threads: taking one, and approving its drafts (CR-139). */
+export const MAILBOXES_SEND_SHARED = "mailboxes.send_shared";

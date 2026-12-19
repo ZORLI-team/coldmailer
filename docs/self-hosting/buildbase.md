@@ -51,7 +51,7 @@ An agent acts as the person who connected it, through the API's own routes: it s
 
 ## 5. Running it as a paid service (optional)
 
-A self-hosted instance bills nothing. To charge customers through BuildBase's plans and credits, see "Hosted mode" in docs/configuration.md: you add the feature and limit slugs (`autopilot`, `mcp_writes`, `tracking`, `mailboxes`, `tracking_domains`) to your plans in the BuildBase console, and the instance admin switches the instance to hosted.
+A self-hosted instance bills nothing. To charge customers through BuildBase's plans and credits, see "Hosted mode" in docs/configuration.md: you add the feature and limit slugs (`mcp_writes`, `tracking`, `mailboxes`, `tracking_domains`) to your plans in the BuildBase console, and the instance admin switches the instance to hosted.
 
 ## When you move to your own domain
 

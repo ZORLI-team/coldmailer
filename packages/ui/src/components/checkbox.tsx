@@ -16,7 +16,12 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof Checkbox
       {...props}
     >
       <CheckboxPrimitive.Indicator className="ce-ui-checkbox__mark">
-        <Icon name="done" />
+        {/* Some but not all: a dash, so it never reads as checked. */}
+        {props.checked === "indeterminate" ? (
+          <span className="ce-ui-checkbox__dash" />
+        ) : (
+          <Icon name="done" />
+        )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

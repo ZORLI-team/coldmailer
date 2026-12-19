@@ -1,7 +1,10 @@
 // T-023: SMTP and IMAP credentials are tested before saving, and only ports
 // 465, 587 and 993 are accepted (AC-F018-3). On local D1, with a scripted
 // tester standing in for the mail servers.
+import type { Id } from "@ce/core/ids";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import { errorOf } from "../../http/fixtures/http.ts";
 import {
   member,
@@ -131,5 +134,18 @@ describe("SMTP and IMAP mailboxes", () => {
     );
     expect(response.status).toBe(400);
     expect(tester.requests).toEqual([]);
+  });
+
+  it("CR-139 reconnecting an SMTP mailbox keeps its sends and catch-up syncs going", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    const body = smtpBody();
+    const first = await (await send("POST", SMTP, as, body)).json<{ mailbox: { id: Id<"mbx"> } }>();
+    const mailboxId = first.mailbox.id;
+    const stub = coordinatorFor(env.MAILBOX_COORDINATOR, mailboxId);
+    expect(await stub.startSync({ mailboxId, workspaceId })).toMatchObject({ stopped: false });
+    const again = await send("POST", SMTP, as, body);
+    expect(await again.json()).toMatchObject({ reconnected: true });
+    expect(await stub.pacing()).toMatchObject({ stopped: false });
   });
 });

@@ -12,7 +12,11 @@ export interface ThreadContent {
   intent: DemoIntent;
   confidence: number;
   summary: string;
-  /** When the first email went out and when the reply came, ISO 8601. */
+  /**
+   * When the first email went out and when the reply came, ISO 8601. A seed
+   * moves them all by one amount so the newest lands a day before it runs
+   * (`demoDataAt`), so the text names no calendar date.
+   */
   sentAt: string;
   repliedAt: string;
   firstEmail: (sender: string) => string;
@@ -75,12 +79,12 @@ export const THREADS: readonly ThreadContent[] = [
     subject: "Invoices sent from QuickBooks",
     intent: "out_of_office",
     confidence: 0.97,
-    summary: "Out of the office until November 12; the sequence resumes on November 13.",
+    summary: "Out of the office for the next ten days; the sequence resumes when she is back.",
     sentAt: "2026-11-02T09:44:00.000Z",
     repliedAt: "2026-11-02T09:45:00.000Z",
     firstEmail: (sender) =>
       `Hi Maya,\n\nFieldnote sends its invoices from QuickBooks. InvoiceBot reads them there and stops each reminder the moment a client pays.\n\nWorth a 15-minute look next week?\n\n${sender}`,
     reply: () =>
-      "I am out of the office until November 12 with limited access to email.\n\nMaya Chen",
+      "I am out of the office for the next ten days with limited access to email.\n\nMaya Chen",
   },
 ];

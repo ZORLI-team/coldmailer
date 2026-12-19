@@ -2,7 +2,8 @@
  * Loads the signed-in person's BuildBase workspaces once per sign-in, picks
  * the first when none is chosen, and tells the API client which one the app
  * acts in. A switch drops every cached answer, since each was for the old
- * workspace.
+ * workspace: screens show loading, not the old workspace's data, until the
+ * new answers come (CR-139).
  */
 import { useSaaSAuth, useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ export function WorkspaceSync() {
   const id = chosen?._id ?? null;
   useEffect(() => {
     if (currentWorkspace.set(id))
-      void queryClient.invalidateQueries({
+      void queryClient.resetQueries({
         predicate: (query) => !START_UP_QUERIES.has(String(query.queryKey[0])),
       });
   }, [id, queryClient]);

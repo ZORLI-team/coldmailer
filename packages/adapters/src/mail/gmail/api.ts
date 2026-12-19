@@ -11,6 +11,7 @@
 import { AppError } from "@ce/core/errors";
 import type { z } from "zod";
 import { MAIL_ERRORS } from "../contract/errors.ts";
+import { retryAfterSeconds } from "../contract/retry-after.ts";
 import type { MailboxAdapterContext } from "../contract/types.ts";
 
 export const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -44,12 +45,15 @@ function urlOf(call: GmailCall): string {
 }
 
 /** The mail error for a Google status, or null for a success. */
-export function errorForStatus(status: number): AppError | null {
+export function errorForStatus(status: number, retryAfter?: number): AppError | null {
   if (status >= HTTP_OK && status < HTTP_REDIRECT) return null;
   const details = { status };
   if (status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN)
     return new AppError(MAIL_ERRORS.unauthorized, { details });
-  if (status === HTTP_TOO_MANY) return new AppError(MAIL_ERRORS.rateLimited, { details });
+  if (status === HTTP_TOO_MANY)
+    return new AppError(MAIL_ERRORS.rateLimited, {
+      details: retryAfter === undefined ? details : { ...details, retryAfterSeconds: retryAfter },
+    });
   if (status >= HTTP_SERVER_ERROR) return new AppError(MAIL_ERRORS.unavailable, { details });
   return new AppError(MAIL_ERRORS.rejected, { details });
 }
@@ -82,7 +86,7 @@ export function gmailApi(context: MailboxAdapterContext): GmailApi {
       await response.body?.cancel();
       return null;
     }
-    const failure = errorForStatus(response.status);
+    const failure = errorForStatus(response.status, retryAfterSeconds(response.headers));
     if (failure !== null) {
       await response.body?.cancel();
       throw failure;

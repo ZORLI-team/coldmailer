@@ -21,6 +21,7 @@ import {
   type Row,
   type RowChanges,
   type ScopedRepository,
+  inJsonList,
 } from "@ce/db";
 import { slices } from "../../import/chunks.ts";
 
@@ -39,13 +40,13 @@ async function bySlices<T>(
 
 export async function companiesOf(workspace: ScopedRepository, ids: readonly string[]) {
   return await bySlices(ids, (slice) =>
-    workspace.select(companies, { where: inArray(companies.id, slice) }),
+    workspace.select(companies, { where: inJsonList(companies.id, slice) }),
   );
 }
 
 export async function briefsFor(workspace: ScopedRepository, ids: readonly string[]) {
   return await bySlices(ids, (slice) =>
-    workspace.select(researchBriefs, { where: inArray(researchBriefs.companyId, slice) }),
+    workspace.select(researchBriefs, { where: inJsonList(researchBriefs.companyId, slice) }),
   );
 }
 

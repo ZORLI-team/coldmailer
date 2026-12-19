@@ -2,7 +2,8 @@
  * `/companies` (F-036 screens: Companies; T-047): the workspace's
  * companies, newest first, each with its domain and team size, its status,
  * how many people are known there, where it came from and when it was
- * added (design/screens/Companies.dc.html), and the way to import more.
+ * added (design/screens/Companies.dc.html), the way to import more, and a
+ * link to the companies fit scoring rejected (CR-139).
  * Fit, research and campaigns join the table with the tasks that bring
  * them (T-048 to T-053).
  */
@@ -12,6 +13,7 @@ import { PageHeader } from "../../components/layout/page-header.tsx";
 import { useState } from "react";
 import { ShowArchived } from "../../components/archive-control.tsx";
 import { cow } from "./components/messages.ts";
+import { rjw } from "./rejected/components/messages.ts";
 import { CompanyRows } from "./components/company-rows.tsx";
 import { useCompaniesStyles } from "../../styles/screens/companies.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
@@ -20,6 +22,14 @@ import { useCompanyPage } from "./queries.ts";
 export const Route = createFileRoute("/companies/")({
   component: CompaniesScreen,
 });
+
+function RejectedLink() {
+  return (
+    <Button asChild>
+      <Link to="/companies/rejected">{rjw("rejected.link")}</Link>
+    </Button>
+  );
+}
 
 function ImportButton() {
   return (
@@ -50,7 +60,12 @@ function CompaniesScreen() {
       <PageHeader
         title={cow("companies.title")}
         text={cow("companies.text")}
-        actions={<ImportButton />}
+        actions={
+          <>
+            <RejectedLink />
+            <ImportButton />
+          </>
+        }
       />
       <ShowArchived archived={archived} onChange={setArchived} />
       {body}

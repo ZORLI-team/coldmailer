@@ -36,6 +36,8 @@ export interface ResultsQuery {
 
 export interface Rates {
   sent: number;
+  /** People whose first email went in the period: what a reply rate divides by (CR-139). */
+  contacted: number;
   replied: number;
   positive: number;
   unsubscribed: number;
@@ -99,6 +101,7 @@ async function summedGroups(
       key: resultCounts.key,
       label: minOf(resultCounts.label),
       sent: sumOf(resultCounts.sent),
+      contacted: sumOf(resultCounts.contacted),
       replied: sumOf(resultCounts.replied),
       positive: sumOf(resultCounts.positive),
       unsubscribed: sumOf(resultCounts.unsubscribed),
@@ -124,6 +127,7 @@ async function summedGroups(
       key: row.key,
       label: row.label,
       sent: row.sent,
+      contacted: row.contacted,
       replied: row.replied,
       positive: row.positive,
       unsubscribed: row.unsubscribed,
@@ -136,6 +140,7 @@ async function summedGroups(
 
 const rates = (group: Summed): Rates => ({
   sent: group.sent,
+  contacted: group.contacted,
   replied: group.replied,
   positive: group.positive,
   unsubscribed: group.unsubscribed,
@@ -197,7 +202,9 @@ export async function resultsView(
     to: dayOf(query.now),
     partial,
     totals:
-      total === undefined ? { sent: 0, replied: 0, positive: 0, unsubscribed: 0 } : rates(total),
+      total === undefined
+        ? { sent: 0, contacted: 0, replied: 0, positive: 0, unsubscribed: 0 }
+        : rates(total),
     byPersona: named("persona", (group) => names.get(group.key) ?? group.key).sort(bySent),
     byAngle: named("angle", (group) => group.label ?? group.key).sort(bySent),
     byStep: named("step", (group) => group.key).sort((a, b) => Number(a.key) - Number(b.key)),

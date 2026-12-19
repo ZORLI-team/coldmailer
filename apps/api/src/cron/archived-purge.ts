@@ -8,8 +8,10 @@
  * in the directory falls on that minute (each one once an hour), and for an
  * archived workspace past its retention deletes up to
  * ARCHIVED_WORKSPACE_PURGE_ROWS rows from every workspace table, its
- * instance-wide index rows (address, recheck, reminder and app-link rows
- * naming it) and a page of its R2 objects (`raw/<ws>/`, `exports/<ws>/`).
+ * instance-wide index rows (address, recheck, reminder, app-link, webhook
+ * retry and the tracking and webhook expiry rows naming it; its tracking
+ * hostnames are let go by the tracking-domain recheck, which deletes them at
+ * Cloudflare first) and a page of its R2 objects (`raw/<ws>/`, `exports/<ws>/`).
  * When nothing is left, the workspace record goes last, with an instance
  * audit entry `workspace.purged`; the directory entry stays, so the
  * BuildBase id is never provisioned again. The instance's suppression list
@@ -34,6 +36,9 @@ import {
   sendingDomainRechecks,
   sequenceAddresses,
   settings,
+  trackingExpiry,
+  webhookLogExpiry,
+  webhookRetries,
   workspaceTables,
   type ScopedQuery,
 } from "@ce/db";
@@ -88,6 +93,9 @@ async function purgeRows(runtime: EventRuntime, workspaceId: Id<"ws">) {
       limit,
       eq(mailboxAppLinks.mailboxWorkspaceId, workspaceId),
     ),
+    instance.deleteSome(webhookRetries, limit, eq(webhookRetries.deliveryWorkspaceId, workspaceId)),
+    instance.deleteSome(trackingExpiry, limit, eq(trackingExpiry.eventsWorkspaceId, workspaceId)),
+    instance.deleteSome(webhookLogExpiry, limit, eq(webhookLogExpiry.logWorkspaceId, workspaceId)),
   );
   const results: unknown[][] = await runtime.db.batch(queries);
   return {

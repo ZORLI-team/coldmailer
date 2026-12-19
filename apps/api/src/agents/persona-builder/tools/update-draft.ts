@@ -16,8 +16,7 @@ import {
 import { z } from "zod";
 import { SENIORITY_LEVELS } from "../../../features/personas/index.ts";
 import { builderDraftSchema, type BuilderDraft, type DraftPart } from "../model.ts";
-
-const NAME_CHARACTERS = 200;
+import { NAME_MAX_CHARACTERS } from "@ce/core/constants";
 
 const value = z.string().trim().min(1).max(PERSONA_TEXT_MAX_CHARACTERS);
 const values = z.array(value).max(PERSONA_LIST_ITEMS_MAX);
@@ -43,7 +42,7 @@ const companies = z
   .nullable();
 
 export const draftChangesSchema = z.object({
-  name: z.string().trim().min(1).max(NAME_CHARACTERS).nullable(),
+  name: z.string().trim().min(1).max(NAME_MAX_CHARACTERS).nullable(),
   titles: list,
   seniority: z
     .object({ values: z.array(z.enum(SENIORITY_LEVELS)).max(SENIORITY_LEVELS.length), why })

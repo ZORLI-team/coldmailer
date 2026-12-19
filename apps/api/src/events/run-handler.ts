@@ -34,6 +34,16 @@ export function retryDelayAfter(attempts: number): number | undefined {
   return RETRY_DELAYS_SECONDS[Math.max(attempts, 1) - 1];
 }
 
+/**
+ * The wait a provider asked for with `Retry-After` (an adapter's
+ * `retryAfterSeconds` detail), at most the last retry delay; 0 when none.
+ */
+function requestedWait(error: AppError): number {
+  const asked = error.details["retryAfterSeconds"];
+  if (typeof asked !== "number" || !Number.isFinite(asked)) return 0;
+  return Math.min(Math.max(asked, 0), Math.max(...RETRY_DELAYS_SECONDS));
+}
+
 /** True when the handler already processed the event, or gave up on it and it was not replayed. */
 export async function alreadyHandled(
   runtime: EventRuntime,
@@ -103,8 +113,9 @@ async function onFailure(
   logger: Logger,
 ): Promise<HandlerOutcome> {
   if (error.kind === "retryable") {
-    const delaySeconds = retryDelayAfter(attempts);
-    if (delaySeconds !== undefined) {
+    const scheduled = retryDelayAfter(attempts);
+    if (scheduled !== undefined) {
+      const delaySeconds = Math.max(scheduled, requestedWait(error));
       logger.info("event handler will retry", { code: error.code, attempts, delaySeconds });
       return { kind: "retry", delaySeconds };
     }

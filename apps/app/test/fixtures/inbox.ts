@@ -37,6 +37,7 @@ export function thread(overrides: Record<string, unknown> = {}) {
     intent: "interested",
     triageStatus: "completed",
     needsReply: true,
+    assignedTo: null,
     ...overrides,
   };
 }

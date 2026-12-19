@@ -125,7 +125,9 @@ export const connectSmtpRoute = defineRoute({
     summary: "Connect a mailbox with SMTP and IMAP",
     description:
       "Only SMTP ports 465 and 587 and IMAP port 993 are accepted. Both servers are signed in " +
-      "to before anything is saved; the password goes to the vault.",
+      "to before anything is saved; the password goes to the vault. In hosted mode a new " +
+      "address is also checked: one check email is sent to it and looked for over IMAP; when " +
+      "it is not found, 409 `mailbox.address_unproven` asks for the code that email carries.",
     request: {
       body: { required: true, content: { "application/json": { schema: smtpMailboxSchema } } },
     },
@@ -136,8 +138,10 @@ export const connectSmtpRoute = defineRoute({
       403: errorResponse(
         "Missing `mailboxes.connect`, a recent sign-in, or the workspace is archived.",
       ),
-      409: errorResponse("The address is connected in another workspace, or by another member."),
-      422: errorResponse("A server refused the sign-in or could not be reached."),
+      409: errorResponse(
+        "The address is connected elsewhere, or (hosted mode) it needs the check email's code.",
+      ),
+      422: errorResponse("A server refused the sign-in or could not be reached, or a wrong code."),
       503: errorResponse("This server has no SMTP and IMAP adapter yet."),
     },
   }),
@@ -154,6 +158,7 @@ export const connectSmtpRoute = defineRoute({
       password: body.password,
       smtp: body.smtp,
       imap: body.imap,
+      verificationCode: body.verificationCode ?? null,
     });
     const view = (await listVisible(context, actor)).find((item) => item.id === mailbox.id);
     if (view === undefined) throw new AppError(CORE_ERRORS.unexpected);

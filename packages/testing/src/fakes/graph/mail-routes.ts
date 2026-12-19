@@ -17,6 +17,12 @@ import { decodeToken, encodeToken, GRAPH_FOLDERS, insertMessage } from "./state.
 export const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 type Env = { Variables: { account: GraphAccount } };
 
+const FOLDER_IDS: Readonly<Record<GraphFolder, string>> = {
+  inbox: "AQMkInbox",
+  sentitems: "AQMkSentItems",
+  junkemail: "AQMkJunkEmail",
+};
+
 export function messageJson(message: GraphMessage) {
   const at = new Date(message.receivedAt).toISOString();
   return {
@@ -26,7 +32,7 @@ export function messageJson(message: GraphMessage) {
     subject: message.headers.subject ?? null,
     receivedDateTime: at,
     sentDateTime: at,
-    parentFolderId: message.folder === "inbox" ? "AQMkInbox" : "AQMkSentItems",
+    parentFolderId: FOLDER_IDS[message.folder],
   };
 }
 
@@ -78,8 +84,9 @@ export function mailRoutes(core: GraphCore): Hono<Env> {
     const account = c.get("account");
     return c.json({
       id: account.id,
-      mail: account.address,
+      mail: account.directoryMail ?? account.address,
       userPrincipalName: account.address,
+      proxyAddresses: account.directoryMail === undefined ? [`SMTP:${account.address}`] : [],
       displayName: account.name,
     });
   });

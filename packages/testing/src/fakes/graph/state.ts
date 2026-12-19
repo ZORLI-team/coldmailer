@@ -1,5 +1,6 @@
 /**
- * The fake Graph's mail world: accounts with their inbox and Sent Items,
+ * The fake Graph's mail world: accounts with their inbox, Sent Items and
+ * Junk Email (no Archive folder, so a mailbox without one is covered),
  * conversations threaded by In-Reply-To and References (as Exchange keeps a
  * reply in its conversation), what the API sent, the mail subscriptions,
  * and the delta tokens a folder's changes are read with.
@@ -7,8 +8,8 @@
 import type { MailHeaders } from "../gmail/headers.ts";
 import { fromBase64Url, textBytes, toBase64Url, bytesText } from "../gmail/headers.ts";
 
-/** The well-known folders the fake keeps: the inbox and Sent Items. */
-export const GRAPH_FOLDERS = Object.freeze(["inbox", "sentitems"] as const);
+/** The well-known folders the fake keeps: the inbox, Sent Items and Junk Email. */
+export const GRAPH_FOLDERS = Object.freeze(["inbox", "sentitems", "junkemail"] as const);
 export type GraphFolder = (typeof GRAPH_FOLDERS)[number];
 
 export interface GraphMessage {
@@ -27,6 +28,12 @@ export interface GraphAccount {
   readonly id: string;
   readonly address: string;
   readonly name: string;
+  /**
+   * A `mail` attribute a tenant admin typed for a user with no mailbox: the
+   * user's `/me` then shows it as `mail`, with no proxy addresses. Unset for
+   * a real mailbox, whose `mail` is its primary SMTP address.
+   */
+  readonly directoryMail?: string;
   readonly messages: GraphMessage[];
   /** Bumped to expire every delta token issued so far (410 Gone). */
   deltaEpoch: number;
@@ -72,7 +79,12 @@ export function newGraphId(world: GraphWorld, prefix: string): string {
   return `${prefix}${String(world.nextId).padStart(8, "0")}AAA`;
 }
 
-export function addAccount(world: GraphWorld, address: string, name: string): GraphAccount {
+export function addAccount(
+  world: GraphWorld,
+  address: string,
+  name: string,
+  directoryMail?: string,
+): GraphAccount {
   const key = address.toLowerCase();
   const existing = world.accounts.get(key);
   if (existing) return existing;
@@ -80,6 +92,7 @@ export function addAccount(world: GraphWorld, address: string, name: string): Gr
     id: newGraphId(world, "user-"),
     address: key,
     name,
+    ...(directoryMail === undefined ? {} : { directoryMail: directoryMail.toLowerCase() }),
     messages: [],
     deltaEpoch: 1,
   };
@@ -149,10 +162,11 @@ export function decodeToken(text: string): DeltaToken | null {
   try {
     const value = JSON.parse(bytesText(bytes)) as Partial<DeltaToken>;
     if (typeof value.epoch !== "number" || typeof value.after !== "number") return null;
-    if (value.folder !== "inbox" && value.folder !== "sentitems") return null;
+    const folder = GRAPH_FOLDERS.find((name) => name === value.folder);
+    if (folder === undefined) return null;
     return {
       epoch: value.epoch,
-      folder: value.folder,
+      folder,
       after: value.after,
       upTo: typeof value.upTo === "number" ? value.upTo : null,
       since: typeof value.since === "number" ? value.since : null,

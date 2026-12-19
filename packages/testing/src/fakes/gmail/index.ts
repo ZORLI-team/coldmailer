@@ -65,8 +65,12 @@ export interface FakeGmail {
   addAccount(input: { address: string; name?: string }): void;
   /** Tokens for an account, as if its owner had consented (skips the browser). */
   grant(address: string, options?: { clientId?: string; scopes?: readonly string[] }): IssuedTokens;
-  /** Delivers a message from outside into the account's inbox. */
-  deliver(address: string, raw: string | Uint8Array): Promise<{ id: string; threadId: string }>;
+  /** Delivers mail to the account, in the inbox unless `labelIds` says where (spam, a filter's label). */
+  deliver(
+    address: string,
+    raw: string | Uint8Array,
+    labelIds?: readonly string[],
+  ): Promise<{ id: string; threadId: string }>;
   /** Raw messages sent through the API by this account (or every account), oldest first. */
   submitted(address?: string): string[];
   /** Raw messages of the account carrying a label (`INBOX`, `SENT`), oldest first. */
@@ -139,13 +143,13 @@ export function createFakeGmail(options: FakeGmailOptions = {}): FakeGmail {
         grantOptions.clientId ?? FAKE_GOOGLE_CLIENT.clientId,
         [...(grantOptions.scopes ?? FAKE_GMAIL_SCOPES)],
       ),
-    async deliver(address, raw) {
+    async deliver(address, raw, labelIds = ["INBOX", "UNREAD"]) {
       const bytes = typeof raw === "string" ? textBytes(raw) : raw;
       const headers = await readHeaders(bytes);
       const message = insertMessage(core.world, account(address), {
         raw: bytes,
         headers,
-        labelIds: ["INBOX", "UNREAD"],
+        labelIds: [...labelIds],
         at: clock.now(),
       });
       return { id: message.id, threadId: message.threadId };

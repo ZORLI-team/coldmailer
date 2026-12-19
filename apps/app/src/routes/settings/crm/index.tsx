@@ -13,6 +13,7 @@ import { useState } from "react";
 import { crw } from "./components/messages.ts";
 import { sw } from "../components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
+import { SettingsLock } from "../components/settings-lock.tsx";
 import { KeySheet } from "../discovery/components/key-sheet.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ProviderRow } from "../discovery/components/provider-row.tsx";
@@ -116,7 +117,7 @@ function CrmScreen() {
   return (
     <div className="ce-app-page ce-settings">
       <SettingsHeader title={crw("crm.title")} text={crw("crm.text")} />
-      {body}
+      <SettingsLock>{body}</SettingsLock>
       {editing === null ? null : (
         <KeySheet
           name={editing.name}

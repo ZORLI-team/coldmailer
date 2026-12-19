@@ -10,7 +10,7 @@ Open-source cold email that cites its sources. It researches the companies you w
 
 - **Research with cited evidence.** Describe who you sell to, import companies or domains, and it reads their sites. Every claim in a draft links to the stored snippet behind it; no source, no claim.
 - **Your own mailboxes.** Connect Gmail and Google Workspace, Microsoft 365 and Outlook, or any SMTP and IMAP host. Mail goes out from your mailboxes at a human pace, with automatic pauses on bounces.
-- **A person approves what goes out.** Researched first emails wait in a review queue, and every reply is drafted for you to approve or edit. Autopilot exists, per reply intent, only if you turn it on.
+- **A person approves what goes out.** Researched first emails wait in a review queue, and every reply is drafted for you to approve or edit. There is no autopilot: nothing is sent without a person's approval.
 - **One inbox for replies.** Replies are sorted by intent, and a reply stops the sequence for everyone at that company before the next step can send.
 - **AI agents that never send.** Claude, ChatGPT, Cursor or any MCP client can read the inbox, write reply drafts and set up campaigns. Sending, launching a campaign and approving a draft stay a person's click.
 - **Self-host on Cloudflare.** Two Workers in your own account. The only secret you set by hand is `MASTER_KEY`; everything else is entered on the app's setup page.
@@ -18,7 +18,7 @@ Open-source cold email that cites its sources. It researches the companies you w
 ## What it refuses to do
 
 - Send a claim about a prospect without a saved source behind it.
-- Send a reply nobody approved, unless you turned on autopilot for that kind of reply.
+- Send a reply nobody approved.
 - Store your personal mail: only outreach threads are kept.
 - Track opens and clicks before you turn tracking on.
 - Use outside infrastructure: no analytics, error trackers, outside CDNs or font services. Outside services are limited to BuildBase (sign-in, workspaces, billing), your mail providers, and optional adapters that stay off until you add your own key.
@@ -101,7 +101,7 @@ Each package's README says what it may import; `pnpm lint` enforces it.
 Everything runs on Cloudflare, in two Workers:
 
 - **Workers** run the API (Hono) and serve the web app.
-- **D1** holds the data, one database, every query scoped to a workspace. **R2** holds raw messages, fetched pages and exports. **KV** holds short-lived caches. **Vectorize** keeps per-workspace memory for search.
+- **D1** holds the data, one database, every query scoped to a workspace. **R2** holds raw messages, fetched pages and exports. **KV** holds short-lived caches. **Vectorize** is created for a later per-workspace memory feature; nothing reads it yet.
 - **Queues** carry events from an outbox, so a state change and its event commit together.
 - **Durable Objects** serialise everything for one mailbox (tokens, sync, pacing, sends) and push live inbox updates.
 - **Workflows** run one contact's sequence and one company's research, with retries and waits.

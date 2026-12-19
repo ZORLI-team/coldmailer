@@ -5,7 +5,8 @@
  * forgetting its key. The key is only ever shown masked.
  */
 import { Button, StatusChip, Switch } from "@ce/ui";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ConfirmDialog } from "../../../../components/confirm-dialog.tsx";
 import { diw } from "./messages.ts";
 
 export interface OutsideProvider {
@@ -42,6 +43,8 @@ export function ProviderRow({
   onForgetKey,
 }: ProviderRowProps) {
   const { name } = provider;
+  // A forgotten key cannot be shown again, so it asks first (CR-139).
+  const [asking, setAsking] = useState(false);
   return (
     <li className="ce-app-settings__row" aria-label={name}>
       <span className="ce-app-settings__text">
@@ -71,9 +74,28 @@ export function ProviderRow({
           </Button>
         ) : (
           <>
-            <Button variant="quiet" disabled={busy} onClick={onForgetKey}>
+            <Button
+              variant="quiet"
+              disabled={busy}
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
               {diw("outsideProviders.forgetKey", { name })}
             </Button>
+            <ConfirmDialog
+              open={asking}
+              onOpenChange={setAsking}
+              title={diw("outsideProviders.forgetTitle", { name })}
+              text={diw("outsideProviders.forgetText", { name })}
+              confirmLabel={diw("outsideProviders.forgetConfirm")}
+              caution
+              busy={busy}
+              onConfirm={() => {
+                setAsking(false);
+                onForgetKey();
+              }}
+            />
             <Button disabled={busy} onClick={onAddKey}>
               {diw("outsideProviders.replaceKey", { name })}
             </Button>

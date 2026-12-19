@@ -1,0 +1,61 @@
+/**
+ * The policy numbers of docs/plan/CONSTANTS.md from its Tracking section on,
+ * in the same order; `table.ts` spreads them after the earlier sections.
+ */
+import { policy } from "./define.ts";
+
+export const LATER_POLICY_CONSTANTS = Object.freeze({
+  // Tracking
+  TRACKING_BLOCKED_COUNTRIES: policy(["FR"], "ISO country codes", "instance"),
+  TRACKING_SUGGESTED_OFF_REGIONS: policy(["EU", "UK"], "regions", "instance"),
+  TRACKING_RETENTION_DAYS: policy(365, "days", "workspace"),
+  IP_TRUNCATE_V4_BITS: policy(24, "bits", "fixed"),
+  IP_TRUNCATE_V6_BITS: policy(48, "bits", "fixed"),
+  TRACKING_DOMAINS_MAX: policy(5, "domains", "fixed"),
+  TRACKING_DOMAIN_RECHECK_HOURS: policy(24, "hours", "fixed"),
+  TRACKING_DOMAIN_PENDING_CHECK_MINUTES: policy(5, "minutes", "fixed"),
+  TRACKING_DOMAIN_CHECKS_PER_SWEEP: policy(10, "domains", "fixed"),
+  TRACKING_DOMAIN_REMOVED_KEEP_DAYS: policy(90, "days", "fixed"),
+  TRACKING_DOMAIN_PENDING_EXPIRY_DAYS: policy(14, "days", "fixed"),
+  TRACKING_USER_AGENT_MAX_CHARACTERS: policy(512, "characters", "fixed"),
+  TRACKING_PURGE_WORKSPACES_PER_SWEEP: policy(10, "workspaces", "fixed"),
+  TRACKING_UNTRACKED_LINKS_MAX: policy(50, "links", "fixed"),
+  TRACKED_URL_MAX_CHARACTERS: policy(2048, "characters", "fixed"),
+  TRACKING_DELIVERY_BURST_SECONDS: policy(60, "seconds", "fixed"),
+  TRACKING_CLICK_BURST_SECONDS: policy(2, "seconds", "fixed"),
+  TRACKING_ACTIVITY_EVENTS_MAX: policy(100, "events", "fixed"),
+  // Accounts
+  ACCOUNT_COMMITMENTS_MAX: policy(100, "commitments", "fixed"),
+  ACCOUNT_NOTES_MAX: policy(50, "notes", "fixed"),
+  ACCOUNT_NOTE_VERSIONS_MAX: policy(10, "versions", "fixed"),
+  ACCOUNT_THREADS_MAX: policy(20, "threads", "fixed"),
+  COMMITMENT_TEXT_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  ACCOUNT_NOTE_MAX_CHARACTERS: policy(4000, "characters", "fixed"),
+  COMMITMENTS_PER_MESSAGE_MAX: policy(10, "commitments", "fixed"),
+  INTRODUCTIONS_PER_MESSAGE_MAX: policy(5, "people", "fixed"),
+  DRAFT_ACCOUNT_COMMITMENTS_MAX: policy(20, "commitments", "fixed"),
+  DRAFT_ACCOUNT_NOTES_MAX: policy(5, "notes", "fixed"),
+  DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS: policy(600, "characters", "fixed"),
+  COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX: policy(5, "commitments", "fixed"),
+  COMMITMENT_SUGGESTION_MESSAGE_MAX_CHARACTERS: policy(6000, "characters", "fixed"),
+  BILLING_COMMITMENT_SUGGESTION_CREDITS: policy(1, "credits", "fixed"),
+  ACCOUNT_SUGGESTIONS_MAX: policy(50, "suggestions", "fixed"),
+  ACCOUNT_REREAD_MESSAGES_PER_RUN: policy(200, "messages", "fixed"),
+  ACCOUNT_TIMELINE_PAGE_SIZE: policy(25, "entries", "fixed"),
+  ACCOUNT_TIMELINE_SNIPPET_MAX_CHARACTERS: policy(160, "characters", "fixed"),
+  COMMITMENT_SUGGESTION_EVAL_ACCURACY_MIN: policy(0.9, "ratio", "fixed"),
+  COMMITMENT_SUGGESTION_EVAL_MIN_CASES: policy(20, "cases", "fixed"),
+  // Attributes
+  ATTRIBUTES_MAX: policy(100, "attributes", "fixed"),
+  ATTRIBUTE_KEY_MAX_CHARACTERS: policy(64, "characters", "fixed"),
+  ATTRIBUTE_TITLE_MAX_CHARACTERS: policy(80, "characters", "fixed"),
+  ATTRIBUTE_DESCRIPTION_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  ATTRIBUTE_CHOICES_MAX: policy(20, "choices", "fixed"),
+  ATTRIBUTE_VALUE_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  DRAFT_ATTRIBUTES_MAX: policy(30, "attributes", "fixed"),
+  // Budgets
+  API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
+  APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),
+  INBOX_LIST_P95_MS: policy(300, "ms", "fixed"),
+  FILE_MAX_LINES: policy(300, "lines", "fixed"),
+} as const);

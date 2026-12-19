@@ -11,6 +11,7 @@
  */
 import { AppError } from "@ce/core/errors";
 import { MAIL_ERRORS } from "../../contract/errors.ts";
+import { handOver } from "../../contract/submission.ts";
 import type { MailServerAddress, TcpConnect } from "../../contract/types.ts";
 import { MailConnection, type ConnectionOptions } from "../connection.ts";
 import { AnswerBudget, SMTP_REPLY_LIMITS } from "../limits.ts";
@@ -142,8 +143,11 @@ export class SmtpSession {
     for (const recipient of recipients)
       await this.#expect([OK, FORWARDING], "rcpt_to", `RCPT TO:<${recipient}>`);
     await this.#expect([START_DATA], "data", "DATA");
-    await this.#connection.write(dataBlock(raw));
-    await this.#expect([OK], "data_end");
+    // From here the server may take the message even if its answer is lost.
+    await handOver(async () => {
+      await this.#connection.write(dataBlock(raw));
+      await this.#expect([OK], "data_end");
+    });
   }
 
   /** Says goodbye and closes. A server that hangs up first has already done the same. */

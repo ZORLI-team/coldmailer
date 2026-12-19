@@ -95,6 +95,7 @@ describe("Settings: CRM in the browser", () => {
     await openCrm(stack, page);
     const row = page.getByRole("listitem", { name: "HubSpot" });
     await row.getByRole("button", { name: "Forget the key for HubSpot" }).click();
+    await page.getByRole("button", { name: "Forget key" }).click();
     await row.getByText("Needs a key").waitFor();
     await page.reload();
     await page

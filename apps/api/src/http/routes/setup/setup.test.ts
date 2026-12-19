@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIGURED, errorOf } from "../../fixtures/http.ts";
 import { setupFlow, type Answer } from "./fixtures/setup-flow.ts";
-import { useSetupApi } from "./fixtures/setup-api.ts";
+import { STALE_SIGN_IN_HEADER, useSetupApi } from "./fixtures/setup-api.ts";
 
 const api = useSetupApi();
 const { saveWith, signInFirst } = setupFlow(api);
@@ -164,6 +164,14 @@ describe("the first admin and reruns", () => {
     const rerun = await saveWith(undefined, userId);
     expect(rerun.status).toBe(200);
     expect((await rerun.json<Answer>()).via).toBe("admin");
+
+    const stale = await api.call("/v1/setup/buildbase", userId, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", [STALE_SIGN_IN_HEADER]: "1" },
+      body: JSON.stringify({ buildbase: api.credentials() }),
+    });
+    expect(stale.status).toBe(403);
+    expect((await errorOf(stale)).code).toBe("auth.recent_sign_in_required");
 
     const notAdmin = await saveWith(undefined, other);
     expect(notAdmin.status).toBe(403);

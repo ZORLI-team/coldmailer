@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=22.12.0 <23"
+    "node": ">=22.23.4 <23"
   },
   "scripts": {
     "dev": "CI=1 pnpm --filter @ce/api exec wrangler d1 migrations apply DB --local --env dev && CLOUDFLARE_ENV=dev turbo run dev --env-mode=loose",
@@ -17,6 +17,8 @@
     "test:workers": "turbo run test:workers && pnpm test:e2e-real && pnpm test:scripts",
     "test:e2e": "turbo run test:e2e --concurrency=1",
     "budget": "ce-budget",
+    "test:eval": "pnpm --filter @ce/api exec vitest run --config vitest.workers.config.ts eval",
+    "bench:inbox": "pnpm --filter @ce/api exec vitest run --config vitest.workers.config.ts src/features/inbox/perf.test.ts",
     "format": "prettier --write . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\" \"!apps/app/src/route-tree.gen.ts\"",
     "format:check": "prettier --check . \"!design/**\" \"!**/*.md\" \"!pnpm-lock.yaml\" \"!apps/app/src/route-tree.gen.ts\"",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:workers && pnpm budget",

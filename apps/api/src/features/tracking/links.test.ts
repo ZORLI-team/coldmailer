@@ -50,6 +50,21 @@ describe("rewriting links", () => {
       false,
     );
   });
+
+  it("CR-139 a text link ends at a curly quote, a guillemet or a dash written after it", () => {
+    const text =
+      "Read \u201chttps://brightside.example/guide\u201d, \u00abhttps://brightside.example/fr\u00bb " +
+      "or https://brightside.example/demo\u2014it takes a minute.";
+    const result = rewriteLinks({ text, html: null, untracked: [], trackingHost: HOST }, urlFor);
+    expect(result.links.map((link) => link.url)).toEqual([
+      "https://brightside.example/guide",
+      "https://brightside.example/fr",
+      "https://brightside.example/demo",
+    ]);
+    expect(result.text).toBe(
+      `Read \u201c${urlFor(1)}\u201d, \u00ab${urlFor(2)}\u00bb or ${urlFor(3)}\u2014it takes a minute.`,
+    );
+  });
 });
 
 describe("the open image", () => {

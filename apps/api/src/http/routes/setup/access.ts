@@ -22,6 +22,7 @@ import {
   type StoredSetup,
 } from "../../../platform/setup/index.ts";
 import type { AppEnv } from "../../types.ts";
+import { requireRecentSignInFor } from "../../registry.ts";
 import { callerOf } from "../events/caller.ts";
 import { clearSetupClaim, setSetupClaim } from "./claim-cookie.ts";
 
@@ -47,7 +48,10 @@ async function withCode(c: Context<AppEnv>, setup: Setup, token: string): Promis
   if (!isSetUp(stored.state) || stored.state.instanceAdmins.length > 0)
     return { setup, actor: { via: "token" }, stored };
   const userId = await signedInUser(c);
-  if (userId === null || !(await setup.claimFirstAdmin(userId, c.get("correlationId"), token)))
+  if (
+    userId === null ||
+    !(await setup.claimFirstAdmin(userId, c.get("correlationId"), token, c.req.header("Origin")))
+  )
     return { setup, actor: { via: "token" }, stored };
   clearSetupClaim(c);
   return { setup, actor: { via: "admin", userId }, stored: await setup.store.readFresh() };
@@ -56,12 +60,15 @@ async function withCode(c: Context<AppEnv>, setup: Setup, token: string): Promis
 export async function setupAccess(
   c: Context<AppEnv>,
   token: string | undefined,
+  change = false,
 ): Promise<SetupAccess> {
   const setup = setupOf(c.env, c.get("logger"));
   if (token !== undefined) return withCode(c, setup, token);
   const { userId } = await callerOf(c);
   if (userId === null || !(await setup.isInstanceAdmin(userId)))
     throw new AppError(SETUP_ERRORS.notInstanceAdmin);
+  // A change made as admin (not with the code) needs a recent sign-in (CR-139).
+  if (change) await requireRecentSignInFor(c);
   return { setup, actor: { via: "admin", userId }, stored: await setup.store.readFresh() };
 }
 
@@ -78,7 +85,7 @@ export async function buildBaseAccess(
   token: string | undefined,
   recover: boolean,
 ): Promise<SetupAccess> {
-  if (token === undefined || !recover) return setupAccess(c, token);
+  if (token === undefined || !recover) return setupAccess(c, token, true);
   const setup = setupOf(c.env, c.get("logger"));
   if (!tokenRetired((await setup.store.readFresh()).state)) return withCode(c, setup, token);
   const stored = await setup.checkRecovery(token);

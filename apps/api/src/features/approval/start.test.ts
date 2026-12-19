@@ -135,6 +135,11 @@ describe("starting a reply draft", () => {
     expect(await code(await start(t, t.member, closed.threadId, { body: REPLY }))).toBe(
       "approval.thread_closed",
     );
+    // CR-139: an out-of-office answer would reach only the auto-responder.
+    const away = await repliedThread(t, t.member, "personal", "out_of_office");
+    expect(await code(await start(t, t.member, away.threadId, { body: REPLY }))).toBe(
+      "approval.automatic_reply",
+    );
     const answered = await repliedThread(t, t.member, "personal");
     const created = await start(t, t.member, answered.threadId, { body: REPLY });
     const { draft } = await created.json<DraftAnswer>();

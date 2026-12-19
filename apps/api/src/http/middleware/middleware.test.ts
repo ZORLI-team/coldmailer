@@ -2,6 +2,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { isId, newId } from "@ce/core/ids";
+import { REQUEST_BODY_MAX_BYTES } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { API_ORIGIN, CONFIGURED, errorOf, get, testApp } from "../fixtures/http.ts";
 import { defineRoute, PUBLIC, register } from "../registry.ts";
@@ -140,5 +141,25 @@ describe("error answers", () => {
     );
     expect(response.status).toBe(400);
     expect((await errorOf(response)).code).toBe("validation.invalid_input");
+  });
+});
+
+describe("the request body limit", () => {
+  it("CR-139 a body over REQUEST_BODY_MAX_BYTES is refused as request.too_large before the route reads it", async () => {
+    const { app } = testApp({
+      extend: (api) => {
+        register(api, "/v1/test", [bodyRoute]);
+      },
+    });
+    const post = (body: string) =>
+      app.request(
+        `${API_ORIGIN}/v1/test/body`,
+        { method: "POST", headers: { "content-type": "application/json" }, body },
+        CONFIGURED,
+      );
+    const tooLarge = await post(JSON.stringify({ a: "x".repeat(REQUEST_BODY_MAX_BYTES) }));
+    expect(tooLarge.status).toBe(413);
+    expect((await errorOf(tooLarge)).code).toBe("request.too_large");
+    expect((await post(JSON.stringify({ a: "fits" }))).status).toBe(200);
   });
 });

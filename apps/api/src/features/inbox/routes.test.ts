@@ -274,4 +274,27 @@ describe("PUT /v1/threads/{id}/intent", () => {
       "inbox.nothing_to_label",
     );
   });
+
+  it("CR-139 an agent may not pick a label that lets follow-ups go on, and its labels are the agent's", async () => {
+    const t = await team(api);
+    const shared = await mailboxOf(t.workspaceId, t.member, "shared");
+    const thread = await replyIn(t, shared, "ana@fieldnote.co", T0);
+    await consume([
+      await labelled(t.workspaceId, thread, { status: "needs_review", intent: null }),
+    ]);
+    const asAgent = (intent: string) =>
+      t.as(t.member, `/v1/threads/${thread.threadId}/intent`, {
+        method: "PUT",
+        headers: { "X-Written-By": "agent" },
+        body: JSON.stringify({ intent }),
+      });
+    for (const intent of ["auto_reply", "out_of_office", "not_now"]) {
+      const refused = await asAgent(intent);
+      expect(refused.status).toBe(403);
+      expect(await refused.json()).toMatchObject({ error: { code: "inbox.agent_may_not_resume" } });
+    }
+    const picked = await asAgent("not_interested");
+    expect(picked.status).toBe(200);
+    expect((await picked.json<{ triage: object }>()).triage).toMatchObject({ source: "agent" });
+  });
 });

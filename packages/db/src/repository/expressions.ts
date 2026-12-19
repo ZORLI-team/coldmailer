@@ -59,3 +59,21 @@ export function maxOf(column: SQLiteColumn): SQL<number | null> {
 
 /** How many rows a group holds: for `aggregate`. */
 export const countAll: SQL<number> = sql<number>`count(*)`;
+
+/** `coalesce(first, second)`: a time that falls back to another column, to sort or page on. */
+export function coalesceOf(first: SQLiteColumn, second: SQLiteColumn): SQL<number> {
+  return sql<number>`coalesce(${first}, ${second})`;
+}
+
+/**
+ * Keyset paging newest first on (`time`, `prefix` + `id`): the rows after the
+ * cursor's entry, whose time is older, or the same with a lower key. The key
+ * is compared as text, as a page of mixed entries orders them.
+ */
+export function olderThanCursor(
+  time: SQL<number>,
+  key: { readonly prefix: string; readonly id: SQLiteColumn },
+  cursor: { readonly at: number; readonly key: string },
+): SQL {
+  return sql`(${time} < ${cursor.at} or (${time} = ${cursor.at} and (${key.prefix} || ${key.id}) < ${cursor.key}))`;
+}

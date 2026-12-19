@@ -3,7 +3,11 @@
  * repository: a workspace's domains with `forWorkspace`, the recheck
  * schedule (instance-scoped) with `forInstance`.
  */
-import { DOMAIN_RECHECK_HOURS, SENDING_DOMAINS_MAX } from "@ce/core/constants";
+import {
+  DOMAIN_INCONCLUSIVE_RECHECK_MINUTES,
+  DOMAIN_RECHECK_HOURS,
+  SENDING_DOMAINS_MAX,
+} from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
@@ -20,7 +24,8 @@ import { DOMAIN_ERRORS } from "./errors.ts";
 export type DomainRow = Row<typeof sendingDomains>;
 export type RecheckRow = Row<typeof sendingDomainRechecks>;
 
-const MS_PER_HOUR = 60 * 60 * 1000;
+const MS_PER_MINUTE = 60 * 1000;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 
 /** The workspace's domains by name, at most SENDING_DOMAINS_MAX. */
 export async function listDomains(db: Database, workspaceId: Id<"ws">): Promise<DomainRow[]> {
@@ -66,9 +71,16 @@ export async function requireDomain(
   return row;
 }
 
-/** When a domain checked at `checkedAt` is due again: DOMAIN_RECHECK_HOURS later. */
-export function nextCheckAt(checkedAt: number): number {
-  return checkedAt + DOMAIN_RECHECK_HOURS * MS_PER_HOUR;
+/**
+ * When a domain checked at `checkedAt` is due again: DOMAIN_RECHECK_HOURS
+ * later, or DOMAIN_INCONCLUSIVE_RECHECK_MINUTES when a lookup failed or the
+ * check could not run (CR-139), so a domain paused by an old failure is not
+ * held for a day by a resolver's hiccup.
+ */
+export function nextCheckAt(checkedAt: number, inconclusive = false): number {
+  return inconclusive
+    ? checkedAt + DOMAIN_INCONCLUSIVE_RECHECK_MINUTES * MS_PER_MINUTE
+    : checkedAt + DOMAIN_RECHECK_HOURS * MS_PER_HOUR;
 }
 
 /** Replaces the domain's place in the recheck schedule (two queries for one batch). */

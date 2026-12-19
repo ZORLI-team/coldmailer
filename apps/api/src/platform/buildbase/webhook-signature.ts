@@ -15,7 +15,6 @@ import { verifyWebhookSignature } from "@buildbase/sdk";
 
 export const SIGNATURE_HEADER = "x-buildbase-signature";
 export const TIMESTAMP_HEADER = "x-buildbase-timestamp";
-export const EVENT_ID_HEADER = "x-buildbase-event-id";
 
 const SIGNATURE_PREFIX = "sha256=";
 const HEX_PAIRS = /^(?:[0-9a-fA-F]{2})+$/;

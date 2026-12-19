@@ -7,9 +7,7 @@ import {
   MODEL_TASKS,
   PROVIDER_ID_PATTERN,
 } from "@ce/core/models";
-
-const KEY_CHARACTERS = 500;
-const SCOPE_ID_CHARACTERS = 64;
+import { PROVIDER_KEY_MAX_CHARACTERS, MODEL_SCOPE_ID_MAX_CHARACTERS } from "@ce/core/constants";
 
 const pricingSchema = z
   .object({ inputUsdPerMillion: z.number(), outputUsdPerMillion: z.number() })
@@ -39,7 +37,7 @@ const choiceFields = {
 export const workspaceProfileSchema = z
   .strictObject({
     level: z.enum(["campaign", "mailbox", "member", "workspace"]),
-    scopeId: z.string().min(1).max(SCOPE_ID_CHARACTERS).nullable().openapi({
+    scopeId: z.string().min(1).max(MODEL_SCOPE_ID_MAX_CHARACTERS).nullable().openapi({
       description: "The campaign, mailbox or member id; null at the workspace level.",
     }),
     task: task.nullable().openapi({ description: "The task it is for; null for every task." }),
@@ -53,7 +51,7 @@ export const instanceProfileSchema = z
 
 export const profilePlaceQuerySchema = z.object({
   level: z.enum(["campaign", "mailbox", "member", "workspace"]),
-  scopeId: z.string().min(1).max(SCOPE_ID_CHARACTERS).optional(),
+  scopeId: z.string().min(1).max(MODEL_SCOPE_ID_MAX_CHARACTERS).optional(),
   task: task.optional(),
 });
 
@@ -85,7 +83,7 @@ export const providerParamsSchema = z.object({
 });
 
 export const providerKeySchema = z
-  .strictObject({ key: z.string().trim().min(1).max(KEY_CHARACTERS) })
+  .strictObject({ key: z.string().trim().min(1).max(PROVIDER_KEY_MAX_CHARACTERS) })
   .openapi("ModelProviderKey");
 
 export const keyAnswerSchema = z

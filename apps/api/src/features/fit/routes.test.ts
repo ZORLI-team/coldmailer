@@ -45,9 +45,25 @@ describe("/v1/fit", () => {
     expect(list.status).toBe(200);
     const page = await list.json<{ items: FitAnswer[]; next: string | null }>();
     expect(page).toMatchObject({
-      items: [{ companyId: setUp.companyId, status: "rejected", score: 41 }],
+      items: [
+        {
+          companyId: setUp.companyId,
+          status: "rejected",
+          score: 41,
+          // Named for the list (CR-139); this member cannot see the persona.
+          companyName: "Northwind Studio",
+          companyDomain: setUp.domain,
+          personaName: null,
+        },
+      ],
       next: null,
     });
+    // The persona is its writer's own: only they see its name.
+    const writer = { workspaceId: setUp.workspaceId, userId: setUp.persona.actor };
+    const theirs = await send("GET", "/v1/fit/rejected", writer);
+    expect((await theirs.json<{ items: { personaName: string | null }[] }>()).items).toMatchObject([
+      { personaName: "Agency finance lead" },
+    ]);
     expect(page.items[0]?.reason).toBe("Mostly one-off projects.");
 
     const moved = await send("POST", `/v1/fit/${setUp.companyId}/move-back`, as);

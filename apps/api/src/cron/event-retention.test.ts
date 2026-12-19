@@ -2,7 +2,11 @@
 // purge hour, old dispatched events and processed marks go; an undispatched
 // event (the sweep still owes it), a recent one, and one a dead letter waits
 // on are kept. Outside the purge hour nothing is looked at.
-import { EVENT_PURGE_HOUR_UTC, EVENT_RETENTION_DAYS } from "@ce/core/constants";
+import {
+  D1_BOUND_PARAMETERS_MAX,
+  EVENT_PURGE_HOUR_UTC,
+  EVENT_RETENTION_DAYS,
+} from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId } from "@ce/core/ids";
 import { deadLetters, outboxEvents, processedEvents } from "@ce/db";
@@ -38,22 +42,26 @@ describe("event retention", () => {
     const old = event(true);
     const owed = event(false);
     const failed = event(true);
+    const letter = (eventId: string) => ({
+      eventId,
+      handler: "h",
+      eventType: "test.happened",
+      errorCode: "x",
+      errorMessage: "x",
+      attempts: 3,
+      firstFailedAt: test.runtime.now(),
+      lastFailedAt: test.runtime.now(),
+      message: null,
+    });
+    // CR-139: more waiting dead letters than D1 binds in one statement.
+    const waiting = Array.from({ length: D1_BOUND_PARAMETERS_MAX }, () => letter(newId("evt")));
     await db.batch([
+      ...instance.insertMany(deadLetters, waiting),
       instance.insert(outboxEvents, old),
       instance.insert(outboxEvents, owed),
       instance.insert(outboxEvents, failed),
       instance.insert(processedEvents, { eventId: old.id, handler: "h" }),
-      instance.insert(deadLetters, {
-        eventId: failed.id,
-        handler: "h",
-        eventType: failed.type,
-        errorCode: "x",
-        errorMessage: "x",
-        attempts: 3,
-        firstFailedAt: test.runtime.now(),
-        lastFailedAt: test.runtime.now(),
-        message: null,
-      }),
+      instance.insert(deadLetters, letter(failed.id)),
     ]);
     test.clock.advance((EVENT_RETENTION_DAYS + 1) * MS_PER_DAY);
     const recent = event(true);

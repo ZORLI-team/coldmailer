@@ -6,11 +6,11 @@
 import {
   useGetProspectDirectory,
   useGetResults,
-  useListCampaigns,
   useListResultThreads,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useEveryCampaign } from "../../lib/every-page.ts";
 
 export type Results = Schemas.Results;
 export type ResultGroup = Schemas.ResultGroup;
@@ -26,10 +26,6 @@ export interface Period {
   days?: number | undefined;
 }
 
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
-
 const queryOf = (period: Period) => ({
   ...(period.campaign === undefined ? {} : { campaignId: period.campaign }),
   ...(period.days === undefined ? {} : { days: period.days }),
@@ -40,7 +36,7 @@ export function useResults(period: Period) {
 }
 
 export function useCampaignChoices() {
-  return useListCampaigns({}, { enabled: useWorkspaceChosen() });
+  return useEveryCampaign();
 }
 
 export function useResultThreads(

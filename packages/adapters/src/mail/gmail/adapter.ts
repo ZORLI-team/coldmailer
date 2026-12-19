@@ -12,6 +12,7 @@ import { AppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
 import { MAIL_ERRORS } from "../contract/errors.ts";
 import { renderMime } from "../contract/mime.ts";
+import { handOver } from "../contract/submission.ts";
 import type { MailboxAdapter, MailboxAdapterContext, SendReceipt } from "../contract/types.ts";
 import { outgoingMailSchema } from "../contract/types.ts";
 import { gmailApi } from "./api.ts";
@@ -58,14 +59,16 @@ export function createGmailAdapter(
       const sentAt = context.now();
       const raw = toBase64Url(textBytes(renderMime(mail, { date: sentAt })));
       const sent = mustHave(
-        await api(
-          {
-            method: "POST",
-            path: "/messages/send",
-            body:
-              mail.providerThreadId === null ? { raw } : { raw, threadId: mail.providerThreadId },
-          },
-          sentSchema,
+        await handOver(() =>
+          api(
+            {
+              method: "POST",
+              path: "/messages/send",
+              body:
+                mail.providerThreadId === null ? { raw } : { raw, threadId: mail.providerThreadId },
+            },
+            sentSchema,
+          ),
         ),
         "/messages/send",
       );

@@ -10,7 +10,11 @@
  * prices, discounts and terms a draft states, so the checker compares like
  * with like. Plain functions over strings.
  */
-import { COMMITMENT_TEXT_MAX_CHARACTERS, COMMITMENTS_PER_MESSAGE_MAX } from "@ce/core/constants";
+import {
+  COMMITMENT_KEY_CHARACTERS,
+  COMMITMENT_TEXT_MAX_CHARACTERS,
+  COMMITMENTS_PER_MESSAGE_MAX,
+} from "@ce/core/constants";
 import type { CommitmentKind, CommitmentTerm, CommitmentValue } from "@ce/db";
 
 export type PriceValue = Extract<CommitmentValue, { type: "price" }>;
@@ -73,6 +77,8 @@ const PRICE = new RegExp(
     String.raw`([$€£₹¥])\s?${AMOUNT}${NOT_A_PRICE}`,
     String.raw`\b${CODE}\s?${AMOUNT}${NOT_A_PRICE}`,
     String.raw`\b${AMOUNT}${NOT_A_PRICE}\s?${CODE}`,
+    // "49 €", as much of Europe writes it (CR-139); never the end of "49,90 €".
+    String.raw`(?<![\d.,])${AMOUNT}${NOT_A_PRICE}\s?([$€£₹¥])`,
   ].join("|"),
   "gi",
 );
@@ -154,14 +160,16 @@ export function pricesIn(text: string): PriceValue[] {
   const found: PriceValue[] = [];
   for (const match of text.matchAll(PRICE)) {
     const [, symbol, symbolDigits, symbolK, code, codeDigits, codeK, digits, k, trailing] = match;
+    const [afterDigits, afterK, afterSymbol] = match.slice(10);
+    const leading = symbol ?? afterSymbol;
     const currency =
-      symbol !== undefined ? SYMBOLS[symbol] : CODES[(code ?? trailing ?? "").toLowerCase()];
-    const amountDigits = symbolDigits ?? codeDigits ?? digits;
+      leading !== undefined ? SYMBOLS[leading] : CODES[(code ?? trailing ?? "").toLowerCase()];
+    const amountDigits = symbolDigits ?? codeDigits ?? digits ?? afterDigits;
     if (currency === undefined || amountDigits === undefined) continue;
     found.push({
       type: "price",
       currency,
-      amount: amountOf(amountDigits, symbolK ?? codeK ?? k),
+      amount: amountOf(amountDigits, symbolK ?? codeK ?? k ?? afterK),
       period: periodAfter(text.slice(match.index + match[0].length)),
     });
   }
@@ -257,19 +265,33 @@ function structured(sentence: string): ParsedCommitment[] {
   }));
 }
 
+/** The key that merges near-identical commitments: the kind and the start of the folded text. */
+export function commitmentKey(kind: CommitmentKind, folded: string): string {
+  return `${kind}:${folded.slice(0, COMMITMENT_KEY_CHARACTERS)}`;
+}
+
 function phrased(sentence: string): ParsedCommitment | null {
   const kind = promises(sentence) ? "promise" : NEXT_STEP.test(sentence) ? "next_step" : null;
   if (kind === null) return null;
   const text = clipped(sentence);
-  return { kind, text, value: null, key: `${kind}:${text.toLowerCase().slice(0, 80)}` };
+  return { kind, text, value: null, key: commitmentKey(kind, text.toLowerCase()) };
 }
 
 /** The commitments in text we wrote, each once, at most COMMITMENTS_PER_MESSAGE_MAX. */
 export function commitmentsIn(text: string): ParsedCommitment[] {
   const found = new Map<string, ParsedCommitment>();
   for (const sentence of sentencesOf(text)) {
+    // A question commits to nothing, even one naming a price (CR-139).
+    if (sentence.endsWith("?")) continue;
     const values = structured(sentence);
-    const each = values.length > 0 ? values : [phrased(sentence)];
+    // A figure and a promise in one sentence are both kept (CR-139).
+    const promise = phrased(sentence);
+    // (A price lock is itself the promise: it is kept once, as its term.)
+    const locked = values.some(
+      ({ value }) => value?.type === "term" && value.term === "price_lock_months",
+    );
+    const each =
+      values.length > 0 && (promise?.kind !== "promise" || locked) ? values : [...values, promise];
     for (const commitment of each)
       if (commitment !== null && !found.has(commitment.key)) found.set(commitment.key, commitment);
   }

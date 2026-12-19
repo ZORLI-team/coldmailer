@@ -87,8 +87,10 @@ describe("the context layers", () => {
     expect(text).toContain("Never write: circle back");
     expect(text).toContain("F4 [approved answer] Q: Is there a free trial? A: Yes, 14 days");
     expect(text).toContain(
-      'E2 (About):\n<untrusted label="E2">\nCopperleaf serves 40 retainer clients.',
+      'E2:\n<untrusted label="E2">\nPage: About\nCopperleaf serves 40 retainer clients.',
     );
+    // CR-139: the company's name and brief come from its pages, so they are quoted too.
+    expect(text).toContain('<untrusted label="company">\nName: ');
     expect(text).toContain('<untrusted label="contact">\nName: Priya Shah\nTitle: Head of Finance');
     expect(text).toContain('M2 theirs, 2026-11-05T09:42:00.000Z:\n<untrusted label="M2">');
     expect(text).toContain('Q1: <untrusted label="Q1">');

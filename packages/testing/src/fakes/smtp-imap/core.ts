@@ -9,9 +9,12 @@ export type MailServerKind = "smtp" | "imap";
  * - `auth`: the sign-in is refused (SMTP 535, IMAP NO [AUTHENTICATIONFAILED]);
  * - `unavailable`: the next connection is turned away (SMTP 421, IMAP BYE);
  * - `rate_limited`: SMTP answers 450 to MAIL FROM, IMAP NO [LIMIT] to the next command;
- * - `reject_recipient`: SMTP answers 550 to the next RCPT TO.
+ * - `reject_recipient`: SMTP answers 550 to the next RCPT TO;
+ * - `misfile`: SMTP accepts the next message but files it nowhere the
+ *   recipient's INBOX shows (a host filter or a relay elsewhere).
  */
-export type FakeMailFailure = "auth" | "unavailable" | "rate_limited" | "reject_recipient";
+export type FakeMailFailure =
+  "auth" | "unavailable" | "rate_limited" | "reject_recipient" | "misfile";
 
 export interface MailHostCore {
   readonly state: MailHostState;

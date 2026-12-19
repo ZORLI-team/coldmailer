@@ -10,6 +10,7 @@ import { Loading, Notice } from "@ce/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { mow } from "./components/messages.ts";
 import { SettingsHeader } from "../components/settings-header.tsx";
+import { SettingsLock } from "../components/settings-lock.tsx";
 import { GatewaySettings } from "./components/gateway-settings.tsx";
 import { MemberRules } from "./components/member-rules.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -44,10 +45,12 @@ function ModelsScreen() {
             </Notice>
           )}
           <ApiProblem area="models" error={changeError} />
-          <TasksTable overview={models.data} changes={changes} />
-          <SpendNotice usage={models.data.usage} />
-          <MemberRules providers={models.data.providers} save={changes.saveRules} />
-          <ProviderKeys providers={models.data.providers} changes={changes} />
+          <SettingsLock>
+            <TasksTable overview={models.data} changes={changes} />
+            <SpendNotice usage={models.data.usage} />
+            <MemberRules providers={models.data.providers} save={changes.saveRules} />
+            <ProviderKeys providers={models.data.providers} changes={changes} />
+          </SettingsLock>
           {instanceAdmin ? <GatewaySettings save={changes.saveGateway} /> : null}
         </>
       )}

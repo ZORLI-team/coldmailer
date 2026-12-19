@@ -73,7 +73,7 @@ function routes(extra: Routes = {}): Routes {
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     rules: { "color-contrast": { enabled: false } },
   });
   return result.violations.map((violation) => violation.id);
@@ -160,6 +160,8 @@ describe("Settings: CRM", () => {
     expect(within(row).getByText("Running")).toBeTruthy();
     expect(document.body.textContent).not.toContain(FAKE_TOKEN);
     await userEvent.click(within(row).getByRole("button", { name: "Forget the key for HubSpot" }));
+    // CR-139: a forgotten key cannot be shown again, so it asks first.
+    await userEvent.click(await screen.findByRole("button", { name: "Forget key" }));
     await waitFor(() => {
       expect(network.sent(REMOVE_HUBSPOT_KEY)).toHaveLength(1);
     });
@@ -194,7 +196,7 @@ describe("Settings: CRM", () => {
     const network = installNetwork(
       routes({
         [CRMS]: () => json(200, { items: [RUNNING] }),
-        [IMPORT]: () => json(200, { added: 12, alreadyListed: 3, invalid: 1 }),
+        [IMPORT]: () => json(200, { added: 12, alreadyListed: 3, invalid: 1, truncated: false }),
       }),
     );
     const section = await importOnce();
@@ -203,6 +205,21 @@ describe("Settings: CRM", () => {
     );
     expect(network.sent(IMPORT)).toHaveLength(1);
     expect(await violations()).toEqual([]);
+  });
+
+  it("CR-139 an import the CRM held too many domains for says only the first were added", async () => {
+    installNetwork(
+      routes({
+        [CRMS]: () => json(200, { items: [RUNNING] }),
+        [IMPORT]: () => json(200, { added: 1000, alreadyListed: 0, invalid: 0, truncated: true }),
+      }),
+    );
+    const section = await importOnce();
+    expect(
+      await within(section).findByText(
+        /only the first were added\. Add the rest with a CSV import/,
+      ),
+    ).toBeTruthy();
   });
 
   it.each([

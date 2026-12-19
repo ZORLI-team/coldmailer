@@ -55,28 +55,4 @@ Nobody creates these by hand: Cloudflare makes them when the API Worker is deplo
 
 ## Recreate for a self-hoster
 
-Run from `apps/api` with Wrangler signed in (`wrangler login`) or with `CLOUDFLARE_API_TOKEN` set in your shell. Replace `coldmailer-staging` with your own prefix if you like, and copy the ids Wrangler prints into `wrangler.jsonc`.
-
-R2 must be enabled once in the dashboard (R2 Object Storage, then accept the terms) before `r2 bucket create` works, and Queues and Workflows need the Workers Paid plan.
-
-```bash
-pnpm exec wrangler whoami
-```
-
-```bash
-pnpm exec wrangler d1 create coldmailer-staging
-```
-
-```bash
-pnpm exec wrangler r2 bucket create coldmailer-staging
-```
-
-```bash
-pnpm exec wrangler kv namespace create coldmailer-staging-cache
-```
-
-```bash
-for q in mail ai send research tracking delivery system dead-letters; do pnpm exec wrangler queues create "coldmailer-staging-$q"; done
-```
-
-List what exists with `wrangler d1 list`, `wrangler r2 bucket list`, `wrangler kv namespace list` and `wrangler queues list`.
+Do not copy the resources above by hand: `apps/api/wrangler.jsonc` and its `staging` environment name this project's staging resources, and a deploy from it reaches staging. Self-hosters run `node scripts/setup-cloudflare.mjs`, which creates every resource in their own account and writes `wrangler.self-host.jsonc`; follow docs/self-hosting/README.md (step 3).

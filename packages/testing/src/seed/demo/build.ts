@@ -13,6 +13,33 @@ import type { DemoCompany, DemoContact, DemoData, DemoPerson, DemoThread } from 
 /** When the demo's ids say they were made: the day the research was saved. */
 export const DEMO_EPOCH = Date.UTC(2026, 9, 30);
 
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * The example as of `now`: every message moved by one amount so the newest
+ * is a day old, as the enrolments, counters and resume times the writers
+ * work out from `now` are. Without it the inbox kept its fixed dates while
+ * the rest moved with the clock, so the two told different stories.
+ */
+export function demoDataAt(data: DemoData, now: number): DemoData {
+  const times = data.threads.flatMap((thread) =>
+    thread.messages.map((message) => Date.parse(message.sentAt)),
+  );
+  const newest = Math.max(...times);
+  const shift = Number.isFinite(newest) ? now - MS_PER_DAY - newest : 0;
+  if (shift <= 0) return data;
+  return {
+    ...data,
+    threads: data.threads.map((thread) => ({
+      ...thread,
+      messages: thread.messages.map((message) => ({
+        ...message,
+        sentAt: new Date(Date.parse(message.sentAt) + shift).toISOString(),
+      })),
+    })),
+  };
+}
+
 /** The person the demo mail is from when none is given: the fake BuildBase's founder. */
 export const DEMO_SENDER: DemoPerson = { name: "Fran Founder", email: "founder@example.com" };
 

@@ -3,10 +3,12 @@
  * they get (not an invalid one, nor one another person has), the address a
  * known person without one gets, and every check's row, in one batch
  * (AC-F039-1, AC-F039-4). What it works on is planned by `find.ts`.
+ * An address on the suppression list is never added back (CR-139): finding
+ * someone who unsubscribed or bounced adds no one.
  */
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
-import { contacts, eq, inArray, type ResearchPage } from "@ce/db";
+import { contacts, eq, type ResearchPage, inJsonList } from "@ce/db";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import type { DnsResolver } from "../../domains/index.ts";
 import type { PageCache } from "../../../workflows/research/fetch/cache.ts";
@@ -14,6 +16,7 @@ import { patternCheck, runChecks, type CheckDeps } from "../checks/run.ts";
 import type { EmailSource } from "../checks/verdict.ts";
 import type { ContactAccount } from "../providers/providers.ts";
 import { emailRowOf, saveEmailQuery, type ContactEmailRow, type ContactRow } from "../store.ts";
+import { isSuppressed } from "../../suppression/index.ts";
 import { nameParts } from "./names.ts";
 import type { LearnedPattern } from "./patterns.ts";
 
@@ -80,7 +83,7 @@ export async function save(
   const taken = new Set(
     addresses.length === 0
       ? []
-      : (await workspace.select(contacts, { where: inArray(contacts.email, addresses) })).map(
+      : (await workspace.select(contacts, { where: inJsonList(contacts.email, addresses) })).map(
           (row) => row.email,
         ),
   );
@@ -126,6 +129,7 @@ export async function save(
   for (const target of plan.targets) {
     if (taken.has(target.address)) continue;
     taken.add(target.address);
+    if (await isSuppressed(runtime.db, target.address)) continue;
     const contactId = target.contactId ?? runtime.newId("ct");
     const status = await record(
       contactId,

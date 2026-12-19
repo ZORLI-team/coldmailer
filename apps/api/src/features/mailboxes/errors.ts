@@ -67,6 +67,18 @@ export const MAILBOX_ERRORS = Object.freeze({
     description:
       "The mail server could not be reached over TLS at this host and port. Check the server name and port.",
   }),
+  addressUnproven: defineErrorCode("mailbox.address_unproven", {
+    kind: "permanent",
+    status: 409,
+    description:
+      "A check email with a 6-digit code was sent to this address, but this account's inbox did not show it. Find the email and enter its code to connect the mailbox.",
+  }),
+  codeInvalid: defineErrorCode("mailbox.code_invalid", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "That code is wrong or has expired. Check the latest check email, or connect again without a code to get a new one.",
+  }),
   limitReached: defineErrorCode("mailbox.limit_reached", {
     kind: "permanent",
     status: 422,

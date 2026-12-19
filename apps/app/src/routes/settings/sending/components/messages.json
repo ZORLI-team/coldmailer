@@ -1,0 +1,20 @@
+{
+  "sending.heading": "Sending",
+  "sending.title": "Sending rules",
+  "sending.summary": "Up to {cap} emails a day per mailbox, starting at {start} and adding {step} a day. {min} to {max} seconds between sends. A mailbox pauses at {rate}% bounces.",
+  "sending.unavailable": "The sending rules could not be read.",
+  "sending.edit": "Edit",
+  "sending.dialogTitle": "Sending rules",
+  "sending.dialogText": "These apply to every mailbox in this workspace. An instance admin may set limits you cannot go past.",
+  "sending.dailyCap": "Emails a day per mailbox",
+  "sending.dailyCapHint": "Once a mailbox has warmed up.",
+  "sending.rampStart": "Emails on the first day",
+  "sending.rampStep": "Added each day while warming up",
+  "sending.spacingMin": "Shortest gap between sends (seconds)",
+  "sending.spacingMax": "Longest gap between sends (seconds)",
+  "sending.bounceRate": "Bounce rate that pauses a mailbox (%)",
+  "sending.maxWords": "Most words in a first email",
+  "sending.maxLinks": "Most links in a first email",
+  "sending.save": "Save sending rules",
+  "sending.saved": "Sending rules saved."
+}

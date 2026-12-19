@@ -60,7 +60,7 @@ export async function listDeadLetters(repository: ScopedRepository, query: DeadL
   const rows = await repository.select(deadLetters, {
     where: and(
       STATUS_FILTERS[query.status],
-      query.cursor === undefined ? undefined : after(query.cursor),
+      query.before === undefined ? undefined : after(query.before),
     ),
     orderBy: [desc(deadLetters.createdAt), desc(deadLetters.eventId), desc(deadLetters.handler)],
     limit: query.limit + 1,
@@ -69,7 +69,7 @@ export async function listDeadLetters(repository: ScopedRepository, query: DeadL
     createdAt: row.createdAt,
     key: deadLetterId(row.eventId, row.handler),
   }));
-  return { items: page.items.map(deadLetterRecord), nextCursor: page.nextCursor };
+  return { items: page.items.map(deadLetterRecord), next: page.next };
 }
 
 export const listDeadLettersRoute = defineRoute({

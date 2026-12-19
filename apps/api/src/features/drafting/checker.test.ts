@@ -89,6 +89,34 @@ describe("the draft checker", () => {
     expect(checks({ ...priced, claims: [] }, published)).toEqual([]);
   });
 
+  it("CR-139 a price the prospect named is not supported by their naming it", () => {
+    const offered = contextFixture({
+      offer: {
+        ...(context.offer ?? { name: "", productUrl: null, facts: [] }),
+        pricingPublished: true,
+      },
+      thread: {
+        ...context.thread,
+        messages: [
+          ...context.thread.messages,
+          {
+            label: "M3",
+            id: "msg-3",
+            from: "them",
+            at: "2026-11-06T09:00:00.000Z",
+            text: "A colleague said you charge $19 per month?",
+            summary: "Asks about $19.",
+            summarised: false,
+          },
+        ],
+      },
+    });
+    const priced = cleanAnswer({
+      body: "Hi Priya,\n\nYes, it is $19 per month. Pick a time: https://cal.example/sam",
+    });
+    expect(checkDraft(priced, offered)).toEqual([{ check: "unsupported_figure", detail: "19" }]);
+  });
+
   it("AC-F029-2 only the booking link and the product site may be linked", () => {
     const linked = cleanAnswer({
       body: "Hi Priya,\n\nSee https://invoicebot.example/quickbooks or book at https://cal.example/sam/intro. Our deck: https://deck.example/invoicebot and bit.ly/xyz",

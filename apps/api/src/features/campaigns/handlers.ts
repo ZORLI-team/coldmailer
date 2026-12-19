@@ -8,7 +8,10 @@
  * every running or held enrolment of the campaign's sequence as stopped by
  * the person who archived it, releases any claim an enrolment made while
  * the archive committed, and wakes the stopped ones' Workflows so they end;
- * a redelivery finds nothing left to stop.
+ * a redelivery finds nothing left to stop. Only the campaign's own
+ * enrolments are touched (made while it ran the sequence): once a newer
+ * campaign runs it, an old archive's batches leave the newer one's alone,
+ * and its launch wakes none of the old (CR-139).
  *
  * Each queue message handles at most CAMPAIGN_FANOUT_BATCH_SIZE enrolments
  * (CR-123, PERF-9): when more are left, `campaign.batch_queued` names where
@@ -18,7 +21,7 @@ import { CAMPAIGN_FANOUT_BATCH_SIZE } from "@ce/core/constants";
 import type { EventEnvelope } from "@ce/core/events";
 import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
-import { and, asc, companyClaims, enrollments, eq, gt, inArray } from "@ce/db";
+import { and, asc, campaigns, companyClaims, enrollments, eq, gt, gte, inArray, lte } from "@ce/db";
 import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { workerDeps, type SequenceDeps } from "../sequences/deps.ts";
@@ -54,9 +57,17 @@ async function liveBatch(
   batch: Batch,
 ): Promise<EnrollmentRow[]> {
   const runtime = await deps.runtime();
-  return await runtime.db.forWorkspace(workspaceId).select(enrollments, {
+  const workspace = runtime.db.forWorkspace(workspaceId);
+  const [campaign] = await workspace.select(campaigns, {
+    where: eq(campaigns.id, batch.campaignId),
+    limit: 1,
+  });
+  if (campaign === undefined) return [];
+  return await workspace.select(enrollments, {
     where: and(
       eq(enrollments.sequenceId, batch.sequenceId),
+      gte(enrollments.createdAt, campaign.createdAt),
+      campaign.archivedAt === null ? undefined : lte(enrollments.createdAt, campaign.archivedAt),
       inArray(enrollments.status, LIVE_STATUSES),
       batch.after === null ? undefined : gt(enrollments.id, batch.after),
     ),

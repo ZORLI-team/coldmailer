@@ -1,4 +1,5 @@
 /** Request and answer schemas of `/v1/campaigns` (F-042). */
+import { isReadableTemplate } from "@ce/core/templates";
 import { z } from "@hono/zod-openapi";
 import {
   CAMPAIGN_MAILBOXES_MAX,
@@ -58,7 +59,12 @@ const subjectsSchema = z
       .trim()
       .min(1)
       .max(Math.min(CAMPAIGN_TEXT_MAX_CHARACTERS, TEMPLATE_MAX_CHARACTERS))
-      .refine((value) => !/[\r\n]/.test(value), "a subject is one line"),
+      .refine((value) => !/[\r\n]/.test(value), "a subject is one line")
+      // A typo such as `{{first_name}` would stop every first email at send time (CR-139).
+      .refine(
+        isReadableTemplate,
+        "slots are written {{name}}, {{name?}}, {{ai:name}} or {{ai:name?}}",
+      ),
   )
   .max(CAMPAIGN_SUBJECTS_MAX)
   .openapi({
@@ -128,7 +134,7 @@ export const campaignPageSchema = z
 
 const checkSchema = z
   .object({
-    key: z.enum(["pool", "mailbox", "footer", "sequence"]),
+    key: z.enum(["main_domain", "pool", "mailbox", "footer", "sequence"]),
     mailboxId: z.string().nullable(),
     ok: z.boolean(),
     problem: z.enum(LAUNCH_PROBLEMS).nullable(),

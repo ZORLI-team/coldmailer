@@ -49,6 +49,7 @@ export function setupFlow(api: SetupApi) {
   async function signInFirst(
     email: string,
     proof: string | null = api.setupToken,
+    origin?: string,
   ): Promise<{ userId: string; admin: boolean }> {
     const user = api.fake.addUser({ email });
     const vault = createVault({ db: createDatabase(env.DB), env: api.workerEnv });
@@ -70,8 +71,14 @@ export function setupFlow(api: SetupApi) {
     );
     return {
       userId: user._id,
-      admin: await setup.claimFirstAdmin(user._id, newId("cor"), proof ?? undefined),
+      admin: await setup.claimFirstAdmin(user._id, newId("cor"), proof ?? undefined, origin),
     };
   }
-  return { saveWith, signInFirst };
+  /** The app origins saved in setup, read fresh. */
+  const savedOrigins = () =>
+    setupOf(
+      api.workerEnv,
+      createLogger({ correlationId: newId("cor"), sink: () => undefined }),
+    ).savedAppOrigins();
+  return { saveWith, signInFirst, savedOrigins };
 }

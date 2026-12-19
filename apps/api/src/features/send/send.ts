@@ -9,15 +9,19 @@
  *    A refusal emits `send.blocked` and stores nothing.
  * 3. A slot from the mailbox's coordinator (pacing, the bounce pause): a
  *    slot later than now answers `deferred` (retry then, with the same key,
- *    which keeps the slot); a full day answers `deferred` until midnight.
+ *    which keeps the slot); a full day answers `deferred` until its 24 hours
+ *    have room again.
  *    A reply asks with priority `reply`: it keeps the spacing and the daily
  *    cap but takes the next free slot ahead of queued cold steps (CR-049).
  * 4. The message is claimed (`sending`, `send.requested`), tracked as its
  *    controls say (F-046, `../tracking`), sent through the
  *    mailbox's adapter with its Message-ID, then stored: raw in R2 and the
  *    row `sent` with `message.sent` (AC-F024-4). A provider failure marks
- *    it `failed` (`send.failed`) and gives the slot back.
+ *    it `failed` (`send.failed`) and gives the slot back; one after the
+ *    hand over (`mail.outcome_unknown`) leaves it `sending`, stuck, since it
+ *    may have gone out (`./stuck.ts`).
  */
+import { MAIL_ERRORS } from "@ce/adapters";
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -65,6 +69,8 @@ export interface SendContext {
   /** The platform's origin for unsubscribe links without an active tracking domain (T-060). */
   readonly baseUrl: string;
   readonly network?: MailNetwork;
+  /** SEND_RECIPIENT_ALLOWLIST's entries: while set, no one else is mailed (CR-139). */
+  readonly recipientAllowlist?: readonly string[] | null;
 }
 
 function sentOutcome(outcome: "sent" | "already_sent", row: MessageRow): SendOutcome {
@@ -118,7 +124,7 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
 
   let prepared;
   try {
-    const mailbox = await checkSendable(runtime, logger, message);
+    const mailbox = await checkSendable(runtime, logger, message, context.recipientAllowlist);
     const policy = await sendingPolicy(runtime, logger, message.workspaceId);
     prepared = { mailbox, policy, composed: await compose(runtime.db, message, policy.lint) };
   } catch (error) {
@@ -213,6 +219,12 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
     receipt = await deliver(opened, mail, logger);
   } catch (error) {
     const failure = toAppError(error);
+    if (failure.code === MAIL_ERRORS.outcomeUnknown.code) {
+      // It may have gone out: left `sending` (and its slot spent) for the
+      // Sent-folder check or a person, never sent again (CR-139).
+      logger.warn("send outcome unknown", { messageId, attempt });
+      return { outcome: "in_progress", messageId };
+    }
     const retryable = failure.kind === "retryable";
     await settle(
       context,

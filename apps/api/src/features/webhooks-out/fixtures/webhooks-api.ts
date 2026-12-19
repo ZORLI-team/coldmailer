@@ -163,6 +163,35 @@ export function trackingClassified(workspaceId: Id<"ws">, label: string): EventE
   );
 }
 
+/** A `triage.completed` event of a reply read in `mailboxId`. */
+export function triageCompleted(workspaceId: Id<"ws">, mailboxId: Id<"mbx">): EventEnvelope {
+  return createEvent(
+    getEvent("triage.completed", 1),
+    {
+      workspaceId,
+      subject: "thread:test",
+      actor: "system",
+      correlationId: newId("cor"),
+      causationId: null,
+      payload: {
+        messageId: newId("msg"),
+        threadId: newId("thr"),
+        mailboxId,
+        contactId: null,
+        companyId: null,
+        intent: "interested",
+        confidence: 0.9,
+        source: "model",
+        actions: [],
+        reply: "full",
+        resumeOn: null,
+        followUpOn: null,
+      },
+    },
+    { now: () => clock.now() },
+  );
+}
+
 /** Runs the delivering handler for `event`, as the queue would. */
 export async function deliver(event: EventEnvelope, attempts = 1) {
   const runtime = createEventRuntime(env, { now: () => clock.now(), producers: queues.producers });

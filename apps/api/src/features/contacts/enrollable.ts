@@ -35,11 +35,17 @@ export type EnrollVerdict =
       readonly email: ContactEmailRow | null;
     };
 
-/** Checks the address again with its source kept; saves and answers the new row. */
+/**
+ * Checks the address again with its source kept; saves and answers the new
+ * row. With `keepWhenInconclusive`, a check that could not answer (DNS did
+ * not respond, the verifier was unavailable) changes nothing: the last
+ * result stands and the address is checked again next time (CR-139).
+ */
 export async function recheckEmail(
   context: GateContext,
   workspaceId: Id<"ws">,
   row: ContactEmailRow,
+  options: { readonly keepWhenInconclusive?: boolean } = {},
 ): Promise<ContactEmailRow> {
   const { runtime, logger } = context;
   const settings = await context.account.settings.value(contactFindingSection);
@@ -51,6 +57,12 @@ export async function recheckEmail(
     },
     { address: row.address, source: row.source, pattern: row.checks.pattern },
   );
+  const inconclusive =
+    result.checks.mx === "failed" || result.checks.verifier?.verdict === "unavailable";
+  if (inconclusive && options.keepWhenInconclusive === true) {
+    logger.warn("contact email check inconclusive; last result kept", { reason: result.reason });
+    return row;
+  }
   const now = runtime.now();
   const fields = {
     address: row.address,
@@ -85,7 +97,7 @@ export async function enrollableAddress(
   const found = await emailRowOf(runtime.db.forWorkspace(workspaceId), address);
   if (found === null) return { allowed: false, reason: "not_checked", email: null };
   const email = isStale(found, runtime.now())
-    ? await recheckEmail(context, workspaceId, found)
+    ? await recheckEmail(context, workspaceId, found, { keepWhenInconclusive: true })
     : found;
   const settings = await context.account.settings.value(contactFindingSection);
   if (email.checks.freeMail && !settings.allowFreeMail)

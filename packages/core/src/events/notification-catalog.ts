@@ -24,6 +24,7 @@ export const NOTIFICATION_KINDS = Object.freeze([
   "provider_app_broken",
   "system_alert",
   "research_finished",
+  "follow_up_due",
 ] as const);
 
 /** BuildBase sends email and push by each person's preferences; Slack is the workspace's webhook. */

@@ -4,9 +4,8 @@
  * `SecretValue`, which serialises to the masked form, never to the secret.
  */
 import { z } from "zod";
+import { SECRET_SHOWN_TAIL_CHARACTERS } from "@ce/core/constants";
 
-/** AC-F008-2: the masked form keeps the last 4 characters. */
-const TAIL_CHARACTERS = 4;
 const MASK = "••••";
 
 /** A stable dotted name, for example `google.client_secret` or `buildbase.api_token`. */
@@ -43,8 +42,8 @@ export type SecretMetadata = z.infer<typeof secretMetadataSchema>;
  */
 export function tailOf(value: string): string {
   const characters = Array.from(value);
-  if (characters.length < TAIL_CHARACTERS * 3) return "";
-  return characters.slice(-TAIL_CHARACTERS).join("");
+  if (characters.length < SECRET_SHOWN_TAIL_CHARACTERS * 3) return "";
+  return characters.slice(characters.length - SECRET_SHOWN_TAIL_CHARACTERS).join("");
 }
 
 export function maskedForm(last4: string): string {

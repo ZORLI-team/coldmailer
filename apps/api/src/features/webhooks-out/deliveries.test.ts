@@ -2,7 +2,8 @@
 // signed deliveries, which endpoints get which events, and retries for
 // WEBHOOK_OUT_MAX_HOURS. Fake hosts and secrets only.
 import { RETRY_DELAYS_SECONDS, WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
-import { webhookRetries } from "@ce/db";
+import { newId } from "@ce/core/ids";
+import { resourceScopes, webhookRetries } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { added, deliveriesOf, headerOf, HOOK, HOUR, setUp } from "./fixtures/endpoints.ts";
 import {
@@ -14,6 +15,7 @@ import {
   receiver,
   send,
   trackingClassified,
+  triageCompleted,
   useWebhooksApi,
   webhookContext,
 } from "./fixtures/webhooks-api.ts";
@@ -90,6 +92,23 @@ describe("deliveries", () => {
     await deliver(trackingClassified(workspaceId, "likely_person"));
     expect(receiver.received).toHaveLength(0);
     await deliver(trackingClassified(workspaceId, "person"));
+    expect(receiver.received).toHaveLength(1);
+  });
+
+  it("AC-F013-4 CR-139 a triage outcome from a private mailbox never reaches the workspace's endpoints", async () => {
+    const { workspaceId, as } = await setUp();
+    await added(as, ["triage.completed"]);
+    const [shared, personal] = [newId("mbx"), newId("mbx")];
+    const database = db();
+    await database.batch([
+      database.forWorkspace(workspaceId).insert(resourceScopes, [
+        { resourceType: "mailbox", resourceId: shared, ownerId: "usr_owner", scope: "shared" },
+        { resourceType: "mailbox", resourceId: personal, ownerId: "usr_owner", scope: "personal" },
+      ]),
+    ]);
+    await deliver(triageCompleted(workspaceId, personal));
+    expect(receiver.received).toHaveLength(0);
+    await deliver(triageCompleted(workspaceId, shared));
     expect(receiver.received).toHaveLength(1);
   });
 
@@ -176,5 +195,22 @@ describe("deliveries", () => {
     expect(receiver.received).toHaveLength(sent);
     const [latest] = await deliveriesOf(as, endpoint.id);
     expect(latest).toMatchObject({ status: "failed", error: "endpoint_disabled" });
+  });
+
+  it("CR-139 two retry runs at once post a due delivery once", async () => {
+    const { workspaceId, as } = await setUp();
+    const { endpoint } = await added(as);
+    receiver.answer(500);
+    await deliver(campaignLaunched(workspaceId));
+    clock.advance((RETRY_DELAYS_SECONDS[0] ?? 0) * 1000);
+    receiver.answer(204);
+    const sent = receiver.received.length;
+    await Promise.all([
+      retryWebhookDeliveries(webhookContext()),
+      retryWebhookDeliveries(webhookContext()),
+    ]);
+    expect(receiver.received).toHaveLength(sent + 1);
+    const [delivery] = await deliveriesOf(as, endpoint.id);
+    expect(delivery).toMatchObject({ status: "delivered", attempts: 2 });
   });
 });

@@ -1,5 +1,6 @@
 /**
- * The research rows (F-037): the company's brief, rewritten by each run,
+ * The research rows (F-037): the company's brief for each persona, rewritten
+ * by that persona's runs,
  * and the evidence each run keeps. Each change is committed with its event
  * in one batch (CL-ARCH-06), and applies only while the brief still names
  * the run and the run is `running`, so a stopped or superseded run never
@@ -8,6 +9,7 @@
 import {
   and,
   asc,
+  desc,
   eq,
   evidence,
   researchBriefs,
@@ -22,15 +24,39 @@ import type { ResearchRunParams } from "./params.ts";
 export type BriefRow = Row<typeof researchBriefs>;
 export type EvidenceRow = Row<typeof evidence>;
 
+/** The company's brief for one persona, or null before that persona's first run. */
 export async function briefOf(
   workspace: ScopedRepository,
   companyId: string,
+  personaId: string,
 ): Promise<BriefRow | null> {
   const [row] = await workspace.select(researchBriefs, {
-    where: eq(researchBriefs.companyId, companyId),
+    where: and(eq(researchBriefs.companyId, companyId), eq(researchBriefs.personaId, personaId)),
     limit: 1,
   });
   return row ?? null;
+}
+
+/** All the company's briefs, one per persona researched for, last started first. */
+export async function briefsOf(
+  workspace: ScopedRepository,
+  companyId: string,
+): Promise<BriefRow[]> {
+  return await workspace.select(researchBriefs, {
+    where: eq(researchBriefs.companyId, companyId),
+    orderBy: [desc(researchBriefs.startedAt), desc(researchBriefs.run)],
+  });
+}
+
+/** The company's brief last saved by any persona's run (the one drafts and contacts read). */
+export async function latestSavedBrief(
+  workspace: ScopedRepository,
+  companyId: string,
+): Promise<BriefRow | null> {
+  const briefs = await briefsOf(workspace, companyId);
+  const saved = briefs.filter((brief) => brief.savedRun !== null);
+  saved.sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
+  return saved[0] ?? null;
 }
 
 /** True while the brief names this run and the run has not ended. */
@@ -41,20 +67,26 @@ export function isRunning(brief: BriefRow | null, runId: string): brief is Brief
 function ofRun(params: ResearchRunParams) {
   return and(
     eq(researchBriefs.companyId, params.companyId),
+    eq(researchBriefs.personaId, params.personaId),
     eq(researchBriefs.runId, params.runId),
     eq(researchBriefs.status, "running"),
   );
 }
 
-/** The brief as a new run starts it: the old brief stays until this run saves its own. */
+/**
+ * The brief as a new run starts it: the persona's old brief stays until this
+ * run saves its own. `lastRun` is the highest run number of any of the
+ * company's briefs, so evidence (kept by company and run) never collides.
+ */
 export function startQuery(
   workspace: ScopedRepository,
   existing: BriefRow | null,
+  lastRun: number,
   params: ResearchRunParams,
   now: number,
 ): ScopedQuery<unknown> {
   const run = {
-    run: (existing?.run ?? 0) + 1,
+    run: lastRun + 1,
     runId: params.runId,
     personaId: params.personaId,
     personaVersion: params.personaVersion,
@@ -65,7 +97,14 @@ export function startQuery(
     finishedAt: null,
   };
   if (existing !== null)
-    return workspace.update(researchBriefs, run, eq(researchBriefs.companyId, params.companyId));
+    return workspace.update(
+      researchBriefs,
+      run,
+      and(
+        eq(researchBriefs.companyId, params.companyId),
+        eq(researchBriefs.personaId, params.personaId),
+      ),
+    );
   return workspace.insert(researchBriefs, {
     ...run,
     companyId: params.companyId,
@@ -121,9 +160,10 @@ export function saveQueries(
     ),
   ];
   const kept = extraction?.evidence ?? [];
+  // Many snippets bind more values than one statement takes: as many inserts as needed.
   if (kept.length > 0)
     queries.push(
-      workspace.insert(
+      ...workspace.insertMany(
         evidence,
         kept.map((item) => ({ ...item, companyId: params.companyId, run: brief.run })),
       ),
@@ -134,7 +174,7 @@ export function saveQueries(
 /** The brief of a run that ended without one (failed, or stopped with its workspace). */
 export function endQuery(
   workspace: ScopedRepository,
-  params: { readonly companyId: string; readonly runId: string },
+  params: { readonly companyId: string; readonly personaId: string; readonly runId: string },
   status: "failed" | "stopped",
   reason: FailureReason,
   now: number,
@@ -144,6 +184,7 @@ export function endQuery(
     { status, failureReason: reason, finishedAt: now },
     and(
       eq(researchBriefs.companyId, params.companyId),
+      eq(researchBriefs.personaId, params.personaId),
       eq(researchBriefs.runId, params.runId),
       eq(researchBriefs.status, "running"),
     ),

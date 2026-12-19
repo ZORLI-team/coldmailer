@@ -12,9 +12,12 @@ import { sqw } from "./messages.ts";
 import { problemsOf, type SequenceDraft } from "./draft.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { StepsEditor } from "./steps-editor.tsx";
+import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 
 export interface SequenceEditorProps {
   initial: SequenceDraft;
+  /** Discard changes also reads the latest saved version, so a newer one shows (CR-139). */
+  onDiscard?: () => void;
   saveLabel: string;
   saving: boolean;
   error: ApiError | null;
@@ -33,15 +36,20 @@ export function SequenceEditor({
   onSave,
   aside,
   isNew = false,
+  onDiscard,
 }: SequenceEditorProps) {
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);
+  // The fields as last sent to be saved: the save's own navigation is not asked about.
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const problems = problemsOf(draft);
   const changed = JSON.stringify(draft) !== JSON.stringify(initial);
+  const dirty = changed && JSON.stringify(draft) !== submitted;
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTried(true);
     if (Object.keys(problems).length > 0) return;
+    setSubmitted(JSON.stringify(draft));
     onSave(draft, () => {
       setTried(false);
     });
@@ -55,6 +63,7 @@ export function SequenceEditor({
         onSubmit={onSubmit}
         noValidate
       >
+        <UnsavedGuard dirty={dirty} />
         <Field
           label={sqw("sequences.editor.name")}
           error={nameProblem === undefined ? undefined : sqw(nameProblem)}
@@ -95,6 +104,7 @@ export function SequenceEditor({
               onClick={() => {
                 setDraft(initial);
                 setTried(false);
+                onDiscard?.();
               }}
             >
               {sqw("sequences.editor.discard")}

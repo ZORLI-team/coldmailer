@@ -58,7 +58,7 @@
   "companies.title": "Which companies can it write to?",
   "companies.text": "Companies are shared by the workspace. Each one is scored against {persona}, then waits in Review, where you approve who this campaign writes to.",
   "companies.none": "No companies yet. Import a list or find some, then come back: your draft is saved.",
-  "companies.count": "{count} companies are ready to be scored and reviewed.",
+  "companies.count": "{count} {count|company is|companies are} ready to be scored and reviewed.",
   "companies.countMore": "More than {count} companies are ready to be scored and reviewed.",
   "companies.import": "Import a list",
   "companies.importText": "A CSV or a list of company websites.",

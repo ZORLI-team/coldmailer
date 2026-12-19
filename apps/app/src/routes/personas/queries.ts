@@ -8,27 +8,20 @@ import {
   useChangeResourceScope,
   useCreatePersona,
   useGetPersona,
-  useListOffers,
-  useListPersonas,
   useSavePersonaVersion,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useEveryOffer, useEveryPersona } from "../../lib/every-page.ts";
 
 export type Persona = Schemas.Persona;
 export type PersonaSummary = Schemas.PersonaSummary;
 export type PersonaInput = Schemas.PersonaInput;
 export type SeniorityLevel = Persona["seniority"]["values"][number];
 
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
-
 export function usePersonas(archived = false) {
-  return useListPersonas(archived ? { query: { archived: "true" } } : {}, {
-    enabled: useWorkspaceChosen(),
-  });
+  return useEveryPersona(archived);
 }
 
 export function usePersona(id: string, version: number | undefined, enabled = true) {
@@ -41,7 +34,7 @@ export function usePersona(id: string, version: number | undefined, enabled = tr
 
 /** The workspace's offers, for the persona's offer picker. */
 export function useOfferChoices() {
-  return useListOffers({}, { enabled: useWorkspaceChosen() });
+  return useEveryOffer();
 }
 
 export function usePersonaChanges() {

@@ -59,7 +59,7 @@ Forward development means a feature plugs in by adding a folder and one line in 
 - **Atomic writes** use `db.batch([...])`, which D1 runs as one transaction. A state change and its outbox event are always in the same batch.
 - **R2 keys:** `raw/<workspace>/<message>.eml`, `pages/<domain>/<hash>.html`, `exports/<workspace>/<id>.zip`.
 - **KV:** short-lived caches only (settings, sessions, OAuth state). Never the source of truth.
-- **Vectorize:** one namespace per workspace for memory and semantic search.
+- **Vectorize:** reserved for per-workspace memory and semantic search. The setup script creates the index, but no Worker binds or reads it yet.
 - **Migrations** are generated with `drizzle-kit`, committed, applied by `wrangler d1 migrations apply`, and never edited after merge.
 
 ## Events

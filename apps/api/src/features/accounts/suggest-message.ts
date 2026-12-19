@@ -23,6 +23,8 @@ import {
 } from "@ce/db";
 import { readStored, type BlobReader } from "../triage/read.ts";
 import { commitmentsIn } from "./parse.ts";
+import { draftMailboxes } from "./source.ts";
+import { fromMailboxes } from "./store.ts";
 import { SUGGEST_PROMPT_VERSION } from "./prompts/suggest-v1.ts";
 import type { Known, Suggestion, SuggestInput, SuggestOutcome } from "./suggest.ts";
 
@@ -53,15 +55,26 @@ async function recipientOf(repository: ScopedRepository, message: MessageRow) {
   );
 }
 
-/** Everything the company's account knows: its commitments and every earlier suggestion. */
-async function knownOf(repository: ScopedRepository, companyId: string): Promise<Known[]> {
+/**
+ * What the company's account knows that this mailbox may read: its
+ * commitments and earlier suggestions from this mailbox, a shared one or
+ * no mailbox. A teammate's private mailbox stays out of the prompt (CR-139).
+ */
+async function knownOf(
+  repository: ScopedRepository,
+  companyId: string,
+  mailboxId: string,
+): Promise<Known[]> {
+  const readable = fromMailboxes(await draftMailboxes(repository, mailboxId));
   const [recorded, suggested] = await Promise.all([
     repository.select(accountCommitments, { where: eq(accountCommitments.companyId, companyId) }),
     repository.select(accountCommitmentSuggestions, {
       where: eq(accountCommitmentSuggestions.companyId, companyId),
     }),
   ]);
-  return [...recorded, ...suggested].map((row) => ({ text: row.text, value: row.value ?? null }));
+  return [...recorded, ...suggested]
+    .filter((row) => readable(row.mailboxId))
+    .map((row) => ({ text: row.text, value: row.value ?? null }));
 }
 
 /** The rows that keep `suggestions` from `message`, to the person written to. */
@@ -129,7 +142,7 @@ export async function suggestFromMessage(
     subject: read.subject,
     text: read.text,
     ruled: commitmentsIn(read.text),
-    known: await knownOf(repository, companyId),
+    known: await knownOf(repository, companyId, message.mailboxId),
   });
   if (outcome.kind !== "suggested") {
     deps.logger.info("accounts.suggestions_skipped", {

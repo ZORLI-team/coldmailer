@@ -9,6 +9,7 @@
 import {
   type ApiError,
   useApiClient,
+  useAssignThread as useAssignThreadCall,
   useCountThreads,
   useDiscardDraft,
   useEditDraft,
@@ -24,7 +25,6 @@ import {
   type Schemas,
 } from "@ce/client";
 import { CAMPAIGNS_PAGE_SIZE, DRAFT_REFRESH_SECONDS } from "@ce/core/constants";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { ViewFilters } from "./components/search-params.ts";
 import { useCallback } from "react";
@@ -50,12 +50,9 @@ export {
   parseInboxSearch,
   savedFilters,
 } from "./components/search-params.ts";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 const MS_PER_SECOND = 1000;
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
-
 /** The answers the inbox shows; each change or live update refreshes them. */
 const INBOX_QUERIES: ReadonlySet<string> = new Set([
   "inboxThreads",
@@ -75,18 +72,21 @@ export function useInboxRefresh(): () => Promise<void> {
   );
 }
 
-/** The thread list, newest activity first, INBOX_PAGE_SIZE at a time; search when there are words. */
-export function useThreadPages(filters: ViewFilters) {
+/**
+ * The thread list, newest activity first, INBOX_PAGE_SIZE at a time; search
+ * when there are words; only the threads assigned to you when `assigned`.
+ */
+export function useThreadPages(filters: ViewFilters, assigned = false) {
   const client = useApiClient();
   const enabled = useWorkspaceChosen();
   return useInfiniteQuery<
     Schemas.InboxThreadPage,
     ApiError,
     InfiniteData<Schemas.InboxThreadPage, string | undefined>,
-    readonly ["inboxThreads", ViewFilters],
+    readonly ["inboxThreads", ViewFilters, boolean],
     string | undefined
   >({
-    queryKey: ["inboxThreads", filters] as const,
+    queryKey: ["inboxThreads", filters, assigned] as const,
     enabled,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
@@ -95,6 +95,7 @@ export function useThreadPages(filters: ViewFilters) {
         view: filters.view,
         filter: filters.filter,
         mailboxId: filters.mailboxId ?? undefined,
+        assigned: assigned ? ("me" as const) : undefined,
         before: pageParam,
       };
       return filters.query === null
@@ -148,6 +149,10 @@ export function useSavedViewChanges() {
     save: useSaveSavedView({ onSuccess }),
     remove: useRemoveSavedView({ onSuccess }),
   };
+}
+
+export function useAssignThread() {
+  return useAssignThreadCall({ onSuccess: useInboxRefresh() });
 }
 
 export function useIntentPick() {

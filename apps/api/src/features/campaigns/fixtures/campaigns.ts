@@ -8,7 +8,11 @@
  * them; no model, Workflow, mail host or DNS is reached. Fake values only.
  */
 import { newId, type Id } from "@ce/core/ids";
+import { createLogger } from "@ce/core/logger";
 import { sendingDomains } from "@ce/db";
+import { env } from "cloudflare:workers";
+import { createEventRuntime } from "../../../events/runtime.ts";
+import { createSettings, type SettingsCache } from "../../../platform/settings/index.ts";
 import {
   clock,
   db,
@@ -29,12 +33,42 @@ export const FOOTER = {
   optOutLine: "If this isn't relevant, reply 'stop' and I won't write again.",
 };
 
-/** A sending domain of the workspace, passing its checks unless `status` says otherwise. */
+/** The workspace's everyday domain, kept apart from the sending domains. */
+export const MAIN_DOMAIN = "brightside.example";
+
+const NO_CACHE: SettingsCache = Object.freeze({
+  read: () => Promise.resolve(undefined),
+  write: () => Promise.resolve(),
+  clear: () => Promise.resolve(),
+});
+
+/** Names the workspace's main domain (a launch check, CR-139), or forgets it with null. */
+export async function mainDomainIn(
+  workspaceId: Id<"ws">,
+  mainDomain: string | null = MAIN_DOMAIN,
+): Promise<void> {
+  const runtime = createEventRuntime(env, { now: () => clock.now() });
+  const logger = createLogger({ correlationId: newId("cor"), sink: () => undefined });
+  const scope = createSettings({ runtime, cache: NO_CACHE, logger }).forWorkspace(workspaceId);
+  const { version } = await scope.read("sending_domains");
+  await scope.update(
+    "sending_domains",
+    { value: { mainDomain }, version },
+    { actor: "admin", correlationId: newId("cor") },
+  );
+}
+
+/**
+ * A sending domain of the workspace, passing its checks unless `status`
+ * says otherwise; the workspace's main domain is named too, so launch
+ * checks pass.
+ */
 export async function domainIn(
   workspaceId: Id<"ws">,
   domain = MAILBOX_DOMAIN,
   status: "passing" | "failing" = "passing",
 ): Promise<void> {
+  await mainDomainIn(workspaceId);
   const data = db();
   await data.batch([
     data.forWorkspace(workspaceId).insert(sendingDomains, {

@@ -21,7 +21,7 @@ import { MODEL_ERRORS } from "@ce/core/models";
 import type { CommitmentKind, CommitmentValue } from "@ce/db";
 import { z } from "zod";
 import type { ModelCall, ModelRunner } from "../models/index.ts";
-import { valueKey, type ParsedCommitment } from "./parse.ts";
+import { commitmentKey, valueKey, type ParsedCommitment } from "./parse.ts";
 import {
   SUGGEST_PROMPT_VERSION,
   SUGGEST_SYSTEM,
@@ -138,7 +138,7 @@ export function narrowSuggestions(answer: SuggestionAnswer, input: SuggestInput)
     if (key !== null && (ruledKeys.has(key) || knownKeys.has(key))) continue;
     if (input.known.some((each) => sameWords(each.text, text))) continue;
     if (kept.some((each) => sameWords(each.text, text))) continue;
-    kept.push({ kind: item.kind, text, value, key: `${item.kind}:${folded.slice(0, 80)}` });
+    kept.push({ kind: item.kind, text, value, key: commitmentKey(item.kind, folded) });
   }
   return kept.slice(0, COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX);
 }

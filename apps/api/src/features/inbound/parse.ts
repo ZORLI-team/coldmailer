@@ -2,7 +2,7 @@
  * Reads a fetched message's headers with postal-mime (D-018): its
  * Message-ID (or, without one, an id made from the hash of its bytes, so the
  * same bytes always get the same id), In-Reply-To and References, subject,
- * sender and recipients (lower case), date, and the delivery status report
+ * sender, recipients and Reply-To (lower case), date, and the delivery status report
  * it carries, if any. Nothing of the body is kept: the raw bytes go to R2 as
  * they came. Mail that cannot be read is answered as null and skipped.
  */
@@ -22,6 +22,8 @@ export interface ParsedMail {
   readonly from: string | null;
   readonly to: readonly string[];
   readonly cc: readonly string[];
+  /** Where the sender asks replies to go (Reply-To); empty when it is the sender. */
+  readonly replyTo: readonly string[];
   /** The Date header, or null when it is missing or unreadable. */
   readonly date: number | null;
   readonly report: DeliveryReport | null;
@@ -76,6 +78,7 @@ export async function parseMail(raw: Uint8Array, logger: Logger): Promise<Parsed
     from,
     to: addressesOf(email.to),
     cc: addressesOf(email.cc),
+    replyTo: addressesOf(email.replyTo),
     date: dateOf(email),
     report: readDeliveryReport(email),
   };

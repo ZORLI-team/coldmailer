@@ -1,7 +1,7 @@
 /**
  * The agent's read of the newest reply: its label and one-line summary, or
  * "Needs a look" when it was not sure, and on demand why: the rule, the
- * person who picked it, or the model's confidence against
+ * person (or their agent) who picked it, or the model's confidence against
  * TRIAGE_CONFIDENCE_MIN, with the questions the reply asked.
  */
 import { TRIAGE_CONFIDENCE_MIN } from "@ce/core/constants";
@@ -13,6 +13,7 @@ import { intentKey, isIntent } from "./labels.ts";
 function reason(triage: Triage): string {
   if (triage.source === "rules") return iw("inbox.why.rules");
   if (triage.source === "person") return iw("inbox.why.person");
+  if (triage.source === "agent") return iw("inbox.why.agent");
   if (triage.confidence === null) return iw("inbox.why.model");
   const values = { confidence: triage.confidence.toFixed(2), min: TRIAGE_CONFIDENCE_MIN };
   return triage.confidence >= TRIAGE_CONFIDENCE_MIN

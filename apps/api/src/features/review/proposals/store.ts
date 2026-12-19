@@ -47,10 +47,12 @@ export async function feedbackFor(
     fitsOf(
       workspace,
       marks.map((row) => row.companyId),
+      personaId,
     ),
     briefsOf(
       workspace,
       marks.map((row) => row.companyId),
+      personaId,
     ),
     contactsById(
       workspace,

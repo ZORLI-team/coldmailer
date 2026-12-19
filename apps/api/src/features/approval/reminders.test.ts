@@ -1,13 +1,18 @@
 // T-036: drafts waiting for approval are reminded after
 // APPROVAL_REMINDER_WORKING_HOURS working hours and escalated to admins after
 // APPROVAL_ESCALATE_HOURS (AC-F030-4), by the every-minute cron job.
-import { APPROVAL_ESCALATE_HOURS, APPROVAL_REMINDER_WORKING_HOURS } from "@ce/core/constants";
+import {
+  APPROVAL_ESCALATE_HOURS,
+  APPROVAL_REMINDER_WORKING_HOURS,
+  RETRY_DELAYS_SECONDS,
+} from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId } from "@ce/core/ids";
 import { draftReminders, drafts, eq } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { CRON_JOBS } from "../../cron/index.ts";
 import { approveDraft } from "./approve.ts";
+import { editDraft } from "./changes.ts";
 import {
   approvalContext,
   approverFor,
@@ -95,16 +100,47 @@ describe("approval reminders", () => {
     expect(await eventsOfType(redrafted.workspaceId, ["draft.approval_reminded"])).toEqual([]);
   });
 
+  it("CR-139 a draft waiting for input starts its reminders once a person's edit makes it approvable", async () => {
+    const replied = await waitingDraft();
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(replied.workspaceId)
+        .update(
+          drafts,
+          { status: "needs_input", statusReason: "check_failed" },
+          eq(drafts.id, replied.draftId),
+        ),
+    ]);
+    expect(await reminderOf(replied.draftId)).toBeNull();
+    await editDraft(approvalContext(approverFor(replied.workspaceId)), {
+      draftId: replied.draftId,
+      version: replied.version,
+      body: "Hi Priya,\n\nYes, it works with QuickBooks Online.\n\nSam",
+    });
+    expect(await reminderOf(replied.draftId)).toMatchObject({ waitingSince: clock.now() });
+  });
+
   it("AC-F030-4 the reminder job runs every minute with the cron's other jobs", () => {
     expect(Object.keys(CRON_JOBS["* * * * *"] ?? {})).toContain("approval_reminders");
   });
 
-  it("AC-F030-4 escalation comes first when the working hours outlast APPROVAL_ESCALATE_HOURS", () => {
-    // Friday 17:00 UTC: four working hours end on Monday, after the escalation.
+  it("AC-F030-4 CR-139 escalation waits for the reminder when the working hours outlast APPROVAL_ESCALATE_HOURS", () => {
+    // Friday 17:00 UTC: four working hours end on Monday, after APPROVAL_ESCALATE_HOURS.
     const friday = Date.UTC(2026, 10, 20, 17);
     const times = reminderTimes(friday);
-    expect(times.escalateAt).toBeLessThan(times.remindAt);
-    expect(times.dueAt).toBe(times.escalateAt);
+    expect(times.remindAt).toBeGreaterThan(friday + APPROVAL_ESCALATE_HOURS * MS_PER_HOUR);
+    expect(times.escalateAt).toBe(times.remindAt);
+    expect(times.dueAt).toBe(times.remindAt);
+  });
+
+  it("CR-139 two runs at once remind the approver once", async () => {
+    const replied = await waitingDraft();
+    await runHandlers(replied.workspaceId, ["draft.created"]);
+    const row = await reminderOf(replied.draftId);
+    clock.set(row?.remindAt ?? 0);
+    await Promise.all([sweep(replied.workspaceId), sweep(replied.workspaceId)]);
+    expect(await eventsOfType(replied.workspaceId, ["draft.approval_reminded"])).toHaveLength(1);
   });
 });
 
@@ -123,5 +159,30 @@ describe("working hours", () => {
     expect(addWorkingHours(at(16, 9), 4, { days: [], start: "08:00", end: "17:30" })).toBe(
       at(16, 13),
     );
+  });
+
+  it("CR-139 a row that fails every run is dropped after RETRY_DELAYS_SECONDS failures", async () => {
+    const { workspaceId } = await waitingDraft();
+    const draftId = newId("drf");
+    const now = clock.now();
+    const database = db();
+    // A workspace id that does not read fails the row in every run.
+    await database.batch([
+      database.forInstance().insert(draftReminders, {
+        draftId,
+        draftWorkspaceId: "not-a-workspace",
+        waitingSince: now,
+        remindAt: now,
+        escalateAt: null,
+        dueAt: now,
+      }),
+    ]);
+    for (let run = 1; run < RETRY_DELAYS_SECONDS.length; run += 1) {
+      await sweep(workspaceId);
+      expect((await reminderOf(draftId))?.failures).toBe(run);
+      clock.advance(MS_PER_HOUR);
+    }
+    await sweep(workspaceId);
+    expect(await reminderOf(draftId)).toBeNull();
   });
 });

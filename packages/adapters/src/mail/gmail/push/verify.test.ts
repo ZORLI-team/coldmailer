@@ -78,6 +78,25 @@ describe("Gmail push verification", () => {
     expect(await reasonOf(() => verifyPushToken(`Bearer ${foreign}`, options))).toBe("unknown_key");
   });
 
+  it("CR-139 downloads Google's keys again for an unknown key id at most once a minute", async () => {
+    const { gmail, options, clock } = setup();
+    let downloads = 0;
+    const counted: typeof fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : input.toString();
+      if (url.endsWith("/oauth2/v3/certs")) downloads += 1;
+      return await gmail.fetch(input, init);
+    };
+    const counting = { ...options, fetch: counted };
+    const stranger = createFakeGmail({ clock });
+    const foreign = `Bearer ${await stranger.signGoogleToken(claims(clock))}`;
+    for (let tries = 0; tries < 5; tries += 1)
+      expect(await reasonOf(() => verifyPushToken(foreign, counting))).toBe("unknown_key");
+    expect(downloads).toBe(1);
+    clock.advance(61_000);
+    expect(await reasonOf(() => verifyPushToken(foreign, counting))).toBe("unknown_key");
+    expect(downloads).toBe(2);
+  });
+
   it("AC-F019-2 CL-SEC-03 refuses a token for another endpoint, issuer or account, or out of date", async () => {
     const { gmail, options, clock } = setup();
     const check = async (overrides: Record<string, unknown>) =>

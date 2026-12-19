@@ -14,7 +14,7 @@
  * A delivery we do not act on (another event, or a workspace we never
  * provisioned) changes nothing and is not marked.
  */
-import { AppError, CORE_ERRORS } from "@ce/core/errors";
+import { isConflict } from "@ce/core/errors";
 import { createEvent, EVENT_CATALOG, getEvent, type EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
@@ -47,10 +47,6 @@ export interface ChangeContext {
 }
 
 const MEMBER_ROLE_CHANGED_V2 = getEvent("member.role_changed", 2);
-
-function isConflict(error: unknown): boolean {
-  return error instanceof AppError && error.code === CORE_ERRORS.conflict.code;
-}
 
 function markQuery(context: ChangeContext) {
   return context.runtime.db

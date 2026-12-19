@@ -1,9 +1,10 @@
 /**
  * Fit scores (F-038, built by T-049): where each company stands for the
- * persona version its last research run read for.
+ * persona version its last research run for that persona read for.
  *
- * - `fit_scores`: one row per company, rewritten by each research run that
- *   scores it: `accepted` or `rejected` against the persona's threshold, or
+ * - `fit_scores`: one row per company and persona (CR-139: a second
+ *   persona no longer replaces the first one's fit), rewritten by each of that
+ *   persona's research runs that scores it: `accepted` or `rejected` against the persona's threshold, or
  *   `unscored` when no score could be given (thin research waits for a
  *   person, or the model could not answer). `source` says who decided: a
  *   hard rule (`rule` names it; no score), the model (its 0 to 100 score and
@@ -18,7 +19,7 @@ export const fitScores = sqliteTable(
   "fit_scores",
   {
     ...scopeColumns(),
-    /** The `co_` id of the company. One row per company. */
+    /** The `co_` id of the company. One row per company and persona. */
     companyId: text("company_id").notNull(),
     personaId: text("persona_id").notNull(),
     personaVersion: integer("persona_version").notNull(),
@@ -43,7 +44,11 @@ export const fitScores = sqliteTable(
     movedBackAt: integer("moved_back_at"),
   },
   (table) => [
-    uniqueIndex("fit_scores_workspace_company").on(table.workspaceId, table.companyId),
+    uniqueIndex("fit_scores_workspace_company_persona").on(
+      table.workspaceId,
+      table.companyId,
+      table.personaId,
+    ),
     index("fit_scores_workspace_status_company").on(
       table.workspaceId,
       table.status,

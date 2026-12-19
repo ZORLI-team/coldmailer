@@ -1,14 +1,12 @@
 /** Request and answer schemas of the inbox API (F-028). */
 import { z } from "@hono/zod-openapi";
-import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
+import { SEARCH_QUERY_MAX_CHARACTERS, SAVED_VIEW_NAME_MAX_CHARACTERS } from "@ce/core/constants";
 import type { Row, SavedViewFilters, triageResults } from "@ce/db";
 import { TRIAGE_INTENTS } from "../../triage/intents.ts";
 import { INBOX_FILTERS } from "../counters.ts";
 import { CURSOR_PATTERN, type InboxThreadRow } from "../list.ts";
 import type { ThreadMessage } from "../thread.ts";
 import { INBOX_VIEWS } from "../visible.ts";
-
-const NAME_CHARACTERS = 80;
 
 const view = z.enum(INBOX_VIEWS).default("all").openapi({
   description:
@@ -26,7 +24,11 @@ const before = z.string().regex(CURSOR_PATTERN).optional().openapi({
   description: "The `next` of the previous page.",
 });
 
-export const threadQuerySchema = z.object({ view, mailboxId, filter, before });
+const assigned = z.enum(["me"]).optional().openapi({
+  description: "`me`: only the threads assigned to you (the counts leave this out).",
+});
+
+export const threadQuerySchema = z.object({ view, mailboxId, filter, assigned, before });
 export const countsQuerySchema = z.object({ view, mailboxId });
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).openapi({
@@ -37,6 +39,7 @@ export const searchQuerySchema = z.object({
   view,
   mailboxId,
   filter,
+  assigned,
   before,
 });
 export const threadParamsSchema = z.object({
@@ -58,6 +61,9 @@ const threadSchema = z
     intent: z.string().nullable(),
     triageStatus: z.enum(["completed", "needs_review"]).nullable(),
     needsReply: z.boolean(),
+    assignedTo: z.string().nullable().openapi({
+      description: "The member who works the thread, in a shared mailbox; null for nobody.",
+    }),
   })
   .openapi("InboxThread");
 
@@ -88,7 +94,7 @@ const triageSchema = z
     status: z.enum(["completed", "needs_review"]),
     intent: z.string().nullable(),
     confidence: z.number().nullable(),
-    source: z.enum(["rules", "model", "person"]).nullable(),
+    source: z.enum(["rules", "model", "person", "agent"]).nullable(),
     reviewReason: z.string().nullable(),
     summary: z.string().nullable(),
     questions: z.array(z.string()),
@@ -124,7 +130,7 @@ const filtersSchema = z
   .openapi("InboxViewFilters");
 
 export const viewParamsSchema = z.object({
-  name: z.string().trim().min(1).max(NAME_CHARACTERS),
+  name: z.string().trim().min(1).max(SAVED_VIEW_NAME_MAX_CHARACTERS),
 });
 export const viewBodySchema = z.strictObject({ filters: filtersSchema });
 const savedViewSchema = z
@@ -169,6 +175,7 @@ export function threadRecord(row: InboxThreadRow) {
     intent: row.intent,
     triageStatus: row.triageStatus,
     needsReply: row.needsReply,
+    assignedTo: row.assignedTo,
   };
 }
 
@@ -201,3 +208,19 @@ export function triageRecord(row: Row<typeof triageResults>) {
 export function viewRecord(row: { name: string; filters: SavedViewFilters; updatedAt: number }) {
   return { name: row.name, filters: row.filters, updatedAt: row.updatedAt };
 }
+
+export const assigneeBodySchema = z
+  .strictObject({
+    userId: z.string().min(1).max(64).nullable().openapi({
+      description: "The member to assign (their BuildBase user id), or null for nobody.",
+    }),
+  })
+  .openapi("ThreadAssigneeInput");
+
+export const assigneeAnswerSchema = z
+  .object({
+    threadId: z.string(),
+    assignedTo: z.string().nullable(),
+    assignedAt: z.number().int().nullable(),
+  })
+  .openapi("ThreadAssignee");

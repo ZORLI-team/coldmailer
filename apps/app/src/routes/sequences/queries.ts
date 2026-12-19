@@ -11,14 +11,14 @@ import {
   useGetSetting,
   useListEnrollments,
   useListMailboxes,
-  useListSequences,
   useSaveSequenceVersion,
   useStopEnrollment,
   useUpdateSetting,
   type Schemas,
 } from "@ce/client";
-import { useSaaSWorkspaces } from "@buildbase/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
+import { useEverySequence } from "../../lib/every-page.ts";
 
 export type Sequence = Schemas.Sequence;
 export type SequenceSummary = Schemas.SequenceSummary;
@@ -31,14 +31,8 @@ export const SEND_WINDOW_SECTION = "send_window";
 /** The workspace settings section of the compliance footer used outside campaigns (CR-123, FLOW-2). */
 export const COMPLIANCE_FOOTER_SECTION = "compliance_footer";
 
-function useWorkspaceChosen(): boolean {
-  return useSaaSWorkspaces().currentWorkspace !== null;
-}
-
 export function useSequences(archived = false) {
-  return useListSequences(archived ? { query: { archived: "true" } } : {}, {
-    enabled: useWorkspaceChosen(),
-  });
+  return useEverySequence(archived);
 }
 
 export function useSequence(id: string, version: number | undefined, enabled = true) {

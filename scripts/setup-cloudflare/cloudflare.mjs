@@ -185,12 +185,14 @@ export const KINDS = {
       return found.some((gateway) => gateway.id === name) ? name : null;
     },
     create: async (api, account, name) => {
-      // Logs on, no cache and no rate limit: the API applies its own limits.
+      // Logs off: prompts carry email bodies, and the gateway's log store is
+      // out of reach of a data-rights erase (CR-139). No cache and no rate
+      // limit: the API applies its own limits.
       await api.post(`/accounts/${account}/ai-gateway/gateways`, {
         id: name,
         cache_ttl: 0,
         cache_invalidate_on_update: false,
-        collect_logs: true,
+        collect_logs: false,
         rate_limiting_interval: 0,
         rate_limiting_limit: 0,
         rate_limiting_technique: "fixed",

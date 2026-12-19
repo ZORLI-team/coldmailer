@@ -66,8 +66,17 @@ export const resourcePageSchema = z.object({
 
 export const resourceAnswerSchema = z.object({ resource: resourceSchema });
 
+const awaitingItemSchema = resourceSchema
+  .extend({
+    label: z.string().nullable().openapi({
+      description:
+        "A mailbox's address, or a persona's, offer's or provider app's name; null when its row is gone.",
+    }),
+  })
+  .openapi("AwaitingItem");
+
 export const transferPageSchema = z.object({
-  items: z.array(resourceSchema),
+  items: z.array(awaitingItemSchema),
   next: z.string().nullable(),
 });
 

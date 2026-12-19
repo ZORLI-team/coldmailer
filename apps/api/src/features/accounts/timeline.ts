@@ -10,7 +10,9 @@
  *
  * Paged with an opaque cursor (the last entry's time and key), so a page
  * never repeats or skips an entry when newer ones arrive; entries with the
- * same time are ordered by key. Only the page's messages are read from R2.
+ * same time are ordered by key. Messages, the long part of an account's
+ * history, are read from D1 a page at a time (at most one page past the
+ * cursor); only the page's messages are read from R2.
  */
 import {
   ACCOUNT_TIMELINE_PAGE_SIZE,
@@ -24,10 +26,14 @@ import {
   accountNoteVersions,
   accountRelationships,
   and,
+  coalesceOf,
   contacts,
+  desc,
   eq,
   inJsonList,
   messages,
+  olderThanCursor,
+  or,
   threads,
   type ScopedRepository,
 } from "@ce/db";
@@ -38,6 +44,7 @@ import {
   cursorOf,
   newestFirst,
   parseCursor,
+  type Cursor,
   type TimelineEntry,
   type TimelinePage,
 } from "./timeline-entries.ts";
@@ -50,29 +57,39 @@ export {
   type TimelinePage,
 } from "./timeline-entries.ts";
 
+const MESSAGE_KEY = "msg:";
+
+/** The company's messages after the cursor, newest first: no more than a page can show. */
 async function messageEntries(
   repository: ScopedRepository,
   companyId: string,
   mailboxIds: readonly string[],
+  page: { readonly after: Cursor | null; readonly size: number },
 ): Promise<{ entries: TimelineEntry[]; rawKeys: Map<string, string | null> }> {
   const none = { entries: [], rawKeys: new Map<string, string | null>() };
   if (mailboxIds.length === 0) return none;
   const linked = await repository.select(threads, { where: eq(threads.companyId, companyId) });
   if (linked.length === 0) return none;
-  const rows = await repository.select(messages, {
+  const at = coalesceOf(messages.sentAt, messages.createdAt);
+  const shown = await repository.select(messages, {
     where: and(
       inJsonList(
         messages.threadId,
         linked.map((row) => row.id),
       ),
       inJsonList(messages.mailboxId, [...mailboxIds]),
+      or(eq(messages.direction, "inbound"), eq(messages.status, "sent")),
+      page.after === null
+        ? undefined
+        : olderThanCursor(at, { prefix: MESSAGE_KEY, id: messages.id }, page.after),
     ),
+    orderBy: [desc(at), desc(messages.id)],
+    limit: page.size,
   });
-  const shown = rows.filter((row) => row.direction === "inbound" || row.status === "sent");
   return {
     entries: shown.map((row) => ({
       type: "message" as const,
-      key: `msg:${row.id}`,
+      key: `${MESSAGE_KEY}${row.id}`,
       at: row.sentAt ?? row.createdAt,
       threadId: row.threadId,
       by: row.fromAddress,
@@ -83,7 +100,7 @@ async function messageEntries(
       subject: row.subject,
       snippet: null,
     })),
-    rawKeys: new Map(shown.map((row) => [`msg:${row.id}`, row.rawKey])),
+    rawKeys: new Map(shown.map((row) => [`${MESSAGE_KEY}${row.id}`, row.rawKey])),
   };
 }
 
@@ -206,7 +223,7 @@ export async function timelineOf(
   const after = input.cursor === undefined ? null : parseCursor(input.cursor);
   const company = await companyOf(repository, input.companyId);
   const [sent, memory] = await Promise.all([
-    messageEntries(repository, company.id, input.mailboxIds),
+    messageEntries(repository, company.id, input.mailboxIds, { after, size: limit + 1 }),
     memoryEntries(repository, company, fromMailboxes(input.mailboxIds)),
   ]);
   const all: TimelineEntry[] = [...sent.entries, ...memory];

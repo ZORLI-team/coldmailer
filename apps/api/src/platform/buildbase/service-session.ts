@@ -13,12 +13,19 @@
  * SESSION_CACHE_SECONDS, never in KV; callers asking at the same time share
  * one vault read. When BuildBase refuses it, `serviceCallRefused` forgets it,
  * so a token saved again on the setup page is read on the next call.
+ *
+ * Reading the token again does not mean exchanging it again: while the token
+ * is unchanged and its session is younger than half of
+ * BUILDBASE_SERVICE_SESSION_SECONDS, the same session is kept, so BuildBase
+ * is not asked for a new day-long session every minute.
  */
-import { SESSION_CACHE_SECONDS } from "@ce/core/constants";
+import { BUILDBASE_SERVICE_SESSION_SECONDS, SESSION_CACHE_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { BUILDBASE_ERRORS } from "./errors.ts";
 
 const MS_PER_SECOND = 1000;
+/** A session is used for half its life, so it never ends in the middle of a job. */
+const SESSION_REUSE_MS = (BUILDBASE_SERVICE_SESSION_SECONDS * MS_PER_SECOND) / 2;
 
 /** The organisation's own credential, not a person's session. */
 export interface ServiceSession {
@@ -32,6 +39,11 @@ export interface ServiceSession {
   readonly sessionId: string;
   /** When this isolate reads the token from the vault again. */
   readonly expiresAt: number;
+}
+
+/** A cached credential, with when BuildBase gave its session: it is exchanged again once old. */
+interface CachedSession extends ServiceSession {
+  readonly exchangedAt: number;
 }
 
 export interface ServiceSessions {
@@ -54,7 +66,7 @@ export interface ServiceSessionOptions {
  * A promise still running is never shared across requests (see `createServiceSessions`):
  * Workers refuses I/O started for one request being awaited by another.
  */
-const cached = new Map<string, ServiceSession>();
+const cached = new Map<string, CachedSession>();
 
 /** Forgets every cached service credential (tests; a refusal; a new org API token). */
 export function forgetServiceSessions(): void {
@@ -81,13 +93,19 @@ export function createServiceSessions(options: ServiceSessionOptions): ServiceSe
 
   async function readToken(): Promise<ServiceSession> {
     try {
+      const previous = cached.get(account);
       const token = await apiToken();
-      const sessionId = await exchange(token);
-      const session: ServiceSession = Object.freeze({
+      const reusable =
+        previous !== undefined &&
+        previous.apiToken === token &&
+        now() - previous.exchangedAt < SESSION_REUSE_MS;
+      const sessionId = reusable ? previous.sessionId : await exchange(token);
+      const session: CachedSession = Object.freeze({
         kind: "service",
         apiToken: token,
         sessionId,
         expiresAt: now() + lifetime,
+        exchangedAt: reusable ? previous.exchangedAt : now(),
       });
       cached.set(account, session);
       return session;

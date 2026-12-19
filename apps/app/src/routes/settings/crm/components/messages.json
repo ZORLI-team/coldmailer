@@ -12,5 +12,6 @@
   "crm.dnc.text": "Adds the domains of your {name} opportunities and customers to this workspace's do-not-contact list, so campaigns skip those companies.",
   "crm.dnc.import": "Import do-not-contact list",
   "crm.dnc.done": "Import finished",
-  "crm.dnc.result": "Company domains added: {added}. Already listed: {alreadyListed}. Not a domain: {invalid}."
+  "crm.dnc.result": "Company domains added: {added}. Already listed: {alreadyListed}. Not a domain: {invalid}.",
+  "crm.dnc.truncated": "Your CRM holds more domains than one import takes, so only the first were added. Add the rest with a CSV import on the do-not-contact page."
 }

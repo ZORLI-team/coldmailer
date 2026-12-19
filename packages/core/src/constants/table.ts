@@ -1,8 +1,11 @@
 /**
  * Every policy number from docs/plan/CONSTANTS.md, in the same order and
  * sections. `constants.test.ts` fails if a name, value, unit or scope differs.
+ * The sections from Tracking on are in `table-later.ts`, kept under FILE_MAX_LINES.
  */
 import { policy } from "./define.ts";
+import { INPUT_LIMITS } from "./limits.ts";
+import { LATER_POLICY_CONSTANTS } from "./table-later.ts";
 
 export const POLICY_CONSTANTS = Object.freeze({
   // Sending
@@ -18,6 +21,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   DOMAIN_WARN_DAILY_VOLUME: policy(2000, "emails/day", "instance"),
   SENDING_DOMAINS_MAX: policy(100, "domains", "fixed"),
   DOMAIN_RECHECK_HOURS: policy(24, "hours", "fixed"),
+  DOMAIN_INCONCLUSIVE_RECHECK_MINUTES: policy(15, "minutes", "fixed"),
   DOMAIN_CHECKS_PER_SWEEP: policy(3, "domains", "fixed"),
   DNS_LOOKUP_TIMEOUT_SECONDS: policy(5, "seconds", "fixed"),
   UNSUBSCRIBE_TOKEN_MAX_CHARACTERS: policy(256, "characters", "fixed"),
@@ -38,6 +42,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   SEQUENCE_BLOCKED_RETRY_HOURS: policy(6, "hours", "fixed"),
   SEQUENCES_PAGE_SIZE: policy(50, "rows", "fixed"),
   SEND_STUCK_MINUTES: policy(15, "minutes", "fixed"),
+  SEND_RECONCILE_HOURS: policy(24, "hours", "fixed"),
   CAMPAIGN_FANOUT_BATCH_SIZE: policy(200, "enrolments", "fixed"),
   // Prospecting
   REVERIFY_EMAIL_AFTER_DAYS: policy(90, "days", "workspace"),
@@ -72,6 +77,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   TEMPLATE_LIBRARY_ITEMS_MAX: policy(100, "templates", "fixed"),
   IMPORT_ROWS_MAX: policy(1000, "rows", "fixed"),
   IMPORT_CSV_MAX_CHARACTERS: policy(2000000, "characters", "fixed"),
+  REQUEST_BODY_MAX_BYTES: policy(10485760, "bytes", "fixed"),
   IMPORT_FIELD_MAX_CHARACTERS: policy(200, "characters", "fixed"),
   IMPORT_COLUMNS_MAX: policy(50, "columns", "fixed"),
   COMPANIES_PAGE_SIZE: policy(50, "rows", "fixed"),
@@ -137,7 +143,9 @@ export const POLICY_CONSTANTS = Object.freeze({
   IMAP_ANSWER_MAX_BYTES: policy(67108864, "bytes", "fixed"),
   SYNC_READ_BATCH_MESSAGES: policy(25, "messages", "fixed"),
   SYNC_READS_PER_RUN: policy(4, "reads", "fixed"),
+  SYNC_MESSAGE_ATTEMPTS_MAX: policy(5, "runs", "fixed"),
   RESYNC_THREADS_MAX: policy(50, "threads", "fixed"),
+  GOOGLE_KEYS_REFETCH_MIN_SECONDS: policy(60, "seconds", "fixed"),
   // Auth
   OAUTH_STATE_TTL_SECONDS: policy(600, "seconds", "fixed"),
   SESSION_CACHE_SECONDS: policy(60, "seconds", "fixed"),
@@ -149,6 +157,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   PRIVATE_READ_AUDIT_MINUTES: policy(60, "minutes", "fixed"),
   RECENT_SIGNIN_FOR_SENSITIVE_MINUTES: policy(15, "minutes", "instance"),
   REAUTH_QUIET_SECONDS: policy(60, "seconds", "fixed"),
+  BUILDBASE_SERVICE_SESSION_SECONDS: policy(86400, "seconds", "fixed"),
   // Platform
   SETTINGS_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   RESOURCES_PAGE_SIZE: policy(100, "resources", "fixed"),
@@ -168,12 +177,19 @@ export const POLICY_CONSTANTS = Object.freeze({
   EXPORT_RETENTION_DAYS: policy(7, "days", "fixed"),
   EXPORT_MAX_BYTES: policy(1073741824, "bytes", "fixed"),
   EXPORT_PART_BYTES: policy(8388608, "bytes", "fixed"),
+  EXPORTS_LISTED: policy(10, "exports", "fixed"),
+  EXPORT_PROGRESS_REFRESH_SECONDS: policy(5, "seconds", "fixed"),
+  ADDRESS_CHECK_CODE_MINUTES: policy(30, "minutes", "fixed"),
+  ADDRESS_CHECK_ATTEMPTS_MAX: policy(5, "attempts", "fixed"),
+  ADDRESS_CHECK_SEARCHES: policy(4, "searches", "fixed"),
+  ADDRESS_CHECK_SEARCH_DELAY_SECONDS: policy(3, "seconds", "fixed"),
   R2_DELETE_KEYS_MAX: policy(1000, "objects", "fixed"),
   SETUP_STATE_CACHE_SECONDS: policy(5, "seconds", "fixed"),
   IDEMPOTENCY_KEY_TTL_SECONDS: policy(86400, "seconds", "fixed"),
   IDEMPOTENCY_KEY_MAX_CHARACTERS: policy(255, "characters", "fixed"),
   ARCHIVED_WORKSPACE_RETENTION_DAYS: policy(90, "days", "fixed"),
   ARCHIVED_WORKSPACE_PURGE_ROWS: policy(500, "rows", "fixed"),
+  ...INPUT_LIMITS,
   // Inbox
   VISIBLE_MAILBOX_CACHE_SECONDS: policy(60, "seconds", "fixed"),
   INBOX_PAGE_SIZE: policy(50, "threads", "fixed"),
@@ -212,9 +228,14 @@ export const POLICY_CONSTANTS = Object.freeze({
   DRAFT_INSTRUCTION_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   DRAFT_CHECK_EVAL_ACCURACY_MIN: policy(0.95, "ratio", "fixed"),
   DRAFT_CHECK_EVAL_MIN_CASES: policy(50, "cases", "fixed"),
+  REPLY_TONE_MAX_CHARACTERS: policy(500, "characters", "fixed"),
+  BANNED_PHRASES_MAX: policy(30, "phrases", "fixed"),
+  BANNED_PHRASE_MAX_CHARACTERS: policy(80, "characters", "fixed"),
+  BOOKING_LINK_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   // Events
   RETRY_DELAYS_SECONDS: policy([10, 30, 120, 600, 1800, 7200], "seconds", "fixed"),
   OUTBOX_SWEEP_SECONDS: policy(60, "seconds", "fixed"),
+  OUTBOX_SWEEP_PAGES_MAX: policy(20, "pages", "fixed"),
   DLQ_ALERT_MINUTES: policy(15, "minutes", "instance"),
   QUEUE_LAG_ALERT_MINUTES: policy(10, "minutes", "instance"),
   EVENT_RETENTION_DAYS: policy(365, "days", "workspace"),
@@ -234,58 +255,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   MCP_RATE_LIMIT_REQUESTS: policy(120, "requests", "fixed"),
   MCP_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
   MCP_TOOLS_MAX: policy(120, "tools", "fixed"),
-  // Tracking
-  TRACKING_BLOCKED_COUNTRIES: policy(["FR"], "ISO country codes", "instance"),
-  TRACKING_SUGGESTED_OFF_REGIONS: policy(["EU", "UK"], "regions", "instance"),
-  TRACKING_RETENTION_DAYS: policy(365, "days", "workspace"),
-  IP_TRUNCATE_V4_BITS: policy(24, "bits", "fixed"),
-  IP_TRUNCATE_V6_BITS: policy(48, "bits", "fixed"),
-  TRACKING_DOMAINS_MAX: policy(5, "domains", "fixed"),
-  TRACKING_DOMAIN_RECHECK_HOURS: policy(24, "hours", "fixed"),
-  TRACKING_DOMAIN_PENDING_CHECK_MINUTES: policy(5, "minutes", "fixed"),
-  TRACKING_DOMAIN_CHECKS_PER_SWEEP: policy(10, "domains", "fixed"),
-  TRACKING_DOMAIN_REMOVED_KEEP_DAYS: policy(90, "days", "fixed"),
-  TRACKING_USER_AGENT_MAX_CHARACTERS: policy(512, "characters", "fixed"),
-  TRACKING_PURGE_WORKSPACES_PER_SWEEP: policy(10, "workspaces", "fixed"),
-  TRACKING_UNTRACKED_LINKS_MAX: policy(50, "links", "fixed"),
-  TRACKED_URL_MAX_CHARACTERS: policy(2048, "characters", "fixed"),
-  TRACKING_DELIVERY_BURST_SECONDS: policy(60, "seconds", "fixed"),
-  TRACKING_CLICK_BURST_SECONDS: policy(2, "seconds", "fixed"),
-  TRACKING_ACTIVITY_EVENTS_MAX: policy(100, "events", "fixed"),
-  // Accounts
-  ACCOUNT_COMMITMENTS_MAX: policy(100, "commitments", "fixed"),
-  ACCOUNT_NOTES_MAX: policy(50, "notes", "fixed"),
-  ACCOUNT_NOTE_VERSIONS_MAX: policy(10, "versions", "fixed"),
-  ACCOUNT_THREADS_MAX: policy(20, "threads", "fixed"),
-  COMMITMENT_TEXT_MAX_CHARACTERS: policy(500, "characters", "fixed"),
-  ACCOUNT_NOTE_MAX_CHARACTERS: policy(4000, "characters", "fixed"),
-  COMMITMENTS_PER_MESSAGE_MAX: policy(10, "commitments", "fixed"),
-  INTRODUCTIONS_PER_MESSAGE_MAX: policy(5, "people", "fixed"),
-  DRAFT_ACCOUNT_COMMITMENTS_MAX: policy(20, "commitments", "fixed"),
-  DRAFT_ACCOUNT_NOTES_MAX: policy(5, "notes", "fixed"),
-  DRAFT_COLLEAGUE_SENT_MAX_CHARACTERS: policy(600, "characters", "fixed"),
-  COMMITMENT_SUGGESTIONS_PER_MESSAGE_MAX: policy(5, "commitments", "fixed"),
-  COMMITMENT_SUGGESTION_MESSAGE_MAX_CHARACTERS: policy(6000, "characters", "fixed"),
-  BILLING_COMMITMENT_SUGGESTION_CREDITS: policy(1, "credits", "fixed"),
-  ACCOUNT_SUGGESTIONS_MAX: policy(50, "suggestions", "fixed"),
-  ACCOUNT_REREAD_MESSAGES_PER_RUN: policy(200, "messages", "fixed"),
-  ACCOUNT_TIMELINE_PAGE_SIZE: policy(25, "entries", "fixed"),
-  ACCOUNT_TIMELINE_SNIPPET_MAX_CHARACTERS: policy(160, "characters", "fixed"),
-  COMMITMENT_SUGGESTION_EVAL_ACCURACY_MIN: policy(0.9, "ratio", "fixed"),
-  COMMITMENT_SUGGESTION_EVAL_MIN_CASES: policy(20, "cases", "fixed"),
-  // Attributes
-  ATTRIBUTES_MAX: policy(100, "attributes", "fixed"),
-  ATTRIBUTE_KEY_MAX_CHARACTERS: policy(64, "characters", "fixed"),
-  ATTRIBUTE_TITLE_MAX_CHARACTERS: policy(80, "characters", "fixed"),
-  ATTRIBUTE_DESCRIPTION_MAX_CHARACTERS: policy(500, "characters", "fixed"),
-  ATTRIBUTE_CHOICES_MAX: policy(20, "choices", "fixed"),
-  ATTRIBUTE_VALUE_MAX_CHARACTERS: policy(500, "characters", "fixed"),
-  DRAFT_ATTRIBUTES_MAX: policy(30, "attributes", "fixed"),
-  // Budgets
-  API_BUNDLE_MAX_KB: policy(3072, "KB compressed", "fixed"),
-  APP_INITIAL_JS_MAX_KB: policy(250, "KB gzip", "fixed"),
-  INBOX_LIST_P95_MS: policy(300, "ms", "fixed"),
-  FILE_MAX_LINES: policy(300, "lines", "fixed"),
+  ...LATER_POLICY_CONSTANTS,
 } as const);
 
 export type PolicyConstantName = keyof typeof POLICY_CONSTANTS;

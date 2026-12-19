@@ -6,6 +6,17 @@
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>%BRAND_NAME%</title>
+    <!-- The remembered theme before the first paint, so dark mode does not flash light
+         (src/lib/theme.tsx keeps it in step afterwards). -->
+    <script>
+      try {
+        var choice = localStorage.getItem("ce-theme");
+        var dark =
+          choice === "dark" ||
+          (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -18,6 +18,7 @@ import {
   mailboxes,
   messages,
   resultDrafts,
+  resultEnrollments,
   resultSends,
   type Row,
   type ScopedQuery,
@@ -56,8 +57,19 @@ async function coldQueries(
   const found = counted.length > 0 ? null : await enrollmentFacts(workspace, step.enrollmentId);
   if (found === null) return [];
   const { facts } = found;
+  // The enrolment's first cold email counts its contact, once (CR-139).
+  const first = facts.firstSentAt === null;
   return [
     ...found.queries,
+    ...(first
+      ? [
+          workspace.update(
+            resultEnrollments,
+            { firstSentAt: at },
+            eq(resultEnrollments.enrollmentId, step.enrollmentId),
+          ),
+        ]
+      : []),
     workspace.insert(resultSends, {
       messageId: message.id,
       enrollmentId: step.enrollmentId,
@@ -74,7 +86,7 @@ async function coldQueries(
       workspace,
       { day: dayOf(at), campaignId: facts.campaignId },
       groupsOf(facts, step.position, message.mailboxId),
-      { sent: 1 },
+      { sent: 1, contacted: first ? 1 : 0 },
     ),
   ];
 }
