@@ -556,6 +556,8 @@ export type SmtpMailbox = {
   };
   /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
   visibility: "personal" | "shared";
+  /** Hosted mode: the 6-digit code from the check email, after a 409 `mailbox.address_unproven`. */
+  verificationCode?: string;
 };
 
 export type RemovedMailbox = {

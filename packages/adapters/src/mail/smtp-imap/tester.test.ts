@@ -4,7 +4,7 @@
 import { FAKE_SMTPS_PORT, FAKE_SUBMISSION_PORT } from "@ce/testing";
 import { describe, expect, it } from "vitest";
 import { PASSWORD, SAM, smtpImapWorld } from "./fixtures/smtp-imap-world.ts";
-import { smtpImapTester, type MailServerTestRequest } from "./tester.ts";
+import { smtpImapTester, type AddressProofRequest, type MailServerTestRequest } from "./tester.ts";
 
 function request(
   world: ReturnType<typeof smtpImapWorld>,
@@ -49,5 +49,51 @@ describe("the SMTP and IMAP sign-in test", () => {
     };
     expect(await tester.test(mismatched)).toEqual({ kind: "unreachable", server: "smtp" });
     expect(world.servers.insecureConnections()).toBe(0);
+  });
+});
+
+describe("proving the address (CR-139)", () => {
+  const noWait = () => Promise.resolve();
+  function proof(world: ReturnType<typeof smtpImapWorld>): AddressProofRequest {
+    return {
+      ...request(world),
+      messageId: "check-7f3a@coldmailer.example",
+      subject: "Address check",
+      text: "Your code is 482913.",
+      searches: 3,
+      searchDelayMs: 0,
+    };
+  }
+
+  it("CR-139 sends one check email to the address and finds it in the account's inbox", async () => {
+    const world = smtpImapWorld();
+    const outcome = await smtpImapTester(world.connect, {}, noWait).prove(proof(world));
+    expect(outcome).toEqual({ kind: "found" });
+    const [sent] = world.servers.submissions();
+    expect(sent).toMatchObject({ from: SAM, recipients: [SAM] });
+    expect(sent?.raw).toContain("Message-ID: <check-7f3a@coldmailer.example>");
+    expect(sent?.raw).toContain("Your code is 482913.");
+    expect(JSON.stringify(outcome)).not.toContain(PASSWORD);
+  });
+
+  it("CR-139 a check email that never reaches the inbox is not found, after every search", async () => {
+    const world = smtpImapWorld();
+    const waits: number[] = [];
+    // The host files the check email elsewhere (a filter, or another person's mailbox).
+    world.servers.failNext("smtp", "misfile");
+    const tester = smtpImapTester(world.connect, {}, (ms) => {
+      waits.push(ms);
+      return Promise.resolve();
+    });
+    expect(await tester.prove(proof(world))).toEqual({ kind: "not_found" });
+    expect(waits).toHaveLength(3);
+  });
+
+  it("CR-139 a refused sign-in is refused, and nothing is sent", async () => {
+    const world = smtpImapWorld();
+    world.servers.failNext("smtp", "auth");
+    const outcome = await smtpImapTester(world.connect, {}, noWait).prove(proof(world));
+    expect(outcome).toEqual({ kind: "refused", server: "smtp" });
+    expect(world.servers.submissions()).toEqual([]);
   });
 });

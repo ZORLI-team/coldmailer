@@ -23,6 +23,7 @@
   "companies.find.notEnabled": "This provider is turned off for the workspace. An admin can turn it on in Settings.",
   "mailboxConnect.problem.credentials_refused": "The mail server refused this address and password. Check them; many hosts need an app password.",
   "mailboxConnect.problem.server_unreachable": "The mail server could not be reached at this host and port. Check the server name and port.",
+  "mailboxConnect.problem.code_invalid": "That code is wrong or has expired. Check the latest check email, or send a new code.",
   "providerApps.problem.nameTaken": "Another provider app here has this name. Pick a name members can tell apart.",
   "providerApps.problem.limitReached": "This workspace holds the most provider apps it may. Disable one you no longer use, or edit it.",
   "providerApps.problem.invalidFields": "These details do not fit this kind of provider app.",

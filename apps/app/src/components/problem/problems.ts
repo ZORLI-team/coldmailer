@@ -141,6 +141,7 @@ export const PROBLEMS = {
       "mailbox.limit_reached": "mailboxConnect.problem.limit_reached",
       "mailbox.credentials_refused": "mailboxConnect.problem.credentials_refused",
       "mailbox.server_unreachable": "mailboxConnect.problem.server_unreachable",
+      "mailbox.code_invalid": "mailboxConnect.problem.code_invalid",
       "auth.forbidden": "mailboxConnect.forbidden",
     },
   },

@@ -4,7 +4,8 @@
  * password (often an app password), the SMTP server on port 465 or 587 and
  * the IMAP server on port 993. The API signs in to both before it saves
  * anything; what failed is said here. The password is typed here only,
- * never given to an agent.
+ * never given to an agent. In hosted mode a new address may also need the
+ * code from its check email (`smtp-code.tsx`, CR-139).
  */
 import { Button, Field, Input, toast } from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
@@ -13,6 +14,7 @@ import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wiza
 import { mt, type ConnectWord } from "./messages.ts";
 import { useConnectSmtp, type ConnectOptions, type Visibility } from "../queries.ts";
 import { Choice } from "./choice.tsx";
+import { checkSentBy, SmtpCode, type CheckSent } from "./smtp-code.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { StepId } from "./steps.ts";
 
@@ -52,38 +54,58 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
   const formId = useId();
   const [visibility, setVisibility] = useState<Visibility>("personal");
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [check, setCheck] = useState<CheckSent | null>(null);
+  const [code, setCode] = useState("");
   const connect = useConnectSmtp();
   const smtpPort = draft.smtpPort === "" ? String(options.smtpPorts[0] ?? "") : draft.smtpPort;
   const field = (key: keyof Draft) => ({
     value: draft[key],
     onChange: (event: { target: { value: string } }) => {
       setDraft({ ...draft, [key]: event.target.value });
+      // Other details are another check: its code is not this one's.
+      setCheck(null);
+      setCode("");
     },
   });
 
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
+  const send = (verificationCode: string | null) => {
     const [imapPort] = options.imapPorts;
     if (imapPort === undefined) return;
+    const address = draft.address.trim();
     connect.mutate(
       {
         body: {
-          address: draft.address.trim(),
+          address,
           ...(draft.username.trim() === "" ? {} : { username: draft.username.trim() }),
           password: draft.password,
           smtp: { host: draft.smtpHost.trim(), port: Number(smtpPort) },
           imap: { host: draft.imapHost.trim(), port: imapPort },
           visibility,
+          ...(verificationCode === null ? {} : { verificationCode }),
         },
       },
       {
         onSuccess: (answer) => {
           toast(mt(answer.reconnected ? "mailboxConnect.reconnected" : "mailboxConnect.done"));
           setDraft(EMPTY);
+          setCheck(null);
+          setCode("");
           onConnected(answer.mailbox.id, answer.reconnected);
+        },
+        onError: (error) => {
+          const sent = checkSentBy(error, address);
+          if (sent !== null) {
+            setCheck(sent);
+            setCode("");
+          }
         },
       },
     );
+  };
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    send(check === null ? null : code);
   };
 
   return (
@@ -105,7 +127,11 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
             >
               {connect.isPending
                 ? mt("mailboxConnect.smtp.testing")
-                : mt("mailboxConnect.smtp.submit")}
+                : mt(
+                    check === null
+                      ? "mailboxConnect.smtp.submit"
+                      : "mailboxConnect.smtp.check.submit",
+                  )}
             </Button>
           }
         />
@@ -163,7 +189,22 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
         <Field label={mt("mailboxConnect.smtp.imapHost")} hint={mt("mailboxConnect.smtp.imapHint")}>
           <Input required spellCheck={false} {...field("imapHost")} />
         </Field>
-        <ApiProblem area="mailboxConnect" error={connect.error} />
+        {check === null ? null : (
+          <SmtpCode
+            check={check}
+            code={code}
+            onCode={setCode}
+            busy={connect.isPending}
+            onResend={() => {
+              setCode("");
+              send(null);
+            }}
+          />
+        )}
+        <ApiProblem
+          area="mailboxConnect"
+          error={checkSentBy(connect.error, "") === null ? connect.error : null}
+        />
       </form>
     </WizardQuestion>
   );

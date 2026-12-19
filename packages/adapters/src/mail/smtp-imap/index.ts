@@ -13,7 +13,11 @@ export { MAIL_ANSWER_ERRORS } from "./limits.ts";
 export { smtpImapConfigSchema, smtpImapManifest, type SmtpImapConfig } from "./manifest.ts";
 export { imapSyncPlan, type ImapSyncPlan } from "./sync-plan.ts";
 export {
+  checkMessage,
   smtpImapTester,
+  type AddressProofOutcome,
+  type AddressProofRequest,
+  type Wait,
   type MailServerTestOutcome,
   type MailServerTestRequest,
   type SmtpImapTester,

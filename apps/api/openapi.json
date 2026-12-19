@@ -1258,6 +1258,11 @@
             "type": "string",
             "enum": ["personal", "shared"],
             "description": "`personal`: private, its content its owner's alone; `shared`: every member sees it."
+          },
+          "verificationCode": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "Hosted mode: the 6-digit code from the check email, after a 409 `mailbox.address_unproven`."
           }
         },
         "required": ["address", "password", "smtp", "imap", "visibility"],
@@ -8896,7 +8901,7 @@
         "operationId": "connectSmtpMailbox",
         "tags": ["mailboxes"],
         "summary": "Connect a mailbox with SMTP and IMAP",
-        "description": "Only SMTP ports 465 and 587 and IMAP port 993 are accepted. Both servers are signed in to before anything is saved; the password goes to the vault.",
+        "description": "Only SMTP ports 465 and 587 and IMAP port 993 are accepted. Both servers are signed in to before anything is saved; the password goes to the vault. In hosted mode a new address is also checked: one check email is sent to it and looked for over IMAP; when it is not found, 409 `mailbox.address_unproven` asks for the code that email carries.",
         "x-permission": "mailboxes.connect",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "x-recent-sign-in": true,
@@ -8932,13 +8937,13 @@
             }
           },
           "409": {
-            "description": "The address is connected in another workspace, or by another member.",
+            "description": "The address is connected elsewhere, or (hosted mode) it needs the check email's code.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
           },
           "422": {
-            "description": "A server refused the sign-in or could not be reached.",
+            "description": "A server refused the sign-in or could not be reached, or a wrong code.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
