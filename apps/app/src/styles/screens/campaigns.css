@@ -179,3 +179,29 @@
     min-height: var(--control-lg);
   }
 }
+
+/* The Settings tab (CR-153): forms stay as wide as they read well. */
+.ce-campaign__settings {
+  max-width: var(--measure);
+}
+
+/* Where contacts are (CR-153): one row for each place, its count at the end. */
+.ce-campaign-where {
+  margin: 0;
+  font: var(--type-ui-body);
+}
+.ce-campaign-where > div {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-top: var(--border-width) solid var(--line);
+}
+.ce-campaign-where > div:first-child {
+  border-top: 0;
+}
+.ce-campaign-where dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

@@ -20,6 +20,7 @@ import {
 } from "./fixtures/personas.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
+import { openTab } from "./fixtures/tabs.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -108,22 +109,20 @@ describe("editing a persona", () => {
     const network = installNetwork(
       personaRoutes({ [SAVE]: () => json(200, persona({ version: 4, contentVersion: 4 })) }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     await screen.findByRole("heading", { level: 1, name: "Agency finance lead" });
     expect(screen.getByRole("link", { name: "InvoiceBot" })).toBeTruthy();
     const form = await editor();
-    for (const name of [
-      "Who you write to",
-      "Seniority",
-      "Companies",
-      "Buying signals",
-      "Skip when",
-      "Pains",
-      "Keywords",
-      "Negative keywords",
-      "Research",
-    ])
-      expect(part(form, name).getByLabelText<HTMLTextAreaElement>("Why")).toBeTruthy();
+    const whys = (names: string[]) => {
+      for (const name of names)
+        expect(part(form, name).getByLabelText<HTMLTextAreaElement>("Why")).toBeTruthy();
+    };
+    // CR-153: the parts stand in two tabs of one form.
+    whys(["Who you write to", "Seniority", "Companies", "Skip when"]);
+    await openTab("Signals");
+    whys(["Buying signals", "Pains", "Keywords", "Negative keywords", "Research"]);
+    expect(await violations()).toEqual([]);
+    await openTab("Who fits");
     const titles = part(form, "Who you write to");
     expect(titles.getByLabelText<HTMLTextAreaElement>("Why").value).toMatch(/billing sits/);
     expect(titles.getByLabelText<HTMLInputElement>("Title 4").value).toBe("Founder");
@@ -160,9 +159,10 @@ describe("editing a persona", () => {
 
   it("AC-F034-2 an earlier version is read only, each part with its why note", async () => {
     installNetwork(personaRoutes());
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     await editor();
-    await userEvent.click(screen.getByRole("combobox", { name: "Version to show" }));
+    await openTab("Versions");
+    await userEvent.click(await screen.findByRole("combobox", { name: "Version to show" }));
     await userEvent.click(await screen.findByRole("option", { name: "Version 1" }));
     expect(await screen.findByText("You are looking at version 1.")).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Persona" })).toBeNull();
@@ -179,19 +179,26 @@ describe("editing a persona", () => {
     const network = installNetwork(
       personaRoutes({ [SAVE]: () => apiError(409, "persona.version_changed") }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     const form = await editor();
     const companies = part(form, "Companies");
     await userEvent.clear(companies.getByLabelText("Fewest staff"));
     await userEvent.type(companies.getByLabelText("Fewest staff"), "300");
+    // CR-153: each problem opens the tab that holds it; what was typed on the other stays.
+    await openTab("Signals");
     const research = part(form, "Research");
     await userEvent.clear(research.getByLabelText("How well a company must match"));
     await userEvent.type(research.getByLabelText("How well a company must match"), "101");
     await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
-    expect(companies.getByText(/the fewest no larger than the most/)).toBeTruthy();
+    expect(await form.findByText(/the fewest no larger than the most/)).toBeTruthy();
+    expect(currentPath()).toBe(`/personas/${PERSONA_ID}?tab=fits`);
+    await userEvent.clear(part(form, "Companies").getByLabelText("Fewest staff"));
+    await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
+    await waitFor(() => {
+      expect(currentPath()).toBe(`/personas/${PERSONA_ID}?tab=signals`);
+    });
     expect(research.getByText(/from 0 up to the top score/)).toBeTruthy();
     expect(network.sent(SAVE)).toHaveLength(0);
-    await userEvent.clear(companies.getByLabelText("Fewest staff"));
     await userEvent.clear(research.getByLabelText("How well a company must match"));
     await userEvent.type(research.getByLabelText("How well a company must match"), "70");
     await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
@@ -265,7 +272,7 @@ describe("who sees a persona", () => {
           }),
       }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     expect(await screen.findByText("Only you can see this persona.")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Share with the workspace" }));
     await waitFor(() => {
@@ -273,7 +280,7 @@ describe("who sees a persona", () => {
     });
 
     network.routes[PERSONA] = () => json(200, persona({ mine: false }));
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     expect(
       await screen.findByText("Its owner shared it with everyone in this workspace."),
     ).toBeTruthy();
@@ -282,7 +289,7 @@ describe("who sees a persona", () => {
 
   it("CL-UI-04 says a persona it may not see does not exist", async () => {
     installNetwork(personaRoutes({ [PERSONA]: () => apiError(404, "persona.not_found") }));
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     expect(
       await screen.findByText(
         "This persona does not exist, or its owner has not shared it with you.",

@@ -30,8 +30,8 @@ These change how people move through the app. The owner chose 1 to 5 on 2026-12-
 1. **Navigation in groups**: daily work first (Home, Inbox, Review, Campaigns, Results), then who you write to, then what a campaign is made of, then sending. Built (CR-155).
 2. **One guided setup**: each step ends with "Next: …" instead of a return to Home to find the next one. Built (CR-151).
 3. **Quick start from a website address**: read the site once and draft the offer, persona and sequence together for the person to correct. Built (CR-151).
-4. **Persona page**: calibration and research first, the definition in tabs.
-5. **Campaign page**: progress and settings as tabs.
+4. **Persona page**: calibration and research first, the definition in tabs. Built (CR-153).
+5. **Campaign page**: progress and settings as tabs. Built (CR-153).
 6. **Settings overview**: a short list to search instead of a long page of "Open" buttons.
 7. **Share a mailbox from its own screen**: today sharing is offered only while connecting it.
 8. **Home's help column**: one agent card, shown only when agent sign-in is ready, and finished steps folded on a phone.

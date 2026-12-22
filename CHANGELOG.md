@@ -84,6 +84,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- The campaign and persona pages have tabs (CR-153), each with its own address:
+  - **Campaign**: **Progress** (its results, and where its contacts are), **Emails**, **Contacts** and **Settings**. What needs you, such as a failing launch check, stays above the tabs.
+  - **Persona**: **Calibrate and research** first, then **Who fits** and **Signals**, which save together, and **Versions**. Going from one tab to another keeps what you typed.
 - The navigation stands in groups (CR-155): the day's work first (Home, Inbox, Review, Campaigns, Results), then **Who and what** (Companies, Personas, Offers, Sequences), then **Sending** (Mailboxes, Sending domains, Do not contact). Sending domains and the do-not-contact list no longer sit behind another screen, and Search finds them. On a short tablet screen the icon rail scrolls, so Pause all sending can always be reached.
 - Clearer steps from the first visit to a running campaign (CR-150):
   - The sign-in page says what the product does and that new and invited people continue the same way.

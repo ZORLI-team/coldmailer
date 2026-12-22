@@ -16,6 +16,7 @@ import { persona, PERSONA, PERSONA_ID } from "./fixtures/personas.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import { calibration, CALIBRATION, reviewRoutes } from "./fixtures/review.ts";
 import { resetSdk } from "./fixtures/sdk.ts";
+import { openTab } from "./fixtures/tabs.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -64,6 +65,7 @@ describe("a persona edited after its campaign", () => {
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     await screen.findByRole("heading", { level: 1, name: "Agency finance leads" });
+    await openTab("Settings");
     await screen.findByRole("form", { name: "Sending rules" });
     expect(screen.queryByText(/has changed since this campaign was made/)).toBeNull();
   });

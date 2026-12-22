@@ -16,7 +16,7 @@
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
-import { openDemoCampaign } from "./campaigns-shots.ts";
+import { CAMPAIGN_TABS, openCampaignTab, openDemoCampaign } from "./campaigns-shots.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { openDemoPersona } from "./personas-shots.ts";
 import { openProspect, openReview } from "./review-shots.ts";
@@ -68,6 +68,7 @@ describe("campaigns", () => {
     await row.getByText("InvoiceBot to Agency finance lead, version 3").waitFor();
     await row.getByText("Running").waitFor();
     await openDemoCampaign(stack, page);
+    await openCampaignTab(page, "Contacts");
     await enrolled(page).getByText("No one is enrolled yet").waitFor();
 
     const dialog = await approve(page, "James Holt");
@@ -80,6 +81,7 @@ describe("campaigns", () => {
 
     await nav(page).getByRole("link", { name: "Campaigns" }).click();
     await page.getByRole("link", { name: "Agency finance leads" }).click();
+    await openCampaignTab(page, "Contacts");
     const table = enrolled(page).getByRole("table", { name: "Enrolled contacts, newest first" });
     await table.getByText("James Holt").waitFor();
     await table.getByText("james@copperleafdigital.example").waitFor();
@@ -132,6 +134,7 @@ describe("campaigns", () => {
     await page.getByText(/^Archived on /).waitFor();
     expect(await page.getByRole("button", { name: /campaign$/ }).count()).toBe(0);
     // Its results stay: James Holt's enrolment is still listed (the demo's domain had stopped it).
+    await openCampaignTab(page, "Contacts");
     const table = enrolled(page).getByRole("table", { name: "Enrolled contacts, newest first" });
     await table.getByText("James Holt").waitFor();
 
@@ -183,8 +186,11 @@ describe("campaigns", () => {
           expect(await scrollsSideways(page), path).toBe(false);
         }
         await openDemoCampaign(stack, page);
-        expect(await axeViolations(page)).toEqual([]);
-        expect(await scrollsSideways(page)).toBe(false);
+        for (const tab of CAMPAIGN_TABS) {
+          await openCampaignTab(page, tab);
+          expect(await axeViolations(page), tab).toEqual([]);
+          expect(await scrollsSideways(page), tab).toBe(false);
+        }
         await page.close();
       });
 });

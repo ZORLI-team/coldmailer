@@ -52,6 +52,20 @@
   "campaigns.status.active": "Running",
   "campaigns.status.paused": "Paused",
   "campaigns.status.archived": "Archived",
+  "campaigns.tabs": "Campaign",
+  "campaigns.tab.progress": "Progress",
+  "campaigns.tab.emails": "Emails",
+  "campaigns.tab.contacts": "Contacts",
+  "campaigns.tab.settings": "Settings",
+  "where.heading": "Where contacts are",
+  "where.first": "Waiting for the first email",
+  "where.step": "Email {step} sent, waiting for the next",
+  "where.paused": "Paused",
+  "where.completed": "Finished without a reply",
+  "where.stopped": "Stopped",
+  "where.newest": "Counted from the newest {count} contacts.",
+  "progress.notYet.title": "Nothing sent yet",
+  "progress.notYet.text": "Sent emails and replies show here once the campaign is launched.",
   "campaigns.back": "All campaigns",
   "campaigns.sequencesLink": "Sequences",
   "campaigns.editSequence": "Edit {name}",
@@ -142,6 +156,5 @@
   "campaigns.checks.runningFailingText": "Mail from a mailbox or domain named here waits until it is fixed, and the campaign could not resume after a pause.",
   "campaigns.column.sent": "Sent, 30 days",
   "campaigns.column.replies": "Replies, 30 days",
-  "list.numbers": "{sent} sent, {replies} {replies|reply|replies} in 30 days",
-  "campaigns.aside": "How it sends"
+  "list.numbers": "{sent} sent, {replies} {replies|reply|replies} in 30 days"
 }

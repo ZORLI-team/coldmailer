@@ -8,6 +8,7 @@ import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import { persona, PERSONA, PERSONA_ID, personaRoutes, SAVE } from "./fixtures/personas.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
+import { openTab } from "./fixtures/tabs.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -30,12 +31,17 @@ async function rename(to: string) {
 describe("changes not saved", () => {
   it("CR-139 leaving the persona with changes not saved asks first", async () => {
     installNetwork(personaRoutes());
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     await rename("Agency controllers");
     await userEvent.click(screen.getByRole("link", { name: "All personas" }));
     const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(currentPath()).toBe(`/personas/${PERSONA_ID}`);
+    expect(currentPath()).toBe(`/personas/${PERSONA_ID}?tab=fits`);
+    // CR-153: another tab of the same screen keeps what was typed, so it does not ask.
+    await openTab("Signals");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await openTab("Who fits");
+    expect(screen.getByDisplayValue("Agency controllers")).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "All personas" }));
     await userEvent.click(await screen.findByRole("button", { name: "Leave without saving" }));
     await waitFor(() => {
@@ -47,7 +53,7 @@ describe("changes not saved", () => {
     const network = installNetwork(
       personaRoutes({ [SAVE]: () => apiError(409, "persona.version_changed") }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     const form = await rename("Agency controllers");
     await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
     await waitFor(() => {
