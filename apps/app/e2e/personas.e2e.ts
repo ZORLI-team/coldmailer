@@ -20,6 +20,8 @@ import {
   answerAgent,
   askAgent,
   openDemoPersona,
+  openPersonaTab,
+  PERSONA_TABS,
 } from "./personas-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
 import { startStack, type Stack } from "./stack.ts";
@@ -55,19 +57,23 @@ describe("the persona screens", () => {
     const row = page.getByRole("row").filter({ hasText: "Agency finance lead" });
     await row.getByText("Shared").waitFor();
     await row.getByRole("link", { name: "InvoiceBot" }).waitFor();
-    await openDemoPersona(stack, page);
+    await openDemoPersona(stack, page, "Who fits");
     const form = page.getByRole("form", { name: "Persona" });
     const skip = form.getByRole("group", { name: "Skip when" });
     expect(await skip.getByLabel("Why", { exact: true }).inputValue()).toBe(
       "You asked to skip small teams.",
     );
-    expect(await form.getByLabel("Why", { exact: true }).count()).toBe(10);
+    // CR-153: ten parts in two tabs of one form; only the open tab's are shown.
+    const whys = form.getByLabel("Why", { exact: true }).filter({ visible: true });
+    expect(await whys.count()).toBe(4);
+    await openPersonaTab(page, "Signals");
+    expect(await whys.count()).toBe(6);
     await page.close();
   });
 
   it("AC-F034-2 an edit is saved as version 4 and version 1 stays as it was", async () => {
     const page = await founder.newPage();
-    await openDemoPersona(stack, page);
+    await openDemoPersona(stack, page, "Who fits");
     const titles = page
       .getByRole("form", { name: "Persona" })
       .getByRole("group", { name: "Who you write to" });
@@ -75,6 +81,7 @@ describe("the persona screens", () => {
     await titles.getByLabel("Title 5", { exact: true }).fill("Controller");
     await page.getByRole("button", { name: "Save version 4" }).click();
     await page.getByText("Saved version 4.").waitFor();
+    await openPersonaTab(page, "Versions");
     await page.getByRole("combobox", { name: "Version to show" }).click();
     await page.getByRole("option", { name: "Version 1" }).click();
     await page.getByText("You are looking at version 1.").waitFor();
@@ -107,7 +114,7 @@ describe("the persona screens", () => {
   it("AC-F034-3 chats with the persona agent, and saves its draft as the next version", async () => {
     const page = await founder.newPage();
     const asked = await answerAgent(stack, page);
-    await openDemoPersona(stack, page);
+    await openDemoPersona(stack, page, "Who fits");
     const chat = page.getByRole("region", { name: "Chat with the persona agent" });
     await chat.getByText(/No messages yet/).waitFor();
     await askAgent(page);
@@ -154,8 +161,11 @@ describe("the persona screens", () => {
         expect(await axeViolations(page)).toEqual([]);
         expect(await scrollsSideways(page)).toBe(false);
         await openDemoPersona(stack, page);
-        expect(await axeViolations(page)).toEqual([]);
-        expect(await scrollsSideways(page)).toBe(false);
+        for (const tab of PERSONA_TABS) {
+          await openPersonaTab(page, tab);
+          expect(await axeViolations(page), tab).toEqual([]);
+          expect(await scrollsSideways(page), tab).toBe(false);
+        }
         await page.goto(`${stack.appOrigin}/personas/new`);
         await page.getByRole("form", { name: "Persona" }).waitFor();
         expect(await axeViolations(page)).toEqual([]);
