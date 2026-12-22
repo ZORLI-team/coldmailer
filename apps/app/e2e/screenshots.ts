@@ -191,8 +191,8 @@ try {
       choices: ["External: any Google account", "Testing: Google ends sign-ins after 7 days"],
     },
     {
-      name: "Brightside Google",
-      clientId: "footnote-mail.apps.googleusercontent.com",
+      name: "Client Y Google",
+      clientId: "client-y-mail.apps.googleusercontent.com",
       secret: "GOCSPX-screenshots-fake-7d1e",
       choices: ["Every workspace on this instance"],
     },
@@ -201,11 +201,11 @@ try {
   await setupApps.close();
   await shoot(asAdmin, "provider-apps", "", async (page) => {
     await page.goto(providerApps);
-    await page.getByRole("row").filter({ hasText: "Brightside Google" }).waitFor();
+    await page.getByRole("row").filter({ hasText: "Client Y Google" }).waitFor();
   });
   await shoot(asAdmin, "provider-apps", "add", async (page) => {
     await page.goto(providerApps);
-    await page.getByRole("row").filter({ hasText: "Brightside Google" }).waitFor();
+    await page.getByRole("row").filter({ hasText: "Client Y Google" }).waitFor();
     await page.getByRole("button", { name: "Add a provider app" }).click();
     await page.getByRole("dialog", { name: "Add a provider app" }).waitFor();
   });
