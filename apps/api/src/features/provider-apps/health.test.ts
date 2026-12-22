@@ -68,7 +68,7 @@ describe("a provider app's health in the console", () => {
       ),
     );
     const broken = await added(
-      await send("POST", PATH, as, googleApp({ name: "Brightside Google" })),
+      await send("POST", PATH, as, googleApp({ name: "Client Y Google" })),
     );
     expect(await reportBroken(ws, broken.id)).toBe(true);
     const byId = new Map((await listed(PATH, as)).map((item) => [item.id, item.health]));
