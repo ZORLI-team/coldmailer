@@ -208,8 +208,8 @@ export async function connectZone(): Promise<void> {
       value: {
         ...trackingDomainsSection.defaults,
         zoneId: "zone-saas-1",
-        zoneName: "coldmailer.example",
-        cnameTarget: "track.coldmailer.example",
+        zoneName: "zorli.example",
+        cnameTarget: "track.zorli.example",
       },
     }),
   ]);

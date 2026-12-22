@@ -62,7 +62,7 @@ function fakeAccount({ vars = {}, records = [], domains = [], cors = true } = {}
       return ok(
         url.searchParams.get("name") === "example.com" ? [{ id: ZONE, name: "example.com" }] : [],
       );
-    if (path.startsWith(`${account}/workers/scripts/coldmailer-`) && path.endsWith("/settings")) {
+    if (path.startsWith(`${account}/workers/scripts/zorli-`) && path.endsWith("/settings")) {
       const worker = path.split("/")[5];
       const bindings = Object.entries(vars)
         .filter(([key]) => key.startsWith(`${worker}:`))
@@ -114,8 +114,8 @@ describe("scripts/switch-domains.mjs", () => {
     assert.deepEqual(
       writes(account).map((c) => [c.method, c.body.hostname, c.body.service, c.body.zone_id]),
       [
-        ["PUT", "app.example.com", "coldmailer-app", ZONE],
-        ["PUT", "api.example.com", "coldmailer-api", ZONE],
+        ["PUT", "app.example.com", "zorli-app", ZONE],
+        ["PUT", "api.example.com", "zorli-api", ZONE],
       ],
     );
     assert.equal((output.match(/^ {2}pass/gm) ?? []).length, 4);
@@ -130,8 +130,8 @@ describe("scripts/switch-domains.mjs", () => {
     const { code, output } = await run([...HOSTS, "--dry-run"], account);
     assert.equal(code, 0, output);
     assert.deepEqual(writes(account), []);
-    assert.match(output, /would attach +app\.example\.com -> coldmailer-app/);
-    assert.match(output, /would attach +api\.example\.com -> coldmailer-api/);
+    assert.match(output, /would attach +app\.example\.com -> zorli-app/);
+    assert.match(output, /would attach +api\.example\.com -> zorli-api/);
     assert.ok(!account.calls.some((c) => [API, APP].includes(new URL(c.url).origin)));
   });
 
@@ -142,15 +142,15 @@ describe("scripts/switch-domains.mjs", () => {
     const { code, output } = await run(HOSTS, account);
     assert.equal(code, 0, output);
     assert.equal(writes(account).length, before);
-    assert.match(output, /attached +app\.example\.com -> coldmailer-app/);
+    assert.match(output, /attached +app\.example\.com -> zorli-app/);
   });
 
   it("AC-F051-3 names Worker variables that still pin the old hosts and fails until they change", async () => {
-    const old = "https://coldmailer-api.example.workers.dev";
+    const old = "https://zorli-api.example.workers.dev";
     const account = fakeAccount({
       vars: {
-        "coldmailer-app:API_BASE_URL": old,
-        "coldmailer-api:APP_ORIGINS": "https://coldmailer-app.example.workers.dev",
+        "zorli-app:API_BASE_URL": old,
+        "zorli-api:APP_ORIGINS": "https://zorli-app.example.workers.dev",
       },
     });
     const { code, output } = await run(HOSTS, account);
@@ -192,7 +192,7 @@ describe("scripts/switch-domains.mjs", () => {
     assert.equal(dev.code, 2);
     assert.equal((await run(HOSTS, account, {})).code, 2);
     assert.deepEqual(account.calls, []);
-    assert.equal(siblingApiHost("coldmailer-app.example.com"), "coldmailer-api.example.com");
+    assert.equal(siblingApiHost("zorli-app.example.com"), "zorli-api.example.com");
     assert.equal(hostProblem("App.example.com/x") !== null, true);
   });
 

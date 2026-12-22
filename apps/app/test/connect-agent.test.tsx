@@ -30,7 +30,7 @@ for (const name of ["setPointerCapture", "releasePointerCapture", "hasPointerCap
 
 const CONNECTION = `GET ${API}/v1/mcp/connection`;
 const ENDPOINT = `${API}/mcp`;
-const LONG_ENDPOINT = "https://coldmailer-api.a-rather-long-account-name.workers.dev/mcp";
+const LONG_ENDPOINT = "https://zorli-api.a-rather-long-account-name.workers.dev/mcp";
 const READY = { endpoint: ENDPOINT, ready: true, problem: null };
 const standIn = window.matchMedia.bind(window);
 

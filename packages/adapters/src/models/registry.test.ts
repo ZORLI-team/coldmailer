@@ -43,7 +43,7 @@ describe("model provider registry", () => {
       model: "mistral-small-latest",
       key: "fake-mistral-key",
       fetch: gatewayFetch(server).fetch,
-      gateway: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "coldmailer" },
+      gateway: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "zorli" },
       binding: null,
     });
     expect((await provider.chat({ messages: [{ role: "user", content: "Salut" }] })).text).toBe(

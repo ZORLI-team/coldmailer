@@ -4,7 +4,7 @@
 
 Open-source cold email that cites its sources. It researches the companies you want to reach, writes outreach where every claim about a prospect points to a quote from their own site, sends from your own mailboxes, and drafts every reply for a person to approve. It runs entirely on Cloudflare, and you can host it yourself.
 
-> The repository, the default Cloudflare resource names and a few fixed identifiers still say `coldmailer`, the project's first name. The packages use the `@ce` scope. [Branding](docs/self-hosting/branding.md) explains what follows the name and what must not.
+> The repository and a few fixed identifiers still say `coldmailer`, the project's first name. The packages use the `@ce` scope. [Branding](docs/self-hosting/branding.md) explains what follows the name and what must not.
 
 ## What it does
 

@@ -35,7 +35,7 @@ read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
 Then read where the database stands. This changes nothing:
 
 ```bash
-node scripts/restore-drill.mjs check --database coldmailer
+node scripts/restore-drill.mjs check --database zorli
 ```
 
 It prints the current Time Travel bookmark, how many tables and rows the database holds, and whether the inbox search index is whole (every message indexed and FTS5's own integrity check passing). Use `--database <prefix>` if you chose another prefix; the same goes for every command below.
@@ -47,7 +47,7 @@ Restoring overwrites the whole database in place: everything written after the r
 1. **Pick the restore point**, a minute just before the mistake, in UTC (for example `2026-11-19T14:05:00Z`). Look up its bookmark to be sure it is within reach:
 
    ```bash
-   pnpm exec wrangler d1 time-travel info coldmailer --timestamp=2026-11-19T14:05:00Z
+   pnpm exec wrangler d1 time-travel info zorli --timestamp=2026-11-19T14:05:00Z
    ```
 
 2. **Keep the instance quiet.** Choose a quiet time and ask your team to stop approving drafts and importing until you are done. There is no single switch that holds every send: follow-up steps already due may still go out while you restore, which step 7 checks.
@@ -55,7 +55,7 @@ Restoring overwrites the whole database in place: everything written after the r
 3. **Save what must outlive the restore.** Since the restore point, people may have unsubscribed, bounced or been deleted at their request. The restore would forget those suppressions, so a person who asked never to be emailed again could be emailed, and people deleted since would come back. Save them first:
 
    ```bash
-   node scripts/restore-drill.mjs keep --database coldmailer --since 2026-11-19T14:05:00Z --out restore-keep.json
+   node scripts/restore-drill.mjs keep --database zorli --since 2026-11-19T14:05:00Z --out restore-keep.json
    ```
 
    The file holds address hashes, contact ids and workspace ids, never an address. Keep it private, and delete it when you are done.
@@ -63,7 +63,7 @@ Restoring overwrites the whole database in place: everything written after the r
 4. **Restore.** Wrangler shows the bookmark it restores to and asks you to confirm:
 
    ```bash
-   pnpm exec wrangler d1 time-travel restore coldmailer --timestamp=2026-11-19T14:05:00Z
+   pnpm exec wrangler d1 time-travel restore zorli --timestamp=2026-11-19T14:05:00Z
    ```
 
    Note the bookmark it prints under "To undo this operation": restoring to it (`--bookmark=<that bookmark>` instead of `--timestamp`) puts the database back the way it was before this step. Requests that were running at that moment get an error.
@@ -71,7 +71,7 @@ Restoring overwrites the whole database in place: everything written after the r
 5. **Put back what you saved.**
 
    ```bash
-   node scripts/restore-drill.mjs reapply --database coldmailer --file restore-keep.json
+   node scripts/restore-drill.mjs reapply --database zorli --file restore-keep.json
    ```
 
    It puts every saved suppression back (an address already on the list keeps its first reason), so nobody who opted out is emailed again. It then lists the contacts that were deleted after the restore point and came back with it, with the BuildBase workspace id of each. Delete each again, signed in to the app as an Owner or Admin of that workspace (deleting needs a recent sign-in, so an API key cannot do it). For example, in the browser's developer console on the app's tab:
@@ -90,7 +90,7 @@ Restoring overwrites the whole database in place: everything written after the r
 6. **Check the search index**, and rebuild it only if `check` says it is not whole (see below):
 
    ```bash
-   node scripts/restore-drill.mjs check --database coldmailer
+   node scripts/restore-drill.mjs check --database zorli
    ```
 
 7. **Look before you go on.** Emails sent after the restore point are no longer recorded in the app. Compare each sending mailbox's Sent folder since the restore point with what the app shows, and stop the enrolments of anyone who already received a step the app now shows as not sent, so nobody gets the same email twice.
@@ -108,7 +108,7 @@ Search in the inbox runs on an SQLite FTS5 index, `inbox_search`, beside the tab
 Time Travel restores the index together with everything else, so after a restore it is normally whole. `check` confirms it. When it is not (FTS5's integrity check fails, entries are missing, or the index was dropped, for example after loading an export), rebuild it:
 
 ```bash
-node scripts/restore-drill.mjs rebuild-search --database coldmailer
+node scripts/restore-drill.mjs rebuild-search --database zorli
 ```
 
 This drops the index and its two triggers, makes them again exactly as migration `0011_inbox.sql` does, and indexes every message's subject, sender and recipients again. **Message bodies already cleared from the table cannot be indexed again**: after a rebuild, older messages are found by subject, sender and recipients, and new mail is indexed in full as usual. The command therefore does nothing while the index is whole; `--force` rebuilds anyway.
@@ -120,20 +120,20 @@ A drill proves the restore works and how long it takes. It overwrites the databa
 Make a drill database once, with the instance's schema:
 
 ```bash
-pnpm exec wrangler d1 create coldmailer-drill
+pnpm exec wrangler d1 create zorli-drill
 ```
 
 ```bash
-for f in packages/db/migrations/*.sql; do pnpm exec wrangler d1 execute coldmailer-drill --remote --yes --file "$f" || break; done
+for f in packages/db/migrations/*.sql; do pnpm exec wrangler d1 execute zorli-drill --remote --yes --file "$f" || break; done
 ```
 
 Then run the drill:
 
 ```bash
-node scripts/restore-drill.mjs drill --database coldmailer-drill --overwrite coldmailer-drill
+node scripts/restore-drill.mjs drill --database zorli-drill --overwrite zorli-drill
 ```
 
-An empty drill database restores faster than a full one. For a time that matches your instance, drill on a staging instance that holds data like yours (the project's own staging database is `coldmailer-staging`).
+An empty drill database restores faster than a full one. For a time that matches your instance, drill on a staging instance that holds data like yours (the project's own staging database is `zorli-staging`).
 
 The name is asked for twice on purpose. The drill:
 
@@ -151,7 +151,7 @@ It exits with 0 when the drill passed. The launch gate (G3) records the drill's 
 Time Travel reaches back 30 days. For a longer-lived copy, Wrangler can export the database as SQL, including the search index:
 
 ```bash
-pnpm exec wrangler d1 export coldmailer --remote --compatibility sqlite3_cli_only --output coldmailer-backup.sql
+pnpm exec wrangler d1 export zorli --remote --compatibility sqlite3_cli_only --output zorli-backup.sql
 ```
 
 An export holds up other database requests while it runs, so take it at a quiet time. Such a file opens with the SQLite command-line tool but cannot be imported into D1 as it is. Loading one into a new D1 database means leaving out the virtual table `inbox_search` and FTS5's own tables beside it (`inbox_search_data`, `inbox_search_idx`, `inbox_search_docsize`, `inbox_search_config`; keep `inbox_search_documents`), importing the rest, and then running `rebuild-search` above, with the limit on message bodies it describes. The export holds every contact's address and message metadata: store it as carefully as the database itself. Restoring from such a file brings back everything deleted since it was made, so re-apply suppressions and deletions as in steps 3 and 5.

@@ -31,7 +31,7 @@ export interface WorkerBindings {
  * MASTER_KEY (docs/configuration.md).
  */
 export interface WorkerVariables {
-  /** Override of the API's own origin, for example https://coldmailer-api.zorli.workers.dev. */
+  /** Override of the API's own origin, for example https://zorli-api.zorli.workers.dev. */
   API_BASE_URL?: string;
   /** Override: comma-separated origins the app is served from, on the API's registrable domain. */
   APP_ORIGINS?: string;

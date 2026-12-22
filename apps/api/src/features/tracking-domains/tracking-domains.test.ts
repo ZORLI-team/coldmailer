@@ -156,9 +156,9 @@ describe("tracking domains", () => {
     const named = await send("PUT", "/v1/tracking-domains/setup", admin, {
       zoneId: ZONE.id,
       token: TOKEN,
-      cnameTarget: "Links.Coldmailer.Example",
+      cnameTarget: "Links.Zorli.Example",
     });
-    expect(await named.json()).toMatchObject({ cnameTarget: "links.coldmailer.example" });
+    expect(await named.json()).toMatchObject({ cnameTarget: "links.zorli.example" });
   });
 
   it("AC-F045-1 before the instance is set up, the screen says so and nothing can be added", async () => {

@@ -43,7 +43,7 @@ describe("SequenceWorkflow", () => {
     const params: SequenceRunParams = {
       workspaceId,
       enrollmentId: row.id as Id<"enr">,
-      baseUrl: "https://api.coldmailer.example",
+      baseUrl: "https://api.zorli.example",
       correlationId: newId("cor"),
     };
 

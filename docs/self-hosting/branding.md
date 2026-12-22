@@ -49,12 +49,12 @@ If you fork the project under a new name for good, also add the old name to `FOR
 
 ## What must not change
 
-These contain `coldmailer`, the project's first name, but are identifiers, not the brand. Changing them breaks a running instance, so they stay fixed whatever the config says:
+These look like the brand but are identifiers. Changing them breaks a running instance, so they stay fixed whatever the config says. Some still carry `coldmailer`, the project's first name:
 
 - **Key-derivation strings** in the API (`coldmailer:vault:…`, `coldmailer:data_key:…`, `coldmailer:unsubscribe-token:1`, `coldmailer:tracking-token:1`, `coldmailer:mcp-agent-token:1`). Stored secrets are encrypted with keys derived from them, and every unsubscribe and tracking link already sent is signed with them: a change makes stored provider tokens unreadable and every sent link fail.
-- **Webhook headers** (`Coldmailer-Event-Id`, `Coldmailer-Event-Type`, `Coldmailer-Delivery-Id`, `Coldmailer-Timestamp`, `Coldmailer-Signature`). The systems receiving your webhooks check these names.
+- **Webhook headers** (`Zorli-Event-Id`, `Zorli-Event-Type`, `Zorli-Delivery-Id`, `Zorli-Timestamp`, `Zorli-Signature`). The systems receiving your webhooks check these names.
 - **`coldmailer-setup-check`**, the probe code the setup wizard sends BuildBase.
-- **Cloudflare resource and Worker names.** The default prefix (`coldmailer`, giving `coldmailer-api`, `coldmailer-app`, ...) is `DEFAULT_RESOURCE_PREFIX` in `packages/brand/src/identifiers.ts`. A new instance can choose its own prefix with `node scripts/setup-cloudflare.mjs --prefix <name>`; an existing one keeps its names, its database, its KV keys and its queues. Renaming them means creating new resources and moving the data, which these docs do not cover.
+- **Cloudflare resource and Worker names.** The default prefix (`zorli`, giving `zorli-api`, `zorli-app`, ...) is `DEFAULT_RESOURCE_PREFIX` in `packages/brand/src/identifiers.ts`. A new instance can choose its own prefix with `node scripts/setup-cloudflare.mjs --prefix <name>`; an existing one keeps its names, its database, its KV keys and its queues, because the script reads the prefix from the instance's `wrangler.self-host.jsonc`. Renaming them means creating new resources and moving the data, which these docs do not cover.
 - **`MASTER_KEY`**, which never changes once set (see docs/deploy.md).
 
 The project ships as Zorli (the owner's decision, D-014).

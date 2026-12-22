@@ -57,7 +57,7 @@ describe("brand", () => {
   });
 
   it("CR-120 keeps the resource prefix fixed whatever the brand, and the setup script agrees", () => {
-    expect(DEFAULT_RESOURCE_PREFIX).toBe("coldmailer");
+    expect(DEFAULT_RESOURCE_PREFIX).toBe("zorli");
     const script = readFileSync(
       new URL("../../../scripts/setup-cloudflare/run.mjs", import.meta.url),
       "utf8",

@@ -22,7 +22,7 @@ A new version of Zorli is new code in the upstream repository. Upgrading means b
 
 2. **Read what changed.** The upstream CHANGELOG.md lists user-visible changes, including any new variable, permission or console step.
 
-3. **Re-run the setup script** with the same flags you used the first time (`--prefix`, `--account-id`, `--location`). It finds everything that exists, creates only what the new version added, and rewrites both `wrangler.self-host.jsonc` files from the new `wrangler.jsonc` files:
+3. **Re-run the setup script** with the same flags you used the first time (`--account-id`, `--location`). It takes your prefix from `apps/api/wrangler.self-host.jsonc`; if that file is not in your copy, pass `--prefix` (the default was `coldmailer` before CR-152, and is `zorli` now). It finds everything that exists, creates only what the new version added, and rewrites both `wrangler.self-host.jsonc` files from the new `wrangler.jsonc` files:
 
    ```bash
    node scripts/setup-cloudflare.mjs

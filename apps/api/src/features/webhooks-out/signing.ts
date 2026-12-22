@@ -11,12 +11,12 @@ const SECRET_BYTES = 32;
 const MS_PER_SECOND = 1000;
 
 export const WEBHOOK_HEADERS = Object.freeze({
-  // Identifiers, not the brand: receivers check these names, so they never follow a rebrand (CR-120).
-  eventId: "Coldmailer-Event-Id",
-  eventType: "Coldmailer-Event-Type",
-  deliveryId: "Coldmailer-Delivery-Id",
-  timestamp: "Coldmailer-Timestamp",
-  signature: "Coldmailer-Signature",
+  // Identifiers, not the brand: receivers check these names, so changing one breaks them (CR-152).
+  eventId: "Zorli-Event-Id",
+  eventType: "Zorli-Event-Type",
+  deliveryId: "Zorli-Delivery-Id",
+  timestamp: "Zorli-Timestamp",
+  signature: "Zorli-Signature",
 });
 
 export const SIGNATURE_VERSION = "v1";

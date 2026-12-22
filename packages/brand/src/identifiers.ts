@@ -6,18 +6,20 @@
  * The other fixed identifiers stay beside the code that uses them, each with
  * the same warning: the key-derivation info strings (`coldmailer:vault:…`,
  * `coldmailer:data_key:…`, `coldmailer:unsubscribe-token:1`,
- * `coldmailer:tracking-token:1`, `coldmailer:mcp-agent-token:1`), the
- * `Coldmailer-*` webhook headers and `coldmailer-setup-check`.
+ * `coldmailer:tracking-token:1`, `coldmailer:mcp-agent-token:1`) and
+ * `coldmailer-setup-check`, which keep the project's first name, and the
+ * `Zorli-*` webhook headers.
  */
 
 /**
  * The default start of every Cloudflare resource and Worker name an instance
  * creates (`<prefix>-api`, `<prefix>-app`, `<prefix>-db`, ...). The setup and
  * domains scripts default to it, and the setup wizard names the API Worker
- * with it when the deployment does not say. Instances made before a rebrand
- * keep their names, so this never changes with the brand.
+ * with it when the deployment does not say. It does not read the brand: it
+ * was `coldmailer` until CR-152 changed it on purpose, before any launch.
+ * An instance keeps the prefix in its `wrangler.self-host.jsonc`.
  */
-export const DEFAULT_RESOURCE_PREFIX = "coldmailer";
+export const DEFAULT_RESOURCE_PREFIX = "zorli";
 
 /**
  * Names the product had before (D-014, CR-149). When it is renamed, add the

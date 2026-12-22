@@ -2,7 +2,7 @@
 
 This guide takes you from a fresh Cloudflare account to a working instance of your own. Plan on about an hour, most of it in the BuildBase and Google consoles. You run one script; everything else is a few clicks or happens in the app's own setup page.
 
-The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API, with its database, storage, queues and background jobs) and `<prefix>-app` (the web app). The prefix is `coldmailer` unless you choose another. The only secret you set by hand is `MASTER_KEY`; everything else is worked out by the Workers or entered on the setup page (decision D-024, docs/configuration.md).
+The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API, with its database, storage, queues and background jobs) and `<prefix>-app` (the web app). The prefix is `zorli` unless you choose another. The only secret you set by hand is `MASTER_KEY`; everything else is worked out by the Workers or entered on the setup page (decision D-024, docs/configuration.md).
 
 | Guide                                      | When you need it                                                                           |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
@@ -72,7 +72,7 @@ See what the script would do first. It only reads:
 node scripts/setup-cloudflare.mjs --dry-run
 ```
 
-Then run it. Add `--prefix <name>` to every run if you want names other than `coldmailer-…`, `--account-id <id>` if your token sees more than one account, and `--location weur` (or `enam`, `apac` and so on) to keep the database and bucket in one region:
+Then run it. Add `--prefix <name>` to the first run if you want names other than `zorli-…` (later runs read it from `apps/api/wrangler.self-host.jsonc`), `--account-id <id>` if your token sees more than one account, and `--location weur` (or `enam`, `apac` and so on) to keep the database and bucket in one region:
 
 ```bash
 node scripts/setup-cloudflare.mjs
@@ -136,7 +136,7 @@ Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Var
 2. **Setup code.** The wizard asks for a one-time setup code. The API wrote it once to its logs when the page first opened. Find it in the dashboard (**Workers & Pages** > `<prefix>-api` > **Observability**, search for "first-run setup code"), or watch the logs while you reload the setup page:
 
    ```bash
-   pnpm --filter @ce/api exec wrangler tail coldmailer-api
+   pnpm --filter @ce/api exec wrangler tail zorli-api
    ```
 
    (Use `<prefix>-api` if you chose another prefix.) Only someone with this code can become the instance admin; if it is ever lost before the first admin signs in, see `SETUP_TOKEN` in docs/configuration.md.
@@ -154,11 +154,11 @@ Check the API at any time: `https://<prefix>-api.<your subdomain>.workers.dev/he
 
 ## Deploy every change automatically (optional)
 
-Instead of running `--deploy` yourself, Cloudflare's Workers Builds can deploy both Workers whenever you push to your copy's `main` branch. Keep the prefix `coldmailer` for this: Workers Builds needs the Worker's name to match the `name` in the root directory's `wrangler.jsonc`, which is `coldmailer-api` and `coldmailer-app`.
+Instead of running `--deploy` yourself, Cloudflare's Workers Builds can deploy both Workers whenever you push to your copy's `main` branch. Keep the prefix `zorli` for this: Workers Builds needs the Worker's name to match the `name` in the root directory's `wrangler.jsonc`, which is `zorli-api` and `zorli-app`.
 
 Deploy once with `--deploy` first so both Workers exist, then for each of them: **Workers & Pages** > the Worker > **Settings** > **Builds** > **Connect**, pick your repository, and enter:
 
-| Setting           | `coldmailer-api`                                                                           | `coldmailer-app`            |
+| Setting           | `zorli-api`                                                                           | `zorli-app`            |
 | ----------------- | ------------------------------------------------------------------------------------------ | --------------------------- |
 | Production branch | `main`                                                                                     | `main`                      |
 | Root directory    | `apps/api`                                                                                 | `apps/app`                  |

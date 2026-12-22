@@ -137,7 +137,7 @@ describe("outside providers", () => {
     expect([answer.provider, answer.model]).toEqual(["anthropic", "claude-haiku-4-5"]);
     expect(gateway.requests).toEqual([
       {
-        url: "https://gateway.ai.cloudflare.com/v1/0123456789abcdef0123456789abcdef/coldmailer/compat/chat/completions",
+        url: "https://gateway.ai.cloudflare.com/v1/0123456789abcdef0123456789abcdef/zorli/compat/chat/completions",
         authorization: `Bearer ${ANTHROPIC_KEY}`,
       },
     ]);
