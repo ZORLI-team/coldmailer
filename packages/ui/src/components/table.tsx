@@ -68,8 +68,25 @@ export function TableRow(props: ComponentProps<"tr">) {
   return <tr data-slot="table-row" {...props} />;
 }
 
-export function TableHead({ scope = "col", ...props }: ComponentProps<"th">) {
-  return <th data-slot="table-head" scope={scope} {...props} />;
+/** A column's name. One with only `aria-label` (an actions column) keeps the name as hidden text, so the header is not empty. */
+export function TableHead({
+  scope = "col",
+  "aria-label": label,
+  children,
+  ...props
+}: ComponentProps<"th">) {
+  if (children !== undefined || label === undefined) {
+    return (
+      <th data-slot="table-head" scope={scope} aria-label={label} {...props}>
+        {children}
+      </th>
+    );
+  }
+  return (
+    <th data-slot="table-head" scope={scope} {...props}>
+      <span className="sr-only">{label}</span>
+    </th>
+  );
 }
 
 export function TableCell(props: ComponentProps<"td">) {

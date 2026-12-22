@@ -128,5 +128,20 @@
   "campaigns.dnc.confirmText": "Campaigns can then enrol and write to people at {domain} again.",
   "campaigns.dnc.confirm": "Remove domain",
   "campaigns.launchConfirmTitle": "Launch {name}?",
-  "campaigns.launchConfirmText": "It starts writing to the people you approve in Review, each in their send window, from the mailboxes it uses. You can pause it at any time."
+  "campaigns.launchConfirmText": "It starts writing to the people you approve in Review, each in their send window, from the mailboxes it uses. You can pause it at any time.",
+  "progress.heading": "How it is doing",
+  "progress.loading": "Reading its results",
+  "progress.open": "Open its results",
+  "progress.sent": "Sent",
+  "progress.replied": "Replies",
+  "progress.positive": "Positive replies",
+  "progress.review": "First emails to review",
+  "progress.reviewOpen": "Review",
+  "progress.period": "Sent and replies cover the last {days} days.",
+  "campaigns.checks.runningFailingTitle": "It is running, but something needs fixing",
+  "campaigns.checks.runningFailingText": "Mail from a mailbox or domain named here waits until it is fixed, and the campaign could not resume after a pause.",
+  "campaigns.column.sent": "Sent, 30 days",
+  "campaigns.column.replies": "Replies, 30 days",
+  "list.numbers": "{sent} sent, {replies} {replies|reply|replies} in 30 days",
+  "campaigns.aside": "How it sends"
 }

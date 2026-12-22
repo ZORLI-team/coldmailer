@@ -135,7 +135,9 @@ describe("Home", () => {
     const next = screen.getByRole("region", { name: "Next step · 2 of 8" });
     expect(within(next).getByRole("heading", { name: "Add a sending domain" })).toBeTruthy();
     expect(
-      within(next).getByText(/In Footnote, add brightside.example as a sending domain/),
+      within(next).getByText(
+        /check brightside.example again, tell me which DNS records are missing/,
+      ),
     ).toBeTruthy();
   });
 
@@ -214,8 +216,10 @@ describe("Home", () => {
       }),
     );
     renderAppAt("/");
-    await screen.findAllByText("trybright.example is waiting for its DNS records to pass.");
-    const notice = screen.getByText("Needs you").closest("[role]") ?? document.body;
+    await screen.findAllByText(
+      "trybright.example fails its DNS checks, so its mailboxes cannot send.",
+    );
+    const notice = screen.getByText("Needs you").closest("[data-slot=notice]") ?? document.body;
     expect(
       within(notice as HTMLElement).getByText(/alex@brightside.example is signed out/),
     ).toBeTruthy();
@@ -223,6 +227,17 @@ describe("Home", () => {
       within(notice as HTMLElement).getByText(/trybright.example fails its DNS checks/),
     ).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Your workspace is ready to send" })).toBeNull();
+    // CR-150: each link says what it does, and lands on the records, not on "add a domain".
+    expect(screen.getByRole("link", { name: "Reconnect it" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See the records to fix" }).getAttribute("href")).toBe(
+      "/mailboxes/domains#records-to-fix",
+    );
+    expect(screen.getByRole("link", { name: "See what to fix" }).getAttribute("href")).toBe(
+      "/mailboxes/domains#records-to-fix",
+    );
+    // CR-150: a campaign is running, so Home no longer says nothing is sent yet.
+    expect(screen.getByText(/^A campaign is running\. 1 of 8 steps is left/)).toBeTruthy();
+    expect(screen.queryByText(/Nothing is sent until you launch/)).toBeNull();
   });
 
   it("T-092 CR-123 UI-18 every step done: ready to send, with the inbox and Review, the checklist folded, and Pause all sending only in the navigation", async () => {

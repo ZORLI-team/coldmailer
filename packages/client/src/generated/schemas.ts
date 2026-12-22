@@ -2937,6 +2937,8 @@ export type Results = {
   byStep: ResultGroup[];
   byMailbox: ResultGroup[];
   byModel: ResultModelGroup[];
+  /** Each campaign's own totals, most sent first; empty when `campaignId` names one. */
+  byCampaign: ResultGroup[];
   /** Sending domains at or over DOMAIN_WARN_DAILY_VOLUME today. */
   busyDomains: {
     domain: string;

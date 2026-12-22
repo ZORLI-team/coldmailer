@@ -53,7 +53,7 @@ describe("Home as the guide", () => {
       within(next).getByText(/^Research 10 sample companies with Agency finance lead/),
     ).toBeTruthy();
     expect(within(next).getByRole("link", { name: "Calibrate" }).getAttribute("href")).toBe(
-      "/personas/per_1",
+      "/personas/per_1#calibration",
     );
     expect(
       within(next).getByText(/start calibration for my persona Agency finance lead/),

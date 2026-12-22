@@ -6180,6 +6180,11 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/ResultModelGroup" }
           },
+          "byCampaign": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ResultGroup" },
+            "description": "Each campaign's own totals, most sent first; empty when `campaignId` names one."
+          },
           "busyDomains": {
             "type": "array",
             "items": {
@@ -6206,6 +6211,7 @@
           "byStep",
           "byMailbox",
           "byModel",
+          "byCampaign",
           "busyDomains"
         ]
       },

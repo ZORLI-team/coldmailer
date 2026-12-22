@@ -20,6 +20,7 @@ import { StepsView } from "../../sequences/components/steps-view.tsx";
 import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
 import { useSendingMailboxes, useSequence } from "../../sequences/queries.ts";
 import { CampaignEnrolments } from "../components/campaign-enrolments.tsx";
+import { CampaignProgress } from "../components/campaign-progress.tsx";
 import { CampaignRules } from "../components/campaign-rules.tsx";
 import { CampaignTracking } from "../../../components/tracking/campaign-tracking.tsx";
 import { STATUS, targetLine } from "../components/labels.ts";
@@ -113,11 +114,12 @@ function CampaignScreen() {
         ) : (
           <LaunchChecks campaign={shown} addressOf={addressOf} />
         )}
+        {shown.launchedAt === null ? null : <CampaignProgress campaign={shown} />}
         <div className="ce-sequence__layout">
           <div className="ce-sequence__main">
             <Steps campaign={shown} />
           </div>
-          <aside className="ce-sequence__aside">
+          <aside className="ce-sequence__aside" aria-label={lw("campaigns.aside")}>
             <CampaignRules
               key={shown.updatedAt}
               campaign={shown}

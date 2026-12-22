@@ -35,7 +35,8 @@ const SITE = Object.freeze({
 const SERVER_INFO = Object.freeze({ name: BRAND.slug, version: "1.0.0" });
 const INSTRUCTIONS =
   "You act as the person who connected you, with their permissions, in the workspace you name " +
-  "(or their only one). Inbox: list_mailboxes, get_inbox_counts, search_threads, list_threads, " +
+  "(or their only one). Start with get_outreach_status: what is set up, the next step and what " +
+  "waits for a person. Inbox: list_mailboxes, get_inbox_counts, search_threads, list_threads, " +
   "get_thread; reply drafts: get_thread_draft, create_reply_draft, rewrite_draft, " +
   "queue_reply_for_approval. Set up and run outreach: mailboxes (start_mailbox_connection for " +
   "Google; get_smtp_connect_link for SMTP and IMAP, whose password a person types " +

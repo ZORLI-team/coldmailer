@@ -30,5 +30,7 @@
   "settingsNav.deployment": "Deployment",
   "campaignsNav.label": "Campaign lists",
   "campaignsNav.all": "All campaigns",
-  "campaignsNav.doNotContact": "Do-not-contact list"
+  "campaignsNav.doNotContact": "Do-not-contact list",
+  "navCount.inbox": "{count} to answer",
+  "navCount.review": "{count} to review"
 }

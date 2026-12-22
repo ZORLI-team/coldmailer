@@ -107,9 +107,10 @@ describe("campaigns", () => {
     const page = await founder.newPage();
     await openDemoCampaign(stack, page);
     // The demo's sending domain lacks DMARC: the check says so.
-    await page.getByText("Fix these before it can launch or resume").waitFor();
+    await page.getByText("It is running, but something needs fixing").waitFor();
     await page.getByRole("button", { name: "Pause campaign" }).click();
     await page.getByText("Agency finance leads paused. Everyone waits where they are.").waitFor();
+    await page.getByText("Fix these before it can launch or resume").waitFor();
     await page.getByRole("button", { name: "Resume campaign" }).click();
     await page
       .getByText("Its launch checks do not pass yet. Fix what they name, then try again.")

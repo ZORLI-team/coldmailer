@@ -297,3 +297,33 @@
     opacity: 1;
   }
 }
+
+/* CR-150: what waits for a person and what went out, once a campaign runs. */
+.ce-home-now__title {
+  padding: var(--space-4) var(--space-4) 0;
+}
+.ce-home-now {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  list-style: none;
+}
+.ce-home-now__tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ce-home-now__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  color: var(--accent-ink);
+  font: var(--type-ui-small);
+}
+@media (pointer: coarse) {
+  .ce-home-now__link {
+    min-height: var(--control-lg);
+  }
+}

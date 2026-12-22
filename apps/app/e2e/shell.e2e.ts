@@ -113,12 +113,15 @@ describe("the shell's three shapes", () => {
     });
     const tabs = page.getByRole("navigation", { name: "Main" });
     // Home takes the first tab in T-092 (CR-114); Results is in the menu sheet.
-    expect(await tabs.getByRole("link").allTextContents()).toEqual([
+    expect(await tabs.getByRole("link").locator(".ce-nav-item__label").allTextContents()).toEqual([
       "Home",
       "Inbox",
       "Review",
       "Campaigns",
     ]);
+    // CR-150: a tab says how much waits there.
+    await tabs.getByRole("link", { name: /^Inbox \d+ to answer$/ }).waitFor();
+    await tabs.getByRole("link", { name: /^Review \d+ to review$/ }).waitFor();
     for (const box of await tabs
       .locator(".ce-app-tabs__tab")
       .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect()))) {

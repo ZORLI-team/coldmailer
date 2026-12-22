@@ -140,7 +140,7 @@ export function homeSteps(reads: StepReads): HomeStep[] {
         label: outcome.label ?? (done ? ht("open") : word(definition.id, ".action")),
         link: outcome.link ?? (done ? definition.open : definition.start),
       },
-      prompt: definition.prompt(reads),
+      prompt: outcome.prompt ?? definition.prompt(reads),
       guide: {
         why: word(definition.id, ".why"),
         time: word(definition.id, ".time"),
