@@ -8,3 +8,8 @@
 .ce-screen-part[hidden] {
   display: none;
 }
+/* The tab row already draws a line, so the first part under it adds none. */
+.ce-screen-part > .ce-calibration:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
