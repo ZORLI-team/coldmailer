@@ -9,7 +9,7 @@
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { mt } from "./messages.ts";
 
-export type Provider = "google" | "microsoft" | "smtp";
+export type Provider = "google" | "smtp";
 export type StepId = "provider" | "signin" | "ready";
 
 export interface ConnectSearch {

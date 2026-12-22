@@ -38,7 +38,7 @@ export interface MailboxContractHarness {
   /** Names the describe block: "Gmail", "SMTP and IMAP". */
   readonly name: string;
   readonly provider: MailProvider;
-  /** True when the provider keeps its own threads (Gmail, Graph): replies must land in them. */
+  /** True when the provider keeps its own threads (Gmail): replies must land in them. */
   readonly providerThreads: boolean;
   setup(): Promise<MailboxContractWorld>;
 }

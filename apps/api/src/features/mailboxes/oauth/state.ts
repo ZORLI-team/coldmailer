@@ -14,6 +14,7 @@ import { OAUTH_STATE_TTL_SECONDS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { idSchema } from "@ce/core/ids";
 import { z } from "zod";
+import { OAUTH_PROVIDERS } from "../../../objects/mailbox-coordinator/state.ts";
 import { MAILBOX_ERRORS } from "../errors.ts";
 
 const MS_PER_SECOND = 1000;
@@ -23,7 +24,7 @@ const KEY_PREFIX = "oauth_state:";
 export const oauthStateSchema = z.strictObject({
   workspaceId: idSchema("ws"),
   userId: z.string().min(1),
-  provider: z.enum(["google", "microsoft"]),
+  provider: z.enum(OAUTH_PROVIDERS),
   providerAppId: idSchema("app"),
   providerAppScope: z.enum(["workspace", "instance"]),
   visibility: z.enum(["personal", "shared"]),

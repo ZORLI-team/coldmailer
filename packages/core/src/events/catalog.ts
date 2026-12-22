@@ -113,13 +113,14 @@ export const EVENT_CATALOG_VERSIONS = Object.freeze({
     }),
   ),
 });
+// `microsoft` stays: an event never changes meaning, and stored ones name it (CR-146).
 const provider = z.enum(["google", "microsoft"]);
 const mailboxProvider = z.enum(["google", "microsoft", "smtp"]);
 /** Mail and send events (E3), apart from `EVENT_CATALOG`; read one with `getEvent(type, version)`. */
 export const MAIL_EVENT_CATALOG = Object.freeze({
   // F-017 Provider apps
   /**
-   * An admin added a Google or Microsoft OAuth app. `scope` is `workspace`
+   * An admin added a provider's OAuth app. `scope` is `workspace`
    * for a workspace's own app (the event's workspace) or `instance` for an
    * app every workspace may use (no workspace). Subject: `provider_app:<id>`.
    */

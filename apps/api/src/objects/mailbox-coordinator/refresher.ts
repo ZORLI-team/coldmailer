@@ -10,16 +10,15 @@
  * the coordinator acts on it (CL-CODE-04).
  */
 import { z } from "zod";
-import type { OAUTH_PROVIDERS } from "./state.ts";
+import type { OAUTH_PROVIDERS, STORED_OAUTH_PROVIDERS } from "./state.ts";
 
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
+export type StoredOAuthProvider = (typeof STORED_OAUTH_PROVIDERS)[number];
 
 export interface RefreshRequest {
-  readonly provider: OAuthProvider;
+  readonly provider: StoredOAuthProvider;
   readonly clientId: string;
   readonly clientSecret: string;
-  /** Microsoft single-tenant apps name their tenant; null otherwise. */
-  readonly tenantId: string | null;
   readonly refreshToken: string;
   readonly scopes: readonly string[];
 }
@@ -51,11 +50,11 @@ export interface TokenRefresher {
 export interface TokenRefreshers {
   /** Registers the provider's refresher; answers a function that removes it again. */
   define(provider: OAuthProvider, refresher: TokenRefresher): () => void;
-  get(provider: OAuthProvider): TokenRefresher | null;
+  get(provider: StoredOAuthProvider): TokenRefresher | null;
 }
 
 export function createTokenRefreshers(): TokenRefreshers {
-  const byProvider = new Map<OAuthProvider, TokenRefresher>();
+  const byProvider = new Map<StoredOAuthProvider, TokenRefresher>();
   return Object.freeze({
     define(provider: OAuthProvider, refresher: TokenRefresher) {
       byProvider.set(provider, refresher);
@@ -63,7 +62,7 @@ export function createTokenRefreshers(): TokenRefreshers {
         if (byProvider.get(provider) === refresher) byProvider.delete(provider);
       };
     },
-    get: (provider: OAuthProvider) => byProvider.get(provider) ?? null,
+    get: (provider: StoredOAuthProvider) => byProvider.get(provider) ?? null,
   });
 }
 

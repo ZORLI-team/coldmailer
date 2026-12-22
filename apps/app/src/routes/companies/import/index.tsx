@@ -5,9 +5,7 @@
  * values of each column for the person to correct, and a summary says what
  * will be added and what skipped, with each reason, before anything is
  * saved (design/system/components/FileDrop). Importing then shows what was
- * added. "Find companies" (CR-071) searches a discovery provider the
- * workspace turned on and checks the picked suggestions the same way, as an
- * import from discovery.
+ * added.
  */
 import { Button, Notice } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -20,7 +18,6 @@ import { MappingFields } from "../components/mapping-fields.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { SourceStep, type SourceKind } from "../components/source-step.tsx";
 import { useImportSteps, type ImportInput, type ImportMapping } from "../queries.ts";
-import { FindCompanies } from "./components/find-companies.tsx";
 
 export const Route = createFileRoute("/companies/import/")({
   component: ImportScreen,
@@ -96,12 +93,6 @@ function ImportScreen() {
           }}
           onDomains={(domains) => {
             check({ source: "domains", domains });
-          }}
-        />
-        <FindCompanies
-          busy={busy}
-          onCheck={(domains) => {
-            check({ source: "discovery", domains });
           }}
         />
         <ApiProblem area="companies" error={steps.preview.error ?? steps.run.error} />

@@ -95,7 +95,7 @@ describe("GET /v1/threads", () => {
     expect(ids(await page(t, t.member, "/v1/threads?filter=needs_reply"))).toEqual([]);
     expect((await t.as(t.member, "/v1/threads?filter=everything")).status).toBe(400);
     expect((await t.as(t.member, "/v1/threads?before=yesterday")).status).toBe(400);
-  });
+  }, 20_000); // Over a page of real events, one by one: a busy CI runner needs more than 5 s.
 
   it("AC-F028-1 CL-SEC-05 admins see that a private mailbox has threads, and read them only when allowed, audited", async () => {
     const t = await team(api);

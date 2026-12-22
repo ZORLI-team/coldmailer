@@ -1,6 +1,6 @@
 /**
- * The redirect URI to register with Google or Microsoft (AC-F017-1), with
- * Copy beside it and the step-by-step guide for the provider's console
+ * The redirect URI to register with Google (AC-F017-1), with
+ * Copy beside it and the step-by-step guide for Google Cloud
  * (CR-126): the one value a person must carry out of the app.
  */
 import { Button, Field, Input, TextLink } from "@ce/ui";
@@ -9,13 +9,7 @@ import { t } from "../../../../messages/index.ts";
 import { copyText } from "../../components/copy-value.tsx";
 import { paw } from "./messages.ts";
 
-export function RedirectUri({
-  value,
-  provider,
-}: {
-  value: string;
-  provider: "google" | "microsoft";
-}) {
+export function RedirectUri({ value }: { value: string }) {
   return (
     <div className="ce-app-redirect">
       <Field label={paw("providerApps.form.redirect")} hint={paw("providerApps.form.redirectHint")}>
@@ -39,15 +33,11 @@ export function RedirectUri({
         <TextLink
           standalone
           size="label"
-          href={provider === "google" ? GUIDES.google : GUIDES.microsoft}
+          href={GUIDES.google}
           external
           externalHint={t("link.newTab")}
         >
-          {paw(
-            provider === "google"
-              ? "providerApps.form.guideGoogle"
-              : "providerApps.form.guideMicrosoft",
-          )}
+          {paw("providerApps.form.guideGoogle")}
         </TextLink>
       </div>
     </div>

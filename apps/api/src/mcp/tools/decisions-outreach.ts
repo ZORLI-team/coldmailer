@@ -1,6 +1,6 @@
 /**
  * Agent decisions (CR-122) for setting up and running outreach: offers,
- * personas, templates, sequences, companies, discovery, fit, contacts,
+ * personas, templates, sequences, companies, fit, contacts,
  * review, calibration and research, campaigns, sends, results and tracking.
  * What starts email (launch, resume, enrol, approve) is a person's click;
  * rejecting and undoing a rejection, settling a stuck message and taking a
@@ -62,19 +62,11 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   runImport: tool("write", "import_companies"),
   listImports: tool("read", "list_imports"),
   getImport: read(),
-  // Discovery (T-047): providers' keys are typed in the app.
-  listDiscoveryProviders: tool("read", "list_discovery_providers"),
-  saveDiscoveryKey: link("/settings/discovery", WHY.secret),
-  removeDiscoveryKey: link("/settings/discovery", WHY.secret),
-  searchDiscovery: tool("write", "search_discovery"),
   // Fit scoring (T-049).
   listRejectedCompanies: read(),
   getCompanyFit: read(),
   moveBackCompany: write("/companies/{companyId}", { name: "move_back_company" }),
-  // Contact finding (T-050): finders' and verifiers' keys are typed in the app.
-  listContactProviders: read(),
-  saveContactProviderKey: link("/settings/contact-finding", WHY.secret),
-  removeContactProviderKey: link("/settings/contact-finding", WHY.secret),
+  // Contact finding (T-050).
   listContactEmails: read(),
   // Review (T-052): approving enrols contacts, a person's click; rejecting sends nothing (CR-125).
   listReviewQueue: tool("read", "list_review_queue"),
@@ -116,7 +108,4 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   setCampaignTracking: write("/campaigns/{campaignId}"),
   setStepTracking: write("/sequences/{sequenceId}"),
   getMessageTrackingActivity: read(),
-  // CRM (T-062): its do-not-contact list, with the key the workspace saved.
-  listCrms: read(),
-  importCrmDoNotContact: write(DNC, { openWorld: true }),
 });

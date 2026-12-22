@@ -69,7 +69,6 @@ async function askRefresher(
       provider: state.provider,
       clientId: app.clientId,
       clientSecret: clientSecret.reveal(),
-      tenantId: app.tenantId ?? null,
       refreshToken,
       scopes: state.scopes,
     });

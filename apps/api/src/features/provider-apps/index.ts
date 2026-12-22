@@ -1,5 +1,5 @@
 /**
- * Provider apps (F-017): any number of Google and Microsoft OAuth apps, at
+ * Provider apps (F-017): any number of Google OAuth apps, at
  * workspace or instance level, managed in the console. The routes are in
  * `./http/`. For the features that follow:
  *

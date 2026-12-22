@@ -274,7 +274,7 @@ Testing: Unit tests for the resolver across every scope combination.
 
 Phase P1, priority must. Depends on: F-008, F-010, F-013. Built by: T-021.
 
-Any number of Google and Microsoft OAuth app registrations, at instance or workspace level, managed in the console.
+Any number of Google OAuth app registrations, at instance or workspace level, managed in the console.
 
 - Story: As an agency admin, I add each client's own Internal Google app and connect their mailboxes through it.
 
@@ -283,7 +283,7 @@ Acceptance criteria:
 - [ ] `AC-F017-1` Admins add, edit and disable provider apps; secrets go to the vault and show masked.
 - [ ] `AC-F017-2` The console shows the redirect URI to register and, for Google, the Pub/Sub topic fields (optional).
 - [ ] `AC-F017-3` A workspace sees its own apps first, then instance apps; members pick by name when several exist.
-- [ ] `AC-F017-4` Health shows status (Active, Testing warning, Broken), mailboxes using it, refresh failures in 24 hours and Microsoft secret expiry.
+- [ ] `AC-F017-4` Health shows status (Active, Testing warning, Broken), mailboxes using it and refresh failures in 24 hours.
 
 - Emits: `provider_app.added`, `provider_app.broken`
 - Data: `provider_apps`
@@ -572,7 +572,7 @@ Testing: Durable Object timer tests; Playwright approve and undo.
 
 Phase P1, priority must. Depends on: F-012, F-005. Built by: T-038.
 
-Outreach events reach people through BuildBase email and push with their preferences, plus an optional per-workspace Slack incoming webhook.
+Outreach events reach people through BuildBase email and push with their preferences.
 
 - Story: As a member, I get a push when a prospect is interested and choose which events reach me.
 
@@ -580,7 +580,7 @@ Acceptance criteria:
 
 - [ ] `AC-F031-1` Interested reply, draft awaiting approval, mailbox disconnected, research finished and gate-level alerts are sent through BuildBase notification events.
 - [ ] `AC-F031-2` Users manage channels in BuildBase's notification preferences screen.
-- [ ] `AC-F031-3` A Slack incoming webhook URL, stored in the vault, receives interested-reply alerts when set.
+- [ ] `AC-F031-3` Withdrawn by CR-147. A Slack incoming webhook URL, stored in the vault, receives interested-reply alerts when set.
 
 - BuildBase: Notifications, Push
 - Emits: `notification.sent`
@@ -675,7 +675,7 @@ Testing: Integration with fake BuildBase Collections.
 
 Phase P2, priority must. Depends on: F-013, F-023. Built by: T-047.
 
-CSV import of companies and contacts, domain lists, and the discovery adapter interface with optional providers off by default.
+CSV import of companies and contacts, and domain lists.
 
 - Story: As a user, I upload a CSV or paste domains and they become companies ready for research.
 
@@ -683,7 +683,7 @@ Acceptance criteria:
 
 - [ ] `AC-F036-1` CSV import maps columns, normalises domains, dedupes against the workspace and reports skipped rows with reasons.
 - [ ] `AC-F036-2` Suppressed and do-not-contact domains are dropped at import.
-- [ ] `AC-F036-3` Discovery adapters implement DiscoveryAdapter; none runs without a workspace key and explicit enablement.
+- [ ] `AC-F036-3` Withdrawn by CR-147. Discovery adapters implement DiscoveryAdapter; none runs without a workspace key and explicit enablement.
 
 Not in scope: Bundled contact database
 
@@ -735,20 +735,20 @@ Testing: Unit rules; evaluation set for scores.
 
 Phase P2, priority must. Depends on: F-037. Built by: T-050.
 
-Find people from team pages and patterns, check addresses, and keep provenance; outside finders and verifiers are optional adapters.
+Find people from team pages and patterns, check addresses, and keep provenance.
 
 - Story: As a user, I only email addresses that are likely to exist, and I can say where each came from.
 
 Acceptance criteria:
 
 - [ ] `AC-F039-1` People are found from saved pages first; at most MAX_CONTACTS_PER_COMPANY per company match the persona.
-- [ ] `AC-F039-2` Built-in checks cover syntax, domain MX and the domain's learned pattern; outside verifiers run only with a workspace key.
+- [ ] `AC-F039-2` Built-in checks cover syntax, domain MX and the domain's learned pattern.
 - [ ] `AC-F039-3` Only valid addresses, or risky ones when the workspace accepts risk, can be enrolled; free-mail domains are excluded by default.
 - [ ] `AC-F039-4` Each email stores its source and check date and is re-checked after REVERIFY_EMAIL_AFTER_DAYS.
 
 - Data: `contact_emails`
 
-Testing: Unit pattern learning; integration with fake verifier.
+Testing: Unit pattern learning; integration with fake DNS.
 
 ### F-040 Angle writer and evidence check
 
@@ -831,6 +831,8 @@ Testing: Integration with seeded events.
 
 ### F-044 Microsoft 365 adapter
 
+Withdrawn by CR-146: Google Workspace is the focus, with SMTP and IMAP for any other host. Built by T-056 and removed; the criteria below no longer apply.
+
 Phase P3, priority must. Depends on: F-021, F-025. Built by: T-056.
 
 Send through Graph and read changes with subscriptions and delta queries, renewing before expiry and handling lifecycle warnings.
@@ -909,7 +911,7 @@ Testing: Unit tests on labelled request fixtures.
 
 Phase P3, priority must. Depends on: F-005, F-007. Built by: T-061, T-062.
 
-Signed outgoing webhooks with delivery logs and replay, workspace API keys, the published OpenAPI file, and optional CRM sync.
+Signed outgoing webhooks with delivery logs and replay, workspace API keys, and the published OpenAPI file.
 
 - Story: As a developer, I subscribe to reply.classified and receive it reliably with a signature I can verify.
 
@@ -918,7 +920,7 @@ Acceptance criteria:
 - [ ] `AC-F048-1` Each delivery carries an event id, HMAC-SHA256 signature over timestamp and body, and retries for up to WEBHOOK_OUT_MAX_HOURS.
 - [ ] `AC-F048-2` Admins see delivery logs and replay any delivery.
 - [ ] `AC-F048-3` API keys are scoped to one workspace and role, shown once, and stored hashed.
-- [ ] `AC-F048-4` The HubSpot adapter is optional, off by default, and syncs companies, contacts and a deal on interested replies.
+- [ ] `AC-F048-4` Withdrawn by CR-147. The HubSpot adapter is optional, off by default, and syncs companies, contacts and a deal on interested replies.
 
 - Emits: `webhook.delivered`, `webhook.failed`
 - Data: `webhook_endpoints`, `webhook_deliveries`, `api_keys`
@@ -979,7 +981,7 @@ Acceptance criteria:
 
 - [ ] `AC-F051-1` The setup script creates D1, R2, KV, Queues, Workflows, Durable Object namespaces, Vectorize and AI Gateway, and prints what it did.
 - [ ] `AC-F051-2` Deploys apply pending migrations before switching traffic.
-- [ ] `AC-F051-3` The guide covers BuildBase, Google and Microsoft app setup, domains, tracking domains and upgrades.
+- [ ] `AC-F051-3` The guide covers BuildBase and Google app setup, domains, tracking domains and upgrades.
 - [ ] `AC-F051-4` A person new to the project completes it in under 60 minutes (gate test).
 
 Testing: Scripted deploy to a scratch account in the gate.

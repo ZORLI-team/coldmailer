@@ -49,7 +49,6 @@ export async function startOAuth(
   );
   const url = app.connector.authorizationUrl({
     clientId: app.row.clientId,
-    tenantId: app.row.tenantId,
     redirectUri: context.redirectUri,
     state,
     codeChallenge,

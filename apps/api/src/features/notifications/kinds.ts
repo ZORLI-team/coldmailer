@@ -26,6 +26,3 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 export function buildBaseEventOf(kind: NotificationKind): string {
   return kind;
 }
-
-/** The kinds that also go to the workspace's Slack webhook, when one is saved (AC-F031-3). */
-export const SLACK_KINDS: readonly NotificationKind[] = Object.freeze(["reply_interested"]);

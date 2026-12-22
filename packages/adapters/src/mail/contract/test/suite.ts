@@ -1,6 +1,5 @@
 /**
- * The shared mailbox contract suite (AC-F019-4, AC-F020-4, and Microsoft's
- * in T-056). Each mail adapter's contract test calls
+ * The shared mailbox contract suite (AC-F019-4, AC-F020-4). Each mail adapter's contract test calls
  * `describeMailboxContract(harness)` with a harness over its fake from
  * @ce/testing; every check runs in a fresh world.
  */

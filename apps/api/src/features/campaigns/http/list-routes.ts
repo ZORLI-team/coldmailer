@@ -64,7 +64,7 @@ export const importDncRoute = defineRoute({
     path: "/do-not-contact/import",
     operationId: "importDoNotContact",
     tags: TAGS,
-    summary: "Add do-not-contact domains from a CSV (or a CRM's list)",
+    summary: "Add do-not-contact domains from a CSV (such as a CRM's export)",
     request: { body: body(dncImportSchema) },
     responses: {
       200: json("How many were added, already listed or not a domain.", dncImportResultSchema),

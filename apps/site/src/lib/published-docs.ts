@@ -42,11 +42,6 @@ export const PUBLISHED_DOCS: readonly PublishedDoc[] = [
     group: "Self-hosting",
   },
   {
-    source: "docs/self-hosting/microsoft.md",
-    slug: "docs/self-hosting/microsoft",
-    group: "Self-hosting",
-  },
-  {
     source: "docs/self-hosting/domains.md",
     slug: "docs/self-hosting/domains",
     group: "Self-hosting",

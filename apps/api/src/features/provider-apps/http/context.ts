@@ -12,12 +12,10 @@ import type { AppEnv } from "../../../http/types.ts";
 import { setupSecretsOf } from "../../../platform/setup/index.ts";
 import { createVault } from "../../../platform/vault/index.ts";
 import type { Change, ProviderAppsContext } from "../context.ts";
-import { dayToTime } from "../model.ts";
-import { PROVIDER_APP_ERRORS } from "../errors.ts";
 import { providerAppMailboxes } from "../usage.ts";
 
 /**
- * Where Google and Microsoft send people back after they sign in to connect
+ * Where Google sends people back after they sign in to connect
  * a mailbox. The mailbox connection feature (T-023) answers this path.
  */
 export const PROVIDER_APP_REDIRECT_PATH = "/v1/mailboxes/oauth/callback";
@@ -58,15 +56,4 @@ export async function changeOf(c: Context<AppEnv>): Promise<Change> {
   const { userId } = await callerOf(c);
   if (userId === null) throw new AppError(CORE_ERRORS.signedOut);
   return { actor: userId, correlationId: c.get("correlationId") };
-}
-
-/** `YYYY-MM-DD` as a time; null stays null; a day that does not exist is refused. */
-export function expiryOf(day: string | null): number | null {
-  if (day === null) return null;
-  const time = dayToTime(day);
-  if (time === null)
-    throw new AppError(PROVIDER_APP_ERRORS.invalidFields, {
-      details: { issues: ["secretExpiresOn: a real day, YYYY-MM-DD"] },
-    });
-  return time;
 }

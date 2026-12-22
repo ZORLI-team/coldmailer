@@ -7,13 +7,13 @@
  *   where it came from: seen on one of the company's saved pages
  *   (`source_detail` the page's address), made from the domain's learned
  *   pattern (`source_detail` the pattern), answered by an outside finder
- *   (`source_detail` the adapter's id) or imported by a person, or named in a reply as
+ *   (`source_detail` its id; none since CR-147) or imported by a person, or named in a reply as
  *   the person to write to (`referral`, `source_detail` who named them, CR-139)
  *   (AC-F039-4). `status` is the last check's verdict: `valid`, `risky`,
  *   `invalid`, or `unchecked` when a check could not finish (the DNS
  *   resolver did not answer); `reason` names the check that decided, and
  *   `checks` holds each one's result (syntax, MX, the learned pattern,
- *   free mail, and the outside verifier when the workspace has one,
+ *   free mail, and an outside verifier's answer from before CR-147,
  *   AC-F039-2). `checked_at` is when the checks last ran; an address older
  *   than REVERIFY_EMAIL_AFTER_DAYS is checked again before it is used.
  */
@@ -34,7 +34,7 @@ export interface ContactEmailChecks {
   pattern: "match" | "weak" | "mismatch" | "none";
   /** The domain is a free or personal mail service (gmail.com and the like). */
   freeMail: boolean;
-  /** The outside verifier's answer, when the workspace has one; null otherwise. */
+  /** An outside verifier's answer from before CR-147 removed them; null otherwise. */
   verifier: {
     provider: string;
     verdict: "valid" | "risky" | "invalid" | "unavailable";

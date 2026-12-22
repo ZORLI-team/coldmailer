@@ -74,7 +74,7 @@ describe("REST API rate limits (CR-144)", () => {
       [API_RATE_LIMIT_BINDING]: limiter,
       [PUBLIC_RATE_LIMIT_BINDING]: limiter,
     };
-    for (const path of ["/v1/webhooks/graph/x", "/u/token", "/mcp", "/config.json"])
+    for (const path of ["/v1/webhooks/gmail/x", "/u/token", "/mcp", "/config.json"])
       expect((await get(app, path, IP, env)).status).not.toBe(429);
     expect(seen).toEqual([]);
     expect((await get(app, "/health", IP)).status).toBe(200);

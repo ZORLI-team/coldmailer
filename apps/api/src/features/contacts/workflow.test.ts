@@ -1,12 +1,9 @@
 // T-050: contact finding as a step of the ResearchWorkflow, run locally by
 // the Workers runtime: people from the company's saved pages first (at most
 // MAX_CONTACTS_PER_COMPANY, matching the persona), their addresses from the
-// page or the domain's learned pattern, the built-in checks (syntax, MX,
-// pattern), and the outside finder and verifier only with the workspace's
-// own key. Fake web, DNS, Hunter and ZeroBounce; nothing real is reached.
+// page or the domain's learned pattern, and the built-in checks (syntax, MX,
+// pattern). Fake web and DNS; nothing real is reached.
 import { MAX_CONTACTS_PER_COMPANY, REVERIFY_EMAIL_AFTER_DAYS } from "@ce/core/constants";
-import { HUNTER_API_KEY_SECRET } from "@ce/adapters/finders";
-import { ZEROBOUNCE_API_KEY_SECRET } from "@ce/adapters/verifiers";
 import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
 import { env } from "cloudflare:workers";
@@ -16,21 +13,15 @@ import { suppressAddress } from "../suppression/index.ts";
 import {
   clock,
   contactHosts,
-  contactSettings,
   contactSetUp,
   dns,
   extraction,
-  FAKE_HUNTER_KEY,
-  FAKE_ZEROBOUNCE_KEY,
-  hunter,
   knownPerson,
   peopleOf,
-  providerKey,
   researched,
   server,
   useContacts,
   useResearch,
-  zeroBounce,
   type ContactSetUp,
 } from "./fixtures/contacts.ts";
 
@@ -62,9 +53,7 @@ describe("contact finding in the research run", () => {
     expect(people).toHaveLength(MAX_CONTACTS_PER_COMPANY);
     expect(people.every((person) => person.addedBy === setUp.persona.actor)).toBe(true);
     expect(emails.map((email) => email.address).join(" ")).not.toContain("evil.example");
-    // No outside provider was asked: only the resolver.
-    expect(hunter.requested).toEqual([]);
-    expect(zeroBounce.requested).toEqual([]);
+    // Nothing outside was asked but the resolver.
     expect(new Set(contactHosts)).toEqual(new Set(["cloudflare-dns.com"]));
   });
 
@@ -152,64 +141,12 @@ describe("contact finding in the research run", () => {
     });
   });
 
-  it("AC-F039-2 the outside finder and verifier run only once turned on with the workspace's own key", async () => {
+  it("AC-F039-2 a person whose address no page shows and no pattern makes gets none", async () => {
     const team = `<html><body><h3>Priya Shah</h3><p>Founder</p></body></html>`;
-    // Turned on but no key: nothing outside is asked; no pattern, so no address.
-    const onOnly = await contactSetUp({ team });
-    await contactSettings(onOnly.workspaceId, { finders: ["hunter"], verifiers: ["zerobounce"] });
-    hunter.know(onOnly.domain, "Priya Shah", `p.shah@${onOnly.domain}`, 92);
-    await run(onOnly);
-    expect(hunter.requested).toEqual([]);
-    expect((await peopleOf(onOnly.workspaceId, onOnly.companyId)).emails).toEqual([]);
-    // A key but not turned on: still nothing.
-    const keyOnly = await contactSetUp({ team });
-    await providerKey(keyOnly.workspaceId, HUNTER_API_KEY_SECRET, FAKE_HUNTER_KEY);
-    await run(keyOnly);
-    expect(hunter.requested).toEqual([]);
-    // Both: the finder names the address and the verifier's verdict decides.
-    const ready = await contactSetUp({ team });
-    await contactSettings(ready.workspaceId, { finders: ["hunter"], verifiers: ["zerobounce"] });
-    await providerKey(ready.workspaceId, HUNTER_API_KEY_SECRET, FAKE_HUNTER_KEY);
-    await providerKey(ready.workspaceId, ZEROBOUNCE_API_KEY_SECRET, FAKE_ZEROBOUNCE_KEY);
-    hunter.know(ready.domain, "Priya Shah", `p.shah@${ready.domain}`, 92);
-    zeroBounce.statuses.set(`p.shah@${ready.domain}`, "catch-all");
-    await run(ready);
-    const { people, emails } = await peopleOf(ready.workspaceId, ready.companyId);
-    expect(emails).toMatchObject([
-      {
-        address: `p.shah@${ready.domain}`,
-        source: "finder",
-        sourceDetail: "hunter",
-        status: "risky",
-        reason: "verifier_risky",
-        checks: {
-          mx: "found",
-          pattern: "none",
-          verifier: { provider: "zerobounce", verdict: "risky", detail: "catch-all" },
-        },
-      },
-    ]);
-    expect(people[0]?.email).toBe(`p.shah@${ready.domain}`);
-    expect(hunter.searches).toEqual([
-      { domain: ready.domain, first_name: "Priya", last_name: "Shah" },
-    ]);
-  });
-
-  it("AC-F039-2 a verifier that cannot answer leaves the built-in verdict", async () => {
-    const setUp = await contactSetUp();
-    await contactSettings(setUp.workspaceId, { verifiers: ["zerobounce"] });
-    await providerKey(setUp.workspaceId, ZEROBOUNCE_API_KEY_SECRET, FAKE_ZEROBOUNCE_KEY);
-    zeroBounce.offline = true;
-    try {
-      await run(setUp);
-    } finally {
-      zeroBounce.offline = false;
-    }
+    const setUp = await contactSetUp({ team });
+    await run(setUp);
     const { emails } = await peopleOf(setUp.workspaceId, setUp.companyId);
-    expect(emails[0]).toMatchObject({
-      status: "valid",
-      checks: { verifier: { provider: "zerobounce", verdict: "unavailable" } },
-    });
+    expect(emails).toEqual([]);
   });
 
   it("AC-F039-4 a known address is checked with its source and date, and checked again after REVERIFY_EMAIL_AFTER_DAYS", async () => {

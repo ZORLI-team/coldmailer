@@ -31,9 +31,8 @@ const SCREENS = [
   "/settings",
   "/settings/deployment",
   "/settings/developers",
-  "/settings/crm",
   "/settings/tracking-domains",
-  "/settings/discovery",
+  "/settings/contact-finding",
 ];
 const ERROR_TEXT =
   /That did not work|Something went wrong|You do not have permission|not ready yet/i;

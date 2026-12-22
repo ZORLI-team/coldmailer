@@ -260,11 +260,10 @@ describe("docs/self-hosting", () => {
   /** @param {string} rel */
   const doc = (rel) => readFileSync(join(repoRoot, "docs/self-hosting", rel), "utf8");
 
-  it("AC-F051-3 covers BuildBase, Google and Microsoft apps, domains, tracking domains and upgrades", () => {
+  it("AC-F051-3 covers BuildBase and Google apps, domains, tracking domains and upgrades", () => {
     expect(doc("README.md")).toContain("node scripts/setup-cloudflare.mjs");
     expect(doc("buildbase.md")).toMatch(/webhook/i);
     expect(doc("google.md")).toContain("https://www.googleapis.com/auth/gmail.readonly");
-    expect(doc("microsoft.md")).toContain("Mail.Send");
     expect(doc("domains.md")).toMatch(/custom domain/i);
     expect(doc("tracking-domains.md")).toMatch(/Cloudflare for SaaS/);
     expect(doc("upgrades.md")).toContain("deploy:self-host");

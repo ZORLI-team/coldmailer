@@ -14,8 +14,6 @@ export const INPUT_LIMITS = Object.freeze({
   PERSONA_PROPOSAL_KEY_MAX_CHARACTERS: policy(300, "characters", "fixed"),
   EMAIL_ADDRESS_MAX_CHARACTERS: policy(254, "characters", "fixed"),
   MEMBER_ID_MAX_CHARACTERS: policy(200, "characters", "fixed"),
-  DISCOVERY_QUERY_MAX_CHARACTERS: policy(500, "characters", "fixed"),
-  SLACK_WEBHOOK_URL_MAX_CHARACTERS: policy(500, "characters", "fixed"),
   PRODUCT_PAGE_URL_MAX_CHARACTERS: policy(2000, "characters", "fixed"),
   SECRET_SHOWN_TAIL_CHARACTERS: policy(4, "characters", "fixed"),
   API_KEY_SHOWN_CHARACTERS: policy(8, "characters", "fixed"),

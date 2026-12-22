@@ -51,7 +51,6 @@ async function exchange(
     answer = await app.connector.exchangeCode({
       clientId: app.row.clientId,
       clientSecret,
-      tenantId: app.row.tenantId,
       redirectUri: context.redirectUri,
       code,
       codeVerifier: stored.codeVerifier,
@@ -154,7 +153,6 @@ async function complete(
     await revokeQuietly(context, app.connector, {
       clientId: app.row.clientId,
       clientSecret,
-      tenantId: app.row.tenantId,
       token: tokens.refreshToken,
     });
     throw error;

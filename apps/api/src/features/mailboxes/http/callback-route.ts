@@ -1,5 +1,5 @@
 /**
- * `GET /v1/mailboxes/oauth/callback` (AC-F018-1): where Google and Microsoft
+ * `GET /v1/mailboxes/oauth/callback` (AC-F018-1): where Google
  * send the person after they sign in (PROVIDER_APP_REDIRECT_PATH, the
  * redirect URI registered on every provider app). It is `public`: the
  * one-time state, issued to a signed-in member with `mailboxes.connect`,
@@ -41,7 +41,7 @@ export const oauthCallbackRoute = defineRoute({
     // OpenAPI document and the typed client (it answers 302, never JSON).
     hide: true,
     tags: ["mailboxes"],
-    summary: "The OAuth redirect URI: finish connecting a Google or Microsoft mailbox",
+    summary: "The OAuth redirect URI: finish connecting a Google mailbox",
     request: { query: callbackQuerySchema },
     responses: {
       302: {

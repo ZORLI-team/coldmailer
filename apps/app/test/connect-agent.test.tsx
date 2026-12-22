@@ -207,7 +207,7 @@ describe("Connect an agent", () => {
     installNetwork(routes(() => json(200, READY)));
     await openScreen();
     const can = screen.getByRole("region", { name: "What your agent can do" });
-    expect(within(can).getByText(/Start connecting a Google or Microsoft mailbox/)).toBeTruthy();
+    expect(within(can).getByText(/Start connecting a Google mailbox/)).toBeTruthy();
     expect(within(can).getByText(/draft campaigns/)).toBeTruthy();
     const never = screen.getByRole("region", { name: "Always you, here" });
     expect(within(can).getByText(/pause all sending, sending rules, models/)).toBeTruthy();

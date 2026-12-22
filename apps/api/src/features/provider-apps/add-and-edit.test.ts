@@ -10,7 +10,6 @@ import {
   admin,
   call,
   googleApp,
-  microsoftApp,
   newWorkspace,
   rowsOf,
   send,
@@ -67,20 +66,18 @@ describe("adding and editing provider apps", () => {
   it("AC-F017-1 edits an app: a new name and a new secret, replaced in the vault and audited", async () => {
     const ws = newWorkspace();
     const as = admin(ws);
-    const app = await added(await send("POST", PATH, as, microsoftApp({ name: "Footnote" })));
+    const app = await added(await send("POST", PATH, as, googleApp({ name: "Footnote" })));
     const secret = `fake~${crypto.randomUUID()}`;
     const response = await send("PATCH", `${PATH}/${app.id}`, as, {
-      name: "Footnote Microsoft",
+      name: "Footnote Google",
       clientSecret: secret,
-      secretExpiresOn: "2027-05-31",
     });
     expect(response.status).toBe(200);
     const { providerApp } = await response.json<{ providerApp: typeof app }>();
     expect(providerApp).toMatchObject({
       id: app.id,
-      name: "Footnote Microsoft",
+      name: "Footnote Google",
       secretMasked: `••••${secret.slice(-4)}`,
-      secretExpiresOn: "2027-05-31",
     });
     const rows = await rowsOf(ws);
     expect(rows.secrets).toHaveLength(1);
@@ -91,8 +88,8 @@ describe("adding and editing provider apps", () => {
       "provider_app.changed",
     ]);
     expect(rows.audit[3]).toMatchObject({
-      before: { name: "Footnote", secretExpiresOn: null },
-      after: { name: "Footnote Microsoft", secretExpiresOn: "2027-05-31" },
+      before: { name: "Footnote" },
+      after: { name: "Footnote Google" },
     });
     expect(JSON.stringify(rows.audit)).not.toContain(secret);
     expect(rows.events.map((event) => event.type)).toEqual(["provider_app.added"]);
@@ -118,21 +115,25 @@ describe("adding and editing provider apps", () => {
     const ws = newWorkspace();
     const as = admin(ws);
     const misfits = [
-      googleApp({ audience: "multi_tenant" }),
       googleApp({ audience: "external" }),
-      googleApp({ tenantId: "contoso.com" }),
-      microsoftApp({ audience: "single_tenant" }),
-      microsoftApp({ pubsubTopic: "projects/acme-mail/topics/push" }),
-      microsoftApp({ secretExpiresOn: "2027-02-30" }),
+      googleApp({ publishingStatus: "production" }),
+      googleApp({ pubsubTopic: "gmail-push" }),
     ];
     for (const body of misfits) {
       const response = await send("POST", PATH, as, body);
       expect(response.status, JSON.stringify(body)).toBe(400);
       expect((await errorOf(response)).code).toBe("provider_app.invalid_fields");
     }
-    expect((await send("POST", PATH, as, { ...googleApp(), clientSecret: "" })).status).toBe(400);
+    // CR-146: Google is the only provider an app may be added for.
+    for (const body of [
+      googleApp({ provider: "microsoft" }),
+      googleApp({ audience: "multi_tenant" }),
+      googleApp({ tenantId: "contoso.com" }),
+      googleApp({ clientSecret: "" }),
+    ])
+      expect((await send("POST", PATH, as, body)).status, JSON.stringify(body)).toBe(400);
     await added(await send("POST", PATH, as, googleApp({ name: "Client X" })));
-    const taken = await send("POST", PATH, as, microsoftApp({ name: "Client X" }));
+    const taken = await send("POST", PATH, as, googleApp({ name: "Client X" }));
     expect(taken.status).toBe(409);
     expect((await errorOf(taken)).code).toBe("provider_app.name_taken");
     const rows = await rowsOf(ws);
@@ -181,25 +182,5 @@ describe("adding and editing provider apps", () => {
     });
     const cleared = await send("PATCH", `${PATH}/${push.id}`, as, { pubsubTopic: null });
     expect(await cleared.json()).toMatchObject({ providerApp: { pubsubTopic: null } });
-    const tenant = await added(
-      await send(
-        "POST",
-        PATH,
-        as,
-        microsoftApp({ audience: "single_tenant", tenantId: "contoso.com" }),
-      ),
-    );
-    expect(tenant).toMatchObject({ tenantId: "contoso.com", redirectUri: plain.redirectUri });
-    const untenanted = await send("PATCH", `${PATH}/${tenant.id}`, as, {
-      audience: "multi_tenant",
-    });
-    expect((await errorOf(untenanted)).details).toMatchObject({
-      issues: ["tenantId: only for a single-tenant Microsoft app"],
-    });
-    const multi = await send("PATCH", `${PATH}/${tenant.id}`, as, {
-      audience: "multi_tenant",
-      tenantId: null,
-    });
-    expect(await multi.json()).toMatchObject({ providerApp: { tenantId: null } });
   });
 });

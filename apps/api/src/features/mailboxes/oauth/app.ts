@@ -1,7 +1,7 @@
 /**
  * The provider app a mailbox signs in through (F-017): the workspace's own,
- * else the instance's; it must be usable (not disabled, Broken or with an
- * expired secret), its provider must have a connector, and its client
+ * else the instance's; it must be usable (not disabled, Broken or
+ * unsupported), its provider must have a connector, and its client
  * secret is read from the vault of the app's account.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
@@ -31,7 +31,7 @@ export async function usableApp(
   const own = await findApp(db, workspaceId, id);
   const row = own ?? (await findApp(db, null, id));
   if (row === null) throw new AppError(CORE_ERRORS.notFound, { details: { providerAppId: id } });
-  if (!isUsable(healthStatus(row, context.runtime.now())))
+  if (row.provider !== "google" || !isUsable(healthStatus(row)))
     throw new AppError(MAILBOX_ERRORS.providerAppUnusable, { details: { providerAppId: id } });
   const connector = context.connectors.get(row.provider);
   if (connector === null)

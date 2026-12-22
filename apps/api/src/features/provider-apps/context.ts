@@ -9,7 +9,6 @@ import { auditLog, type ScopedRepository } from "@ce/db";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { AccountVault, Vault } from "../../platform/vault/index.ts";
 import type { Account, ProviderAppFields } from "./model.ts";
-import { timeToDay } from "./model.ts";
 import type { MailboxCounters } from "./usage.ts";
 
 export interface ProviderAppsContext {
@@ -40,9 +39,7 @@ export function auditSnapshot(fields: ProviderAppFields, secretMasked: string, d
     secret: secretMasked,
     audience: fields.audience,
     publishingStatus: fields.publishingStatus,
-    tenantId: fields.tenantId,
     pubsubTopic: fields.pubsubTopic,
-    secretExpiresOn: fields.secretExpiresAt === null ? null : timeToDay(fields.secretExpiresAt),
     disabled,
   };
 }

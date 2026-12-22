@@ -103,7 +103,6 @@ describe("the outbox sweeper", () => {
       "domain_recheck",
       "approval_reminders",
       "follow_ups",
-      "graph_subscriptions",
       "tracking_domains",
       "tracking_retention",
       "webhook_retries",

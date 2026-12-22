@@ -38,7 +38,7 @@ async function revokeAtProvider(
   mailbox: MailboxRow,
   workspaceId: Id<"ws">,
 ): Promise<boolean> {
-  if (mailbox.provider === "smtp" || mailbox.providerAppId === null) return false;
+  if (mailbox.provider !== "google" || mailbox.providerAppId === null) return false;
   const connector = context.connectors.get(mailbox.provider);
   const account = mailbox.providerAppScope === "instance" ? null : workspaceId;
   const appId = mailbox.providerAppId as Id<"app">;
@@ -55,7 +55,6 @@ async function revokeAtProvider(
   return revokeQuietly(context, connector, {
     clientId: app.clientId,
     clientSecret: (await appVault.get(secretNameOf(appId))).reveal(),
-    tenantId: app.tenantId,
     token: token.reveal(),
   });
 }

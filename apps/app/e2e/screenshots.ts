@@ -23,8 +23,6 @@ import { shootReview } from "./review-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
 import { shootSettings } from "./settings-shots.ts";
-import { shootCrm } from "./settings-crm-shots.ts";
-import { shootSettingsProviders } from "./settings-providers-shots.ts";
 import { SETUP_WIDTHS, shootSetupWizard } from "./setup-wizard-shots.ts";
 import { shootHomeDemo, shootHomeStart } from "./home-shots.ts";
 import { openNavigationMenu, shootShell, type ShootAt } from "./shell-shots.ts";
@@ -41,8 +39,6 @@ const HEIGHT = 900;
 // The inbox is not here: inbox-shots.ts names each of its states (list-*, thread-*), CR-118.
 const SECTIONS = ["companies", "campaigns", "personas", "mailboxes"];
 const ERRORS = ["401", "403", "404", "500", "503"];
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const EXPIRY_NOTICE_DAYS = 23;
 const stack = await startStack();
 const browser = await chromium.launch();
 const saved: string[] = [];
@@ -77,11 +73,9 @@ async function shoot(
 
 interface ProviderAppInput {
   name: string;
-  provider: "Google" | "Microsoft";
   clientId: string;
   secret: string;
   choices: string[];
-  expiresOn?: string;
 }
 /** Matches exactly `text`, so "Google" does not also match "External: any Google account". */
 function exactly(text: string): RegExp {
@@ -92,13 +86,10 @@ async function addProviderApp(page: Page, app: ProviderAppInput): Promise<void> 
   const sheet = page.getByRole("dialog", { name: "Add a provider app" });
   const choose = (label: string) =>
     sheet.locator("label.ce-check", { hasText: exactly(label) }).click();
-  await choose(app.provider);
   for (const label of app.choices) await choose(label);
   await sheet.getByLabel("Name", { exact: true }).fill(app.name);
   await sheet.getByLabel("Client id", { exact: true }).fill(app.clientId);
   await sheet.getByLabel("Client secret", { exact: true }).fill(app.secret);
-  if (app.expiresOn !== undefined)
-    await sheet.getByLabel("Secret expires on (optional)", { exact: true }).fill(app.expiresOn);
   await sheet.getByRole("button", { name: "Add app" }).click();
   await sheet.waitFor({ state: "detached" });
   await page.getByRole("row").filter({ hasText: app.name }).waitFor();
@@ -185,42 +176,35 @@ try {
   const setupApps = await admin.newPage();
   await setupApps.goto(providerApps);
   await setupApps.getByRole("heading", { name: "No provider apps yet" }).waitFor();
-  const expiresOn = new Date(Date.now() + EXPIRY_NOTICE_DAYS * MS_PER_DAY)
-    .toISOString()
-    .slice(0, 10);
   for (const app of [
     {
       name: "Brightside Google",
-      provider: "Google",
       clientId: "brightside-mail.apps.googleusercontent.com",
       secret: "GOCSPX-screenshots-fake-4f2a",
       choices: [],
     },
     {
       name: "Client X Google",
-      provider: "Google",
       clientId: "client-x-mail.apps.googleusercontent.com",
       secret: "GOCSPX-screenshots-fake-91c0",
       choices: ["External: any Google account", "Testing: Google ends sign-ins after 7 days"],
     },
     {
-      name: "Footnote Microsoft",
-      provider: "Microsoft",
-      clientId: "0b6c3f5e-8f2a-4c1d-9e7b-2a1f3c4d5e6f",
-      secret: "fake~screenshots-microsoft-7d1e",
+      name: "Footnote Google",
+      clientId: "footnote-mail.apps.googleusercontent.com",
+      secret: "GOCSPX-screenshots-fake-7d1e",
       choices: ["Every workspace on this instance"],
-      expiresOn,
     },
   ] satisfies ProviderAppInput[])
     await addProviderApp(setupApps, app);
   await setupApps.close();
   await shoot(asAdmin, "provider-apps", "", async (page) => {
     await page.goto(providerApps);
-    await page.getByRole("row").filter({ hasText: "Footnote Microsoft" }).waitFor();
+    await page.getByRole("row").filter({ hasText: "Footnote Google" }).waitFor();
   });
   await shoot(asAdmin, "provider-apps", "add", async (page) => {
     await page.goto(providerApps);
-    await page.getByRole("row").filter({ hasText: "Footnote Microsoft" }).waitFor();
+    await page.getByRole("row").filter({ hasText: "Footnote Google" }).waitFor();
     await page.getByRole("button", { name: "Add a provider app" }).click();
     await page.getByRole("dialog", { name: "Add a provider app" }).waitFor();
   });
@@ -267,7 +251,6 @@ try {
     shoot(asAdmin, screen, state, open);
   // Saving a key or a secret needs a recent sign-in (AC-F011-4), and the run is older by now.
   await signInAgain(admin);
-  await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
   await signInAgain(admin);
   // The settings screens, Connect an agent and the deployment (T-095), at 375, 834 and 1280 px.
@@ -276,7 +259,7 @@ try {
     () => admin.newPage(),
     (screen, state, widths, open) => shoot(asAdmin, screen, state, open, widths),
   );
-  for (const settings of [shootTrackingDomains, shootDevelopers, shootCrm])
+  for (const settings of [shootTrackingDomains, shootDevelopers])
     await settings(stack, () => admin.newPage(), byScreen);
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));

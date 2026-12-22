@@ -48,10 +48,8 @@ import { Route as SequencesNewIndexRouteImport } from "./routes/sequences/new/in
 import { Route as SettingsAttributesIndexRouteImport } from "./routes/settings/attributes/index";
 import { Route as SettingsConnectAgentIndexRouteImport } from "./routes/settings/connect-agent/index";
 import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settings/contact-finding/index";
-import { Route as SettingsCrmIndexRouteImport } from "./routes/settings/crm/index";
 import { Route as SettingsDeploymentIndexRouteImport } from "./routes/settings/deployment/index";
 import { Route as SettingsDevelopersIndexRouteImport } from "./routes/settings/developers/index";
-import { Route as SettingsDiscoveryIndexRouteImport } from "./routes/settings/discovery/index";
 import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 import { Route as SettingsTrackingDomainsIndexRouteImport } from "./routes/settings/tracking-domains/index";
@@ -254,11 +252,6 @@ const SettingsContactFindingIndexRoute =
     path: "/settings/contact-finding/",
     getParentRoute: () => rootRouteImport,
   } as any);
-const SettingsCrmIndexRoute = SettingsCrmIndexRouteImport.update({
-  id: "/settings/crm/",
-  path: "/settings/crm/",
-  getParentRoute: () => rootRouteImport,
-} as any);
 const SettingsDeploymentIndexRoute = SettingsDeploymentIndexRouteImport.update({
   id: "/settings/deployment/",
   path: "/settings/deployment/",
@@ -267,11 +260,6 @@ const SettingsDeploymentIndexRoute = SettingsDeploymentIndexRouteImport.update({
 const SettingsDevelopersIndexRoute = SettingsDevelopersIndexRouteImport.update({
   id: "/settings/developers/",
   path: "/settings/developers/",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const SettingsDiscoveryIndexRoute = SettingsDiscoveryIndexRouteImport.update({
-  id: "/settings/discovery/",
-  path: "/settings/discovery/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const SettingsModelsIndexRoute = SettingsModelsIndexRouteImport.update({
@@ -332,10 +320,8 @@ export interface FileRoutesByFullPath {
   "/settings/attributes/": typeof SettingsAttributesIndexRoute;
   "/settings/connect-agent/": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
-  "/settings/crm/": typeof SettingsCrmIndexRoute;
   "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
   "/settings/developers/": typeof SettingsDevelopersIndexRoute;
-  "/settings/discovery/": typeof SettingsDiscoveryIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
   "/settings/tracking-domains/": typeof SettingsTrackingDomainsIndexRoute;
@@ -380,10 +366,8 @@ export interface FileRoutesByTo {
   "/settings/attributes": typeof SettingsAttributesIndexRoute;
   "/settings/connect-agent": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding": typeof SettingsContactFindingIndexRoute;
-  "/settings/crm": typeof SettingsCrmIndexRoute;
   "/settings/deployment": typeof SettingsDeploymentIndexRoute;
   "/settings/developers": typeof SettingsDevelopersIndexRoute;
-  "/settings/discovery": typeof SettingsDiscoveryIndexRoute;
   "/settings/models": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
   "/settings/tracking-domains": typeof SettingsTrackingDomainsIndexRoute;
@@ -429,10 +413,8 @@ export interface FileRoutesById {
   "/settings/attributes/": typeof SettingsAttributesIndexRoute;
   "/settings/connect-agent/": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
-  "/settings/crm/": typeof SettingsCrmIndexRoute;
   "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
   "/settings/developers/": typeof SettingsDevelopersIndexRoute;
-  "/settings/discovery/": typeof SettingsDiscoveryIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
   "/settings/tracking-domains/": typeof SettingsTrackingDomainsIndexRoute;
@@ -479,10 +461,8 @@ export interface FileRouteTypes {
     | "/settings/attributes/"
     | "/settings/connect-agent/"
     | "/settings/contact-finding/"
-    | "/settings/crm/"
     | "/settings/deployment/"
     | "/settings/developers/"
-    | "/settings/discovery/"
     | "/settings/models/"
     | "/settings/provider-apps/"
     | "/settings/tracking-domains/";
@@ -527,10 +507,8 @@ export interface FileRouteTypes {
     | "/settings/attributes"
     | "/settings/connect-agent"
     | "/settings/contact-finding"
-    | "/settings/crm"
     | "/settings/deployment"
     | "/settings/developers"
-    | "/settings/discovery"
     | "/settings/models"
     | "/settings/provider-apps"
     | "/settings/tracking-domains";
@@ -575,10 +553,8 @@ export interface FileRouteTypes {
     | "/settings/attributes/"
     | "/settings/connect-agent/"
     | "/settings/contact-finding/"
-    | "/settings/crm/"
     | "/settings/deployment/"
     | "/settings/developers/"
-    | "/settings/discovery/"
     | "/settings/models/"
     | "/settings/provider-apps/"
     | "/settings/tracking-domains/";
@@ -624,10 +600,8 @@ export interface RootRouteChildren {
   SettingsAttributesIndexRoute: typeof SettingsAttributesIndexRoute;
   SettingsConnectAgentIndexRoute: typeof SettingsConnectAgentIndexRoute;
   SettingsContactFindingIndexRoute: typeof SettingsContactFindingIndexRoute;
-  SettingsCrmIndexRoute: typeof SettingsCrmIndexRoute;
   SettingsDeploymentIndexRoute: typeof SettingsDeploymentIndexRoute;
   SettingsDevelopersIndexRoute: typeof SettingsDevelopersIndexRoute;
-  SettingsDiscoveryIndexRoute: typeof SettingsDiscoveryIndexRoute;
   SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
   SettingsTrackingDomainsIndexRoute: typeof SettingsTrackingDomainsIndexRoute;
@@ -908,13 +882,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SettingsContactFindingIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/settings/crm/": {
-      id: "/settings/crm/";
-      path: "/settings/crm";
-      fullPath: "/settings/crm/";
-      preLoaderRoute: typeof SettingsCrmIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
     "/settings/deployment/": {
       id: "/settings/deployment/";
       path: "/settings/deployment";
@@ -927,13 +894,6 @@ declare module "@tanstack/react-router" {
       path: "/settings/developers";
       fullPath: "/settings/developers/";
       preLoaderRoute: typeof SettingsDevelopersIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/settings/discovery/": {
-      id: "/settings/discovery/";
-      path: "/settings/discovery";
-      fullPath: "/settings/discovery/";
-      preLoaderRoute: typeof SettingsDiscoveryIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/settings/models/": {
@@ -1000,10 +960,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsAttributesIndexRoute: SettingsAttributesIndexRoute,
   SettingsConnectAgentIndexRoute: SettingsConnectAgentIndexRoute,
   SettingsContactFindingIndexRoute: SettingsContactFindingIndexRoute,
-  SettingsCrmIndexRoute: SettingsCrmIndexRoute,
   SettingsDeploymentIndexRoute: SettingsDeploymentIndexRoute,
   SettingsDevelopersIndexRoute: SettingsDevelopersIndexRoute,
-  SettingsDiscoveryIndexRoute: SettingsDiscoveryIndexRoute,
   SettingsModelsIndexRoute: SettingsModelsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
   SettingsTrackingDomainsIndexRoute: SettingsTrackingDomainsIndexRoute,

@@ -2,7 +2,7 @@
  * Do-not-contact domains (AC-F036-2): an import drops every company whose
  * domain a do-not-contact list holds. The lists are kept by the features
  * that own them (campaigns and company ownership, T-053, import theirs from
- * a CSV or a CRM, AC-F042-3), which add a lookup here with
+ * a CSV, AC-F042-3), which add a lookup here with
  * `doNotContactLists.define(...)`. A domain any lookup names is dropped.
  */
 import type { ScopedRepository } from "@ce/db";

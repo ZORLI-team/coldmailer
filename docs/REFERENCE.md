@@ -11,7 +11,6 @@ The rules features point to. Numbers in capitals are constants in `docs/plan/CON
 | Provider | Send | New mail | Renewal |
 | --- | --- | --- | --- |
 | Gmail | Gmail API with thread id plus In-Reply-To and References | History polling every GMAIL_POLL_SECONDS (default); optional Pub/Sub push verified by token | Watch renewed every GMAIL_WATCH_RENEW_HOURS when push is on |
-| Microsoft 365 | Graph reply action | Subscription on messages plus delta reads; validate token and clientState | Every GRAPH_SUBSCRIPTION_RENEW_HOURS; handle reauthorizationRequired, subscriptionRemoved, missed |
 | SMTP and IMAP | SMTP 465 or 587 with TLS, then IMAP APPEND to Sent | IMAP polling every IMAP_POLL_SECONDS above the last UID; UIDVALIDITY change resyncs outreach threads | None |
 
 Every mailbox also gets a catch-up sync every CATCHUP_SYNC_MINUTES. All sync for a mailbox runs through its MailboxCoordinator, one call at a time.
@@ -43,7 +42,7 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 
 | Intent | Automatic action | Draft a reply |
 | --- | --- | --- |
-| interested, meeting_request | Stop sequences for everyone at the company; notify owner (email, push, Slack) | Yes |
+| interested, meeting_request | Stop sequences for everyone at the company; notify owner (email, push) | Yes |
 | question | Stop for the company | Yes, from offer facts |
 | objection | Stop | Yes |
 | not_now | Stop; follow-up task on the stated date | Yes, short |

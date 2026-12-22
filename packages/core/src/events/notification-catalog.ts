@@ -27,7 +27,7 @@ export const NOTIFICATION_KINDS = Object.freeze([
   "follow_up_due",
 ] as const);
 
-/** BuildBase sends email and push by each person's preferences; Slack is the workspace's webhook. */
+/** BuildBase sends email and push by each person's preferences; `slack` is only on events from before CR-147. */
 export const NOTIFICATION_CHANNELS = Object.freeze(["buildbase", "slack"] as const);
 
 export const NOTIFICATION_EVENTS = Object.freeze({

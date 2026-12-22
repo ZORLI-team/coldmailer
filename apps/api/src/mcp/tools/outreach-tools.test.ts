@@ -112,13 +112,6 @@ describe("companies over MCP", () => {
     const company = await tool("get_company", { companyId: companies[0]?.id });
     expect(company["app_url"]).toBe(`${APP}/companies/${String(companies[0]?.id)}`);
     expect((await tool("list_imports", {}))["items"]).toHaveLength(1);
-    expect(await tool("list_discovery_providers", {})).toHaveProperty("items");
-    // Without the workspace's own key a person saves in settings, discovery does not run.
-    const search = await callTool(api, t.memberToken, "search_discovery", {
-      provider: "exa",
-      query: "Marketing agencies in Leeds",
-    });
-    expect(refusal(search).code).toBe("conflict");
   });
 });
 

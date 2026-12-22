@@ -4,6 +4,18 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ## Unreleased
 
+### Removed
+
+- The optional add-ons (CR-147): HubSpot sync, Slack alerts, company discovery with Exa, address finding with Hunter and address checking with ZeroBounce.
+  - Companies are imported from a CSV file or a list of domains. People are found on the pages research saved, and their addresses checked for syntax, the domain's mail servers and its address pattern. Notifications go out by email and push.
+  - Nothing imported, found or synced before is deleted. An address ZeroBounce found invalid stays invalid.
+  - API: `/v1/crm/*`, `/v1/discovery/*`, `/v1/notifications/slack` and `/v1/contacts/providers/*` are gone, with their agent tools, and `POST /v1/imports` no longer takes source `discovery`.
+  - Before upgrading, remove saved keys and the Slack webhook in Settings if you want them deleted. Afterwards they stay encrypted and unused, with no screen to remove them; you can also revoke them at each provider. There is no migration.
+- Microsoft 365 and Outlook mailboxes (CR-146). Mailboxes now connect with Google (Workspace or Gmail), or with SMTP and IMAP for any other host.
+  - A Microsoft mailbox connected before this stops sending and reading. It stays listed so its owner can remove it, which also deletes its saved sign-in. Its Microsoft provider app is listed as No longer supported.
+  - API: `POST /v1/webhooks/graph/{channel}` is gone. Provider apps no longer have `tenantId`, `secretExpiresOn` or `health.secretExpiresInDays`, their status may be `unsupported`, and only Google apps can be added. `GET /v1/mailboxes/connect-options` no longer answers `available.microsoft`.
+  - Self-hosters: before upgrading, move sequences and campaigns off any Microsoft mailbox. There is no migration. Afterwards you can delete the app registration in Microsoft Entra.
+
 ### Security
 
 - Exposure audit fixes (CR-144):

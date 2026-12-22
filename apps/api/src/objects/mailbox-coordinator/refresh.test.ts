@@ -49,7 +49,6 @@ describe("token refresh", () => {
         provider: "google",
         clientId: app.clientId,
         clientSecret: FAKE_CLIENT_SECRET,
-        tenantId: null,
         refreshToken: "fake-refresh-token-0",
         scopes: ["https://mail.google.example/scope"],
       },
@@ -94,17 +93,16 @@ describe("token refresh", () => {
     expect(event?.payload).toMatchObject({ refreshTokenRotated: true });
   });
 
-  it("AC-F021-1 reads an instance app's secret and a Microsoft tenant from the instance", async () => {
+  it("AC-F021-1 reads an instance app's secret from the instance", async () => {
     const { workspaceId } = await provisionedWorkspace();
-    const app = await providerApp(null, "microsoft");
+    const app = await providerApp(null);
     const mailbox = await connect(workspaceId, app);
     refresher.answers.push(refreshed("fake-access-token-1"));
     clock.advance(MS_PER_HOUR);
     await fireAlarm(mailbox);
     expect(refresher.requests[0]).toMatchObject({
-      provider: "microsoft",
+      provider: "google",
       clientSecret: FAKE_CLIENT_SECRET,
-      tenantId: "contoso.example",
     });
     expect(await mailbox.stub.status()).toMatchObject({ health: "healthy", failures: 0 });
   });

@@ -1,30 +1,27 @@
 /** Request and answer schemas of `/v1/provider-apps` (F-017). */
 import { z } from "@hono/zod-openapi";
 import { HEALTH_STATUSES } from "../health.ts";
-import { AUDIENCES, DAY_PATTERN, PROVIDERS, PUBLISHING_STATUSES } from "../model.ts";
+import {
+  AUDIENCES,
+  PROVIDERS,
+  PUBLISHING_STATUSES,
+  STORED_AUDIENCES,
+  STORED_PROVIDERS,
+} from "../model.ts";
 
-const provider = z.enum(PROVIDERS).openapi({ description: "Google or Microsoft." });
+const provider = z.enum(PROVIDERS).openapi({ description: "Google." });
 const audience = z.enum(AUDIENCES).openapi({
-  description:
-    "Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`.",
+  description: "`internal` (one Google Workspace) or `external`.",
 });
 const publishingStatus = z.enum(PUBLISHING_STATUSES).openapi({
   description:
     "External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`.",
 });
 const text = z.string().trim().min(1);
-const day = z.string().regex(DAY_PATTERN);
 
-const tenantId = text.nullable().openapi({
-  description: "Single-tenant Microsoft apps only: the directory (tenant) id or domain.",
-});
 const pubsubTopic = text.nullable().openapi({
   description: "Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push.",
   example: "projects/acme-mail/topics/gmail-push",
-});
-const secretExpiresOn = day.nullable().openapi({
-  description: "Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`).",
-  example: "2027-05-31",
 });
 const clientSecret = z.string().min(1).openapi({
   description: "Stored in the vault and never answered back; only its masked form is.",
@@ -41,9 +38,7 @@ export const newProviderAppSchema = z
     clientSecret,
     audience,
     publishingStatus: publishingStatus.nullable().optional(),
-    tenantId: tenantId.optional(),
     pubsubTopic: pubsubTopic.optional(),
-    secretExpiresOn: secretExpiresOn.optional(),
   })
   .openapi("NewProviderApp");
 
@@ -54,9 +49,7 @@ export const providerAppChangesSchema = z
     clientSecret: clientSecret.optional(),
     audience: audience.optional(),
     publishingStatus: publishingStatus.nullable().optional(),
-    tenantId: tenantId.optional(),
     pubsubTopic: pubsubTopic.optional(),
-    secretExpiresOn: secretExpiresOn.optional(),
     disabled: z.boolean().optional().openapi({
       description: "True disables the app: no new mailbox connects through it.",
     }),
@@ -73,18 +66,18 @@ export const providerAppParamsSchema = z.object({
 export const providerAppSchema = z
   .object({
     id: z.string(),
-    provider,
+    provider: z.enum(STORED_PROVIDERS).openapi({
+      description: "`microsoft` only for an app added before CR-146, which is no longer supported.",
+    }),
     name: z.string(),
     scope: z.enum(["workspace", "instance"]).openapi({
       description: "`workspace`: this workspace's own app. `instance`: every workspace may use it.",
     }),
     clientId: z.string(),
     secretMasked: z.string().openapi({ example: "••••4f2a" }),
-    audience,
+    audience: z.enum(STORED_AUDIENCES),
     publishingStatus: publishingStatus.nullable(),
-    tenantId: z.string().nullable(),
     pubsubTopic: z.string().nullable(),
-    secretExpiresOn: z.string().nullable(),
     disabled: z.boolean(),
     brokenAt: z.number().int().nullable(),
     redirectUri: z.string().openapi({
@@ -101,7 +94,6 @@ export const providerAppSchema = z
       refreshFailures: z.number().int().nonnegative().openapi({
         description: "Token refreshes that failed in the last 24 hours.",
       }),
-      secretExpiresInDays: z.number().int().nullable(),
     }),
     createdAt: z.number().int(),
     updatedAt: z.number().int(),

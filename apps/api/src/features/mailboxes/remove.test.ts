@@ -1,6 +1,7 @@
 // T-023: removing a mailbox revokes its tokens, wipes its secrets and stops
 // its coordinator, so sync and sends stop (AC-F018-4). Moving or pausing its
 // enrolments is the sequence engine's, on `credential.removed` (T-039).
+import { eq, mailboxes } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { errorOf } from "../../http/fixtures/http.ts";
@@ -8,6 +9,7 @@ import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import {
   call,
   connectOAuth,
+  db,
   FAKE_CLIENT_SECRET,
   instanceLinks,
   member,
@@ -75,6 +77,25 @@ describe("removing a mailbox", () => {
     const oauth = await send("DELETE", `/v1/mailboxes/${id}`, as);
     expect(await oauth.json()).toEqual({ removed: { id, revokedAtProvider: false } });
     expect((await rowsOf(workspaceId)).secrets).toEqual([]);
+  });
+
+  it("CR-146 a mailbox stored for Microsoft is still listed, and its owner removes it with its secrets", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    const id = await connectOAuth(as, (await providerApp(workspaceId)).id);
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(workspaceId)
+        .update(mailboxes, { provider: "microsoft" }, eq(mailboxes.id, id)),
+    ]);
+    const listed = await (await call("/v1/mailboxes", as)).json<{ items: unknown[] }>();
+    expect(listed.items).toMatchObject([{ id, provider: "microsoft" }]);
+    const removed = await send("DELETE", `/v1/mailboxes/${id}`, as);
+    expect(await removed.json()).toEqual({ removed: { id, revokedAtProvider: false } });
+    expect((await rowsOf(workspaceId)).secrets).toEqual([]);
+    const after = await (await call("/v1/mailboxes", as)).json<{ items: unknown[] }>();
+    expect(after.items).toEqual([]);
   });
 
   it("AC-F018-4 only the mailbox's owner removes it; a removed mailbox is gone", async () => {

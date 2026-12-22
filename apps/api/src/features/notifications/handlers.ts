@@ -4,8 +4,8 @@
  * (`reply-notices.ts`, `mailbox-notices.ts`) and delivers it
  * (`deliver.ts`). They read and send; their only writes are the
  * `notification.sent` events the runtime commits with the processed mark.
- * BuildBase or Slack being unavailable retries the event; delivery marks
- * keep a retry from telling anyone twice. A later feature (research, T-048)
+ * BuildBase being unavailable retries the event; delivery marks keep a
+ * retry from telling anyone twice. A later feature (research, T-048)
  * adds its own with `notificationHandler`.
  */
 import type { EventEnvelope } from "@ce/core/events";

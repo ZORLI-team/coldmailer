@@ -1,7 +1,7 @@
 /**
  * `/mailboxes/connect` (F-018 screens: Connect a mailbox; a wizard since
  * T-093, CR-114, board MailboxWizard): pick the provider, then sign in to
- * Google or Microsoft through a provider app (here, or with a one-time link
+ * Google through a provider app (here, or with a one-time link
  * opened in another browser) or fill in the SMTP and IMAP form, choosing
  * whether the mailbox is private or shared; then the mailbox is ready and
  * its sending ramps up. The OAuth callback sends people back here with
@@ -27,7 +27,7 @@ const returned = z
   .catch(undefined);
 
 const searchSchema = z.object({
-  provider: z.enum(["google", "microsoft", "smtp"]).optional().catch(undefined),
+  provider: z.enum(["google", "smtp"]).optional().catch(undefined),
   connected: returned,
   reconnected: returned,
   problem: returned,

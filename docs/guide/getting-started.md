@@ -37,11 +37,11 @@ An agent connected now can do most of the steps below for you from the prompts i
 
 ## 3. Connect a mailbox
 
-**Why** Cold emails go out from a real mailbox you own, and its replies sync back here. **Takes** about 5 minutes; 30 more the first time an admin adds a Google or Microsoft provider app. **Have ready** the mailbox's sign-in, or its SMTP and IMAP server and password.
+**Why** Cold emails go out from a real mailbox you own, and its replies sync back here. **Takes** about 5 minutes; 30 more the first time an admin adds a Google provider app. **Have ready** the mailbox's sign-in, or its SMTP and IMAP server and password.
 
 1. On Home, choose **Connect a mailbox**.
-2. Pick where the mailbox lives: **Google Workspace or Gmail**, **Microsoft 365 or Outlook**, or **Any mailbox with SMTP and IMAP**.
-3. Google and Microsoft need a *provider app* first: the OAuth app your mailboxes sign in through. If the choice says none is set up, an admin opens **Settings → Provider apps → Add a provider app**, copies the **Redirect URI** with **Copy**, and follows **Step by step in Google Cloud** (or Microsoft Entra) beside it. The full steps are in [Google](../self-hosting/google.md) and [Microsoft](../self-hosting/microsoft.md).
+2. Pick where the mailbox lives: **Google Workspace or Gmail**, or **Any mailbox with SMTP and IMAP**.
+3. Google needs a *provider app* first: the OAuth app your mailboxes sign in through. If the choice says none is set up, an admin opens **Settings → Provider apps → Add a provider app**, copies the **Redirect URI** with **Copy**, and follows **Step by step in Google Cloud** beside it. The full steps are in [Google](../self-hosting/google.md).
 4. Sign in to the mailbox, or send the sign-in link to the mailbox's owner. For SMTP and IMAP, type the server details and password; they are only ever typed here, never given to an agent.
 5. Choose the sending limits. New mailboxes start slowly and warm up by themselves.
 
@@ -49,7 +49,7 @@ Use a separate domain for cold email, such as `trybrightside.co` instead of `bri
 
 ![Connect a mailbox: where the mailbox lives](../screenshots/mailbox-connect/provider-1280-light.png)
 
-**Ask your agent:** `In coldmailer, start connecting my Google or Microsoft mailbox and give me the sign-in page to open.`
+**Ask your agent:** `In coldmailer, start connecting my Google mailbox and give me the sign-in page to open.`
 
 ## 4. Add a sending domain
 

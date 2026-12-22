@@ -11,7 +11,7 @@ import { viewOne } from "../list.ts";
 import type { Account } from "../model.ts";
 import { updateApp, type ProviderAppChanges } from "../update.ts";
 import type { ProviderAppView } from "../view.ts";
-import { changeOf, expiryOf, providerAppsOf } from "./context.ts";
+import { changeOf, providerAppsOf } from "./context.ts";
 import type { newProviderAppSchema, providerAppChangesSchema } from "./schemas.ts";
 
 type NewBody = z.output<typeof newProviderAppSchema>;
@@ -25,18 +25,14 @@ export function newAppOf(body: NewBody): NewProviderApp {
     clientSecret: body.clientSecret,
     audience: body.audience,
     publishingStatus: body.publishingStatus ?? null,
-    tenantId: body.tenantId ?? null,
     pubsubTopic: body.pubsubTopic ?? null,
-    secretExpiresAt: expiryOf(body.secretExpiresOn ?? null),
   };
 }
 
 export function changesOf(body: ChangesBody): ProviderAppChanges {
-  const { secretExpiresOn, ...rest } = body;
   const changes: ProviderAppChanges = {};
   // JSON has no undefined: a key the body leaves out is absent, not undefined.
-  for (const [key, value] of Object.entries(rest)) Object.assign(changes, { [key]: value });
-  if (secretExpiresOn !== undefined) changes.secretExpiresAt = expiryOf(secretExpiresOn);
+  for (const [key, value] of Object.entries(body)) Object.assign(changes, { [key]: value });
   return changes;
 }
 

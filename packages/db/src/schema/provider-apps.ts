@@ -1,11 +1,13 @@
 /**
- * Provider apps (F-017, built by T-021): the Google and Microsoft OAuth app
- * registrations mailboxes connect through. `workspace_id` is the workspace
+ * Provider apps (F-017, built by T-021): the Google OAuth app
+ * registrations mailboxes connect through. Microsoft apps were supported until
+ * CR-146: their rows, audiences and columns stay (migrations are append-only),
+ * and nothing writes them any more. `workspace_id` is the workspace
  * that owns the app, or null for an instance app every workspace may use.
  * The client secret lives in the vault, never here. Health comes from
  * `disabled_at` (an admin turned it off), `broken_at` (the provider refused
- * the app's own credentials), Google's publishing status, the Microsoft
- * secret's expiry and the refresh failures recorded below.
+ * the app's own credentials), Google's publishing status and
+ * the refresh failures recorded below.
  */
 import { sql } from "drizzle-orm";
 import {

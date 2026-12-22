@@ -163,7 +163,7 @@ export const dncImportSchema = z
         "CSV text with a domain, website or email column, or one domain a line. Web and email addresses are read as their domain.",
     }),
     source: z.enum(["csv", "crm"]).default("csv").openapi({
-      description: "`crm` when a CRM adapter hands the list over.",
+      description: "`crm` when the list was exported from a CRM.",
     }),
   })
   .openapi("DoNotContactImport");

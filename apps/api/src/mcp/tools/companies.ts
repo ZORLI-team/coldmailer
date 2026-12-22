@@ -1,16 +1,14 @@
 /**
- * Companies (T-089, CR-112): the workspace's companies and people, importing
- * them from CSV text or a domain list (previewed first, as in the app), and
- * asking a discovery provider for suggestions. Importing sends no email:
+ * Companies (T-089, CR-112): the workspace's companies and people, and
+ * importing them from CSV text or a domain list (previewed first, as in the
+ * app). Importing sends no email:
  * research and fit scoring may then read the companies (model credits in
  * hosted mode), and every first email waits in the review queue for a
- * person. Discovery spends the provider's credits on the workspace's own key,
- * which a person saves in the app's settings.
+ * person.
  */
 import { SITE_SIGNAL_CODES } from "@ce/core/site-signals";
 import { z } from "zod";
-import { DISCOVERY_PROVIDERS } from "../../features/import/index.ts";
-import { importInputSchema, searchInputSchema } from "../../features/import/http/schemas.ts";
+import { importInputSchema } from "../../features/import/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
 
@@ -84,7 +82,7 @@ export const listImportsTool = defineOutreachTool({
 });
 
 const importField = importInputSchema.describe(
-  '`{ source: "csv", csv, fileName?, mapping? }` (a header row, then one company and at most one person per row; columns are guessed without a mapping) or `{ source: "domains" | "discovery", domains }` (one per line, or separated by commas or spaces).',
+  '`{ source: "csv", csv, fileName?, mapping? }` (a header row, then one company and at most one person per row; columns are guessed without a mapping) or `{ source: "domains", domains }` (one per line, or separated by commas or spaces).',
 );
 
 export const previewImportTool = defineOutreachTool({
@@ -106,34 +104,4 @@ export const importCompaniesTool = defineOutreachTool({
   input: z.object({ workspaceId: workspaceField, import: importField }),
   run: async ({ import: rows }, api) =>
     linked(await api.send("POST", "/v1/imports", rows), api.appUrl(APP_PATHS.companies)),
-});
-
-export const listDiscoveryProvidersTool = defineOutreachTool({
-  name: "list_discovery_providers",
-  title: "List discovery providers",
-  description:
-    "Lists the discovery providers and whether this workspace may search each (a person saves the provider's key in the app's settings).",
-  access: "read",
-  input: z.object({ workspaceId: workspaceField }),
-  run: async (_input, api) =>
-    linked(await api.get("/v1/discovery"), api.appUrl(APP_PATHS.discovery)),
-});
-
-export const searchDiscoveryTool = defineOutreachTool({
-  name: "search_discovery",
-  title: "Search a discovery provider",
-  description:
-    "Asks a discovery provider for companies matching a description. Costs the provider's credits on the workspace's own key. Saves nothing: import the domains you want with import_companies (source `discovery`). Sends no email.",
-  access: "write",
-  openWorld: true,
-  input: z.object({
-    workspaceId: workspaceField,
-    provider: z.enum(DISCOVERY_PROVIDERS).describe("The provider, from list_discovery_providers."),
-    ...searchInputSchema.shape,
-  }),
-  run: async ({ provider, query, limit }, api) =>
-    linked(
-      await api.send("POST", `/v1/discovery/${provider}/search`, { query, limit }),
-      api.appUrl(APP_PATHS.importCompanies),
-    ),
 });

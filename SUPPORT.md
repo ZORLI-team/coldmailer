@@ -22,4 +22,4 @@ Never report a vulnerability in public. Follow [SECURITY.md](SECURITY.md).
 
 ## What we cannot help with
 
-We cannot look at your instance, your Cloudflare account or your mailboxes, and we never need your secrets: do not post `MASTER_KEY`, API tokens, client secrets or email content. Problems with Cloudflare, BuildBase, Google or Microsoft accounts belong to their support.
+We cannot look at your instance, your Cloudflare account or your mailboxes, and we never need your secrets: do not post `MASTER_KEY`, API tokens, client secrets or email content. Problems with Cloudflare, BuildBase or Google accounts belong to their support.

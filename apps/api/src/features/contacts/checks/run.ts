@@ -1,28 +1,21 @@
 /**
  * Running an address's checks (AC-F039-2): syntax, free mail, the domain's
- * MX records, the domain's learned pattern, then the workspace's outside
- * verifier when it has one ready (only for an address that passed syntax
- * and MX, so no credit is spent on one already known to fail). A verifier
- * that cannot answer is recorded as `unavailable` and the built-in verdict
- * stands.
+ * MX records, then the domain's learned pattern. An outside verifier that
+ * once found the mailbox gone (before CR-147 removed them) is still
+ * believed when the address is checked again: the built-in checks cannot
+ * see that, and would make the address sendable.
  */
-import { normalizeAddress } from "@ce/adapters/finders";
-import { toAppError } from "@ce/core/errors";
-import type { Logger } from "@ce/core/logger";
+import { normalizeAddress } from "@ce/adapters/addresses";
 import type { ContactEmailChecks } from "@ce/db";
 import { companyDomainOf } from "../../sequences/index.ts";
 import { nameParts } from "../find/names.ts";
 import { patternsOf, type LearnedPattern } from "../find/patterns.ts";
-import type { ReadyVerifier } from "../providers/providers.ts";
 import type { MxStatus } from "./mx.ts";
 import { verdictOf, type EmailSource, type Verdict } from "./verdict.ts";
 
 export interface CheckDeps {
   /** The domain's MX status (asked once per domain). */
   readonly mx: (domain: string) => Promise<MxStatus>;
-  /** The workspace's ready verifier, or null; asked only when there is something to verify. */
-  readonly verifier: () => Promise<ReadyVerifier | null>;
-  readonly logger: Logger;
 }
 
 export interface CheckInput {
@@ -30,6 +23,8 @@ export interface CheckInput {
   readonly source: EmailSource;
   /** The pattern check's result (see `patternCheck`). */
   readonly pattern: ContactEmailChecks["pattern"];
+  /** What the address's last check found, when it was checked before. */
+  readonly last?: ContactEmailChecks;
 }
 
 export interface Checked extends Verdict {
@@ -61,18 +56,7 @@ export async function runChecks(deps: CheckDeps, input: CheckInput): Promise<Che
     return { ...verdictOf(input.source, checks), checks };
   }
   const mx = await deps.mx(address.slice(address.lastIndexOf("@") + 1));
-  let verifier: ContactEmailChecks["verifier"] = null;
-  const ready = mx === "found" ? await deps.verifier() : null;
-  if (ready !== null) {
-    try {
-      const answer = await ready.adapter.verify(address);
-      verifier = { provider: ready.provider, verdict: answer.verdict, detail: answer.detail };
-    } catch (error) {
-      const { code } = toAppError(error);
-      deps.logger.warn("verifier did not answer", { provider: ready.provider, code });
-      verifier = { provider: ready.provider, verdict: "unavailable", detail: code };
-    }
-  }
+  const verifier = input.last?.verifier?.verdict === "invalid" ? input.last.verifier : null;
   const checks: ContactEmailChecks = { ...base, mx, verifier };
   return { ...verdictOf(input.source, checks), checks };
 }

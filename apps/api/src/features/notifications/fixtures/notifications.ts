@@ -4,10 +4,9 @@
  * provisioned by signed webhooks), a team with mailboxes recorded in the
  * ownership table, events made as their features make them, and the
  * notification handlers run with dependencies built from the harness's
- * environment, a fake Slack webhook and the harness's clock. Nothing leaves
- * for BuildBase, Slack or anywhere else. Fake values only.
+ * environment and the harness's clock. Nothing leaves for BuildBase or
+ * anywhere else. Fake values only.
  */
-import { createFakeSlack, type FakeSlack } from "@ce/adapters/integrations/slack/fixtures";
 import { createEvent, getEvent, type EventEnvelope } from "@ce/core/events";
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
@@ -42,7 +41,6 @@ export type { FakeUser };
 
 export interface NotificationsHarness {
   readonly api: WebhooksApi;
-  readonly slack: FakeSlack;
   /** Makes the n-th notification sent from now (1 is the next) fail as if BuildBase were down; null stops it. */
   failNthSend(n: number | null): void;
   /** Dependencies as the Worker builds them, on the harness's environment and fakes. */
@@ -55,7 +53,6 @@ export function useNotifications(): NotificationsHarness {
   let failAt: number | null = null;
   const harness: NotificationsHarness = {
     api,
-    slack: createFakeSlack(),
     failNthSend(n) {
       failAt = n === null ? null : sends + n;
     },
@@ -63,7 +60,6 @@ export function useNotifications(): NotificationsHarness {
       Promise.resolve(
         notifyDepsFor(api.workerEnv, logger, {
           now: () => api.clock.now(),
-          slackFetch: harness.slack.fetch,
           buildBaseFetch: (input, init) => {
             const request = new Request(input, init);
             if (request.url.endsWith("/notifications/send")) {
@@ -185,9 +181,7 @@ export async function providerAppIn(workspaceId: Id<"ws"> | null, name: string, 
       clientId: `client-${crypto.randomUUID()}`,
       audience: "internal",
       publishingStatus: null,
-      tenantId: null,
       pubsubTopic: null,
-      secretExpiresAt: null,
       createdBy: by,
       updatedBy: by,
     }),

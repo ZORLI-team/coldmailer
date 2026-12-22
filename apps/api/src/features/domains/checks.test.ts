@@ -163,23 +163,10 @@ describe("sending domain checks", () => {
     ]);
   });
 
-  it("CR-139 a Microsoft 365 domain's DKIM fix is a CNAME at selector1; Google's stays TXT", async () => {
-    const checks = await check(["selector1"]);
-    const microsoft = [
-      {
-        id: newId("mbx"),
-        address: `sam@${DOMAIN}`,
-        provider: "microsoft" as const,
-        connectedAt: 1,
-      },
+  it("AC-F022-1 a Google domain's DKIM fix is a TXT record at Google's selector", async () => {
+    const google = [
+      { id: newId("mbx"), address: `sam@${DOMAIN}`, provider: "google" as const, connectedAt: 1 },
     ];
-    expect(fixFor("dkim", DOMAIN, checks, null, microsoft)).toEqual({
-      type: "CNAME",
-      host: `selector1._domainkey.${DOMAIN}`,
-      value: null,
-      writable: false,
-    });
-    const google = microsoft.map((each) => ({ ...each, provider: "google" as const }));
     expect(fixFor("dkim", DOMAIN, await check(["google"]), null, google)).toMatchObject({
       type: "TXT",
       host: `google._domainkey.${DOMAIN}`,
@@ -188,7 +175,7 @@ describe("sending domain checks", () => {
 
   it("AC-F022-1 DKIM is looked for at the selectors of the domain's providers, or the one named", async () => {
     expect(selectorsFor(null, [{ provider: "google" }])).toEqual(["google"]);
-    expect(selectorsFor(null, [{ provider: "microsoft" }])).toEqual(["selector1", "selector2"]);
+    expect(selectorsFor(null, [{ provider: "smtp" }])).toContain("selector1");
     expect(selectorsFor("s2024", [{ provider: "google" }])).toEqual(["s2024"]);
     expect(selectorsFor(null, [])).toContain("default");
     passingGoogleDomain(dns, DOMAIN);

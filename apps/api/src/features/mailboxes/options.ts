@@ -14,10 +14,10 @@ export interface ConnectOptions {
   apps: {
     id: Id<"app">;
     name: string;
-    provider: "google" | "microsoft";
+    provider: "google";
     scope: "workspace" | "instance";
   }[];
-  available: { google: boolean; microsoft: boolean; smtp: boolean };
+  available: { google: boolean; smtp: boolean };
   smtpPorts: number[];
   imapPorts: number[];
 }
@@ -26,14 +26,13 @@ export async function connectOptions(
   context: MailboxesContext,
   workspaceId: Id<"ws">,
 ): Promise<ConnectOptions> {
-  const { db, now } = context.runtime;
+  const { db } = context.runtime;
   const [own, instance] = await Promise.all([listApps(db, workspaceId), listApps(db, null)]);
-  const time = now();
-  const usable = (row: ProviderAppRow) => isUsable(healthStatus(row, time));
+  const usable = (row: ProviderAppRow) => isUsable(healthStatus(row));
   const view = (scope: "workspace" | "instance") => (row: ProviderAppRow) => ({
     id: row.id as Id<"app">,
     name: row.name,
-    provider: row.provider,
+    provider: "google" as const,
     scope,
   });
   return {
@@ -43,7 +42,6 @@ export async function connectOptions(
     ],
     available: {
       google: context.connectors.get("google") !== null,
-      microsoft: context.connectors.get("microsoft") !== null,
       smtp: context.testers.get() !== null,
     },
     smtpPorts: [...SMTP_PORTS],

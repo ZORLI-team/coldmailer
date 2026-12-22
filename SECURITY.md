@@ -31,7 +31,7 @@ In scope:
 Out of scope:
 
 - Instances run by other people. Report those to whoever runs them.
-- Cloudflare, BuildBase, Google, Microsoft and other providers' own services. Report those to them.
+- Cloudflare, BuildBase, Google and other providers' own services. Report those to them.
 - Reports from automated scanners without a demonstrated impact, missing headers with no exploit, and denial of service by volume.
 
 ## What not to do

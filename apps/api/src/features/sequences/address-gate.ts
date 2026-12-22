@@ -5,14 +5,11 @@
  * address checked longer ago than REVERIFY_EMAIL_AFTER_DAYS is checked
  * again first). Enrolments by address alone (no contact) are not asked.
  * Contact finding is loaded on first use: it reads the sequences' company
- * rules, so a static import would be a cycle. Outside a request it runs on
- * the Worker's bindings (the vault's MASTER_KEY, the DNS resolver).
+ * rules, so a static import would be a cycle.
  */
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import type { EventRuntime } from "../../events/runtime.ts";
-import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
-import { workerBindings } from "./deps.ts";
 
 export type AddressVerdict =
   { readonly allowed: true } | { readonly allowed: false; readonly reason: string };
@@ -25,15 +22,13 @@ export async function workerAddressGate(
   runtime: EventRuntime,
   logger: Logger,
 ): Promise<AddressGate> {
-  const { contactAccountOf, contactsResolver, enrollableAddress } =
+  const { contactSettingsOf, contactsResolver, enrollableAddress } =
     await import("../contacts/index.ts");
-  const env = await workerBindings();
-  const masterKey = coordinatorOverrides().masterKey ?? env.MASTER_KEY;
   const resolver = await contactsResolver(runtime, logger);
   return async (workspaceId, address) => {
-    const account = contactAccountOf(runtime, logger, workspaceId, masterKey);
+    const settings = contactSettingsOf(runtime, logger, workspaceId);
     const verdict = await enrollableAddress(
-      { runtime, logger, account, resolver },
+      { runtime, logger, settings, resolver },
       workspaceId,
       address,
     );

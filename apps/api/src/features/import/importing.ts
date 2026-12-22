@@ -25,7 +25,7 @@ export type ImportInput =
       readonly fileName: string | null;
       readonly mapping?: ColumnMapping | undefined;
     }
-  | { readonly source: "domains" | "discovery"; readonly domains: string };
+  | { readonly source: "domains"; readonly domains: string };
 
 const SAMPLES = 3;
 

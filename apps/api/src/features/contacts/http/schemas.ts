@@ -1,30 +1,8 @@
 /** Request and answer schemas of `/v1/contacts` (F-039). */
-import { IMPORT_FIELD_MAX_CHARACTERS, PROVIDER_KEY_MAX_CHARACTERS } from "@ce/core/constants";
+import { IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
-import { CONTACT_PROVIDERS } from "../providers/section.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-
-export const providerParamsSchema = z.object({ provider: z.enum(CONTACT_PROVIDERS) });
-export const providerStateSchema = z
-  .object({
-    provider: z.enum(CONTACT_PROVIDERS),
-    kind: z.enum(["finder", "verifier"]),
-    name: z.string(),
-    enabled: z.boolean().openapi({ description: "Turned on in the `contact_finding` settings." }),
-    key: z
-      .string()
-      .nullable()
-      .openapi({ description: "The workspace's key, masked; null when none." }),
-    ready: z.boolean().openapi({ description: "Enabled and a key is saved: it runs." }),
-  })
-  .openapi("ContactProvider");
-export const providerListSchema = z
-  .object({ items: z.array(providerStateSchema) })
-  .openapi("ContactProviders");
-export const providerKeySchema = z
-  .strictObject({ key: z.string().trim().min(1).max(PROVIDER_KEY_MAX_CHARACTERS) })
-  .openapi("ContactProviderKey");
 
 export const emailsQuerySchema = z.object({
   companyId: z
@@ -57,7 +35,7 @@ export const contactEmailSchema = z
     title: z.string().max(IMPORT_FIELD_MAX_CHARACTERS).nullable(),
     source: z.enum(["page", "pattern", "finder", "import", "referral"]).openapi({
       description:
-        "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, an import, or a reply that named them as the person to write to.",
+        "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder (only addresses found before finders were removed), an import, or a reply that named them as the person to write to.",
     }),
     sourceDetail: z.string().nullable().openapi({
       description: "The page's address, the pattern, or the finder's name; null for an import.",

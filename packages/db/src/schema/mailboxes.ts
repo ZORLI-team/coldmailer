@@ -1,6 +1,6 @@
 /**
  * Mailboxes (F-018, built by T-023): the mailboxes a workspace sends from,
- * connected through a provider app's OAuth flow (Google, Microsoft) or with
+ * connected through a provider app's OAuth flow (Google) or with
  * SMTP and IMAP credentials. One address is connected in at most one
  * workspace at a time (the unique index over connected addresses). Who owns
  * a mailbox and whether it is private or shared lives in `resource_scopes`;
@@ -18,6 +18,7 @@ import {
 import { scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
+// `microsoft` only on rows stored before CR-146; nothing writes it any more.
 const PROVIDERS = ["google", "microsoft", "smtp"] as const;
 export type MailboxProvider = (typeof PROVIDERS)[number];
 

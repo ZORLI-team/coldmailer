@@ -1,16 +1,13 @@
-/** Request and answer schemas of `/v1/companies`, `/v1/imports` and `/v1/discovery` (F-036). */
+/** Request and answer schemas of `/v1/companies` and `/v1/imports` (F-036). */
 import {
-  DISCOVERY_RESULTS_MAX,
   IMPORT_COLUMNS_MAX,
   IMPORT_CSV_MAX_CHARACTERS,
   IMPORT_FIELD_MAX_CHARACTERS,
 } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
 import { siteSignalSchema } from "../../site-signals/index.ts";
-import { DISCOVERY_PROVIDERS } from "../discovery/section.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
 import { SKIP_REASONS } from "../rows.ts";
-import { PROVIDER_KEY_MAX_CHARACTERS, DISCOVERY_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const COMPANY_ID = new RegExp(`^co_${ULID}$`);
@@ -18,7 +15,6 @@ const IMPORT_ID = new RegExp(`^cor_${ULID}$`);
 
 export const companyParamsSchema = z.object({ id: z.string().regex(COMPANY_ID) });
 export const importParamsSchema = z.object({ id: z.string().regex(IMPORT_ID) });
-export const providerParamsSchema = z.object({ provider: z.enum(DISCOVERY_PROVIDERS) });
 export const pageQuerySchema = z.object({
   before: z
     .string()
@@ -51,9 +47,7 @@ const csvInput = z.strictObject({
   mapping: mappingSchema.optional(),
 });
 const listInput = z.strictObject({
-  source: z.enum(["domains", "discovery"]).openapi({
-    description: "`discovery` when the domains are suggestions a discovery provider made.",
-  }),
+  source: z.literal("domains"),
   domains: z.string().min(1).max(IMPORT_CSV_MAX_CHARACTERS).openapi({
     description: "Domains or website addresses, one per line (or separated by commas or spaces).",
   }),
@@ -92,7 +86,9 @@ export const previewSchema = z
 export const importSchema = z
   .object({
     id: z.string(),
-    source: z.enum(["csv", "domains", "discovery"]),
+    source: z.enum(["csv", "domains", "discovery"]).openapi({
+      description: "`discovery` on imports made before discovery providers were removed.",
+    }),
     fileName: z.string().nullable(),
     mapping: z.record(z.string(), z.string()).nullable(),
     rows: z.number().int(),
@@ -114,7 +110,8 @@ const companyFields = {
   location: z.string().nullable(),
   status: z.string(),
   source: z.enum(["csv", "domains", "discovery", "mail"]).openapi({
-    description: "`mail` when it was made from an address's domain as the first thread opened.",
+    description:
+      "`mail` when it was made from an address's domain as the first thread opened; `discovery` when a discovery provider suggested it, before those were removed.",
   }),
   importId: z.string().nullable(),
   addedBy: z.string(),
@@ -159,42 +156,3 @@ export const companySchema = z
     }),
   })
   .openapi("Company");
-
-export const providerStateSchema = z
-  .object({
-    provider: z.enum(DISCOVERY_PROVIDERS),
-    name: z.string(),
-    enabled: z.boolean().openapi({ description: "Turned on in the `discovery` settings." }),
-    key: z
-      .string()
-      .nullable()
-      .openapi({ description: "The workspace's key, masked; null when none." }),
-    ready: z.boolean().openapi({ description: "Enabled and a key is saved: searches may run." }),
-  })
-  .openapi("DiscoveryProvider");
-export const providerListSchema = z
-  .object({ items: z.array(providerStateSchema) })
-  .openapi("DiscoveryProviders");
-export const providerKeySchema = z
-  .strictObject({ key: z.string().trim().min(1).max(PROVIDER_KEY_MAX_CHARACTERS) })
-  .openapi("DiscoveryKey");
-export const searchInputSchema = z
-  .strictObject({
-    query: z.string().trim().min(1).max(DISCOVERY_QUERY_MAX_CHARACTERS),
-    limit: z.number().int().min(1).max(DISCOVERY_RESULTS_MAX).default(DISCOVERY_RESULTS_MAX),
-  })
-  .openapi("DiscoverySearch");
-export const searchAnswerSchema = z
-  .object({
-    items: z.array(
-      z.object({
-        name: z.string().nullable(),
-        domain: z.string(),
-        url: z.string(),
-        inWorkspace: z
-          .boolean()
-          .openapi({ description: "The workspace has this company already." }),
-      }),
-    ),
-  })
-  .openapi("DiscoveryResults");

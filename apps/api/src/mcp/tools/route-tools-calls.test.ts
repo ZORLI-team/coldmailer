@@ -63,9 +63,9 @@ describe("route tools over MCP", () => {
 
   it("CR-122 get_app_link answers the screen where a person does it, and changes nothing", async () => {
     const t = await outreachTeam(api);
-    const crm = await answered(api, t.memberToken, "get_app_link", { action: "save_crm_key" });
-    expect(crm["app_url"]).toBe(`${APP}/settings/crm`);
-    expect(String(crm["needsPerson"])).toMatch(/password, secret or key/);
+    const apiKey = await answered(api, t.memberToken, "get_app_link", { action: "create_api_key" });
+    expect(apiKey["app_url"]).toBe(`${APP}/settings/developers`);
+    expect(String(apiKey["needsPerson"])).toMatch(/password, secret or key/);
     const enrol = await answered(api, t.memberToken, "get_app_link", { action: "enrol_contact" });
     expect(String(enrol["needsPerson"])).toMatch(/starts or restarts email/);
     const unknown = await callTool(api, t.memberToken, "get_app_link", {

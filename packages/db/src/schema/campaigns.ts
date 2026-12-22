@@ -16,7 +16,7 @@
  *   it (AC-F042-2), keyed by the company's domain; other campaigns cannot
  *   enrol anyone there.
  * - `dnc_domains`: the workspace's do-not-contact domains, imported from a
- *   CSV or a CRM adapter or added by hand (AC-F042-3); imports skip them and
+ *   CSV or a CRM's export or added by hand (AC-F042-3); imports skip them and
  *   no campaign enrols or sends to them.
  */
 import { sql } from "drizzle-orm";

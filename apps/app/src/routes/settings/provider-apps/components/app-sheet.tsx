@@ -1,8 +1,8 @@
 /**
  * Adding or editing a provider app (AC-F017-1, AC-F017-2), in a side sheet:
- * the redirect URI to register, the provider, who may use it (instance
+ * the redirect URI to register, who may use it (instance
  * admins may add an app for every workspace), its name, client id and
- * secret (kept in the vault, shown masked), and the provider's own fields.
+ * secret (kept in the vault, shown masked), and Google's own fields.
  */
 import { Button, Field, Input, Sheet, SheetClose, SheetContent, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
@@ -10,17 +10,9 @@ import { t } from "../../../../messages/index.ts";
 import { paw } from "./messages.ts";
 import { useAddApp, useUpdateApp, type ProviderApp } from "../queries.ts";
 import { Choice } from "./choice.tsx";
-import {
-  changesOf,
-  DEFAULT_AUDIENCE,
-  emptyForm,
-  formOf,
-  isComplete,
-  newAppOf,
-  type AppForm,
-} from "./form-state.ts";
+import { changesOf, emptyForm, formOf, isComplete, newAppOf, type AppForm } from "./form-state.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
-import { ProviderFields, TextField } from "./provider-fields.tsx";
+import { GoogleFields, TextField } from "./provider-fields.tsx";
 import { RedirectUri } from "./redirect-uri.tsx";
 
 const FORM_ID = "provider-app-form";
@@ -106,24 +98,12 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
         }
       >
         <form id={FORM_ID} className="ce-app-form" onSubmit={onSubmit}>
-          <RedirectUri value={app?.redirectUri ?? redirectUri} provider={form.provider} />
+          <RedirectUri value={app?.redirectUri ?? redirectUri} />
           {app?.pushEndpoint === undefined || app.pushEndpoint === null ? null : (
             <Field label={paw("providerApps.form.push")} hint={paw("providerApps.form.pushHint")}>
               <Input readOnly value={app.pushEndpoint} />
             </Field>
           )}
-          <Choice
-            label={paw("providerApps.form.provider")}
-            value={form.provider}
-            disabled={!adding}
-            options={[
-              { value: "google", label: paw("providerApps.provider.google") },
-              { value: "microsoft", label: paw("providerApps.provider.microsoft") },
-            ]}
-            onChange={(provider) => {
-              change({ provider, audience: DEFAULT_AUDIENCE[provider] });
-            }}
-          />
           {adding && instanceAdmin ? (
             <Choice
               label={paw("providerApps.form.level")}
@@ -165,7 +145,7 @@ export function AppSheet({ app, redirectUri, instanceAdmin, onClose }: AppSheetP
               change({ clientSecret });
             }}
           />
-          <ProviderFields form={form} change={change} />
+          <GoogleFields form={form} change={change} />
           <ApiProblem area="providerApps" error={error} />
         </form>
       </SheetContent>

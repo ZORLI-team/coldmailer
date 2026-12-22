@@ -1,8 +1,8 @@
 /**
  * Connecting mailboxes (T-089, CR-112): what may be connected, the provider's
- * sign-in page for a Google or Microsoft mailbox, and each mailbox's health.
+ * sign-in page for a Google mailbox, and each mailbox's health.
  * The owner's decision: an agent never receives a mailbox password. A Google
- * or Microsoft mailbox is connected by the person opening the sign-in page
+ * mailbox is connected by the person opening the sign-in page
  * the agent gets (the callback finishes in their browser, as in the app); an
  * SMTP and IMAP mailbox only by the person in the app's form, which
  * `get_smtp_connect_link` points to. No tool here takes a password.
@@ -18,7 +18,7 @@ export const getMailboxConnectOptionsTool = defineOutreachTool({
   name: "get_mailbox_connect_options",
   title: "Mailbox connect options",
   description:
-    "Lists the provider apps a Google or Microsoft mailbox may be connected through (pass one's id to start_mailbox_connection), whether this server can connect Google, Microsoft and SMTP/IMAP mailboxes, and the ports accepted.",
+    "Lists the provider apps a Google mailbox may be connected through (pass one's id to start_mailbox_connection), whether this server can connect Google and SMTP/IMAP mailboxes, and the ports accepted.",
   access: "read",
   input: z.object({ workspaceId: workspaceField }),
   run: (_input, api) => api.get("/v1/mailboxes/connect-options"),
@@ -26,9 +26,9 @@ export const getMailboxConnectOptionsTool = defineOutreachTool({
 
 export const startMailboxConnectionTool = defineOutreachTool({
   name: "start_mailbox_connection",
-  title: "Start connecting a Google or Microsoft mailbox",
+  title: "Start connecting a Google mailbox",
   description:
-    "Starts connecting a Google or Microsoft mailbox through a provider app and answers authorizationUrl, the provider's sign-in page: give it to the person to open in their browser; they sign in there and land back in the app with the mailbox connected. You never see a password or token. The page works once and expires after a few minutes. For any other mail host use get_smtp_connect_link. Sends no email.",
+    "Starts connecting a Google mailbox through a provider app and answers authorizationUrl, the provider's sign-in page: give it to the person to open in their browser; they sign in there and land back in the app with the mailbox connected. You never see a password or token. The page works once and expires after a few minutes. For any other mail host use get_smtp_connect_link. Sends no email.",
   access: "write",
   input: z.object({
     workspaceId: workspaceField,

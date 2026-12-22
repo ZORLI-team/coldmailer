@@ -20,11 +20,11 @@ apps/api        imports: @ce/core, @ce/db, @ce/adapters, @ce/brand, @ce/ui/token
 apps/site       imports: @ce/ui, @ce/brand
 packages/core       domain logic, constants, errors, ids, event catalog, zod schemas, interfaces. Imports nothing internal.
 packages/db         Drizzle schema, migrations, scoped repository. Imports @ce/core.
-packages/adapters   mail, data, verifier and model adapters. Imports @ce/core, @ce/brand. The only place provider SDKs or HTTP APIs are called.
+packages/adapters   mail and model adapters. Imports @ce/core, @ce/brand. The only place provider SDKs or HTTP APIs are called.
 packages/ui         tokens, fonts, React components. Imports @ce/brand.
 packages/brand      the brand: product name, wordmark, description, links, machine name, logo (CR-120). Imports nothing internal.
 packages/client     typed API client generated from the OpenAPI file, plus React Query hooks. Imports @ce/core types.
-packages/testing    fakes (BuildBase, Gmail, Graph, SMTP, IMAP, models), fixtures, seed. Dev only.
+packages/testing    fakes (BuildBase, Gmail, SMTP, IMAP, models), fixtures, seed. Dev only.
 packages/config     tsconfig, eslint, tailwind presets.
 ```
 
@@ -84,7 +84,7 @@ Forward development means a feature plugs in by adding a folder and one line in 
 
 ## Adapters
 
-Every external system sits behind an interface in `@ce/core/interfaces` (`MailboxAdapter`, `DiscoveryAdapter`, `FinderAdapter`, `VerifierAdapter`, `ModelProvider`, `IntegrationAdapter`). Each adapter folder has `manifest.ts` (id, kind, config schema, secrets, scopes, `allowedFor`), `index.ts` (factory), and a contract test that runs the shared contract suite against the fake from `@ce/testing`. ESP adapters never list `cold` in `allowedFor`.
+Every external system sits behind an interface in `@ce/core/interfaces` (`MailboxAdapter`, `ModelProvider`). Each adapter folder has `manifest.ts` (id, kind, config schema, secrets, scopes, `allowedFor`), `index.ts` (factory), and a contract test that runs the shared contract suite against the fake from `@ce/testing`. ESP adapters never list `cold` in `allowedFor`.
 
 ## Models
 
@@ -121,7 +121,7 @@ Every external system sits behind an interface in `@ce/core/interfaces` (`Mailbo
 | Adapter contract | Vitest + fakes | Every adapter against the shared contract suite |
 | Browser | Playwright | User flows against the API with fakes |
 
-Tests never call real providers. `@ce/testing` provides fake BuildBase, Gmail, Graph, SMTP, IMAP and model servers.
+Tests never call real providers. `@ce/testing` provides fake BuildBase, Gmail, SMTP, IMAP and model servers.
 
 ## Budgets
 

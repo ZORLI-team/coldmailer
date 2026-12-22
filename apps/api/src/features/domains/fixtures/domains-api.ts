@@ -62,7 +62,7 @@ export function uniqueDomain(label = "outreach"): string {
 export async function mailboxAt(
   workspaceId: Id<"ws">,
   address: string,
-  provider: "google" | "microsoft" | "smtp" = "google",
+  provider: "google" | "smtp" = "google",
 ): Promise<Id<"mbx">> {
   const id = newId("mbx");
   const database = db();

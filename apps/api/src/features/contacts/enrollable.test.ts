@@ -1,30 +1,26 @@
 // T-050: which addresses may be enrolled (AC-F039-3): valid ones, risky
 // ones only when the workspace accepts risk, never free mail unless it is
 // allowed; an address whose checks are older than REVERIFY_EMAIL_AFTER_DAYS
-// is checked again first (AC-F039-4). Fake DNS and ZeroBounce only.
+// is checked again first (AC-F039-4). Fake DNS only.
 import { REVERIFY_EMAIL_AFTER_DAYS } from "@ce/core/constants";
-import { ZEROBOUNCE_API_KEY_SECRET } from "@ce/adapters/verifiers";
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
 import { contactEmails, type ContactEmailChecks } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { createEventRuntime } from "../../events/runtime.ts";
-import { researchOverrides } from "../../workflows/research/overrides.ts";
-import { contactAccountOf, contactsResolver } from "./context.ts";
+import { contactSettingsOf, contactsResolver } from "./context.ts";
 import { enrollableAddress, type GateContext } from "./enrollable.ts";
 import {
   clock,
   contactSettings,
   db,
   dns,
-  FAKE_ZEROBOUNCE_KEY,
-  providerKey,
   provisionedWorkspace,
   useContacts,
   useResearch,
-  zeroBounce,
 } from "./fixtures/contacts.ts";
+import { contactFindingSection } from "./section.ts";
 import { emailRowOf } from "./store.ts";
 
 useResearch();
@@ -46,7 +42,7 @@ async function gate(workspaceId: Id<"ws">): Promise<GateContext> {
   return {
     runtime,
     logger,
-    account: contactAccountOf(runtime, logger, workspaceId, researchOverrides().masterKey),
+    settings: contactSettingsOf(runtime, logger, workspaceId),
     resolver: await contactsResolver(runtime, logger),
   };
 }
@@ -147,29 +143,60 @@ describe("enrollable addresses", () => {
       status: "valid",
       checkedAt: old + MS_PER_DAY,
     });
-    await contactSettings(workspaceId, { verifiers: ["zerobounce"] });
-    await providerKey(workspaceId, ZEROBOUNCE_API_KEY_SECRET, FAKE_ZEROBOUNCE_KEY);
-    dns.set(DOMAIN, "MX", [`10 mx.${DOMAIN}.`]);
-    zeroBounce.statuses.set(`maya@${DOMAIN}`, "invalid");
+    dns.remove(DOMAIN, "MX");
     const context = await gate(workspaceId);
     // Within the window: answered from the last check, nothing asked.
     expect(await enrollableAddress(context, workspaceId, `lena@${DOMAIN}`)).toMatchObject({
       allowed: true,
     });
-    expect(zeroBounce.checked).toEqual([]);
-    // Past it: checked again (the verifier now says the mailbox is gone), and the result kept.
+    expect(dns.asked).toEqual([]);
+    // Past it: checked again (the domain no longer takes mail), and the result kept.
     expect(await enrollableAddress(context, workspaceId, `maya@${DOMAIN}`)).toMatchObject({
       allowed: false,
       reason: "invalid",
-      email: { status: "invalid", reason: "verifier_invalid", checkedAt: clock.now() },
+      email: { status: "invalid", reason: "no_mx", checkedAt: clock.now() },
     });
-    expect(zeroBounce.checked).toEqual([`maya@${DOMAIN}`]);
+    expect(dns.asked).toEqual([`${DOMAIN} MX`]);
     expect(await emailRowOf(db().forWorkspace(workspaceId), `maya@${DOMAIN}`)).toMatchObject({
       status: "invalid",
       source: "pattern",
       sourceDetail: "first",
       foundAt: old,
       checkedAt: clock.now(),
+    });
+  });
+
+  it("CR-147 an address a verifier once found gone stays invalid when it is checked again", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const old = clock.now() - REVERIFY_EMAIL_AFTER_DAYS * MS_PER_DAY;
+    const verifier = { provider: "zerobounce", verdict: "invalid", detail: "invalid" } as const;
+    await checkedAddress(workspaceId, `maya@${DOMAIN}`, {
+      status: "invalid",
+      checks: { verifier },
+      checkedAt: old,
+    });
+    dns.set(DOMAIN, "MX", [`10 mx.${DOMAIN}.`]);
+    expect(
+      await enrollableAddress(await gate(workspaceId), workspaceId, `maya@${DOMAIN}`),
+    ).toMatchObject({
+      allowed: false,
+      reason: "invalid",
+      email: { reason: "verifier_invalid", checks: { verifier }, checkedAt: clock.now() },
+    });
+  });
+
+  it("CR-147 settings saved while finders and verifiers existed keep the workspace's choices", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    await checkedAddress(workspaceId, `rhea@${DOMAIN}`, { status: "risky" });
+    const stored = { acceptRisky: true, finders: ["hunter"], verifiers: ["zerobounce"] };
+    await contactSettings(workspaceId, stored);
+    const context = await gate(workspaceId);
+    expect(await context.settings.value(contactFindingSection)).toEqual({
+      acceptRisky: true,
+      allowFreeMail: false,
+    });
+    expect(await enrollableAddress(context, workspaceId, `rhea@${DOMAIN}`)).toMatchObject({
+      allowed: true,
     });
   });
 

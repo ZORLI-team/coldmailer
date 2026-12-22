@@ -51,7 +51,7 @@ const OPTIONS_BODY = {
       scope: "instance",
     },
   ],
-  available: { google: true, microsoft: true, smtp: true },
+  available: { google: true, smtp: true },
   smtpPorts: [465, 587],
   imapPorts: [993],
 };
@@ -126,12 +126,9 @@ describe("the connect a mailbox screen", () => {
     expect(within(list).getByText("SMTP and IMAP, shared, connected by a teammate")).toBeTruthy();
     expect(within(list).queryByRole("button", { name: "Remove ada@trybrightside.co" })).toBeNull();
     expect(await violations()).toEqual([]);
-    // No Microsoft app is set up: the way to add one is shown, Microsoft cannot be picked.
-    expect(screen.getByText(/No Microsoft app is set up yet/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open provider apps" })).toBeTruthy();
-    expect(
-      screen.getByRole<HTMLInputElement>("radio", { name: /^Microsoft 365 or Outlook/ }).disabled,
-    ).toBe(true);
+    // CR-146: Google and SMTP with IMAP are the only ways to connect.
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(screen.queryByText(/Microsoft/)).toBeNull();
 
     await pickProvider(/^Google Workspace or Gmail/);
     await screen.findByRole("heading", { level: 1, name: SIGN_IN_TITLE });
@@ -145,6 +142,25 @@ describe("the connect a mailbox screen", () => {
       providerAppId: "app_01JD0000000000000000000002",
       visibility: "shared",
     });
+  });
+
+  it("AC-F017-3 without a Google app, Google cannot be picked and the way to add one is shown", async () => {
+    installNetwork(
+      routes({
+        [OPTIONS]: () => json(200, { ...OPTIONS_BODY, apps: [] }),
+        [LIST]: () =>
+          json(200, { items: [mailbox({ provider: "microsoft", status: "degraded" })] }),
+      }),
+    );
+    renderAppAt("/mailboxes/connect");
+    await screen.findByText(/No Google app is set up yet/);
+    expect(screen.getByRole("link", { name: "Open provider apps" })).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLInputElement>("radio", { name: /^Google Workspace or Gmail/ }).disabled,
+    ).toBe(true);
+    // CR-146: a mailbox connected while Microsoft was supported can still be removed.
+    expect(await screen.findByText(/^Microsoft, no longer supported/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove sam@trybrightside.co" })).toBeTruthy();
   });
 
   it("AC-F018-1 gives a one-time sign-in link to open in another browser, without leaving the page", async () => {

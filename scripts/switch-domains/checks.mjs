@@ -66,8 +66,7 @@ export function consoleSteps(appOrigin, apiOrigin) {
   return [
     `BuildBase: add the sign-in return address ${appOrigin}/sign-in to the auth client; change the webhook URL to ${apiOrigin}/v1/webhooks/buildbase; if agents use MCP, change the application token URL to ${apiOrigin}/v1/mcp/token.`,
     `Google: add the redirect URI ${apiOrigin}/v1/mailboxes/oauth/callback to each OAuth client; change any Gmail push subscription to the push endpoint the provider app now shows.`,
-    `Microsoft: add the redirect URI ${apiOrigin}/v1/mailboxes/oauth/callback to each Entra app.`,
     `Open ${appOrigin}, sign in, and connect or reconnect one mailbox to check the OAuth round trip.`,
-    "Once all of that works, remove the old workers.dev addresses from BuildBase, Google and Microsoft, and turn off workers.dev on both Workers if you like.",
+    "Once all of that works, remove the old workers.dev addresses from BuildBase and Google, and turn off workers.dev on both Workers if you like.",
   ];
 }

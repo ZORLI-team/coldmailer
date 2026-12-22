@@ -29,7 +29,7 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 
 | Step | Prompt |
 | --- | --- |
-| Connect a mailbox | `In coldmailer, start connecting my Google or Microsoft mailbox and give me the sign-in page to open.` |
+| Connect a mailbox | `In coldmailer, start connecting my Google mailbox and give me the sign-in page to open.` |
 | Add a sending domain | `In coldmailer, add <your domain> as a sending domain, tell me which DNS records to set, and check it again once I have.` |
 | Describe your offer | `In coldmailer, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.` |
 | Build a persona | `In coldmailer, show me the persona templates, then start a persona for my offer from the one that fits best.` |

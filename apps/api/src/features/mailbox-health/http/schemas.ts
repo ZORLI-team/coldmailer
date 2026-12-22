@@ -7,7 +7,10 @@ export const mailboxHealthSchema = z
     id: z.string(),
     address: z.string(),
     displayName: z.string().nullable(),
-    provider: z.enum(["google", "microsoft", "smtp"]),
+    provider: z.enum(["google", "microsoft", "smtp"]).openapi({
+      description:
+        "`microsoft` only for a mailbox connected before CR-146, which can only be removed.",
+    }),
     visibility: z.enum(["personal", "shared"]),
     mine: z.boolean().openapi({ description: "The viewer connected it." }),
     access: z.enum(["full", "metadata"]).openapi({

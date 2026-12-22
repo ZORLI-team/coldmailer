@@ -4,7 +4,7 @@
  * tests run it with `runDurableObjectAlarm`), recording queues, captured log
  * lines, a random MASTER_KEY per run, provisioned and archived workspaces,
  * provider apps added as an admin would, and a scripted token refresher that
- * stands in for the provider (no Google or Microsoft host is called).
+ * stands in for the provider (no Google host is called).
  * Fake values only.
  */
 import { createLogger } from "@ce/core/logger";
@@ -40,6 +40,7 @@ import {
   type RefreshOutcome,
   type RefreshRequest,
 } from "../refresher.ts";
+import { OAUTH_PROVIDERS } from "../state.ts";
 import { saveMailboxTokens } from "../tokens.ts";
 
 export const START = Date.UTC(2100, 0, 4, 9);
@@ -81,7 +82,7 @@ export function useCoordinator(): void {
       masterKey,
       runtime: { producers: queues.producers, logSink: (_level, line) => logs.push(line) },
     });
-    removeRefreshers = (["google", "microsoft"] as const).map((provider: OAuthProvider) =>
+    removeRefreshers = OAUTH_PROVIDERS.map((provider: OAuthProvider) =>
       tokenRefreshers.define(provider, {
         async refresh(request) {
           refresher.requests.push(request);
@@ -141,7 +142,7 @@ export async function provisionedWorkspace() {
 export const FAKE_CLIENT_SECRET = "fake-client-secret-for-tests";
 
 /** A provider app added as an admin would, in the workspace or (null) for the instance. */
-export async function providerApp(account: Id<"ws"> | null, provider: OAuthProvider = "google") {
+export async function providerApp(account: Id<"ws"> | null) {
   const context = {
     runtime: runtime(),
     vault: vault(),
@@ -149,21 +150,17 @@ export async function providerApp(account: Id<"ws"> | null, provider: OAuthProvi
     redirectUri: "https://api.example.test/v1/mailboxes/oauth/callback",
     mailboxes: createMailboxCounters(),
   };
-  const fields =
-    provider === "google"
-      ? { audience: "internal" as const, publishingStatus: null, tenantId: null }
-      : { audience: "single_tenant" as const, publishingStatus: null, tenantId: "contoso.example" };
   return await addApp(
     context,
     account,
     {
-      provider,
-      name: `${provider} ${crypto.randomUUID().slice(0, 8)}`,
+      provider: "google",
+      name: `google ${crypto.randomUUID().slice(0, 8)}`,
       clientId: `fake-client-${crypto.randomUUID()}`,
       clientSecret: FAKE_CLIENT_SECRET,
       pubsubTopic: null,
-      secretExpiresAt: null,
-      ...fields,
+      audience: "internal",
+      publishingStatus: null,
     },
     { actor: "usr_admin", correlationId: newId("cor") },
   );
@@ -192,7 +189,7 @@ export interface Connected {
 /** Connects a mailbox as T-023 will: tokens into the vault, then `track`. */
 export async function connect(
   workspaceId: Id<"ws">,
-  app: { id: string; workspaceId: string | null; provider: OAuthProvider },
+  app: { id: string; workspaceId: string | null },
   options: { expiresInMs?: number; refreshToken?: string | null } = {},
 ): Promise<Connected> {
   const mailboxId = newId("mbx");
@@ -211,7 +208,7 @@ export async function connect(
   await stub.track({
     mailboxId,
     workspaceId,
-    provider: app.provider,
+    provider: "google",
     providerAppId,
     providerAppScope: app.workspaceId === null ? "instance" : "workspace",
     scopes: ["https://mail.google.example/scope"],

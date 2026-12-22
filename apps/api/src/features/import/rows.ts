@@ -10,7 +10,7 @@
  */
 import { IMPORT_FIELD_MAX_CHARACTERS, IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
-import { normalizeDomain } from "@ce/adapters/discovery";
+import { normalizeDomain } from "@ce/adapters/addresses";
 import type { ImportSkip } from "@ce/db";
 import { companyDomainOf } from "../sequences/index.ts";
 import { isTimeZone } from "../sequences/window.ts";

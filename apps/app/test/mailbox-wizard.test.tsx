@@ -76,14 +76,8 @@ function routes(extra: Routes = {}): Routes {
             provider: "google",
             scope: "workspace",
           },
-          {
-            id: "app_01JD0000000000000000000003",
-            name: "Brightside Microsoft",
-            provider: "microsoft",
-            scope: "workspace",
-          },
         ],
-        available: { google: true, microsoft: true, smtp: true },
+        available: { google: true, smtp: true },
         smtpPorts: [465, 587],
         imapPorts: [993],
       }),
@@ -116,11 +110,11 @@ describe("the connect a mailbox wizard", () => {
     ).toEqual(["1Provider", "2Sign in", "3Sending limits"]);
     expect(await violations()).toEqual([]);
 
-    await userEvent.click(screen.getByRole("radio", { name: /^Microsoft 365 or Outlook/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /^Google Workspace or Gmail/ }));
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     await title("Sign in to the mailbox you send from");
     expect(screen.getByText("Step 2 of 3")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Connect with Microsoft" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect with Google" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy sign-in link" })).toBeTruthy();
     // Continuing waits for the mailbox; Back returns to the provider.
     expect(

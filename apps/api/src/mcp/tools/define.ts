@@ -59,7 +59,7 @@ export interface OutreachToolDefinition<S extends z.ZodType<{ workspaceId?: stri
   access: ToolAccess;
   /** A write that ends something for good (archiving a campaign). */
   destructive?: boolean;
-  /** A write that reaches an outside service (a page, a discovery provider). */
+  /** A write that reaches an outside service (a page to read). */
   openWorld?: boolean;
   input: S;
   run(input: z.output<S>, api: WorkspaceApi): Promise<Record<string, unknown>>;

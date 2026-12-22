@@ -867,13 +867,6 @@ export interface Operations {
     output: Schemas.PublicSetupStatus;
     errorStatus: never;
   };
-  /** Whether this workspace posts notifications to Slack: `GET /v1/notifications/slack`, needs `settings.read`. */
-  getSlackNotifications: {
-    input: Record<string, never>;
-    inputRequired: false;
-    output: Schemas.SlackNotifications;
-    errorStatus: 401 | 403;
-  };
   /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
   getThread: {
     input: {
@@ -904,18 +897,7 @@ export interface Operations {
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 401 | 403;
   };
-  /** Add the CRM's opportunity and customer domains to the do-not-contact list: `POST /v1/crm/{provider}/do-not-contact/import`, needs `campaigns.launch`. */
-  importCrmDoNotContact: {
-    input: {
-      path: {
-        provider: "hubspot";
-      };
-    };
-    inputRequired: true;
-    output: Schemas.CrmDoNotContactImportResult;
-    errorStatus: 401 | 403 | 409 | 422 | 502 | 503;
-  };
-  /** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
+  /** Add do-not-contact domains from a CSV (such as a CRM's export): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
   importDoNotContact: {
     input: {
       body: Schemas.DoNotContactImport;
@@ -1059,20 +1041,6 @@ export interface Operations {
     output: Schemas.ContactEmails;
     errorStatus: 401 | 403 | 404;
   };
-  /** The outside finders and verifiers, and whether this workspace may run each: `GET /v1/contacts/providers`, needs `settings.read`. */
-  listContactProviders: {
-    input: Record<string, never>;
-    inputRequired: false;
-    output: Schemas.ContactProviders;
-    errorStatus: 401 | 403;
-  };
-  /** The CRMs, and whether this workspace syncs interested replies to each: `GET /v1/crm`, needs `settings.read`. */
-  listCrms: {
-    input: Record<string, never>;
-    inputRequired: false;
-    output: Schemas.CrmProviders;
-    errorStatus: 401 | 403;
-  };
   /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
   listDeadLetters: {
     input: {
@@ -1088,13 +1056,6 @@ export interface Operations {
     inputRequired: false;
     output: Schemas.DeadLetterPage;
     errorStatus: 400 | 401 | 403;
-  };
-  /** The discovery providers, and whether this workspace may run each: `GET /v1/discovery`, needs `settings.read`. */
-  listDiscoveryProviders: {
-    input: Record<string, never>;
-    inputRequired: false;
-    output: Schemas.DiscoveryProviders;
-    errorStatus: 401 | 403;
   };
   /** The workspace's do-not-contact domains, in domain order: `GET /v1/campaigns/do-not-contact`, needs `resources.read`. */
   listDoNotContact: {
@@ -1541,20 +1502,6 @@ export interface Operations {
     output: Schemas.GmailPushReceipt;
     errorStatus: 400 | 401 | 404 | 503;
   };
-  /** Receive a Microsoft Graph notification: `POST /v1/webhooks/graph/{channel}`, public. */
-  receiveGraphNotification: {
-    input: {
-      path: {
-        channel: "notifications" | "lifecycle";
-      };
-      query?: {
-        validationToken?: string;
-      };
-    };
-    inputRequired: true;
-    output: undefined;
-    errorStatus: 400 | 401;
-  };
   /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
   rejectAngle: {
     input: {
@@ -1630,45 +1577,12 @@ export interface Operations {
     output: Schemas.ApprovedAnswer;
     errorStatus: 401 | 403 | 404;
   };
-  /** Forget the workspace's key for a finder or verifier; it stops running: `DELETE /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-  removeContactProviderKey: {
-    input: {
-      path: {
-        provider: "hunter" | "zerobounce";
-      };
-    };
-    inputRequired: true;
-    output: Schemas.ContactProviders;
-    errorStatus: 401 | 403;
-  };
-  /** Forget the workspace's key for a CRM; nothing more is synced to it: `DELETE /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-  removeCrmKey: {
-    input: {
-      path: {
-        provider: "hubspot";
-      };
-    };
-    inputRequired: true;
-    output: Schemas.CrmProviders;
-    errorStatus: 401 | 403;
-  };
   /** Remove the agent client; agents cannot sign in until one is saved again: `DELETE /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
   removeDeploymentAgentClient: {
     input: Record<string, never>;
     inputRequired: false;
     output: Schemas.Deployment;
     errorStatus: 401 | 403 | 409 | 503;
-  };
-  /** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-  removeDiscoveryKey: {
-    input: {
-      path: {
-        provider: "exa";
-      };
-    };
-    inputRequired: true;
-    output: Schemas.DiscoveryProviders;
-    errorStatus: 401 | 403;
   };
   /** Take a domain off the do-not-contact list: `DELETE /v1/campaigns/do-not-contact/{domain}`, needs `campaigns.launch`. */
   removeDoNotContact: {
@@ -1745,13 +1659,6 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.RemovedSendingDomain;
     errorStatus: 401 | 403 | 404;
-  };
-  /** Stop posting this workspace's notifications to Slack: `DELETE /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
-  removeSlackWebhook: {
-    input: Record<string, never>;
-    inputRequired: false;
-    output: Schemas.SlackNotifications;
-    errorStatus: 401 | 403;
   };
   /** Remove a tracking domain and its custom hostname: `DELETE /v1/tracking-domains/{id}`, needs `settings.update`. */
   removeTrackingDomain: {
@@ -1994,30 +1901,6 @@ export interface Operations {
     output: Schemas.CloudflareConnection;
     errorStatus: 401 | 403 | 422 | 502 | 503;
   };
-  /** Save the workspace's own key for a finder or verifier: `PUT /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-  saveContactProviderKey: {
-    input: {
-      path: {
-        provider: "hunter" | "zerobounce";
-      };
-      body: Schemas.ContactProviderKey;
-    };
-    inputRequired: true;
-    output: Schemas.ContactProviders;
-    errorStatus: 400 | 401 | 403 | 503;
-  };
-  /** Save the workspace's own key for a CRM (for HubSpot, a private app token): `PUT /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-  saveCrmKey: {
-    input: {
-      path: {
-        provider: "hubspot";
-      };
-      body: Schemas.CrmKey;
-    };
-    inputRequired: true;
-    output: Schemas.CrmProviders;
-    errorStatus: 400 | 401 | 403 | 503;
-  };
   /** Save the BuildBase auth client AI agents sign in with: `PUT /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
   saveDeploymentAgentClient: {
     input: {
@@ -2035,18 +1918,6 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Deployment;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
-  };
-  /** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-  saveDiscoveryKey: {
-    input: {
-      path: {
-        provider: "exa";
-      };
-      body: Schemas.DiscoveryKey;
-    };
-    inputRequired: true;
-    output: Schemas.DiscoveryProviders;
-    errorStatus: 400 | 401 | 403 | 503;
   };
   /** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
   saveInstanceModelProfile: {
@@ -2164,15 +2035,6 @@ export interface Operations {
     output: Schemas.SetupAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
   };
-  /** Save this workspace's Slack incoming webhook: `PUT /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
-  saveSlackWebhook: {
-    input: {
-      body: Schemas.SlackWebhook;
-    };
-    inputRequired: true;
-    output: Schemas.SlackNotifications;
-    errorStatus: 400 | 401 | 403 | 503;
-  };
   /** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
   saveTrackingDomainsSetup: {
     input: {
@@ -2181,18 +2043,6 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.TrackingDomainsSetup;
     errorStatus: 400 | 401 | 403 | 422 | 502 | 503;
-  };
-  /** Suggested companies from a discovery provider; nothing is saved: `POST /v1/discovery/{provider}/search`, needs `campaigns.launch`. */
-  searchDiscovery: {
-    input: {
-      path: {
-        provider: "exa";
-      };
-      body: Schemas.DiscoverySearch;
-    };
-    inputRequired: true;
-    output: Schemas.DiscoveryResults;
-    errorStatus: 400 | 401 | 403 | 409 | 422 | 502 | 503;
   };
   /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
   searchThreads: {
@@ -2342,7 +2192,7 @@ export interface Operations {
     output: Schemas.Sequence;
     errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
   };
-  /** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
+  /** Start connecting a Google mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
   startMailboxOAuth: {
     input: {
       body: Schemas.StartMailboxOAuth;
@@ -3446,17 +3296,6 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
-  getSlackNotifications: {
-    method: "GET",
-    path: "/v1/notifications/slack",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.read",
-    recentSignIn: false,
-  },
   getThread: {
     method: "GET",
     path: "/v1/threads/{id}",
@@ -3488,17 +3327,6 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "instance_settings.read",
-    recentSignIn: false,
-  },
-  importCrmDoNotContact: {
-    method: "POST",
-    path: "/v1/crm/{provider}/do-not-contact/import",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "campaigns.launch",
     recentSignIn: false,
   },
   importDoNotContact: {
@@ -3611,28 +3439,6 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
-  listContactProviders: {
-    method: "GET",
-    path: "/v1/contacts/providers",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.read",
-    recentSignIn: false,
-  },
-  listCrms: {
-    method: "GET",
-    path: "/v1/crm",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.read",
-    recentSignIn: false,
-  },
   listDeadLetters: {
     method: "GET",
     path: "/v1/dead-letters",
@@ -3642,17 +3448,6 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "events.read",
-    recentSignIn: false,
-  },
-  listDiscoveryProviders: {
-    method: "GET",
-    path: "/v1/discovery",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.read",
     recentSignIn: false,
   },
   listDoNotContact: {
@@ -4062,17 +3857,6 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
-  receiveGraphNotification: {
-    method: "POST",
-    path: "/v1/webhooks/graph/{channel}",
-    pathParams: ["channel"],
-    queryParams: ["validationToken"],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "public",
-    recentSignIn: false,
-  },
   rejectAngle: {
     method: "POST",
     path: "/v1/review/{contactId}/reject",
@@ -4139,28 +3923,6 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
-  removeContactProviderKey: {
-    method: "DELETE",
-    path: "/v1/contacts/providers/{provider}/key",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: true,
-  },
-  removeCrmKey: {
-    method: "DELETE",
-    path: "/v1/crm/{provider}/key",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: true,
-  },
   removeDeploymentAgentClient: {
     method: "DELETE",
     path: "/v1/deployment/agent-client",
@@ -4170,17 +3932,6 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "instance_settings.update",
-    recentSignIn: true,
-  },
-  removeDiscoveryKey: {
-    method: "DELETE",
-    path: "/v1/discovery/{provider}/key",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.update",
     recentSignIn: true,
   },
   removeDoNotContact: {
@@ -4248,17 +3999,6 @@ export const operations = {
     successStatus: 200,
     permission: "settings.update",
     recentSignIn: false,
-  },
-  removeSlackWebhook: {
-    method: "DELETE",
-    path: "/v1/notifications/slack",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: true,
   },
   removeTrackingDomain: {
     method: "DELETE",
@@ -4491,28 +4231,6 @@ export const operations = {
     permission: "settings.update",
     recentSignIn: true,
   },
-  saveContactProviderKey: {
-    method: "PUT",
-    path: "/v1/contacts/providers/{provider}/key",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: true,
-  },
-  saveCrmKey: {
-    method: "PUT",
-    path: "/v1/crm/{provider}/key",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: true,
-  },
   saveDeploymentAgentClient: {
     method: "PUT",
     path: "/v1/deployment/agent-client",
@@ -4533,17 +4251,6 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "instance_settings.update",
-    recentSignIn: true,
-  },
-  saveDiscoveryKey: {
-    method: "PUT",
-    path: "/v1/discovery/{provider}/key",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "settings.update",
     recentSignIn: true,
   },
   saveInstanceModelProfile: {
@@ -4656,17 +4363,6 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
-  saveSlackWebhook: {
-    method: "PUT",
-    path: "/v1/notifications/slack",
-    pathParams: [],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "settings.update",
-    recentSignIn: true,
-  },
   saveTrackingDomainsSetup: {
     method: "PUT",
     path: "/v1/tracking-domains/setup",
@@ -4677,17 +4373,6 @@ export const operations = {
     successStatus: 200,
     permission: "instance_settings.update",
     recentSignIn: true,
-  },
-  searchDiscovery: {
-    method: "POST",
-    path: "/v1/discovery/{provider}/search",
-    pathParams: ["provider"],
-    queryParams: [],
-    headerParams: [],
-    body: true,
-    successStatus: 200,
-    permission: "campaigns.launch",
-    recentSignIn: false,
   },
   searchThreads: {
     method: "GET",

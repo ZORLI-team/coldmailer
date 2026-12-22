@@ -1,6 +1,6 @@
 /**
- * The do-not-contact domains (AC-F042-3): imported from a CSV (or handed
- * over by a CRM adapter with source `crm`), added or removed one at a time.
+ * The do-not-contact domains (AC-F042-3): imported from a CSV (or a list
+ * exported from a CRM, with source `crm`), added or removed one at a time.
  * A CSV's domain column is the first whose header names a domain, website
  * or email; a file without such a header is read as one domain a line
  * (its first line included). Each value is a domain, a web address or an
@@ -10,7 +10,7 @@
  * (`doNotContactLists`), enrolment refuses them and the sequence engine
  * stops at them.
  */
-import { normalizeDomain } from "@ce/adapters/discovery";
+import { normalizeDomain } from "@ce/adapters/addresses";
 import { IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { dncDomains, eq, type DoNotContactSource, type ScopedRepository } from "@ce/db";

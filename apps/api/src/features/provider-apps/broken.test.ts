@@ -10,7 +10,6 @@ import {
   admin,
   googleApp,
   listed,
-  microsoftApp,
   newWorkspace,
   reportBroken,
   rowsOf,
@@ -44,7 +43,7 @@ describe("provider app events", () => {
 
   it("AC-F017-4 CL-EVENT-03 CL-EVENT-04 marks an app Broken once, with the report's ids", async () => {
     const ws = newWorkspace();
-    const app = await added(await send("POST", PATH, admin(ws), microsoftApp()));
+    const app = await added(await send("POST", PATH, admin(ws), googleApp()));
     const correlationId = newId("cor");
     const causationId = newId("evt");
     const outcomes = await Promise.all([
@@ -61,7 +60,7 @@ describe("provider app events", () => {
       subject: `provider_app:${app.id}`,
       correlationId,
       causationId,
-      payload: { providerAppId: app.id, provider: "microsoft", reason: "invalid_client" },
+      payload: { providerAppId: app.id, provider: "google", reason: "invalid_client" },
     });
     expect(rows.audit.filter((entry) => entry.action === "provider_app.broken")).toHaveLength(1);
     expect(rows.apps[0]?.brokenAt).not.toBeNull();
