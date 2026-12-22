@@ -34,7 +34,7 @@ export const deliveriesQuerySchema = z.object({
 
 const url = z.string().trim().min(1).max(2048).openapi({
   description: "Where deliveries are posted: an https address.",
-  example: "https://hooks.example.com/coldmailer",
+  example: "https://hooks.example.com/email-events",
 });
 const description = z
   .string()

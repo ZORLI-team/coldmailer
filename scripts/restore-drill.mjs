@@ -43,7 +43,7 @@ import { cloudflareApi, KINDS, resolveAccount } from "./setup-cloudflare/cloudfl
 
 export { DRILL_MARKER } from "./restore-drill/drill.mjs";
 
-export const DEFAULT_DATABASE = "coldmailer";
+export const DEFAULT_DATABASE = "zorli";
 
 export const USAGE = `Usage: node scripts/restore-drill.mjs <command> [--database <name>] [--account-id <id>] [options]
 

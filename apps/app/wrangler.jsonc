@@ -5,13 +5,13 @@
   // /config.json, which tells the app where the API is (AC-F015-2).
   //   - top level: the deployed Worker on workers.dev (decision D-019),
   //     deployed by `pnpm run deploy` (`--env=""`, T-072). It needs no
-  //     variable: named `coldmailer-app`, it finds the API Worker
-  //     `coldmailer-api` on the same subdomain (D-024). An optional
+  //     variable: named `zorli-app`, it finds the API Worker
+  //     `zorli-api` on the same subdomain (D-024). An optional
   //     API_BASE_URL override is set by a person in the Cloudflare dashboard;
   //     `keep_vars` stops a deploy from erasing it.
   //   - `dev`: local only (`wrangler dev --env dev`), against the local API.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "coldmailer-app",
+  "name": "zorli-app",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
@@ -25,7 +25,7 @@
   },
   "env": {
     "dev": {
-      "name": "coldmailer-app-dev",
+      "name": "zorli-app-dev",
       "workers_dev": false,
       "vars": { "API_BASE_URL": "http://localhost:8787" }
     }

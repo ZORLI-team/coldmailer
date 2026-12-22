@@ -55,20 +55,20 @@ describe("tracking domain model", () => {
     expect(normalizeWebsite("http://brand.example")).toBeNull();
     expect(normalizeWebsite("https://user:pass@brand.example")).toBeNull();
     expect(normalizeWebsite("not a url")).toBeNull();
-    expect(withinZone("api.coldmailer.example", "coldmailer.example")).toBe(true);
-    expect(withinZone("coldmailer.example", "coldmailer.example")).toBe(true);
-    expect(withinZone("notcoldmailer.example", "coldmailer.example")).toBe(false);
+    expect(withinZone("api.zorli.example", "zorli.example")).toBe(true);
+    expect(withinZone("zorli.example", "zorli.example")).toBe(true);
+    expect(withinZone("notzorli.example", "zorli.example")).toBe(false);
   });
 
   it("CL-SEC-06 the token goes only to Cloudflare's API (or this machine), and the client maps its failures", async () => {
     const fake = createFakeSaas();
-    fake.zones.push({ id: "zone-1", name: "Coldmailer.Example", fallbackOrigin: null });
+    fake.zones.push({ id: "zone-1", name: "Zorli.Example", fallbackOrigin: null });
     const client = cloudflareSaas({ fetch: fake.fetch, token: "fake-token", zoneId: "zone-1" });
     await expect(client.zone()).rejects.toMatchObject({
       code: "tracking_domain.cloudflare_refused",
     });
     fake.tokens.add("fake-token");
-    expect(await client.zone()).toEqual({ id: "zone-1", name: "coldmailer.example" });
+    expect(await client.zone()).toEqual({ id: "zone-1", name: "zorli.example" });
     expect(await client.fallbackOrigin()).toBeNull();
     expect(await client.hostname("ch-unknown")).toBeNull();
     await client.deleteHostname("ch-unknown");

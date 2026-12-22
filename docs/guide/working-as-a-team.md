@@ -12,7 +12,7 @@ Some of what you make is yours alone until you share it with the rest of the wor
 
 Only the item's owner shares or un-shares it, and Reviewers cannot. To change a mailbox's choice after connecting it, ask your agent (below) or use the API (`PUT /v1/resources/{type}/{id}/scope`).
 
-**Ask your agent:** `In coldmailer, share my persona Agency finance lead with the workspace.` (or a mailbox you own)
+**Ask your agent:** `In Zorli, share my persona Agency finance lead with the workspace.` (or a mailbox you own)
 
 ## Work a shared mailbox's replies
 
@@ -33,7 +33,7 @@ A reply drafted in a shared mailbox waits for approval like any other. Owners, A
 - In the thread, the composer shows the draft, what it relies on, and its **Earlier versions**. Edit it if you like, then approve it to send. The undo window applies as it does to your own.
 - A private mailbox's drafts are only ever approved by its owner.
 
-**Ask your agent:** `In coldmailer, list the drafts waiting for approval in shared mailboxes and summarise each one.` The approval stays your click.
+**Ask your agent:** `In Zorli, list the drafts waiting for approval in shared mailboxes and summarise each one.` The approval stays your click.
 
 ## When someone leaves
 

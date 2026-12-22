@@ -3,6 +3,7 @@
 // steps passed, the copy fields from this deployment's own addresses, the
 // webhook's live status and workspaces, the optional AI agents step, the
 // finished page's health check, the phone and tablet progress, and axe.
+import { BRAND } from "@ce/brand";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,7 +50,7 @@ describe("the setup wizard", () => {
   it("T-091 welcome says what setup does, its six steps and what to have open, then starts at the setup code", async () => {
     installNetwork(setupRoutes());
     renderAppAt("/setup");
-    await screen.findByRole("heading", { level: 1, name: "Let's set up Footnote" });
+    await screen.findByRole("heading", { level: 1, name: `Let's set up ${BRAND.name}` });
     expect(screen.getByText(/Six steps, about 15 minutes/)).toBeTruthy();
     const need = screen.getByRole("region", { name: "Have these open in other tabs" });
     expect(
@@ -71,7 +72,7 @@ describe("the setup wizard", () => {
     expect(screen.getByText("First-run setup · step 1 of 6")).toBeTruthy();
     // Back returns to the welcome while the code is not checked yet.
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    await screen.findByRole("heading", { level: 1, name: "Let's set up Footnote" });
+    await screen.findByRole("heading", { level: 1, name: `Let's set up ${BRAND.name}` });
   });
 
   it("T-091 resumes at the first step not done, from the server, and shows done steps as done and passable", async () => {
@@ -80,7 +81,7 @@ describe("the setup wizard", () => {
     );
     renderAppAt("/setup");
     await screen.findByRole("heading", { level: 1, name: "Optional: let AI agents connect" });
-    expect(screen.queryByRole("heading", { name: "Let's set up Footnote" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: `Let's set up ${BRAND.name}` })).toBeNull();
     expect(checklist()).toEqual([
       "Setup code: done",
       "Vault key: done",

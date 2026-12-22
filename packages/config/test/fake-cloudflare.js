@@ -105,17 +105,15 @@ export function fakeCloudflare({ accounts = 1, workerDeployed = false } = {}) {
         state.deployed
           ? ["MailboxCoordinator", "WorkspaceLive", "PersonaBuilder"].map((c) => ({
               class: c,
-              script: "coldmailer-api",
+              script: "zorli-api",
             }))
           : [],
       );
     }
     if (path === `${a}/workflows`) {
-      return ok(
-        state.deployed ? [{ name: "coldmailer-sequence", script_name: "coldmailer-api" }] : [],
-      );
+      return ok(state.deployed ? [{ name: "zorli-sequence", script_name: "zorli-api" }] : []);
     }
-    if (path === `${a}/workers/scripts/coldmailer-api/secrets`) return ok([]);
+    if (path === `${a}/workers/scripts/zorli-api/secrets`) return ok([]);
     return new Response(
       JSON.stringify({ success: false, errors: [{ code: 7003, message: "No route" }] }),
       { status: 404 },

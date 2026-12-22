@@ -95,7 +95,7 @@ export const saasSetupSchema = z
     }),
     cnameTarget: z.string().trim().max(253).nullable().optional().openapi({
       description: "The hostname customers CNAME to; the zone's fallback origin when left out.",
-      example: "track.coldmailer.app",
+      example: "track.example.com",
     }),
   })
   .openapi("TrackingDomainsSetupChange");

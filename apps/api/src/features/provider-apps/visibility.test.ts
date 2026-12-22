@@ -53,7 +53,7 @@ describe("which provider apps a workspace sees", () => {
       "POST",
       INSTANCE,
       instanceAdmin,
-      googleApp({ name: `Footnote ${crypto.randomUUID()}` }),
+      googleApp({ name: `Brightside ${crypto.randomUUID()}` }),
     );
     const app = await added(response);
     expect(app.scope).toBe("instance");

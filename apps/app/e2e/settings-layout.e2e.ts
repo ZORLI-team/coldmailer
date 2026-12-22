@@ -10,6 +10,7 @@
  * agent and the deployment pass axe with no sideways scroll and 44 px
  * targets at 375, 834 and 1280 px in both themes. Fake values only.
  */
+import { BRAND } from "@ce/brand";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
@@ -141,7 +142,7 @@ describe("Connect an agent in the browser", () => {
     await page.getByRole("tab", { name: "Cursor" }).click();
     const panel = page.getByRole("tabpanel");
     const settings = JSON.parse((await panel.locator("pre code").textContent()) ?? "") as unknown;
-    expect(settings).toEqual({ mcpServers: { footnote: { url: endpoint } } });
+    expect(settings).toEqual({ mcpServers: { [BRAND.name.toLowerCase()]: { url: endpoint } } });
     await page.getByRole("tab", { name: "ChatGPT" }).click();
     await panel.getByText(/turn on Developer mode/).waitFor();
     // Agents never send, launch or approve; on a phone what stays with you folds into a row.

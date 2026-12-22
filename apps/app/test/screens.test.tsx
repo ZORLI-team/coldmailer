@@ -1,6 +1,7 @@
 // T-019: the error pages, the import and confirm dialogs, and accessibility
 // of the shell and public pages in jsdom (colour contrast is checked in
 // Chromium, e2e/).
+import { BRAND } from "@ce/brand";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
@@ -36,7 +37,7 @@ describe("error pages", () => {
     ["/403", "You do not have access to this"],
     ["/404", "This page does not exist"],
     ["/500", "This page stopped working"],
-    ["/503", "Footnote is being updated"],
+    ["/503", `${BRAND.name} is being updated`],
   ];
   it.each(pages)("CL-UI-03 %s says what happened and what to do", async (path, title) => {
     installNetwork(readyRoutes());
@@ -74,7 +75,7 @@ describe("accessibility", () => {
     });
     setSdk({ isAuthenticated: false, user: undefined });
     renderAppAt("/sign-in");
-    await screen.findByRole("heading", { name: "Sign in to Footnote" });
+    await screen.findByRole("heading", { name: `Sign in to ${BRAND.name}` });
     expect(await violations()).toEqual([]);
   });
 });

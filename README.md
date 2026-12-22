@@ -1,10 +1,10 @@
-# coldmailer
+# Zorli
 
 [![CI](https://github.com/ZORLI-team/coldmailer/actions/workflows/ci.yml/badge.svg)](https://github.com/ZORLI-team/coldmailer/actions/workflows/ci.yml)
 
 Open-source cold email that cites its sources. It researches the companies you want to reach, writes outreach where every claim about a prospect points to a quote from their own site, sends from your own mailboxes, and drafts every reply for a person to approve. It runs entirely on Cloudflare, and you can host it yourself.
 
-> **The name is provisional.** The repository and packages are called coldmailer (`@ce/*`), and the design calls the product "Footnote". Decision D-014 in `docs/plan/DECISIONS.md` will settle it; these docs work with either.
+> The repository and a few fixed identifiers still say `coldmailer`, the project's first name. The packages use the `@ce` scope. [Branding](docs/self-hosting/branding.md) explains what follows the name and what must not.
 
 ## What it does
 
@@ -140,7 +140,7 @@ Do not report vulnerabilities in public issues. Use a private GitHub security ad
 
 ## Licence
 
-coldmailer uses two licences (decision D-015, pending the maintainers' final review):
+Zorli uses two licences (decision D-015, pending the maintainers' final review):
 
 - **GNU AGPL-3.0** ([LICENSE](LICENSE)) for the apps and the rest of the repository unless a folder says otherwise. If you run a modified version as a network service, you must offer its source to the people who use it.
 - **MIT** ([packages/client/LICENSE](packages/client/LICENSE)) for `packages/client`, the typed API client, so you can build your own tools on the API under any licence.
