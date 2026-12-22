@@ -77,7 +77,7 @@ describe("approval reminders", () => {
     expect(await reminderOf(replied.draftId)).toBeNull();
   });
 
-  it("CR-153 counts the working hours in the workspace's own send window, once an admin changed it", async () => {
+  it("CR-156 counts the working hours in the workspace's own send window, once an admin changed it", async () => {
     const replied = await waitingDraft();
     const window = { days: ["sat", "sun"], start: "10:00", end: "12:00" };
     const database = db();

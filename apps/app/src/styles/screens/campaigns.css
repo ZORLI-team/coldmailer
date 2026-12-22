@@ -134,3 +134,74 @@
     border-bottom: 0;
   }
 }
+
+/* CR-150: a launched campaign's numbers, above how it is set up. */
+.ce-campaign-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+}
+.ce-campaign-progress h2,
+.ce-campaign-progress p,
+.ce-campaign-progress dd {
+  margin: 0;
+}
+.ce-campaign-progress__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.ce-campaign-progress__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+.ce-campaign-progress dt,
+.ce-campaign-progress__note {
+  color: var(--ink-secondary);
+}
+.ce-campaign-progress__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  color: var(--accent-ink);
+  font: var(--type-ui-small);
+}
+@media (pointer: coarse) {
+  .ce-campaign-progress__link {
+    min-height: var(--control-lg);
+  }
+}
+
+/* The Settings tab (CR-153): forms stay as wide as they read well. */
+.ce-campaign__settings {
+  max-width: var(--measure);
+}
+
+/* Where contacts are (CR-153): one row for each place, its count at the end. */
+.ce-campaign-where {
+  margin: 0;
+  font: var(--type-ui-body);
+}
+.ce-campaign-where > div {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-top: var(--border-width) solid var(--line);
+}
+.ce-campaign-where > div:first-child {
+  border-top: 0;
+}
+.ce-campaign-where dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

@@ -23,6 +23,8 @@ Agents sign in through their own BuildBase auth client, which the instance admin
 
 ## A prompt for every step
 
+On every screen that asks you to write something (an offer, a persona, a sequence, an import, a sending domain, a new campaign), **Fill in with your AI** opens the address to connect and the exact prompt for that screen, with a copy button. Your AI shows you what it wrote and saves it once you agree.
+
 Home gives the exact prompt for the step you are on, with **Copy prompt**, and one that works through everything still missing:
 
 > Help me get Zorli ready for my first campaign. Check what I already have (mailboxes, sending domains, offers, personas, sequences, companies and campaigns), then help me with what is missing, one step at a time. Leave launching to me: give me the link.
@@ -37,6 +39,7 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | Import companies | `In Zorli, preview this import, then import it: <paste a CSV or a list of company domains>` |
 | Calibrate your persona | `In Zorli, start calibration for my persona, show me the 10 sample companies with what research found, and help me mark each a fit or not.` |
 | Launch a campaign | `In Zorli, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.` |
+| Any time | `Where does my outreach workspace stand, and what should I do next?` |
 | Every day | `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.` |
 
 ## Tell it what to keep in mind: attributes

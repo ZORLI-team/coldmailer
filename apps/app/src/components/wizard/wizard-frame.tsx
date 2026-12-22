@@ -12,7 +12,8 @@ import { Button, Icon, Sheet, SheetContent } from "@ce/ui";
 import { WizardProgress, WizardSteps } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { AGENT_PATH } from "../layout/app-nav.tsx";
+import { AgentFill } from "../guide/agent-fill.tsx";
+import { AgentPrompt } from "../guide/agent-prompt.tsx";
 import { useViewport } from "../layout/viewport.ts";
 import { zt } from "./messages.ts";
 import { canOpen, numberOf, type WizardStep } from "./steps.ts";
@@ -45,8 +46,8 @@ export interface WizardFrameProps<Id extends string> extends StepNavProps<Id> {
   closeTo: "/campaigns" | "/mailboxes";
   /** The guide for this step: a column on a desktop, the Help sheet below. */
   help: ReactNode;
-  /** The agent's prompt for this step, under the question below 1200 px. */
-  prompt?: ReactNode;
+  /** The agent's prompt for this step: behind the head's button, or under the question below 1200 px. */
+  prompt: string;
   /** The question, its choices and its footer (WizardQuestion). */
   children: ReactNode;
 }
@@ -79,9 +80,7 @@ export function WizardFrame<Id extends string>({
           )}
         </p>
         {desktop ? (
-          <Button asChild>
-            <Link to={AGENT_PATH}>{zt("agent")}</Link>
-          </Button>
+          <AgentFill prompt={prompt} />
         ) : (
           <Button
             variant="quiet"
@@ -117,7 +116,7 @@ export function WizardFrame<Id extends string>({
       <div className="ce-wz__body">
         <div className="ce-wz__main">
           {children}
-          {desktop ? null : prompt}
+          {desktop ? null : <AgentPrompt prompt={prompt} look="compact" />}
         </div>
         {desktop ? (
           <aside className="ce-wz__aside" aria-label={zt("help")}>

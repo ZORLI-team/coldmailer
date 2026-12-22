@@ -51,6 +51,7 @@ import {
 } from "./offers.ts";
 import {
   createPersonaTool,
+  draftPersonaFromOfferTool,
   getPersonaBuilderTool,
   getPersonaTool,
   listPersonasTool,
@@ -69,10 +70,13 @@ import {
 } from "./sequences.ts";
 import { getPersonaResearchTool, researchCompaniesTool } from "./research.ts";
 import { routeTools } from "./route-tools.ts";
+import { getOutreachStatusTool } from "./status.ts";
 import { getThreadTool, listThreadsTool, searchThreadsTool } from "./threads.ts";
 import { getInboxCountsTool, listMailboxesTool, listReviewQueueTool } from "./workspace.ts";
 
 export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
+  // CR-150: one read of where the workspace stands, for an agent to start from.
+  getOutreachStatusTool,
   listThreadsTool,
   searchThreadsTool,
   getThreadTool,
@@ -101,6 +105,7 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   listPersonasTool,
   getPersonaTool,
   createPersonaTool,
+  draftPersonaFromOfferTool,
   updatePersonaTool,
   getPersonaBuilderTool,
   messagePersonaBuilderTool,

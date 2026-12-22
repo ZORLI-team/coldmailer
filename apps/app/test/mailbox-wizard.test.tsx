@@ -147,7 +147,7 @@ describe("the connect a mailbox wizard", () => {
     expect(currentPath()).toBe("/mailboxes/connect");
   });
 
-  it("CR-153 the sending limits are the workspace's own rules, not the defaults", async () => {
+  it("CR-156 the sending limits are the workspace's own rules, not the defaults", async () => {
     const value = {
       dailyCap: 12,
       rampStartPerDay: 3,

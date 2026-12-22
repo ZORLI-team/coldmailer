@@ -26,6 +26,7 @@ import { OFFER_ID, PERSONA_ID } from "./fixtures/personas.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 import { MAILBOX_ID, SEQUENCE_ID } from "./fixtures/sequences.ts";
+import { openTab } from "./fixtures/tabs.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -135,9 +136,12 @@ describe("campaigns", () => {
       `/sequences/${SEQUENCE_ID}`,
     );
     // Once launched, the footer lives in the campaign's own sending rules.
-    expect(screen.getByRole("link", { name: "Add the footer" }).getAttribute("href")).toBe(
-      "#campaign-rules",
-    );
+    const footer = screen.getByRole("link", { name: "Add the footer" });
+    expect(footer.getAttribute("href")).toBe(`/campaigns/${CAMPAIGN_ID}#campaign-rules`);
+    // CR-153: the link opens the Settings tab, which holds them.
+    expect(screen.queryByRole("form", { name: "Sending rules" })).toBeNull();
+    await userEvent.click(footer);
+    await screen.findByRole("form", { name: "Sending rules" });
     expect(document.getElementById("campaign-rules")).not.toBeNull();
   });
 
@@ -146,6 +150,7 @@ describe("campaigns", () => {
       campaignRoutes({ [CAMPAIGN_ENROLMENTS]: () => json(200, { items: [], next: null }) }),
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
+    await openTab("Contacts");
     await screen.findByRole("heading", { name: "No one is enrolled yet" });
     expect(screen.getByRole("link", { name: "Open Review" }).getAttribute("href")).toBe("/review");
   });
@@ -183,6 +188,7 @@ describe("campaigns", () => {
       campaignRoutes({ [UPDATE_CAMPAIGN]: () => json(200, campaign()) }),
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
+    await openTab("Settings");
     const rules = within(await screen.findByRole("form", { name: "Sending rules" }));
     // CR-123 UI-13: a subject's slots read as chips, and Add a slot puts one in.
     expect(rules.getByText("subject, by AI")).toBeTruthy();
@@ -221,9 +227,11 @@ describe("campaigns", () => {
       }),
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
+    // CR-153: it stands above the tabs, whichever is open.
+    await screen.findByText("Needs a look: this email may not have gone");
+    await openTab("Contacts");
     const table = await screen.findByRole("table", { name: "Enrolled contacts, newest first" });
     expect(within(table).getByText("Needs a look")).toBeTruthy();
-    await screen.findByText("Needs a look: this email may not have gone");
     await userEvent.click(screen.getByRole("button", { name: "Mark as sent" }));
     await screen.findByText("Marked as sent");
     expect(network.sent(SETTLE)[0]?.body).toEqual({ outcome: "sent" });

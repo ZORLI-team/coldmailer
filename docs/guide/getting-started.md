@@ -4,6 +4,8 @@ From signing in for the first time to answering the first reply, one step at a t
 
 **Home** is the single place that says what is next. Each step there says why it matters, about how long it takes and what to have ready, with a button to the screen that does it and the prompt for your agent. You can come back to Home, and to this guide, at any time: Home's help column (the **Help** row on a phone) links here under **Guides**.
 
+The quickest way in is **Start with my website** on a new workspace's Home. Give your product page's address; you get a drafted offer, persona and first sequence, correct them and save them together. Then each step's screen says which step you are on and has a button to the next one; **Finish later** takes you back to Home. The steps below also work one by one.
+
 ![Home in a new workspace: the next step, why it matters, how long it takes and what to have ready, and the setup checklist](../screenshots/walkthrough/a06-home-fresh-1280.png)
 
 The whole set-up takes about an hour and a half the first time, most of it waiting for DNS and research. If you are running your own instance, the [self-hosting guide](../self-hosting/README.md) comes first: it ends on the app's **Your instance is ready** page, and this guide starts there.
@@ -120,7 +122,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 **Why** A small sample shows whether the persona picks the right companies before research runs on the rest; your marks suggest changes to it. **Takes** about 15 minutes, while research runs. **Have ready** nothing. Each company researched uses one research run from your plan.
 
-1. On Home, choose **Calibrate**. It opens your persona.
+1. On Home, choose **Calibrate**. It opens your persona at its calibration.
 2. Choose **Research 10 sample companies**. When each is read, mark it **Fit** or **Not a fit**.
 3. Apply the **Suggested changes** you agree with. They make a new version of the persona.
 4. Under **Research the rest**, research every company still waiting. The ones that fit, with someone to write to and an angle backed by evidence, go to **Review**.
@@ -144,6 +146,8 @@ Once companies are researched, **Companies** filters by **Their site shows** and
 **Ask your agent:** `In Zorli, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.`
 
 When every step is done, Home says **You're set up** and what happens from here.
+
+From the first launch, Home opens with **Now**: replies to answer, first emails to review, what went out today against what your mailboxes may send, and the last 30 days' replies. **Inbox** and **Review** in the navigation carry the same counts, and a campaign's own screen shows how it is doing.
 
 ## 11. Review first emails
 

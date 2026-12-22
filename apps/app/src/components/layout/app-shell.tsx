@@ -8,8 +8,9 @@
  * the skip link jumps to them.
  */
 import { useRouterState } from "@tanstack/react-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useHomeOnWorkspaceSwitch } from "../app/workspace-switch-home.ts";
+import { useSetupPathMode } from "../../lib/setup-path-mode.ts";
 import { AppHeader } from "./app-header.tsx";
 import { AppNav } from "./app-nav.tsx";
 import { CommandMenu, useCommandShortcut } from "./command-menu.tsx";
@@ -20,6 +21,11 @@ import { PhoneTabBar, PhoneTopBar } from "./phone-bars.tsx";
 import { MAIN_ID, SkipToMain } from "./skip-to-main.tsx";
 import { useViewport } from "./viewport.ts";
 
+/** The setup bar (CR-151) loads only for a tab working through the steps. */
+const SetupPath = lazy(async () => ({
+  default: (await import("../../routes/home/components/setup-path.tsx")).SetupPath,
+}));
+
 export function AppShell({ children }: { children: ReactNode }) {
   const viewport = useViewport();
   const phone = viewport === "phone";
@@ -28,6 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const focus = useRouterState({ select: (state) => isFocusScreen(state.location) });
   const tabs = phone && !focus;
+  const setup = useSetupPathMode();
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname, phone]);
@@ -56,6 +63,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         <main id={MAIN_ID} tabIndex={-1} className="ce-app__main">
           <PermissionKeysNotice />
+          {setup ? (
+            <Suspense fallback={null}>
+              <SetupPath />
+            </Suspense>
+          ) : null}
           {children}
         </main>
       </div>

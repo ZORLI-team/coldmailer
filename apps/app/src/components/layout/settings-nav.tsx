@@ -42,6 +42,8 @@ export function SettingsNav() {
             <Link
               key={page.to}
               to={page.to}
+              // Exact, or the router marks Overview as current on every settings page.
+              activeOptions={{ exact: true }}
               className="ce-app-subnav__item"
               aria-current={
                 current && (page.to !== "/settings" || pathname === "/settings")

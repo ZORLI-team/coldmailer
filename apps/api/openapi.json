@@ -3267,6 +3267,40 @@
         ],
         "additionalProperties": false
       },
+      "PersonaDraft": {
+        "type": "object",
+        "properties": { "persona": { "$ref": "#/components/schemas/PersonaInput" } },
+        "required": ["persona"]
+      },
+      "PersonaDraftInput": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 1000 },
+              "oneLiner": { "type": "string", "minLength": 1, "maxLength": 1000 },
+              "valueProps": {
+                "type": "array",
+                "items": { "type": "string", "maxLength": 1000 },
+                "maxItems": 10,
+                "default": []
+              },
+              "proofPoints": {
+                "type": "array",
+                "items": { "type": "string", "maxLength": 1000 },
+                "maxItems": 10,
+                "default": []
+              }
+            },
+            "required": ["name", "oneLiner"],
+            "additionalProperties": false,
+            "description": "What the offer says, saved or still a draft."
+          }
+        },
+        "required": ["offer"],
+        "additionalProperties": false
+      },
       "PersonaVersionInput": {
         "allOf": [
           { "$ref": "#/components/schemas/PersonaInput" },
@@ -6180,6 +6214,11 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/ResultModelGroup" }
           },
+          "byCampaign": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ResultGroup" },
+            "description": "Each campaign's own totals, most sent first; empty when `campaignId` names one."
+          },
           "busyDomains": {
             "type": "array",
             "items": {
@@ -6206,6 +6245,7 @@
           "byStep",
           "byMailbox",
           "byModel",
+          "byCampaign",
           "busyDomains"
         ]
       },
@@ -12334,6 +12374,59 @@
           },
           "422": {
             "description": "The offer named is not in this workspace (`persona.offer_not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/draft": {
+      "post": {
+        "operationId": "draftPersona",
+        "tags": ["personas"],
+        "summary": "Have the agent draft a first persona from what an offer says; nothing is saved",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/PersonaDraftInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The drafted persona, tied to no offer, for a person to check and save.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PersonaDraft" } }
+            }
+          },
+          "400": {
+            "description": "The offer has no name or no one-line description.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "No model could draft from this offer (`persona.draft_failed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "The model did not answer just now; try again.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -30,6 +30,7 @@ import { Route as SequencesIndexRouteImport } from "./routes/sequences/index";
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index";
 import { Route as SetupIndexRouteImport } from "./routes/setup/index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in/index";
+import { Route as StartIndexRouteImport } from "./routes/start/index";
 import { Route as CampaignsIdIndexRouteImport } from "./routes/campaigns/$id/index";
 import { Route as CampaignsDoNotContactIndexRouteImport } from "./routes/campaigns/do-not-contact/index";
 import { Route as CampaignsNewIndexRouteImport } from "./routes/campaigns/new/index";
@@ -158,6 +159,11 @@ const SetupIndexRoute = SetupIndexRouteImport.update({
 const SignInIndexRoute = SignInIndexRouteImport.update({
   id: "/sign-in/",
   path: "/sign-in/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const StartIndexRoute = StartIndexRouteImport.update({
+  id: "/start/",
+  path: "/start/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const CampaignsIdIndexRoute = CampaignsIdIndexRouteImport.update({
@@ -308,6 +314,7 @@ export interface FileRoutesByFullPath {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/start/": typeof StartIndexRoute;
   "/campaigns/$id/": typeof CampaignsIdIndexRoute;
   "/campaigns/do-not-contact/": typeof CampaignsDoNotContactIndexRoute;
   "/campaigns/new/": typeof CampaignsNewIndexRoute;
@@ -355,6 +362,7 @@ export interface FileRoutesByTo {
   "/settings": typeof SettingsIndexRoute;
   "/setup": typeof SetupIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
+  "/start": typeof StartIndexRoute;
   "/campaigns/$id": typeof CampaignsIdIndexRoute;
   "/campaigns/do-not-contact": typeof CampaignsDoNotContactIndexRoute;
   "/campaigns/new": typeof CampaignsNewIndexRoute;
@@ -403,6 +411,7 @@ export interface FileRoutesById {
   "/settings/": typeof SettingsIndexRoute;
   "/setup/": typeof SetupIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/start/": typeof StartIndexRoute;
   "/campaigns/$id/": typeof CampaignsIdIndexRoute;
   "/campaigns/do-not-contact/": typeof CampaignsDoNotContactIndexRoute;
   "/campaigns/new/": typeof CampaignsNewIndexRoute;
@@ -452,6 +461,7 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
+    | "/start/"
     | "/campaigns/$id/"
     | "/campaigns/do-not-contact/"
     | "/campaigns/new/"
@@ -499,6 +509,7 @@ export interface FileRouteTypes {
     | "/settings"
     | "/setup"
     | "/sign-in"
+    | "/start"
     | "/campaigns/$id"
     | "/campaigns/do-not-contact"
     | "/campaigns/new"
@@ -546,6 +557,7 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/setup/"
     | "/sign-in/"
+    | "/start/"
     | "/campaigns/$id/"
     | "/campaigns/do-not-contact/"
     | "/campaigns/new/"
@@ -594,6 +606,7 @@ export interface RootRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute;
   SetupIndexRoute: typeof SetupIndexRoute;
   SignInIndexRoute: typeof SignInIndexRoute;
+  StartIndexRoute: typeof StartIndexRoute;
   CampaignsIdIndexRoute: typeof CampaignsIdIndexRoute;
   CampaignsDoNotContactIndexRoute: typeof CampaignsDoNotContactIndexRoute;
   CampaignsNewIndexRoute: typeof CampaignsNewIndexRoute;
@@ -767,6 +780,13 @@ declare module "@tanstack/react-router" {
       path: "/sign-in";
       fullPath: "/sign-in/";
       preLoaderRoute: typeof SignInIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/start/": {
+      id: "/start/";
+      path: "/start";
+      fullPath: "/start/";
+      preLoaderRoute: typeof StartIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/campaigns/$id/": {
@@ -962,6 +982,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
+  StartIndexRoute: StartIndexRoute,
   CampaignsIdIndexRoute: CampaignsIdIndexRoute,
   CampaignsDoNotContactIndexRoute: CampaignsDoNotContactIndexRoute,
   CampaignsNewIndexRoute: CampaignsNewIndexRoute,

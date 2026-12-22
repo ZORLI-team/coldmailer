@@ -7,7 +7,10 @@
  */
 import { PERSONA_AGENT_MESSAGE_MAX_CHARACTERS } from "@ce/core/constants";
 import { z } from "zod";
-import { personaInputSchema } from "../../features/personas/http/schemas.ts";
+import {
+  personaDraftInputSchema,
+  personaInputSchema,
+} from "../../features/personas/http/schemas.ts";
 import { startPersonaSchema } from "../../features/templates-library/http/schemas.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS, linked } from "./links.ts";
@@ -80,6 +83,20 @@ export const createPersonaTool = defineOutreachTool({
     });
     return linked(answer, api.appUrl(APP_PATHS.persona(idOf(answer))));
   },
+});
+
+export const draftPersonaFromOfferTool = defineOutreachTool({
+  name: "draft_persona_from_offer",
+  title: "Draft a persona from an offer",
+  description:
+    "Has a model draft who to write to from what an offer says (its name, one-liner, value props and proof points, from get_offer or draft_offer_from_url). Costs model credits in hosted mode. Saves nothing: check the draft, set its offerId, then create_persona. Sends no email.",
+  access: "write",
+  input: z.object({ workspaceId: workspaceField, offer: personaDraftInputSchema.shape.offer }),
+  run: async ({ offer }, api) =>
+    linked(
+      await api.send("POST", "/v1/personas/draft", { offer }),
+      api.appUrl(`${APP_PATHS.personas}/new`),
+    ),
 });
 
 export const updatePersonaTool = defineOutreachTool({

@@ -91,8 +91,10 @@ function Fix({
           </Link>
         </TextLink>
       ) : (
-        <TextLink standalone href="#campaign-rules">
-          {words}
+        <TextLink asChild standalone>
+          <Link to="/campaigns/$id" params={{ id: campaign.id }} hash="campaign-rules">
+            {words}
+          </Link>
         </TextLink>
       );
     }
@@ -129,6 +131,8 @@ export function LaunchChecks({
   campaign: Campaign;
   addressOf: (mailboxId: string) => string;
 }) {
+  // A running campaign is not waiting to launch, so it is not told so (CR-150).
+  const running = campaign.status === "active";
   const failing = campaign.checks.filter((check) => !check.ok);
   if (failing.length === 0)
     return (
@@ -139,7 +143,11 @@ export function LaunchChecks({
       </Notice>
     );
   return (
-    <Notice tone="caution" title={lw("campaigns.checks.failingTitle")}>
+    <Notice
+      tone="caution"
+      title={lw(running ? "campaigns.checks.runningFailingTitle" : "campaigns.checks.failingTitle")}
+    >
+      {running ? lw("campaigns.checks.runningFailingText") : null}
       <ul className="ce-launch-checks">
         {grouped(failing, addressOf).map(({ check, mailboxes }, index) => {
           const mailbox = mailboxes[0] ?? "";

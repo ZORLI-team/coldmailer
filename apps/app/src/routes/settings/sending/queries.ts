@@ -59,7 +59,7 @@ const DEFAULT_LIMITS: SendingLimits = {
 
 /**
  * The workspace's daily cap and warm-up ramp, for screens that tell a person
- * how much a mailbox sends (CR-153). Undefined until the rules are read; the
+ * how much a mailbox sends (CR-156). Undefined until the rules are read; the
  * defaults when they cannot be.
  */
 export function useSendingLimits(): SendingLimits | undefined {

@@ -7,6 +7,8 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { pew } from "../components/messages.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
@@ -33,7 +35,12 @@ function NewPersonaScreen() {
         back={<Link to="/personas">{pew("personas.back")}</Link>}
         title={pew("personas.newTitle")}
         text={pew("personas.newText")}
-        actions={<PersonaTemplatePicker />}
+        actions={
+          <>
+            <AgentFill prompt={gt("for.persona")} />
+            <PersonaTemplatePicker />
+          </>
+        }
       />
       <AgentLayout
         chat={<AgentChat personaKey="new" draftNow={agent.draftNow} onDraft={agent.setProposal} />}

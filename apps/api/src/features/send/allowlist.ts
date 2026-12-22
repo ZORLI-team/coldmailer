@@ -5,7 +5,7 @@
  * also covers its subdomains). While it is set, a message to anyone else is
  * blocked as `recipient_not_allowed` before any other check. Unset or blank,
  * nothing is limited; set to something that names no one (such as `,`), no
- * one is mailed, so a slip in the value never opens the server (CR-153).
+ * one is mailed, so a slip in the value never opens the server (CR-156).
  */
 import { AppError } from "@ce/core/errors";
 import { SEND_ERRORS } from "./errors.ts";

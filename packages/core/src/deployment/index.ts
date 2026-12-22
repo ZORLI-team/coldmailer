@@ -1,6 +1,6 @@
 /**
  * `@ce/core/deployment`: how one deployment's parts find each other, shared by
- * the API, the App Worker and the app so each rule is written once (CR-153).
+ * the API, the App Worker and the app so each rule is written once (CR-156).
  */
 
 /** BuildBase's API for organisations on its hosted service; setup may name another. */

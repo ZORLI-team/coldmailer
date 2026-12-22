@@ -1,0 +1,15 @@
+/* A screen's parts under its tabs (CR-153). Tokens only. */
+.ce-screen-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.ce-screen-part[hidden] {
+  display: none;
+}
+/* The tab row already draws a line, so the first part under it adds none. */
+.ce-screen-part > .ce-calibration:first-child {
+  padding-top: 0;
+  border-top: 0;
+}

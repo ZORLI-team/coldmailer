@@ -1,4 +1,4 @@
-// CR-153: wrangler.jsonc binds each rate limiter the code reads, in every
+// CR-156: wrangler.jsonc binds each rate limiter the code reads, in every
 // environment, at the limits of docs/plan/CONSTANTS.md, and no other one.
 import {
   API_RATE_LIMIT_PERIOD_SECONDS,
@@ -45,12 +45,12 @@ describe("the Worker's rate limiters", () => {
     ["the top level", config],
     ["env.staging", config.env.staging],
     ["env.dev", config.env.dev],
-  ] as const)("CR-153 %s binds each one at its constants", (_label, worker) => {
+  ] as const)("CR-156 %s binds each one at its constants", (_label, worker) => {
     const bound = (worker.ratelimits ?? []).map(({ name, simple }) => [name, simple]);
     expect(Object.fromEntries(bound)).toEqual(EXPECTED);
   });
 
-  it("CR-153 reads a limiter by name, and answers null without its binding", () => {
+  it("CR-156 reads a limiter by name, and answers null without its binding", () => {
     const limiter = { limit: () => Promise.resolve({ success: true }) };
     expect(rateLimiterOf({ API_RATE_LIMITER: limiter }, "api")).toBe(limiter);
     expect(rateLimiterOf({ API_RATE_LIMITER: limiter }, "public")).toBeNull();

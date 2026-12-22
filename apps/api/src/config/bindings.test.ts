@@ -51,7 +51,7 @@ describe("Worker bindings", () => {
     );
   });
 
-  it("CR-153 `workerEnv` answers every binding, variable and secret `WorkerEnv` names", async () => {
+  it("CR-156 `workerEnv` answers every binding, variable and secret `WorkerEnv` names", async () => {
     const deployed: WorkerEnv = await workerEnv();
     expect(deployed.DB).toBe(env.DB);
     expectTypeOf<keyof WorkerVariables | keyof WorkerSecrets>().toExtend<keyof Cloudflare.Env>();

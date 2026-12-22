@@ -17,6 +17,8 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { ofw } from "../components/messages.ts";
@@ -90,6 +92,9 @@ function OfferScreen() {
           })}
           actions={
             <>
+              {offer.archivedAt === undefined ? (
+                <AgentFill prompt={gt("for.offerEdit", { name: offer.name })} />
+              ) : null}
               <VersionPicker offer={shown ?? offer} onPick={setViewing} />
               <ArchiveControl
                 kind="offer"

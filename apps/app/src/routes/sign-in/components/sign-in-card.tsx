@@ -36,6 +36,7 @@ export function SignInCard({ redirect }: { redirect?: string | undefined }) {
       <h1 id="sign-in-title" className="ui-title">
         {t("signIn.title")}
       </h1>
+      <p className="ui-body">{t("signIn.what")}</p>
       <p className="ui-body">{t("signIn.text")}</p>
       {failed === null ? null : <SignInFailed code={failed} />}
       {isSessionUnverified ? (

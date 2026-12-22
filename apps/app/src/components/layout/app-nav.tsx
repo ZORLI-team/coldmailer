@@ -8,11 +8,12 @@
  */
 import { Nav, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Fragment } from "react";
-import { mainNav } from "../../config/nav.ts";
+import { useId, type SyntheticEvent } from "react";
+import { navEntryOf, navGroups, type NavEntry } from "../../config/nav.ts";
 import { useViewport } from "./viewport.ts";
 import { t } from "../../messages/index.ts";
 import { st } from "./messages.ts";
+import { useNavCounts, type NavCount } from "./nav-counts.ts";
 import { PauseAllButton } from "./pause-all.tsx";
 import { SettingsNav } from "./settings-nav.tsx";
 import { UserMenu } from "./user-menu.tsx";
@@ -25,54 +26,62 @@ function firstSegment(pathname: string): string {
   return pathname.split("/")[1] ?? "";
 }
 
-/** The main sections, as nav items. */
+/** The main sections, as nav items in their groups (CR-155). */
 export function SectionLinks() {
-  const section = useRouterState({ select: (state) => firstSegment(state.location.pathname) });
+  const current = useRouterState({ select: (state) => navEntryOf(state.location.pathname)?.id });
+  const counts = useNavCounts();
+  const headings = useId();
   return (
-    <Nav label={t("nav.label")}>
-      {mainNav.map((entry) => {
-        const current = section === entry.id || entry.to === `/${section}`;
-        return (
-          <Fragment key={entry.id}>
-            <NavItem asChild icon={entry.icon} label={t(entry.label)} current={current}>
-              {entry.to === undefined ? (
-                <Link to="/$section" params={{ section: entry.id }} />
-              ) : (
-                <Link to={entry.to} activeOptions={{ exact: entry.to === "/" }} />
-              )}
-            </NavItem>
-            {/* Where the open section may list its own views (the inbox's labels, CR-135). */}
-            {current ? <div className="ce-app-nav__slot" data-nav-slot={entry.id} /> : null}
-            {current && entry.id === "campaigns" ? <CampaignsNav /> : null}
-          </Fragment>
-        );
-      })}
+    <Nav label={t("nav.label")} className="ce-app-nav__groups">
+      {navGroups.map(({ heading, entries }) => (
+        <div
+          key={heading ?? "day"}
+          className="ce-nav ce-app-nav__group"
+          {...(heading === null
+            ? {}
+            : { role: "group", "aria-labelledby": `${headings}-${heading}` })}
+        >
+          {heading === null ? null : (
+            <p id={`${headings}-${heading}`} className="ce-app-nav__heading">
+              <span className="ce-app-nav__heading-text">{t(heading)}</span>
+            </p>
+          )}
+          {entries.map((entry) => (
+            <SectionLink
+              key={entry.id}
+              entry={entry}
+              current={entry.id === current}
+              count={counts(entry.id)}
+            />
+          ))}
+        </div>
+      ))}
     </Nav>
   );
 }
 
-/** Campaigns' two lists under Campaigns while it is open (CR-135). */
-function CampaignsNav() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+function SectionLink({
+  entry,
+  current,
+  count,
+}: {
+  entry: NavEntry;
+  current: boolean;
+  count: NavCount;
+}) {
   return (
-    <nav aria-label={st("campaignsNav.label")} className="ce-app-subnav">
-      <div className="ce-app-subnav__group">
-        <Link
-          to="/campaigns"
-          className="ce-app-subnav__item"
-          aria-current={pathname === "/campaigns" ? "page" : undefined}
-        >
-          <span className="ce-app-subnav__label">{st("campaignsNav.all")}</span>
-        </Link>
-        <Link
-          to="/campaigns/do-not-contact"
-          className="ce-app-subnav__item"
-          aria-current={pathname === "/campaigns/do-not-contact" ? "page" : undefined}
-        >
-          <span className="ce-app-subnav__label">{st("campaignsNav.doNotContact")}</span>
-        </Link>
-      </div>
-    </nav>
+    <>
+      <NavItem asChild icon={entry.icon} label={t(entry.label)} current={current} {...count}>
+        {entry.to === undefined ? (
+          <Link to="/$section" params={{ section: entry.id }} />
+        ) : (
+          // Exact, so the router marks no entry that navEntryOf does not.
+          <Link to={entry.to} activeOptions={{ exact: true }} />
+        )}
+      </NavItem>
+      {/* Where the open section may list its own views (the inbox's labels, CR-135). */}
+      {current ? <div className="ce-app-nav__slot" data-nav-slot={entry.id} /> : null}
+    </>
   );
 }
 
@@ -107,9 +116,21 @@ export function AccountLinks() {
   );
 }
 
+/**
+ * Tells the rail's label where its item stands on the screen (CR-155): the
+ * label shows beside a rail that may have scrolled (src/styles/shell.css).
+ */
+function placeRailLabel(event: SyntheticEvent<HTMLElement>): void {
+  if (!(event.target instanceof Element)) return;
+  const item = event.target.closest<HTMLElement>(".ce-nav-item, .ce-app-pause");
+  if (item === null) return;
+  const { top, height } = item.getBoundingClientRect();
+  item.style.setProperty("--rail-label-top", `${String(top + height / 2)}px`);
+}
+
 export function AppNav() {
   return (
-    <div className="ce-app-nav">
+    <div className="ce-app-nav" onPointerOver={placeRailLabel} onFocus={placeRailLabel}>
       <WorkspaceSwitcher />
       <SectionLinks />
       <div className="ce-app-nav__foot">

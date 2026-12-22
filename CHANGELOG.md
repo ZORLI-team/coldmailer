@@ -36,6 +36,16 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- **Fill in with your AI** (CR-154): on every screen that asks you to write something, one button shows how to connect Claude, ChatGPT or Cursor and gives the exact prompt for that screen to copy. It is on the website start, offers, personas, sequences, the company import, sending domains and both wizards. Your AI saves what you agree to; it never sends, launches or approves.
+- One path from the website's address to the first campaign (CR-151):
+  - **Start with your website**: in a new workspace, give your product page's address and get a drafted offer, a drafted persona and a first sequence to check and save together.
+  - Each setup step's screen says which step it is and leads straight to the next one, with **Finish later** to go back to Home.
+  - API and agents: `POST /v1/personas/draft` drafts a persona from what an offer says and saves nothing; agents use `draft_persona_from_offer`. It needs `offers.update` and runs a model, which uses credits on a hosted instance.
+- What needs you, where you already are (CR-150):
+  - **Home** opens with **Now** once a campaign runs: replies to answer, first emails to review, what went out today against what your mailboxes may send, and the last 30 days' replies.
+  - **Inbox** and **Review** in the navigation, and in the phone's bottom bar, show how much waits there.
+  - A campaign's screen shows how it is doing, and the campaign list has each one's sent emails and replies over the last 30 days.
+  - API and agents: `GET /v1/results` answers `byCampaign`. The new tool `get_outreach_status` answers in one read where a workspace stands, what is next and what waits for a person.
 - Reachable from the app (CR-145), where before only the API and agents could do it:
   - **Campaigns**: a campaign's open and click tracking (on, off, or follow the workspace) and the links never tracked, in its side panel; a sequence shows each step's tracking.
   - **Inbox**: shared drafts waiting for your approval are listed above the threads; a message you sent folds its opens and clicks (people only, or machines and scanners too); a draft folds its earlier versions, with each rewrite's instruction and the checks a version did not pass.
@@ -75,6 +85,15 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- The campaign and persona pages have tabs (CR-153), each with its own address:
+  - **Campaign**: **Progress** (its results, and where its contacts are), **Emails**, **Contacts** and **Settings**. What needs you, such as a failing launch check, stays above the tabs.
+  - **Persona**: **Calibrate and research** first, then **Who fits** and **Signals**, which save together, and **Versions**. Going from one tab to another keeps what you typed.
+- The navigation stands in groups (CR-155): the day's work first (Home, Inbox, Review, Campaigns, Results), then **Who and what** (Companies, Personas, Offers, Sequences), then **Sending** (Mailboxes, Sending domains, Do not contact). Sending domains and the do-not-contact list no longer sit behind another screen, and Search finds them. On a short tablet screen the icon rail scrolls, so Pause all sending can always be reached.
+- Clearer steps from the first visit to a running campaign (CR-150):
+  - The sign-in page says what the product does and that new and invited people continue the same way.
+  - Someone with no workspace yet opens the workspace menu from a button on the page.
+  - Home's links go to the exact place: a sending domain that fails its checks opens at the records to fix (it no longer asks you to add the domain again), and **Calibrate** opens the persona at its calibration.
+  - Home no longer says nothing is sent while a campaign is running, and a running campaign with a problem says it needs fixing, not that it cannot launch.
 - Loading and saving look the same everywhere (CR-136): a button you press now shows a small spinner and stays disabled until its action finishes (saving, sending, checking, connecting), and every screen loads with the same skeleton shapes. Nothing else changes for a running instance.
 - Screens that are loading show skeletons shaped like what is coming (rows for a list, a heading and lines for a page) and tell screen readers what is loading (CR-138).
 - A compact layout, in the manner of Linear and Slack (CR-135), so a working screen shows more before you scroll. Interface text is one step smaller (13px body), buttons and inputs are 32px, table cells, list rows and page margins are tighter, and the navigation is 224px. On a desktop the inbox's labels with their counts, its mailboxes and saved views list under **Inbox** in the left navigation, and the list keeps one line of title and whose mail, then the search. Settings lists its pages under **Settings**, and Campaigns its two lists, while open. With a mouse, Edit and Remove on promises and notes, and Change and Clear on attributes, show on hover or keyboard focus; Home's setup steps are one line each. On a touch screen every control is still at least 44px tall and nothing hides behind hover. Design system 4.0: new `target-fine` (24px) and `target-touch` (44px) tokens; `control-lg` is now 36px with a mouse. Nothing changes for self-hosters.
@@ -145,11 +164,12 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
-- Saved settings that were ignored, and one place for configuration (CR-153):
+- Saved settings that were ignored, and one place for configuration (CR-156):
   - Approval reminders count their working hours in the workspace's own send window, not the default one.
   - The new campaign wizard and the last step of connecting a mailbox show the workspace's own daily cap and ramp, not the defaults.
   - Self-hosters: a `SEND_RECIPIENT_ALLOWLIST` that is set but names no one, such as `,`, now blocks every address instead of allowing every address. Remove the variable to allow everyone.
   - docs/configuration.md lists every settings section and every variable.
+- Accessibility (CR-150): columns of buttons have a name for screen readers, the open and click tracking switches have visible labels, a campaign's side panel is a named landmark, the campaign wizard keeps its page heading after launch, and Settings marks only the open page as current.
 - Asking for a rewrite of a reply waiting for your approval no longer also approves and sends the unedited draft (CR-139).
 - Docs: the permissions console steps include `data.export`; SETUP_TOKEN needs at least 32 characters; migrations take no D1 backup (use Time Travel); Approve and enrol has no undo; autopilot is not built yet (CR-139).
 - Code cleanups: the remaining input limits are named constants in `docs/plan/CONSTANTS.md`, and duplicated helpers and unused code are gone (CR-139).

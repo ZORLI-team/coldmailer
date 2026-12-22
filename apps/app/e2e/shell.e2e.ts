@@ -101,6 +101,25 @@ describe("the shell's three shapes", () => {
     await page.close();
   });
 
+  it("CR-155 a short tablet screen scrolls the rail to its last control, and a scrolled label stands beside its icon", async () => {
+    const page = await open(1024, "/campaigns", "Campaigns");
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const pause = page.getByRole("button", { name: "Pause all sending" });
+    await pause.scrollIntoViewIfNeeded();
+    const last = page.getByRole("link", { name: "Settings and billing" });
+    await last.scrollIntoViewIfNeeded();
+    await last.hover();
+    const label = last.locator(".ce-nav-item__label");
+    expect(await label.evaluate((element) => getComputedStyle(element).clipPath)).toBe("none");
+    const [icon, words] = [await last.boundingBox(), await label.boundingBox()];
+    if (icon === null || words === null) throw new Error("the rail's item has no box");
+    expect(icon.y + icon.height).toBeLessThanOrEqual(600);
+    expect(words.x).toBeGreaterThanOrEqual(icon.x + icon.width);
+    expect(Math.abs(words.y + words.height / 2 - (icon.y + icon.height / 2))).toBeLessThan(4);
+    expect(await scrollsSideways(page)).toBe(false);
+    await page.close();
+  });
+
   it("T-090 a phone has a top bar, five bottom tabs of 44 px or more, 16 px sides and titles above their headings (CR-123)", async () => {
     const page = await open(375, "/campaigns", "Campaigns");
     expect(await page.locator(".ce-app__side").count()).toBe(0);
@@ -113,12 +132,15 @@ describe("the shell's three shapes", () => {
     });
     const tabs = page.getByRole("navigation", { name: "Main" });
     // Home takes the first tab in T-092 (CR-114); Results is in the menu sheet.
-    expect(await tabs.getByRole("link").allTextContents()).toEqual([
+    expect(await tabs.getByRole("link").locator(".ce-nav-item__label").allTextContents()).toEqual([
       "Home",
       "Inbox",
       "Review",
       "Campaigns",
     ]);
+    // CR-150: a tab says how much waits there.
+    await tabs.getByRole("link", { name: /^Inbox \d+ to answer$/ }).waitFor();
+    await tabs.getByRole("link", { name: /^Review \d+ to review$/ }).waitFor();
     for (const box of await tabs
       .locator(".ce-app-tabs__tab")
       .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect()))) {

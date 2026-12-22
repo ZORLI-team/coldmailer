@@ -7,10 +7,9 @@
  * click on the review, after a confirmation.
  */
 import type { Schemas } from "@ce/client";
-import { Button, Loading, Notice } from "@ce/ui";
+import { Button, Loading } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { AgentPrompt } from "../../../../components/guide/agent-prompt.tsx";
 import { canOpen, resumeAt, stepBefore } from "../../../../components/wizard/steps.ts";
 import { WizardFrame } from "../../../../components/wizard/wizard-frame.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -97,7 +96,8 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
   if (draft !== null && draft.status !== "draft")
     return (
       <Shell>
-        <Notice title={ct("launched.title", { name: draft.name })}>{ct("launched.text")}</Notice>
+        <h1 className="ui-title">{ct("launched.title", { name: draft.name })}</h1>
+        <p className="ui-body">{ct("launched.text")}</p>
         <span>
           <Button asChild variant="primary">
             <Link to="/campaigns/$id" params={{ id: draft.id }}>
@@ -229,7 +229,7 @@ export function CampaignWizard({ search, go }: CampaignWizardProps) {
         open(step);
       }}
       help={<StepHelp step={current} draft={draft} />}
-      prompt={<AgentPrompt prompt={stepPrompt(current, draft)} look="compact" />}
+      prompt={stepPrompt(current, draft)}
     >
       {body}
     </WizardFrame>

@@ -21,6 +21,7 @@ import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import { APPROVE, DANIEL, reviewRoutes } from "./fixtures/review.ts";
 import { resetSdk } from "./fixtures/sdk.ts";
+import { openTab } from "./fixtures/tabs.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -93,6 +94,7 @@ describe("archiving a campaign", () => {
     expect(screen.queryByText("Launch checks pass")).toBeNull();
     for (const name of ["Launch campaign", "Pause campaign", "Resume campaign", "Archive campaign"])
       expect(screen.queryByRole("button", { name })).toBeNull();
+    await openTab("Settings");
     const rules = within(screen.getByRole("form", { name: "Sending rules" }));
     expect(rules.queryByRole("button", { name: "Save sending rules" })).toBeNull();
     expect(rules.getByRole<HTMLInputElement>("textbox", { name: "Subject line B" }).disabled).toBe(

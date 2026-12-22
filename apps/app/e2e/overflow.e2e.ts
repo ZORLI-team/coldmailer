@@ -48,6 +48,11 @@ const SCREENS = [
 /** List screens whose first item opens a screen of its own. */
 const DETAILS = ["campaigns", "companies", "offers", "personas", "sequences"];
 
+const TABS: Readonly<Record<string, readonly string[]>> = {
+  campaigns: ["emails", "contacts", "settings"],
+  personas: ["fits", "signals", "versions"],
+};
+
 let stack: Stack;
 let browser: Browser;
 let founder: BrowserContext;
@@ -113,7 +118,11 @@ describe("no sideways overflow", () => {
       const problems: string[] = [];
       const details: string[] = [];
       for (const section of DETAILS) details.push(await firstDetail(page, section));
-      for (const path of [...SCREENS, ...details]) {
+      // The parts behind a campaign's and a persona's tabs (CR-153).
+      const tabs = details.flatMap((at) =>
+        (TABS[at.split("/")[1] ?? ""] ?? []).map((tab) => `${at}?tab=${tab}`),
+      );
+      for (const path of [...SCREENS, ...details, ...tabs]) {
         await page.goto(`${stack.appOrigin}${path}`);
         await settle(page);
         problems.push(...(await problemsAt(page, path)));

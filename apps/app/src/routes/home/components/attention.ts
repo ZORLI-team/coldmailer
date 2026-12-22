@@ -10,6 +10,8 @@ export interface Attention {
   key: string;
   text: string;
   link: StepLink;
+  /** The link's own words, so two links on the list never read the same (CR-150). */
+  action: string;
 }
 
 /** Signed-out mailboxes and failing sending domains. */
@@ -20,13 +22,15 @@ export function needsAttention(reads: StepReads): Attention[] {
       key: mailbox.id,
       text: ht("attention.mailbox", { address: mailbox.address }),
       link: { to: "/mailboxes" } as const,
+      action: ht("attention.mailbox.open"),
     }));
   const domains = (reads.domains.data?.items ?? [])
     .filter((domain) => domain.status === "failing")
     .map((domain) => ({
       key: domain.domain,
       text: ht("attention.domain", { domain: domain.domain }),
-      link: { to: "/mailboxes/domains" } as const,
+      link: { to: "/mailboxes/domains", hash: "records-to-fix" } as const,
+      action: ht("attention.domain.open"),
     }));
   return [...mailboxes, ...domains];
 }

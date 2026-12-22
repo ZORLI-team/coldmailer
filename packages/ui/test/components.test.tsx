@@ -12,6 +12,7 @@ import {
   LetterSlot,
   Nav,
   NavItem,
+  TableHead,
   Notice,
   StatusChip,
 } from "../src/index.ts";
@@ -103,6 +104,23 @@ describe("documented variants", () => {
     );
     await userEvent.click(pressed);
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("CR-150 NavItem reads out what its count means, and a nameless column header keeps its name as text", () => {
+    render(
+      <>
+        <NavItem href="/inbox" icon="inbox" label="Inbox" count={4} countLabel="4 to answer" />
+        <table>
+          <thead>
+            <tr>
+              <TableHead aria-label="Actions" />
+            </tr>
+          </thead>
+        </table>
+      </>,
+    );
+    expect(screen.getByRole("link", { name: /^Inbox\s+4 to answer$/ })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Actions" }).textContent).toBe("Actions");
   });
 
   it("AC-F014-3 NavItem marks the current page and shows waiting work", () => {

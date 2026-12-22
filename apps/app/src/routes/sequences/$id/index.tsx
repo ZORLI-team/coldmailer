@@ -18,6 +18,8 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { sqw } from "../components/messages.ts";
@@ -92,6 +94,9 @@ function SequenceScreen() {
           })}
           actions={
             <>
+              {sequence.archivedAt === undefined ? (
+                <AgentFill prompt={gt("for.sequenceEdit", { name: sequence.name })} />
+              ) : null}
               <VersionPicker sequence={shown ?? sequence} onPick={setViewing} />
               <ArchiveControl
                 kind="sequence"

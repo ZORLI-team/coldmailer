@@ -108,7 +108,7 @@ describe("the persona agent's chat", () => {
         [SAVE]: () => json(200, persona({ version: 4, contentVersion: 4 })),
       }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     const agent = await chat();
     expect(await agent.findByText(/No messages yet/)).toBeTruthy();
     await userEvent.type(
@@ -185,7 +185,7 @@ describe("the persona agent's chat", () => {
         [RESET]: () => json(200, EMPTY_CONVERSATION),
       }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     const agent = await chat();
     await userEvent.type(agent.getByLabelText("Message"), "Who else?");
     await userEvent.click(agent.getByRole("button", { name: "Send" }));
@@ -207,7 +207,7 @@ describe("the persona agent's chat", () => {
         [TELL]: () => apiError(422, "persona_agent.reply_failed"),
       }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=fits`);
     const agent = await chat();
     expect(
       await agent.findByText(

@@ -59,6 +59,9 @@ export function TrackingForm({ control, editable, saving, error, onSave }: Track
 
   return (
     <form className="ce-sequence__rule" onSubmit={submit}>
+      <span className="ui-label" aria-hidden="true">
+        {tw("tracking.opens")}
+      </span>
       <SegmentedControl
         label={tw("tracking.opens")}
         options={OPTIONS}
@@ -66,6 +69,9 @@ export function TrackingForm({ control, editable, saving, error, onSave }: Track
         onValueChange={setOpens}
         disabled={!editable}
       />
+      <span className="ui-label" aria-hidden="true">
+        {tw("tracking.clicks")}
+      </span>
       <SegmentedControl
         label={tw("tracking.clicks")}
         options={OPTIONS}

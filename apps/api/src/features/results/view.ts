@@ -11,6 +11,7 @@ import { modelProviders } from "@ce/adapters/models";
 import { RESULTS_COUNT_ROWS_MAX } from "@ce/core/constants";
 import {
   and,
+  campaigns,
   eq,
   gte,
   inJsonList,
@@ -23,7 +24,7 @@ import {
   type ScopedRepository,
 } from "@ce/db";
 import { busyDomains } from "./domains.ts";
-import { ALL_CAMPAIGNS, dayOf, type ResultDimension } from "./keys.ts";
+import { ALL_CAMPAIGNS, NO_CAMPAIGN, dayOf, type ResultDimension } from "./keys.ts";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -70,6 +71,8 @@ export interface ResultsView {
   byStep: RateGroup[];
   byMailbox: RateGroup[];
   byModel: ModelGroup[];
+  /** Each campaign's own totals, most sent first; empty when one campaign is asked for (CR-150). */
+  byCampaign: RateGroup[];
   busyDomains: { domain: string; sent: number; limit: number }[];
 }
 
@@ -181,6 +184,47 @@ export function modelLabelOf(model: string): string {
 
 const bySent = (a: RateGroup, b: RateGroup) => b.sent - a.sent || a.label.localeCompare(b.label);
 
+/**
+ * Every campaign's totals for the period in one read (CR-150), so the
+ * campaigns list and an agent need not ask once per campaign. Counts of
+ * sends outside any campaign are left out.
+ */
+async function campaignTotals(
+  workspace: ScopedRepository,
+  query: ResultsQuery,
+): Promise<RateGroup[]> {
+  const rows = await workspace.aggregate(
+    resultCounts,
+    {
+      key: resultCounts.campaign,
+      sent: sumOf(resultCounts.sent),
+      contacted: sumOf(resultCounts.contacted),
+      replied: sumOf(resultCounts.replied),
+      positive: sumOf(resultCounts.positive),
+      unsubscribed: sumOf(resultCounts.unsubscribed),
+    },
+    {
+      where: and(
+        eq(resultCounts.dimension, "total"),
+        ne(resultCounts.campaign, ALL_CAMPAIGNS),
+        ne(resultCounts.campaign, NO_CAMPAIGN),
+        gte(resultCounts.day, periodStart(query.now, query.days)),
+      ),
+      groupBy: [resultCounts.campaign],
+      limit: RESULTS_COUNT_ROWS_MAX,
+    },
+  );
+  if (rows.length === 0) return [];
+  const named = await workspace.select(campaigns, {
+    where: inJsonList(
+      campaigns.id,
+      rows.map((row) => row.key),
+    ),
+  });
+  const names = new Map(named.map((row): [string, string] => [row.id, row.name]));
+  return rows.map((row) => ({ ...row, label: names.get(row.key) ?? row.key })).sort(bySent);
+}
+
 export async function resultsView(
   workspace: ScopedRepository,
   query: ResultsQuery,
@@ -224,6 +268,7 @@ export async function resultsView(
         } satisfies ModelGroup;
       })
       .sort((a, b) => b.drafts - a.drafts || a.key.localeCompare(b.key)),
+    byCampaign: query.campaignId === null ? await campaignTotals(workspace, query) : [],
     busyDomains: await busyDomains(workspace, dayOf(query.now)),
   };
 }

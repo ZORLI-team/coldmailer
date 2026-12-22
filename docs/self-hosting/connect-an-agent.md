@@ -42,6 +42,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 
 | Tool | What it does |
 | --- | --- |
+| `get_outreach_status` | Where the workspace stands, in one read: each setup step (done, started or to do) with its screen and tools, the next step, what waits for a person, and each campaign's results over the last 30 days. Good to call first (CR-150) |
 | `list_mailboxes`, `get_mailbox_connect_options`, `get_mailbox_health` | The mailboxes you may see, what a mailbox may be connected through, and each mailbox's health |
 | `get_inbox_counts` | How many threads need a reply, need a review, or carry each reply intent |
 | `list_threads`, `search_threads`, `get_thread` | Find and read inbox threads |
@@ -65,6 +66,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `start_mailbox_connection` | Start connecting a Google mailbox: answers the provider's sign-in page, which you open and sign in on; the mailbox connects when you land back in the app |
 | `add_domain`, `check_domain` | Add a sending domain, check it again (DNS lookups only) |
 | `create_offer`, `update_offer` | Create an offer or save a new version |
+| `draft_persona_from_offer` | Draft a persona from what an offer says (runs a model: credits in hosted mode; saves nothing) (CR-151) |
 | `draft_offer_from_url` | Draft an offer from a product page (runs a model: credits in hosted mode; saves nothing) |
 | `create_persona`, `update_persona`, `start_persona_from_template` | Create a persona, save a new version (with its site signal rules: `siteSignals` lists the signal codes `required`, `excluded` and `boosted`), or copy a template |
 | `message_persona_builder` | Talk to the persona builder (runs a model: credits in hosted mode; saves nothing) |

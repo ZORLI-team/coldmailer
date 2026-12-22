@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Configuration comes from one place (CR-153). The API reads its environment
+ * Configuration comes from one place (CR-156). The API reads its environment
  * only in `apps/api/src/config`, addresses of outside services that code
  * calls are written once, and docs/configuration.md names every variable,
  * secret and settings section, so nothing can be configured that is not
@@ -66,7 +66,7 @@ const documentation = read("docs/configuration.md");
 const undocumented = (names) => names.filter((name) => !documentation.includes(`\`${name}\``));
 
 describe("central configuration", () => {
-  it("CR-153 only config/worker-env.ts reads the Worker's environment outside a request", () => {
+  it("CR-156 only config/worker-env.ts reads the Worker's environment outside a request", () => {
     const readers = apiCode.filter((file) => {
       const text = withoutComments(read(file));
       return (
@@ -77,7 +77,7 @@ describe("central configuration", () => {
     expect(readers).toEqual([WORKER_ENV]);
   });
 
-  it("CR-153 the addresses of BuildBase and Cloudflare's API are written once", () => {
+  it("CR-156 the addresses of BuildBase and Cloudflare's API are written once", () => {
     for (const [address, home] of [
       ["https://api.console.buildbase.app", "packages/core/src/deployment/index.ts"],
       ["https://api.cloudflare.com/client/v4", "apps/api/src/platform/cloudflare/api.ts"],
@@ -90,7 +90,7 @@ describe("central configuration", () => {
     }
   });
 
-  it("CR-153 docs/configuration.md names every variable and secret of the API Worker", () => {
+  it("CR-156 docs/configuration.md names every variable and secret of the API Worker", () => {
     const env = read("apps/api/src/config/env.ts");
     const blocks = captures(
       env,
@@ -102,7 +102,7 @@ describe("central configuration", () => {
     expect(undocumented(names)).toEqual([]);
   });
 
-  it("CR-153 docs/configuration.md names every settings section", () => {
+  it("CR-156 docs/configuration.md names every settings section", () => {
     const keys = apiCode.flatMap((file) => {
       const text = read(file);
       return captures(text, /defineSettingsSection\(\{\s*key:\s*([^,]+),/g).map((key) => {
@@ -114,7 +114,7 @@ describe("central configuration", () => {
     expect(undocumented(keys)).toEqual([]);
   });
 
-  it("CR-153 docs/configuration.md names every variable the scripts and checks read", () => {
+  it("CR-156 docs/configuration.md names every variable the scripts and checks read", () => {
     const names = [
       ...captures(read("scripts/e2e-real/lib/config.mjs"), /\bname: "([A-Z][A-Z0-9_]+)"/g),
       ...["apps", "packages", "scripts"]

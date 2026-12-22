@@ -9,6 +9,7 @@
 import { Button, Icon, StatusChip } from "@ce/ui";
 import { useState } from "react";
 import { useViewport } from "../../../components/layout/viewport.ts";
+import { setupPathMode } from "../../../lib/setup-path-mode.ts";
 import { ht } from "./messages.ts";
 import { StepAnchor } from "./step-link.tsx";
 import type { HomeStep } from "./steps.ts";
@@ -42,7 +43,10 @@ function Row({ step, next }: { step: HomeStep; next: boolean }) {
       <Chip step={step} />
       {next ? null : (
         <Button asChild variant="secondary" className="ce-home-step__action">
-          <StepAnchor link={step.action.link}>
+          <StepAnchor
+            link={step.action.link}
+            onClick={step.status === "done" ? undefined : setupPathMode.start}
+          >
             {step.action.label}
             <span className="sr-only">{`: ${step.title}`}</span>
           </StepAnchor>

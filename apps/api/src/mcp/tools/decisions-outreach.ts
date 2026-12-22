@@ -37,6 +37,7 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   // Personas and the persona builder (T-044, T-045).
   listPersonas: tool("read", "list_personas"),
   createPersona: tool("write", "create_persona"),
+  draftPersona: tool("write", "draft_persona_from_offer"),
   getPersona: tool("read", "get_persona"),
   savePersonaVersion: tool("write", "update_persona"),
   getPersonaAgent: tool("read", "get_persona_builder"),

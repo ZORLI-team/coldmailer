@@ -50,7 +50,16 @@ export function domainStep(list: Schemas.SendingDomainList): Outcome {
     return { status: "done", detail: ht("step.domain.done", { domain: passing.domain }) };
   const added = cold[0];
   if (added !== undefined)
-    return { status: "waiting", detail: ht("step.domain.pending", { domain: added.domain }) };
+    return {
+      status: "waiting",
+      detail: ht(added.status === "failing" ? "step.domain.failing" : "step.domain.pending", {
+        domain: added.domain,
+      }),
+      // The domain is there: send the person to its records, not to add it again (CR-150).
+      link: { to: "/mailboxes/domains", hash: "records-to-fix" },
+      label: ht("step.domain.fix"),
+      prompt: ht("prompt.domain.fix", { domain: added.domain }),
+    };
   const main = list.items[0];
   if (main === undefined) return { status: "todo", detail: ht("step.domain.todo") };
   return { status: "waiting", detail: ht("step.domain.main", { domain: main.domain }) };
@@ -79,7 +88,7 @@ export function calibrationStep(reads: StepReads): Outcome {
   const answer = reads.calibration.data;
   if (persona === undefined || answer === null || answer === undefined)
     return { status: "todo", detail: ht("step.calibrate.todo", { size: CALIBRATION_SAMPLE_SIZE }) };
-  const link = { to: "/personas/$id", id: persona.id } as const;
+  const link = { to: "/personas/$id", id: persona.id, hash: "calibration" } as const;
   const run = answer.calibration;
   if (run === null || run.sample.length === 0)
     return {

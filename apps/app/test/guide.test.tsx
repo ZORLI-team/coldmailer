@@ -113,6 +113,7 @@ describe("the guide pieces", () => {
       "prompt.domain": ["add_domain", "check_domain"],
       "prompt.domain.any": ["add_domain", "check_domain"],
       "prompt.offer": ["draft_offer_from_url", "create_offer"],
+      "prompt.domain.fix": ["check_domain", "list_domains"],
       "prompt.offer.any": ["draft_offer_from_url", "create_offer"],
       "prompt.persona": ["list_persona_templates", "start_persona_from_template"],
       "prompt.sequence": ["list_sequence_templates", "start_sequence_from_template"],
@@ -126,6 +127,7 @@ describe("the guide pieces", () => {
       ],
       "prompt.campaign": ["create_campaign", "get_handoff_link"],
       "prompt.all": [
+        "get_outreach_status",
         "list_mailboxes",
         "list_domains",
         "list_offers",

@@ -20,6 +20,7 @@ import { useCampaignsStyles } from "../../styles/screens/campaigns.ts";
 import { lw } from "./components/messages.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import { ct } from "./new/components/messages.ts";
+import { useResults } from "../results/queries.ts";
 import { useCampaigns, type CampaignSummary } from "./queries.ts";
 
 export const Route = createFileRoute("/campaigns/")({
@@ -44,6 +45,11 @@ function CampaignsScreen() {
   useSequencesStyles();
   useCampaignsStyles();
   const campaigns = useCampaigns();
+  const results = useResults({});
+  const numbers =
+    results.data === undefined
+      ? null
+      : new Map(results.data.byCampaign.map((each) => [each.key, each]));
   const viewport = useViewport();
   const newCampaign = (
     <Button asChild variant="primary">
@@ -65,7 +71,7 @@ function CampaignsScreen() {
   else
     body = (
       <>
-        <CampaignList campaigns={campaigns.data.items} viewport={viewport} />
+        <CampaignList campaigns={campaigns.data.items} numbers={numbers} viewport={viewport} />
         {viewport === "phone" ? <SendingRow campaigns={campaigns.data.items} /> : null}
       </>
     );

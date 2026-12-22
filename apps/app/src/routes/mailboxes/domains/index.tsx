@@ -9,6 +9,8 @@ import { EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { SettingsLock } from "../../settings/components/settings-lock.tsx";
 import { mxw } from "../components/messages.ts";
@@ -84,6 +86,7 @@ function SendingDomainsScreen() {
         back={<Link to="/mailboxes">{mxw("sendingDomains.back")}</Link>}
         title={mxw("sendingDomains.title")}
         text={mxw("sendingDomains.text")}
+        actions={<AgentFill prompt={gt("for.domain")} />}
       />
       <SettingsLock>{body}</SettingsLock>
       <ConfirmDialog

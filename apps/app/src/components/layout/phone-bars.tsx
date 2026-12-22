@@ -7,9 +7,10 @@
  */
 import { Button, Icon, NavItem } from "@ce/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { mainNav } from "../../config/nav.ts";
+import { mainNav, navEntryOf } from "../../config/nav.ts";
 import { t } from "../../messages/index.ts";
 import { st } from "./messages.ts";
+import { useNavCounts } from "./nav-counts.ts";
 import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
 
 export interface PhoneBarProps {
@@ -46,9 +47,8 @@ export function PhoneTopBar({
 }
 
 export function PhoneTabBar({ onOpenMenu }: PhoneBarProps) {
-  const section = useRouterState({
-    select: (state) => state.location.pathname.split("/")[1] ?? "",
-  });
+  const current = useRouterState({ select: (state) => navEntryOf(state.location.pathname)?.id });
+  const counts = useNavCounts();
   return (
     <nav aria-label={t("nav.label")} className="ce-app-tabs">
       {mainNav
@@ -59,13 +59,14 @@ export function PhoneTabBar({ onOpenMenu }: PhoneBarProps) {
             asChild
             icon={entry.icon}
             label={t(entry.label)}
-            current={section === entry.id || entry.to === `/${section}`}
+            current={entry.id === current}
             className="ce-app-tabs__tab"
+            {...counts(entry.id)}
           >
             {entry.to === undefined ? (
               <Link to="/$section" params={{ section: entry.id }} />
             ) : (
-              <Link to={entry.to} activeOptions={{ exact: entry.to === "/" }} />
+              <Link to={entry.to} activeOptions={{ exact: true }} />
             )}
           </NavItem>
         ))}

@@ -140,7 +140,7 @@ describe("the new campaign wizard", () => {
     await title("Which mailboxes send it?");
   });
 
-  it("CR-153 the mailboxes step shows the workspace's own daily cap, not the default", async () => {
+  it("CR-156 the mailboxes step shows the workspace's own daily cap, not the default", async () => {
     const value = {
       dailyCap: 12,
       rampStartPerDay: 3,

@@ -49,7 +49,7 @@ describe("a campaign's tracking", () => {
         [ACCESS]: access(["campaigns.launch", "resources.read"]),
       }),
     );
-    renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
+    renderAppAt(`/campaigns/${CAMPAIGN_ID}?tab=settings`);
     const section = await screen.findByRole("region", { name: "Open and click tracking" });
     const links = await within(section).findByRole("textbox", { name: "Links never tracked" });
     expect((links as HTMLTextAreaElement).value).toBe("https://cal.example.com/");
@@ -72,7 +72,7 @@ describe("a campaign's tracking", () => {
         [ACCESS]: access(["resources.read"]),
       }),
     );
-    renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
+    renderAppAt(`/campaigns/${CAMPAIGN_ID}?tab=settings`);
     const section = await screen.findByRole("region", { name: "Open and click tracking" });
     expect(
       await within(section).findByText("Only someone who may launch campaigns changes tracking."),

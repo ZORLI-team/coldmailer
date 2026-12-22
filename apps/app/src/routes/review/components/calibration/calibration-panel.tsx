@@ -8,6 +8,7 @@
 import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { Button, Loading, Notice } from "@ce/ui";
 import { fillMessage } from "../../../../messages/fill.ts";
+import { useArriveAt } from "../../../../lib/arrive-at.ts";
 import { rw } from "../messages.ts";
 import { useCalibration, useCalibrationChanges } from "../../queries.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
@@ -19,6 +20,7 @@ import "../../../../styles/screens/calibration.css";
 export function CalibrationPanel({ personaId }: { personaId: string }) {
   const calibration = useCalibration(personaId);
   const changes = useCalibrationChanges();
+  useArriveAt("calibration", !calibration.isPending);
   const start = () => {
     changes.start.mutate({ path: { id: personaId } });
   };
@@ -64,7 +66,7 @@ export function CalibrationPanel({ personaId }: { personaId: string }) {
   }
   const sample = calibration.data?.calibration;
   return (
-    <section className="ce-calibration" aria-labelledby="calibration-title">
+    <section id="calibration" className="ce-calibration" aria-labelledby="calibration-title">
       <div className="ce-calibration__head">
         <h2 id="calibration-title" className="ui-title">
           {rw("calibration.title", { size: sample?.sample.length ?? CALIBRATION_SAMPLE_SIZE })}

@@ -23,9 +23,11 @@ export type StepLink =
         | "/companies/import"
         | "/campaigns"
         | "/campaigns/new";
+      /** The part of the screen to land on. */
+      hash?: string;
     }
   | { to: "/campaigns/$id"; id: string }
-  | { to: "/personas/$id"; id: string };
+  | { to: "/personas/$id"; id: string; hash?: string };
 
 /** Why a step matters, about how long it takes, and what to have ready (CR-126). */
 export interface StepGuide {
@@ -72,4 +74,6 @@ export interface Outcome {
   detail: string;
   link?: StepLink;
   label?: string;
+  /** The agent's prompt, when it differs from the step's first one. */
+  prompt?: string;
 }

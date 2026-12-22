@@ -186,7 +186,7 @@ describe("templates and the first-email lint", () => {
     expect(parseAllowlist("  ")).toBeNull();
   });
 
-  it("CR-153 an allowlist that is set but names no one mails no one", async () => {
+  it("CR-156 an allowlist that is set but names no one mails no one", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const mailbox = await smtpMailbox(workspaceId);
     const staging = sendContext({ recipientAllowlist: parseAllowlist(" , ") });

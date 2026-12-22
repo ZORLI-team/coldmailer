@@ -9,7 +9,8 @@
  * (CR-123, UI-18). A member who does not set the workspace up sees only
  * their own step, connecting their mailbox when their role may, and where
  * they will work (CR-123, UI-4). Signed in with no workspace yet, Home says
- * how to make the first one (CR-126).
+ * how to make the first one (CR-126). Once a campaign has launched, what waits
+ * for a person and what went out come before the steps left (CR-150).
  */
 import { Loading } from "@ce/ui";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
@@ -22,7 +23,9 @@ import { FirstWorkspace } from "./first-workspace.tsx";
 import { GuidesList, HomeGuide } from "./guides.tsx";
 import { ht } from "./messages.ts";
 import { NeedsYou } from "./needs-you.tsx";
+import { Today } from "./today.tsx";
 import { NextStep } from "./next-step.tsx";
+import { startsFromWebsite, WebsiteStart } from "./website-start.tsx";
 import { allAnswered, homeSteps, nextStep, STEP_COUNT, type HomeStep } from "./steps.ts";
 import "../../../styles/screens/home.css";
 
@@ -49,6 +52,11 @@ function headline(steps: readonly HomeStep[], ready: boolean): { title: string; 
   const title = ht(launched ? "title.finish" : "title");
   if (steps.length === 0 || left === steps.length)
     return { title, text: ht("text", { count: STEP_COUNT }) };
+  if (launched)
+    return {
+      title,
+      text: ht(left === 1 ? "text.finish.one" : "text.finish.many", { left, count: steps.length }),
+    };
   return {
     title,
     text: ht(left === 1 ? "text.left.one" : "text.left.many", { left, count: steps.length }),
@@ -76,6 +84,7 @@ export function HomeScreen() {
   const attention = answered ? needsAttention(reads) : [];
   const ready = answered && next === null && attention.length === 0;
   const launched = all.some((step) => step.id === "campaign" && step.status === "done");
+  const website = setsUp === true && startsFromWebsite(steps);
   const { title, text } = noWorkspace
     ? { title: ht("noWorkspace.title"), text: ht("noWorkspace.text") }
     : setsUp === false
@@ -90,7 +99,9 @@ export function HomeScreen() {
     body = (
       <>
         <NeedsYou items={attention} />
-        <NextStep step={next} total={steps.length} launched={setsUp && launched} />
+        <Today launched={launched} />
+        {website ? <WebsiteStart /> : null}
+        <NextStep step={next} total={steps.length} launched={setsUp && launched} second={website} />
         {steps.length === 0 ? null : <Checklist steps={steps} next={next} />}
       </>
     );
