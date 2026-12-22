@@ -9,7 +9,8 @@
  * fresh deployment's app reaches its API with no variable set. Saving origins
  * in setup replaces the default with an exact list.
  */
-import { isLocalHost, registrableDomain } from "./registrable-domain.ts";
+import { isSecureUrl } from "@ce/core/deployment";
+import { registrableDomain } from "./registrable-domain.ts";
 
 /** Where the allowed app origins came from. */
 export type AppOriginSource = "variable" | "settings" | "derived";
@@ -27,7 +28,7 @@ export function isWebOrigin(value: string): boolean {
   if (!URL.canParse(value)) return false;
   const url = new URL(value);
   if (url.origin !== value) return false;
-  return url.protocol === "https:" || (url.protocol === "http:" && isLocalHost(url.hostname));
+  return isSecureUrl(url);
 }
 
 /** The derived default for an API served from `apiBaseUrl`. */

@@ -251,7 +251,7 @@ export async function undoApproval(context: ApprovalContext, draftId: string): P
       before: { status: "approved", version: draft.version },
       after: { status: "needs_approval", version: draft.version },
     }),
-    ...waitingAgain(runtime, draft, now),
+    ...(await waitingAgain(runtime, context.logger, draft, now)),
   ]);
   context.logger.info("approval.undone", { version: draft.version });
   return { ...draft, status: "needs_approval", statusReason: null };

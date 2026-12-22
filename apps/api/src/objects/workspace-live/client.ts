@@ -35,6 +35,3 @@ export const liveChangeSchema = z.strictObject({
   mailboxId: z.string(),
 });
 export type LiveChange = z.infer<typeof liveChangeSchema>;
-
-/** The close code that asks the app to fetch a new ticket and connect again. */
-export const LIVE_RENEW_CLOSE_CODE = 4001;

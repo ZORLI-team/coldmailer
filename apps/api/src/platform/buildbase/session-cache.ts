@@ -9,14 +9,16 @@
  * enough to answer that, and when it is gone the sign-in counts as old. KV
  * is never the source of truth: a miss asks BuildBase.
  */
-import { RECENT_SIGNIN_FOR_SENSITIVE_MINUTES, SESSION_CACHE_SECONDS } from "@ce/core/constants";
+import {
+  KV_TTL_MIN_SECONDS,
+  RECENT_SIGNIN_FOR_SENSITIVE_MINUTES,
+  SESSION_CACHE_SECONDS,
+} from "@ce/core/constants";
 import { z } from "zod";
 import type { MemberAccess } from "./permissions.ts";
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
-/** Cloudflare KV refuses an `expirationTtl` shorter than this many seconds. */
-const KV_SHORTEST_LIFETIME = 60;
 
 const userSchema = z.strictObject({
   id: z.string().min(1),
@@ -64,11 +66,11 @@ export async function sessionDigest(sessionId: string): Promise<string> {
 export function kvSessionCache(kv: KVNamespace, now: () => number): SessionCache {
   const freshFor = SESSION_CACHE_SECONDS * MS_PER_SECOND;
   const keepSession = Math.max(
-    KV_SHORTEST_LIFETIME,
+    KV_TTL_MIN_SECONDS,
     SESSION_CACHE_SECONDS,
     RECENT_SIGNIN_FOR_SENSITIVE_MINUTES * SECONDS_PER_MINUTE,
   );
-  const keepAccess = Math.max(KV_SHORTEST_LIFETIME, SESSION_CACHE_SECONDS);
+  const keepAccess = Math.max(KV_TTL_MIN_SECONDS, SESSION_CACHE_SECONDS);
   const sessionKey = async (id: string) => `${SESSION_KEY_PREFIX}${await sessionDigest(id)}`;
   const accessKey = async (id: string, workspaceId: string) =>
     `${await sessionKey(id)}:workspace:${workspaceId}`;

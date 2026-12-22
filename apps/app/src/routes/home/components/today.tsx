@@ -7,6 +7,7 @@
  * out.
  */
 import { useGetMailboxHealth, useGetResults, type Schemas } from "@ce/client";
+import { RESULTS_PERIOD_DAYS_DEFAULT } from "@ce/core/constants";
 import { Loading } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -88,7 +89,10 @@ export function Today({ launched }: { launched: boolean }) {
           </Tile>
         )}
         {totals === undefined ? null : (
-          <Tile value={formatCount(totals.replied)} label={ht("now.results")}>
+          <Tile
+            value={formatCount(totals.replied)}
+            label={ht("now.results", { days: RESULTS_PERIOD_DAYS_DEFAULT })}
+          >
             <Link className="ce-home-now__link" to="/results">
               {ht("now.results.open", { sent: formatCount(totals.sent) })}
             </Link>

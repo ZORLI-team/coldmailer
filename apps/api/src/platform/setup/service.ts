@@ -14,6 +14,7 @@
 import { AppError } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import type { AppOriginPolicy } from "../../config/index.ts";
+import { type WorkerSecrets, workerSecretsOf } from "../../config/index.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { Fetch } from "../../observability/index.ts";
 import { createSettings, freshReadsCache, type SettingsCache } from "../settings/index.ts";
@@ -37,14 +38,7 @@ import { BUILDBASE_API_TOKEN, BUILDBASE_CLIENT_SECRET, storeSecret } from "./sec
 import { createSetupCodeStore } from "./setup-code.ts";
 import { setupSections, isSetUp, type SetupState } from "./state.ts";
 import { createSetupStore, type SetupStore, type StoredSetup } from "./store.ts";
-import {
-  checkRecoveryToken,
-  checkSetupToken,
-  hasSetupToken,
-  setupSecretsOf,
-  tokenRetired,
-  type SetupSecrets,
-} from "./token.ts";
+import { checkRecoveryToken, checkSetupToken, hasSetupToken, tokenRetired } from "./token.ts";
 
 export { BUILDBASE_API_TOKEN, BUILDBASE_CLIENT_SECRET } from "./secrets.ts";
 
@@ -152,14 +146,14 @@ function actorName(actor: SetupActor): string {
   return actor.via === "token" ? SETUP_TOKEN_ACTOR : actor.userId;
 }
 
-function accessKind(state: SetupState, secrets: SetupSecrets): SetupAccessKind {
+function accessKind(state: SetupState, secrets: WorkerSecrets): SetupAccessKind {
   if (tokenRetired(state)) return "admin";
   return hasSetupToken(secrets) ? "setup_token" : "setup_code";
 }
 
 export function createSetup(options: SetupOptions): Setup {
   const { runtime, cache, logger } = options;
-  const secrets: SetupSecrets = setupSecretsOf(options.env);
+  const secrets: WorkerSecrets = workerSecretsOf(options.env);
   const vaultEnv = { MASTER_KEY: secrets.MASTER_KEY };
   const vault = createVault({ db: runtime.db, env: vaultEnv, now: runtime.now });
   const settings = createSettings({

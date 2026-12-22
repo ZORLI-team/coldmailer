@@ -7,6 +7,7 @@
 import type { Logger } from "@ce/core/logger";
 import type { Database } from "@ce/db";
 import type { WorkerBindings } from "../../config/index.ts";
+import { workerEnv } from "../../config/index.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { notifierOf, type BuildBaseNotifier } from "../../platform/buildbase/index.ts";
 import { setupOf } from "../../platform/setup/index.ts";
@@ -51,6 +52,6 @@ export function notifyDepsFor(
 
 /** The dependencies on the running Worker. */
 export const workerDeps: NotifyDepsSource = async (logger) => {
-  const { env } = await import("cloudflare:workers");
+  const env = await workerEnv();
   return notifyDepsFor(env, logger);
 };

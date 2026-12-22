@@ -16,6 +16,7 @@ import {
   type Database,
   type ScopedRepository,
 } from "@ce/db";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { builderFor, NEW_PERSONA_KEY } from "../../agents/persona-builder/client.ts";
 import type { PersonaBuilder } from "../../agents/persona-builder/index.ts";
@@ -29,7 +30,7 @@ export interface ConversationDeps {
 }
 
 export const workerConversations: ConversationDeps = {
-  namespace: async () => (await import("cloudflare:workers")).env.PERSONA_BUILDER,
+  namespace: async () => (await workerEnv()).PERSONA_BUILDER,
 };
 
 /** Records that `userId` talks to the agent about `personaKey` (a persona id or `new`). */

@@ -5,11 +5,11 @@
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Context } from "hono";
+import { workerSecretsOf } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { callerOf } from "../../../http/routes/events/caller.ts";
 import type { AppEnv } from "../../../http/types.ts";
 import { kvSettingsCache } from "../../../platform/settings/index.ts";
-import { setupSecretsOf } from "../../../platform/setup/index.ts";
 import { createVault } from "../../../platform/vault/index.ts";
 import type { Actor, Change, TrackingContext } from "../context.ts";
 import { trackingFetch } from "../network.ts";
@@ -25,7 +25,7 @@ export function setTrackingClock(next: () => number): () => number {
 
 export function trackingOf(c: Context<AppEnv>): TrackingContext {
   const runtime = createEventRuntime(c.env, { now: () => clock() });
-  const { MASTER_KEY } = setupSecretsOf(c.env);
+  const { MASTER_KEY } = workerSecretsOf(c.env);
   return Object.freeze({
     runtime,
     vault: createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now }),

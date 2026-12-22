@@ -6,7 +6,7 @@ import {
 } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { CONFIGURED, errorOf, get, testApp } from "../fixtures/http.ts";
-import { API_RATE_LIMIT_BINDING, PUBLIC_RATE_LIMIT_BINDING } from "./rate-limit.ts";
+import { RATE_LIMITERS } from "../../config/index.ts";
 
 /** A limiter that lets `allowed` requests through per key, and records the keys. */
 function scripted(allowed: number) {
@@ -29,7 +29,7 @@ describe("REST API rate limits (CR-144)", () => {
   it("CR-144 a public route that checks a code is limited per IP address, with Retry-After", async () => {
     const { app } = testApp();
     const { limiter, seen } = scripted(1);
-    const env = { ...CONFIGURED, [PUBLIC_RATE_LIMIT_BINDING]: limiter };
+    const env = { ...CONFIGURED, [RATE_LIMITERS.public]: limiter };
     expect((await get(app, "/health", IP, env)).status).toBe(200);
     const limited = await get(app, "/health", IP, env);
     expect(limited.status).toBe(429);
@@ -41,7 +41,7 @@ describe("REST API rate limits (CR-144)", () => {
   it("CR-144 other routes are limited per caller: an API key by its id, never its secret", async () => {
     const { app } = testApp();
     const { limiter, seen } = scripted(0);
-    const env = { ...CONFIGURED, [API_RATE_LIMIT_BINDING]: limiter };
+    const env = { ...CONFIGURED, [RATE_LIMITERS.api]: limiter };
     const secret = "fake-secret-value";
     const limited = await get(
       app,
@@ -58,7 +58,7 @@ describe("REST API rate limits (CR-144)", () => {
   it("CR-144 a session is counted by a hash of its cookie, and a stranger by IP address", async () => {
     const { app } = testApp();
     const { limiter, seen } = scripted(10);
-    const env = { ...CONFIGURED, [API_RATE_LIMIT_BINDING]: limiter };
+    const env = { ...CONFIGURED, [RATE_LIMITERS.api]: limiter };
     await get(app, "/v1/offers", { ...IP, Cookie: "__Host-ce_session=fake-session" }, env);
     await get(app, "/v1/offers", IP, env);
     expect(seen[0]).toMatch(/^session:[0-9a-f]{64}$/);
@@ -71,8 +71,8 @@ describe("REST API rate limits (CR-144)", () => {
     const { limiter, seen } = scripted(0);
     const env = {
       ...CONFIGURED,
-      [API_RATE_LIMIT_BINDING]: limiter,
-      [PUBLIC_RATE_LIMIT_BINDING]: limiter,
+      [RATE_LIMITERS.api]: limiter,
+      [RATE_LIMITERS.public]: limiter,
     };
     for (const path of ["/v1/webhooks/gmail/x", "/u/token", "/mcp", "/config.json"])
       expect((await get(app, path, IP, env)).status).not.toBe(429);

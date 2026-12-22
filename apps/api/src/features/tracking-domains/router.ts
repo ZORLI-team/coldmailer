@@ -18,6 +18,7 @@
  * (T-085), serves only unsubscribe links, for its workspace's tokens (the
  * handler checks them); everything else on it is 404.
  */
+import { isLocalHost } from "@ce/core/deployment";
 import { toAppError } from "@ce/core/errors";
 import { newId, parseId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
@@ -50,7 +51,6 @@ const HTTP_FOUND = 302;
 const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_MISDIRECTED = 421;
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const READS = new Set(["GET", "HEAD"]);
 const NOINDEX = "noindex, nofollow";
 
@@ -80,7 +80,7 @@ function text(body: string, status: number, headers: Record<string, string> = {}
 
 /** This machine, workers.dev, and the API_BASE_URL host are always the API's. */
 function ownHost(host: string, env: Pick<WorkerEnv, "API_BASE_URL">): boolean {
-  if (LOCAL_HOSTS.has(host) || host.endsWith(".workers.dev")) return true;
+  if (isLocalHost(host) || host.endsWith(".workers.dev")) return true;
   try {
     return env.API_BASE_URL !== undefined && new URL(env.API_BASE_URL).hostname === host;
   } catch {

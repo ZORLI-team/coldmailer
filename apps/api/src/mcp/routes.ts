@@ -16,10 +16,10 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { workerSecretsOf } from "../config/index.ts";
 import { defineRoute, PUBLIC, type ApiRoute } from "../http/registry.ts";
 import type { Api, AppEnv } from "../http/types.ts";
 import { mintAgentAccess } from "../platform/buildbase/index.ts";
-import { setupSecretsOf } from "../platform/setup/index.ts";
 import { agentRequestSecret } from "./agent-client.ts";
 import { agentTokenSecret } from "./secret.ts";
 import { agentStackFor } from "./stack.ts";
@@ -99,7 +99,7 @@ export const agentTokenRoutes: ApiRoute[] = [
     handler: async (c: Context<AppEnv>) => {
       const [clientSecret, secret] = await Promise.all([
         agentRequestSecret(c),
-        agentTokenSecret(setupSecretsOf(c.env).MASTER_KEY),
+        agentTokenSecret(workerSecretsOf(c.env).MASTER_KEY),
       ]);
       const { status, body } = await mintAgentAccess({
         authorization: c.req.header("Authorization"),

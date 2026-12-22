@@ -10,28 +10,11 @@
 import { MCP_RATE_LIMIT_PERIOD_SECONDS } from "@ce/core/constants";
 import type { AgentAuth } from "../platform/buildbase/index.ts";
 
-export const RATE_LIMIT_BINDING = "MCP_RATE_LIMITER";
-
 /** Who is counted: BuildBase's user id, or the session for a token without one. */
 export function rateLimitKey(auth: AgentAuth | null): string | null {
   if (auth === null) return null;
   if (auth.userId !== undefined && auth.userId !== "") return `user:${auth.userId}`;
   return auth.sessionId === "" ? null : `session:${auth.sessionId}`;
-}
-
-function isRateLimit(value: unknown): value is RateLimit {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "limit" in value &&
-    typeof value.limit === "function"
-  );
-}
-
-/** The Worker's rate limiting binding, or null without one. */
-export function rateLimiterOf(env: object): RateLimit | null {
-  const value: unknown = (env as Record<string, unknown>)[RATE_LIMIT_BINDING];
-  return isRateLimit(value) ? value : null;
 }
 
 /** The SDK's `rateLimit` gate over `limiter`. */

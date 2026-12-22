@@ -8,13 +8,11 @@ import { createRoute } from "@hono/zod-openapi";
 import { toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Context } from "hono";
+import { workerEnv } from "../../../config/index.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import type { AppEnv } from "../../../http/types.ts";
-import {
-  coordinatorFor,
-  type CoordinatorBindings,
-} from "../../../objects/mailbox-coordinator/client.ts";
+import { coordinatorFor } from "../../../objects/mailbox-coordinator/client.ts";
 import { rewriteDraft } from "../../drafting/index.ts";
 import { createModelRunner } from "../../models/index.ts";
 import { modelsOf } from "../../models/http/context.ts";
@@ -52,11 +50,6 @@ const responses = {
 
 async function answer(c: Context<AppEnv>, draftId: string) {
   return c.json({ draft: draftRecord(await readDraft(await approvalOf(c), draftId)) }, 200);
-}
-
-async function coordinators(): Promise<CoordinatorBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
 }
 
 export const approveRoute = defineRoute({
@@ -97,7 +90,7 @@ export const undoRoute = defineRoute({
     const context = await approvalOf(c);
     const draft = await undoApproval(context, c.req.valid("param").id);
     try {
-      const { MAILBOX_COORDINATOR } = await coordinators();
+      const { MAILBOX_COORDINATOR } = await workerEnv();
       await coordinatorFor(MAILBOX_COORDINATOR, draft.mailboxId as Id<"mbx">).dropReply(draft.id);
     } catch (error) {
       // The hold finds the approval undone and releases nothing.

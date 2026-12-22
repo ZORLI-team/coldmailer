@@ -5,13 +5,14 @@
 // exactly the listed ones, each gated by the plan in hosted mode; and the
 // app's address is found as the App Worker finds the API's. Against the fake
 // BuildBase; fake values only.
+import { siblingOrigin } from "@ce/core/deployment";
 import { describe, expect, it } from "vitest";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
 import { useHostedBilling } from "../../platform/billing/fixtures/hosted.ts";
 import { callTool, rpc, type RpcAnswer } from "../fixtures/mcp.ts";
 import { answered, outreachTeam, refusal, SEQUENCE } from "../fixtures/outreach.ts";
 import { agentToolsOf } from "./index.ts";
-import { appOriginOf, siblingAppOrigin } from "./links.ts";
+import { appOriginOf } from "./links.ts";
 
 const api = useWebhooksApi();
 const hosted = useHostedBilling({ fake: () => api.fake, mapWorkspaces: false });
@@ -255,12 +256,12 @@ describe("what an agent may do", () => {
 
 describe("links to the app", () => {
   it("T-089 the app's origin is the first app origin, else the API's with api swapped for app", () => {
-    expect(siblingAppOrigin("https://zorli-api.zorli.workers.dev")).toBe(
+    expect(siblingOrigin("https://zorli-api.zorli.workers.dev", "api")).toBe(
       "https://zorli-app.zorli.workers.dev",
     );
-    expect(siblingAppOrigin("https://api.example.com")).toBe("https://app.example.com");
-    expect(siblingAppOrigin("https://mail.example.com")).toBeNull();
-    expect(siblingAppOrigin("http://localhost:8787")).toBeNull();
+    expect(siblingOrigin("https://api.example.com", "api")).toBe("https://app.example.com");
+    expect(siblingOrigin("https://mail.example.com", "api")).toBeNull();
+    expect(siblingOrigin("http://localhost:8787", "api")).toBeNull();
     const policy = { source: "derived", origins: [], site: "example.com" } as const;
     const config = (origins: string[]) => ({
       ok: true as const,

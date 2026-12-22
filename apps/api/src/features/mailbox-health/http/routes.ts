@@ -7,11 +7,11 @@
 import { parseId } from "@ce/core/ids";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { workerEnv } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import type { AppEnv } from "../../../http/types.ts";
-import type { CoordinatorBindings } from "../../../objects/mailbox-coordinator/client.ts";
 import { viewerOf } from "../../../platform/ownership/http/index.ts";
 import type { Viewer } from "../../../platform/ownership/index.ts";
 import { mailboxIdParamsSchema } from "../../mailboxes/http/schemas.ts";
@@ -26,12 +26,6 @@ const json = <Schema>(description: string, schema: Schema) => ({
   description,
   content: { "application/json": { schema } },
 });
-
-/** The coordinators' binding, read where the Worker runs (not where the OpenAPI file is written). */
-async function coordinatorBindings(): Promise<CoordinatorBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
 
 export type HealthViewerResolver = (c: Context<AppEnv>) => Promise<Viewer>;
 
@@ -48,7 +42,7 @@ async function healthOf(c: Context<AppEnv>): Promise<HealthContext> {
   return {
     runtime: createEventRuntime(c.env),
     logger: c.get("logger"),
-    coordinators: (await coordinatorBindings()).MAILBOX_COORDINATOR,
+    coordinators: (await workerEnv()).MAILBOX_COORDINATOR,
   };
 }
 

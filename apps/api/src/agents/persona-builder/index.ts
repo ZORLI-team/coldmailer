@@ -20,10 +20,10 @@ import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
 import { parseWith } from "@ce/core/validation";
 import { Agent } from "agents";
+import { workerSecretsOf } from "../../config/index.ts";
 import { createModelRunner, modelsContextFor } from "../../features/models/index.ts";
 import { offerPageFetch } from "../../features/offers/index.ts";
 import { workerBilling, type Charge } from "../../platform/billing/index.ts";
-import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { sendInputSchema, type SendResult } from "./client.ts";
 import { PERSONA_AGENT_ERRORS } from "./errors.ts";
 import { EMPTY_STATE, type BuilderState } from "./model.ts";
@@ -59,7 +59,7 @@ export class PersonaBuilder extends Agent<Cloudflare.Env, BuilderState> {
   private tools(correlationId: string, charge: Charge) {
     const overrides = personaBuilderOverrides();
     const now = overrides.now ?? Date.now;
-    const masterKey = overrides.masterKey ?? setupSecretsOf(this.env).MASTER_KEY;
+    const masterKey = overrides.masterKey ?? workerSecretsOf(this.env).MASTER_KEY;
     const logger =
       overrides.logSink === undefined
         ? undefined

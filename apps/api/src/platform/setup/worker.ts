@@ -3,10 +3,10 @@
  * gate's question ("is this instance set up?") and the runtime config source
  * that serves the BuildBase ids setup saved (CR-017).
  */
+import { DEFAULT_BUILDBASE_SERVER_URL } from "@ce/core/deployment";
 import { newId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import {
-  DEFAULT_BUILDBASE_SERVER_URL,
   readRuntimeConfig,
   type RuntimeConfigContext,
   type RuntimeConfigSource,

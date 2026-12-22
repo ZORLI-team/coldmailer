@@ -13,12 +13,12 @@
  *
  * Shared by the App Worker (`worker/index.ts`) and the Vite dev server.
  */
+import { isSecureUrl, siblingOrigin } from "@ce/core/deployment";
+
 export const APP_CONFIG_PATH = "/config.json";
 
 /** The variable naming the API, in the error the app shows when it is missing. */
 export const API_BASE_URL_VARIABLE = "API_BASE_URL";
-
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** An http(s) origin; plain http only for a local host. Null when it is not one. */
 export function apiOrigin(value: string | undefined): string | null {
@@ -26,29 +26,7 @@ export function apiOrigin(value: string | undefined): string | null {
   if (!URL.canParse(trimmed)) return null;
   const url = new URL(trimmed);
   if (url.origin !== trimmed) return null;
-  const local = LOCAL_HOSTS.has(url.hostname);
-  return url.protocol === "https:" || (url.protocol === "http:" && local) ? trimmed : null;
-}
-
-/** The label part that names the app, swapped for {@link API_PART} to find the API. */
-const APP_PART = "app";
-const API_PART = "api";
-
-/**
- * The API's origin guessed from the app's own URL: the first label's last
- * `app` part (split on `-`) becomes `api`. Null when the app's address has no
- * such part, a port, or plain http.
- */
-export function siblingApiOrigin(appUrl: string | undefined): string | null {
-  if (appUrl === undefined || !URL.canParse(appUrl)) return null;
-  const url = new URL(appUrl);
-  if (url.protocol !== "https:" || url.port !== "") return null;
-  const [first = "", ...rest] = url.hostname.split(".");
-  const parts = first.split("-");
-  const index = parts.lastIndexOf(APP_PART);
-  if (index < 0 || rest.length === 0) return null;
-  parts[index] = API_PART;
-  return `https://${[parts.join("-"), ...rest].join(".")}`;
+  return isSecureUrl(url) ? trimmed : null;
 }
 
 const HTTP_OK = 200;
@@ -62,7 +40,7 @@ const HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-cache
  */
 export function appConfigAnswer(apiBaseUrl: string | undefined, requestUrl?: string): Response {
   const overridden = apiBaseUrl !== undefined && apiBaseUrl.trim() !== "";
-  const origin = overridden ? apiOrigin(apiBaseUrl) : siblingApiOrigin(requestUrl);
+  const origin = overridden ? apiOrigin(apiBaseUrl) : siblingOrigin(requestUrl, "app");
   if (origin !== null)
     return new Response(JSON.stringify({ apiBaseUrl: origin }), {
       status: HTTP_OK,

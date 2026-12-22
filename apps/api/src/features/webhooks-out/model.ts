@@ -7,10 +7,10 @@
  * delay repeating) until WEBHOOK_OUT_MAX_HOURS after the delivery was made.
  */
 import { RETRY_DELAYS_SECONDS, WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";
+import { isLocalHost } from "@ce/core/deployment";
 
 const MS_PER_SECOND = 1000;
 const MS_PER_HOUR = 3_600_000;
-const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 function parsed(input: string): URL | null {
@@ -25,7 +25,7 @@ function parsed(input: string): URL | null {
 export function normalizeEndpointUrl(input: string): string | null {
   const url = parsed(input);
   if (url === null || url.username !== "" || url.password !== "") return null;
-  const local = LOCAL_HOSTS.includes(url.hostname);
+  const local = isLocalHost(url.hostname);
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) return null;
   if (
     !local &&

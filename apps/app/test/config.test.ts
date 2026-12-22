@@ -1,11 +1,12 @@
 // T-019: the app's /config.json, from the App Worker or the dev server to
 // the start-up loader (AC-F015-1, AC-F015-2).
+import { siblingOrigin } from "@ce/core/deployment";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { isApiError } from "@ce/client";
 import { describe, expect, it, vi } from "vitest";
 import worker from "../worker/index.ts";
-import { apiOrigin, appConfigAnswer, siblingApiOrigin } from "../worker/app-config.ts";
+import { apiOrigin, appConfigAnswer } from "../worker/app-config.ts";
 import { loadAppConfig } from "../src/lib/app-config.ts";
 
 const APP_DIR = join(import.meta.dirname, "..");
@@ -47,7 +48,7 @@ describe("the App Worker", () => {
       const response = appConfigAnswer(undefined, app);
       expect(response.status, app).toBe(200);
       expect(await response.json()).toEqual({ apiBaseUrl: api });
-      expect(siblingApiOrigin(app)).toBe(api);
+      expect(siblingOrigin(app, "app")).toBe(api);
     }
     for (const app of [
       "https://mail.example.com/",
@@ -56,7 +57,7 @@ describe("the App Worker", () => {
       "https://app.example.com:8443/",
       "https://app/",
     ])
-      expect(siblingApiOrigin(app), app).toBeNull();
+      expect(siblingOrigin(app, "app"), app).toBeNull();
     const env = { ASSETS: { fetch: vi.fn() } };
     const derived = await worker.fetch(
       new Request("https://zorli-app.zorli.workers.dev/config.json"),

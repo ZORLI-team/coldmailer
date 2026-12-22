@@ -48,6 +48,7 @@
   "sequence.emptyText": "A sequence is the first email and its follow-ups. Start from a template and change what you like.",
   "sequence.write": "Write a sequence",
   "mailboxes.title": "Which mailboxes send it?",
+  "mailboxes.pick": "Pick the mailboxes it sends from.",
   "mailboxes.text": "Pick the mailboxes it sends from. Each sends at most {cap} emails a day once warmed up, so more mailboxes reach more people.",
   "mailboxes.another": "Connect another mailbox",
   "mailboxes.footer": "Footer",

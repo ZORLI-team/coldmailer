@@ -4,8 +4,9 @@
 // derived from MASTER_KEY, never MASTER_KEY itself (AC-F049-1).
 import { MCP_RATE_LIMIT_PERIOD_SECONDS, MCP_RATE_LIMIT_REQUESTS } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
+import { RATE_LIMITERS } from "../config/index.ts";
 import { randomMasterKey } from "../platform/vault/fixtures/vault.ts";
-import { RATE_LIMIT_BINDING, rateLimitKey } from "./rate-limit.ts";
+import { rateLimitKey } from "./rate-limit.ts";
 import { agentTokenSecret } from "./secret.ts";
 
 const [text = ""] = Object.values(
@@ -39,7 +40,7 @@ describe.each([
   ["env.dev", config.env.dev],
 ] as const)("wrangler.jsonc, %s", (_label, worker) => {
   it("AC-F049-4 binds the MCP rate limiter at MCP_RATE_LIMIT_REQUESTS per MCP_RATE_LIMIT_PERIOD_SECONDS", () => {
-    const binding = worker.ratelimits?.find((entry) => entry.name === RATE_LIMIT_BINDING);
+    const binding = worker.ratelimits?.find((entry) => entry.name === RATE_LIMITERS.mcp);
     expect(binding?.simple).toEqual({
       limit: MCP_RATE_LIMIT_REQUESTS,
       period: MCP_RATE_LIMIT_PERIOD_SECONDS,

@@ -182,7 +182,16 @@ describe("templates and the first-email lint", () => {
     expect(outcome).toMatchObject({ code: "send.recipient_not_allowed" });
     expect(await send(staging, to("QA@inbox.example"))).toMatchObject({ outcome: "sent" });
     expect(await send(staging, to("dev@eu.tests.example"))).toMatchObject({ outcome: "deferred" });
-    expect(parseAllowlist(" , ")).toBeNull();
+    expect(parseAllowlist(undefined)).toBeNull();
+    expect(parseAllowlist("  ")).toBeNull();
+  });
+
+  it("CR-156 an allowlist that is set but names no one mails no one", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await smtpMailbox(workspaceId);
+    const staging = sendContext({ recipientAllowlist: parseAllowlist(" , ") });
+    const outcome = await send(staging, coldEmail(mailbox));
+    await expectBlocked(mailbox, outcome, "recipient_not_allowed");
   });
 
   it("AC-F024-3 the workspace's own lint limits apply, from its sending settings", async () => {

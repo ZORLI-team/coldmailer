@@ -1,17 +1,16 @@
 /**
  * The connect a mailbox wizard's last step (T-093; board MailboxWizard,
  * "Sending limits"): the mailbox the server saved, how its sending ramps up
- * (RAMP_START_PER_DAY on the first day, RAMP_STEP_PER_DAY more each day, up
- * to DAILY_CAP_WARMED), and what to do next: check its sending domain, use
- * it in a campaign, or connect another.
+ * (the workspace's sending rules), and what to do next: check its sending
+ * domain, use it in a campaign, or connect another.
  */
-import { DAILY_CAP_WARMED, RAMP_START_PER_DAY, RAMP_STEP_PER_DAY } from "@ce/core/constants";
 import { Button, Loading, StatusChip } from "@ce/ui";
 import { ActionCard, ActionCardGrid } from "@ce/ui/patterns";
 import { Link } from "@tanstack/react-router";
 import type { WizardStep } from "../../../../components/wizard/steps.ts";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
+import { useSendingLimits } from "../../../settings/sending/queries.ts";
 import { useMailboxes } from "../queries.ts";
 import { mt } from "./messages.ts";
 import type { StepId } from "./steps.ts";
@@ -26,6 +25,7 @@ export interface ReadyStepProps {
 
 export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }: ReadyStepProps) {
   const mailboxes = useMailboxes();
+  const limits = useSendingLimits();
   const mailbox = mailboxes.data?.items.find((each) => each.id === mailboxId);
   return (
     <WizardQuestion
@@ -60,13 +60,17 @@ export function ReadyStep({ steps, current, mailboxId, reconnected, onAnother }:
         <h2 id="ce-wz-limits" className="ui-heading">
           {mt("ready.limits")}
         </h2>
-        <p className="ui-body">
-          {mt("ready.ramp", {
-            start: RAMP_START_PER_DAY,
-            step: RAMP_STEP_PER_DAY,
-            cap: DAILY_CAP_WARMED,
-          })}
-        </p>
+        {limits === undefined ? (
+          <Loading shape="row" label={t("app.loading")} />
+        ) : (
+          <p className="ui-body">
+            {mt("ready.ramp", {
+              start: limits.rampStartPerDay,
+              step: limits.rampStepPerDay,
+              cap: limits.dailyCap,
+            })}
+          </p>
+        )}
       </section>
       <ActionCardGrid>
         <li>

@@ -6,10 +6,10 @@
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Context } from "hono";
+import { workerSecretsOf } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { callerOf } from "../../../http/routes/events/caller.ts";
 import type { AppEnv } from "../../../http/types.ts";
-import { setupSecretsOf } from "../../../platform/setup/index.ts";
 import { createVault } from "../../../platform/vault/index.ts";
 import type { Change, ProviderAppsContext } from "../context.ts";
 import { providerAppMailboxes } from "../usage.ts";
@@ -41,7 +41,7 @@ export function redirectUriOf(c: Context<AppEnv>): string {
 
 export function providerAppsOf(c: Context<AppEnv>): ProviderAppsContext {
   const runtime = createEventRuntime(c.env, { now: () => clock() });
-  const { MASTER_KEY } = setupSecretsOf(c.env);
+  const { MASTER_KEY } = workerSecretsOf(c.env);
   return Object.freeze({
     runtime,
     vault: createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now }),

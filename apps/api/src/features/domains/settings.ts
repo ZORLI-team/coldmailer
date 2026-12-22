@@ -8,6 +8,7 @@
  *   It must be https, except on this machine (`http://localhost` or
  *   `http://127.0.0.1`, for `pnpm dev` and the browser checks).
  */
+import { isSecureUrl } from "@ce/core/deployment";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { z } from "zod";
@@ -15,12 +16,10 @@ import type { EventRuntime } from "../../events/runtime.ts";
 import {
   createSettings,
   defineSettingsSection,
-  type SettingsCache,
+  uncachedSettings,
 } from "../../platform/settings/index.ts";
 import { DEFAULT_DOH_URL } from "./dns/doh.ts";
 import { normalizeDomain } from "./model.ts";
-
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 const mainDomain = z
   .string()
@@ -46,8 +45,7 @@ export const sendingDomainsSection = defineSettingsSection({
 
 function allowedResolver(value: string): boolean {
   try {
-    const url = new URL(value);
-    return url.protocol === "https:" || (url.protocol === "http:" && LOCAL_HOSTS.has(url.hostname));
+    return isSecureUrl(new URL(value));
   } catch {
     // Not a URL: refused by the refinement below.
     return false;
@@ -65,15 +63,8 @@ export const dnsResolverSection = defineSettingsSection({
   defaults: { url: DEFAULT_DOH_URL },
 });
 
-/** Reads straight from D1 (no KV), so a changed main domain or resolver applies at once. */
-const UNCACHED: SettingsCache = Object.freeze({
-  read: () => Promise.resolve(undefined),
-  write: () => Promise.resolve(),
-  clear: () => Promise.resolve(),
-});
-
 export function domainSettings(runtime: EventRuntime, logger: Logger) {
-  const settings = createSettings({ runtime, cache: UNCACHED, logger });
+  const settings = createSettings({ runtime, cache: uncachedSettings, logger });
   return {
     mainDomain: async (workspaceId: Id<"ws">) =>
       (await settings.forWorkspace(workspaceId).value(sendingDomainsSection)).mainDomain,

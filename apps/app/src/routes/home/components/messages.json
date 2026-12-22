@@ -168,7 +168,7 @@
   "now.sent": "sent today",
   "now.sent.room": "Up to {room} a day from your mailboxes",
   "now.sent.none": "No mailbox can send now. See why",
-  "now.results": "replies in 30 days",
+  "now.results": "replies in {days} days",
   "now.results.open": "From {sent} sent. See results",
   "text.finish.one": "A campaign is running. 1 of {count} steps is left; do it here, or ask your agent to.",
   "text.finish.many": "A campaign is running. {left} of {count} steps are left; do each one here, or ask your agent to.",

@@ -9,7 +9,7 @@
  * email found over IMAP, or the code it carries. A reconnect of an address
  * the workspace already has is not checked again.
  */
-import { IMAP_PORTS, SMTP_PORTS } from "@ce/core/constants";
+import { IMAP_PORTS, SMTP_PORTS, SMTP_STARTTLS_PORT } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
 import { workerBilling } from "../../../platform/billing/index.ts";
@@ -26,9 +26,6 @@ import {
   type MailServer,
   type MailServerTester,
 } from "./tester.ts";
-
-/** Submission with STARTTLS (RFC 6409); the other accepted ports speak TLS from the start. */
-const SMTP_STARTTLS_PORT = 587;
 
 export interface ServerInput {
   readonly host: string;

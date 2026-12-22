@@ -1,9 +1,9 @@
 // T-008: runtime config parsing and the registrable-domain check behind CORS
 // (AC-F007-3, AC-F007-4). T-077: the variables became optional overrides (D-024).
+import { DEFAULT_BUILDBASE_SERVER_URL } from "@ce/core/deployment";
 import { describe, expect, it } from "vitest";
 import {
   allowsOrigin,
-  DEFAULT_BUILDBASE_SERVER_URL,
   derivedOriginPolicy,
   readRuntimeConfig,
   registrableDomain,

@@ -8,12 +8,14 @@
  * (CR-123, PERF-14); a planned renewal does not.
  */
 import { useApiClient } from "@ce/client";
-import { LIVE_REFRESH_COALESCE_MS, RETRY_DELAYS_SECONDS } from "@ce/core/constants";
+import {
+  LIVE_REFRESH_COALESCE_MS,
+  LIVE_RENEW_CLOSE_CODE,
+  RETRY_DELAYS_SECONDS,
+} from "@ce/core/constants";
 import { useCallback, useEffect, useRef } from "react";
 import { z } from "zod";
 
-/** The live socket's close code that asks for a new ticket (T-034). */
-export const RENEW_TICKET_CODE = 4001;
 const MS_PER_SECOND = 1000;
 
 const changeSchema = z.object({
@@ -94,7 +96,7 @@ export function useLiveUpdates(
       });
       opened.addEventListener("close", (event: CloseEvent) => {
         if (stopped || socket !== opened) return;
-        if (event.code === RENEW_TICKET_CODE) void connect();
+        if (event.code === LIVE_RENEW_CLOSE_CODE) void connect();
         else {
           lost = true;
           retry();

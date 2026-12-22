@@ -24,10 +24,9 @@ import { toAppError } from "@ce/core/errors";
 import { parseId, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { trackingHostnames, eq } from "@ce/db";
-import type { WorkerEnv } from "../../config/env.ts";
+import { workerEnv, workerSecretsOf } from "../../config/index.ts";
 import { loggerFor, type EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/directory.ts";
-import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { createVault } from "../../platform/vault/index.ts";
 import { removeTrackingDomain } from "./changes.ts";
 import { runCheck } from "./check.ts";
@@ -142,14 +141,9 @@ export async function checkDueTrackingDomains(context: TrackingContext): Promise
   return checked;
 }
 
-async function workerEnv(): Promise<WorkerEnv> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 /** The cron job: the due domains, with the instance vault and this Worker's `fetch`. */
 export async function checkTrackingDomains(runtime: EventRuntime, logger: Logger): Promise<number> {
-  const { MASTER_KEY } = setupSecretsOf(await workerEnv());
+  const { MASTER_KEY } = workerSecretsOf(await workerEnv());
   const vault = createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now });
   return checkDueTrackingDomains({ runtime, logger, vault, fetch: trackingFetch });
 }

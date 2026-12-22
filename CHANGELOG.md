@@ -164,6 +164,11 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Saved settings that were ignored, and one place for configuration (CR-156):
+  - Approval reminders count their working hours in the workspace's own send window, not the default one.
+  - The new campaign wizard and the last step of connecting a mailbox show the workspace's own daily cap and ramp, not the defaults.
+  - Self-hosters: a `SEND_RECIPIENT_ALLOWLIST` that is set but names no one, such as `,`, now blocks every address instead of allowing every address. Remove the variable to allow everyone.
+  - docs/configuration.md lists every settings section and every variable.
 - Accessibility (CR-150): columns of buttons have a name for screen readers, the open and click tracking switches have visible labels, a campaign's side panel is a named landmark, the campaign wizard keeps its page heading after launch, and Settings marks only the open page as current.
 - Asking for a rewrite of a reply waiting for your approval no longer also approves and sends the unedited draft (CR-139).
 - Docs: the permissions console steps include `data.export`; SETUP_TOKEN needs at least 32 characters; migrations take no D1 backup (use Time Travel); Approve and enrol has no undo; autopilot is not built yet (CR-139).

@@ -8,7 +8,7 @@ import {
 } from "@ce/core/constants";
 import { createLogger } from "@ce/core/logger";
 import { newId } from "@ce/core/ids";
-import { draftReminders, drafts, eq } from "@ce/db";
+import { draftReminders, drafts, eq, settings } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { CRON_JOBS } from "../../cron/index.ts";
 import { approveDraft } from "./approve.ts";
@@ -75,6 +75,22 @@ describe("approval reminders", () => {
       version: replied.version,
     });
     expect(await reminderOf(replied.draftId)).toBeNull();
+  });
+
+  it("CR-156 counts the working hours in the workspace's own send window, once an admin changed it", async () => {
+    const replied = await waitingDraft();
+    const window = { days: ["sat", "sun"], start: "10:00", end: "12:00" };
+    const database = db();
+    await database.batch([
+      database
+        .forWorkspace(replied.workspaceId)
+        .insert(settings, { section: "send_window", value: window, updatedBy: null }),
+    ]);
+    await runHandlers(replied.workspaceId, ["draft.created"]);
+    const row = await reminderOf(replied.draftId);
+    const since = row?.waitingSince ?? 0;
+    expect(row?.remindAt).toBe(addWorkingHours(since, APPROVAL_REMINDER_WORKING_HOURS, window));
+    expect(row?.remindAt).not.toBe(addWorkingHours(since, APPROVAL_REMINDER_WORKING_HOURS));
   });
 
   it("AC-F030-4 an approved draft leaves the schedule; one that stopped waiting is dropped when due", async () => {

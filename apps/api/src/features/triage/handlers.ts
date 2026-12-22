@@ -11,8 +11,8 @@ import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
-import type { WorkerBindings } from "../../config/env.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
 import { triageMessage, type TriageDeps } from "./triage.ts";
 
@@ -28,20 +28,13 @@ const storedPayload = z.object({
   bounce: z.boolean(),
 });
 
-type TriageBindings = WorkerBindings & { MASTER_KEY?: string };
-
-async function workerBindings(): Promise<TriageBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 /** What triage runs with in the Worker: the model layer, R2 and the event runtime. */
 async function depsFor(context: HandlerContext): Promise<TriageDeps> {
   // Loaded on first use: these features import the event runtime, which
   // imports the handler registry, so static imports would be circular.
   const { createModelRunner, modelsContextFor } = await import("../models/index.ts");
   const { createEventRuntime } = await import("../../events/runtime.ts");
-  const env = await workerBindings();
+  const env = await workerEnv();
   const overrides = coordinatorOverrides();
   const now = overrides.now;
   const models = modelsContextFor(

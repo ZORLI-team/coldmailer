@@ -12,6 +12,7 @@
  * setup's (`src/platform/setup/worker.ts`). Nothing here is secret, and no
  * secret may be added (AC-F007-3).
  */
+import { DEFAULT_BUILDBASE_SERVER_URL } from "@ce/core/deployment";
 import { z } from "zod";
 import {
   derivedOriginPolicy,
@@ -20,7 +21,7 @@ import {
   type AppOriginSource,
 } from "./app-origins.ts";
 import type { WorkerVariables } from "./env.ts";
-import { WORKER_VARIABLE_NAMES } from "./env.ts";
+import { RUNTIME_CONFIG_VARIABLES } from "./env.ts";
 import { sameSite } from "./registrable-domain.ts";
 
 export interface RuntimeConfig {
@@ -47,12 +48,6 @@ export type RuntimeConfigResult =
       appOrigins?: readonly string[];
       appOriginPolicy?: AppOriginPolicy;
     };
-
-/**
- * BuildBase's API for organisations on its hosted service, served to the app
- * when the BuildBase ids come from Worker variables; setup saves its own.
- */
-export const DEFAULT_BUILDBASE_SERVER_URL = "https://api.console.buildbase.app";
 
 /** What the runtime config may derive from besides the variables. */
 export interface RuntimeConfigContext {
@@ -150,7 +145,7 @@ export function readRuntimeConfig(
 ): RuntimeConfigResult {
   const apiBaseUrl = apiBaseUrlOf(vars, context);
   const policy = apiBaseUrl === null ? null : originPolicyOf(vars, context, apiBaseUrl);
-  const input = Object.fromEntries(WORKER_VARIABLE_NAMES.map((name) => [name, vars[name]]));
+  const input = Object.fromEntries(RUNTIME_CONFIG_VARIABLES.map((name) => [name, vars[name]]));
   const buildbase = buildBaseSchema.safeParse(input);
   if (apiBaseUrl === null || policy === null || !buildbase.success) {
     const missing = new Set(issuesOf(buildbase));
@@ -158,7 +153,7 @@ export function readRuntimeConfig(
     else if (policy === null) missing.add("APP_ORIGINS");
     return {
       ok: false,
-      missing: WORKER_VARIABLE_NAMES.filter((name) => missing.has(name)),
+      missing: RUNTIME_CONFIG_VARIABLES.filter((name) => missing.has(name)),
       ...(policy === null ? {} : { appOrigins: policy.origins, appOriginPolicy: policy }),
     };
   }

@@ -9,8 +9,7 @@
  */
 import type { WorkersAiBinding } from "@ce/adapters/models";
 import { z } from "zod";
-
-export const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
+import { CLOUDFLARE_API } from "../../../../platform/cloudflare/api.ts";
 
 export interface RestOptions {
   readonly accountId: string;

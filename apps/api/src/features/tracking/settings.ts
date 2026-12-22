@@ -22,7 +22,7 @@ import { PLAN_FEATURES, workerBilling } from "../../platform/billing/index.ts";
 import {
   createSettings,
   defineSettingsSection,
-  type SettingsCache,
+  uncachedSettings,
 } from "../../platform/settings/index.ts";
 
 export const TRACKING_SETTINGS_SECTION = "tracking";
@@ -61,20 +61,13 @@ export const trackingSection = defineSettingsSection({
 
 export type TrackingSettings = z.output<typeof trackingSection.schema>;
 
-/** Reads straight from D1 (no KV), so a changed value applies to the next email. */
-const UNCACHED: SettingsCache = Object.freeze({
-  read: () => Promise.resolve(undefined),
-  write: () => Promise.resolve(),
-  clear: () => Promise.resolve(),
-});
-
 /** The workspace's tracking settings; not `enabled` when its plan leaves tracking out. */
 export async function trackingSettingsOf(
   runtime: EventRuntime,
   logger: Logger,
   workspaceId: Id<"ws">,
 ): Promise<TrackingSettings> {
-  const settings = createSettings({ runtime, cache: UNCACHED, logger });
+  const settings = createSettings({ runtime, cache: uncachedSettings, logger });
   const value = await settings.forWorkspace(workspaceId).value(trackingSection);
   if (!value.enabled) return value;
   // When the plan cannot be read, nothing is tracked rather than nothing sent.

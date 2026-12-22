@@ -81,3 +81,10 @@ export function freshReadsCache(cache: SettingsCache): SettingsCache {
     clear: (account, section) => cache.clear(account, section),
   } satisfies SettingsCache);
 }
+
+/** No cache: every read comes straight from D1, so a changed value applies at once. */
+export const uncachedSettings: SettingsCache = Object.freeze({
+  read: () => Promise.resolve(undefined),
+  write: () => Promise.resolve(),
+  clear: () => Promise.resolve(),
+});

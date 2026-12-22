@@ -23,7 +23,7 @@ import {
   type DraftState,
 } from "./fixtures/campaign-wizard.ts";
 import { OFFERS } from "./fixtures/campaigns.ts";
-import { installNetwork, json } from "./fixtures/fake-api.ts";
+import { API, installNetwork, json, type Routes } from "./fixtures/fake-api.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 
@@ -58,8 +58,8 @@ async function violations(): Promise<string[]> {
   return result.violations.map((violation) => violation.id);
 }
 
-function start(draft: DraftState | null = null, companies = 7) {
-  const fake = wizardRoutes(draft, {}, companies);
+function start(draft: DraftState | null = null, companies = 7, extra: Routes = {}) {
+  const fake = wizardRoutes(draft, extra, companies);
   const network = installNetwork(fake.routes);
   fake.attach(network);
   return { network, state: fake.state };
@@ -138,6 +138,30 @@ describe("the new campaign wizard", () => {
     // Opening the draft again (a reload, or another device) lands on its first step not done.
     renderAppAt(`/campaigns/new?draft=${CAMPAIGN_ID}`);
     await title("Which mailboxes send it?");
+  });
+
+  it("CR-156 the mailboxes step shows the workspace's own daily cap, not the default", async () => {
+    const value = {
+      dailyCap: 12,
+      rampStartPerDay: 3,
+      rampStepPerDay: 1,
+      spacingMinSeconds: 240,
+      spacingMaxSeconds: 540,
+      bouncePauseRate: 0.03,
+      firstEmailMaxWords: 120,
+      firstEmailMaxLinks: 0,
+    };
+    start({ ...WITH_POOL, mailboxIds: [], footer: null }, 7, {
+      [`GET ${API}/v1/settings/sending`]: () =>
+        json(200, {
+          setting: { section: "sending", value, version: 1, updatedAt: null, updatedBy: null },
+        }),
+    });
+    renderAppAt(`/campaigns/new?draft=${CAMPAIGN_ID}`);
+    await title("Which mailboxes send it?");
+    expect(
+      await screen.findByText(/Each sends at most 12 emails a day once warmed up/),
+    ).toBeTruthy();
   });
 
   it("AC-F042-1 T-093 the mailboxes and footer are saved to the draft; the review lists everything and launches after a confirmation", async () => {

@@ -1,6 +1,6 @@
 /** Shared helpers for the HTTP layer's Workers tests. Fake values only. */
 import type { LogLevel } from "@ce/core/logger";
-import type { WorkerVariables } from "../../config/index.ts";
+import type { RuntimeConfigVariables } from "../../config/index.ts";
 import { createApp, type CreateAppOptions } from "../app.ts";
 import { setSetupCheck } from "../routes/setup/gate.ts";
 import type { Api } from "../types.ts";
@@ -9,7 +9,7 @@ export const API_ORIGIN = "https://api.example.com";
 export const APP_ORIGIN = "https://app.example.com";
 
 /** A complete, valid runtime config as Worker variables. */
-export const CONFIGURED: Required<WorkerVariables> = Object.freeze({
+export const CONFIGURED: RuntimeConfigVariables = Object.freeze({
   API_BASE_URL: API_ORIGIN,
   APP_ORIGINS: `${APP_ORIGIN}, https://console.example.com`,
   BUILDBASE_ORG_ID: "0123456789abcdef01234567",

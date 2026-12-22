@@ -7,6 +7,7 @@
  * action is always on screen, never on hover. Launching stays on the
  * campaign's own screen, a person's click.
  */
+import { RESULTS_PERIOD_DAYS_DEFAULT } from "@ce/core/constants";
 import {
   Button,
   StatusChip,
@@ -55,7 +56,7 @@ export type CampaignNumbers = ReadonlyMap<string, { sent: number; replied: numbe
 function numbersLine(campaign: CampaignSummary, numbers: CampaignNumbers | null): string | null {
   if (campaign.launchedAt === null || numbers === null) return null;
   const { sent, replied } = numbers.get(campaign.id) ?? { sent: 0, replied: 0 };
-  return lw("list.numbers", { sent, replies: replied });
+  return lw("list.numbers", { sent, replies: replied, days: RESULTS_PERIOD_DAYS_DEFAULT });
 }
 
 function Count({
@@ -162,8 +163,12 @@ function CampaignTable({
           <TableHead>{lw("campaigns.column.status")}</TableHead>
           {every ? <TableHead>{lw("campaigns.column.target")}</TableHead> : null}
           {every ? <TableHead>{lw("campaigns.column.sequence")}</TableHead> : null}
-          <TableHead>{lw("campaigns.column.sent")}</TableHead>
-          <TableHead>{lw("campaigns.column.replies")}</TableHead>
+          <TableHead>
+            {lw("campaigns.column.sent", { days: RESULTS_PERIOD_DAYS_DEFAULT })}
+          </TableHead>
+          <TableHead>
+            {lw("campaigns.column.replies", { days: RESULTS_PERIOD_DAYS_DEFAULT })}
+          </TableHead>
           <TableHead>{lw("campaigns.column.launched")}</TableHead>
           <TableHead>
             <span className="sr-only">{lw("list.action")}</span>

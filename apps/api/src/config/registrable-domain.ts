@@ -12,6 +12,8 @@
  * D-024 allow the API's whole site, so the site must never be too wide). Any
  * other host's registrable domain is its last two labels.
  */
+import { isLocalHost } from "@ce/core/deployment";
+
 const MULTI_LABEL_PUBLIC_SUFFIXES: ReadonlySet<string> = new Set([
   "workers.dev",
   "pages.dev",
@@ -43,12 +45,7 @@ const GENERIC_SECOND_LEVELS: ReadonlySet<string> = new Set([
 ]);
 const COUNTRY_CODE = /^[a-z]{2}$/;
 
-const LOCAL_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
-
-export function isLocalHost(host: string): boolean {
-  return LOCAL_HOSTS.has(host);
-}
 
 /** `app.zorli.workers.dev` gives `zorli.workers.dev`; `api.example.com` gives `example.com`. */
 export function registrableDomain(hostname: string): string {

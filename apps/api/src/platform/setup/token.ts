@@ -7,26 +7,10 @@
  */
 import { SETUP_TOKEN_MIN_CHARACTERS } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
-import { z } from "zod";
+import type { WorkerSecrets } from "../../config/index.ts";
 import { SETUP_ERRORS } from "./errors.ts";
 import { setupCodeHash } from "./setup-code.ts";
 import type { SetupState } from "./state.ts";
-
-/** The secrets setup reads from the Worker's environment, by name only. */
-export interface SetupSecrets {
-  SETUP_TOKEN?: string | undefined;
-  MASTER_KEY?: string | undefined;
-}
-
-const secretsSchema = z.object({
-  SETUP_TOKEN: z.string().optional().catch(undefined),
-  MASTER_KEY: z.string().optional().catch(undefined),
-});
-
-/** Reads the two secrets from the Worker's environment; anything not a string counts as unset. */
-export function setupSecretsOf(env: object): SetupSecrets {
-  return secretsSchema.parse(env);
-}
 
 async function digest(text: string): Promise<ArrayBuffer> {
   return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -43,7 +27,7 @@ export function tokenRetired(state: SetupState): boolean {
 }
 
 /** True when the SETUP_TOKEN override is set: it replaces the setup code. */
-export function hasSetupToken(secrets: SetupSecrets): boolean {
+export function hasSetupToken(secrets: WorkerSecrets): boolean {
   return (secrets.SETUP_TOKEN?.trim() ?? "") !== "";
 }
 
@@ -53,7 +37,7 @@ export function hasSetupToken(secrets: SetupSecrets): boolean {
  */
 export async function checkSetupToken(
   state: SetupState,
-  secrets: SetupSecrets,
+  secrets: WorkerSecrets,
   given: string,
   codeHash: string | null = null,
 ): Promise<void> {
@@ -75,7 +59,7 @@ export async function checkSetupToken(
  * (Cloudflare access) may still replace BuildBase's details, and nothing else.
  * Throws unless SETUP_TOKEN is set and `given` is it.
  */
-export async function checkRecoveryToken(secrets: SetupSecrets, given: string): Promise<void> {
+export async function checkRecoveryToken(secrets: WorkerSecrets, given: string): Promise<void> {
   const expected = secrets.SETUP_TOKEN?.trim() ?? "";
   if (expected === "") throw new AppError(SETUP_ERRORS.tokenRetired);
   // A standing break-glass secret must be one nobody can guess (CR-123, SEC-4).

@@ -20,9 +20,9 @@ import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { and, eq, processedEvents } from "@ce/db";
 import { z } from "zod";
-import type { WorkerBindings } from "../../config/env.ts";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
-import { liveFor, type LiveBindings } from "../../objects/workspace-live/client.ts";
+import { liveFor } from "../../objects/workspace-live/client.ts";
 import { INBOX_ERRORS } from "./errors.ts";
 import { indexLabel, indexMessage } from "./indexing.ts";
 
@@ -38,13 +38,6 @@ const threadPayload = z.object({
   messageId: idSchema("msg"),
 });
 
-type InboxBindings = WorkerBindings & LiveBindings;
-
-async function bindings(): Promise<InboxBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 function targetOf(event: EventEnvelope) {
   return parseWith(threadPayload, event.payload, { source: `${event.type} payload` });
 }
@@ -54,7 +47,7 @@ export function threadIndexer(): EventHandler {
     name: INBOX_HANDLERS.threadIndexed,
     async handle(event: EventEnvelope, context: HandlerContext) {
       const target = targetOf(event);
-      const { BLOBS } = await bindings();
+      const { BLOBS } = await workerEnv();
       for (const query of await indexMessage(context.repository, BLOBS, target)) context.add(query);
     },
   } satisfies EventHandler);
@@ -96,7 +89,7 @@ export function liveNotifier(): EventHandler {
       }
       const workspaceId = event.workspaceId as Id<"ws">;
       try {
-        const { WORKSPACE_LIVE } = await bindings();
+        const { WORKSPACE_LIVE } = await workerEnv();
         const told = await liveFor(WORKSPACE_LIVE, workspaceId).notify({
           threadId: target.threadId,
           mailboxId: target.mailboxId,

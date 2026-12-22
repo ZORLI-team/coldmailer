@@ -16,6 +16,7 @@ import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
 import type { WorkerBindings } from "../../config/env.ts";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import {
@@ -38,11 +39,6 @@ export const APPROVAL_HANDLERS = Object.freeze({
 const NO_UNSUBSCRIBE_ORIGIN = "https://replies.invalid";
 
 type ApprovalBindings = WorkerBindings & CoordinatorBindings & { MASTER_KEY?: string };
-
-async function workerBindings(): Promise<ApprovalBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
 
 /** The runtime for instance-wide rows; loaded on first use, since the runtime imports this registry. */
 async function runtimeOf(env: ApprovalBindings): Promise<EventRuntime> {
@@ -76,7 +72,7 @@ export function replyHolder(): EventHandler {
       });
       const approval = await findApproval(context.repository, event.id);
       if (approval?.state !== "pending") return;
-      const env = await workerBindings();
+      const env = await workerEnv();
       await coordinatorFor(env.MAILBOX_COORDINATOR, payload.mailboxId).holdReply({
         workspaceId: workspaceOf(event),
         mailboxId: payload.mailboxId,
@@ -98,7 +94,7 @@ export function replySender(): EventHandler {
       });
       // Loaded on first use: send imports the coordinator, which imports approval's holds.
       const { send, sendContextFor } = await import("../send/index.ts");
-      const env = await workerBindings();
+      const env = await workerEnv();
       const overrides = coordinatorOverrides();
       const sendContext = sendContextFor(
         { ...env, MASTER_KEY: overrides.masterKey ?? env.MASTER_KEY },
@@ -126,7 +122,9 @@ export function replySender(): EventHandler {
           send: (message) => send(sendContext, message),
           hold: (hold) => coordinatorFor(env.MAILBOX_COORDINATOR, hold.mailboxId).holdReply(hold),
           waitAgain: async (draft) => {
-            await runtime.db.batch(waitingAgain(runtime, draft, context.now()));
+            await runtime.db.batch(
+              await waitingAgain(runtime, context.logger, draft, context.now()),
+            );
           },
           suppressed: (address) => isSuppressed(runtime.db, address),
           now: context.now,
@@ -141,14 +139,14 @@ export function replySender(): EventHandler {
 export function reminderStarter(): EventHandler {
   return Object.freeze({
     name: APPROVAL_HANDLERS.reminders,
-    async handle(event: EventEnvelope) {
+    async handle(event: EventEnvelope, context: HandlerContext) {
       const payload = parseWith(createdPayload, event.payload, {
         source: "draft.created payload",
       });
       if (payload.status !== "needs_approval") return;
-      const runtime = await runtimeOf(await workerBindings());
+      const runtime = await runtimeOf(await workerEnv());
       const draft = { id: payload.draftId, workspaceId: workspaceOf(event) };
-      await runtime.db.batch(waitingAgain(runtime, draft, event.occurredAt));
+      await runtime.db.batch(await waitingAgain(runtime, context.logger, draft, event.occurredAt));
     },
   } satisfies EventHandler);
 }

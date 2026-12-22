@@ -6,11 +6,11 @@
  * "Send a new code" sends the form without one, which mails a new code.
  */
 import { isApiError } from "@ce/client";
+import { SMTP_CODE_DIGITS } from "@ce/core/constants";
 import { Button, Field, Input } from "@ce/ui";
 import { mt } from "./messages.ts";
 
 export const ADDRESS_UNPROVEN = "mailbox.address_unproven";
-const CODE_DIGITS = 6;
 
 /** The check the API asked a code for: the address, and how long the code works. */
 export interface CheckSent {
@@ -50,7 +50,7 @@ export function SmtpCode({ check, code, onCode, onResend, busy }: SmtpCodeProps)
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="[0-9]{6}"
-          maxLength={CODE_DIGITS}
+          maxLength={SMTP_CODE_DIGITS}
           required
           value={code}
           onChange={(event) => {

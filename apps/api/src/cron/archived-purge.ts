@@ -42,6 +42,7 @@ import {
   workspaceTables,
   type ScopedQuery,
 } from "@ce/db";
+import { workerEnv } from "../config/index.ts";
 import type { EventRuntime } from "../events/runtime.ts";
 import { workspaceRecord, WORKSPACE_SECTION } from "../platform/provisioning/records.ts";
 import { workspaceIds } from "./event-retention.ts";
@@ -56,7 +57,7 @@ export interface BlobsSource {
 }
 
 const workerBlobs: BlobsSource = {
-  blobs: async () => (await import("cloudflare:workers")).env.BLOBS,
+  blobs: async () => (await workerEnv()).BLOBS,
 };
 
 export interface ArchivedPurge {

@@ -7,6 +7,7 @@
  * credential row and the password from the workspace vault.
  */
 import { adapterRegistry, type MailboxAdapter, type MailCredentials } from "@ce/adapters";
+import { SMTP_STARTTLS_PORT } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { eq, mailboxCredentials, type Database } from "@ce/db";
@@ -21,9 +22,6 @@ import type { MailNetwork } from "./network.ts";
 const SEND_CONFIG: Readonly<Record<string, unknown>> = Object.freeze({
   gmail: { pushTopic: null },
 });
-
-/** RFC 6409 submission: the port that upgrades with STARTTLS; 465 and 993 are TLS from the start. */
-const STARTTLS_PORT = 587;
 
 export interface MailboxIdentity {
   readonly id: Id<"mbx">;
@@ -79,7 +77,7 @@ async function passwordCredentials(
     throw new AppError(SEND_ERRORS.credentialsMissing, { details: { mailboxId: mailbox.id } });
   }
   const security = (port: number): "starttls" | "tls" =>
-    port === STARTTLS_PORT ? "starttls" : "tls";
+    port === SMTP_STARTTLS_PORT ? "starttls" : "tls";
   return {
     kind: "password",
     username,

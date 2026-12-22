@@ -15,10 +15,10 @@ import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { parseWith } from "@ce/core/validation";
 import { isNull, mailboxes } from "@ce/db";
+import { workerEnv, workerSecretsOf } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
 import type { CoordinatorBindings } from "../../objects/mailbox-coordinator/client.ts";
-import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { createVault } from "../../platform/vault/index.ts";
 import type { MailboxesContext } from "./context.ts";
 import { oauthConnectors } from "./oauth/connector.ts";
@@ -47,14 +47,9 @@ export async function retireWorkspaceMailboxes(
 type ArchiveBindings = CoordinatorBindings &
   Parameters<typeof createEventRuntime>[0] & { readonly CACHE: KVNamespace };
 
-async function workerBindings(): Promise<ArchiveBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 function contextOf(env: ArchiveBindings, logger: Logger): MailboxesContext {
   const runtime = createEventRuntime(env);
-  const { MASTER_KEY } = setupSecretsOf(env);
+  const { MASTER_KEY } = workerSecretsOf(env);
   return Object.freeze({
     runtime,
     vault: createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now }),
@@ -69,7 +64,7 @@ function contextOf(env: ArchiveBindings, logger: Logger): MailboxesContext {
 }
 
 export function mailboxesRetirer(
-  bindings: () => Promise<ArchiveBindings> = workerBindings,
+  bindings: () => Promise<ArchiveBindings> = workerEnv,
 ): EventHandler {
   return Object.freeze({
     name: MAILBOXES_ARCHIVED_HANDLER,

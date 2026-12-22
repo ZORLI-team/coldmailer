@@ -5,8 +5,8 @@
  */
 import type { Logger } from "@ce/core/logger";
 import type { WorkerBindings } from "../../config/index.ts";
+import { workerEnv, workerSecretsOf } from "../../config/index.ts";
 import { createEventRuntime, type EventRuntimeOverrides } from "../../events/runtime.ts";
-import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { createVault } from "../../platform/vault/index.ts";
 import type { WebhookContext } from "./context.ts";
 import { webhookFetch, webhookNow } from "./network.ts";
@@ -19,7 +19,7 @@ export function webhookContextFor(
   overrides: EventRuntimeOverrides = {},
 ): WebhookContext {
   const runtime = createEventRuntime(env, { now: webhookNow, ...overrides });
-  const { MASTER_KEY } = setupSecretsOf(env);
+  const { MASTER_KEY } = workerSecretsOf(env);
   return Object.freeze({
     runtime,
     vault: createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now }),
@@ -29,6 +29,6 @@ export function webhookContextFor(
 }
 
 export const workerWebhookContext: WebhookContextSource = async (logger) => {
-  const { env } = await import("cloudflare:workers");
+  const env = await workerEnv();
   return webhookContextFor(env, logger);
 };

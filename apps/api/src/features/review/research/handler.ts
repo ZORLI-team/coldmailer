@@ -15,13 +15,10 @@
 import type { EventEnvelope } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { workerEnv } from "../../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../../events/registry.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
-import {
-  researchRuntimeOn,
-  workerBindings,
-  workerResearchRuns,
-} from "../../../workflows/research/deps.ts";
+import { researchRuntimeOn, workerResearchRuns } from "../../../workflows/research/deps.ts";
 import type { ResearchRuns } from "../../../workflows/research/index.ts";
 import { advanceBatch, endBatch, type BatchContext } from "./advance.ts";
 import { runningBatchOf } from "./store.ts";
@@ -34,7 +31,7 @@ export interface BatchHandlerDeps {
 }
 
 const workerDeps: BatchHandlerDeps = Object.freeze({
-  runtime: async () => researchRuntimeOn(await workerBindings()),
+  runtime: async () => researchRuntimeOn(await workerEnv()),
   runs: workerResearchRuns,
 });
 

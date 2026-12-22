@@ -9,10 +9,10 @@
  * the app connects again with a new ticket, so a lost share or role takes
  * effect. Messages carry ids only, never a subject or a body.
  */
+import { LIVE_RENEW_CLOSE_CODE } from "@ce/core/constants";
 import { parseWith } from "@ce/core/validation";
 import { DurableObject } from "cloudflare:workers";
 import {
-  LIVE_RENEW_CLOSE_CODE,
   LIVE_VIEWER_HEADER,
   liveChangeSchema,
   liveViewerSchema,

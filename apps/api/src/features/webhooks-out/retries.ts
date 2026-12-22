@@ -15,6 +15,7 @@ import type { EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { and, asc, eq, lte, webhookEndpoints, webhookRetries, type Row } from "@ce/db";
+import { workerEnv, workerSecretsOf } from "../../config/index.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { WebhookContext } from "./context.ts";
@@ -22,7 +23,6 @@ import { attempt, settle } from "./deliveries.ts";
 import { WEBHOOK_ERRORS } from "./errors.ts";
 import { healthAfter } from "./health.ts";
 import { requireDelivery, unitSink } from "./send.ts";
-import { setupSecretsOf } from "../../platform/setup/index.ts";
 import { createVault } from "../../platform/vault/index.ts";
 import { webhookFetch } from "./network.ts";
 
@@ -122,8 +122,8 @@ export async function retryWebhookDeliveries(context: WebhookContext): Promise<n
 
 /** The cron job: the due deliveries, with the workspace vaults and the deliveries' `fetch`. */
 export async function retryWebhooksJob(runtime: EventRuntime, logger: Logger): Promise<number> {
-  const { env } = await import("cloudflare:workers");
-  const { MASTER_KEY } = setupSecretsOf(env);
+  const env = await workerEnv();
+  const { MASTER_KEY } = workerSecretsOf(env);
   const vault = createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now });
   return retryWebhookDeliveries({ runtime, logger, vault, fetch: webhookFetch });
 }

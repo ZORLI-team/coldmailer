@@ -13,6 +13,7 @@ import { toAppError } from "@ce/core/errors";
 import { isId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import { and, dataExports, eq } from "@ce/db";
+import { workerEnv } from "../../config/index.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 
 const MS_PER_DAY = 86_400_000;
@@ -24,7 +25,7 @@ export interface ExportRetentionDeps {
 }
 
 const workerBlobs: ExportRetentionDeps = {
-  blobs: async () => (await import("cloudflare:workers")).env.BLOBS,
+  blobs: async () => (await workerEnv()).BLOBS,
 };
 
 export interface ExpiredExports {

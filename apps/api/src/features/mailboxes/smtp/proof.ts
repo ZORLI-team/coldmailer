@@ -24,10 +24,11 @@
 import {
   ADDRESS_CHECK_ATTEMPTS_MAX,
   ADDRESS_CHECK_CODE_MINUTES,
-  ADDRESS_CHECK_SEARCHES,
   ADDRESS_CHECK_SEARCH_DELAY_SECONDS,
+  ADDRESS_CHECK_SEARCHES,
   ADDRESS_CHECK_SENDS_MAX,
   ADDRESS_CHECK_SENDS_WINDOW_MINUTES,
+  SMTP_CODE_DIGITS,
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import { parseWith } from "@ce/core/validation";
@@ -44,8 +45,7 @@ import {
 const SECONDS_PER_MINUTE = 60;
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND;
-const CODE_DIGITS = 6;
-const CODE_RANGE = 10 ** CODE_DIGITS;
+const CODE_RANGE = 10 ** SMTP_CODE_DIGITS;
 
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -61,7 +61,7 @@ function newCode(): string {
   const limit = Math.floor(2 ** 32 / CODE_RANGE) * CODE_RANGE;
   for (;;) {
     const [value = 0] = crypto.getRandomValues(new Uint32Array(1));
-    if (value < limit) return String(value % CODE_RANGE).padStart(CODE_DIGITS, "0");
+    if (value < limit) return String(value % CODE_RANGE).padStart(SMTP_CODE_DIGITS, "0");
   }
 }
 

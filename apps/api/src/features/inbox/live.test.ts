@@ -1,7 +1,7 @@
 // T-034: live updates (AC-F028-4): a one-time ticket, the WebSocket held by
 // the workspace's WorkspaceLive object, and changes sent only to the open
 // inboxes whose member may read the thread's mailbox.
-import { VISIBLE_MAILBOX_CACHE_SECONDS } from "@ce/core/constants";
+import { LIVE_RENEW_CLOSE_CODE, VISIBLE_MAILBOX_CACHE_SECONDS } from "@ce/core/constants";
 import { createEvent, getEvent } from "@ce/core/events";
 import { newId } from "@ce/core/ids";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,6 @@ import { deliver } from "../../events/fixtures/messages.ts";
 import { testRuntime } from "../../events/fixtures/runtime.ts";
 import { createHandlerRegistry } from "../../events/registry.ts";
 import { useWebhooksApi } from "../../http/routes/webhooks/buildbase/fixtures/webhooks-api.ts";
-import { LIVE_RENEW_CLOSE_CODE } from "../../objects/workspace-live/client.ts";
 import { HOUR, mailboxOf, T0, team, type Team } from "./fixtures/inbox.ts";
 import { consume, storedThread } from "./fixtures/threads.ts";
 import { liveNotifier } from "./handlers.ts";

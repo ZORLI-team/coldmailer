@@ -24,12 +24,10 @@ import {
 import { AppError, defineErrorCode } from "@ce/core/errors";
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
+import { rateLimiterOf } from "../../config/index.ts";
 import { SESSION_COOKIE } from "../routes/auth/cookie.ts";
 import { handleError } from "./error-handler.ts";
 import type { AppEnv } from "../types.ts";
-
-export const API_RATE_LIMIT_BINDING = "API_RATE_LIMITER";
-export const PUBLIC_RATE_LIMIT_BINDING = "PUBLIC_RATE_LIMITER";
 
 export const RATE_LIMIT_ERRORS = Object.freeze({
   rateLimited: defineErrorCode("http.rate_limited", {
@@ -57,20 +55,6 @@ const NOT_COUNTED = [
 
 const API_KEY_PREFIX = "cmk.";
 const KEY_ID_PART = 2;
-
-function isRateLimit(value: unknown): value is RateLimit {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "limit" in value &&
-    typeof value.limit === "function"
-  );
-}
-
-function limiterOf(env: object, binding: string): RateLimit | null {
-  const value: unknown = (env as Record<string, unknown>)[binding];
-  return isRateLimit(value) ? value : null;
-}
 
 /** The caller's IP address, which Cloudflare always sets; null outside Cloudflare (local tests). */
 function ipOf(c: Context<AppEnv>): string | null {
@@ -101,7 +85,7 @@ export function rateLimitMiddleware(): MiddlewareHandler<AppEnv> {
     if (c.req.method === "OPTIONS" || NOT_COUNTED.some((pattern) => pattern.test(path)))
       return next();
     const isPublic = PUBLIC_COUNTED.some((pattern) => pattern.test(path));
-    const limiter = limiterOf(c.env, isPublic ? PUBLIC_RATE_LIMIT_BINDING : API_RATE_LIMIT_BINDING);
+    const limiter = rateLimiterOf(c.env, isPublic ? "public" : "api");
     if (limiter === null) return next();
     const ip = ipOf(c);
     const key = isPublic ? (ip === null ? null : `ip:${ip}`) : await callerKeyOf(c);

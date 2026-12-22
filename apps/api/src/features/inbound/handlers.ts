@@ -20,6 +20,7 @@ import { idSchema, isId, newId, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { and, eq, isNull, messages } from "@ce/db";
 import { z } from "zod";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { createEventRuntime, type EventRuntime } from "../../events/runtime.ts";
 import {
@@ -53,11 +54,6 @@ const bouncePayload = z.object({
 
 type HandlerBindings = CoordinatorBindings & Parameters<typeof createEventRuntime>[0];
 
-async function workerBindings(): Promise<HandlerBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 /** The event's ids as a coordinator call's cause (CL-EVENT-04). */
 function causeOf(event: EventEnvelope) {
   const correlationId: Id<"cor"> = isId(event.correlationId, "cor")
@@ -77,7 +73,7 @@ export function pushReader(): EventHandler {
       const { mailboxId } = parseWith(mailboxPayload, event.payload, {
         source: "mail.notification_received payload",
       });
-      const env = await workerBindings();
+      const env = await workerEnv();
       await coordinatorFor(env.MAILBOX_COORDINATOR, mailboxId).syncNow(causeOf(event));
     },
   } satisfies EventHandler);
@@ -90,7 +86,7 @@ export function syncStarter(): EventHandler {
       const { mailboxId } = parseWith(mailboxPayload, event.payload, {
         source: "mailbox.connected payload",
       });
-      const env = await workerBindings();
+      const env = await workerEnv();
       const stub = coordinatorFor(env.MAILBOX_COORDINATOR, mailboxId);
       await stub.startSync({ mailboxId, workspaceId: workspaceOf(event) });
       await stub.syncNow(causeOf(event));
@@ -191,7 +187,7 @@ export function bounceRecorder(): EventHandler {
       // imports this registry, so static imports would be circular.
       const { addressHashSchema, suppress } = await import("../suppression/index.ts");
       const { sendingPolicy } = await import("../send/index.ts");
-      const env = await workerBindings();
+      const env = await workerEnv();
       const runtime = suppressionRuntime(env);
       const cause = causeOf(event);
       await suppress(

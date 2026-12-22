@@ -27,9 +27,9 @@
  * `dependency.unavailable`. Only BuildBase's answers are read, through zod;
  * the secrets are never logged or returned.
  */
+import { isSecureUrl } from "@ce/core/deployment";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { z } from "zod";
-import { isLocalHost } from "../../config/index.ts";
 import type { Fetch } from "../../observability/index.ts";
 import { BUILDBASE_ERRORS } from "../buildbase/errors.ts";
 import { exchangeServiceToken } from "../buildbase/service-exchange.ts";
@@ -45,7 +45,7 @@ const STATUS_SERVER_ERROR = 500;
 function isSafeServerUrl(value: string): boolean {
   if (!URL.canParse(value)) return false;
   const url = new URL(value);
-  return url.protocol === "https:" || (url.protocol === "http:" && isLocalHost(url.hostname));
+  return isSecureUrl(url);
 }
 
 /** What the setup page sends; `serverUrl` loses any trailing slash. */

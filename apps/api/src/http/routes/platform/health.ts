@@ -8,8 +8,9 @@
  */
 import { createRoute, z } from "@hono/zod-openapi";
 import type { WorkerBindings } from "../../../config/index.ts";
+import { workerSecretsOf } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
-import { isSetUp, setupOf, setupSecretsOf } from "../../../platform/setup/index.ts";
+import { isSetUp, setupOf } from "../../../platform/setup/index.ts";
 import { checkVaultHealth } from "../../../platform/vault/index.ts";
 import { defineRoute, PUBLIC } from "../../registry.ts";
 
@@ -75,7 +76,7 @@ export const healthRoute = defineRoute({
     const bindings = bindingsOf(c.env);
     if (bindings === null) return c.json({ status: "ok" as const } satisfies Health, 200);
     const env = { ...c.env, ...bindings };
-    const vaultEnv = { MASTER_KEY: setupSecretsOf(env).MASTER_KEY };
+    const vaultEnv = { MASTER_KEY: workerSecretsOf(env).MASTER_KEY };
     const [{ state }, vault] = await Promise.all([
       setupOf(env, c.get("logger")).store.read(),
       checkVaultHealth({ db: createEventRuntime(env).db, env: vaultEnv }),

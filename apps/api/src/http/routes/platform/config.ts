@@ -8,6 +8,7 @@
  * setup replaced; any other gap is `config.not_configured` naming what.
  */
 import { createRoute, z } from "@hono/zod-openapi";
+import { siblingOrigin } from "@ce/core/deployment";
 import { AppError } from "@ce/core/errors";
 import { SETUP_ERRORS } from "../../../platform/setup/index.ts";
 import type { RuntimeConfigResult } from "../../../config/index.ts";
@@ -34,24 +35,6 @@ export type PublicConfig = z.infer<typeof publicConfigSchema>;
 /** The variables first-run setup replaces: missing only these means setup is not finished. */
 const SET_BY_SETUP: ReadonlySet<string> = new Set(["BUILDBASE_ORG_ID", "BUILDBASE_CLIENT_ID"]);
 const SETUP_PATH = "/setup";
-const API_PART = "api";
-const APP_PART = "app";
-
-/**
- * The app beside this API, as the App Worker finds the API the other way
- * round (D-024): the first label's last `api` part becomes `app`
- * (`zorli-api.<you>.workers.dev` gives `zorli-app.<you>.workers.dev`).
- */
-function siblingAppOrigin(requestUrl: string): string | null {
-  const url = new URL(requestUrl);
-  if (url.protocol !== "https:" || url.port !== "") return null;
-  const [first = "", ...rest] = url.hostname.split(".");
-  const parts = first.split("-");
-  const index = parts.lastIndexOf(API_PART);
-  if (index < 0 || rest.length === 0) return null;
-  parts[index] = APP_PART;
-  return `https://${[parts.join("-"), ...rest].join(".")}`;
-}
 
 function notReady(
   result: Extract<RuntimeConfigResult, { ok: false }>,
@@ -60,7 +43,7 @@ function notReady(
   const { missing } = result;
   if (missing.length === 0 || !missing.every((name) => SET_BY_SETUP.has(name)))
     return new AppError(HTTP_ERRORS.notConfigured, { details: { missing: [...missing] } });
-  const app = result.appOrigins?.[0] ?? siblingAppOrigin(requestUrl);
+  const app = result.appOrigins?.[0] ?? siblingOrigin(requestUrl, "api");
   if (app === null) return new AppError(SETUP_ERRORS.required);
   const setupUrl = `${app}${SETUP_PATH}`;
   return new AppError(SETUP_ERRORS.required, {

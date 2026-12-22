@@ -154,7 +154,7 @@
   "progress.period": "Sent and replies cover the last {days} days.",
   "campaigns.checks.runningFailingTitle": "It is running, but something needs fixing",
   "campaigns.checks.runningFailingText": "Mail from a mailbox or domain named here waits until it is fixed, and the campaign could not resume after a pause.",
-  "campaigns.column.sent": "Sent, 30 days",
-  "campaigns.column.replies": "Replies, 30 days",
-  "list.numbers": "{sent} sent, {replies} {replies|reply|replies} in 30 days"
+  "campaigns.column.sent": "Sent, {days} days",
+  "campaigns.column.replies": "Replies, {days} days",
+  "list.numbers": "{sent} sent, {replies} {replies|reply|replies} in {days} days"
 }

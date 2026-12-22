@@ -24,8 +24,8 @@ import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
 import { and, eq, messages, trackedLinks } from "@ce/db";
 import type { WorkerEnv } from "../../config/env.ts";
+import { workerSecretsOf } from "../../config/index.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
-import { setupSecretsOf } from "../../platform/setup/index.ts";
 import type { TrackingHost } from "../tracking-domains/index.ts";
 import { CLICK_PATH, OPEN_PATH } from "./paths.ts";
 import { recordHit, requesterOf, type Hit } from "./record.ts";
@@ -81,7 +81,7 @@ function tokenOf(request: Request, prefix: string): string | null {
 function contextOf(env: WorkerEnv) {
   const runtime = createEventRuntime(env, { now: () => clock() });
   const logger = createLogger({ correlationId: newId("cor"), fields: { feature: "tracking" } });
-  return { runtime, logger, masterKey: setupSecretsOf(env).MASTER_KEY };
+  return { runtime, logger, masterKey: workerSecretsOf(env).MASTER_KEY };
 }
 
 async function record(

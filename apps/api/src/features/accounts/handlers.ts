@@ -16,7 +16,7 @@ import type { EventEnvelope } from "@ce/core/events";
 import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { z } from "zod";
-import type { WorkerBindings } from "../../config/env.ts";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
 import { BILLING_ERRORS, workerBilling } from "../../platform/billing/index.ts";
@@ -36,11 +36,6 @@ export const ACCOUNT_HANDLERS = Object.freeze({
 
 const matchedPayload = z.object({ threadId: idSchema("thr"), messageId: idSchema("msg") });
 const researchedPayload = z.object({ companyId: idSchema("co") });
-
-async function workerEnv(): Promise<WorkerBindings & { MASTER_KEY?: string }> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
 
 async function blobs(): Promise<BlobReader> {
   return (await workerEnv()).BLOBS;

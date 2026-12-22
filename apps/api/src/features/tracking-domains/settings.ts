@@ -11,6 +11,7 @@
  * or `http://127.0.0.1`, for `pnpm dev` and the browser checks), so the
  * token is never sent anywhere else.
  */
+import { isLocalHost } from "@ce/core/deployment";
 import type { Logger } from "@ce/core/logger";
 import { z } from "zod";
 import type { EventRuntime } from "../../events/runtime.ts";
@@ -18,11 +19,10 @@ import {
   createSettings,
   defineSettingsSection,
   type SettingsCache,
+  uncachedSettings,
 } from "../../platform/settings/index.ts";
 import { CLOUDFLARE_API } from "./cloudflare/client.ts";
 import { normalizeHostname } from "./model.ts";
-
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 export const TRACKING_SECTION = "tracking_domains";
 
@@ -30,7 +30,7 @@ function allowedApi(value: string): boolean {
   if (value === CLOUDFLARE_API) return true;
   try {
     const url = new URL(value);
-    return url.protocol === "http:" && LOCAL_HOSTS.has(url.hostname);
+    return url.protocol === "http:" && isLocalHost(url.hostname);
   } catch {
     // Not a URL: refused by the refinement below.
     return false;
@@ -76,17 +76,10 @@ export function zoneOf(setup: TrackingSetup): SaasZone | null {
   return { zoneId, zoneName, cnameTarget, apiUrl };
 }
 
-/** Reads straight from D1 (no KV), so a changed setup applies at once. */
-const UNCACHED: SettingsCache = Object.freeze({
-  read: () => Promise.resolve(undefined),
-  write: () => Promise.resolve(),
-  clear: () => Promise.resolve(),
-});
-
 export function trackingSettings(
   runtime: EventRuntime,
   logger: Logger,
-  cache: SettingsCache = UNCACHED,
+  cache: SettingsCache = uncachedSettings,
 ) {
   const settings = createSettings({ runtime, cache, logger }).forInstance();
   return {

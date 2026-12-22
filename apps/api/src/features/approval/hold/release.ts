@@ -121,7 +121,7 @@ export async function giveUpHeld(context: ReleaseContext, hold: ReplyHold): Prom
       { status: "needs_approval", statusReason: "send_failed" },
       and(eq(drafts.id, draft.id), eq(drafts.status, "approved")),
     ),
-    ...waitingAgain(runtime, draft, runtime.now()),
+    ...(await waitingAgain(runtime, logger, draft, runtime.now())),
   ]);
   logger.error("approved reply given up after its retries", { draftId: draft.id });
 }

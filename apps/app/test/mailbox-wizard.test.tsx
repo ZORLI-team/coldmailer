@@ -132,7 +132,7 @@ describe("the connect a mailbox wizard", () => {
     await title("sam@trybrightside.example is connected");
     expect(screen.getByText(/Mailbox connected/)).toBeTruthy();
     expect(
-      screen.getByText(
+      await screen.findByText(
         `A new mailbox warms up: it sends ${String(RAMP_START_PER_DAY)} emails on its first day and ${String(RAMP_STEP_PER_DAY)} more each day after, up to ${String(DAILY_CAP_WARMED)} a day. Slow growth keeps its domain out of spam folders.`,
       ),
     ).toBeTruthy();
@@ -145,6 +145,33 @@ describe("the connect a mailbox wizard", () => {
     await userEvent.click(screen.getByRole("button", { name: "Connect another" }));
     await title("Where is the mailbox you send from?");
     expect(currentPath()).toBe("/mailboxes/connect");
+  });
+
+  it("CR-156 the sending limits are the workspace's own rules, not the defaults", async () => {
+    const value = {
+      dailyCap: 12,
+      rampStartPerDay: 3,
+      rampStepPerDay: 1,
+      spacingMinSeconds: 240,
+      spacingMaxSeconds: 540,
+      bouncePauseRate: 0.03,
+      firstEmailMaxWords: 120,
+      firstEmailMaxLinks: 0,
+    };
+    installNetwork(
+      routes({
+        [`GET ${API}/v1/settings/sending`]: () =>
+          json(200, {
+            setting: { section: "sending", value, version: 1, updatedAt: null, updatedBy: null },
+          }),
+      }),
+    );
+    renderAppAt("/mailboxes/connect?connected=mbx_01JD0000000000000000000001");
+    expect(
+      await screen.findByText(
+        /sends 3 emails on its first day and 1 more each day after, up to 12 a day/,
+      ),
+    ).toBeTruthy();
   });
 
   it("AC-F018-1 T-093 a copied sign-in link waits, and the page moves on once the new mailbox is listed", async () => {
