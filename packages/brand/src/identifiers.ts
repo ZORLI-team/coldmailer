@@ -18,3 +18,12 @@
  * keep their names, so this never changes with the brand.
  */
 export const DEFAULT_RESOURCE_PREFIX = "coldmailer";
+
+/**
+ * Names the product had before (D-014, CR-149). When it is renamed, add the
+ * old name and the old slug here: the tests then list every line of the code
+ * and the docs that still calls the product by one of them. Identifiers that
+ * contain an old name (`coldmailer-api`, `coldmailer:vault:…`) are not names
+ * and stay.
+ */
+export const FORMER_NAMES: readonly string[] = Object.freeze(["Footnote", "coldmailer"]);

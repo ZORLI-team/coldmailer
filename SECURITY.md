@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-coldmailer has not made a numbered release yet. Security fixes go to the `main` branch. If you self-host, keep your instance on the latest `main` and read [CHANGELOG.md](CHANGELOG.md) before each upgrade ([docs/self-hosting/upgrades.md](docs/self-hosting/upgrades.md)).
+Zorli has not made a numbered release yet. Security fixes go to the `main` branch. If you self-host, keep your instance on the latest `main` and read [CHANGELOG.md](CHANGELOG.md) before each upgrade ([docs/self-hosting/upgrades.md](docs/self-hosting/upgrades.md)).
 
 | Version        | Supported             |
 | -------------- | --------------------- |

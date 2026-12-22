@@ -1,6 +1,6 @@
 # Permissions
 
-Who may do what in coldmailer comes from BuildBase (F-012). A workspace's members and their roles live in BuildBase; every protected API route names one permission key, and the API asks BuildBase whether the signed-in person holds it in the workspace the request names (the `X-Workspace-Id` header, BuildBase's workspace id). The answer is cached for `SESSION_CACHE_SECONDS`, so a role change in BuildBase applies within that time.
+Who may do what in Zorli comes from BuildBase (F-012). A workspace's members and their roles live in BuildBase; every protected API route names one permission key, and the API asks BuildBase whether the signed-in person holds it in the workspace the request names (the `X-Workspace-Id` header, BuildBase's workspace id). The answer is cached for `SESSION_CACHE_SECONDS`, so a role change in BuildBase applies within that time.
 
 A test (`apps/api/src/http/routes/webhooks/buildbase/permissions.test.ts`) reads the first table below and fails `pnpm verify` when a route checks a key that is not listed, or a listed key is checked by no route. A feature that adds a route with a new key adds a row here in the same change.
 

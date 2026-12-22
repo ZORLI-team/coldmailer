@@ -3,6 +3,7 @@
 // Copy beside it, whether agent sign-in is ready (both from the server),
 // each client's steps, and what an agent can do and what stays a person's
 // click (it never sends, launches or approves). Fake values only.
+import { BRAND } from "@ce/brand";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
@@ -145,7 +146,7 @@ describe("Connect an agent", () => {
     expect(
       within(panel).getByText(/Settings, then Connectors, then Add custom connector/),
     ).toBeTruthy();
-    expect(within(panel).getByText("Name it Footnote so you can find it.")).toBeTruthy();
+    expect(within(panel).getByText(`Name it ${BRAND.name} so you can find it.`)).toBeTruthy();
     expect(within(panel).getByText("How many threads need a reply?")).toBeTruthy();
     expect(
       within(panel)
@@ -163,7 +164,9 @@ describe("Connect an agent", () => {
     await userEvent.click(within(tabs).getByRole("tab", { name: "Cursor" }));
     panel = within(clients).getByRole("tabpanel");
     const settings = cursorSettings(ENDPOINT);
-    expect(JSON.parse(settings)).toEqual({ mcpServers: { footnote: { url: ENDPOINT } } });
+    expect(JSON.parse(settings)).toEqual({
+      mcpServers: { [BRAND.name.toLowerCase()]: { url: ENDPOINT } },
+    });
     expect(
       within(panel).getByText(
         (_, node) => node?.tagName === "CODE" && node.textContent === settings,

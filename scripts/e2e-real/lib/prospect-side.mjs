@@ -5,6 +5,7 @@
  * kept, inbox or spam), reply in the same thread, and find the approved
  * reply there afterwards.
  */
+import { BRAND } from "@ce/brand";
 import { addressOf, dkimSignedHeaders, first, messageIds } from "./headers.mjs";
 
 /**
@@ -80,7 +81,7 @@ export function interestedReply({ prospect, sender, step, runId, date }) {
     "Thanks for getting in touch. This sounds interesting and I would like to learn more.",
     "I am interested, so please send me the details.",
     "",
-    `(coldmailer round trip ${runId})`,
+    `(${BRAND.name} round trip ${runId})`,
     "",
   ].join("\r\n");
 }

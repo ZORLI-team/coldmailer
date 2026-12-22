@@ -4,6 +4,7 @@
 // against staging, with the fakes of @ce/testing in place of BuildBase,
 // both Google test users and the staging API; nothing outside the process
 // is reached and no real email is sent.
+import { BRAND } from "@ce/brand";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { describe, it } from "node:test";
@@ -93,8 +94,14 @@ describe("pnpm e2e:real --dry-run", () => {
       .map((raw) => headerMap(raw))
       .filter((headers) => first(headers, "from") === sender);
     assert.equal(received.length, 2);
-    assert.match(first(received[0] ?? new Map(), "subject"), /^coldmailer round trip rt/);
-    assert.match(first(received[1] ?? new Map(), "subject"), /^Re: coldmailer round trip rt/);
+    assert.match(
+      first(received[0] ?? new Map(), "subject"),
+      new RegExp(`^${BRAND.name} round trip rt`),
+    );
+    assert.match(
+      first(received[1] ?? new Map(), "subject"),
+      new RegExp(`^Re: ${BRAND.name} round trip rt`),
+    );
   });
 
   it("T-073 the prospect only ever emails the sender, and the sender only ever emails the prospect", async () => {

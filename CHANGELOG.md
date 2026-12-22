@@ -4,6 +4,14 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ## Unreleased
 
+### Changed
+
+- The product is now called Zorli (CR-149, decision D-014). It was Footnote in the app and coldmailer in the docs.
+  - The app, the site, the docs, agent prompts, alerts and the logo say Zorli. A browser tab may keep the old icon until its cache clears.
+  - Machine names that follow the brand change from `coldmailer` to `zorli`: the MCP server's name, export file names (`zorli-export-<id>.zip`) and the research crawler's user agent. A website whose robots.txt names `coldmailer-research` needs a rule for `zorli-research`.
+  - An agent connector you already named Footnote or coldmailer keeps working. Rename it to Zorli in your agent so prompts that start "In Zorli, ..." match it.
+  - Self-hosters: nothing to do. Worker, database and queue names, webhook headers (`Coldmailer-*`), stored keys and links already sent are unchanged.
+
 ### Removed
 
 - The optional add-ons (CR-147): HubSpot sync, Slack alerts, company discovery with Exa, address finding with Hunter and address checking with ZeroBounce.

@@ -32,9 +32,9 @@ Mailboxes that are already connected keep working: their sign-ins do not depend 
 
 Send cold email from domains kept apart from your main one (`trybrightside.co` rather than `brightside.com`), so the main domain's reputation is never at risk. Mailboxes on those domains are Google or any SMTP and IMAP host.
 
-In the app, **Mailboxes** > **Sending domains** > add the domain. coldmailer checks its MX, SPF, DKIM and DMARC records when you add it, whenever you ask and every day; a domain sends only once all four pass, and its mailboxes pause if one starts failing.
+In the app, **Mailboxes** > **Sending domains** > add the domain. Zorli checks its MX, SPF, DKIM and DMARC records when you add it, whenever you ask and every day; a domain sends only once all four pass, and its mailboxes pause if one starts failing.
 
 - **MX and DKIM** come from your mail provider: follow Google Workspace's (or your host's) instructions for the domain (Google turns DKIM on in its admin console).
-- **SPF and DMARC** are records you add in DNS. If the domain's DNS is on Cloudflare, save a Cloudflare API token with **Zone** > **DNS** > **Edit** for those zones on the Sending domains page, and coldmailer writes any missing SPF and DMARC records for you.
+- **SPF and DMARC** are records you add in DNS. If the domain's DNS is on Cloudflare, save a Cloudflare API token with **Zone** > **DNS** > **Edit** for those zones on the Sending domains page, and Zorli writes any missing SPF and DMARC records for you.
 
 Unsubscribe and tracking links use the instance's API address unless a workspace sets up a tracking domain: [tracking-domains.md](tracking-domains.md).

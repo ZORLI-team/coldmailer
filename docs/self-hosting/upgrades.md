@@ -1,6 +1,6 @@
 # Upgrades
 
-A new version of coldmailer is new code in the upstream repository. Upgrading means bringing it into your copy, re-running the setup script so any new resource exists, and deploying. Data is never moved by hand: D1 migrations are append-only and every deploy applies the pending ones before the new code goes live.
+A new version of Zorli is new code in the upstream repository. Upgrading means bringing it into your copy, re-running the setup script so any new resource exists, and deploying. Data is never moved by hand: D1 migrations are append-only and every deploy applies the pending ones before the new code goes live.
 
 ## Each upgrade
 
@@ -39,7 +39,7 @@ A new version of coldmailer is new code in the upstream repository. Upgrading me
 5. **Commit and deploy.**
 
    ```bash
-   git add -A && git commit -m "Upgrade coldmailer"
+   git add -A && git commit -m "Upgrade Zorli"
    ```
 
    ```bash

@@ -1,6 +1,7 @@
 // T-038: notifications that keep mail flowing (AC-F031-1): a mailbox
 // disconnected or paused, a sending domain failing, a provider app refused,
 // and the instance's alerts, through the fake BuildBase.
+import { BRAND } from "@ce/brand";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import {
@@ -143,7 +144,7 @@ describe("mailbox and system notifications", () => {
       event: "system_alert",
       userId: seeded.owner._id,
       data: {
-        title: "Footnote needs a look",
+        title: `${BRAND.name} needs a look`,
         message: "The mail queue is 12 minutes behind, with 40 events waiting.",
         alert: "queue_lag",
       },
