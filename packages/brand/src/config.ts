@@ -9,8 +9,9 @@
  */
 export const brandConfig: BrandConfig = {
   /** The product's name as people read it: titles, the wordmark, copy. */
-  name: "Footnote",
-  /** The superscript after the name in the wordmark ("Footnote¹"). Empty for none. */
+  name: "Zorli",
+  /** The superscript after the name in the wordmark ("Zorli¹": every claim
+   * has a footnote, the brand's sign). Empty for none. */
   mark: "1",
   /** One short line under the wordmark (the site's footer). */
   tagline: "Cold email that cites its sources.",
@@ -20,7 +21,7 @@ export const brandConfig: BrandConfig = {
    * The name machines read, lowercase letters, digits and hyphens: the MCP
    * server's name, the research crawler's user agent, export file names.
    */
-  slug: "coldmailer",
+  slug: "zorli",
   /** Where the source lives. Docs links point into its main branch. */
   repositoryUrl: "https://github.com/ZORLI-team/coldmailer",
   /** The branch the docs links read. */

@@ -5,6 +5,7 @@
  * in both themes at 375 and 1280px. F-015's testing note and F-011's
  * Playwright sign-in flow.
  */
+import { BRAND } from "@ce/brand";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
@@ -84,7 +85,7 @@ describe("first-run setup in the browser", () => {
     const requested: string[] = [];
     page.on("request", (request) => requested.push(request.url()));
     await page.goto(`${stack.appOrigin}/companies`);
-    await page.getByRole("heading", { level: 1, name: "Let's set up Footnote" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: `Let's set up ${BRAND.name}` }).waitFor();
     expect(new URL(page.url()).pathname).toBe("/setup");
     expect(requested).toContain(`${stack.appOrigin}/config.json`);
     expect(requested).toContain(`${stack.apiOrigin}/config.json`);
@@ -164,7 +165,7 @@ describe("signed in", () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(`${stack.appOrigin}/settings`);
-    await page.getByRole("heading", { name: "Sign in to Footnote" }).waitFor();
+    await page.getByRole("heading", { name: `Sign in to ${BRAND.name}` }).waitFor();
     expect(new URL(page.url()).searchParams.get("redirect")).toBe("/settings");
     await page.getByRole("button", { name: "Continue to sign in" }).click();
     await page.getByRole("heading", { level: 1, name: "Settings" }).waitFor();
@@ -248,9 +249,9 @@ describe("signed in", () => {
     await page.getByRole("button", { name: /founder@example.com/ }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
-    await page.getByRole("heading", { name: "Sign in to Footnote" }).waitFor();
+    await page.getByRole("heading", { name: `Sign in to ${BRAND.name}` }).waitFor();
     await page.goto(`${stack.appOrigin}/inbox`);
-    await page.getByRole("heading", { name: "Sign in to Footnote" }).waitFor();
+    await page.getByRole("heading", { name: `Sign in to ${BRAND.name}` }).waitFor();
     await context.close();
   });
 });

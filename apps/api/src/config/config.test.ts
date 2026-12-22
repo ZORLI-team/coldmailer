@@ -21,7 +21,7 @@ describe("registrable domains", () => {
   it("AC-F007-4 groups hosts by registrable domain, knowing workers.dev is a public suffix", () => {
     expect(registrableDomain("api.example.com")).toBe("example.com");
     expect(registrableDomain("App.Example.COM.")).toBe("example.com");
-    expect(registrableDomain("coldmailer-api.zorli.workers.dev")).toBe("zorli.workers.dev");
+    expect(registrableDomain("zorli-api.zorli.workers.dev")).toBe("zorli.workers.dev");
     expect(registrableDomain("api.shop.co.uk")).toBe("shop.co.uk");
     expect(registrableDomain("localhost")).toBe("localhost");
     expect(registrableDomain("127.0.0.1")).toBe("127.0.0.1");
@@ -125,9 +125,9 @@ describe("runtime config", () => {
     const result = readRuntimeConfig(
       { BUILDBASE_ORG_ID: VALID.BUILDBASE_ORG_ID, BUILDBASE_CLIENT_ID: VALID.BUILDBASE_CLIENT_ID },
       DEFAULT_BUILDBASE_SERVER_URL,
-      { requestUrl: "https://coldmailer-api.zorli.workers.dev/config.json?x=1" },
+      { requestUrl: "https://zorli-api.zorli.workers.dev/config.json?x=1" },
     );
-    expect(result.ok && result.config.apiBaseUrl).toBe("https://coldmailer-api.zorli.workers.dev");
+    expect(result.ok && result.config.apiBaseUrl).toBe("https://zorli-api.zorli.workers.dev");
     const override = readRuntimeConfig(VALID, DEFAULT_BUILDBASE_SERVER_URL, {
       requestUrl: "https://elsewhere.example.com/config.json",
     });
@@ -174,13 +174,13 @@ describe("runtime config", () => {
   });
 
   it("AC-F007-4 D-024 the derived default allows only https origins on the API's own registrable domain", () => {
-    const workers = derivedOriginPolicy("https://coldmailer-api.zorli.workers.dev");
-    expect(allowsOrigin(workers, "https://coldmailer-app.zorli.workers.dev")).toBe(true);
+    const workers = derivedOriginPolicy("https://zorli-api.zorli.workers.dev");
+    expect(allowsOrigin(workers, "https://zorli-app.zorli.workers.dev")).toBe(true);
     for (const origin of [
-      "https://coldmailer-app.someone.workers.dev",
-      "http://coldmailer-app.zorli.workers.dev",
+      "https://zorli-app.someone.workers.dev",
+      "http://zorli-app.zorli.workers.dev",
       "https://zorli.workers.dev.evil.org",
-      "https://coldmailer-app.zorli.workers.dev/path",
+      "https://zorli-app.zorli.workers.dev/path",
       "null",
     ])
       expect(allowsOrigin(workers, origin), origin).toBe(false);

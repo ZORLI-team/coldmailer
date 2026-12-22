@@ -115,7 +115,7 @@ export async function setSection(
 export function setGateway(on: boolean): Promise<void> {
   return setSection(null, "model_gateway", {
     accountId: on ? FAKE_ACCOUNT : null,
-    gatewayId: on ? "coldmailer" : null,
+    gatewayId: on ? "zorli" : null,
   });
 }
 

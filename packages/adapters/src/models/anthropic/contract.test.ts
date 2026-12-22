@@ -5,7 +5,7 @@ import { createFakeModelServer, fakeGatewayFetch as gatewayFetch } from "@ce/tes
 import { describeModelProviderContract } from "../contract/test/suite.ts";
 import { createAnthropicProvider } from "./index.ts";
 
-const gateway = { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "coldmailer" };
+const gateway = { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "zorli" };
 
 describeModelProviderContract({
   name: "Anthropic",

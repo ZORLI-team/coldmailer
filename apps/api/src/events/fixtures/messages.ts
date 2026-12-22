@@ -6,8 +6,8 @@ import { newId } from "@ce/core/ids";
 import { consumeBatch } from "../consumer.ts";
 import type { EventRuntime } from "../runtime.ts";
 
-export const TOPIC_QUEUE = "coldmailer-staging-mail";
-export const DEAD_LETTER_QUEUE = "coldmailer-staging-dead-letters";
+export const TOPIC_QUEUE = "zorli-staging-mail";
+export const DEAD_LETTER_QUEUE = "zorli-staging-dead-letters";
 
 export interface Delivered {
   acked: boolean;

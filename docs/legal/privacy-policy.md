@@ -4,7 +4,7 @@
 
 Last updated: `[date of publication]`
 
-This policy explains what `[Operator legal name]` ("we") collects when you use the hosted `[Product name]` service, what we collect about the people our customers write to, why, how long we keep it, and who else handles it. It does not apply to copies of the open-source software that other people run themselves; they are responsible for their own data.
+This policy explains what `[Operator legal name]` ("we") collects when you use the hosted Zorli service, what we collect about the people our customers write to, why, how long we keep it, and who else handles it. It does not apply to copies of the open-source software that other people run themselves; they are responsible for their own data.
 
 ## 1. Who we are
 

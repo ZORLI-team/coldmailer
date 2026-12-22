@@ -16,12 +16,12 @@ describe("fake model transports", () => {
     const structured = await binding.run(
       "@cf/meta/llama-3.1-8b-instruct-fast",
       { messages: [{ role: "user", content: "Hi" }], response_format: { type: "json_schema" } },
-      { gateway: { id: "coldmailer" } },
+      { gateway: { id: "zorli" } },
     );
     expect(structured).toMatchObject({ response: { intent: "question" } });
     const embedded = await binding.run("@cf/baai/bge-base-en-v1.5", { text: ["a", "b"] });
     expect(embedded).toMatchObject({ shape: [2] });
-    expect(binding.options).toEqual([{ gateway: { id: "coldmailer" } }, undefined]);
+    expect(binding.options).toEqual([{ gateway: { id: "zorli" } }, undefined]);
     server.reply({ content: "", status: 500 });
     await expect(
       binding.run("@cf/x", { messages: [{ role: "user", content: "Hi" }] }),

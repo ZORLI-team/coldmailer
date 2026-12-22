@@ -6,6 +6,7 @@ import {
   brandProblems,
   DEFAULT_RESOURCE_PREFIX,
   docsUrl,
+  FORMER_NAMES,
   type BrandConfig,
 } from "../src/index.ts";
 
@@ -21,10 +22,10 @@ const valid: BrandConfig = {
 };
 
 describe("brand", () => {
-  it("CR-120 the shipped brand is valid and keeps the product's current names", () => {
+  it("CR-120 the shipped brand is valid, and neither name is one it used to have", () => {
     expect(brandProblems(BRAND)).toEqual([]);
-    expect(BRAND.name).toBe("Footnote");
-    expect(BRAND.slug).toBe("coldmailer");
+    expect(FORMER_NAMES).not.toContain(BRAND.name);
+    expect(FORMER_NAMES).not.toContain(BRAND.slug);
     expect(Object.isFrozen(BRAND)).toBe(true);
   });
 
@@ -56,7 +57,7 @@ describe("brand", () => {
   });
 
   it("CR-120 keeps the resource prefix fixed whatever the brand, and the setup script agrees", () => {
-    expect(DEFAULT_RESOURCE_PREFIX).toBe("coldmailer");
+    expect(DEFAULT_RESOURCE_PREFIX).toBe("zorli");
     const script = readFileSync(
       new URL("../../../scripts/setup-cloudflare/run.mjs", import.meta.url),
       "utf8",
@@ -67,6 +68,7 @@ describe("brand", () => {
   it("CR-120 hands one logo to the builds and names the product in HTML", () => {
     expect(iconSvg()).toBe(readFileSync(new URL("../assets/icon.svg", import.meta.url), "utf8"));
     expect(iconSvg()).toMatch(/^<svg /);
+    expect(iconSvg()).toContain(`aria-label="${BRAND.name}"`);
     const plugin = brandVite();
     expect(plugin.transformIndexHtml.handler("<title>%BRAND_NAME%</title>")).toBe(
       `<title>${BRAND.name}</title>`,

@@ -73,10 +73,10 @@ describe("provider apps in the browser", () => {
     await page.getByText("Client X Google is in Testing mode.").waitFor();
 
     await page.getByRole("button", { name: "Add a provider app" }).click();
-    await sheet.getByLabel("Name", { exact: true }).fill("Footnote Google");
+    await sheet.getByLabel("Name", { exact: true }).fill("Brightside Google");
     await sheet
       .getByLabel("Client id", { exact: true })
-      .fill("footnote.apps.googleusercontent.com");
+      .fill("brightside.apps.googleusercontent.com");
     await sheet.getByLabel("Client secret", { exact: true }).fill(SECOND_SECRET);
     await sheet.getByRole("button", { name: "Add app" }).click();
     await sheet.waitFor({ state: "detached" });
@@ -86,14 +86,14 @@ describe("provider apps in the browser", () => {
     const google = rows.filter({ hasText: "Client X Google" });
     expect(await google.textContent()).toContain("secret ending 91c0");
     expect(await google.getByText("Testing", { exact: true }).count()).toBe(1);
-    const footnote = rows.filter({ hasText: "Footnote Google" });
-    expect(await footnote.textContent()).toContain("No refresh failures");
-    expect(await footnote.getByText("Active").count()).toBe(1);
+    const brightside = rows.filter({ hasText: "Brightside Google" });
+    expect(await brightside.textContent()).toContain("No refresh failures");
+    expect(await brightside.getByText("Active").count()).toBe(1);
     expect(await page.content()).not.toContain(GOOGLE_SECRET);
 
-    await page.getByRole("button", { name: "Actions for Footnote Google" }).click();
+    await page.getByRole("button", { name: "Actions for Brightside Google" }).click();
     await page.getByRole("menuitem", { name: "Disable" }).click();
-    await footnote.getByText("Disabled").waitFor();
+    await brightside.getByText("Disabled").waitFor();
     await page.close();
   });
 

@@ -85,18 +85,18 @@ describe("CORS", () => {
   it("AC-F007-4 on workers.dev the app and API Workers of one account subdomain are one site", async () => {
     const env = {
       ...CONFIGURED,
-      API_BASE_URL: "https://coldmailer-api.zorli.workers.dev",
-      APP_ORIGINS: "https://coldmailer-app.zorli.workers.dev",
+      API_BASE_URL: "https://zorli-api.zorli.workers.dev",
+      APP_ORIGINS: "https://zorli-app.zorli.workers.dev",
     };
-    const allowed = await preflight("https://coldmailer-app.zorli.workers.dev", env);
+    const allowed = await preflight("https://zorli-app.zorli.workers.dev", env);
     expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe(
-      "https://coldmailer-app.zorli.workers.dev",
+      "https://zorli-app.zorli.workers.dev",
     );
     const otherAccount = {
       ...env,
-      APP_ORIGINS: "https://coldmailer-app.zorli.workers.dev,https://app.someone.workers.dev",
+      APP_ORIGINS: "https://zorli-app.zorli.workers.dev,https://app.someone.workers.dev",
     };
-    const refused = await preflight("https://coldmailer-app.zorli.workers.dev", otherAccount);
+    const refused = await preflight("https://zorli-app.zorli.workers.dev", otherAccount);
     expect(refused.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 

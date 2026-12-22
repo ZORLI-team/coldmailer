@@ -4,6 +4,7 @@
  * network, the clock and the sign-in page are passed in, so the same code
  * runs against staging (a person's run) and against the fakes (--dry-run).
  */
+import { BRAND } from "@ce/brand";
 import { randomBytes } from "node:crypto";
 import { apiSession } from "./api.mjs";
 import { runFlow } from "./flow.mjs";
@@ -53,6 +54,6 @@ export async function runRoundTrip(options) {
   };
   const mailbox = await checkPreconditions(ctx);
   if (mailbox === null) return report;
-  await runFlow({ ...ctx, mailbox, subject: `coldmailer round trip ${runId}` });
+  await runFlow({ ...ctx, mailbox, subject: `${BRAND.name} round trip ${runId}` });
   return report;
 }

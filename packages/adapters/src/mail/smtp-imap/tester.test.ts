@@ -57,7 +57,7 @@ describe("proving the address (CR-139)", () => {
   function proof(world: ReturnType<typeof smtpImapWorld>): AddressProofRequest {
     return {
       ...request(world),
-      messageId: "check-7f3a@coldmailer.example",
+      messageId: "check-7f3a@zorli.example",
       subject: "Address check",
       text: "Your code is 482913.",
       searches: 3,
@@ -71,7 +71,7 @@ describe("proving the address (CR-139)", () => {
     expect(outcome).toEqual({ kind: "found" });
     const [sent] = world.servers.submissions();
     expect(sent).toMatchObject({ from: SAM, recipients: [SAM] });
-    expect(sent?.raw).toContain("Message-ID: <check-7f3a@coldmailer.example>");
+    expect(sent?.raw).toContain("Message-ID: <check-7f3a@zorli.example>");
     expect(sent?.raw).toContain("Your code is 482913.");
     expect(JSON.stringify(outcome)).not.toContain(PASSWORD);
   });

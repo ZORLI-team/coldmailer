@@ -1,6 +1,7 @@
 // CR-117: a return from BuildBase whose code the API refuses is explained on
 // the sign-in page and never starts another sign-in by itself; a refused
 // client secret says how an admin fixes it (the SETUP_TOKEN recovery page).
+import { BRAND } from "@ce/brand";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,7 +38,7 @@ async function returnWithRefusedCode(refusal: Response) {
   });
   signedOut();
   renderAppAt("/sign-in?code=abc");
-  await screen.findByRole("heading", { name: "Sign in to Footnote" });
+  await screen.findByRole("heading", { name: `Sign in to ${BRAND.name}` });
   const auth = providerProps.at(-1)?.["auth"] as {
     callbacks: { handleAuthentication: (code: string) => Promise<unknown> };
   };

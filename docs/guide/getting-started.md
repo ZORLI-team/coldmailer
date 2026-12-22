@@ -43,14 +43,14 @@ An agent connected now can do most of the steps below for you from the prompts i
 2. Pick where the mailbox lives: **Google Workspace or Gmail**, or **Any mailbox with SMTP and IMAP**.
 3. Google needs a *provider app* first: the OAuth app your mailboxes sign in through. If the choice says none is set up, an admin opens **Settings → Provider apps → Add a provider app**, copies the **Redirect URI** with **Copy**, and follows **Step by step in Google Cloud** beside it. The full steps are in [Google](../self-hosting/google.md).
 4. Sign in to the mailbox, or send the sign-in link to the mailbox's owner. For SMTP and IMAP, type the server details and password; they are only ever typed here, never given to an agent.
-   On a hosted instance, an SMTP and IMAP mailbox proves it is yours: coldmailer sends it a check email and looks for it over IMAP. If it cannot find it (some servers file it under spam), it asks for the 6-digit code in that email. Open the email, type the code, and choose **Connect with this code**; **Send a new code** sends another, a few times an hour.
+   On a hosted instance, an SMTP and IMAP mailbox proves it is yours: Zorli sends it a check email and looks for it over IMAP. If it cannot find it (some servers file it under spam), it asks for the 6-digit code in that email. Open the email, type the code, and choose **Connect with this code**; **Send a new code** sends another, a few times an hour.
 5. Choose the sending limits. New mailboxes start slowly and warm up by themselves.
 
 Use a separate domain for cold email, such as `trybrightside.co` instead of `brightside.com`, so your main company email is never put at risk.
 
 ![Connect a mailbox: where the mailbox lives](../screenshots/mailbox-connect/provider-1280-light.png)
 
-**Ask your agent:** `In coldmailer, start connecting my Google mailbox and give me the sign-in page to open.`
+**Ask your agent:** `In Zorli, start connecting my Google mailbox and give me the sign-in page to open.`
 
 ## 4. Add a sending domain
 
@@ -65,7 +65,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 ![Sending domains: each check, and the record to add with Copy value](../screenshots/sending-domains/1280-light.png)
 
-**Ask your agent:** `In coldmailer, add trybrightside.co as a sending domain, tell me which DNS records to set, and check it again once I have.`
+**Ask your agent:** `In Zorli, add trybrightside.co as a sending domain, tell me which DNS records to set, and check it again once I have.`
 
 ## 5. Describe your offer
 
@@ -77,7 +77,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 ![Describe an offer, drafted from the product page](../screenshots/offers/new-drafted-1280-light.png)
 
-**Ask your agent:** `In coldmailer, draft an offer from my product page at https://brightside.example. Show it to me, and save it once I agree.`
+**Ask your agent:** `In Zorli, draft an offer from my product page at https://brightside.example. Show it to me, and save it once I agree.`
 
 ## 6. Build a persona
 
@@ -90,7 +90,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 ![Build a persona from a template](../screenshots/personas/template-picker-1280-light.png)
 
-**Ask your agent:** `In coldmailer, show me the persona templates, then start a persona for my offer from the one that fits best.`
+**Ask your agent:** `In Zorli, show me the persona templates, then start a persona for my offer from the one that fits best.`
 
 ## 7. Write a sequence
 
@@ -102,7 +102,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 ![Write a sequence from a template](../screenshots/sequences/template-picker-1280-light.png)
 
-**Ask your agent:** `In coldmailer, show me the sequence templates, then start a sequence from the one that fits my persona.`
+**Ask your agent:** `In Zorli, show me the sequence templates, then start a sequence from the one that fits my persona.`
 
 ## 8. Import companies
 
@@ -114,7 +114,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 ![Import companies: the preview before anything is saved](../screenshots/companies/import-preview-1280-light.png)
 
-**Ask your agent:** `In coldmailer, preview this import, then import it: <paste a CSV or a list of company domains>`
+**Ask your agent:** `In Zorli, preview this import, then import it: <paste a CSV or a list of company domains>`
 
 ## 9. Calibrate your persona, then research the rest
 
@@ -129,7 +129,7 @@ Once companies are researched, **Companies** filters by **Their site shows** and
 
 ![Research the rest, on the persona's screen](../screenshots/persona-research/running-1280-light.png)
 
-**Ask your agent:** `In coldmailer, start calibration for my persona Agency finance lead, show me the 10 sample companies with what research found, and help me mark each a fit or not.`
+**Ask your agent:** `In Zorli, start calibration for my persona Agency finance lead, show me the 10 sample companies with what research found, and help me mark each a fit or not.`
 
 ## 10. Launch your first campaign
 
@@ -141,7 +141,7 @@ Once companies are researched, **Companies** filters by **Their site shows** and
 
 ![The new campaign wizard's last step: check it, then launch](../screenshots/campaign-wizard/review-1280-light.png)
 
-**Ask your agent:** `In coldmailer, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.`
+**Ask your agent:** `In Zorli, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.`
 
 When every step is done, Home says **You're set up** and what happens from here.
 
@@ -155,7 +155,7 @@ Every first email waits for you in **Review**, best fit first, with the research
 
 ![Review: a first email with its evidence](../screenshots/review/1280-light.png)
 
-**Ask your agent:** `In coldmailer, how many contacts wait in Review? Summarise the best three and give me the link.` The approval stays your click.
+**Ask your agent:** `In Zorli, how many contacts wait in Review? Summarise the best three and give me the link.` The approval stays your click.
 
 ## 12. Answer replies in the inbox
 
@@ -165,7 +165,7 @@ Replies land in the **Inbox**, sorted by what they need (**Needs reply**, **Need
 
 ![The inbox: a reply with its drafted answer](../screenshots/inbox/thread-1280-light.png)
 
-**Ask your agent:** `In coldmailer, which threads need a reply? Draft an answer to each and queue it for my approval.`
+**Ask your agent:** `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.`
 
 **Results** shows what is working, by campaign and step.
 

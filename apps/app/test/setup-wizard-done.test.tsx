@@ -1,6 +1,7 @@
 // T-091 (CR-114): the setup wizard's optional AI agents step and its
 // finished page (the health check, next steps and the MASTER_KEY warning)
 // against a scripted API, and the wizard's pages under axe.
+import { BRAND } from "@ce/brand";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -98,7 +99,7 @@ describe("the setup wizard's last steps", () => {
   it("CL-UI-05 T-091 the welcome, a step and the finished page have no axe violations", async () => {
     installNetwork(setupRoutes());
     const { unmount } = renderAppAt("/setup");
-    await screen.findByRole("heading", { level: 1, name: "Let's set up Footnote" });
+    await screen.findByRole("heading", { level: 1, name: `Let's set up ${BRAND.name}` });
     expect(await violations()).toEqual([]);
     await startSetup();
     await screen.findByLabelText("Setup code");

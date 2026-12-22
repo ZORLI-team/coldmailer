@@ -94,14 +94,10 @@ describe("platform routes", () => {
       BUILDBASE_ORG_ID: CONFIGURED.BUILDBASE_ORG_ID,
       BUILDBASE_CLIENT_ID: CONFIGURED.BUILDBASE_CLIENT_ID,
     };
-    const response = await app.request(
-      "https://coldmailer-api.zorli.workers.dev/config.json",
-      {},
-      ids,
-    );
+    const response = await app.request("https://zorli-api.zorli.workers.dev/config.json", {}, ids);
     expect(response.status).toBe(200);
     expect((await response.json<{ apiBaseUrl: string }>()).apiBaseUrl).toBe(
-      "https://coldmailer-api.zorli.workers.dev",
+      "https://zorli-api.zorli.workers.dev",
     );
     const fresh = await get(app, "/config.json", {}, {});
     expect(fresh.status).toBe(503);
