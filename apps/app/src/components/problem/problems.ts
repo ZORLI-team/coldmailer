@@ -190,6 +190,7 @@ export const PROBLEMS = {
       "persona.not_found": "personas.notFound",
       "persona.version_changed": "personas.versionChanged",
       "persona.offer_not_found": "personas.offerNotFound",
+      "persona.draft_failed": "personas.draftFailed",
       "ownership.in_use": "personas.share.inUse",
     },
   },

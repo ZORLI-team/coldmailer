@@ -10,6 +10,7 @@ import { Button, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { TwoWays } from "../../../components/guide/two-ways.tsx";
 import { AGENT_PATH } from "../../../components/layout/app-nav.tsx";
+import { setupPathMode } from "../../../lib/setup-path-mode.ts";
 import { ht } from "./messages.ts";
 import { StepAnchor } from "./step-link.tsx";
 import type { HomeStep } from "./steps.ts";
@@ -19,6 +20,8 @@ export interface NextStepProps {
   total: number;
   /** Whether the "you're set up" moment tells what happens after a launch. */
   launched?: boolean;
+  /** Another card above holds the one primary action (CR-151). */
+  second?: boolean;
 }
 
 function SetUp({ launched }: { launched: boolean }) {
@@ -72,7 +75,7 @@ function Facts({ step }: { step: HomeStep }) {
   );
 }
 
-export function NextStep({ step, total, launched = false }: NextStepProps) {
+export function NextStep({ step, total, launched = false, second = false }: NextStepProps) {
   if (step === null) return <SetUp launched={launched} />;
   return (
     <section
@@ -90,8 +93,10 @@ export function NextStep({ step, total, launched = false }: NextStepProps) {
         headingLevel={2}
         prompt={step.prompt}
         action={
-          <Button asChild variant="primary">
-            <StepAnchor link={step.action.link}>{step.action.label}</StepAnchor>
+          <Button asChild variant={second ? "secondary" : "primary"}>
+            <StepAnchor link={step.action.link} onClick={setupPathMode.start}>
+              {step.action.label}
+            </StepAnchor>
           </Button>
         }
       />

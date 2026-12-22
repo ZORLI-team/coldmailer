@@ -25,6 +25,7 @@ import { ht } from "./messages.ts";
 import { NeedsYou } from "./needs-you.tsx";
 import { Today } from "./today.tsx";
 import { NextStep } from "./next-step.tsx";
+import { startsFromWebsite, WebsiteStart } from "./website-start.tsx";
 import { allAnswered, homeSteps, nextStep, STEP_COUNT, type HomeStep } from "./steps.ts";
 import "../../../styles/screens/home.css";
 
@@ -83,6 +84,7 @@ export function HomeScreen() {
   const attention = answered ? needsAttention(reads) : [];
   const ready = answered && next === null && attention.length === 0;
   const launched = all.some((step) => step.id === "campaign" && step.status === "done");
+  const website = setsUp === true && startsFromWebsite(steps);
   const { title, text } = noWorkspace
     ? { title: ht("noWorkspace.title"), text: ht("noWorkspace.text") }
     : setsUp === false
@@ -98,7 +100,8 @@ export function HomeScreen() {
       <>
         <NeedsYou items={attention} />
         <Today launched={launched} />
-        <NextStep step={next} total={steps.length} launched={setsUp && launched} />
+        {website ? <WebsiteStart /> : null}
+        <NextStep step={next} total={steps.length} launched={setsUp && launched} second={website} />
         {steps.length === 0 ? null : <Checklist steps={steps} next={next} />}
       </>
     );

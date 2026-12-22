@@ -1529,6 +1529,20 @@ export type PersonaInput = {
   };
 };
 
+export type PersonaDraft = {
+  persona: PersonaInput;
+};
+
+export type PersonaDraftInput = {
+  /** What the offer says, saved or still a draft. */
+  offer: {
+    name: string;
+    oneLiner: string;
+    valueProps?: string[];
+    proofPoints?: string[];
+  };
+};
+
 export type PersonaVersionInput = PersonaInput & {
   /** The version you edited; a newer one answers 409 `persona.version_changed`. */
   version: number;
