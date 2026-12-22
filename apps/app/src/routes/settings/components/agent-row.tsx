@@ -1,7 +1,8 @@
 /**
  * The settings page's "Agents and API keys" (T-095, CR-114; board
  * Deployment's settings list): Connect an agent, for every member, and
- * Settings: developers (webhooks and API keys, F-048) for admins.
+ * Settings: developers (webhooks and API keys, F-048) and the event log
+ * (CR-145) for admins.
  */
 import { Button } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
@@ -29,6 +30,15 @@ export function AgentSettings() {
           action={
             <Button asChild>
               <Link to="/settings/developers">{sw("settings.developers.action")}</Link>
+            </Button>
+          }
+        />
+        <SettingsRow
+          title={sw("settings.events.title")}
+          text={sw("settings.events.text")}
+          action={
+            <Button asChild>
+              <Link to="/settings/events">{sw("settings.events.action")}</Link>
             </Button>
           }
         />

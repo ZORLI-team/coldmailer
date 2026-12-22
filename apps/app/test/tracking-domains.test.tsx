@@ -9,87 +9,29 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { TRACKING_DOMAIN_REMOVED_KEEP_DAYS } from "@ce/core/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  API,
-  apiError,
-  installNetwork,
-  json,
-  readyRoutes,
-  SESSION,
-  type Routes,
-} from "./fixtures/fake-api.ts";
+import { API, apiError, installNetwork, json, SESSION } from "./fixtures/fake-api.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
+import {
+  ADD,
+  domain,
+  ID,
+  LIST,
+  list,
+  routes,
+  SAVE_SETUP,
+  SAVE_TRACKING,
+  SETUP,
+  TARGET,
+  TRACKING,
+  trackingSetting,
+} from "./fixtures/tracking-domains.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
 beforeEach(() => {
   resetSdk();
 });
-
-const LIST = `GET ${API}/v1/tracking-domains`;
-const ADD = `POST ${API}/v1/tracking-domains`;
-const SETUP = `GET ${API}/v1/tracking-domains/setup`;
-const SAVE_SETUP = `PUT ${API}/v1/tracking-domains/setup`;
-const TRACKING_SETTING = `GET ${API}/v1/settings/tracking`;
-const SAVE_TRACKING = `PUT ${API}/v1/settings/tracking`;
-const TARGET = "track.coldmailer.example";
-const ID = "dom_01JD0000000000000000000001";
-
-function domain(overrides: Record<string, unknown> = {}) {
-  return {
-    id: ID,
-    hostname: "track.brightside.example",
-    websiteUrl: "https://brightside.example",
-    status: "pending",
-    problem: "cname_pending",
-    hostnameStatus: "pending",
-    certificateStatus: "pending_validation",
-    checkedAt: 1,
-    activeSince: null,
-    pausedSince: null,
-    cname: { type: "CNAME", host: "track.brightside.example", value: TARGET },
-    tracking: false,
-    ...overrides,
-  };
-}
-
-function list(items: unknown[], configured = true) {
-  return { items, max: 5, setup: { configured, cnameTarget: configured ? TARGET : null } };
-}
-
-const TRACKING = {
-  enabled: false,
-  opens: false,
-  clicks: false,
-  untrackedLinks: [],
-  retentionDays: 90,
-};
-
-function trackingSetting(value: Record<string, unknown>, version = 0) {
-  return {
-    setting: {
-      section: "tracking",
-      scope: "workspace",
-      layer: "workspace",
-      value,
-      source: version === 0 ? "default" : "workspace",
-      version,
-      updatedAt: null,
-      updatedBy: null,
-      limits: [],
-    },
-  };
-}
-
-function routes(extra: Routes = {}): Routes {
-  return {
-    ...readyRoutes(),
-    [LIST]: () => json(200, list([])),
-    [TRACKING_SETTING]: () => json(200, trackingSetting(TRACKING)),
-    ...extra,
-  };
-}
 
 async function violations(): Promise<string[]> {
   const result = await axe.run(document.body, {
@@ -205,6 +147,40 @@ describe("Settings: tracking domains", () => {
       expect(network.sent(REMOVE)).toHaveLength(1);
     });
     expect(await screen.findByText("track.brightside.example removed.")).toBeTruthy();
+  });
+
+  it("CR-145 changing where a domain's home page sends visitors saves the new website", async () => {
+    const active = domain({ status: "active", problem: null, tracking: true, activeSince: 1 });
+    const UPDATE = `PATCH ${API}/v1/tracking-domains/${ID}`;
+    const network = installNetwork(
+      routes({
+        [LIST]: () => json(200, list([active])),
+        [UPDATE]: () =>
+          json(200, { domain: { ...active, websiteUrl: "https://www.brightside.example" } }),
+      }),
+    );
+    renderAppAt("/settings/tracking-domains");
+    const row = await screen.findByRole("row", { name: /track\.brightside\.example/ });
+    await userEvent.click(within(row).getByRole("button", { name: /Actions for/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Change website" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Where track.brightside.example sends visitors",
+    });
+    const field = within(dialog).getByLabelText("Website (https)");
+    await userEvent.clear(field);
+    await userEvent.type(field, "https://www.brightside.example");
+    expect(await violations()).toEqual([]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save website" }));
+    await waitFor(() => {
+      expect(network.sent(UPDATE)[0]?.body).toEqual({
+        websiteUrl: "https://www.brightside.example",
+      });
+    });
+    expect(
+      await screen.findByText(
+        "track.brightside.example now sends visitors to the website you named.",
+      ),
+    ).toBeTruthy();
   });
 
   it("AC-F045-1 before the instance is set up, members are told to ask an instance admin", async () => {

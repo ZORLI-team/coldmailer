@@ -1,7 +1,8 @@
 // T-032: Settings: models (F-026 screens) in jsdom: the model each task uses
 // and choosing one (AC-F026-1), this month's spend against the cap
 // (AC-F026-3), the rules for members (AC-F026-4), provider keys, the
-// instance's AI Gateway for instance admins, and loading and error states
+// instance's AI Gateway, default models and keys for instance admins
+// (CR-145), and loading and error states
 // (CL-UI-04). Fake keys only.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -230,6 +231,55 @@ describe("Settings: models", () => {
     expect(await screen.findByText("Models cannot be reached yet.")).toBeTruthy();
     const gateway = await screen.findByRole("form", { name: "AI Gateway" });
     expect(within(gateway).getByLabelText("Gateway id")).toBeTruthy();
+  });
+
+  it("CR-145 instance admins choose the instance's model for a task and save an instance key", async () => {
+    const SAVE_INSTANCE = `PUT ${API}/v1/models/instance/profiles`;
+    const SAVE_INSTANCE_KEY = `PUT ${API}/v1/models/instance/keys/anthropic`;
+    const network = installNetwork(
+      routes({
+        [`GET ${API}/v1/auth/session`]: () =>
+          json(200, { session: { ...SESSION, instanceAdmin: true } }),
+        [GATEWAY]: () => json(200, setting("model_gateway", { accountId: null, gatewayId: null })),
+        [SAVE_INSTANCE]: () => json(200, { profile: profile({ task: "triage", model: LARGE }) }),
+        [SAVE_INSTANCE_KEY]: () => json(200, { provider: "anthropic", masked: "••••9c2e" }),
+      }),
+    );
+    renderAppAt("/settings/models");
+    const section = await screen.findByRole("region", { name: "Instance defaults" });
+    const trigger = within(section).getByRole("combobox", { name: "Instance model for Triage" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(await screen.findByRole("option", { name: "Workers AI, large" }));
+    await waitFor(() => {
+      expect(network.sent(SAVE_INSTANCE)[0]?.body).toEqual({
+        task: "triage",
+        provider: "workers-ai",
+        model: LARGE,
+        capabilities: ["chat", "structured"],
+        keySource: "platform",
+      });
+    });
+
+    const keys = screen.getByRole("region", { name: "Instance provider keys" });
+    await userEvent.click(
+      within(keys).getByRole("button", { name: "Add an instance key for Anthropic" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Add an instance key for Anthropic" });
+    await userEvent.type(within(sheet).getByLabelText("API key"), "fake-instance-key-9c2e");
+    expect(await violations()).toEqual([]);
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save key" }));
+    await waitFor(() => {
+      expect(network.sent(SAVE_INSTANCE_KEY)[0]?.body).toEqual({ key: "fake-instance-key-9c2e" });
+    });
+  });
+
+  it("CR-145 members who are not instance admins do not see the instance's models or keys", async () => {
+    installNetwork(routes());
+    renderAppAt("/settings/models");
+    await screen.findByRole("combobox", { name: "Model for Triage" });
+    expect(screen.queryByRole("region", { name: "Instance defaults" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Instance provider keys" })).toBeNull();
   });
 
   it("CL-UI-04 shows a problem when the models cannot load", async () => {

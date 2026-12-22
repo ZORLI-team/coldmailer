@@ -124,6 +124,21 @@
 .ce-inbox__assigned {
   display: flex;
 }
+/* Assigned to me over the drafts waiting: each is a full target tall, so no gap is added between them. */
+.ce-inbox__queue:empty {
+  display: none;
+}
+.ce-inbox__waiting {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-inbox__waiting li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
 .ce-inbox__picker {
   display: flex;
   flex-direction: column;

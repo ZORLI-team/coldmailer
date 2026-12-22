@@ -39,6 +39,7 @@ const SCREENS = [
   "/settings/contact-finding",
   "/settings/deployment",
   "/settings/developers",
+  "/settings/events",
   "/settings/models",
   "/settings/provider-apps",
   "/settings/tracking-domains",

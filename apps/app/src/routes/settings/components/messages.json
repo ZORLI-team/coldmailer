@@ -39,5 +39,8 @@
   "settings.developers.text": "Send events to your own systems, and let them call this workspace's API.",
   "settings.developers.action": "Open developers",
   "settings.locked.title": "Only Owners and Admins can change these",
-  "settings.locked.text": "You can see how this workspace is set up. Ask an Owner or Admin to change it."
+  "settings.locked.text": "You can see how this workspace is set up. Ask an Owner or Admin to change it.",
+  "settings.events.title": "Event log",
+  "settings.events.text": "What happened in this workspace, and events that failed to be handled.",
+  "settings.events.action": "Open event log"
 }

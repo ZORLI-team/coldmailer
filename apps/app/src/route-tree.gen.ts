@@ -50,6 +50,7 @@ import { Route as SettingsConnectAgentIndexRouteImport } from "./routes/settings
 import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settings/contact-finding/index";
 import { Route as SettingsDeploymentIndexRouteImport } from "./routes/settings/deployment/index";
 import { Route as SettingsDevelopersIndexRouteImport } from "./routes/settings/developers/index";
+import { Route as SettingsEventsIndexRouteImport } from "./routes/settings/events/index";
 import { Route as SettingsModelsIndexRouteImport } from "./routes/settings/models/index";
 import { Route as SettingsProviderAppsIndexRouteImport } from "./routes/settings/provider-apps/index";
 import { Route as SettingsTrackingDomainsIndexRouteImport } from "./routes/settings/tracking-domains/index";
@@ -262,6 +263,11 @@ const SettingsDevelopersIndexRoute = SettingsDevelopersIndexRouteImport.update({
   path: "/settings/developers/",
   getParentRoute: () => rootRouteImport,
 } as any);
+const SettingsEventsIndexRoute = SettingsEventsIndexRouteImport.update({
+  id: "/settings/events/",
+  path: "/settings/events/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsModelsIndexRoute = SettingsModelsIndexRouteImport.update({
   id: "/settings/models/",
   path: "/settings/models/",
@@ -322,6 +328,7 @@ export interface FileRoutesByFullPath {
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
   "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
   "/settings/developers/": typeof SettingsDevelopersIndexRoute;
+  "/settings/events/": typeof SettingsEventsIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
   "/settings/tracking-domains/": typeof SettingsTrackingDomainsIndexRoute;
@@ -368,6 +375,7 @@ export interface FileRoutesByTo {
   "/settings/contact-finding": typeof SettingsContactFindingIndexRoute;
   "/settings/deployment": typeof SettingsDeploymentIndexRoute;
   "/settings/developers": typeof SettingsDevelopersIndexRoute;
+  "/settings/events": typeof SettingsEventsIndexRoute;
   "/settings/models": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps": typeof SettingsProviderAppsIndexRoute;
   "/settings/tracking-domains": typeof SettingsTrackingDomainsIndexRoute;
@@ -415,6 +423,7 @@ export interface FileRoutesById {
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
   "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
   "/settings/developers/": typeof SettingsDevelopersIndexRoute;
+  "/settings/events/": typeof SettingsEventsIndexRoute;
   "/settings/models/": typeof SettingsModelsIndexRoute;
   "/settings/provider-apps/": typeof SettingsProviderAppsIndexRoute;
   "/settings/tracking-domains/": typeof SettingsTrackingDomainsIndexRoute;
@@ -463,6 +472,7 @@ export interface FileRouteTypes {
     | "/settings/contact-finding/"
     | "/settings/deployment/"
     | "/settings/developers/"
+    | "/settings/events/"
     | "/settings/models/"
     | "/settings/provider-apps/"
     | "/settings/tracking-domains/";
@@ -509,6 +519,7 @@ export interface FileRouteTypes {
     | "/settings/contact-finding"
     | "/settings/deployment"
     | "/settings/developers"
+    | "/settings/events"
     | "/settings/models"
     | "/settings/provider-apps"
     | "/settings/tracking-domains";
@@ -555,6 +566,7 @@ export interface FileRouteTypes {
     | "/settings/contact-finding/"
     | "/settings/deployment/"
     | "/settings/developers/"
+    | "/settings/events/"
     | "/settings/models/"
     | "/settings/provider-apps/"
     | "/settings/tracking-domains/";
@@ -602,6 +614,7 @@ export interface RootRouteChildren {
   SettingsContactFindingIndexRoute: typeof SettingsContactFindingIndexRoute;
   SettingsDeploymentIndexRoute: typeof SettingsDeploymentIndexRoute;
   SettingsDevelopersIndexRoute: typeof SettingsDevelopersIndexRoute;
+  SettingsEventsIndexRoute: typeof SettingsEventsIndexRoute;
   SettingsModelsIndexRoute: typeof SettingsModelsIndexRoute;
   SettingsProviderAppsIndexRoute: typeof SettingsProviderAppsIndexRoute;
   SettingsTrackingDomainsIndexRoute: typeof SettingsTrackingDomainsIndexRoute;
@@ -896,6 +909,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SettingsDevelopersIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/events/": {
+      id: "/settings/events/";
+      path: "/settings/events";
+      fullPath: "/settings/events/";
+      preLoaderRoute: typeof SettingsEventsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/models/": {
       id: "/settings/models/";
       path: "/settings/models";
@@ -962,6 +982,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsContactFindingIndexRoute: SettingsContactFindingIndexRoute,
   SettingsDeploymentIndexRoute: SettingsDeploymentIndexRoute,
   SettingsDevelopersIndexRoute: SettingsDevelopersIndexRoute,
+  SettingsEventsIndexRoute: SettingsEventsIndexRoute,
   SettingsModelsIndexRoute: SettingsModelsIndexRoute,
   SettingsProviderAppsIndexRoute: SettingsProviderAppsIndexRoute,
   SettingsTrackingDomainsIndexRoute: SettingsTrackingDomainsIndexRoute,

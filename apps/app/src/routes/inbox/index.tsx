@@ -27,6 +27,7 @@ import { CompactFilters } from "./components/compact-filters.tsx";
 import { ScopeFilters } from "./components/list-filters.tsx";
 import { NavFilters } from "./components/nav-filters.tsx";
 import { SearchBox } from "./components/search-box.tsx";
+import { WaitingApprovals } from "./components/waiting-approvals.tsx";
 import { ThreadList } from "./components/thread-list.tsx";
 import { ThreadPane } from "./components/thread-pane.tsx";
 import { useCoalesced, useLiveUpdates } from "./components/use-live-updates.ts";
@@ -110,12 +111,15 @@ function InboxScreen() {
               <NavFilters filters={filters} show={show} />
             </>
           )}
-          <AssignedToggle
-            on={search.assigned === "me"}
-            onChange={(on) => {
-              void navigate({ search: { ...search, assigned: on ? "me" : undefined } });
-            }}
-          />
+          <div className="ce-inbox__queue">
+            <AssignedToggle
+              on={search.assigned === "me"}
+              onChange={(on) => {
+                void navigate({ search: { ...search, assigned: on ? "me" : undefined } });
+              }}
+            />
+            <WaitingApprovals search={search} />
+          </div>
         </div>
         <ThreadList filters={filters} search={search} />
       </section>

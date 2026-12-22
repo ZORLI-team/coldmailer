@@ -52,7 +52,11 @@ describe("Settings: models in the browser", () => {
   it("AC-F026-1 AC-F026-3 shows each task's model and spend, and changes drafting's model", async () => {
     const page = await openModels();
     await page.getByText("Spend this month: 61% of the $5.00 workspace cap.").waitFor();
-    const drafting = page.getByRole("row").filter({ hasText: "Reply drafting" });
+    // The instance's own table (CR-145) lists the same tasks.
+    const drafting = page
+      .getByRole("table", { name: "The model each task uses in this workspace" })
+      .getByRole("row")
+      .filter({ hasText: "Reply drafting" });
     expect(await drafting.getByRole("combobox").textContent()).toContain("Workers AI, large");
     // Each choice waits on its own save (not a toast an earlier save left on screen).
     const saved = (method: "PUT" | "DELETE") =>

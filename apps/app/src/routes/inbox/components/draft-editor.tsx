@@ -27,6 +27,7 @@ import { UnsavedGuard } from "../../../components/unsaved/unsaved-guard.tsx";
 import { useViewport } from "../../../components/layout/viewport.ts";
 import type { Draft, InboxMessage } from "../queries.ts";
 import { DraftSources } from "./draft-sources.tsx";
+import { DraftVersions } from "./draft-versions.tsx";
 import { checkKey } from "./labels.ts";
 import { iw } from "./messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -243,6 +244,7 @@ export function DraftEditor({ draft, from, messages }: DraftEditorProps) {
         {bar ? null : actions}
         <ApiProblem area="inbox" error={error} />
         <DraftSources draft={draft} messages={messages} />
+        <DraftVersions draftId={draft.id} />
         <TextDialog
           open={rewriting}
           onOpenChange={setRewriting}

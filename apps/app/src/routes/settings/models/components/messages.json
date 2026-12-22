@@ -68,5 +68,22 @@
   "models.gateway.gateway": "Gateway id",
   "models.gateway.gatewayHint": "The name of a gateway under AI, AI Gateway.",
   "models.gateway.save": "Save gateway",
-  "models.gateway.saved": "AI Gateway saved."
+  "models.gateway.saved": "AI Gateway saved.",
+  "models.instance.heading": "Instance defaults",
+  "models.instance.text": "The model every workspace on this server uses for a task unless it chooses its own. Only instance admins see this.",
+  "models.instance.caption": "The instance's model for each task.",
+  "models.instance.column": "Instance default",
+  "models.instance.builtIn": "Built-in default",
+  "models.instance.chooseFor": "Instance model for {task}",
+  "models.instance.saved": "Instance model for {task} saved.",
+  "models.instanceKeys.heading": "Instance provider keys",
+  "models.instanceKeys.text": "Keys every workspace on this server may use for providers other than Workers AI, when it has none of its own. They are kept encrypted and shown only by their last four characters.",
+  "models.instanceKeys.saved": "Instance key {masked}",
+  "models.instanceKeys.add": "Add an instance key for {provider}",
+  "models.instanceKeys.forget": "Forget the instance key for {provider}",
+  "models.instanceKeys.forgetTitle": "Forget the instance key for {provider}?",
+  "models.instanceKeys.forgetText": "The key is deleted for this server and cannot be shown again. Workspaces without their own key for {provider} stop using its models.",
+  "models.instanceKeys.forgotten": "The instance key for {provider} is forgotten.",
+  "models.instanceKeys.done": "The instance key for {provider} is saved.",
+  "models.instanceKeys.dialogTitle": "Add an instance key for {provider}"
 }
