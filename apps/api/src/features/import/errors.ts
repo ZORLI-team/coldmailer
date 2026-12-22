@@ -1,4 +1,4 @@
-/** Error codes of prospect import and discovery (F-036). */
+/** Error codes of prospect import (F-036). */
 import { defineErrorCode } from "@ce/core/errors";
 
 export const IMPORT_ERRORS = Object.freeze({
@@ -40,16 +40,5 @@ export const IMPORT_ERRORS = Object.freeze({
     kind: "permanent",
     status: 404,
     description: "There is no such import in this workspace.",
-  }),
-  discoveryOff: defineErrorCode("discovery.not_enabled", {
-    kind: "permanent",
-    status: 409,
-    description:
-      "This discovery provider is off for the workspace: an admin saves the workspace's own key and turns it on in settings first.",
-  }),
-  discoveryUnknown: defineErrorCode("discovery.unknown_provider", {
-    kind: "permanent",
-    status: 404,
-    description: "No discovery provider with that name is installed.",
   }),
 });

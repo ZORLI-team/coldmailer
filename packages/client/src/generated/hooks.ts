@@ -232,9 +232,6 @@ export const useGetSetting = createQueryHook("getSetting");
 /** Where first-run setup stands, without the setup code: `GET /v1/setup/status`, public. */
 export const useGetSetupStatus = createQueryHook("getSetupStatus");
 
-/** Whether this workspace posts notifications to Slack: `GET /v1/notifications/slack`, needs `settings.read`. */
-export const useGetSlackNotifications = createQueryHook("getSlackNotifications");
-
 /** Read a thread: its messages and its triage label: `GET /v1/threads/{id}`, needs `threads.read_shared`. */
 export const useGetThread = createQueryHook("getThread");
 
@@ -244,10 +241,7 @@ export const useGetThreadDraft = createQueryHook("getThreadDraft");
 /** Read the instance's Cloudflare for SaaS setup for tracking domains: `GET /v1/tracking-domains/setup`, needs `instance_settings.read`. */
 export const useGetTrackingDomainsSetup = createQueryHook("getTrackingDomainsSetup");
 
-/** Add the CRM's opportunity and customer domains to the do-not-contact list: `POST /v1/crm/{provider}/do-not-contact/import`, needs `campaigns.launch`. */
-export const useImportCrmDoNotContact = createMutationHook("importCrmDoNotContact");
-
-/** Add do-not-contact domains from a CSV (or a CRM's list): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
+/** Add do-not-contact domains from a CSV (such as a CRM's export): `POST /v1/campaigns/do-not-contact/import`, needs `campaigns.launch`. */
 export const useImportDoNotContact = createMutationHook("importDoNotContact");
 
 /** Get a one-time ticket to open the inbox's live updates: `POST /v1/live/tickets`, needs `threads.read_shared`. */
@@ -277,17 +271,8 @@ export const useListCompanies = createQueryHook("listCompanies");
 /** A company's people's addresses, with where each came from and its last check: `GET /v1/contacts/emails`, needs `resources.read`. */
 export const useListContactEmails = createQueryHook("listContactEmails");
 
-/** The outside finders and verifiers, and whether this workspace may run each: `GET /v1/contacts/providers`, needs `settings.read`. */
-export const useListContactProviders = createQueryHook("listContactProviders");
-
-/** The CRMs, and whether this workspace syncs interested replies to each: `GET /v1/crm`, needs `settings.read`. */
-export const useListCrms = createQueryHook("listCrms");
-
 /** List the workspace's dead letters: `GET /v1/dead-letters`, needs `events.read`. */
 export const useListDeadLetters = createQueryHook("listDeadLetters");
-
-/** The discovery providers, and whether this workspace may run each: `GET /v1/discovery`, needs `settings.read`. */
-export const useListDiscoveryProviders = createQueryHook("listDiscoveryProviders");
 
 /** The workspace's do-not-contact domains, in domain order: `GET /v1/campaigns/do-not-contact`, needs `resources.read`. */
 export const useListDoNotContact = createQueryHook("listDoNotContact");
@@ -418,17 +403,8 @@ export const useRemoveAccountRelationship = createMutationHook("removeAccountRel
 /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
 export const useRemoveApprovedAnswer = createMutationHook("removeApprovedAnswer");
 
-/** Forget the workspace's key for a finder or verifier; it stops running: `DELETE /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-export const useRemoveContactProviderKey = createMutationHook("removeContactProviderKey");
-
-/** Forget the workspace's key for a CRM; nothing more is synced to it: `DELETE /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-export const useRemoveCrmKey = createMutationHook("removeCrmKey");
-
 /** Remove the agent client; agents cannot sign in until one is saved again: `DELETE /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
 export const useRemoveDeploymentAgentClient = createMutationHook("removeDeploymentAgentClient");
-
-/** Forget the workspace's key for a discovery provider; it stops running: `DELETE /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-export const useRemoveDiscoveryKey = createMutationHook("removeDiscoveryKey");
 
 /** Take a domain off the do-not-contact list: `DELETE /v1/campaigns/do-not-contact/{domain}`, needs `campaigns.launch`. */
 export const useRemoveDoNotContact = createMutationHook("removeDoNotContact");
@@ -447,9 +423,6 @@ export const useRemoveSavedView = createMutationHook("removeSavedView");
 
 /** Remove a sending domain: `DELETE /v1/domains/{id}`, needs `settings.update`. */
 export const useRemoveSendingDomain = createMutationHook("removeSendingDomain");
-
-/** Stop posting this workspace's notifications to Slack: `DELETE /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
-export const useRemoveSlackWebhook = createMutationHook("removeSlackWebhook");
 
 /** Remove a tracking domain and its custom hostname: `DELETE /v1/tracking-domains/{id}`, needs `settings.update`. */
 export const useRemoveTrackingDomain = createMutationHook("removeTrackingDomain");
@@ -514,20 +487,11 @@ export const useSaveBuildBaseWebhookSecret = createMutationHook("saveBuildBaseWe
 /** Save the Cloudflare API token that writes DNS records: `PUT /v1/domains/cloudflare-token`, needs `settings.update`, and a recent sign-in. */
 export const useSaveCloudflareToken = createMutationHook("saveCloudflareToken");
 
-/** Save the workspace's own key for a finder or verifier: `PUT /v1/contacts/providers/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-export const useSaveContactProviderKey = createMutationHook("saveContactProviderKey");
-
-/** Save the workspace's own key for a CRM (for HubSpot, a private app token): `PUT /v1/crm/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-export const useSaveCrmKey = createMutationHook("saveCrmKey");
-
 /** Save the BuildBase auth client AI agents sign in with: `PUT /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveDeploymentAgentClient = createMutationHook("saveDeploymentAgentClient");
 
 /** Test and change BuildBase's details after setup: `PUT /v1/deployment/buildbase`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveDeploymentBuildBase = createMutationHook("saveDeploymentBuildBase");
-
-/** Save the workspace's own key for a discovery provider: `PUT /v1/discovery/{provider}/key`, needs `settings.update`, and a recent sign-in. */
-export const useSaveDiscoveryKey = createMutationHook("saveDiscoveryKey");
 
 /** Choose the instance's model, the default of every workspace: `PUT /v1/models/instance/profiles`, needs `instance_settings.update`. */
 export const useSaveInstanceModelProfile = createMutationHook("saveInstanceModelProfile");
@@ -559,14 +523,8 @@ export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");
 /** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
 export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
 
-/** Save this workspace's Slack incoming webhook: `PUT /v1/notifications/slack`, needs `settings.update`, and a recent sign-in. */
-export const useSaveSlackWebhook = createMutationHook("saveSlackWebhook");
-
 /** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveTrackingDomainsSetup = createMutationHook("saveTrackingDomainsSetup");
-
-/** Suggested companies from a discovery provider; nothing is saved: `POST /v1/discovery/{provider}/search`, needs `campaigns.launch`. */
-export const useSearchDiscovery = createMutationHook("searchDiscovery");
 
 /** Search the threads of the mailboxes you may read: `GET /v1/search`, needs `threads.read_shared`. */
 export const useSearchThreads = createQueryHook("searchThreads");

@@ -108,6 +108,8 @@ Why: Cloudflare-only default; owner may pick a default provider.
 
 Approved by the owner on 2026-11-19 at gate G2 (CR-071, CR-074): Exa is the first discovery adapter, Hunter's Email Finder the first finder and ZeroBounce's validate API the first verifier (it takes its key in the query string, so no error or log carries the request's address). Each stays off until a workspace turns it on and adds its own key; their settings screens are T-079's. An import holds at most IMPORT_ROWS_MAX (1,000) rows for launch; a queue-backed import for larger files is planned later.
 
+Superseded by the owner on 2026-12-22 (CR-147): the outside discovery, finder and verifier adapters are removed. CSV and domain-list import, saved pages and the built-in address checks are the only sources.
+
 ## D-014 Product name and package scope
 
 **Status:** default, pending review

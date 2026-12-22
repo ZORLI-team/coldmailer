@@ -3,8 +3,8 @@
  * light and dark at 375, 834 and 1280 px: Connect an agent with agent
  * sign-in ready (``) and with Cursor's steps open (`cursor`), to
  * docs/screenshots/connect-agent/; the settings page (``) and each settings
- * screen (`provider-apps`, `models`, `discovery`, `contact-finding`,
- * `tracking-domains`, `crm`, `attributes` (CR-127), `developers`), to
+ * screen (`provider-apps`, `models`, `contact-finding`,
+ * `tracking-domains`, `attributes` (CR-127), `developers`), to
  * docs/screenshots/settings/, and Attributes with a teammate picked under
  * Whose values (`attributes-team`, CR-129), and the sending rules sheet open
  * (`sending`, CR-139), Delete a person's sheet open (`data-rights`, CR-139), and Members who left
@@ -32,10 +32,8 @@ export const SETTINGS_SCREENS = [
   { path: "/settings", heading: "Settings", state: "" },
   { path: "/settings/provider-apps", heading: "Provider apps", state: "provider-apps" },
   { path: "/settings/models", heading: "AI models", state: "models" },
-  { path: "/settings/discovery", heading: "Discovery", state: "discovery" },
   { path: "/settings/contact-finding", heading: "Contact finding", state: "contact-finding" },
   { path: "/settings/tracking-domains", heading: "Tracking domains", state: "tracking-domains" },
-  { path: "/settings/crm", heading: "CRM", state: "crm" },
   { path: "/settings/attributes", heading: "Attributes", state: "attributes" },
   { path: "/settings/developers", heading: "Developers", state: "developers" },
 ] as const;

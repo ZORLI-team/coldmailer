@@ -78,7 +78,7 @@ Inbound sync and threading, the model layer (any model through one interface; Wo
 Versioned multi-step sequences run by one Workflow per enrolled contact, stopping the moment a reply lands.
 
 ### E6 Prospecting and research (F-033 to F-043)
-Offers, personas and the persona builder agent, the shared template library from BuildBase Collections, prospect import and discovery, the research Workflow, fit scoring, contact finding and verification, the angle writer with evidence checks, the review queue, campaigns, results, and company ownership with do-not-contact imports.
+Offers, personas and the persona builder agent, the shared template library from BuildBase Collections, prospect import, the research Workflow, fit scoring, contact finding and verification, the angle writer with evidence checks, the review queue, campaigns, results, and company ownership with do-not-contact imports.
 
 ### E7 Tracking and deliverability (F-044 to F-047)
 Branded tracking domains, link and open tracking (off by default), and machine-versus-person classification of opens and clicks.
@@ -128,7 +128,7 @@ All numbers are in `docs/plan/CONSTANTS.md`; these are the ones users feel.
 
 ## Open decisions (defaults in force)
 
-See `docs/plan/DECISIONS.md`. Items marked default, pending review: product name and package scope (`@ce` until named), licence (AGPL-3.0 for apps, MIT for `packages/client` and adapter interfaces), first discovery provider (CSV and domain lists only), hosted AI keys (Workers AI on credits by default).
+See `docs/plan/DECISIONS.md`. Items marked default, pending review: product name and package scope (`@ce` until named), licence (AGPL-3.0 for apps, MIT for `packages/client` and adapter interfaces), hosted AI keys (Workers AI on credits by default).
 
 ## Glossary
 

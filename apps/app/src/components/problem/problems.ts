@@ -89,17 +89,6 @@ export const PROBLEMS = {
       "import.no_domain_column": "companies.import.noDomainColumn",
       "import.bad_mapping": "companies.import.badMapping",
       "resource.conflict": "companies.import.conflict",
-      "discovery.not_enabled": "companies.find.notEnabled",
-    },
-  },
-  crmDnc: {
-    title: "crm.dnc.failed",
-    codes: {
-      "auth.forbidden": "crm.dnc.forbidden",
-      "crm.not_enabled": "crm.dnc.notEnabled",
-      "crm.key_refused": "crm.dnc.keyRefused",
-      "crm.unavailable": "crm.dnc.unavailable",
-      "crm.bad_answer": "crm.dnc.badAnswer",
     },
   },
   deployment: { title: "setup.problemTitle", codes: SETUP_CODES },
@@ -164,12 +153,11 @@ export const PROBLEMS = {
       "offer.answers_full": "offers.answersFull",
     },
   },
-  outsideProviders: {
-    title: "outsideProviders.problemTitle",
+  contactFinding: {
+    title: "contactFinding.problemTitle",
     codes: {
-      "auth.forbidden": "outsideProviders.forbidden",
-      [RECENT_SIGN_IN]: "outsideProviders.recentSignIn",
-      "resource.conflict": "outsideProviders.conflict",
+      "auth.forbidden": "contactFinding.forbidden",
+      "resource.conflict": "contactFinding.conflict",
     },
   },
   personaAgent: {
@@ -250,10 +238,6 @@ export const PROBLEMS = {
     },
   },
   setup: { title: "setup.problemTitle", codes: SETUP_CODES },
-  slack: {
-    title: "slack.problemTitle",
-    codes: { "auth.forbidden": "slack.forbidden", [RECENT_SIGN_IN]: "slack.recentSignIn" },
-  },
   templates: {
     title: "templates.problemTitle",
     codes: {

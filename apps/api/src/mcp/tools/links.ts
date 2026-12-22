@@ -51,7 +51,6 @@ export const APP_PATHS = Object.freeze({
   companies: "/companies",
   company: (id: string) => `/companies/${id}`,
   importCompanies: "/companies/import",
-  discovery: "/settings/discovery",
   campaigns: "/campaigns",
   campaign: (id: string) => `/campaigns/${id}`,
   review: "/review",

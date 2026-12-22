@@ -1,4 +1,7 @@
 /**
+ * No longer written: the CRM sync was removed (CR-147), and migrations are
+ * append-only, so the table and its rows stay.
+ *
  * What the workspace's CRMs hold for its companies (CR-139): the CRM's own
  * id of the company and of the deal synced for it, kept after the first
  * sync. A CRM's search can lag behind a record it just created, so a later

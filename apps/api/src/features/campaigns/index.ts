@@ -5,7 +5,7 @@
  * and pausing it holds every enrolment where it is (AC-F042-4). The first
  * campaign to enrol someone at a company holds it, and no other campaign
  * enrols there (AC-F042-2); do-not-contact domains are imported from a CSV
- * or a CRM adapter (AC-F042-3). Wired in from the registries: the routes
+ * or a CRM's exported list (AC-F042-3). Wired in from the registries: the routes
  * (`/v1/campaigns`), the enrolment guard, the do-not-contact list imports
  * ask, the outreach filter's claimed companies, the resource usage check,
  * the drafting offer source and the wake handlers. For the features that

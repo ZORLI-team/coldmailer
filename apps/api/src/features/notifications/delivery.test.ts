@@ -125,7 +125,6 @@ describe("delivering notifications", () => {
         kind: "research_finished",
         audience: { kind: "people", userIds: [member._id] },
         data: { title: "Research finished", message: "Acme Ltd is ready.", link: "/companies" },
-        slack: null,
       }),
       harness.deps,
     );

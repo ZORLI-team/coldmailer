@@ -14,7 +14,7 @@
  * nothing in it is followed, only read.
  */
 import { CONTACT_PAGE_PEOPLE_MAX, IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";
-import { normalizeAddress } from "@ce/adapters/finders";
+import { normalizeAddress } from "@ce/adapters/addresses";
 import { pageText } from "../../offers/page/text.ts";
 import { nameParts } from "./names.ts";
 import { patternsOf } from "./patterns.ts";

@@ -54,7 +54,6 @@ export async function mailboxDisconnected(
       message: `${mailbox.address ?? "Your mailbox"} was disconnected and stopped sending and receiving. Reconnect it to carry on.`,
       link: "/mailboxes/connect",
     },
-    slack: null,
   };
 }
 
@@ -73,7 +72,6 @@ export async function mailboxPaused(
       message: `${mailbox.address ?? "A mailbox"} stopped sending: too many of its emails bounced. Check its list, then resume it.`,
       link: "/mailboxes/connect",
     },
-    slack: null,
   };
 }
 
@@ -95,7 +93,6 @@ export async function domainFailed(
       message: `${name ?? "A sending domain"} fails its ${records} check. Its mailboxes do not send until it passes again.`,
       link: "/mailboxes/domains",
     },
-    slack: null,
   };
 }
 
@@ -116,7 +113,6 @@ export async function providerAppBroken(
       message: `${provider} refused the app ${name === null ? "" : `"${name}" `}that signs in its mailboxes. Check its client id and secret.`,
       link: "/settings/provider-apps",
     },
-    slack: null,
   };
 }
 
@@ -130,6 +126,5 @@ export function systemAlert(event: EventEnvelope): Notification {
     kind: "system_alert",
     audience: { kind: "instance_admins" },
     data: { title: `${BRAND.name} needs a look`, message, link: null, alert: payload.alert },
-    slack: null,
   };
 }

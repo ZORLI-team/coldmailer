@@ -34,7 +34,6 @@ const WRITES = [
   "update_sequence",
   "start_sequence_from_template",
   "import_companies",
-  "search_discovery",
   "research_companies",
   "create_campaign",
   "update_campaign",
@@ -59,7 +58,6 @@ const WRITES = [
   "import_do_not_contact",
   "set_campaign_tracking",
   "set_step_tracking",
-  "import_crm_do_not_contact",
   // CR-123 FLOW-9: archiving and restoring.
   "archive_offer",
   "restore_offer",
@@ -207,7 +205,6 @@ describe("what an agent may do", () => {
     for (const name of [
       "draft_offer_from_url",
       "message_persona_builder",
-      "search_discovery",
       "research_companies",
       "start_calibration",
     ])
@@ -250,7 +247,7 @@ describe("what an agent may do", () => {
       details: { code: "billing.feature_not_in_plan" },
     });
     await answered(api, t.memberToken, "get_smtp_connect_link", {});
-    await answered(api, t.memberToken, "get_app_link", { action: "save_crm_key" });
+    await answered(api, t.memberToken, "get_app_link", { action: "create_api_key" });
   });
 });
 

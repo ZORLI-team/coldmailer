@@ -23,8 +23,6 @@ import { shootReview } from "./review-shots.ts";
 import { shootSendingDomains } from "./sending-domains-shots.ts";
 import { shootSequences } from "./sequences-shots.ts";
 import { shootSettings } from "./settings-shots.ts";
-import { shootCrm } from "./settings-crm-shots.ts";
-import { shootSettingsProviders } from "./settings-providers-shots.ts";
 import { SETUP_WIDTHS, shootSetupWizard } from "./setup-wizard-shots.ts";
 import { shootHomeDemo, shootHomeStart } from "./home-shots.ts";
 import { openNavigationMenu, shootShell, type ShootAt } from "./shell-shots.ts";
@@ -253,7 +251,6 @@ try {
     shoot(asAdmin, screen, state, open);
   // Saving a key or a secret needs a recent sign-in (AC-F011-4), and the run is older by now.
   await signInAgain(admin);
-  await shootSettingsProviders(stack, () => admin.newPage(), byScreen);
   await shootTemplates(stack, byScreen);
   await signInAgain(admin);
   // The settings screens, Connect an agent and the deployment (T-095), at 375, 834 and 1280 px.
@@ -262,7 +259,7 @@ try {
     () => admin.newPage(),
     (screen, state, widths, open) => shoot(asAdmin, screen, state, open, widths),
   );
-  for (const settings of [shootTrackingDomains, shootDevelopers, shootCrm])
+  for (const settings of [shootTrackingDomains, shootDevelopers])
     await settings(stack, () => admin.newPage(), byScreen);
   // The unsubscribe page (F-023): asking first, unsubscribed, and a link that does not work.
   await shootUnsubscribe(stack, (state, open) => shoot(fresh, "unsubscribe", state, open));

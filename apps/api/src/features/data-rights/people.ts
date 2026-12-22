@@ -8,8 +8,8 @@
  * member's persona agent conversations, which hold their words outside D1,
  * are emptied when the request names them (CR-069). Deleting the same
  * person again finds nothing and changes nothing but the audit log. Data
- * copied to an outside CRM (HubSpot, T-062) is not reached: it is deleted
- * in the CRM.
+ * copied to HubSpot while the CRM sync existed (T-062, removed by CR-147)
+ * is not reached: it is deleted there.
  */
 import { R2_DELETE_KEYS_MAX } from "@ce/core/constants";
 import { createEvent, getEvent } from "@ce/core/events";

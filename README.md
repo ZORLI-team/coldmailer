@@ -85,7 +85,7 @@ What each check runs is in [docs/deploy.md](docs/deploy.md).
 | `apps/site`         | The project site: landing page, docs and changelog, built from this repository's files                                     |
 | `packages/core`     | Domain types, constants, events, errors and validation                                                                     |
 | `packages/db`       | D1 schema, migrations and the workspace-scoped repository                                                                  |
-| `packages/adapters` | Mail, discovery, finder, verifier, model and integration adapters: the only place provider APIs are called                 |
+| `packages/adapters` | Mail and model adapters: the only place provider APIs are called                                                           |
 | `packages/client`   | Typed API client and React Query hooks, generated from the API's OpenAPI file                                              |
 | `packages/ui`       | Components built on the design system                                                                                      |
 | `packages/testing`  | Fakes, fixtures and the demo seed                                                                                          |

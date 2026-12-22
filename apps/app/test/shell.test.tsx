@@ -84,8 +84,8 @@ describe("the shell on a desktop", () => {
   });
   it("T-090 Settings stays the current page on its other screens", async () => {
     installNetwork(readyRoutes());
-    renderAppAt("/settings/discovery");
-    await screen.findByRole("heading", { level: 1, name: "Discovery" });
+    renderAppAt("/settings/contact-finding");
+    await screen.findByRole("heading", { level: 1, name: "Contact finding" });
     expect(
       screen.getByRole("link", { name: "Settings and billing" }).getAttribute("aria-current"),
     ).toBe("page");

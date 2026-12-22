@@ -6,7 +6,7 @@
  * | Not a well-formed address | invalid | `syntax` |
  * | The domain has no MX record, or a null MX | invalid | `no_mx` |
  * | The DNS lookup failed | unchecked | `mx_unknown` |
- * | The workspace's verifier answered | its verdict | `verifier_valid`, `verifier_risky`, `verifier_invalid` |
+ * | An outside verifier once found the mailbox gone (stored before CR-147) | invalid | `verifier_invalid` |
  * | Seen on the company's own pages | valid | `seen_on_page` |
  * | Imported by a person | valid | `imported` |
  * | Follows the domain's learned pattern, enough addresses backing it | valid | `pattern_match` |
@@ -31,9 +31,8 @@ export function verdictOf(source: EmailSource, checks: ContactEmailChecks): Verd
   if (!checks.syntax) return { status: "invalid", reason: "syntax" };
   if (checks.mx === "none") return { status: "invalid", reason: "no_mx" };
   if (checks.mx === "failed") return { status: "unchecked", reason: "mx_unknown" };
-  const verified = checks.verifier?.verdict;
-  if (verified !== undefined && verified !== "unavailable")
-    return { status: verified, reason: `verifier_${verified}` };
+  if (checks.verifier?.verdict === "invalid")
+    return { status: "invalid", reason: "verifier_invalid" };
   if (source === "page") return { status: "valid", reason: "seen_on_page" };
   if (source === "import") return { status: "valid", reason: "imported" };
   if (checks.pattern === "match") return { status: "valid", reason: "pattern_match" };

@@ -1,6 +1,6 @@
 /** How a contact email row is answered by `/v1/contacts/emails`. */
 import { isStale, type ContactEmailRow, type ContactRow } from "../store.ts";
-import type { ContactFindingSettings } from "../providers/section.ts";
+import type { ContactFindingSettings } from "../section.ts";
 
 /** True when the address may be enrolled under `settings`, as last checked (AC-F039-3). */
 export function enrollableNow(row: ContactEmailRow, settings: ContactFindingSettings): boolean {

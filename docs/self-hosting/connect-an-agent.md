@@ -51,7 +51,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `list_offers`, `get_offer` | Offers |
 | `list_personas`, `get_persona`, `get_persona_builder`, `list_persona_templates` | Personas, the persona builder's conversation, and the template library's personas |
 | `list_sequences`, `get_sequence`, `list_sequence_templates` | Sequences and the template library's sequences |
-| `list_companies`, `get_company`, `list_imports`, `preview_import`, `list_discovery_providers` | Companies, imports (a preview saves nothing) and discovery providers; `get_company` also answers the company's account: what anyone told it, notes, who is who and the conversations (CR-124), and the commitments suggested from sent mail that wait for a person (CR-131); with `timeline: true` it also answers one page of the company's timeline, newest first (`timelineCursor` takes the page's `next` for the older one, CR-131) |
+| `list_companies`, `get_company`, `list_imports`, `preview_import` | Companies, and imports (a preview saves nothing); `get_company` also answers the company's account: what anyone told it, notes, who is who and the conversations (CR-124), and the commitments suggested from sent mail that wait for a person (CR-131); with `timeline: true` it also answers one page of the company's timeline, newest first (`timelineCursor` takes the page's `next` for the older one, CR-131) |
 | `get_persona_research` | How many companies wait for research for a persona, and how its latest research request is going |
 | `list_campaigns`, `get_campaign`, `get_results` | Campaigns with their launch checks, and results |
 
@@ -70,7 +70,6 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `message_persona_builder` | Talk to the persona builder (runs a model: credits in hosted mode; saves nothing) |
 | `create_sequence`, `update_sequence`, `start_sequence_from_template` | Create a sequence, save a new version, or copy a template |
 | `import_companies` | Import companies and people from CSV text or a domain list |
-| `search_discovery` | Ask a discovery provider for companies (spends the provider's credits on the workspace's own key; saves nothing) |
 | `research_companies` | Research companies for a persona: the ones named, or every one still waiting, a few runs at a time (credits in hosted mode; what research finds waits in Review) |
 | `create_campaign`, `update_campaign` | Create a draft campaign, or change one |
 | `pause_campaign` | Pause a running campaign: sending stops |
@@ -90,7 +89,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | Tool | What it does |
 | --- | --- |
 | `list_events`, `get_event`, `list_dead_letters` | The workspace's events and dead letters (admins) |
-| `get_workspace_setting`, `list_items_of_kind`, `list_provider_apps`, `get_models`, `get_slack_notifications`, `list_tracking_domains`, `list_crms`, `list_contact_providers` | Read settings, items you may see by kind, and which providers are on (no secret is answered) |
+| `get_workspace_setting`, `list_items_of_kind`, `list_provider_apps`, `get_models`, `list_tracking_domains` | Read settings, items you may see by kind, and which providers are on (no secret is answered) |
 | `list_saved_views`, `get_draft`, `list_draft_versions` | Your saved inbox views, a draft and its versions |
 | `list_sequence_contacts`, `list_campaign_contacts`, `list_stuck_messages` | A sequence's or campaign's enrolments, and messages stuck in sending |
 | `get_import`, `list_rejected_companies`, `get_company_fit`, `list_contact_emails`, `get_prospect_directory`, `list_do_not_contact` | An import's skipped rows, fit scoring, a company's checked addresses, names by id, the do-not-contact list |
@@ -100,9 +99,9 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `remove_domain`, `write_domain_records` | Write: remove a sending domain; write its missing SPF and DMARC records through the saved Cloudflare token |
 | `add_offer_answer`, `remove_offer_answer`, `reset_persona_builder` | Write: approved answers on an offer, start the persona builder over |
 | `start_calibration`, `mark_calibration_company`, `apply_persona_proposal`, `dismiss_persona_proposal`, `stop_persona_research` | Write: calibrate a persona (research costs credits in hosted mode) and stop its research |
-| `stop_sequence_contact`, `move_back_company`, `import_do_not_contact`, `import_crm_do_not_contact` | Write: stop one enrolment (nothing more is sent), move a rejected company back, add do-not-contact domains |
+| `stop_sequence_contact`, `move_back_company`, `import_do_not_contact` | Write: stop one enrolment (nothing more is sent), move a rejected company back, add do-not-contact domains |
 | `set_campaign_tracking`, `set_step_tracking` | Write: open and click tracking of a campaign or a sequence step |
-| `update_workspace_setting` | Write: change a workspace settings section (`sending_pause`, `send_window`, `sending`, `compliance_footer`, `tracking`, `models`, `contact_finding`, `discovery`, `crm`, `sending_domains`, `private_mailboxes`); none holds a secret. Turning Pause all sending on works; turning it off answers `needsPerson` and the screen, and changes nothing |
+| `update_workspace_setting` | Write: change a workspace settings section (`sending_pause`, `send_window`, `sending`, `compliance_footer`, `tracking`, `models`, `contact_finding`, `sending_domains`, `private_mailboxes`); none holds a secret. Turning Pause all sending on works; turning it off answers `needsPerson` and the screen, and changes nothing |
 | `choose_model` | Write: `save` the model for the workspace, a campaign, a mailbox or a member (with `maxTokens` and temperature), or `remove` it |
 | `change_item_scope` | Write: share or un-share a mailbox, offer or persona you own |
 | `reject_angle` | Write: `reject` a researched contact's first email with a reason, or `undo` your rejection within the undo window. Approving stays yours |
@@ -122,7 +121,7 @@ Every update is an agent's to make (CR-125) unless it is one of these:
 | Stays a person's | Why | The agent gets |
 | --- | --- | --- |
 | Launching or resuming a campaign, enrolling a contact, approving researched contacts, approving a reply, resuming a paused mailbox's sends, replaying a dead letter, turning Pause all sending off | It starts or restarts email | A link to the screen (`get_handoff_link`, `get_app_link`, or `needsPerson` from `update_workspace_setting`) |
-| An SMTP and IMAP mailbox's password, provider app secrets, model provider keys, discovery, finder, verifier and CRM keys, the Cloudflare token, the Slack webhook address, API keys and outgoing webhooks | It takes or reveals a password, secret, key or token, or manages them | A link to the screen (`get_smtp_connect_link`, `get_app_link`) |
+| An SMTP and IMAP mailbox's password, provider app secrets, model provider keys, the Cloudflare token, API keys and outgoing webhooks | It takes or reveals a password, secret, key or token, or manages them | A link to the screen (`get_smtp_connect_link`, `get_app_link`) |
 | Removing a mailbox, moving a departed member's items, exporting the workspace's data | The API asks for a fresh sign-in, which only a person gives | A link to the screen, or no tool where the app has none |
 | Deployment, setup, instance settings and providers, the MCP agent client, billing, members and roles | Instance admin and deployment setup | No tool (BuildBase's screens for billing, members and roles) |
 | Outside services' webhooks, unsubscribe pages, sign-in and sessions, MCP's own routes | Something else calls them | No tool |

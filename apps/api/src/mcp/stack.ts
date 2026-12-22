@@ -40,7 +40,7 @@ const INSTRUCTIONS =
   "queue_reply_for_approval. Set up and run outreach: mailboxes (start_mailbox_connection for " +
   "Google; get_smtp_connect_link for SMTP and IMAP, whose password a person types " +
   "in the app), sending domains, offers, personas, sequences and their templates, companies and " +
-  "imports, discovery, campaigns (create a draft, change, pause, archive) and get_results. " +
+  "imports, campaigns (create a draft, change, pause, archive) and get_results. " +
   "Most other things you can do in the app have a tool named after the API operation " +
   "(read ones change nothing; write ones change the workspace and send no email). " +
   "Nothing you do sends email: launching or resuming a campaign, approving reviewed contacts " +

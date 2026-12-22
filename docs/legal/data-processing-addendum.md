@@ -60,12 +60,7 @@ General authorisation for the sub-processors below, with `[30]` days' notice of 
 | Cloudflare, Inc. | Hosting, database (D1), storage (R2, KV), queues, workflows, Workers AI, AI Gateway, custom hostnames for tracking domains | All customer data | Always |
 | BuildBase `[legal entity]` | Sign-in, workspaces, roles, billing, credits, notifications, agent sign-in | Members' names and emails; notification text | Always |
 | Google LLC (Gmail API) | Sending and reading mail | Messages and addresses in connected Gmail mailboxes | Only for mailboxes the customer connects |
-| Exa Labs `[entity]` | Company discovery | Search queries about companies | Off unless the customer enables it with its own key |
-| Hunter `[entity]` | Finding work email addresses | Company domains and people's names | Off unless the customer enables it with its own key |
-| ZeroBounce `[entity]` | Checking email addresses | Email addresses | Off unless the customer enables it with its own key |
-| HubSpot, Inc. | CRM sync | Companies, contacts, deals | Off unless the customer connects it |
 | Other model providers (for example Anthropic, OpenAI, OpenAI-compatible services) | AI research and drafting | Prompts, which can include prospect data and email text | Off unless the customer adds its own key |
-| Slack Technologies | Notifications | Notification text | Off unless the customer adds a webhook |
 
 `[Lawyer to decide whether the optional services and the customer's own mail providers belong on this list or are the customer's own processors under its own contracts, since each runs on the customer's account or key.]`
 

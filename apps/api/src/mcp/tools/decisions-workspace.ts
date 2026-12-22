@@ -83,10 +83,6 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   removeModelProfile: write(MODELS, { group: action(MODEL, "remove") }),
   saveModelProviderKey: link(MODELS, WHY.secret),
   forgetModelProviderKey: link(MODELS, WHY.secret),
-  // Notifications (T-038): a Slack incoming webhook's address is a secret.
-  getSlackNotifications: read(),
-  saveSlackWebhook: link("/settings/notifications", WHY.secret),
-  removeSlackWebhook: link("/settings/notifications", WHY.secret),
   // Events and dead letters (T-007).
   listEvents: read(),
   getEvent: read(),

@@ -2,7 +2,7 @@
  * Agent decisions (CR-122) for what stays with people: instance and
  * deployment admin, setup, sign-in, outside services' webhooks, MCP's own
  * routes, data rights, and the workspace admin screens that hold secrets
- * (provider apps, webhooks, API keys, CRM keys). Tracking domains are an
+ * (provider apps, webhooks, API keys). Tracking domains are an
  * agent's to manage (CR-125): Cloudflare's token is the instance's.
  */
 import { action, link, never, read, write, WHY, type AgentDecision } from "./decision-kinds.ts";
@@ -10,7 +10,6 @@ import { action, link, never, read, write, WHY, type AgentDecision } from "./dec
 const DEVELOPERS = "/settings/developers";
 const PROVIDER_APPS = "/settings/provider-apps";
 const TRACKING_DOMAINS = "/settings/tracking-domains";
-const CRM = "/settings/crm";
 const TRACKING = {
   name: "manage_tracking_domain",
   title: "Add, change, check or remove a tracking domain",
@@ -101,7 +100,4 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   listApiKeys: link(DEVELOPERS, WHY.keys),
   createApiKey: link(DEVELOPERS, WHY.secret),
   revokeApiKey: link(DEVELOPERS, WHY.keys),
-  // CRM keys (T-062).
-  saveCrmKey: link(CRM, WHY.secret),
-  removeCrmKey: link(CRM, WHY.secret),
 });

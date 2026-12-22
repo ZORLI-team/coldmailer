@@ -2,7 +2,7 @@
 // the feature's list of notifications is the catalog's.
 import { getEvent } from "@ce/core/events";
 import { describe, expect, it } from "vitest";
-import { NOTIFICATION_KINDS, SLACK_KINDS } from "./kinds.ts";
+import { NOTIFICATION_KINDS } from "./kinds.ts";
 
 describe("the notification event", () => {
   it("CL-EVENT-01 registers notification.sent v1 with the feature's notifications", () => {
@@ -21,7 +21,6 @@ describe("the notification event", () => {
     for (const kind of NOTIFICATION_KINDS)
       expect(definition.schema.safeParse({ ...valid, notification: kind }).success).toBe(true);
     expect(definition.schema.safeParse({ ...valid, notification: "other" }).success).toBe(false);
-    expect(SLACK_KINDS.every((kind) => NOTIFICATION_KINDS.includes(kind))).toBe(true);
   });
 
   it("CL-EVENT-02 carries ids and short codes, never the message", () => {

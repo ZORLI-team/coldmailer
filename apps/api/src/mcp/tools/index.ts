@@ -31,10 +31,8 @@ import {
   getCompanyTool,
   importCompaniesTool,
   listCompaniesTool,
-  listDiscoveryProvidersTool,
   listImportsTool,
   previewImportTool,
-  searchDiscoveryTool,
 } from "./companies.ts";
 import { addSendingDomainTool, checkSendingDomainTool, listSendingDomainsTool } from "./domains.ts";
 import { getHandoffLinkTool } from "./handoff.ts";
@@ -119,8 +117,6 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   listImportsTool,
   previewImportTool,
   importCompaniesTool,
-  listDiscoveryProvidersTool,
-  searchDiscoveryTool,
   // CR-121: research the rest of the companies for a persona (credits in hosted mode).
   getPersonaResearchTool,
   researchCompaniesTool,

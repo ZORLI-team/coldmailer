@@ -11,17 +11,17 @@
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import type { EventRuntime } from "../../events/runtime.ts";
+import type { AccountSettings } from "../../platform/settings/index.ts";
 import type { DnsResolver } from "../domains/index.ts";
 import { memoizedMx } from "./checks/mx.ts";
 import { runChecks } from "./checks/run.ts";
-import { orNone, readyVerifier, type ContactAccount } from "./providers/providers.ts";
-import { contactFindingSection } from "./providers/section.ts";
+import { contactFindingSection } from "./section.ts";
 import { emailRowOf, isStale, saveEmailQuery, type ContactEmailRow } from "./store.ts";
 
 export interface GateContext {
   readonly runtime: EventRuntime;
   readonly logger: Logger;
-  readonly account: ContactAccount;
+  readonly settings: AccountSettings;
   readonly resolver: DnsResolver;
 }
 
@@ -38,8 +38,8 @@ export type EnrollVerdict =
 /**
  * Checks the address again with its source kept; saves and answers the new
  * row. With `keepWhenInconclusive`, a check that could not answer (DNS did
- * not respond, the verifier was unavailable) changes nothing: the last
- * result stands and the address is checked again next time (CR-139).
+ * not respond) changes nothing: the last result stands and the address is
+ * checked again next time (CR-139).
  */
 export async function recheckEmail(
   context: GateContext,
@@ -48,18 +48,16 @@ export async function recheckEmail(
   options: { readonly keepWhenInconclusive?: boolean } = {},
 ): Promise<ContactEmailRow> {
   const { runtime, logger } = context;
-  const settings = await context.account.settings.value(contactFindingSection);
   const result = await runChecks(
+    { mx: memoizedMx(context.resolver) },
     {
-      mx: memoizedMx(context.resolver),
-      verifier: () => orNone(() => readyVerifier(context.account, settings), logger),
-      logger,
+      address: row.address,
+      source: row.source,
+      pattern: row.checks.pattern,
+      last: row.checks,
     },
-    { address: row.address, source: row.source, pattern: row.checks.pattern },
   );
-  const inconclusive =
-    result.checks.mx === "failed" || result.checks.verifier?.verdict === "unavailable";
-  if (inconclusive && options.keepWhenInconclusive === true) {
+  if (result.checks.mx === "failed" && options.keepWhenInconclusive === true) {
     logger.warn("contact email check inconclusive; last result kept", { reason: result.reason });
     return row;
   }
@@ -99,7 +97,7 @@ export async function enrollableAddress(
   const email = isStale(found, runtime.now())
     ? await recheckEmail(context, workspaceId, found, { keepWhenInconclusive: true })
     : found;
-  const settings = await context.account.settings.value(contactFindingSection);
+  const settings = await context.settings.value(contactFindingSection);
   if (email.checks.freeMail && !settings.allowFreeMail)
     return { allowed: false, reason: "free_mail", email };
   if (email.status === "valid") return { allowed: true, email };

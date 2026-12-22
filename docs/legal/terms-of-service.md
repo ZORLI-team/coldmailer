@@ -46,7 +46,7 @@ The service ships with safeguards that you may not work around: a one-click unsu
 
 ## 7. Optional services
 
-Discovery (Exa), contact finding (Hunter), address checking (ZeroBounce), CRM sync (HubSpot), other AI model providers and Slack notifications are off until you turn them on with your own account or key. Your use of them is governed by your agreement with each provider. We are not responsible for them.
+AI model providers other than Workers AI are off until you turn them on with your own account or key. Your use of them is governed by your agreement with each provider. We are not responsible for them.
 
 ## 8. Suspension
 

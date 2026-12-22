@@ -23,7 +23,7 @@ describe("Connect an agent and the MCP tools", () => {
       "can.read": ["list_threads", "search_threads", "get_thread", "get_inbox_counts"],
       "can.draft": ["create_reply_draft", "rewrite_draft", "queue_reply_for_approval"],
       "can.setup": ["create_offer", "create_persona", "create_sequence", "create_campaign"],
-      "can.import": ["import_companies", "search_discovery", "check_domain"],
+      "can.import": ["import_companies", "check_domain"],
       "can.mailbox": ["start_mailbox_connection"],
       "can.run": ["pause_campaign", "archive_campaign", "get_results"],
       // CR-125: every update that neither sends nor takes a secret.

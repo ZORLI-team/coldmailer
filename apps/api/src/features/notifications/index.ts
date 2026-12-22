@@ -2,12 +2,11 @@
  * Notifications (F-031, built by T-038). Outreach moments reach people
  * through BuildBase notification events, which send email and push by each
  * person's preferences (BuildBase's preferences screen, opened from the
- * app's user menu: AC-F031-2), plus an optional Slack incoming webhook per
- * workspace (AC-F031-3). Emits `notification.sent` per recipient and channel.
+ * app's user menu: AC-F031-2). Emits `notification.sent` per recipient.
  *
  * | Event | Notification (BuildBase event) | Who |
  * | --- | --- | --- |
- * | `triage.completed` with `notify_owner` | `reply_interested` (+ Slack, shared mailboxes) | the mailbox's owner |
+ * | `triage.completed` with `notify_owner` | `reply_interested` | the mailbox's owner |
  * | `draft.created` (not a person's rewrite) | `draft_needs_approval`, `draft_needs_input` | the mailbox's owner |
  * | `draft.approval_reminded` | `draft_approval_reminder` | the approver |
  * | `draft.approval_escalated` | `draft_approval_escalated` | the workspace's admins |
@@ -42,10 +41,4 @@ export {
   followUpNotifier,
   type NotificationBuilder,
 } from "./handlers.ts";
-export { notificationRoutes } from "./http/index.ts";
-export {
-  buildBaseEventOf,
-  NOTIFICATION_KINDS,
-  SLACK_KINDS,
-  type NotificationKind,
-} from "./kinds.ts";
+export { buildBaseEventOf, NOTIFICATION_KINDS, type NotificationKind } from "./kinds.ts";

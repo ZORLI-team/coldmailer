@@ -4,8 +4,7 @@
  * waits for approval or needs input, the approval reminder and its
  * escalation (T-036). The mailbox's owner is told, with the thread's subject
  * and a link to it; admins hear of an escalation without the subject, since
- * a private mailbox's content is its owner's (CL-SEC-05). An interested
- * reply in a shared mailbox also goes to the workspace's Slack. A label a
+ * a private mailbox's content is its owner's (CL-SEC-05). A label a
  * person set by hand (CR-139) tells only the mailbox's owner, and not when
  * the owner set it: the reply was already announced when it came in.
  */
@@ -66,12 +65,10 @@ export async function interestedReply(
     payload.intent === "meeting_request" ? "A prospect asked to meet" : "A prospect is interested";
   const where = mailbox.address === null ? "" : ` in ${mailbox.address}`;
   const text = `Reply to ${quoted(subject)}${where}.`;
-  const shared = mailbox.scope === "shared" || mailbox.scope === "instance";
   return {
     kind: "reply_interested",
     audience: { kind: "people", userIds: [mailbox.ownerId] },
     data: { title, message: text, link: linkTo(payload.threadId), intent: payload.intent },
-    slack: shared && !relabelled ? { title, text, link: null } : null,
   };
 }
 
@@ -100,7 +97,6 @@ export async function draftCreated(
         message: `Reply to ${quoted(subject)}.`,
         link,
       },
-      slack: null,
     };
   const why = INPUT_REASONS[payload.reason ?? ""] ?? "it could not be finished";
   return {
@@ -111,7 +107,6 @@ export async function draftCreated(
       message: `The reply to ${quoted(subject)} needs you: ${why}.`,
       link,
     },
-    slack: null,
   };
 }
 
@@ -129,7 +124,6 @@ export async function approvalReminded(
       message: `The reply to ${quoted(subject)} is still waiting.`,
       link: linkTo(payload.threadId),
     },
-    slack: null,
   };
 }
 
@@ -148,7 +142,6 @@ export async function approvalEscalated(
       message: `A reply in ${where} has waited more than ${String(APPROVAL_ESCALATE_HOURS)} hours for approval.`,
       link: "/inbox",
     },
-    slack: null,
   };
 }
 
@@ -172,6 +165,5 @@ export async function followUpDue(
       message: `${quoted(subject)} asked to hear back today.`,
       link: linkTo(payload.threadId),
     },
-    slack: null,
   };
 }

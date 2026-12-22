@@ -42,7 +42,7 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 
 | Intent | Automatic action | Draft a reply |
 | --- | --- | --- |
-| interested, meeting_request | Stop sequences for everyone at the company; notify owner (email, push, Slack) | Yes |
+| interested, meeting_request | Stop sequences for everyone at the company; notify owner (email, push) | Yes |
 | question | Stop for the company | Yes, from offer facts |
 | objection | Stop | Yes |
 | not_now | Stop; follow-up task on the stated date | Yes, short |

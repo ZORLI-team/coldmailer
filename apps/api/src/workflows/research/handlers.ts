@@ -114,7 +114,6 @@ export async function researchFinished(
       message,
       link: `/companies/${payload.companyId}`,
     },
-    slack: null,
   };
 }
 

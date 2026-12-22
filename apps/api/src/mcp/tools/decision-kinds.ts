@@ -37,7 +37,7 @@ export interface RouteToolDecision {
   /** The app screen a write answers as `app_url`; `{param}` takes the path parameter. */
   readonly screen?: string;
   readonly destructive?: boolean;
-  /** Reaches an outside service (a CRM, the domain's DNS host). */
+  /** Reaches an outside service (the domain's DNS host). */
   readonly openWorld?: boolean;
   /** Runs a model or research that costs credits in hosted mode. */
   readonly credits?: boolean;

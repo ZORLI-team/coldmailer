@@ -67,7 +67,6 @@ import {
 import { replyUpgrader, trackingClassifier } from "../../features/tracking/classify/index.ts";
 import { retentionRescheduler } from "../../features/tracking/retention-change.ts";
 import { WEBHOOK_EVENT_TYPES, webhookDeliverer } from "../../features/webhooks-out/index.ts";
-import { crmSyncer } from "../../features/crm/index.ts";
 import { closedContactGuard, triageOutcomes } from "../../features/contacts/outcomes/index.ts";
 import { enrollmentGuards } from "../../features/sequences/guards.ts";
 import { conversationForgetter, exportWriter } from "../../features/data-rights/index.ts";
@@ -131,7 +130,7 @@ export const handlers = createHandlerRegistry()
   .on("draft.created", reminderStarter())
   .on("draft.approved", replyHolder())
   .on("draft.released", replySender())
-  // Notifications (T-038): BuildBase notification events, and Slack for interested replies.
+  // Notifications (T-038): BuildBase notification events.
   .on("triage.completed", interestedNotifier())
   .on("draft.created", draftNotifier())
   .on("draft.created", liveNotifier())
@@ -187,8 +186,6 @@ export const handlers = createHandlerRegistry()
   .on("tracking.open_recorded", trackingClassifier())
   .on("tracking.click_recorded", trackingClassifier())
   .on("triage.completed", replyUpgrader())
-  // Optional CRM sync (T-062): an interested reply's company, contact and deal go to the CRMs turned on.
-  .on("triage.completed", crmSyncer())
   // Data rights (T-065): the export job, and an archived workspace's persona agent conversations.
   .on("export.requested", exportWriter())
   .on("workspace.archived", conversationForgetter());

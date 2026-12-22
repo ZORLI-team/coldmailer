@@ -42,15 +42,12 @@ import {
   companyRoutes,
   contactDirectory,
   contactSource,
-  discoveryRoutes,
-  discoverySection,
   importRoutes,
 } from "../../features/import/index.ts";
 import { contactFindingSection, contactRoutes } from "../../features/contacts/index.ts";
 import { fitRoutes } from "../../features/fit/index.ts";
 import { attributeRoutes } from "../../features/attributes/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
-import { notificationRoutes } from "../../features/notifications/http/index.ts";
 import { offerRoutes, offerSource } from "../../features/offers/index.ts";
 import { personaRoutes } from "../../features/personas/index.ts";
 import { calibrationRoutes, reviewRoutes } from "../../features/review/index.ts";
@@ -86,7 +83,6 @@ import {
   mcpRoutes,
   WELL_KNOWN_PATH,
 } from "../../mcp/index.ts";
-import { crmRoutes, crmSection } from "../../features/crm/index.ts";
 import { exportRoutes, peopleRoutes } from "../../features/data-rights/index.ts";
 import { billingSection } from "../../platform/billing/index.ts";
 import { templateLibraryRoutes } from "../../features/templates-library/index.ts";
@@ -166,11 +162,10 @@ draftingSources.define("offer", "campaigns", campaignOfferSource);
 // Offers (T-043): reply drafts read the workspace's offer and its approved answers (CR-054).
 draftingSources.define("offer", "offers", offerSource);
 // Prospect import (T-047): imported people are known to the outreach filter and fill the contact
-// layer of reply drafts (CR-050, CR-054); discovery providers are off until a workspace turns them on.
+// layer of reply drafts (CR-050, CR-054).
 outreachDirectory.define(contactDirectory);
 draftingSources.define("contact", "contacts", contactSource);
-settingsSections.define(discoverySection);
-// Contact finding (T-050): which addresses may be enrolled, and the finders and verifiers a workspace turned on.
+// Contact finding (T-050): which addresses may be enrolled.
 settingsSections.define(contactFindingSection);
 // Campaigns (T-053): do-not-contact domains and company claims guard every enrolment, imports skip
 // those domains, mail from a claimed company is known, and a resource a campaign uses stays shared.
@@ -186,8 +181,6 @@ trackingHostRoutes.define(CLICK_PATH, serveClick);
 trackingHostRoutes.define(OPEN_PATH, serveOpen);
 // Unsubscribe on tracking domains (T-060): the same `/u/` pages on the workspace's tracking host.
 trackingHostRoutes.define(UNSUBSCRIBE_HOST_PATH, unsubscribeHostHandler(unsubscribePages));
-// Optional CRM sync (T-062): HubSpot is off until a workspace saves its own key and turns it on.
-settingsSections.define(crmSection);
 // Hosted mode (T-064): whether the instance bills its workspaces; self-host (the default) does not.
 settingsSections.define(billingSection);
 
@@ -223,8 +216,6 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/drafts", draftRoutes);
   // Agent drafting (T-088): start a reply draft in a thread that has none; it waits for approval.
   register(api, "/v1/threads", threadDraftRoutes);
-  // Notifications (T-038): the workspace's optional Slack incoming webhook.
-  register(api, "/v1/notifications", notificationRoutes);
   // Sequence engine (T-039): sequences, manual enrolment, and stopping an enrolment.
   register(api, "/v1/sequences", sequenceRoutes);
   register(api, "/v1/enrollments", enrollmentRoutes);
@@ -238,14 +229,13 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/personas", personaAgentRoutes);
   // The shared template library (T-046): templates from BuildBase Collections, copied on start.
   register(api, "/v1/template-library", templateLibraryRoutes);
-  // Prospect import and discovery (T-047): companies, CSV and domain-list imports, discovery providers.
+  // Prospect import (T-047): companies, CSV and domain-list imports.
   register(api, "/v1/companies", companyRoutes);
   register(api, "/v1/imports", importRoutes);
-  register(api, "/v1/discovery", discoveryRoutes);
   register(api, "/v1/attributes", attributeRoutes); // Attributes of companies, contacts, members (CR-127).
   // Fit scoring (T-049): the rejected list, a company's fit, and moving a rejected company back.
   register(api, "/v1/fit", fitRoutes);
-  // Contact finding (T-050): finders and verifiers with the workspace's own key, and a company's checked addresses.
+  // Contact finding (T-050): a company's checked addresses.
   register(api, "/v1/contacts", contactRoutes);
   // Review queue and calibration (T-052): approve or reject angles, a persona's sample and proposals.
   register(api, "/v1/review", reviewRoutes);
@@ -264,8 +254,6 @@ export function registerRoutes(api: Api): void {
   // Outgoing webhooks and public API keys (T-061): endpoints, delivery logs and replay; workspace keys.
   register(api, "/v1/webhook-endpoints", webhookEndpointRoutes);
   register(api, "/v1/api-keys", apiKeyRoutes);
-  // Optional CRM sync (T-062): the workspace's CRM keys and do-not-contact import.
-  register(api, "/v1/crm", crmRoutes);
   // MCP endpoint (T-063): BuildBase's agent stack at /mcp, its discovery documents, and the
   // agent token BuildBase asks for; the tools call this same app as the agent's person.
   register(api, MCP_PATH, mcpRoutes(api));

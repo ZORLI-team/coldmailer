@@ -104,20 +104,5 @@
   "companies.people.noEmail": "No address yet",
   "companies.people.noTimeZone": "Not known",
   "companies.people.emptyTitle": "No people here yet",
-  "companies.people.emptyText": "Import a CSV with people at this company, or wait for research to find them on its pages.",
-  "companies.find.title": "Find companies",
-  "companies.find.text": "Describe the companies you sell to and a discovery provider suggests some. Pick the ones to import; they are checked like a domain list before anything is saved.",
-  "companies.find.loading": "Loading discovery providers",
-  "companies.find.offTitle": "No discovery provider is on",
-  "companies.find.offText": "An admin turns one on and adds this workspace's own key in Settings. Until then, import a CSV file or a list of domains.",
-  "companies.find.offLink": "Open discovery settings",
-  "companies.find.form": "Search {name}",
-  "companies.find.query": "Companies like",
-  "companies.find.queryHint": "For example: marketing agencies in the UK that bill monthly retainers.",
-  "companies.find.search": "Search {name}",
-  "companies.find.results": "{count} {count|suggestion|suggestions}",
-  "companies.find.none": "No companies matched. Try other words.",
-  "companies.find.suggestion": "{name}, {domain}",
-  "companies.find.inWorkspace": "Already in this workspace",
-  "companies.find.check": "Check {count} picked companies"
+  "companies.people.emptyText": "Import a CSV with people at this company, or wait for research to find them on its pages."
 }

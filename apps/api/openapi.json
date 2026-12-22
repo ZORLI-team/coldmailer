@@ -2177,27 +2177,6 @@
         },
         "additionalProperties": false
       },
-      "SlackNotifications": {
-        "type": "object",
-        "properties": {
-          "enabled": { "type": "boolean" },
-          "masked": { "type": ["string", "null"] }
-        },
-        "required": ["enabled", "masked"],
-        "description": "The workspace's Slack incoming webhook (off until one is saved). The URL is kept in the vault and only ever answered masked."
-      },
-      "SlackWebhook": {
-        "type": "object",
-        "properties": {
-          "url": {
-            "type": "string",
-            "maxLength": 500,
-            "description": "The incoming webhook URL Slack gave for a channel: https://hooks.slack.com/services/..."
-          }
-        },
-        "required": ["url"],
-        "additionalProperties": false
-      },
       "SequencePage": {
         "type": "object",
         "properties": {
@@ -4026,7 +4005,7 @@
           "source": {
             "type": "string",
             "enum": ["csv", "domains", "discovery", "mail"],
-            "description": "`mail` when it was made from an address's domain as the first thread opened."
+            "description": "`mail` when it was made from an address's domain as the first thread opened; `discovery` when a discovery provider suggested it, before those were removed."
           },
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
@@ -4071,7 +4050,7 @@
           "source": {
             "type": "string",
             "enum": ["csv", "domains", "discovery", "mail"],
-            "description": "`mail` when it was made from an address's domain as the first thread opened."
+            "description": "`mail` when it was made from an address's domain as the first thread opened; `discovery` when a discovery provider suggested it, before those were removed."
           },
           "importId": { "type": ["string", "null"] },
           "addedBy": { "type": "string" },
@@ -5009,11 +4988,7 @@
           {
             "type": "object",
             "properties": {
-              "source": {
-                "type": "string",
-                "enum": ["domains", "discovery"],
-                "description": "`discovery` when the domains are suggestions a discovery provider made."
-              },
+              "source": { "type": "string", "enum": ["domains"] },
               "domains": {
                 "type": "string",
                 "minLength": 1,
@@ -5030,7 +5005,11 @@
         "type": "object",
         "properties": {
           "id": { "type": "string" },
-          "source": { "type": "string", "enum": ["csv", "domains", "discovery"] },
+          "source": {
+            "type": "string",
+            "enum": ["csv", "domains", "discovery"],
+            "description": "`discovery` on imports made before discovery providers were removed."
+          },
           "fileName": { "type": ["string", "null"] },
           "mapping": { "type": ["object", "null"], "additionalProperties": { "type": "string" } },
           "rows": { "type": "integer" },
@@ -5059,70 +5038,6 @@
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/Import" } }
         },
         "required": ["items"]
-      },
-      "DiscoveryProviders": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/DiscoveryProvider" }
-          }
-        },
-        "required": ["items"]
-      },
-      "DiscoveryProvider": {
-        "type": "object",
-        "properties": {
-          "provider": { "type": "string", "enum": ["exa"] },
-          "name": { "type": "string" },
-          "enabled": { "type": "boolean", "description": "Turned on in the `discovery` settings." },
-          "key": {
-            "type": ["string", "null"],
-            "description": "The workspace's key, masked; null when none."
-          },
-          "ready": {
-            "type": "boolean",
-            "description": "Enabled and a key is saved: searches may run."
-          }
-        },
-        "required": ["provider", "name", "enabled", "key", "ready"]
-      },
-      "DiscoveryKey": {
-        "type": "object",
-        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 500 } },
-        "required": ["key"],
-        "additionalProperties": false
-      },
-      "DiscoveryResults": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": { "type": ["string", "null"] },
-                "domain": { "type": "string" },
-                "url": { "type": "string" },
-                "inWorkspace": {
-                  "type": "boolean",
-                  "description": "The workspace has this company already."
-                }
-              },
-              "required": ["name", "domain", "url", "inWorkspace"]
-            }
-          }
-        },
-        "required": ["items"]
-      },
-      "DiscoverySearch": {
-        "type": "object",
-        "properties": {
-          "query": { "type": "string", "minLength": 1, "maxLength": 500 },
-          "limit": { "type": "integer", "minimum": 1, "maximum": 25, "default": 25 }
-        },
-        "required": ["query"],
-        "additionalProperties": false
       },
       "AttributePage": {
         "type": "object",
@@ -5326,37 +5241,6 @@
           "movedBackAt"
         ]
       },
-      "ContactProviders": {
-        "type": "object",
-        "properties": {
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ContactProvider" } }
-        },
-        "required": ["items"]
-      },
-      "ContactProvider": {
-        "type": "object",
-        "properties": {
-          "provider": { "type": "string", "enum": ["hunter", "zerobounce"] },
-          "kind": { "type": "string", "enum": ["finder", "verifier"] },
-          "name": { "type": "string" },
-          "enabled": {
-            "type": "boolean",
-            "description": "Turned on in the `contact_finding` settings."
-          },
-          "key": {
-            "type": ["string", "null"],
-            "description": "The workspace's key, masked; null when none."
-          },
-          "ready": { "type": "boolean", "description": "Enabled and a key is saved: it runs." }
-        },
-        "required": ["provider", "kind", "name", "enabled", "key", "ready"]
-      },
-      "ContactProviderKey": {
-        "type": "object",
-        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 500 } },
-        "required": ["key"],
-        "additionalProperties": false
-      },
       "ContactEmails": {
         "type": "object",
         "properties": {
@@ -5374,7 +5258,7 @@
           "source": {
             "type": "string",
             "enum": ["page", "pattern", "finder", "import", "referral"],
-            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder, an import, or a reply that named them as the person to write to."
+            "description": "Where it came from: a saved page of the company, the domain's learned pattern, an outside finder (only addresses found before finders were removed), an import, or a reply that named them as the person to write to."
           },
           "sourceDetail": {
             "type": ["string", "null"],
@@ -6144,7 +6028,7 @@
             "type": "string",
             "enum": ["csv", "crm"],
             "default": "csv",
-            "description": "`crm` when a CRM adapter hands the list over."
+            "description": "`crm` when the list was exported from a CRM."
           }
         },
         "required": ["csv"],
@@ -6939,46 +6823,6 @@
         "type": "object",
         "properties": { "key": { "$ref": "#/components/schemas/ApiKey" } },
         "required": ["key"]
-      },
-      "CrmProviders": {
-        "type": "object",
-        "properties": {
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/CrmProvider" } }
-        },
-        "required": ["items"]
-      },
-      "CrmProvider": {
-        "type": "object",
-        "properties": {
-          "provider": { "type": "string", "enum": ["hubspot"] },
-          "name": { "type": "string" },
-          "enabled": { "type": "boolean", "description": "Turned on in the `crm` settings." },
-          "key": {
-            "type": ["string", "null"],
-            "description": "The workspace's key, masked; null when none."
-          },
-          "ready": {
-            "type": "boolean",
-            "description": "Enabled and a key is saved: interested replies are synced to it."
-          }
-        },
-        "required": ["provider", "name", "enabled", "key", "ready"]
-      },
-      "CrmKey": {
-        "type": "object",
-        "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 500 } },
-        "required": ["key"],
-        "additionalProperties": false
-      },
-      "CrmDoNotContactImportResult": {
-        "type": "object",
-        "properties": {
-          "added": { "type": "integer", "minimum": 0 },
-          "alreadyListed": { "type": "integer", "minimum": 0 },
-          "invalid": { "type": "integer", "minimum": 0 },
-          "truncated": { "type": "boolean" }
-        },
-        "required": ["added", "alreadyListed", "invalid", "truncated"]
       },
       "AgentConnection": {
         "type": "object",
@@ -11360,115 +11204,6 @@
         }
       }
     },
-    "/v1/notifications/slack": {
-      "get": {
-        "operationId": "getSlackNotifications",
-        "tags": ["notifications"],
-        "summary": "Whether this workspace posts notifications to Slack",
-        "x-permission": "settings.read",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "responses": {
-          "200": {
-            "description": "Whether a webhook is saved, and its masked form.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/SlackNotifications" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.read`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "saveSlackWebhook",
-        "tags": ["notifications"],
-        "summary": "Save this workspace's Slack incoming webhook",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/SlackWebhook" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The webhook is saved; only its masked form is answered.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/SlackNotifications" }
-              }
-            }
-          },
-          "400": {
-            "description": "The body is not a Slack incoming webhook URL.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "MASTER_KEY cannot open the vault.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeSlackWebhook",
-        "tags": ["notifications"],
-        "summary": "Stop posting this workspace's notifications to Slack",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "responses": {
-          "200": {
-            "description": "No webhook is kept; nothing is posted to Slack.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/SlackNotifications" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
     "/v1/sequences": {
       "get": {
         "operationId": "listSequences",
@@ -14529,206 +14264,6 @@
         }
       }
     },
-    "/v1/discovery": {
-      "get": {
-        "operationId": "listDiscoveryProviders",
-        "tags": ["discovery"],
-        "summary": "The discovery providers, and whether this workspace may run each",
-        "x-permission": "settings.read",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "responses": {
-          "200": {
-            "description": "Each provider: turned on or not, and its key masked.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/DiscoveryProviders" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.read`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/discovery/{provider}/key": {
-      "put": {
-        "operationId": "saveDiscoveryKey",
-        "tags": ["discovery"],
-        "summary": "Save the workspace's own key for a discovery provider",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["exa"] },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/DiscoveryKey" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The providers; the key is answered only masked.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/DiscoveryProviders" }
-              }
-            }
-          },
-          "400": {
-            "description": "No key in the body.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "MASTER_KEY cannot open the vault.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeDiscoveryKey",
-        "tags": ["discovery"],
-        "summary": "Forget the workspace's key for a discovery provider; it stops running",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["exa"] },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The providers.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/DiscoveryProviders" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/discovery/{provider}/search": {
-      "post": {
-        "operationId": "searchDiscovery",
-        "tags": ["discovery"],
-        "summary": "Suggested companies from a discovery provider; nothing is saved",
-        "x-permission": "campaigns.launch",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["exa"] },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/DiscoverySearch" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The suggestions, one per domain.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/DiscoveryResults" } }
-            }
-          },
-          "400": {
-            "description": "No search words, or too many.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `campaigns.launch`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "409": {
-            "description": "The provider is off, or has no key (`discovery.not_enabled`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "The provider refused the key (`discovery.key_refused`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "502": {
-            "description": "The provider answered something unreadable (`discovery.bad_answer`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "The provider is unreachable or busy (`discovery.unavailable`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
     "/v1/attributes": {
       "get": {
         "operationId": "listAttributes",
@@ -15373,127 +14908,6 @@
           },
           "409": {
             "description": "The company is not rejected (`fit.not_rejected`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/contacts/providers": {
-      "get": {
-        "operationId": "listContactProviders",
-        "tags": ["contacts"],
-        "summary": "The outside finders and verifiers, and whether this workspace may run each",
-        "x-permission": "settings.read",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "responses": {
-          "200": {
-            "description": "Each provider: turned on or not, and its key masked.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/ContactProviders" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.read`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/contacts/providers/{provider}/key": {
-      "put": {
-        "operationId": "saveContactProviderKey",
-        "tags": ["contacts"],
-        "summary": "Save the workspace's own key for a finder or verifier",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["hunter", "zerobounce"] },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/ContactProviderKey" } }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The providers; the key is answered only masked.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/ContactProviders" } }
-            }
-          },
-          "400": {
-            "description": "No key in the body.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "MASTER_KEY cannot open the vault.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeContactProviderKey",
-        "tags": ["contacts"],
-        "summary": "Forget the workspace's key for a finder or verifier; it stops running",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["hunter", "zerobounce"] },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The providers.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/ContactProviders" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
@@ -16414,7 +15828,7 @@
       "post": {
         "operationId": "importDoNotContact",
         "tags": ["do-not-contact"],
-        "summary": "Add do-not-contact domains from a CSV (or a CRM's list)",
+        "summary": "Add do-not-contact domains from a CSV (such as a CRM's export)",
         "x-permission": "campaigns.launch",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "requestBody": {
@@ -18323,188 +17737,6 @@
           },
           "404": {
             "description": "The workspace has no such API key.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/crm": {
-      "get": {
-        "operationId": "listCrms",
-        "tags": ["crm"],
-        "summary": "The CRMs, and whether this workspace syncs interested replies to each",
-        "x-permission": "settings.read",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "responses": {
-          "200": {
-            "description": "Each CRM: turned on or not, and its key masked.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/CrmProviders" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.read`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/crm/{provider}/key": {
-      "put": {
-        "operationId": "saveCrmKey",
-        "tags": ["crm"],
-        "summary": "Save the workspace's own key for a CRM (for HubSpot, a private app token)",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["hubspot"] },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CrmKey" } } }
-        },
-        "responses": {
-          "200": {
-            "description": "The CRMs; the key is answered only masked.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/CrmProviders" } }
-            }
-          },
-          "400": {
-            "description": "No key in the body.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "MASTER_KEY cannot open the vault.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeCrmKey",
-        "tags": ["crm"],
-        "summary": "Forget the workspace's key for a CRM; nothing more is synced to it",
-        "x-permission": "settings.update",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "x-recent-sign-in": true,
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["hubspot"] },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The CRMs.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/CrmProviders" } }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `settings.update`, or the sign-in is not recent enough.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/crm/{provider}/do-not-contact/import": {
-      "post": {
-        "operationId": "importCrmDoNotContact",
-        "tags": ["crm"],
-        "summary": "Add the CRM's opportunity and customer domains to the do-not-contact list",
-        "x-permission": "campaigns.launch",
-        "security": [{ "session": [] }, { "apiKey": [] }],
-        "parameters": [
-          {
-            "schema": { "type": "string", "enum": ["hubspot"] },
-            "required": true,
-            "name": "provider",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "How many were added, already listed or not a domain.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/CrmDoNotContactImportResult" }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "403": {
-            "description": "Missing `campaigns.launch`.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "409": {
-            "description": "The CRM is off, or has no key (`crm.not_enabled`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "422": {
-            "description": "The CRM refused the key (`crm.key_refused`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "502": {
-            "description": "The CRM answered something unreadable (`crm.bad_answer`).",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "503": {
-            "description": "The CRM is unreachable or busy (`crm.unavailable`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

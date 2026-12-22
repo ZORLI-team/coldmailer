@@ -2,9 +2,9 @@
  * Delivery marks: a notification is sent once even when its event is
  * handled again. The handler's processed mark commits only after every
  * recipient was tried, so a failure part way (BuildBase down for the second
- * recipient, Slack busy) retries the whole event; the marks, kept in KV for
+ * recipient) retries the whole event; the marks, kept in KV for
  * WEBHOOK_OUT_MAX_HOURS (longer than every retry), remember what already went
- * out and what BuildBase or Slack answered, so the retry sends only the rest
+ * out and what BuildBase answered, so the retry sends only the rest
  * and still records each outcome. Keys hold ids only.
  */
 import { WEBHOOK_OUT_MAX_HOURS } from "@ce/core/constants";

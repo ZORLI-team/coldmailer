@@ -2,19 +2,16 @@
  * The imports' Workers test harness, on the mailboxes harness (its guards
  * and caller, which record the permissions checked and refuse on request,
  * its fake clock and provisioned workspaces), a messy CSV of the demo's
- * agencies, and a fake Exa from @ce/testing in place of the discovery
- * fetch. Every address is on a reserved `.example` domain; nothing reaches
+ * agencies. Every address is on a reserved `.example` domain; nothing reaches
  * a real host. Fake values only.
  */
 import { newId, type Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
-import { createFakeExa, type FakeExa } from "@ce/testing/fakes/exa";
 import { env } from "cloudflare:workers";
-import { afterAll, beforeAll, beforeEach, expect } from "vitest";
+import { expect } from "vitest";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { clock, send, type As } from "../../mailboxes/fixtures/mailboxes-api.ts";
 import { suppressAddress } from "../../suppression/index.ts";
-import { setDiscoveryFetch } from "../discovery/network.ts";
 
 export {
   checked,
@@ -78,20 +75,4 @@ export async function suppressed(workspaceId: Id<"ws">, address: string) {
       correlationId: newId("cor"),
     },
   );
-}
-
-/** A fake Exa in place of the discovery fetch, fresh for each test. */
-export function useFakeExa(): { readonly current: FakeExa } {
-  const holder: { current: FakeExa } = { current: createFakeExa() };
-  let previous: typeof fetch | null = null;
-  beforeAll(() => {
-    previous = setDiscoveryFetch((input, init) => holder.current.fetch(input, init));
-  });
-  beforeEach(() => {
-    holder.current = createFakeExa();
-  });
-  afterAll(() => {
-    if (previous !== null) setDiscoveryFetch(previous);
-  });
-  return holder;
 }

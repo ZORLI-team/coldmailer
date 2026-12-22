@@ -14,7 +14,6 @@ import type { DnsResolver } from "../../domains/index.ts";
 import type { PageCache } from "../../../workflows/research/fetch/cache.ts";
 import { patternCheck, runChecks, type CheckDeps } from "../checks/run.ts";
 import type { EmailSource } from "../checks/verdict.ts";
-import type { ContactAccount } from "../providers/providers.ts";
 import { emailRowOf, saveEmailQuery, type ContactEmailRow, type ContactRow } from "../store.ts";
 import { isSuppressed } from "../../suppression/index.ts";
 import { nameParts } from "./names.ts";
@@ -27,7 +26,6 @@ export interface FindContext {
   readonly logger: Logger;
   /** Research's R2 page cache: the saved pages. */
   readonly pages: Pick<PageCache, "stored">;
-  readonly account: ContactAccount;
   readonly resolver: DnsResolver;
 }
 
@@ -99,12 +97,13 @@ export async function save(
     source: EmailSource,
     detail: string | null,
   ) => {
+    const existing = plan.rows.get(address) ?? (await emailRowOf(workspace, address));
     const result = await runChecks(plan.deps, {
       address,
       source,
       pattern: patternCheck(plan.learned, name, address),
+      ...(existing === null ? {} : { last: existing.checks }),
     });
-    const existing = plan.rows.get(address) ?? (await emailRowOf(workspace, address));
     uow.add(
       saveEmailQuery(workspace, existing, {
         address,
