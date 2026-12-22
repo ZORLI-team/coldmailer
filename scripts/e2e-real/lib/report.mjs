@@ -5,6 +5,8 @@
  * verdict. `--json` prints the same as JSON for the G1 gate's notes.
  */
 
+import { BRAND } from "@ce/brand";
+
 /** @typedef {"pass" | "fail" | "skip"} CheckStatus */
 
 /**
@@ -62,7 +64,7 @@ export function createReport(run) {
     ok,
     text() {
       const lines = [
-        `coldmailer real round trip, run ${run.runId}`,
+        `${BRAND.name} real round trip, run ${run.runId}`,
         run.dryRun
           ? `DRY RUN against the fakes of @ce/testing: no real mailbox, Google account or staging was used.`
           : `Against ${run.target}, started ${new Date(run.startedAt).toISOString()}.`,

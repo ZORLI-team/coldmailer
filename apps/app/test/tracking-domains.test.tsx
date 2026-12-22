@@ -200,7 +200,7 @@ describe("Settings: tracking domains", () => {
     const connected = {
       configured: true,
       zoneId: "zone-1",
-      zoneName: "coldmailer.example",
+      zoneName: "zorli.example",
       cnameTarget: TARGET,
       masked: "••••9c1d",
     };
@@ -232,7 +232,7 @@ describe("Settings: tracking domains", () => {
       zoneId: "zone-1",
       token: "fake-token-9c1d",
     });
-    expect(screen.getByText(/Connected to the zone coldmailer\.example/)).toBeTruthy();
+    expect(screen.getByText(/Connected to the zone zorli\.example/)).toBeTruthy();
     expect(document.body.textContent).not.toContain("fake-token-9c1d");
   });
 

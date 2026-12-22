@@ -63,7 +63,7 @@ describe("the host router", () => {
     const { hostname } = await trackingDomain();
     const unknown = await fetchOn("https://track.stranger.example/");
     expect(unknown.status).toBe(421);
-    expect(await unknown.text()).not.toContain("coldmailer");
+    expect(await unknown.text()).not.toContain("zorli");
     const health = await fetchOn(`https://${hostname}/health`);
     expect(health.status).toBe(404);
     const api = await fetchOn(`https://${hostname}/v1/tracking-domains`);
@@ -76,7 +76,7 @@ describe("the host router", () => {
       `https://api.${ZONE.name}/health`,
       `https://${ZONE.fallbackOrigin}/health`,
       "https://api.brand-api.example/health",
-      "https://coldmailer-api.zorli.workers.dev/health",
+      "https://zorli-api.zorli.workers.dev/health",
       "http://localhost:8787/health",
     ]) {
       const response = await fetchOn(url);

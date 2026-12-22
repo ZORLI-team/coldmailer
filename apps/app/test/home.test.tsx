@@ -2,6 +2,7 @@
 // started steps worked out from the server, the next step with both ways,
 // and each thing once (CR-123, UI-18). Fake values only. The agent card, its
 // set-up prompt and the phone are in home-agent.test.tsx.
+import { BRAND } from "@ce/brand";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -75,7 +76,7 @@ describe("Home", () => {
     const writeText = copySpy();
     await userEvent.click(within(next).getByRole("button", { name: "Copy prompt" }));
     expect(writeText).toHaveBeenCalledWith(
-      "In Footnote, start connecting my Google mailbox and give me the sign-in page to open.",
+      `In ${BRAND.name}, start connecting my Google mailbox and give me the sign-in page to open.`,
     );
     expect(within(next).getByText(/never sends, launches or approves/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pause all sending" })).toBeTruthy();

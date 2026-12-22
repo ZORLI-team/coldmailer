@@ -43,8 +43,8 @@ export {
 export const saas = createFakeSaas();
 export const ZONE = {
   id: "zone-saas-1",
-  name: "coldmailer.example",
-  fallbackOrigin: "track.coldmailer.example",
+  name: "zorli.example",
+  fallbackOrigin: "track.zorli.example",
 };
 export const TOKEN = "fake-saas-token-for-tracking-tests-9c1d";
 

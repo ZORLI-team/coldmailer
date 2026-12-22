@@ -12,6 +12,7 @@
  * e2e/setup-wizard-shots.ts` (from apps/app) saves only these, on a stack of
  * its own.
  */
+import { BRAND } from "@ce/brand";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,7 +48,7 @@ export async function shootSetupWizard(
   const fresh = () => browser.newContext();
   await shoot("welcome", fresh, async (page) => {
     await page.goto(`${stack.appOrigin}/setup`);
-    await heading(page, "Let's set up Footnote");
+    await heading(page, `Let's set up ${BRAND.name}`);
   });
   await shoot("code", fresh, async (page) => {
     await page.goto(`${stack.appOrigin}/setup`);

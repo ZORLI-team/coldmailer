@@ -101,7 +101,7 @@ describe("the shell's three shapes", () => {
     await page.close();
   });
 
-  it("CR-152 a short tablet screen scrolls the rail to its last control, and a scrolled label stands beside its icon", async () => {
+  it("CR-155 a short tablet screen scrolls the rail to its last control, and a scrolled label stands beside its icon", async () => {
     const page = await open(1024, "/campaigns", "Campaigns");
     await page.setViewportSize({ width: 1024, height: 600 });
     const pause = page.getByRole("button", { name: "Pause all sending" });

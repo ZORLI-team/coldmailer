@@ -1,6 +1,7 @@
 // T-092: the guide pieces every screen reuses (CR-114) in jsdom: the guide
 // panel, the two-ways empty state, and the agent prompts, checked against the
 // API's real MCP tools (an agent never sends, launches or approves).
+import { BRAND } from "@ce/brand";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
@@ -77,15 +78,15 @@ describe("the guide pieces", () => {
         title="No campaigns yet"
         text="A campaign needs an offer, a persona and a sequence."
         action={<button type="button">Start a campaign</button>}
-        prompt="In coldmailer, create a draft campaign."
+        prompt={`In ${BRAND.name}, create a draft campaign.`}
       />,
     );
     expect(screen.getByRole("heading", { name: "No campaigns yet" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start a campaign" })).toBeTruthy();
-    expect(screen.getByText("In coldmailer, create a draft campaign.")).toBeTruthy();
+    expect(screen.getByText(`In ${BRAND.name}, create a draft campaign.`)).toBeTruthy();
     const writeText = copySpy();
     await userEvent.click(screen.getByRole("button", { name: "Copy prompt" }));
-    expect(writeText).toHaveBeenCalledWith("In coldmailer, create a draft campaign.");
+    expect(writeText).toHaveBeenCalledWith(`In ${BRAND.name}, create a draft campaign.`);
     expect(await violations()).toEqual([]);
   });
 

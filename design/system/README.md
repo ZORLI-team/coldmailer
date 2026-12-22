@@ -1,10 +1,10 @@
 # Cold Email System
 
-The design system for **Footnote** (working product name until decision D-014 names it), an open-source, AI-native cold email product: it researches prospects, writes outreach where every claim cites a quote, sends from the user's own mailboxes and drafts every reply for approval. One system serves the app and the website. It is a calm, bordered workspace in one postal blue; anything a prospect reads is set like a letter, and every AI claim carries a footnote to a highlighted source.
+The design system for **Zorli** (decision D-014), an open-source, AI-native cold email product: it researches prospects, writes outreach where every claim cites a quote, sends from the user's own mailboxes and drafts every reply for approval. One system serves the app and the website. It is a calm, bordered workspace in one postal blue; anything a prospect reads is set like a letter, and every AI claim carries a footnote to a highlighted source.
 
 ## Principles
 
-1. **Every claim has a footnote.** Claims about a prospect carry a superscript number (`ce-ref`) that points to a highlighted quote (`ce-evidence`). This is the product's promise, the brand's name and the website's hero.
+1. **Every claim has a footnote.** Claims about a prospect carry a superscript number (`ce-ref`) that points to a highlighted quote (`ce-evidence`). This is the product's promise, the brand's superscript 1 and the website's hero.
 2. **The prospect's words look like a letter.** Email bodies, drafts and replies use Newsreader (`letter-body`). Interface and marketing text never does.
 3. **The marker is for evidence only.** `marker` yellow appears only behind text quoted from a saved source. Never for emphasis, warnings or decoration.
 4. **One accent, spent on action.** `accent` marks the one primary action in view, links, the active filter and focus. Two filled blue buttons in one view is one too many.
@@ -14,8 +14,8 @@ The design system for **Footnote** (working product name until decision D-014 na
 
 ## Brand
 
-- **Wordmark:** "Footnote" in Hanken Grotesk 700, letter-spacing -0.02em, with a superscript "1" in `accent` (`ce-wordmark`). On `inverse` grounds the word takes `on-inverse` and the numeral keeps `accent`'s dark-theme value.
-- **Logo files** live in the Logos asset group: the wordmark for light grounds, the wordmark for dark grounds, and the app icon (F with a superscript 1 on `inverse`), all outlined so they render without the font. Rules and clear space: the Logos group README.
+- **Wordmark:** "Zorli" in Hanken Grotesk 700, letter-spacing -0.02em, with a superscript "1" in `accent` (`ce-wordmark`). On `inverse` grounds the word takes `on-inverse` and the numeral keeps `accent`'s dark-theme value.
+- **Logo files** live in the Logos asset group: the wordmark for light grounds, the wordmark for dark grounds, and the app icon (Z with a superscript 1 on `inverse`), all outlined so they render without the font. Rules and clear space: the Logos group README.
 - **Imagery:** the product itself (letters, evidence, inbox rows) drawn in the system's components. No stock photos, 3D shapes, gradient washes, people illustrations or invented customer logos.
 - **Placeholders:** facts we do not have yet are bracketed, for example [YOUR PRICE] or [GitHub stars]. Never invent numbers, quotes or customers.
 
@@ -128,7 +128,7 @@ One event reaches people on the channels its urgency deserves. Members change th
 
 ## SEO and social
 
-- **Titles:** "<Page name> | Footnote", 60 characters at most; the home page is "Footnote: cold email that cites its sources".
+- **Titles:** "<Page name> | Zorli", 60 characters at most; the home page is "Zorli: cold email that cites its sources".
 - **Descriptions:** 140 to 160 characters, the page's promise in plain words.
 - **One `h1` per page,** headings in order, descriptive link text, `alt` on every meaningful image.
 - **Social image:** a SocialCard (1200 by 630) per page, generated at build time from the page title; `og:` and `twitter:card` = `summary_large_image`.

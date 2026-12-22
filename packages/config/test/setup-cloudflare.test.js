@@ -2,7 +2,8 @@
 // T-066: self-host deployment (F-051). scripts/setup-cloudflare.mjs runs
 // against a fake Cloudflare account here: nothing reaches Cloudflare, no
 // command runs and no file is written.
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -25,12 +26,12 @@ const { DEPLOY_STEPS, setupCloudflare } = script;
  * Runs the script with fakes; collects its output, files and commands.
  * @param {string[]} argv
  * @param {ReturnType<typeof fakeCloudflare>} cloudflare
- * @param {{ env?: Record<string, string>, status?: number }} [options]
+ * @param {{ env?: Record<string, string>, status?: number, root?: string }} [options]
  */
 async function runScript(
   argv,
   cloudflare,
-  { env = { CLOUDFLARE_API_TOKEN: TOKEN }, status = 0 } = {},
+  { env = { CLOUDFLARE_API_TOKEN: TOKEN }, status = 0, root = repoRoot } = {},
 ) {
   /** @type {string[]} */
   const lines = [];
@@ -41,7 +42,7 @@ async function runScript(
   const code = await setupCloudflare({
     argv,
     env,
-    root: repoRoot,
+    root,
     fetch: cloudflare.fetch,
     run: (command, args, childEnv) => {
       commands.push({ command, args, env: childEnv });
@@ -80,7 +81,7 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(posted.filter((p) => p === "queues")).toHaveLength(8);
     expect(posted.filter((p) => p === "vectorize/v2/indexes")).toHaveLength(1);
     expect(posted.filter((p) => p === "ai-gateway/gateways")).toHaveLength(1);
-    expect(cloudflare.state.queues.map((q) => q.queue_name)).toContain("coldmailer-dead-letters");
+    expect(cloudflare.state.queues.map((q) => q.queue_name)).toContain("zorli-dead-letters");
     expect(cloudflare.state.vectorize[0].config).toEqual({ dimensions: 768, metric: "cosine" });
     for (const label of [
       "D1 database",
@@ -93,10 +94,10 @@ describe("scripts/setup-cloudflare.mjs", () => {
       expect(output).toMatch(new RegExp(`created\\s+${label}`));
     }
     expect(output).toContain("Durable Object MailboxCoordinator");
-    expect(output).toContain("Workflow coldmailer-sequence");
+    expect(output).toContain("Workflow zorli-sequence");
     expect(output).toContain("Created 13 resource(s)");
-    expect(output).toContain("https://coldmailer-app.example.workers.dev");
-    expect(output).toContain(`account id ${ACCOUNT}, gateway id coldmailer`);
+    expect(output).toContain("https://zorli-app.example.workers.dev");
+    expect(output).toContain(`account id ${ACCOUNT}, gateway id zorli`);
     expect(output).not.toContain(TOKEN);
     expect([...files.keys()].sort()).toEqual([API_OUT, APP_OUT].sort());
   });
@@ -115,7 +116,7 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(config.vectorize).toEqual([{ binding: "VECTORIZE", index_name: "acme-mail-memory" }]);
     expect(config.queues.consumers[0].dead_letter_queue).toBe("acme-mail-dead-letters");
     expect(config.analytics_engine_datasets[0].dataset).toBe("acme_mail_metrics");
-    expect(text).not.toContain("coldmailer-staging");
+    expect(text).not.toContain("zorli-staging");
     expect(text).not.toContain(staging.d1_databases[0].database_id);
     expect(text).not.toContain(staging.kv_namespaces[0].id);
     expect(text).not.toMatch(/MASTER_KEY"\s*:/);
@@ -146,7 +147,7 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(acme[0].simple).toEqual(staging["ratelimits"][0].simple);
     expect(await limiters("acme-mail")).toEqual(acme);
     const ids = new Set();
-    for (const prefix of ["acme-mail", "coldmailer", "coldmailer-flowtest", "beta", "acme-mail2"]) {
+    for (const prefix of ["acme-mail", "zorli", "zorli-flowtest", "beta", "acme-mail2"]) {
       for (const limiter of await limiters(prefix)) {
         const id = limiter.namespace_id;
         expect(id, prefix).toMatch(/^[1-9][0-9]{5}$/);
@@ -170,6 +171,26 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(plain.output).toContain("`node scripts/setup-cloudflare.mjs --deploy`");
   });
 
+  it("CR-152 a run without --prefix keeps the prefix the instance was set up with", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ce-setup-"));
+    try {
+      for (const dir of ["apps/api", "apps/app"]) {
+        mkdirSync(join(root, dir), { recursive: true });
+        copyFileSync(join(repoRoot, dir, "wrangler.jsonc"), join(root, dir, "wrangler.jsonc"));
+      }
+      const file = join(root, "apps/api", SELF_HOST_CONFIG);
+      const old = await runScript(["--prefix", "coldmailer"], fakeCloudflare(), { root });
+      writeFileSync(file, old.files.get(file) ?? "");
+      const upgraded = await runScript([], fakeCloudflare(), { root });
+      expect(upgraded.output).toContain('prefix "coldmailer"');
+      expect(upgraded.files.get(file)).toContain('"name": "coldmailer-api"');
+      const chosen = await runScript(["--prefix", "acme"], fakeCloudflare(), { root });
+      expect(chosen.output).toContain('prefix "acme"');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("AC-F051-1 a second run finds everything and creates nothing", async () => {
     const cloudflare = fakeCloudflare();
     await runScript([], cloudflare);
@@ -188,7 +209,7 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(cloudflare.calls.every((c) => c.method === "GET")).toBe(true);
     expect(files.size).toBe(0);
     expect(commands).toHaveLength(0);
-    expect(output).toMatch(/would create\s+D1 database\s+coldmailer/);
+    expect(output).toMatch(/would create\s+D1 database\s+zorli/);
   });
 
   it("AC-F051-1 AC-F051-2 --deploy migrates and deploys the API before the app, then lists what the deploy created", async () => {
@@ -202,7 +223,7 @@ describe("scripts/setup-cloudflare.mjs", () => {
     expect(output).toContain(
       "Durable Object namespaces: MailboxCoordinator, WorkspaceLive, PersonaBuilder",
     );
-    expect(output).toContain("Workflows: coldmailer-sequence");
+    expect(output).toContain("Workflows: zorli-sequence");
     expect(output).toContain("MASTER_KEY is not set yet");
   });
 
@@ -250,8 +271,8 @@ describe("scripts/setup-cloudflare.mjs", () => {
   });
 
   it("renames only staging names", () => {
-    expect(renamed("coldmailer-staging-mail", "acme")).toBe("acme-mail");
-    expect(renamed("coldmailer_staging_metrics", "acme-mail")).toBe("acme_mail_metrics");
+    expect(renamed("zorli-staging-mail", "acme")).toBe("acme-mail");
+    expect(renamed("zorli_staging_metrics", "acme-mail")).toBe("acme_mail_metrics");
     expect(() => renamed("other-queue", "acme")).toThrow(/does not start with/);
   });
 });
