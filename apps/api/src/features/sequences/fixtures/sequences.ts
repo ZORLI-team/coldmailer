@@ -127,7 +127,7 @@ export async function enrolled(
       runtime: runtime(),
       logger,
       runs,
-      baseUrl: "https://api.coldmailer.example",
+      baseUrl: "https://api.zorli.example",
       correlationId: newId("cor"),
       userId: "usr_owner",
     },

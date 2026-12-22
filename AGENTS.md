@@ -1,4 +1,4 @@
-# AGENTS.md: how to build coldmailer
+# AGENTS.md: how to build Zorli
 
 You are building this product one task at a time from the plan in `docs/plan/`. Work on exactly one task per session. Do not invent requirements: anything not in the plan is a change request.
 

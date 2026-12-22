@@ -15,7 +15,7 @@ import { TOPIC_QUEUES } from "./src/events/queues.ts";
 const queueProducers = Object.fromEntries(
   Object.entries(TOPIC_QUEUES).map(([topic, binding]) => [
     binding,
-    { queueName: `coldmailer-test-${topic}` },
+    { queueName: `zorli-test-${topic}` },
   ]),
 );
 

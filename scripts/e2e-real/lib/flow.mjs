@@ -8,6 +8,7 @@
  * it and find it in the prospect's Gmail thread. Each stage waits at most
  * E2E_WAIT_MINUTES and stops the run when it fails.
  */
+import { BRAND } from "@ce/brand";
 import { maskEmail } from "@ce/core/masking";
 import { deliveryChecks, sendReply, waitForAnswer, waitForStepOne } from "./flow-gmail.mjs";
 import { stage, waitFor } from "./stage.mjs";
@@ -40,7 +41,7 @@ export async function runFlow(ctx) {
             {
               delayDays: 0,
               subject,
-              body: `Hi {{first_name}},\n\nThis is an automated round-trip check of coldmailer staging (run ${runId}). It needs nothing from you.\n`,
+              body: `Hi {{first_name}},\n\nThis is an automated round-trip check of ${BRAND.name} staging (run ${runId}). It needs nothing from you.\n`,
             },
             {
               delayDays: 1,

@@ -17,7 +17,7 @@ import { errorResponse } from "./error-schema.ts";
 
 export const publicConfigSchema = z
   .strictObject({
-    apiBaseUrl: z.url().openapi({ example: "https://coldmailer-api.zorli.workers.dev" }),
+    apiBaseUrl: z.url().openapi({ example: "https://zorli-api.zorli.workers.dev" }),
     buildbase: z.strictObject({
       serverUrl: z.url().openapi({
         description: "BuildBase's API, which the app's BuildBase provider calls (public).",
@@ -40,7 +40,7 @@ const APP_PART = "app";
 /**
  * The app beside this API, as the App Worker finds the API the other way
  * round (D-024): the first label's last `api` part becomes `app`
- * (`coldmailer-api.<you>.workers.dev` gives `coldmailer-app.<you>.workers.dev`).
+ * (`zorli-api.<you>.workers.dev` gives `zorli-app.<you>.workers.dev`).
  */
 function siblingAppOrigin(requestUrl: string): string | null {
   const url = new URL(requestUrl);

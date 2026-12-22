@@ -29,14 +29,8 @@
  * signing in through the browser can make them (docs/self-hosting/README.md).
  */
 
-const API = (process.env.E2E_API_URL ?? "https://coldmailer-api.zorli.workers.dev").replace(
-  /\/+$/,
-  "",
-);
-const APP = (process.env.E2E_APP_URL ?? "https://coldmailer-app.zorli.workers.dev").replace(
-  /\/+$/,
-  "",
-);
+const API = (process.env.E2E_API_URL ?? "https://zorli-api.zorli.workers.dev").replace(/\/+$/, "");
+const APP = (process.env.E2E_APP_URL ?? "https://zorli-app.zorli.workers.dev").replace(/\/+$/, "");
 const TOKEN = process.env.BUILDBASE_API_TOKEN ?? "";
 import { SESSION_COOKIE, screens } from "./screens.mjs";
 

@@ -6,7 +6,7 @@ export const WEBHOOK_ERRORS = Object.freeze({
     kind: "permanent",
     status: 400,
     description:
-      "The endpoint must be an https address with a hostname, such as https://hooks.example.com/coldmailer.",
+      "The endpoint must be an https address with a hostname, such as https://hooks.example.com/email-events.",
   }),
   unknownEvent: defineErrorCode("webhook.unknown_event", {
     kind: "permanent",

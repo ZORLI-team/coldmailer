@@ -43,7 +43,7 @@ import { setMailNetwork, type MailNetwork } from "../network.ts";
 import type { SendContext } from "../send.ts";
 
 export { clock, db, provisionedWorkspace, queues, vault };
-export const API_BASE = "https://api.coldmailer.example";
+export const API_BASE = "https://api.zorli.example";
 export const masterKey = randomMasterKey();
 export const gmail = createFakeGmail({ clock });
 export const servers = createFakeMailServers({ clock });

@@ -12,11 +12,11 @@ const APP_DIR = join(import.meta.dirname, "..");
 
 describe("the App Worker", () => {
   it("AC-F015-2 answers /config.json with the API's address from its variable, never cached", async () => {
-    const response = appConfigAnswer("https://coldmailer-api.zorli.workers.dev/");
+    const response = appConfigAnswer("https://zorli-api.zorli.workers.dev/");
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-cache");
     expect(await response.json()).toEqual({
-      apiBaseUrl: "https://coldmailer-api.zorli.workers.dev",
+      apiBaseUrl: "https://zorli-api.zorli.workers.dev",
     });
   });
 
@@ -40,10 +40,7 @@ describe("the App Worker", () => {
 
   it("AC-F015-2 D-024 without API_BASE_URL finds the sibling API Worker on the same subdomain or domain", async () => {
     for (const [app, api] of [
-      [
-        "https://coldmailer-app.zorli.workers.dev/config.json",
-        "https://coldmailer-api.zorli.workers.dev",
-      ],
+      ["https://zorli-app.zorli.workers.dev/config.json", "https://zorli-api.zorli.workers.dev"],
       ["https://app.example.com/config.json", "https://api.example.com"],
       ["https://app-staging.example.com/", "https://api-staging.example.com"],
     ] as const) {
@@ -53,7 +50,7 @@ describe("the App Worker", () => {
       expect(siblingApiOrigin(app)).toBe(api);
     }
     for (const app of [
-      "https://footnote.example.com/",
+      "https://mail.example.com/",
       "http://app.example.com/",
       "http://localhost:5173/",
       "https://app.example.com:8443/",
@@ -62,11 +59,11 @@ describe("the App Worker", () => {
       expect(siblingApiOrigin(app), app).toBeNull();
     const env = { ASSETS: { fetch: vi.fn() } };
     const derived = await worker.fetch(
-      new Request("https://coldmailer-app.zorli.workers.dev/config.json"),
+      new Request("https://zorli-app.zorli.workers.dev/config.json"),
       env,
     );
     expect(await derived.json()).toEqual({
-      apiBaseUrl: "https://coldmailer-api.zorli.workers.dev",
+      apiBaseUrl: "https://zorli-api.zorli.workers.dev",
     });
     const override = appConfigAnswer(" https://backend.example.com ", "https://app.example.com/");
     expect(await override.json()).toEqual({ apiBaseUrl: "https://backend.example.com" });

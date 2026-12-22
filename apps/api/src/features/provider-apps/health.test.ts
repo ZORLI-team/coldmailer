@@ -68,7 +68,7 @@ describe("a provider app's health in the console", () => {
       ),
     );
     const broken = await added(
-      await send("POST", PATH, as, googleApp({ name: "Footnote Google" })),
+      await send("POST", PATH, as, googleApp({ name: "Client Y Google" })),
     );
     expect(await reportBroken(ws, broken.id)).toBe(true);
     const byId = new Map((await listed(PATH, as)).map((item) => [item.id, item.health]));
@@ -125,7 +125,7 @@ describe("a provider app's health in the console", () => {
   it("CR-146 an app stored for Microsoft is listed as unsupported, and cannot be used or changed", async () => {
     const ws = newWorkspace();
     const as = admin(ws);
-    const id = await storedMicrosoftApp(ws, "Footnote Microsoft");
+    const id = await storedMicrosoftApp(ws, "Brightside Microsoft");
     const stored = (await listed(PATH, as)).find((item) => item.id === id);
     expect(stored?.health).toMatchObject({ status: "unsupported", usable: false });
     const changed = await send("PATCH", `${PATH}/${id}`, as, { name: "Renamed" });

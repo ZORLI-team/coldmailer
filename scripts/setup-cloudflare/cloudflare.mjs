@@ -172,7 +172,7 @@ export const KINDS = {
     create: async (api, account, name) => {
       await api.post(`/accounts/${account}/vectorize/v2/indexes`, {
         name,
-        description: "coldmailer memory and semantic search",
+        description: "Memory and semantic search",
         config: { dimensions: VECTORIZE_DIMENSIONS, metric: VECTORIZE_METRIC },
       });
       return name;

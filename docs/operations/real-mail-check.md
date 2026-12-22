@@ -6,7 +6,7 @@ Time: about 30 minutes, plus waiting for mail to sync.
 
 ## What you need
 
-- Staging set up and signed in as an Owner (`https://coldmailer-app.zorli.workers.dev`).
+- Staging set up and signed in as an Owner (`https://zorli-app.zorli.workers.dev`).
 - **Mailbox A**: a Google mailbox you control, connected as the workspace's sending mailbox. Its provider app must be added first ([google.md](../self-hosting/google.md)).
 - **Mailbox B**: a second address you control on a domain that is not mailbox A's. It plays the prospect company. Two addresses on that domain are best (one "manager", one "CEO"); plus-addresses such as `you+ceo@` on the same domain also work.
 - A sending domain on mailbox A that passes its checks (Mailboxes > Sending domains), or Sending will stay held.

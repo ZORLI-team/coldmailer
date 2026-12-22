@@ -1,12 +1,12 @@
 # Connect an agent
 
-An AI agent, such as Claude, ChatGPT or Cursor, can work in your coldmailer workspace over MCP: check the inbox and write reply drafts, set up and run your outreach (mailboxes, sending domains, offers, personas, sequences, companies, campaigns and results), and make every other update you can make in the app that neither sends email nor takes a secret (settings, models, sharing, review rejections and more). Nothing it does sends email: every reply waits for a person's approval in the app, and launching a campaign is a person's click too.
+An AI agent, such as Claude, ChatGPT or Cursor, can work in your Zorli workspace over MCP: check the inbox and write reply drafts, set up and run your outreach (mailboxes, sending domains, offers, personas, sequences, companies, campaigns and results), and make every other update you can make in the app that neither sends email nor takes a secret (settings, models, sharing, review rejections and more). Nothing it does sends email: every reply waits for a person's approval in the app, and launching a campaign is a person's click too.
 
 ## Before you start (instance admin, once)
 
 Agents sign in only through their own BuildBase auth client, separate from the one people use to sign in to the web app. BuildBase signs every token and revoke request it sends the API with that client's secret, so the API needs the secret too.
 
-1. In the BuildBase console, add an auth client for agents with these values (`<api>` is the API's origin, for example `https://coldmailer-api.example.workers.dev`):
+1. In the BuildBase console, add an auth client for agents with these values (`<api>` is the API's origin, for example `https://zorli-api.example.workers.dev`):
 
    | Field | Value |
    | --- | --- |
@@ -60,7 +60,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 
 | Tool | What it does |
 | --- | --- |
-| `create_reply_draft` | Create the reply draft of a thread that has none: from the agent's own text, or drafted by coldmailer (following an instruction, with the same checks as any draft) |
+| `create_reply_draft` | Create the reply draft of a thread that has none: from the agent's own text, or drafted by Zorli (following an instruction, with the same checks as any draft) |
 | `rewrite_draft` | Have a draft written again following an instruction |
 | `queue_reply_for_approval` | Set a draft's text and queue it for approval |
 | `start_mailbox_connection` | Start connecting a Google mailbox: answers the provider's sign-in page, which you open and sign in on; the mailbox connects when you land back in the app |

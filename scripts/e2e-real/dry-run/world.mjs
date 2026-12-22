@@ -21,7 +21,7 @@ import { createStagingMail, HAPPY_PATH } from "./staging-mail.mjs";
 import { createStagingState } from "./staging-state.mjs";
 
 export const DRY_RUN_HOSTS = Object.freeze({
-  api: "https://coldmailer-api.dry-run.test",
+  api: "https://zorli-api.dry-run.test",
   buildbase: "https://buildbase.dry-run.test",
 });
 export const DRY_RUN_PEOPLE = Object.freeze({

@@ -71,7 +71,7 @@ const APPS = [
   app({
     id: "app_01JD0000000000000000000003",
     provider: "microsoft",
-    name: "Footnote Microsoft",
+    name: "Brightside Microsoft",
     scope: "instance",
     audience: "multi_tenant",
     health: {
@@ -108,7 +108,7 @@ describe("the provider apps screen", () => {
     expect(rows.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual([
       "Brightside GoogleGoogle, Internal, secret ending 4f2a",
       "Client X GoogleGoogle, External, secret ending 91c0",
-      "Footnote MicrosoftMicrosoft, multi-tenant, secret ending 4f2a",
+      "Brightside MicrosoftMicrosoft, multi-tenant, secret ending 4f2a",
     ]);
     expect(within(rows[0] as HTMLElement).getByText("This workspace")).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText("Instance")).toBeTruthy();
@@ -119,7 +119,7 @@ describe("the provider apps screen", () => {
     expect(within(rows[2] as HTMLElement).getByText("No longer supported")).toBeTruthy();
     expect(screen.getByText("Client X Google is in Testing mode.")).toBeTruthy();
     // Not an instance admin: no actions on the instance's app.
-    expect(screen.queryByRole("button", { name: "Actions for Footnote Microsoft" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Actions for Brightside Microsoft" })).toBeNull();
     expect(screen.getByRole("button", { name: "Actions for Brightside Google" })).toBeTruthy();
     expect(await violations()).toEqual([]);
   });
@@ -209,7 +209,7 @@ describe("the provider apps screen", () => {
     });
     // CR-146: listed, never editable, even by the instance admin.
     expect(screen.getByText("No longer supported")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Actions for Footnote Microsoft" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Actions for Brightside Microsoft" })).toBeNull();
   });
 
   it("AC-F017-1 edits an app, keeping the saved secret, and shows what the API refused", async () => {
