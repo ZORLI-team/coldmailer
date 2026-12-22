@@ -177,5 +177,16 @@
   "prompt.domain.fix": "In {product}, check {domain} again, tell me which DNS records are missing or wrong, and give me the exact values to set.",
   "attention.mailbox.open": "Reconnect it",
   "attention.domain.open": "See the records to fix",
-  "noWorkspace.open": "Open the workspace menu"
+  "noWorkspace.open": "Open the workspace menu",
+  "path.label": "Setup steps",
+  "path.step": "Step {number} of {total}: {title}.",
+  "path.done": "Done.",
+  "path.waiting": "Under way; you can go on meanwhile.",
+  "path.todo": "Do it here.",
+  "path.next": "Next: {title}",
+  "path.skip": "Skip for now: {title}",
+  "path.later": "Finish later",
+  "website.heading": "Start with your website",
+  "website.text": "Give the address of your product's page. {product} drafts your offer, who to write to and a first sequence, and you correct them. It takes about 5 minutes.",
+  "website.action": "Start with my website"
 }

@@ -25,11 +25,11 @@ In Chromium with Playwright against the e2e stack (`apps/app/e2e/stack.ts`: the 
 
 ## Proposed, not built
 
-These change how people move through the app, so they wait for the owner's choice.
+These change how people move through the app. The owner chose 1 to 5 on 2026-12-22, built in stages: the guided setup (2 and 3) first, then the navigation (1), then the tabs (4 and 5). 6 to 8 are not chosen yet.
 
 1. **Navigation in groups**: daily work first (Home, Inbox, Review, Campaigns, Results), then who you write to, then what a campaign is made of, then sending.
-2. **One guided setup**: each step ends with "Next: …" instead of a return to Home to find the next one.
-3. **Quick start from a website address**: read the site once and draft the offer, persona and sequence together for the person to correct.
+2. **One guided setup**: each step ends with "Next: …" instead of a return to Home to find the next one. Built (CR-151).
+3. **Quick start from a website address**: read the site once and draft the offer, persona and sequence together for the person to correct. Built (CR-151).
 4. **Persona page**: calibration and research first, the definition in tabs.
 5. **Campaign page**: progress and settings as tabs.
 6. **Settings overview**: a short list to search instead of a long page of "Open" buttons.

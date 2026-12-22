@@ -27,6 +27,7 @@ const WRITES = [
   "update_offer",
   "draft_offer_from_url",
   "create_persona",
+  "draft_persona_from_offer",
   "update_persona",
   "message_persona_builder",
   "start_persona_from_template",
@@ -204,6 +205,7 @@ describe("what an agent may do", () => {
       );
     for (const name of [
       "draft_offer_from_url",
+      "draft_persona_from_offer",
       "message_persona_builder",
       "research_companies",
       "start_calibration",

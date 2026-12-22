@@ -119,6 +119,9 @@ export const useDownloadExport = createQueryHook("downloadExport");
 /** Have the agent draft an offer from the product page at an address; nothing is saved: `POST /v1/offers/draft`, needs `offers.update`. */
 export const useDraftOffer = createMutationHook("draftOffer");
 
+/** Have the agent draft a first persona from what an offer says; nothing is saved: `POST /v1/personas/draft`, needs `offers.update`. */
+export const useDraftPersona = createMutationHook("draftPersona");
+
 /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
 export const useEditDraft = createMutationHook("editDraft");
 

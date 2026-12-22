@@ -51,6 +51,7 @@ import {
 } from "./offers.ts";
 import {
   createPersonaTool,
+  draftPersonaFromOfferTool,
   getPersonaBuilderTool,
   getPersonaTool,
   listPersonasTool,
@@ -104,6 +105,7 @@ export const OUTREACH_TOOLS: readonly AgentTool[] = Object.freeze([
   listPersonasTool,
   getPersonaTool,
   createPersonaTool,
+  draftPersonaFromOfferTool,
   updatePersonaTool,
   getPersonaBuilderTool,
   messagePersonaBuilderTool,

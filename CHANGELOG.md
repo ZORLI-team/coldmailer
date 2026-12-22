@@ -26,6 +26,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- One path from the website's address to the first campaign (CR-151):
+  - **Start with your website**: in a new workspace, give your product page's address and get a drafted offer, a drafted persona and a first sequence to check and save together.
+  - Each setup step's screen says which step it is and leads straight to the next one, with **Finish later** to go back to Home.
+  - API and agents: `POST /v1/personas/draft` drafts a persona from what an offer says and saves nothing; agents use `draft_persona_from_offer`. It needs `offers.update` and runs a model, which uses credits on a hosted instance.
 - What needs you, where you already are (CR-150):
   - **Home** opens with **Now** once a campaign runs: replies to answer, first emails to review, what went out today against what your mailboxes may send, and the last 30 days' replies.
   - **Inbox** and **Review** in the navigation, and in the phone's bottom bar, show how much waits there.

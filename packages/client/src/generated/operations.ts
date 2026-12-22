@@ -462,6 +462,15 @@ export interface Operations {
     output: Schemas.OfferDraft;
     errorStatus: 400 | 401 | 403 | 422 | 503;
   };
+  /** Have the agent draft a first persona from what an offer says; nothing is saved: `POST /v1/personas/draft`, needs `offers.update`. */
+  draftPersona: {
+    input: {
+      body: Schemas.PersonaDraftInput;
+    };
+    inputRequired: true;
+    output: Schemas.PersonaDraft;
+    errorStatus: 400 | 401 | 403 | 422 | 503;
+  };
   /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
   editDraft: {
     input: {
@@ -2881,6 +2890,17 @@ export const operations = {
   draftOffer: {
     method: "POST",
     path: "/v1/offers/draft",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "offers.update",
+    recentSignIn: false,
+  },
+  draftPersona: {
+    method: "POST",
+    path: "/v1/personas/draft",
     pathParams: [],
     queryParams: [],
     headerParams: [],

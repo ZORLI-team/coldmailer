@@ -1,0 +1,26 @@
+/* The setup bar above a step's screen (CR-151). Tokens only. */
+.ce-setup-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-6);
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--surface-sunken);
+}
+.ce-setup-path__text {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+}
+.ce-setup-path__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+@media (max-width: 833.98px) {
+  .ce-setup-path {
+    padding: var(--space-3) var(--space-4);
+  }
+}

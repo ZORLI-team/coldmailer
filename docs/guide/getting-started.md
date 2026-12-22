@@ -4,6 +4,8 @@ From signing in for the first time to answering the first reply, one step at a t
 
 **Home** is the single place that says what is next. Each step there says why it matters, about how long it takes and what to have ready, with a button to the screen that does it and the prompt for your agent. You can come back to Home, and to this guide, at any time: Home's help column (the **Help** row on a phone) links here under **Guides**.
 
+The quickest way in is **Start with my website** on a new workspace's Home. Give your product page's address; you get a drafted offer, persona and first sequence, correct them and save them together. Then each step's screen says which step you are on and has a button to the next one; **Finish later** takes you back to Home. The steps below also work one by one.
+
 ![Home in a new workspace: the next step, why it matters, how long it takes and what to have ready, and the setup checklist](../screenshots/walkthrough/a06-home-fresh-1280.png)
 
 The whole set-up takes about an hour and a half the first time, most of it waiting for DNS and research. If you are running your own instance, the [self-hosting guide](../self-hosting/README.md) comes first: it ends on the app's **Your instance is ready** page, and this guide starts there.

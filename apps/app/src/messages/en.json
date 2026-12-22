@@ -139,6 +139,7 @@
   "personas.notFound": "This persona does not exist, or its owner has not shared it with you.",
   "personas.versionChanged": "Someone saved a newer version while you were editing. Discard your changes to see it, then edit again.",
   "personas.offerNotFound": "That offer is no longer in this workspace. Pick another, or none.",
+  "personas.draftFailed": "The agent could not draft a persona from this offer just now. Try again, or build it yourself in its own step.",
   "personas.share.inUse": "A campaign uses this persona, so it stays shared. Remove it from the campaign first.",
   "personas.agent.busy": "The agent is still answering your last message. Wait for its answer, then send again.",
   "personas.agent.replyFailed": "The agent could not turn that into a persona draft. Say it another way, or ask an admin to check Settings: Models.",
