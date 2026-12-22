@@ -51,7 +51,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `list_offers`, `get_offer` | Offers |
 | `list_personas`, `get_persona`, `get_persona_builder`, `list_persona_templates` | Personas, the persona builder's conversation, and the template library's personas |
 | `list_sequences`, `get_sequence`, `list_sequence_templates` | Sequences and the template library's sequences |
-| `list_companies`, `get_company`, `list_imports`, `preview_import` | Companies, and imports (a preview saves nothing); `get_company` also answers the company's account: what anyone told it, notes, who is who and the conversations (CR-124), and the commitments suggested from sent mail that wait for a person (CR-131); with `timeline: true` it also answers one page of the company's timeline, newest first (`timelineCursor` takes the page's `next` for the older one, CR-131) |
+| `list_companies`, `get_company`, `list_imports`, `preview_import` | Companies, and imports (a preview saves nothing); `list_companies` filters by a site signal a company's pages show (`signal`) or do not show (`withoutSignal`), such as `google_ads` or `online_booking`, and `get_company` answers each signal with the code it was found in (`siteSignals`, CR-141); `get_company` also answers the company's account: what anyone told it, notes, who is who and the conversations (CR-124), and the commitments suggested from sent mail that wait for a person (CR-131); with `timeline: true` it also answers one page of the company's timeline, newest first (`timelineCursor` takes the page's `next` for the older one, CR-131) |
 | `get_persona_research` | How many companies wait for research for a persona, and how its latest research request is going |
 | `list_campaigns`, `get_campaign`, `get_results` | Campaigns with their launch checks, and results |
 
@@ -66,7 +66,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `add_domain`, `check_domain` | Add a sending domain, check it again (DNS lookups only) |
 | `create_offer`, `update_offer` | Create an offer or save a new version |
 | `draft_offer_from_url` | Draft an offer from a product page (runs a model: credits in hosted mode; saves nothing) |
-| `create_persona`, `update_persona`, `start_persona_from_template` | Create a persona, save a new version, or copy a template |
+| `create_persona`, `update_persona`, `start_persona_from_template` | Create a persona, save a new version (with its site signal rules: `siteSignals` lists the signal codes `required`, `excluded` and `boosted`), or copy a template |
 | `message_persona_builder` | Talk to the persona builder (runs a model: credits in hosted mode; saves nothing) |
 | `create_sequence`, `update_sequence`, `start_sequence_from_template` | Create a sequence, save a new version, or copy a template |
 | `import_companies` | Import companies and people from CSV text or a domain list |

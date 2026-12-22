@@ -20,7 +20,7 @@ export function sending(overrides: Record<string, unknown> = {}) {
 export function mailbox(overrides: Record<string, unknown> = {}) {
   return {
     id: "mbx_01JD0000000000000000000001",
-    address: "sam@trybrightside.co",
+    address: "sam@trybrightside.example",
     displayName: "Sam Patel",
     provider: "google",
     visibility: "shared",

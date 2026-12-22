@@ -91,10 +91,10 @@ describe("the other new updates over MCP", () => {
   it("CR-125 a domain comes off do-not-contact, and an offer is shared, as the person", async () => {
     const t = await outreachTeam(api);
     await answered(api, t.memberToken, "import_do_not_contact", {
-      body: { csv: "copperleaf.co" },
+      body: { csv: "copperleaf.example" },
     });
     const removed = await answered(api, t.memberToken, "remove_do_not_contact", {
-      domain: "copperleaf.co",
+      domain: "copperleaf.example",
     });
     expect(removed).toMatchObject({ removed: true, app_url: `${APP}/campaigns/do-not-contact` });
     const offer = await answered(api, t.memberToken, "create_offer", { offer: OFFER });

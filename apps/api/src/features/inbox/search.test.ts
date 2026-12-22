@@ -14,17 +14,17 @@ const api = useWebhooksApi();
 describe("parseSearch", () => {
   it("AC-F028-3 turns operators into filters and words into quoted FTS5 phrases", () => {
     const parsed = parseSearch(
-      'QuickBooks from:Priya@Copperleaf.co to:"sam@trybrightside.co" mailbox:sam@x.co company:copperleaf.co note:x',
+      'QuickBooks from:Priya@Copperleaf.example to:"sam@trybrightside.example" mailbox:sam@x.example company:copperleaf.example note:x',
     );
     expect(parsed).toEqual({
       words: ["quickbooks", "note:x"],
-      from: ["priya@copperleaf.co"],
-      to: ["sam@trybrightside.co"],
-      mailbox: ["sam@x.co"],
-      company: ["copperleaf.co"],
+      from: ["priya@copperleaf.example"],
+      to: ["sam@trybrightside.example"],
+      mailbox: ["sam@x.example"],
+      company: ["copperleaf.example"],
     });
     expect(fullTextQuery(parsed, parsed.company)).toBe(
-      '"quickbooks"* AND "note:x"* AND sender : "priya@copperleaf.co" AND recipients : "sam@trybrightside.co" AND ({sender recipients} : "copperleaf.co")',
+      '"quickbooks"* AND "note:x"* AND sender : "priya@copperleaf.example" AND recipients : "sam@trybrightside.example" AND ({sender recipients} : "copperleaf.example")',
     );
   });
 
@@ -56,13 +56,13 @@ describe("GET /v1/search", () => {
         {
           direction: "outbound",
           from: shared.address,
-          to: "priya@copperleaf.co",
+          to: "priya@copperleaf.example",
           at: T0,
           text: "Hi Priya",
         },
         {
           direction: "inbound",
-          from: "priya@copperleaf.co",
+          from: "priya@copperleaf.example",
           to: shared.address,
           at: T0 + HOUR,
           text: "Does it work with QuickBooks Online?",
@@ -74,7 +74,7 @@ describe("GET /v1/search", () => {
       {
         direction: "outbound",
         from: other.address,
-        to: "daniel@northwind.co",
+        to: "daniel@northwind.example",
         at: T0 + 2 * HOUR,
         text: "Do you use Xero or QuickBooks?",
       },
@@ -84,17 +84,17 @@ describe("GET /v1/search", () => {
     expect(await searched(t, t.member, "quickbooks")).toEqual([daniel.threadId, priya.threadId]);
     expect(await searched(t, t.member, "quickbook online")).toEqual([priya.threadId]);
     expect(await searched(t, t.member, "invoices")).toEqual([priya.threadId]);
-    expect(await searched(t, t.member, "quickbooks from:priya@copperleaf.co")).toEqual([
+    expect(await searched(t, t.member, "quickbooks from:priya@copperleaf.example")).toEqual([
       priya.threadId,
     ]);
-    expect(await searched(t, t.member, "to:daniel@northwind.co")).toEqual([daniel.threadId]);
+    expect(await searched(t, t.member, "to:daniel@northwind.example")).toEqual([daniel.threadId]);
     expect(await searched(t, t.member, `quickbooks mailbox:${other.address}`)).toEqual([
       daniel.threadId,
     ]);
     expect(await searched(t, t.member, `quickbooks mailbox:${other.id}`)).toEqual([
       daniel.threadId,
     ]);
-    expect(await searched(t, t.member, "company:copperleaf.co")).toEqual([priya.threadId]);
+    expect(await searched(t, t.member, "company:copperleaf.example")).toEqual([priya.threadId]);
     expect(await searched(t, t.member, `company:${copperleaf}`)).toEqual([priya.threadId]);
     expect(await searched(t, t.member, "mailbox:nobody@example.co")).toEqual([]);
     expect(await searched(t, t.member, "quickbooks", "&filter=needs_reply")).toEqual([

@@ -100,7 +100,7 @@ describe("GET /v1/threads", () => {
   it("AC-F028-1 CL-SEC-05 admins see that a private mailbox has threads, and read them only when allowed, audited", async () => {
     const t = await team(api);
     const privateBox = await mailboxOf(t.workspaceId, t.member, "personal");
-    const thread = await replyIn(t, privateBox, "priya@copperleaf.co", T0);
+    const thread = await replyIn(t, privateBox, "priya@copperleaf.example", T0);
     expect(ids(await page(t, t.admin, "/v1/threads"))).toEqual([]);
     const counts = await (
       await t.as(t.admin, "/v1/threads/counts")

@@ -70,7 +70,7 @@ export function results(overrides: Record<string, unknown> = {}) {
     byMailbox: [
       {
         key: MAILBOX_ID,
-        label: "sam@trybrightside.co",
+        label: "sam@trybrightside.example",
         sent: 1240,
         contacted: 620,
         replied: 96,

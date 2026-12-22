@@ -43,6 +43,7 @@ An agent connected now can do most of the steps below for you from the prompts i
 2. Pick where the mailbox lives: **Google Workspace or Gmail**, or **Any mailbox with SMTP and IMAP**.
 3. Google needs a *provider app* first: the OAuth app your mailboxes sign in through. If the choice says none is set up, an admin opens **Settings → Provider apps → Add a provider app**, copies the **Redirect URI** with **Copy**, and follows **Step by step in Google Cloud** beside it. The full steps are in [Google](../self-hosting/google.md).
 4. Sign in to the mailbox, or send the sign-in link to the mailbox's owner. For SMTP and IMAP, type the server details and password; they are only ever typed here, never given to an agent.
+   On a hosted instance, an SMTP and IMAP mailbox proves it is yours: coldmailer sends it a check email and looks for it over IMAP. If it cannot find it (some servers file it under spam), it asks for the 6-digit code in that email. Open the email, type the code, and choose **Connect with this code**; **Send a new code** sends another, a few times an hour.
 5. Choose the sending limits. New mailboxes start slowly and warm up by themselves.
 
 Use a separate domain for cold email, such as `trybrightside.co` instead of `brightside.com`, so your main company email is never put at risk.
@@ -84,6 +85,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 1. On Home, choose **Build a persona**, then **Start from a template**, or tell the persona agent what you sell and who buys it.
 2. Pick the offer it is for, and check each part: who you write to, the companies that fit, buying signals, reasons to skip, pains and keywords. Each part has a short *why*.
+   Under **Site signals**, mark what a company's own website should or should not show, such as Google Ads tags or online booking: **Required** and **Ruled out** skip a company before it is scored, and **Boost** adds to its fit score. These rules only apply to companies whose pages research could read.
 3. **Save persona**.
 
 ![Build a persona from a template](../screenshots/personas/template-picker-1280-light.png)
@@ -122,6 +124,8 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 2. Choose **Research 10 sample companies**. When each is read, mark it **Fit** or **Not a fit**.
 3. Apply the **Suggested changes** you agree with. They make a new version of the persona.
 4. Under **Research the rest**, research every company still waiting. The ones that fit, with someone to write to and an angle backed by evidence, go to **Review**.
+
+Once companies are researched, **Companies** filters by **Their site shows** and **Their site does not show** (for example: runs Google Ads, no online booking seen), and a company's page shows each signal with the code it was found in. A first email may open with one ("Saw you're running Google Ads…").
 
 ![Research the rest, on the persona's screen](../screenshots/persona-research/running-1280-light.png)
 
@@ -167,4 +171,4 @@ Replies land in the **Inbox**, sorted by what they need (**Needs reply**, **Need
 
 1. Accept the invitation from your email and sign in.
 2. Home shows your one step: **Connect a mailbox** (step 3 above), if your role may connect one. Your workspace's owner and admins do the rest.
-3. Then work in **Review** and the **Inbox** (steps 11 and 12). Connect your own agent from **Connect an agent** if you like: it acts as you, with your role's permissions.
+3. Then work in **Review** and the **Inbox** (steps 11 and 12). Sharing, shared mailboxes and approving each other's drafts are in [Working as a team](working-as-a-team.md). Connect your own agent from **Connect an agent** if you like: it acts as you, with your role's permissions.

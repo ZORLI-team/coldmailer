@@ -46,17 +46,17 @@ describe("the sending domains screen", () => {
     const table = await screen.findByRole("table", {
       name: "Sending domains and their DNS checks",
     });
-    const failing = within(table).getByRole("row", { name: /trybrightside\.co/ });
+    const failing = within(table).getByRole("row", { name: /trybrightside\.example/ });
     expect(within(failing).getByText("Missing")).toBeTruthy();
     expect(within(failing).getByText("Sends paused")).toBeTruthy();
     expect(within(failing).getByText("2 of 3 mailboxes")).toBeTruthy();
-    expect(within(table).getByRole("row", { name: /getbrightside\.co/ })).toBeTruthy();
+    expect(within(table).getByRole("row", { name: /getbrightside\.example/ })).toBeTruthy();
     const fixes = screen.getByRole("region", { name: "What to fix" });
-    expect(within(fixes).getByText("DMARC for trybrightside.co")).toBeTruthy();
-    expect(within(fixes).getByDisplayValue("_dmarc.trybrightside.co")).toBeTruthy();
+    expect(within(fixes).getByText("DMARC for trybrightside.example")).toBeTruthy();
+    expect(within(fixes).getByDisplayValue("_dmarc.trybrightside.example")).toBeTruthy();
     expect(within(fixes).getByDisplayValue("v=DMARC1; p=none")).toBeTruthy();
     expect(
-      within(fixes).getByRole("button", { name: "Copy value of DMARC for trybrightside.co" }),
+      within(fixes).getByRole("button", { name: "Copy value of DMARC for trybrightside.example" }),
     ).toBeTruthy();
     // Without a Cloudflare token, nothing offers to write it.
     expect(within(fixes).queryByRole("button", { name: "Write with Cloudflare" })).toBeNull();
@@ -70,13 +70,13 @@ describe("the sending domains screen", () => {
     renderAppAt("/mailboxes/domains");
     const fixes = await screen.findByRole("region", { name: "What to fix" });
     const host = within(fixes).getByRole("button", {
-      name: "Copy host of DMARC for trybrightside.co",
+      name: "Copy host of DMARC for trybrightside.example",
     });
     expect(host.textContent).toBe("Copy host");
     await userEvent.click(host);
-    expect(writeText).toHaveBeenCalledWith("_dmarc.trybrightside.co");
+    expect(writeText).toHaveBeenCalledWith("_dmarc.trybrightside.example");
     await userEvent.click(
-      within(fixes).getByRole("button", { name: "Copy value of DMARC for trybrightside.co" }),
+      within(fixes).getByRole("button", { name: "Copy value of DMARC for trybrightside.example" }),
     );
     expect(writeText).toHaveBeenLastCalledWith("v=DMARC1; p=none");
     await screen.findAllByText("Copied.");
@@ -102,7 +102,9 @@ describe("the sending domains screen", () => {
       }),
     );
     renderAppAt("/mailboxes/domains");
-    const form = await screen.findByRole("form", { name: "DKIM selector for trybrightside.co" });
+    const form = await screen.findByRole("form", {
+      name: "DKIM selector for trybrightside.example",
+    });
     await userEvent.type(
       within(form).getByRole("textbox", { name: "DKIM selector" }),
       " selector1 ",
@@ -141,7 +143,9 @@ describe("the sending domains screen", () => {
         { domain: "brightside.com" },
       ]);
     });
-    await userEvent.click(screen.getByRole("button", { name: "Actions for trybrightside.co" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for trybrightside.example" }),
+    );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Check now" }));
     await waitFor(() => {
       expect(network.sent(`POST ${API}/v1/domains/${FAILING_ID}/check`)).toHaveLength(1);

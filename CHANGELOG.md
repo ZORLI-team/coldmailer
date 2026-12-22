@@ -33,6 +33,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
   - **Settings → Tracking domains**: change the website a tracking domain's home page sends visitors to.
   - **Settings → AI models**: instance admins choose the instance's default model for each task and save or forget the instance's provider keys.
   - **Settings → Event log**: Owners and Admins search the workspace's events by type or chain and see failed events, and send one again (`events.read`, `dead_letters.replay`).
+- Guides (CR-148): **Working as a team** covers sharing, shared mailboxes, approving a teammate's drafts and handing over a departed member's items; **Getting started** now covers site signals and the check code for SMTP and IMAP mailboxes.
 - Site signals (CR-141): research now notes concrete facts each company's own pages show in their code (Google Ads, Meta, LinkedIn or TikTok ad tags, online booking, live chat, a linked job board, the site builder, HubSpot, Google Tag Manager), from the pages it already reads, with no extra requests.
   - **Companies** filters by "Their site shows" and "Their site does not show" (for example: runs Google Ads, no online booking seen), and each row lists its signals. A company's page shows each signal with the code it was found in and the page.
   - First emails open with a signal when there is one ("Saw you're running Google Ads…") and cite its code as the source, like any evidence (prompt `angles.first_email.v3`). A signal not seen only helps pick companies: it is never claimed in an email.

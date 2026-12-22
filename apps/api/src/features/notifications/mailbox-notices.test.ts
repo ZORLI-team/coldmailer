@@ -69,7 +69,7 @@ describe("mailbox and system notifications", () => {
       "shared",
     ]);
     const other = await mailboxOf(workspaceId, colleague, "personal");
-    const domainId = await domainIn(workspaceId, "trybrightside.co", member._id);
+    const domainId = await domainIn(workspaceId, "trybrightside.example", member._id);
     await handle(
       domainNotifier(harness.deps),
       eventOf("domain.failed", workspaceId, `domain:${domainId}`, {
@@ -84,7 +84,7 @@ describe("mailbox and system notifications", () => {
       event: "domain_failed",
       data: {
         message:
-          "trybrightside.co fails its SPF, DMARC check. Its mailboxes do not send until it passes again.",
+          "trybrightside.example fails its SPF, DMARC check. Its mailboxes do not send until it passes again.",
         link: "/mailboxes/domains",
       },
     });

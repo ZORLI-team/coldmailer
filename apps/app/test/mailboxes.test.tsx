@@ -34,13 +34,13 @@ const RESUME = `POST ${API}/v1/mailboxes/${PAUSED_ID}/resume`;
 
 const SIGNED_OUT = mailbox({
   id: "mbx_01JD0000000000000000000002",
-  address: "alex@trybrightside.co",
+  address: "alex@trybrightside.example",
   status: "reconnect_needed",
   sending: sending({ slotsToday: 0 }),
 });
 const PAUSED = mailbox({
   id: PAUSED_ID,
-  address: "hello@getbrightside.co",
+  address: "hello@getbrightside.example",
   provider: "smtp",
   sending: sending({
     paused: true,
@@ -53,7 +53,7 @@ const PAUSED = mailbox({
 });
 const PRIVATE = mailbox({
   id: "mbx_01JD0000000000000000000004",
-  address: "ravi@trybrightside.co",
+  address: "ravi@trybrightside.example",
   visibility: "personal",
   mine: false,
   access: "metadata",
@@ -74,14 +74,14 @@ function domains(overrides: Record<string, unknown> = {}) {
     items: [
       {
         id: "dom_01JD0000000000000000000001",
-        domain: "trybrightside.co",
+        domain: "trybrightside.example",
         status: "failing",
         dkimSelector: null,
         checkedAt: 1,
         failingSince: 1,
         main: false,
         sendsPaused: true,
-        mailboxes: { addresses: ["sam@trybrightside.co"], max: 3 },
+        mailboxes: { addresses: ["sam@trybrightside.example"], max: 3 },
         records: [
           pass("mx"),
           pass("spf"),
@@ -124,16 +124,16 @@ describe("the Mailboxes screen", () => {
     renderAppAt("/mailboxes");
     await screen.findByRole("heading", { level: 1, name: "Mailboxes and domains" });
     const rows = within(await table());
-    const healthy = rows.getByRole("row", { name: /sam@trybrightside\.co/ });
+    const healthy = rows.getByRole("row", { name: /sam@trybrightside\.example/ });
     expect(within(healthy).getByText("18 of 30")).toBeTruthy();
     expect(within(healthy).getByText("Complete")).toBeTruthy();
     expect(within(healthy).getByText("0.4%")).toBeTruthy();
     expect(within(healthy).getByText("Healthy")).toBeTruthy();
     expect(within(healthy).getByText("Google, shared")).toBeTruthy();
     expect(
-      within(healthy).getByRole("meter", { name: "Sent today from sam@trybrightside.co" }),
+      within(healthy).getByRole("meter", { name: "Sent today from sam@trybrightside.example" }),
     ).toBeTruthy();
-    const warming = rows.getByRole("row", { name: /hello@getbrightside\.co/ });
+    const warming = rows.getByRole("row", { name: /hello@getbrightside\.example/ });
     expect(within(warming).getByText("6 of 9")).toBeTruthy();
     expect(within(warming).getByText("9 a day, adds 2 a day")).toBeTruthy();
     expect(within(warming).getByText("2 of 25 sends")).toBeTruthy();
@@ -147,7 +147,7 @@ describe("the Mailboxes screen", () => {
     const onFailing = mailbox({ sending: sending({ domain: "failing" }) });
     installNetwork(routes({ [HEALTH]: () => json(200, { items: [onFailing] }) }));
     renderAppAt("/mailboxes");
-    const row = within(await table()).getByRole("row", { name: /sam@trybrightside\.co/ });
+    const row = within(await table()).getByRole("row", { name: /sam@trybrightside\.example/ });
     expect(within(row).getByText("Paused until its domain passes")).toBeTruthy();
     expect(within(row).queryByText("Healthy")).toBeNull();
   });
@@ -163,7 +163,7 @@ describe("the Mailboxes screen", () => {
     installNetwork(routes({ [HEALTH]: () => json(200, { items: [failing] }) }));
     renderAppAt("/mailboxes");
     const banner = (
-      await screen.findByText("Replies to sam@trybrightside.co are not being read.")
+      await screen.findByText("Replies to sam@trybrightside.example are not being read.")
     ).closest("[role='status']");
     expect(banner?.textContent).toContain("(mail.unavailable)");
     expect(banner?.textContent).toContain("reconnect the mailbox");
@@ -174,20 +174,20 @@ describe("the Mailboxes screen", () => {
       routes({ [RESUME]: () => json(200, { mailbox: { ...PAUSED, sending: sending() } }) }),
     );
     renderAppAt("/mailboxes");
-    const banner = await screen.findByText("hello@getbrightside.co is paused for bounces.");
+    const banner = await screen.findByText("hello@getbrightside.example is paused for bounces.");
     const status = banner.closest("[role='status']");
     expect(status?.textContent).toContain("2 of its last 25 sends bounced (8%, above 3%)");
-    const row = within(await table()).getByRole("row", { name: /hello@getbrightside\.co/ });
+    const row = within(await table()).getByRole("row", { name: /hello@getbrightside\.example/ });
     expect(within(row).getByText("Paused for bounces")).toBeTruthy();
     await userEvent.click(
-      within(row).getByRole("button", { name: "Resume sending from hello@getbrightside.co" }),
+      within(row).getByRole("button", { name: "Resume sending from hello@getbrightside.example" }),
     );
     await waitFor(() => {
       expect(network.sent(RESUME)).toHaveLength(1);
     });
     expect(
       await screen.findByText(
-        "Sending resumed from hello@getbrightside.co. Bounces are counted afresh.",
+        "Sending resumed from hello@getbrightside.example. Bounces are counted afresh.",
       ),
     ).toBeTruthy();
   });
@@ -201,7 +201,7 @@ describe("the Mailboxes screen", () => {
       }),
     );
     const first = renderAppAt("/mailboxes");
-    const row = within(await table()).getByRole("row", { name: /hello@getbrightside\.co/ });
+    const row = within(await table()).getByRole("row", { name: /hello@getbrightside\.example/ });
     expect(within(row).getByText("Paused for bounces")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Resume/ })).toBeNull();
     first.unmount();
@@ -216,14 +216,16 @@ describe("the Mailboxes screen", () => {
     );
     renderAppAt("/mailboxes");
     expect(
-      await screen.findByRole("button", { name: "Resume sending from hello@getbrightside.co" }),
+      await screen.findByRole("button", {
+        name: "Resume sending from hello@getbrightside.example",
+      }),
     ).toBeTruthy();
   });
 
   it("AC-F018-1 a signed-out mailbox says its sends are paused and offers Reconnect", async () => {
     installNetwork(routes());
     renderAppAt("/mailboxes");
-    const banner = (await screen.findByText("alex@trybrightside.co was signed out.")).closest(
+    const banner = (await screen.findByText("alex@trybrightside.example was signed out.")).closest(
       "[role='status']",
     );
     expect(banner?.textContent).toContain("Its sends are paused and nothing was lost.");
@@ -236,10 +238,10 @@ describe("the Mailboxes screen", () => {
   it("AC-F013-1 a member's private mailbox shows its health only, with nothing to act on", async () => {
     installNetwork(routes());
     renderAppAt("/mailboxes");
-    const row = within(await table()).getByRole("row", { name: /ravi@trybrightside\.co/ });
+    const row = within(await table()).getByRole("row", { name: /ravi@trybrightside\.example/ });
     expect(within(row).getByText("Google, a member's private mailbox")).toBeTruthy();
     expect(within(row).queryByRole("button")).toBeNull();
-    expect(screen.queryByText("ravi@trybrightside.co is paused for bounces.")).toBeNull();
+    expect(screen.queryByText("ravi@trybrightside.example is paused for bounces.")).toBeNull();
   });
 
   it("AC-F022-1 AC-F022-3 shows the domains' checks, which one cannot send, and the main domain kept out", async () => {
@@ -248,7 +250,7 @@ describe("the Mailboxes screen", () => {
     const domainsTable = await screen.findByRole("table", {
       name: "Sending domains and their DNS checks",
     });
-    const row = within(domainsTable).getByRole("row", { name: /trybrightside\.co/ });
+    const row = within(domainsTable).getByRole("row", { name: /trybrightside\.example/ });
     expect(within(row).getByText("Missing")).toBeTruthy();
     expect(within(row).getByText("Sends paused until its checks pass")).toBeTruthy();
     expect(

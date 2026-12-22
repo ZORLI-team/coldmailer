@@ -13,7 +13,7 @@ describe("/v1/saved-views", () => {
       view: "team",
       mailboxId: null,
       filter: "needs_reply",
-      query: "from:copperleaf.co",
+      query: "from:copperleaf.example",
     };
     const saved = await t.as(t.member, "/v1/saved-views/Hot%20replies", {
       method: "PUT",

@@ -20,14 +20,14 @@ export const pass = (kind: string) => ({
 export function domain(overrides: Record<string, unknown> = {}) {
   return {
     id: PASSING_ID,
-    domain: "getbrightside.co",
+    domain: "getbrightside.example",
     status: "passing",
     dkimSelector: null,
     checkedAt: 1,
     failingSince: null,
     main: false,
     sendsPaused: false,
-    mailboxes: { addresses: ["hello@getbrightside.co"], max: 3 },
+    mailboxes: { addresses: ["hello@getbrightside.example"], max: 3 },
     records: ["mx", "spf", "dkim", "dmarc"].map(pass),
     ...overrides,
   };
@@ -35,10 +35,10 @@ export function domain(overrides: Record<string, unknown> = {}) {
 
 export const FAILING = domain({
   id: FAILING_ID,
-  domain: "trybrightside.co",
+  domain: "trybrightside.example",
   status: "failing",
   sendsPaused: true,
-  mailboxes: { addresses: ["sam@trybrightside.co", "alex@trybrightside.co"], max: 3 },
+  mailboxes: { addresses: ["sam@trybrightside.example", "alex@trybrightside.example"], max: 3 },
   records: [
     pass("mx"),
     pass("spf"),
@@ -51,7 +51,7 @@ export const FAILING = domain({
       selector: null,
       fix: {
         type: "TXT",
-        host: "_dmarc.trybrightside.co",
+        host: "_dmarc.trybrightside.example",
         value: "v=DMARC1; p=none",
         writable: true,
       },
