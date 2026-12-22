@@ -8,11 +8,11 @@ Edit `packages/brand/src/config.ts`:
 
 | Field           | What it changes                                                                                                                                                                                                                                                                                             | Today                                |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `name`          | The product's name everywhere people read it: the app's tab title, sign-in and setup pages, sign-out, the 503 page, the wordmark, the site's title, landing page and docs, the agent prompts (and the name the Connect an agent screen tells people to give the connector), system alerts and Slack notices | `Footnote`                           |
+| `name`          | The product's name everywhere people read it: the app's tab title, sign-in and setup pages, sign-out, the 503 page, the wordmark, the site's title, landing page and docs, the agent prompts (and the name the Connect an agent screen tells people to give the connector), system alerts, the OpenAPI title | `Zorli`                              |
 | `mark`          | The superscript after the name in the wordmark; `""` for none                                                                                                                                                                                                                                               | `1`                                  |
 | `tagline`       | The line under the wordmark in the site's footer                                                                                                                                                                                                                                                            | `Cold email that cites its sources.` |
 | `description`   | The site's and the docs' meta description                                                                                                                                                                                                                                                                   | One sentence                         |
-| `slug`          | The name machines read: the MCP server's name, the OpenAPI title, the research crawler's user agent (`<slug>-research`, which websites can name in robots.txt), export file names (`<slug>-export-<id>.zip`), the folder in the site's clone command. Lowercase letters, digits and hyphens                 | `coldmailer`                         |
+| `slug`          | The name machines read: the MCP server's name, the research crawler's user agent (`<slug>-research`, which websites can name in robots.txt), export file names (`<slug>-export-<id>.zip`), the folder in the site's clone command. Lowercase letters, digits and hyphens                 | `zorli`                              |
 | `repositoryUrl` | Where the in-app guide links and the setup wizard's self-hosting guide point; use your fork if you change the docs                                                                                                                                                                                          | The project's GitHub repository      |
 | `docsBranch`    | The branch those links read                                                                                                                                                                                                                                                                                 | `main`                               |
 | `siteUrl`       | The project site's public address (gives the site a sitemap); `null` when it has none                                                                                                                                                                                                                       | `null`                               |
@@ -37,15 +37,19 @@ This rewrites `packages/ui/src/tokens/tokens.css` (the CSS custom properties the
 
 The fonts are self-hosted in `packages/ui/fonts/` and named in `tokens.json` (`type.fonts` and `type.families`); swap the font files and their names together, and check their licences.
 
-No screen sets its own colour or font: `pnpm verify` runs a check (`packages/config/test/central-brand-theme.test.js`) that fails on a colour literal in the app, the site, the API or @ce/ui outside the generated tokens, and on the product's name written out instead of read from the brand config.
+No screen sets its own colour or font: `pnpm verify` runs two checks: `packages/config/test/central-brand-theme.test.js` fails on a colour literal in the app, the site, the API or @ce/ui outside the generated tokens, and `packages/config/test/brand-names.test.js` on the product's name written out instead of read from the brand config.
 
 ## 4. Build and deploy
 
 Commit the changes to your copy of the repository and deploy as for any upgrade ([upgrades.md](upgrades.md)). A rebrand needs no migration, no new secret and no console change. People see the new name on their next page load; emails already sent are unchanged.
 
+If you fork the project under a new name for good, also add the old name to `FORMER_NAMES` in `packages/brand/src/identifiers.ts`. `pnpm --filter @ce/config test` then lists every line of the docs that still uses it. The docs are plain Markdown, so they read well on GitHub and do not read the config.
+
+`name` is also in the committed OpenAPI document, so run `node apps/api/src/http/openapi/write-openapi.js` afterwards and commit the result.
+
 ## What must not change
 
-These contain the old machine name but are identifiers, not the brand. Changing them breaks a running instance, so they stay fixed whatever the config says:
+These contain `coldmailer`, the project's first name, but are identifiers, not the brand. Changing them breaks a running instance, so they stay fixed whatever the config says:
 
 - **Key-derivation strings** in the API (`coldmailer:vault:…`, `coldmailer:data_key:…`, `coldmailer:unsubscribe-token:1`, `coldmailer:tracking-token:1`, `coldmailer:mcp-agent-token:1`). Stored secrets are encrypted with keys derived from them, and every unsubscribe and tracking link already sent is signed with them: a change makes stored provider tokens unreadable and every sent link fail.
 - **Webhook headers** (`Coldmailer-Event-Id`, `Coldmailer-Event-Type`, `Coldmailer-Delivery-Id`, `Coldmailer-Timestamp`, `Coldmailer-Signature`). The systems receiving your webhooks check these names.
@@ -53,4 +57,4 @@ These contain the old machine name but are identifiers, not the brand. Changing 
 - **Cloudflare resource and Worker names.** The default prefix (`coldmailer`, giving `coldmailer-api`, `coldmailer-app`, ...) is `DEFAULT_RESOURCE_PREFIX` in `packages/brand/src/identifiers.ts`. A new instance can choose its own prefix with `node scripts/setup-cloudflare.mjs --prefix <name>`; an existing one keeps its names, its database, its KV keys and its queues. Renaming them means creating new resources and moving the data, which these docs do not cover.
 - **`MASTER_KEY`**, which never changes once set (see docs/deploy.md).
 
-The product's name is the owner's decision (D-014); the project ships with the values above.
+The project ships as Zorli (the owner's decision, D-014).

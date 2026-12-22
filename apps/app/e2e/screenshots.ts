@@ -4,6 +4,7 @@
  * local stack (`stack.ts`, every value fake and made per run), after setup with the code
  * from the API's logs and sign-in (Chromium, PNG at device scale 1).
  */
+import { BRAND } from "@ce/brand";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -148,7 +149,7 @@ try {
   const asAdmin = () => Promise.resolve(admin);
   await shoot(fresh, "sign-in", "", async (page) => {
     await page.goto(`${stack.appOrigin}/settings`);
-    await page.getByRole("heading", { name: "Sign in to Footnote" }).waitFor();
+    await page.getByRole("heading", { name: `Sign in to ${BRAND.name}` }).waitFor();
   });
   for (const section of SECTIONS)
     await shoot(asAdmin, section, "", async (page) => {
@@ -190,8 +191,8 @@ try {
       choices: ["External: any Google account", "Testing: Google ends sign-ins after 7 days"],
     },
     {
-      name: "Footnote Google",
-      clientId: "footnote-mail.apps.googleusercontent.com",
+      name: "Client Y Google",
+      clientId: "client-y-mail.apps.googleusercontent.com",
       secret: "GOCSPX-screenshots-fake-7d1e",
       choices: ["Every workspace on this instance"],
     },
@@ -200,11 +201,11 @@ try {
   await setupApps.close();
   await shoot(asAdmin, "provider-apps", "", async (page) => {
     await page.goto(providerApps);
-    await page.getByRole("row").filter({ hasText: "Footnote Google" }).waitFor();
+    await page.getByRole("row").filter({ hasText: "Client Y Google" }).waitFor();
   });
   await shoot(asAdmin, "provider-apps", "add", async (page) => {
     await page.goto(providerApps);
-    await page.getByRole("row").filter({ hasText: "Footnote Google" }).waitFor();
+    await page.getByRole("row").filter({ hasText: "Client Y Google" }).waitFor();
     await page.getByRole("button", { name: "Add a provider app" }).click();
     await page.getByRole("dialog", { name: "Add a provider app" }).waitFor();
   });

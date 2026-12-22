@@ -2,7 +2,7 @@
 
 Thank you for helping. This page explains how the project is built, how to set up the code, and what a pull request needs. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
-The product name is provisional (decision D-014): the repository is coldmailer, the packages use the `@ce` scope, and the design calls the product "Footnote".
+The product is called Zorli (decision D-014). Its name comes from one file, `packages/brand/src/config.ts`: code reads it from `@ce/brand` and app messages say `{product}`, never the name written out. The repository, the default Cloudflare resource names and a few fixed identifiers keep the first name, `coldmailer`; the packages use the `@ce` scope.
 
 ## How the project is built
 

@@ -53,7 +53,7 @@ describe("the App Worker", () => {
       expect(siblingApiOrigin(app)).toBe(api);
     }
     for (const app of [
-      "https://footnote.example.com/",
+      "https://mail.example.com/",
       "http://app.example.com/",
       "http://localhost:5173/",
       "https://app.example.com:8443/",

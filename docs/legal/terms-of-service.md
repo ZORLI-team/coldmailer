@@ -4,7 +4,7 @@
 
 Last updated: `[date of publication]`
 
-These terms are an agreement between `[Operator legal name]` ("we") and the business that creates a workspace on the hosted `[Product name]` service ("you"). By creating an account or workspace you accept them on behalf of that business and confirm you may do so. The service is for business use only.
+These terms are an agreement between `[Operator legal name]` ("we") and the business that creates a workspace on the hosted Zorli service ("you"). By creating an account or workspace you accept them on behalf of that business and confirm you may do so. The service is for business use only.
 
 ## 1. The service
 

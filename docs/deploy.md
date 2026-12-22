@@ -35,7 +35,7 @@ The API deploys the `staging` environment of `apps/api/wrangler.jsonc`: the Work
 Workers Builds is connected in the dashboard; agents do not do this (decision D-020 covers resources, not the GitHub connection). Both Workers already exist on workers.dev (T-072 deployed them once with Wrangler), so connect each existing Worker rather than creating a new one. Do this once for `coldmailer-api`, then again for `coldmailer-app`:
 
 1. **Workers & Pages** > the Worker (`coldmailer-api`, then `coldmailer-app`) > **Settings** > **Builds** > **Connect**.
-2. Choose **GitHub**, authorise the Cloudflare Workers and Pages GitHub app for the repository if asked, and pick the coldmailer repository.
+2. Choose **GitHub**, authorise the Cloudflare Workers and Pages GitHub app for the repository if asked, and pick this repository.
 3. Fill in the settings from the table above: production branch `main`, root directory, build command, deploy command `pnpm run deploy`.
 4. **Non-production branch builds**: turn them off. The API's deploy command migrates the shared staging database, so a branch build must never run it; preview versions are not used yet.
 5. **API token**: let Cloudflare create the build token, then, under **My Profile** > **API Tokens**, edit that token and add **Account** > **D1** > **Edit** and **Account** > **Queues** > **Edit** (the API Worker's deploy applies D1 migrations and attaches queue consumers; the default build token covers only Workers Scripts, KV and R2). Use the same token for both Workers.

@@ -8,6 +8,7 @@
  * sideways scroll and 44 px targets at 375, 834 and 1280 px in both themes.
  * Fake values only.
  */
+import { BRAND } from "@ce/brand";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
@@ -82,7 +83,7 @@ describe("before setup", () => {
         const context = await browser.newContext();
         const page = await themed(context, width, theme);
         await page.goto(`${stack.appOrigin}/setup`);
-        await heading(page, "Let's set up Footnote");
+        await heading(page, `Let's set up ${BRAND.name}`);
         await checkLayout(page, "welcome");
         await page.getByRole("button", { name: "Start setup" }).click();
         await heading(page, "Prove you own this server");

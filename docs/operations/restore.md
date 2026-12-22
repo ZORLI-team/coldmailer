@@ -1,6 +1,6 @@
 # Backups and restore
 
-This guide is for the person who runs a coldmailer instance: what is backed up, how to put the database back to an earlier minute after a bad migration or a mistaken deletion, and how to practise that with a timed drill. It assumes an instance set up with [docs/self-hosting/README.md](../self-hosting/README.md); every command runs from the root of your copy of the repository.
+This guide is for the person who runs a Zorli instance: what is backed up, how to put the database back to an earlier minute after a bad migration or a mistaken deletion, and how to practise that with a timed drill. It assumes an instance set up with [docs/self-hosting/README.md](../self-hosting/README.md); every command runs from the root of your copy of the repository.
 
 ## What is kept, and how it comes back
 
@@ -15,7 +15,7 @@ This guide is for the person who runs a coldmailer instance: what is backed up, 
 
 ### R2
 
-Nothing in coldmailer overwrites an object in R2: every raw message is written once under its own message id, and an export under its own export id. Objects leave R2 only when you mean them to: deleting a person removes their raw messages (and, when asked, their companies' stored pages), as data rights require. That is why the missing versioning matters less than it sounds, and why turning on an R2 bucket lock would be wrong here: a lock would stop those deletions.
+Nothing in Zorli overwrites an object in R2: every raw message is written once under its own message id, and an export under its own export id. Objects leave R2 only when you mean them to: deleting a person removes their raw messages (and, when asked, their companies' stored pages), as data rights require. That is why the missing versioning matters less than it sounds, and why turning on an R2 bucket lock would be wrong here: a lock would stop those deletions.
 
 What follows from it:
 
