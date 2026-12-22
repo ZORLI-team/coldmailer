@@ -162,6 +162,33 @@ describe("starting from the website", () => {
     expect(await screen.findByDisplayValue("Agency finance lead")).toBeTruthy();
   });
 
+  it("CR-151 saving waits for the sequences to load, so none is left out", async () => {
+    const network = installNetwork(drafting());
+    // The library answers only when the test lets it.
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const scripted = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.includes("/v1/template-library/sequences")) await held;
+      return scripted(input, init);
+    });
+    const user = await readWebsite();
+    await screen.findByDisplayValue("Agency finance lead");
+    const save = () => screen.getByRole<HTMLButtonElement>("button", { name: /^Save and go/ });
+    expect(save().disabled).toBe(true);
+    answer();
+    await waitFor(() => {
+      expect(save().disabled).toBe(false);
+    });
+    await user.click(save());
+    await waitFor(() => {
+      expect(network.sent(START_SEQUENCE)).toHaveLength(1);
+    });
+  });
+
   it("CR-151 a save that fails part way is tried again without a second offer", async () => {
     let tried = 0;
     const network = installNetwork(
