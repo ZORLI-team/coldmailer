@@ -31,15 +31,17 @@ export function WaitingApprovals({ search }: { search: InboxSearch }) {
   return (
     <div className="ce-inbox__assigned">
       <WhyDisclosure summary={summary}>
-        <ul aria-label={iw("inbox.waiting.label")} className="ce-sequence__list">
+        <ul aria-label={iw("inbox.waiting.label")} className="ce-inbox__waiting">
           {items.map((item) => (
             <li key={item.id}>
-              {iw("inbox.waiting.item", {
-                intent: isIntent(item.intent) ? iw(intentKey(item.intent)) : item.intent,
-                mailbox: addressOf(item.mailboxId),
-                when: rowTime(item.updatedAt),
-              })}{" "}
-              <TextLink asChild size="label">
+              <span>
+                {iw("inbox.waiting.item", {
+                  intent: isIntent(item.intent) ? iw(intentKey(item.intent)) : item.intent,
+                  mailbox: addressOf(item.mailboxId),
+                  when: rowTime(item.updatedAt),
+                })}
+              </span>
+              <TextLink asChild size="label" standalone>
                 <Link to="/inbox" search={{ ...search, thread: item.threadId }}>
                   {iw("inbox.waiting.open")}
                 </Link>

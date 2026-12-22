@@ -111,13 +111,15 @@ function InboxScreen() {
               <NavFilters filters={filters} show={show} />
             </>
           )}
-          <AssignedToggle
-            on={search.assigned === "me"}
-            onChange={(on) => {
-              void navigate({ search: { ...search, assigned: on ? "me" : undefined } });
-            }}
-          />
-          <WaitingApprovals search={search} />
+          <div className="ce-inbox__queue">
+            <AssignedToggle
+              on={search.assigned === "me"}
+              onChange={(on) => {
+                void navigate({ search: { ...search, assigned: on ? "me" : undefined } });
+              }}
+            />
+            <WaitingApprovals search={search} />
+          </div>
         </div>
         <ThreadList filters={filters} search={search} />
       </section>
