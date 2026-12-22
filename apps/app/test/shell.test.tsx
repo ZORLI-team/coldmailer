@@ -100,7 +100,7 @@ describe("the shell on a tablet", () => {
     await screen.findByRole("heading", { level: 1, name: "Review" });
     expect(container.querySelector(".ce-app")?.getAttribute("data-shape")).toBe("tablet");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(10);
+    expect(within(nav).getAllByRole("link")).toHaveLength(12);
     expect(within(nav).getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -156,11 +156,20 @@ describe("the shell on a phone", () => {
       within(sections)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(
-      "Home Inbox Review Companies Campaigns Sequences Personas Offers Mailboxes Results".split(
-        " ",
-      ),
-    );
+    ).toEqual([
+      "Home",
+      "Inbox",
+      "Review",
+      "Campaigns",
+      "Results",
+      "Companies",
+      "Personas",
+      "Offers",
+      "Sequences",
+      "Mailboxes",
+      "Sending domains",
+      "Do not contact",
+    ]);
     expect(within(sheet).getByRole("link", { name: "Connect an agent" })).toBeTruthy();
     expect(within(sheet).getByRole("link", { name: "Settings and billing" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: /founder@example.com/ })).toBeTruthy();

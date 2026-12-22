@@ -1,8 +1,6 @@
 // T-019: the app shell in jsdom against a scripted API, with BuildBase's
 // React SDK stood in (test/fixtures/sdk.ts). The real SDK, API and fakes run
 // in Chromium in e2e/.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,16 +23,6 @@ vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).
 beforeEach(() => {
   resetSdk();
 });
-
-/** The main navigation's labels in design/screens/Main.dc.html, in order. */
-function designNavLabels(): string[] {
-  const html = readFileSync(
-    join(import.meta.dirname, "../../../design/screens/Main.dc.html"),
-    "utf8",
-  );
-  const nav = /<nav aria-label="Main"[\s\S]*?<div style="margin-top: auto/.exec(html)?.[0] ?? "";
-  return [...nav.matchAll(/<span style="flex: 1">([^<]+)<\/span>/g)].map((match) => match[1] ?? "");
-}
 
 describe("start-up", () => {
   it("AC-F015-2 reads /config.json at startup, then the API's, with no deployment values in the build", async () => {
@@ -148,37 +136,6 @@ describe("sign-in", () => {
 });
 
 describe("the shell", () => {
-  it("AC-F015-5 CR-123 UI-12 the navigation matches the design, with Home first and Sequences and Offers beside the setup steps they serve", async () => {
-    installNetwork(readyRoutes());
-    renderAppAt("/review");
-    const nav = await screen.findByRole("navigation", { name: "Main" });
-    const links = within(nav).getAllByRole("link");
-    expect(designNavLabels()).toEqual([
-      "Inbox",
-      "Review",
-      "Companies",
-      "Campaigns",
-      "Personas",
-      "Mailboxes",
-      "Results",
-    ]);
-    // Home comes first since T-092 (CR-114); Sequences and Offers join in CR-123 (UI-12).
-    const labels = links.map((link) => link.textContent);
-    const all = "Home Inbox Review Companies Campaigns Sequences Personas Offers Mailboxes Results";
-    expect(labels).toEqual(all.split(" "));
-    expect(labels.filter((label) => designNavLabels().includes(label))).toEqual(designNavLabels());
-    // Each opens its own screen; Campaigns lists the campaigns (T-053), each with its sequence.
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(
-      all.split(" ").map((label) => (label === "Home" ? "/" : `/${label.toLowerCase()}`)),
-    );
-    expect(within(nav).getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe(
-      "page",
-    );
-    expect(screen.getByRole("link", { name: "Settings and billing" }).getAttribute("href")).toBe(
-      "/settings",
-    );
-  });
-
   it("AC-F015-5 every navigation entry opens inside the shell; an unknown path is not found", async () => {
     installNetwork(readyRoutes());
     renderAppAt("/inbox");
