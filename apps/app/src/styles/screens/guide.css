@@ -90,3 +90,21 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Fill in with your AI (CR-154): what to do, in order. */
+.ce-fill,
+.ce-fill__steps,
+.ce-fill__steps > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ce-fill {
+  gap: var(--space-5);
+}
+.ce-fill__steps {
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
