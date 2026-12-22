@@ -7,7 +7,7 @@
 import { brandConfig, type BrandConfig } from "./config.ts";
 
 export type { BrandConfig } from "./config.ts";
-export { DEFAULT_RESOURCE_PREFIX } from "./identifiers.ts";
+export { DEFAULT_RESOURCE_PREFIX, FORMER_NAMES } from "./identifiers.ts";
 
 const SLUG = /^[a-z][a-z0-9-]*[a-z0-9]$/;
 

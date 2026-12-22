@@ -6,8 +6,8 @@
  *
  * Decision D-024: no variable is needed. The API is the sibling Worker on the
  * same workers.dev subdomain or domain, named like the app with `app`
- * swapped for `api` (`coldmailer-app.<you>.workers.dev` finds
- * `coldmailer-api.<you>.workers.dev`; `app.example.com` finds
+ * swapped for `api` (`zorli-app.<you>.workers.dev` finds
+ * `zorli-api.<you>.workers.dev`; `app.example.com` finds
  * `api.example.com`). The App Worker's `API_BASE_URL` variable, when set,
  * overrides that guess (docs/configuration.md).
  *

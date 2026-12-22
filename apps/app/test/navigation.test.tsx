@@ -1,4 +1,4 @@
-// AC-F015-5, CR-152: the navigation holds the design's entries and the later
+// AC-F015-5, CR-155: the navigation holds the design's entries and the later
 // ones, in groups, and marks the entry a screen belongs to.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +25,7 @@ function designNavLabels(): string[] {
 }
 
 describe("the grouped navigation", () => {
-  it("AC-F015-5 CR-123 UI-12 CR-152 the navigation holds the design's entries and the later ones, in groups: the day's work, who and what, sending", async () => {
+  it("AC-F015-5 CR-123 UI-12 CR-155 the navigation holds the design's entries and the later ones, in groups: the day's work, who and what, sending", async () => {
     installNetwork(readyRoutes());
     renderAppAt("/review");
     const nav = await screen.findByRole("navigation", { name: "Main" });
@@ -39,7 +39,7 @@ describe("the grouped navigation", () => {
       "Mailboxes",
       "Results",
     ]);
-    // Home comes first since T-092 (CR-114); Sequences and Offers join in CR-123 (UI-12). CR-152
+    // Home comes first since T-092 (CR-114); Sequences and Offers join in CR-123 (UI-12). CR-155
     // groups them all, in the owner's chosen order, and adds Sending domains and Do not contact.
     const opened = (part: HTMLElement) =>
       within(part)
@@ -77,7 +77,7 @@ describe("the grouped navigation", () => {
     );
   });
 
-  it("CR-152 a screen marks one entry: its own, not the one its address starts with", async () => {
+  it("CR-155 a screen marks one entry: its own, not the one its address starts with", async () => {
     installNetwork(readyRoutes());
     for (const [path, name] of [
       ["/mailboxes/domains", "Sending domains"],

@@ -26,7 +26,7 @@ function firstSegment(pathname: string): string {
   return pathname.split("/")[1] ?? "";
 }
 
-/** The main sections, as nav items in their groups (CR-152). */
+/** The main sections, as nav items in their groups (CR-155). */
 export function SectionLinks() {
   const current = useRouterState({ select: (state) => navEntryOf(state.location.pathname)?.id });
   const counts = useNavCounts();
@@ -117,7 +117,7 @@ export function AccountLinks() {
 }
 
 /**
- * Tells the rail's label where its item stands on the screen (CR-152): the
+ * Tells the rail's label where its item stands on the screen (CR-155): the
  * label shows beside a rail that may have scrolled (src/styles/shell.css).
  */
 function placeRailLabel(event: SyntheticEvent<HTMLElement>): void {

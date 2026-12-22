@@ -71,13 +71,13 @@ describe("developers in the browser", () => {
     const [first] = receiver.received;
     if (first === undefined) throw new Error("nothing was delivered");
     expect(signedWith(first, secret)).toBe(true);
-    const eventId = first.headers["coldmailer-event-id"] ?? "";
+    const eventId = first.headers["zorli-event-id"] ?? "";
     expect(JSON.parse(first.body)).toMatchObject({ id: eventId, type: "webhook.test" });
 
     await log.getByRole("button", { name: "Send webhook.test again" }).first().click();
     await log.getByRole("row").nth(2).waitFor();
     expect(receiver.received).toHaveLength(2);
-    expect(receiver.received[1]?.headers["coldmailer-event-id"]).toBe(eventId);
+    expect(receiver.received[1]?.headers["zorli-event-id"]).toBe(eventId);
     expect(receiver.received[1]?.body).toBe(first.body);
     await page.close();
   });

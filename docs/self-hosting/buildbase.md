@@ -1,6 +1,6 @@
 # BuildBase
 
-coldmailer does not keep passwords or its own user accounts. Sign-in, workspaces, members, roles and (for a hosted service) billing come from BuildBase (decision D-012). Every self-hosted instance needs a BuildBase organisation of its own. Everything you copy from BuildBase is entered on the app's setup page and kept in the instance's settings or its encrypted vault, never in a Cloudflare variable.
+Zorli does not keep passwords or its own user accounts. Sign-in, workspaces, members, roles and (for a hosted service) billing come from BuildBase (decision D-012). Every self-hosted instance needs a BuildBase organisation of its own. Everything you copy from BuildBase is entered on the app's setup page and kept in the instance's settings or its encrypted vault, never in a Cloudflare variable.
 
 In this guide `<api>` is your API's address, `https://<prefix>-api.<your subdomain>.workers.dev` (or `https://api.<your domain>` after [domains.md](domains.md)).
 

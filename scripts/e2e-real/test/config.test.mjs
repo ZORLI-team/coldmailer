@@ -13,7 +13,7 @@ import { DEFAULT_SIGNIN_PORT, readConfig, VARIABLES } from "../lib/config.mjs";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const FULL = Object.freeze({
-  E2E_API_URL: "https://coldmailer-api.example.test",
+  E2E_API_URL: "https://zorli-api.example.test",
   TEST_SENDER_EMAIL: "Sender@Example.test",
   TEST_PROSPECT_EMAIL: "prospect@example.test",
   TEST_PROSPECT_GOOGLE_CLIENT_ID: "client-id",
@@ -63,7 +63,7 @@ describe("the round trip's variables", () => {
       "TEST_PROSPECT_EMAIL: the sender and the prospect must be two different test users",
     ]);
     const http = readConfig(
-      { ...FULL, E2E_API_URL: "http://coldmailer-api.example.test" },
+      { ...FULL, E2E_API_URL: "http://zorli-api.example.test" },
       { dryRun: false },
     );
     assert.deepEqual(http.ok ? [] : http.problems, ["E2E_API_URL must be an https address"]);

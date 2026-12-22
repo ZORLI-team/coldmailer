@@ -177,7 +177,7 @@ describe("POST /v1/deployment/checks/{check}", () => {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          value: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "coldmailer" },
+          value: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "zorli" },
           version: 0,
         }),
       }),
@@ -185,7 +185,7 @@ describe("POST /v1/deployment/checks/{check}", () => {
     expect(saved.status).toBe(200);
     expect(await check(admin, "model_gateway")).toMatchObject({
       status: "pass",
-      details: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "coldmailer" },
+      details: { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "zorli" },
     });
   });
 

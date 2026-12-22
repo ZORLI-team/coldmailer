@@ -5,7 +5,7 @@ import { currentBaseUrl } from "./context.ts";
 
 describe("the unsubscribe links' origin for a running sequence", () => {
   it("CR-139 takes the API_BASE_URL override when it is a valid https URL, else the origin the run started with", () => {
-    const started = "https://coldmailer-api.example.workers.dev";
+    const started = "https://zorli-api.example.workers.dev";
     expect(currentBaseUrl("https://api.example.com/", started)).toBe("https://api.example.com");
     expect(currentBaseUrl(undefined, started)).toBe(started);
     expect(currentBaseUrl("not a url", started)).toBe(started);

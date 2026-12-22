@@ -9,7 +9,7 @@
 import { APP_CONFIG_PATH, appConfigAnswer } from "./app-config.ts";
 
 export interface AppWorkerEnv {
-  /** Optional override of the API's origin, for example https://coldmailer-api.zorli.workers.dev. */
+  /** Optional override of the API's origin, for example https://zorli-api.zorli.workers.dev. */
   API_BASE_URL?: string;
   ASSETS: { fetch: (request: Request) => Promise<Response> };
 }

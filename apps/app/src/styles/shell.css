@@ -92,7 +92,7 @@
   border-color: var(--line);
 }
 
-/* The navigation's groups (CR-152): a heading over each but the first. */
+/* The navigation's groups (CR-155): a heading over each but the first. */
 .ce-app-nav__groups {
   gap: var(--space-4);
 }

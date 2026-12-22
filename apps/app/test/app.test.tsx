@@ -1,6 +1,7 @@
 // T-019: the app shell in jsdom against a scripted API, with BuildBase's
 // React SDK stood in (test/fixtures/sdk.ts). The real SDK, API and fakes run
 // in Chromium in e2e/.
+import { BRAND } from "@ce/brand";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +46,7 @@ describe("start-up", () => {
         apiError(503, "config.not_configured", { missing: ["API_BASE_URL"] }),
     });
     renderAppAt("/inbox");
-    expect(screen.getByRole("status").textContent).toContain("Loading Footnote");
+    expect(screen.getByRole("status").textContent).toContain(`Loading ${BRAND.name}`);
     await screen.findByRole("heading", { name: "This deployment is missing its configuration" });
     expect(screen.getByText(/Set API_BASE_URL in the Cloudflare dashboard/)).toBeTruthy();
     expect(screen.getByText("Reference cor_test")).toBeTruthy();
@@ -68,7 +69,7 @@ describe("start-up", () => {
   it("AC-F009-1 before setup, every page sends people to the setup page", async () => {
     installNetwork(setupRoutes());
     renderAppAt("/settings");
-    await screen.findByRole("heading", { level: 1, name: "Let's set up Footnote" });
+    await screen.findByRole("heading", { level: 1, name: `Let's set up ${BRAND.name}` });
     expect(currentPath()).toBe("/setup");
     expect(providerProps).toHaveLength(0);
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
@@ -93,7 +94,7 @@ describe("sign-in", () => {
     });
     setSdk({ isAuthenticated: false, user: undefined });
     renderAppAt("/settings?tab=members");
-    await screen.findByRole("heading", { name: "Sign in to Footnote" });
+    await screen.findByRole("heading", { name: `Sign in to ${BRAND.name}` });
     expect(currentPath()).toBe(`/sign-in?redirect=${encodeURIComponent("/settings?tab=members")}`);
     await userEvent.click(screen.getByRole("button", { name: "Continue to sign in" }));
     expect(sdkActions.signIn).toHaveBeenCalledOnce();
@@ -185,7 +186,7 @@ describe("the shell", () => {
     renderAppAt("/inbox");
     await userEvent.click(await screen.findByRole("button", { name: /founder@example.com/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sign out of Footnote?" });
+    const dialog = await screen.findByRole("dialog", { name: `Sign out of ${BRAND.name}?` });
     await userEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
     expect(sdkActions.signOut).toHaveBeenCalledOnce();
   });

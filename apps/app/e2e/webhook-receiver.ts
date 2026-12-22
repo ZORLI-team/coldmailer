@@ -39,7 +39,7 @@ export async function startWebhookReceiver(): Promise<WebhookReceiver> {
   });
   const { port } = server.address() as AddressInfo;
   return {
-    url: `http://127.0.0.1:${String(port)}/hooks/coldmailer`,
+    url: `http://127.0.0.1:${String(port)}/hooks/zorli`,
     received,
     close: () =>
       new Promise((resolve) => {
@@ -52,9 +52,9 @@ export async function startWebhookReceiver(): Promise<WebhookReceiver> {
 
 /** Whether `delivery` is signed with `secret` as the API documents: v1= HMAC-SHA256 of `<timestamp>.<body>`. */
 export function signedWith(delivery: Received, secret: string): boolean {
-  const timestamp = delivery.headers["coldmailer-timestamp"] ?? "";
+  const timestamp = delivery.headers["zorli-timestamp"] ?? "";
   const expected = createHmac("sha256", secret)
     .update(`${timestamp}.${delivery.body}`)
     .digest("hex");
-  return delivery.headers["coldmailer-signature"] === `v1=${expected}`;
+  return delivery.headers["zorli-signature"] === `v1=${expected}`;
 }

@@ -4,6 +4,16 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ## Unreleased
 
+### Changed
+
+- The product is now called Zorli (CR-149, decision D-014). It was Footnote in the app and coldmailer in the docs.
+  - The app, the site, the docs, agent prompts, alerts and the logo say Zorli. A browser tab may keep the old icon until its cache clears.
+  - Machine names that follow the brand change from `coldmailer` to `zorli`: the MCP server's name, export file names (`zorli-export-<id>.zip`) and the research crawler's user agent. A website whose robots.txt names `coldmailer-research` needs a rule for `zorli-research`.
+  - An agent connector you already named Footnote or coldmailer keeps working. Rename it to Zorli in your agent so prompts that start "In Zorli, ..." match it.
+  - Self-hosters: nothing to do for the name. Stored keys and links already sent are unchanged.
+- **Breaking for webhook receivers** (CR-152): deliveries carry `Zorli-Event-Id`, `Zorli-Event-Type`, `Zorli-Delivery-Id`, `Zorli-Timestamp` and `Zorli-Signature` instead of the `Coldmailer-*` headers. The values and the signature are made the same way. Change the names your endpoint reads when you upgrade.
+- New instances are named `zorli-*` in Cloudflare by default, instead of `coldmailer-*` (CR-152). An existing instance keeps its names: the setup script now reads the prefix from `apps/api/wrangler.self-host.jsonc`. If that file is not in your copy, pass `--prefix coldmailer`, or the script makes a second, empty instance. `scripts/restore-drill.mjs` uses the database `zorli` by default; pass `--database coldmailer` for an older one.
+
 ### Removed
 
 - The optional add-ons (CR-147): HubSpot sync, Slack alerts, company discovery with Exa, address finding with Hunter and address checking with ZeroBounce.
@@ -78,7 +88,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 - The campaign and persona pages have tabs (CR-153), each with its own address:
   - **Campaign**: **Progress** (its results, and where its contacts are), **Emails**, **Contacts** and **Settings**. What needs you, such as a failing launch check, stays above the tabs.
   - **Persona**: **Calibrate and research** first, then **Who fits** and **Signals**, which save together, and **Versions**. Going from one tab to another keeps what you typed.
-- The navigation stands in groups (CR-152): the day's work first (Home, Inbox, Review, Campaigns, Results), then **Who and what** (Companies, Personas, Offers, Sequences), then **Sending** (Mailboxes, Sending domains, Do not contact). Sending domains and the do-not-contact list no longer sit behind another screen, and Search finds them. On a short tablet screen the icon rail scrolls, so Pause all sending can always be reached.
+- The navigation stands in groups (CR-155): the day's work first (Home, Inbox, Review, Campaigns, Results), then **Who and what** (Companies, Personas, Offers, Sequences), then **Sending** (Mailboxes, Sending domains, Do not contact). Sending domains and the do-not-contact list no longer sit behind another screen, and Search finds them. On a short tablet screen the icon rail scrolls, so Pause all sending can always be reached.
 - Clearer steps from the first visit to a running campaign (CR-150):
   - The sign-in page says what the product does and that new and invited people continue the same way.
   - Someone with no workspace yet opens the workspace menu from a button on the page.

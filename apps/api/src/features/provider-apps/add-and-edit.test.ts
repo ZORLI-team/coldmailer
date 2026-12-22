@@ -66,17 +66,17 @@ describe("adding and editing provider apps", () => {
   it("AC-F017-1 edits an app: a new name and a new secret, replaced in the vault and audited", async () => {
     const ws = newWorkspace();
     const as = admin(ws);
-    const app = await added(await send("POST", PATH, as, googleApp({ name: "Footnote" })));
+    const app = await added(await send("POST", PATH, as, googleApp({ name: "Brightside" })));
     const secret = `fake~${crypto.randomUUID()}`;
     const response = await send("PATCH", `${PATH}/${app.id}`, as, {
-      name: "Footnote Google",
+      name: "Brightside Google",
       clientSecret: secret,
     });
     expect(response.status).toBe(200);
     const { providerApp } = await response.json<{ providerApp: typeof app }>();
     expect(providerApp).toMatchObject({
       id: app.id,
-      name: "Footnote Google",
+      name: "Brightside Google",
       secretMasked: `••••${secret.slice(-4)}`,
     });
     const rows = await rowsOf(ws);
@@ -88,8 +88,8 @@ describe("adding and editing provider apps", () => {
       "provider_app.changed",
     ]);
     expect(rows.audit[3]).toMatchObject({
-      before: { name: "Footnote" },
-      after: { name: "Footnote Google" },
+      before: { name: "Brightside" },
+      after: { name: "Brightside Google" },
     });
     expect(JSON.stringify(rows.audit)).not.toContain(secret);
     expect(rows.events.map((event) => event.type)).toEqual(["provider_app.added"]);

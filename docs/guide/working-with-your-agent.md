@@ -1,6 +1,6 @@
 # Working with your AI agent
 
-An AI agent such as Claude, ChatGPT or Cursor can work in your coldmailer workspace as you: set up mailboxes, domains, offers, personas, sequences, companies and draft campaigns, read the inbox and write reply drafts. It never sends email, launches a campaign or approves anything. Those always stay your click in the app, and the agent gives you the link to the exact screen.
+An AI agent such as Claude, ChatGPT or Cursor can work in your Zorli workspace as you: set up mailboxes, domains, offers, personas, sequences, companies and draft campaigns, read the inbox and write reply drafts. It never sends email, launches a campaign or approves anything. Those always stay your click in the app, and the agent gives you the link to the exact screen.
 
 Connect it early, right after you sign in: then every step of [Getting started](getting-started.md) can be done from its prompt.
 
@@ -27,30 +27,30 @@ On every screen that asks you to write something (an offer, a persona, a sequenc
 
 Home gives the exact prompt for the step you are on, with **Copy prompt**, and one that works through everything still missing:
 
-> Help me get coldmailer ready for my first campaign. Check what I already have (mailboxes, sending domains, offers, personas, sequences, companies and campaigns), then help me with what is missing, one step at a time. Leave launching to me: give me the link.
+> Help me get Zorli ready for my first campaign. Check what I already have (mailboxes, sending domains, offers, personas, sequences, companies and campaigns), then help me with what is missing, one step at a time. Leave launching to me: give me the link.
 
 | Step | Prompt |
 | --- | --- |
-| Connect a mailbox | `In coldmailer, start connecting my Google mailbox and give me the sign-in page to open.` |
-| Add a sending domain | `In coldmailer, add <your domain> as a sending domain, tell me which DNS records to set, and check it again once I have.` |
-| Describe your offer | `In coldmailer, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.` |
-| Build a persona | `In coldmailer, show me the persona templates, then start a persona for my offer from the one that fits best.` |
-| Write a sequence | `In coldmailer, show me the sequence templates, then start a sequence from the one that fits my persona.` |
-| Import companies | `In coldmailer, preview this import, then import it: <paste a CSV or a list of company domains>` |
-| Calibrate your persona | `In coldmailer, start calibration for my persona, show me the 10 sample companies with what research found, and help me mark each a fit or not.` |
-| Launch a campaign | `In coldmailer, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.` |
+| Connect a mailbox | `In Zorli, start connecting my Google mailbox and give me the sign-in page to open.` |
+| Add a sending domain | `In Zorli, add <your domain> as a sending domain, tell me which DNS records to set, and check it again once I have.` |
+| Describe your offer | `In Zorli, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.` |
+| Build a persona | `In Zorli, show me the persona templates, then start a persona for my offer from the one that fits best.` |
+| Write a sequence | `In Zorli, show me the sequence templates, then start a sequence from the one that fits my persona.` |
+| Import companies | `In Zorli, preview this import, then import it: <paste a CSV or a list of company domains>` |
+| Calibrate your persona | `In Zorli, start calibration for my persona, show me the 10 sample companies with what research found, and help me mark each a fit or not.` |
+| Launch a campaign | `In Zorli, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.` |
 | Any time | `Where does my outreach workspace stand, and what should I do next?` |
-| Every day | `In coldmailer, which threads need a reply? Draft an answer to each and queue it for my approval.` |
+| Every day | `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.` |
 
 ## Tell it what to keep in mind: attributes
 
 An attribute is one fact you keep about a company, a contact or someone on your team, with what it means to the AI. Reply drafts read the values you set, so you say a thing once instead of in every prompt. An Owner or Admin defines them in **Settings → Attributes**, or asks the agent:
 
-> In coldmailer, add a company attribute `price_quote_currency`, titled Quote currency, one of USD, GBP and EUR, meaning "Quote prices in this currency. Only mention it if they ask about price." Then set it to EUR for Copperleaf Digital.
+> In Zorli, add a company attribute `price_quote_currency`, titled Quote currency, one of USD, GBP and EUR, meaning "Quote prices in this currency. Only mention it if they ask about price." Then set it to EUR for Copperleaf Digital.
 
 Anyone can set their own, such as a calendar link:
 
-> In coldmailer, set my `calendar_link` attribute to <your booking page>.
+> In Zorli, set my `calendar_link` attribute to <your booking page>.
 
 The agent uses one tool, `manage_attributes`, and `get_company` shows what is set on a company and its people.
 
@@ -58,13 +58,13 @@ The agent uses one tool, `manage_attributes`, and `get_company` shows what is se
 
 Everything anyone in the workspace told a company (prices, discounts, terms, promises, next steps) is kept on its account, and reply drafts stay consistent with it. When you send an email, the AI also suggests what the fixed rules missed, such as "the usual discount"; nothing is used until someone keeps it. Ask the agent to go through them:
 
-> In coldmailer, show me the commitments suggested for Copperleaf Digital from our sent mail. Keep the ones that are real promises, correcting the words if needed, and dismiss the rest.
+> In Zorli, show me the commitments suggested for Copperleaf Digital from our sent mail. Keep the ones that are real promises, correcting the words if needed, and dismiss the rest.
 
-> In coldmailer, what happened with Copperleaf Digital this month? Read its timeline and tell me who said what to whom.
+> In Zorli, what happened with Copperleaf Digital this month? Read its timeline and tell me who said what to whom.
 
 An Owner or Admin can re-read memory recorded before today's rules (**Settings → Attributes → Re-read old memory**), or ask:
 
-> In coldmailer, re-read our old account memory and tell me what changed.
+> In Zorli, re-read our old account memory and tell me what changed.
 
 The agent uses `manage_account_memory` (`list_suggestions`, `confirm_suggestion`, `dismiss_suggestion`, `reread_old_memory`) and `get_company` with `timeline`.
 

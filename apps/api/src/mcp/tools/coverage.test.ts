@@ -255,8 +255,8 @@ describe("what an agent may do", () => {
 
 describe("links to the app", () => {
   it("T-089 the app's origin is the first app origin, else the API's with api swapped for app", () => {
-    expect(siblingAppOrigin("https://coldmailer-api.zorli.workers.dev")).toBe(
-      "https://coldmailer-app.zorli.workers.dev",
+    expect(siblingAppOrigin("https://zorli-api.zorli.workers.dev")).toBe(
+      "https://zorli-app.zorli.workers.dev",
     );
     expect(siblingAppOrigin("https://api.example.com")).toBe("https://app.example.com");
     expect(siblingAppOrigin("https://mail.example.com")).toBeNull();

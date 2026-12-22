@@ -15,7 +15,7 @@
  * entries beside Campaigns and Personas, the setup steps they serve
  * (CR-123, UI-12; the owner's approval extends AC-F015-5).
  *
- * The entries stand in groups (CR-152): the day's work first, without a
+ * The entries stand in groups (CR-155): the day's work first, without a
  * heading, then who and what a campaign is made of, then what sending rests
  * on. Sending domains and Do not contact have their own entries, so neither
  * hides behind another screen.
@@ -23,7 +23,7 @@
 import type { IconName } from "@ce/ui/icons";
 import type { MessageKey } from "../messages/index.ts";
 
-/** The groups under the day's work, each with its heading (CR-152). */
+/** The groups under the day's work, each with its heading (CR-155). */
 export type NavGroup = "audience" | "sending";
 
 export interface NavEntry {

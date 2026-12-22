@@ -7,6 +7,7 @@
  * again creates nothing that exists. Everything outside (the API, commands,
  * files, output) is passed in, so tests run it against a fake account.
  */
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
@@ -29,10 +30,10 @@ import {
  * The default start of every resource name: DEFAULT_RESOURCE_PREFIX in
  * @ce/brand (packages/brand/src/identifiers.ts), written out so this script
  * runs on plain Node. An identifier, not the brand: instances already made
- * keep their names, so it never follows a rebrand (CR-120). The brand's
+ * keep their names (existingPrefix below). The brand's
  * tests check the two match.
  */
-export const DEFAULT_PREFIX = "coldmailer";
+export const DEFAULT_PREFIX = "zorli";
 export const USAGE = `Usage: node scripts/setup-cloudflare.mjs [--prefix <name>] [--account-id <id>] [--location <hint>] [--dry-run] [--deploy]
 
 Creates the D1 database, R2 bucket, KV namespace, Queues, Vectorize index and
@@ -42,7 +43,7 @@ writes apps/api/${SELF_HOST_CONFIG} and apps/app/${SELF_HOST_CONFIG}, and with
 Object namespaces and Workflows. Needs CLOUDFLARE_API_TOKEN in your shell
 (permissions: docs/self-hosting/README.md).
 
-  --prefix      start of every name (default ${DEFAULT_PREFIX}): Workers <prefix>-api and <prefix>-app
+  --prefix      start of every name (default: the one in apps/api/${SELF_HOST_CONFIG}, else ${DEFAULT_PREFIX}): Workers <prefix>-api and <prefix>-app
   --account-id  the account to use, when the token sees more than one
   --location    D1 and R2 location hint, for example weur or enam
   --dry-run     only read: print what would be created, change and write nothing
@@ -66,7 +67,7 @@ function options(argv) {
   const { values } = parseArgs({
     args: argv,
     options: {
-      prefix: { type: "string", default: DEFAULT_PREFIX },
+      prefix: { type: "string" },
       "account-id": { type: "string" },
       location: { type: "string" },
       "dry-run": { type: "boolean", default: false },
@@ -76,6 +77,22 @@ function options(argv) {
     strict: true,
   });
   return values;
+}
+
+/**
+ * The prefix this copy was set up with, from the API's self-host
+ * configuration, so an upgrade run without --prefix keeps the instance's
+ * names when the default changes (CR-152) instead of making a second one.
+ * @param {string} root
+ * @returns {string | undefined}
+ */
+function existingPrefix(root) {
+  const path = join(root, "apps/api", SELF_HOST_CONFIG);
+  if (!existsSync(path)) return undefined;
+  const name = readWranglerConfig(path)["name"];
+  if (typeof name !== "string" || !name.endsWith("-api"))
+    throw new Error(`${path} has no Worker name ending in -api; pass --prefix`);
+  return name.slice(0, -"-api".length);
 }
 
 /** @type {[string, string[]][]} The deploy, in order: the API applies pending migrations before it deploys (AC-F051-2). */
@@ -102,7 +119,7 @@ export async function setupCloudflare(io) {
     io.say(USAGE);
     return 0;
   }
-  const prefix = values.prefix ?? DEFAULT_PREFIX;
+  const prefix = values.prefix ?? existingPrefix(io.root) ?? DEFAULT_PREFIX;
   const problem = prefixProblem(prefix);
   if (problem !== null) {
     io.say(`--prefix "${prefix}": ${problem}.`);

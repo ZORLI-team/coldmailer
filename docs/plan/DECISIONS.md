@@ -112,9 +112,9 @@ Superseded by the owner on 2026-12-22 (CR-147): the outside discovery, finder an
 
 ## D-014 Product name and package scope
 
-**Status:** default, pending review
+**Status:** decided by the owner on 2026-12-22
 
-Working package scope @ce until the product is named.
+The product is named Zorli. The name lives in `packages/brand/src/config.ts` (CR-120, CR-149). The package scope stays @ce, which no user sees.
 
 Why: Rename is a mechanical change before launch.
 
