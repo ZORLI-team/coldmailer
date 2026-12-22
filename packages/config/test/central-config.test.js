@@ -82,9 +82,10 @@ describe("central configuration", () => {
       ["https://api.console.buildbase.app", "packages/core/src/deployment/index.ts"],
       ["https://api.cloudflare.com/client/v4", "apps/api/src/platform/cloudflare/api.ts"],
     ]) {
-      const holders = shippedCode.filter((file) =>
-        new RegExp(`= "${address}/?"`).test(withoutComments(read(file))),
-      );
+      const holders = shippedCode.filter((file) => {
+        const text = withoutComments(read(file));
+        return text.includes(`= "${address}"`) || text.includes(`= "${address}/"`);
+      });
       expect(holders, address).toEqual([home]);
     }
   });
