@@ -20,3 +20,5 @@ export const SETTINGS_UPDATE = "settings.update";
 export const OWNERSHIP_MANAGE = "ownership.manage";
 /** Working shared mailboxes' threads: taking one, and approving its drafts (CR-139). */
 export const MAILBOXES_SEND_SHARED = "mailboxes.send_shared";
+/** Sharing what you own with the workspace, or making it private again (F-013). */
+export const RESOURCES_SHARE = "resources.share";

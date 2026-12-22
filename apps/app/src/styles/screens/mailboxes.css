@@ -15,3 +15,11 @@
   gap: var(--space-2);
   min-width: var(--space-24);
 }
+.ce-mailboxes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ce-chip + .ce-mailboxes__actions {
+  margin-top: var(--space-2);
+}

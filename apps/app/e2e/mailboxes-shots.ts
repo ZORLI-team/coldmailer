@@ -55,17 +55,41 @@ async function withWorkingDay(page: Page): Promise<void> {
   });
 }
 
+/** Opens the Mailboxes screen with the demo's mailboxes and domains on it. */
+export async function openMailboxes(stack: Stack, page: Page): Promise<void> {
+  await page.goto(`${stack.appOrigin}/mailboxes`);
+  await page.getByRole("row").filter({ hasText: "founder@example.com" }).waitFor();
+  await page.getByRole("table", { name: "Sending domains and their DNS checks" }).waitFor();
+}
+
 export async function shootMailboxes(stack: Stack, shoot: Shoot): Promise<void> {
   seedDemoDatabase(stack);
-  const open = async (page: Page) => {
-    await page.goto(`${stack.appOrigin}/mailboxes`);
-    await page.getByRole("row").filter({ hasText: "founder@example.com" }).waitFor();
-    await page.getByRole("table", { name: "Sending domains and their DNS checks" }).waitFor();
-  };
+  const open = (page: Page) => openMailboxes(stack, page);
   await shoot("as-seeded", open);
   await shoot("", async (page) => {
     await withWorkingDay(page);
     await open(page);
     await page.getByText("hello@example.com is paused for bounces.").waitFor();
+  });
+  // CR-157: who sees a mailbox, asked before it changes.
+  await shoot("make-private", async (page) => {
+    await withWorkingDay(page);
+    await open(page);
+    await page.getByRole("button", { name: "Make private: hello@example.com" }).click();
+    await page.getByRole("dialog").waitFor();
+  });
+  await shoot("share", async (page) => {
+    await withWorkingDay(page);
+    await page.route(/\/v1\/mailboxes\/health$/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { items: { address: string }[] };
+      const items = body.items.map((item) =>
+        item.address === "hello@example.com" ? { ...item, visibility: "personal" } : item,
+      );
+      await route.fulfill({ response, json: { items } });
+    });
+    await open(page);
+    await page.getByRole("button", { name: "Share hello@example.com" }).click();
+    await page.getByRole("dialog").waitFor();
   });
 }
