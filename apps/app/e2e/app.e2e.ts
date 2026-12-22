@@ -187,8 +187,7 @@ describe("signed in", () => {
     expect(
       await page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents(),
     ).toEqual([
-      // Home first since T-092 (CR-114); Sequences and Offers since CR-123 (UI-12); in groups since CR-155.
-      "Home",
+      "Home", // First since T-092 (CR-114); the rest in groups since CR-155.
       "Inbox",
       "Review",
       "Campaigns",
