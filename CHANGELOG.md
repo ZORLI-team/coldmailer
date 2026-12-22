@@ -84,6 +84,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- The navigation stands in groups (CR-155): the day's work first (Home, Inbox, Review, Campaigns, Results), then **Who and what** (Companies, Personas, Offers, Sequences), then **Sending** (Mailboxes, Sending domains, Do not contact). Sending domains and the do-not-contact list no longer sit behind another screen, and Search finds them. On a short tablet screen the icon rail scrolls, so Pause all sending can always be reached.
 - Clearer steps from the first visit to a running campaign (CR-150):
   - The sign-in page says what the product does and that new and invited people continue the same way.
   - Someone with no workspace yet opens the workspace menu from a button on the page.

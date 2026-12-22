@@ -14,9 +14,17 @@
  * Results stays in the menu sheet. Sequences and Offers have their own
  * entries beside Campaigns and Personas, the setup steps they serve
  * (CR-123, UI-12; the owner's approval extends AC-F015-5).
+ *
+ * The entries stand in groups (CR-155): the day's work first, without a
+ * heading, then who and what a campaign is made of, then what sending rests
+ * on. Sending domains and Do not contact have their own entries, so neither
+ * hides behind another screen.
  */
 import type { IconName } from "@ce/ui/icons";
 import type { MessageKey } from "../messages/index.ts";
+
+/** The groups under the day's work, each with its heading (CR-155). */
+export type NavGroup = "audience" | "sending";
 
 export interface NavEntry {
   /** The section's path segment: `/inbox` for `inbox`. */
@@ -27,6 +35,8 @@ export interface NavEntry {
   readonly to?: BuiltScreen;
   /** One of the phone's bottom tabs (four at most; More is the fifth). */
   readonly tab?: boolean;
+  /** Its group; without one it is the day's work, at the top. */
+  readonly group?: NavGroup;
 }
 
 /** The sections whose screens are built. */
@@ -40,21 +50,74 @@ export type BuiltScreen =
   | "/offers"
   | "/personas"
   | "/mailboxes"
+  | "/mailboxes/domains"
+  | "/campaigns/do-not-contact"
   | "/results";
 
 export const mainNav: readonly NavEntry[] = [
   { id: "home", icon: "activity", label: "nav.home", to: "/", tab: true },
   { id: "inbox", icon: "inbox", label: "nav.inbox", to: "/inbox", tab: true },
   { id: "review", icon: "review", label: "nav.review", to: "/review", tab: true },
-  { id: "companies", icon: "companies", label: "nav.companies", to: "/companies" },
   { id: "campaigns", icon: "campaigns", label: "nav.campaigns", to: "/campaigns", tab: true },
-  { id: "sequences", icon: "sequenceSteps", label: "nav.sequences", to: "/sequences" },
-  { id: "personas", icon: "personas", label: "nav.personas", to: "/personas" },
-  { id: "offers", icon: "draft", label: "nav.offers", to: "/offers" },
-  { id: "mailboxes", icon: "mailboxes", label: "nav.mailboxes", to: "/mailboxes" },
   { id: "results", icon: "results", label: "nav.results", to: "/results" },
+  {
+    id: "companies",
+    icon: "companies",
+    label: "nav.companies",
+    to: "/companies",
+    group: "audience",
+  },
+  { id: "personas", icon: "personas", label: "nav.personas", to: "/personas", group: "audience" },
+  { id: "offers", icon: "draft", label: "nav.offers", to: "/offers", group: "audience" },
+  {
+    id: "sequences",
+    icon: "sequenceSteps",
+    label: "nav.sequences",
+    to: "/sequences",
+    group: "audience",
+  },
+  {
+    id: "mailboxes",
+    icon: "mailboxes",
+    label: "nav.mailboxes",
+    to: "/mailboxes",
+    group: "sending",
+  },
+  {
+    id: "domains",
+    icon: "domain",
+    label: "nav.domains",
+    to: "/mailboxes/domains",
+    group: "sending",
+  },
+  {
+    id: "do-not-contact",
+    icon: "verified",
+    label: "nav.doNotContact",
+    to: "/campaigns/do-not-contact",
+    group: "sending",
+  },
+];
+
+/** The navigation in its groups, in order; the day's work has no heading. */
+export const navGroups: readonly { heading: MessageKey | null; entries: readonly NavEntry[] }[] = [
+  { heading: null, entries: mainNav.filter((entry) => entry.group === undefined) },
+  { heading: "nav.audience", entries: mainNav.filter((entry) => entry.group === "audience") },
+  { heading: "nav.sending", entries: mainNav.filter((entry) => entry.group === "sending") },
 ];
 
 export function navEntry(id: string): NavEntry | undefined {
   return mainNav.find((entry) => entry.id === id);
+}
+
+/**
+ * The entry a screen belongs to: the one whose path is the longest start of
+ * the screen's, so /mailboxes/domains is Sending domains and not Mailboxes.
+ */
+export function navEntryOf(pathname: string): NavEntry | undefined {
+  const covers = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
+  return mainNav
+    .map((entry) => ({ entry, path: entry.to ?? `/${entry.id}` }))
+    .filter(({ path }) => covers(path))
+    .sort((one, other) => other.path.length - one.path.length)[0]?.entry;
 }

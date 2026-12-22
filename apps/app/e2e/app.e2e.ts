@@ -187,17 +187,18 @@ describe("signed in", () => {
     expect(
       await page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents(),
     ).toEqual([
-      // Home first since T-092 (CR-114); Sequences and Offers since CR-123 (UI-12).
-      "Home",
+      "Home", // First since T-092 (CR-114); the rest in groups since CR-155.
       "Inbox",
       "Review",
-      "Companies",
       "Campaigns",
-      "Sequences",
+      "Results",
+      "Companies",
       "Personas",
       "Offers",
+      "Sequences",
       "Mailboxes",
-      "Results",
+      "Sending domains",
+      "Do not contact",
     ]);
     const raw = await fetch(`${stack.appOrigin}/companies/co_01/people`);
     expect(raw.status).toBe(200);
