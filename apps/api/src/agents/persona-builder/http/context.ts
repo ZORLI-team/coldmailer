@@ -7,6 +7,7 @@
  */
 import { AppError, CORE_ERRORS, findErrorCode } from "@ce/core/errors";
 import type { Context } from "hono";
+import { workerEnv } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { personaDefinition } from "../../../features/personas/index.ts";
 import type { AppEnv } from "../../../http/types.ts";
@@ -19,7 +20,7 @@ export const PERSONAS_UPDATE = "offers.update";
 
 /** The agents' binding, read where the Worker runs (not where the OpenAPI file is written). */
 async function agents() {
-  const { env } = await import("cloudflare:workers");
+  const env = await workerEnv();
   return env.PERSONA_BUILDER;
 }
 

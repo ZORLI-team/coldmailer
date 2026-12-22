@@ -14,6 +14,7 @@
 import { AppError } from "@ce/core/errors";
 import { parseId } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
+import { workerEnv } from "../../config/index.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { correlatedFetch } from "../../observability/index.ts";
 import { buildBaseOf, createBuildBaseHttp } from "../../platform/buildbase/index.ts";
@@ -24,7 +25,7 @@ export type TeamNames = (workspaceId: string, logger: Logger) => Promise<readonl
 
 /** The workspace's members' names from BuildBase, with the service credential. */
 export const buildBaseTeamNames: TeamNames = async (workspaceId, logger) => {
-  const { env } = await import("cloudflare:workers");
+  const env = await workerEnv();
   const runtime = createEventRuntime(env);
   const stored = await workspaceRecord(runtime.db, parseId(workspaceId, "ws"));
   if (stored === null) return [];

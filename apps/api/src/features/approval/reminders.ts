@@ -26,29 +26,32 @@ import { and, asc, draftReminders, eq, lte, type Row, type ScopedQuery } from "@
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { isWorkspaceActive } from "../../platform/provisioning/directory.ts";
+import { sendWindowOf } from "../sequences/settings.ts";
 import { ownershipOf } from "./access.ts";
 import { draftEvent } from "./events.ts";
 import { findDraft, type DraftRow } from "./store.ts";
-import { addWorkingHours } from "./working-hours.ts";
+import { addWorkingHours, WORKING_DAY, type WorkingDay } from "./working-hours.ts";
 
 const MS_PER_HOUR = 3_600_000;
 export const SYSTEM_ACTOR = "system";
 
 type ReminderRow = Row<typeof draftReminders>;
 
-/** When a draft waiting since `since` is reminded and escalated. */
-export function reminderTimes(since: number) {
-  const remindAt = addWorkingHours(since, APPROVAL_REMINDER_WORKING_HOURS);
+/** When a draft waiting since `since` is reminded and escalated, by the workspace's working day. */
+export function reminderTimes(since: number, day: WorkingDay = WORKING_DAY) {
+  const remindAt = addWorkingHours(since, APPROVAL_REMINDER_WORKING_HOURS, day);
   const escalateAt = Math.max(since + APPROVAL_ESCALATE_HOURS * MS_PER_HOUR, remindAt);
   return { remindAt, escalateAt, dueAt: Math.min(remindAt, escalateAt) };
 }
 
 /** The statements that (re)start the draft's reminders from `since`. */
-export function waitingAgain(
-  runtime: Pick<EventRuntime, "db">,
+export async function waitingAgain(
+  runtime: EventRuntime,
+  logger: Logger,
   draft: Pick<DraftRow, "id" | "workspaceId">,
   since: number,
-): ScopedQuery<unknown>[] {
+): Promise<ScopedQuery<unknown>[]> {
+  const day = await sendWindowOf(runtime, logger, parseId(draft.workspaceId ?? "", "ws"));
   const instance = runtime.db.forInstance();
   return [
     instance.delete(draftReminders, eq(draftReminders.draftId, draft.id)),
@@ -56,7 +59,7 @@ export function waitingAgain(
       draftId: draft.id,
       draftWorkspaceId: draft.workspaceId ?? "",
       waitingSince: since,
-      ...reminderTimes(since),
+      ...reminderTimes(since, day),
     }),
   ];
 }

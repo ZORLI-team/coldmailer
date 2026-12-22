@@ -6,13 +6,10 @@
  */
 import { createRoute } from "@hono/zod-openapi";
 import { AppError } from "@ce/core/errors";
+import { workerEnv } from "../../../config/index.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { defineRoute, PUBLIC } from "../../../http/registry.ts";
-import {
-  LIVE_VIEWER_HEADER,
-  liveFor,
-  type LiveBindings,
-} from "../../../objects/workspace-live/client.ts";
+import { LIVE_VIEWER_HEADER, liveFor } from "../../../objects/workspace-live/client.ts";
 import { INBOX_ERRORS } from "../errors.ts";
 import { issueTicket, redeemTicket } from "../live.ts";
 import { readable } from "../visible.ts";
@@ -21,12 +18,6 @@ import { liveQuerySchema, ticketSchema } from "./schemas.ts";
 import { THREADS_READ } from "./thread-routes.ts";
 
 export const LIVE_PATH = "/v1/live";
-
-/** The objects' binding, read where the Worker runs (not where the OpenAPI file is written). */
-async function liveBindings(): Promise<LiveBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
 
 export const issueLiveTicketRoute = defineRoute({
   permission: THREADS_READ,
@@ -92,6 +83,6 @@ export const openLiveRoute = defineRoute({
     const headers = new Headers({ Upgrade: "websocket" });
     headers.set(LIVE_VIEWER_HEADER, JSON.stringify(viewer));
     const forwarded = new Request("https://workspace-live.internal/connect", { headers });
-    return liveFor((await liveBindings()).WORKSPACE_LIVE, workspaceId).fetch(forwarded);
+    return liveFor((await workerEnv()).WORKSPACE_LIVE, workspaceId).fetch(forwarded);
   },
 });

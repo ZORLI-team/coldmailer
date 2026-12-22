@@ -14,6 +14,7 @@
 import type { Id } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
 import type { WorkerBindings } from "../../config/env.ts";
+import { workerEnv } from "../../config/index.ts";
 import type { BuildBaseBilling } from "../buildbase/index.ts";
 import { createBilling, type Billing } from "./billing.ts";
 import { billingSection, type BillingMode } from "./mode.ts";
@@ -32,11 +33,6 @@ export function setBillingOverrides(next: BillingOverrides): BillingOverrides {
   const previous = overrides;
   overrides = next;
   return previous;
-}
-
-async function workerEnv(): Promise<WorkerBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
 }
 
 const quietLogger = () => createLogger({ correlationId: "billing", sink: () => undefined });

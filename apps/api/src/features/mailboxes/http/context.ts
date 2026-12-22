@@ -6,12 +6,10 @@
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Context } from "hono";
-import { allowsOrigin } from "../../../config/index.ts";
+import { allowsOrigin, workerEnv, workerSecretsOf } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
 import { callerOf } from "../../../http/routes/events/caller.ts";
 import type { AppEnv } from "../../../http/types.ts";
-import type { CoordinatorBindings } from "../../../objects/mailbox-coordinator/client.ts";
-import { setupSecretsOf } from "../../../platform/setup/index.ts";
 import { createVault } from "../../../platform/vault/index.ts";
 import { redirectUriOf } from "../../provider-apps/index.ts";
 import type { MailboxesContext } from "../context.ts";
@@ -29,20 +27,14 @@ export function setMailboxesClock(next: () => number): () => number {
   return previous;
 }
 
-/** The coordinators' binding, read where the Worker runs (not where the OpenAPI file is written). */
-async function coordinatorBindings(): Promise<CoordinatorBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 export async function mailboxesOf(c: Context<AppEnv>): Promise<MailboxesContext> {
   const runtime = createEventRuntime(c.env, { now: () => clock() });
-  const { MASTER_KEY } = setupSecretsOf(c.env);
+  const { MASTER_KEY } = workerSecretsOf(c.env);
   return Object.freeze({
     runtime,
     vault: createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now }),
     logger: c.get("logger"),
-    coordinators: (await coordinatorBindings()).MAILBOX_COORDINATOR,
+    coordinators: (await workerEnv()).MAILBOX_COORDINATOR,
     kv: c.env.CACHE,
     connectors: oauthConnectors,
     testers: mailServerTesters,

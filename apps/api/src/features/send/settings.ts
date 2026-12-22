@@ -25,7 +25,7 @@ import type { PacingPolicyInput } from "../../objects/mailbox-coordinator/index.
 import {
   createSettings,
   defineSettingsSection,
-  type SettingsCache,
+  uncachedSettings,
 } from "../../platform/settings/index.ts";
 
 const count = z.number().int().nonnegative();
@@ -76,20 +76,13 @@ export interface SendingPolicy {
   readonly lint: LintLimits;
 }
 
-/** Reads straight from D1 (no KV), so a changed value applies to the next send. */
-const UNCACHED: SettingsCache = Object.freeze({
-  read: () => Promise.resolve(undefined),
-  write: () => Promise.resolve(),
-  clear: () => Promise.resolve(),
-});
-
 /** The workspace's sending values, split into the pacing policy and the lint's limits. */
 export async function sendingPolicy(
   runtime: EventRuntime,
   logger: Logger,
   workspaceId: Id<"ws">,
 ): Promise<SendingPolicy> {
-  const settings = createSettings({ runtime, cache: UNCACHED, logger });
+  const settings = createSettings({ runtime, cache: uncachedSettings, logger });
   const value = await settings.forWorkspace(workspaceId).value(sendingSection);
   const { firstEmailMaxWords, firstEmailMaxLinks, ...pacing } = value;
   return { pacing, lint: { maxWords: firstEmailMaxWords, maxLinks: firstEmailMaxLinks } };

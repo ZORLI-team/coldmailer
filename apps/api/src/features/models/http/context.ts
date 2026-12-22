@@ -8,9 +8,9 @@ import type { Id } from "@ce/core/ids";
 import { modelChoiceSchema, type ModelChoice, type ModelChoiceInput } from "@ce/core/models";
 import { parseWith } from "@ce/core/validation";
 import type { Context } from "hono";
+import { workerSecretsOf } from "../../../config/index.ts";
 import { callerOf } from "../../../http/routes/events/caller.ts";
 import type { AppEnv } from "../../../http/types.ts";
-import { setupSecretsOf } from "../../../platform/setup/index.ts";
 import { modelsContextFor, type ModelsChange, type ModelsContext } from "../context.ts";
 
 let clock: () => number = Date.now;
@@ -23,7 +23,7 @@ export function setModelsClock(next: () => number): () => number {
 }
 
 export function modelsOf(c: Context<AppEnv>): ModelsContext {
-  const { MASTER_KEY } = setupSecretsOf(c.env);
+  const { MASTER_KEY } = workerSecretsOf(c.env);
   return modelsContextFor(
     { ...c.env, MASTER_KEY },
     { now: () => clock(), logger: c.get("logger") },

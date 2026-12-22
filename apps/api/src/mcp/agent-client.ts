@@ -21,6 +21,7 @@ import type { Logger } from "@ce/core/logger";
 import type { Context } from "hono";
 import type { WorkerBindings } from "../config/index.ts";
 import { z } from "zod";
+import { workerSecretsOf } from "../config/index.ts";
 import { createEventRuntime } from "../events/runtime.ts";
 import { facadeFor } from "../http/routes/auth/current.ts";
 import type { AppEnv } from "../http/types.ts";
@@ -33,7 +34,6 @@ import {
   buildBaseCredentialsSchema,
   savedSecret,
   SETUP_ERRORS,
-  setupSecretsOf,
   storeSecret,
 } from "../platform/setup/index.ts";
 import { createVault, type SecretMetadata } from "../platform/vault/index.ts";
@@ -105,7 +105,7 @@ function contextOf({ env, logger }: AgentClientPlace) {
   }).forInstance();
   const vault = createVault({
     db: runtime.db,
-    env: { MASTER_KEY: setupSecretsOf(env).MASTER_KEY },
+    env: { MASTER_KEY: workerSecretsOf(env).MASTER_KEY },
     now: runtime.now,
   });
   return { settings, fresh, vault, logger };

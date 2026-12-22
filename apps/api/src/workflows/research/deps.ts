@@ -8,6 +8,7 @@
  */
 import type { Logger } from "@ce/core/logger";
 import type { WorkerBindings } from "../../config/env.ts";
+import { workerEnv } from "../../config/index.ts";
 import { createEventRuntime, loggerFor, type EventRuntime } from "../../events/runtime.ts";
 import {
   createModelRunner,
@@ -75,12 +76,7 @@ export function researchContextOn(
   });
 }
 
-export async function workerBindings(): Promise<ResearchBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 /** The runs on the Worker's `RESEARCH_WORKFLOW` binding. */
 export async function workerResearchRuns(logger: Logger): Promise<ResearchRuns> {
-  return workflowResearchRuns((await workerBindings()).RESEARCH_WORKFLOW, logger);
+  return workflowResearchRuns((await workerEnv()).RESEARCH_WORKFLOW, logger);
 }

@@ -1,8 +1,9 @@
 /**
  * Working hours for approval reminders (AC-F030-4): APPROVAL_REMINDER_WORKING_HOURS
- * count only time inside the working day, which is the send window's days
- * and hours (SEND_WINDOW_DAYS, SEND_WINDOW_START to SEND_WINDOW_END). Members
- * have no stored time zone yet, so the day is read in UTC (CR-056).
+ * count only time inside the working day, which is the workspace's send
+ * window (its `send_window` settings section, CR-153; by default
+ * SEND_WINDOW_DAYS, SEND_WINDOW_START to SEND_WINDOW_END). Members have no
+ * stored time zone yet, so the day is read in UTC (CR-056).
  */
 import { SEND_WINDOW_DAYS, SEND_WINDOW_END, SEND_WINDOW_START } from "@ce/core/constants";
 

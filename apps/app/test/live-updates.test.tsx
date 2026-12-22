@@ -2,13 +2,11 @@
 // asks the inbox to refresh (changes made meanwhile were never sent); a
 // planned renewal (close code 4001) does not.
 import { ApiClientProvider, type ApiClient } from "@ce/client";
+import { LIVE_RENEW_CLOSE_CODE } from "@ce/core/constants";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  RENEW_TICKET_CODE,
-  useLiveUpdates,
-} from "../src/routes/inbox/components/use-live-updates.ts";
+import { useLiveUpdates } from "../src/routes/inbox/components/use-live-updates.ts";
 
 class FakeSocket extends EventTarget {
   static opened: FakeSocket[] = [];
@@ -63,7 +61,7 @@ describe("live inbox updates", () => {
     FakeSocket.opened[0]?.open();
     expect(onReconnect).not.toHaveBeenCalled();
 
-    FakeSocket.opened[0]?.lose(RENEW_TICKET_CODE);
+    FakeSocket.opened[0]?.lose(LIVE_RENEW_CLOSE_CODE);
     await flush();
     FakeSocket.opened[1]?.open();
     expect(onReconnect).not.toHaveBeenCalled();

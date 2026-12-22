@@ -4,6 +4,7 @@
  * sends, the bounce rate that pauses it, and how long a first email may be.
  */
 import { useGetSetting, useUpdateSetting } from "@ce/client";
+import { DAILY_CAP_WARMED, RAMP_START_PER_DAY, RAMP_STEP_PER_DAY } from "@ce/core/constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
@@ -45,6 +46,27 @@ export function rulesOf(value: Record<string, unknown>): SendingRules | null {
 
 export function useSendingRules() {
   return useGetSetting({ path: { section: SENDING_SECTION } }, { enabled: useWorkspaceChosen() });
+}
+
+export type SendingLimits = Pick<SendingRules, "dailyCap" | "rampStartPerDay" | "rampStepPerDay">;
+
+/** What a workspace that saved no rules sends at. */
+const DEFAULT_LIMITS: SendingLimits = {
+  dailyCap: DAILY_CAP_WARMED,
+  rampStartPerDay: RAMP_START_PER_DAY,
+  rampStepPerDay: RAMP_STEP_PER_DAY,
+};
+
+/**
+ * The workspace's daily cap and warm-up ramp, for screens that tell a person
+ * how much a mailbox sends (CR-153). Undefined until the rules are read; the
+ * defaults when they cannot be.
+ */
+export function useSendingLimits(): SendingLimits | undefined {
+  const setting = useSendingRules();
+  if (setting.isError) return DEFAULT_LIMITS;
+  if (setting.data === undefined) return undefined;
+  return rulesOf(setting.data.setting.value) ?? DEFAULT_LIMITS;
 }
 
 export function useSaveSendingRules() {

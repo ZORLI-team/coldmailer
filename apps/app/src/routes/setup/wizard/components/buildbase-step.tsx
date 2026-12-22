@@ -9,12 +9,12 @@
  * Optionally, the app's addresses can be narrowed (AC-F007-4).
  */
 import { isApiError, useSaveSetupBuildBase } from "@ce/client";
+import { DEFAULT_BUILDBASE_SERVER_URL } from "@ce/core/deployment";
 import { Button, Field, Input } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { SIGN_IN_PATH } from "../../../../config/public-paths.ts";
 import {
   accessBody,
-  BUILDBASE_DEFAULT_SERVER_URL,
   refusedFields,
   type SetupAccess,
   type SetupStatus,
@@ -65,7 +65,7 @@ export function BuildBaseForm({
 }: FormProps) {
   const save = useSaveSetupBuildBase();
   const [values, setValues] = useState<Record<FieldName, string>>({
-    serverUrl: saved?.serverUrl ?? BUILDBASE_DEFAULT_SERVER_URL,
+    serverUrl: saved?.serverUrl ?? DEFAULT_BUILDBASE_SERVER_URL,
     orgId: saved?.orgId ?? "",
     clientId: saved?.clientId ?? "",
     clientSecret: "",

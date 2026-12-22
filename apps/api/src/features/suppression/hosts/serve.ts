@@ -16,8 +16,8 @@
 import { newId } from "@ce/core/ids";
 import { createLogger } from "@ce/core/logger";
 import type { WorkerEnv } from "../../../config/env.ts";
+import { workerSecretsOf } from "../../../config/index.ts";
 import { createEventRuntime } from "../../../events/runtime.ts";
-import { setupSecretsOf } from "../../../platform/setup/index.ts";
 import type { TrackingHost, TrackingHostHandler } from "../../tracking-domains/index.ts";
 import { UNSUBSCRIBE_PATH } from "../headers.ts";
 import { readUnsubscribeToken } from "../token.ts";
@@ -49,7 +49,7 @@ function contextOf(env: WorkerEnv): UnsubscribeContext {
   return {
     runtime: createEventRuntime(env, { now: unsubscribeNow }),
     logger: createLogger({ correlationId, fields: { feature: "suppression", host: "tracking" } }),
-    masterKey: setupSecretsOf(env).MASTER_KEY,
+    masterKey: workerSecretsOf(env).MASTER_KEY,
     correlationId,
   };
 }

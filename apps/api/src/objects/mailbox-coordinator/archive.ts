@@ -14,9 +14,10 @@ import { EVENT_CATALOG, type EventEnvelope } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import type { Database } from "@ce/db";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler } from "../../events/registry.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
-import { coordinatorFor, type CoordinatorBindings } from "./client.ts";
+import { coordinatorFor } from "./client.ts";
 
 export const ARCHIVED_HANDLER = "mailbox_coordinator.workspace_archived";
 
@@ -54,13 +55,6 @@ export function createWorkspaceMailboxes(): WorkspaceMailboxes {
 /** Where the coordinator finds a workspace's mailboxes. The mailbox feature adds its lister. */
 export const workspaceMailboxes = createWorkspaceMailboxes();
 
-async function workerBindings(): Promise<
-  CoordinatorBindings & Parameters<typeof createEventRuntime>[0]
-> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 export function coordinatorArchiver(
   mailboxes: WorkspaceMailboxes = workspaceMailboxes,
 ): EventHandler {
@@ -70,7 +64,7 @@ export function coordinatorArchiver(
       const { workspaceId } = parseWith(EVENT_CATALOG.workspaceArchived.schema, event.payload, {
         source: "workspace.archived payload",
       });
-      const env = await workerBindings();
+      const env = await workerEnv();
       const ids = await mailboxes.list(createEventRuntime(env).db, workspaceId);
       for (const mailboxId of ids)
         await coordinatorFor(env.MAILBOX_COORDINATOR, mailboxId).stop({

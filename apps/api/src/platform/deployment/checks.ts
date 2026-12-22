@@ -20,12 +20,13 @@ import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import { desc, eq, processedEvents } from "@ce/db";
 import type { WorkerBindings } from "../../config/index.ts";
+import { workerSecretsOf } from "../../config/index.ts";
 import { createEventRuntime, type EventRuntime } from "../../events/runtime.ts";
 import { forgetServiceSessions, listOrgWorkspaces } from "../buildbase/index.ts";
 import { WEBHOOK_HANDLER } from "../provisioning/index.ts";
 import { checkWebhookSignature } from "../buildbase/webhook-signature.ts";
 import type { Fetch } from "../../observability/index.ts";
-import { setupSecretsOf, type Setup } from "../setup/index.ts";
+import { type Setup } from "../setup/index.ts";
 import { assertVaultReady, checkVaultHealth, createVault } from "../vault/index.ts";
 import { DEPLOYMENT_ERRORS } from "./errors.ts";
 import type { CheckDetails } from "./result.ts";
@@ -37,7 +38,7 @@ const HEX_RADIX = 16;
 const HEX_WIDTH = 2;
 
 export async function checkVault(env: WorkerBindings): Promise<CheckDetails> {
-  const { MASTER_KEY } = setupSecretsOf(env);
+  const { MASTER_KEY } = workerSecretsOf(env);
   const options = { db: createEventRuntime(env).db, env: { MASTER_KEY } };
   // Throws the vault's own error (missing, malformed or wrong MASTER_KEY).
   await assertVaultReady(options);
@@ -75,7 +76,7 @@ export async function checkWebhookSecret(
   now: () => number,
 ): Promise<CheckDetails> {
   const runtime = createEventRuntime(env);
-  const { MASTER_KEY } = setupSecretsOf(env);
+  const { MASTER_KEY } = workerSecretsOf(env);
   const vault = createVault({ db: runtime.db, env: { MASTER_KEY }, now }).forInstance();
   let secret: string;
   try {

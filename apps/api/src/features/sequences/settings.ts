@@ -35,7 +35,7 @@ import {
   createSettings,
   createSettingsRegistry,
   defineSettingsSection,
-  type SettingsCache,
+  uncachedSettings,
 } from "../../platform/settings/index.ts";
 import type { SendWindow } from "./window.ts";
 
@@ -111,13 +111,6 @@ export const SEQUENCE_SETTINGS_SECTIONS = Object.freeze([
   testModeSection,
 ]);
 
-/** Reads straight from D1 (no KV), so a changed value applies to the next step. */
-const UNCACHED: SettingsCache = Object.freeze({
-  read: () => Promise.resolve(undefined),
-  write: () => Promise.resolve(),
-  clear: () => Promise.resolve(),
-});
-
 export interface StepPolicy {
   readonly window: SendWindow;
   /** True when test mode is on and the mailbox is listed: the window is skipped. */
@@ -139,7 +132,7 @@ export async function workspaceFooter(
   logger: Logger,
   workspaceId: Id<"ws">,
 ): Promise<CampaignFooter | null> {
-  const settings = createSettings({ runtime, cache: UNCACHED, logger, sections: SECTIONS });
+  const settings = createSettings({ runtime, cache: uncachedSettings, logger, sections: SECTIONS });
   return completeFooter(await settings.forWorkspace(workspaceId).value(complianceFooterSection));
 }
 
@@ -149,8 +142,18 @@ export async function sendingPaused(
   logger: Logger,
   workspaceId: Id<"ws">,
 ): Promise<boolean> {
-  const settings = createSettings({ runtime, cache: UNCACHED, logger, sections: SECTIONS });
+  const settings = createSettings({ runtime, cache: uncachedSettings, logger, sections: SECTIONS });
   return (await settings.forWorkspace(workspaceId).value(sendingPauseSection)).paused;
+}
+
+/** The workspace's send window, read straight from D1. */
+export async function sendWindowOf(
+  runtime: EventRuntime,
+  logger: Logger,
+  workspaceId: Id<"ws">,
+): Promise<SendWindow> {
+  const settings = createSettings({ runtime, cache: uncachedSettings, logger, sections: SECTIONS });
+  return await settings.forWorkspace(workspaceId).value(sendWindowSection);
 }
 
 export async function stepPolicy(
@@ -159,7 +162,7 @@ export async function stepPolicy(
   workspaceId: Id<"ws">,
   mailboxId: Id<"mbx">,
 ): Promise<StepPolicy> {
-  const settings = createSettings({ runtime, cache: UNCACHED, logger, sections: SECTIONS });
+  const settings = createSettings({ runtime, cache: uncachedSettings, logger, sections: SECTIONS });
   const window = await settings.forWorkspace(workspaceId).value(sendWindowSection);
   const testMode = await settings.forInstance().value(testModeSection);
   const footer = await settings.forWorkspace(workspaceId).value(complianceFooterSection);

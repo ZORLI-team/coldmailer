@@ -5,13 +5,13 @@
  * launch checks (AC-F042-1). Saved to the draft before moving on.
  */
 import type { Schemas } from "@ce/client";
-import { DAILY_CAP_WARMED } from "@ce/core/constants";
 import { Button, Field, Input, TextLink } from "@ce/ui";
 import { CheckCards } from "@ce/ui/patterns";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { TwoWays } from "../../../../components/guide/two-ways.tsx";
 import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wizard-frame.tsx";
+import { useSendingLimits } from "../../../settings/sending/queries.ts";
 import { lw } from "../../components/messages.ts";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { CampaignChanges } from "../../queries.ts";
@@ -30,6 +30,7 @@ export interface MailboxesStepProps extends StepProps {
 
 export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: MailboxesStepProps) {
   const navigate = useNavigate();
+  const limits = useSendingLimits();
   const [pool, setPool] = useState<string[]>([...draft.mailboxIds]);
   const [postal, setPostal] = useState(draft.footer?.postalAddress ?? "");
   const [optOut, setOptOut] = useState(
@@ -59,7 +60,9 @@ export function MailboxesStep({ draft, mailboxes, changes, onSaved, ...step }: M
     <WizardQuestion
       {...step}
       title={ct("mailboxes.title")}
-      text={ct("mailboxes.text", { cap: DAILY_CAP_WARMED })}
+      text={
+        limits === undefined ? ct("mailboxes.pick") : ct("mailboxes.text", { cap: limits.dailyCap })
+      }
       footer={
         <WizardFooter
           onBack={step.back}

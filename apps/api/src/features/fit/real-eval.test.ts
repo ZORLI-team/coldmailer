@@ -6,11 +6,12 @@
 import { WORKERS_AI_SMALL } from "@ce/adapters/models";
 import { referenceTriage } from "@ce/testing/fixtures/triage";
 import { describe, expect, it } from "vitest";
+import { CLOUDFLARE_API } from "../../platform/cloudflare/api.ts";
 import { DRAFT_SYSTEM } from "../drafting/prompts/draft-v3.ts";
 import { cleanAnswer } from "../drafting/fixtures/context.ts";
 import { reportText } from "./eval/real/report.ts";
 import { REAL_PARTS, runRealEvaluation, type RealSets, type SetFile } from "./eval/real/run.ts";
-import { CLOUDFLARE_API, restBinding } from "./eval/real/workers-ai.ts";
+import { restBinding } from "./eval/real/workers-ai.ts";
 import { standInScore } from "./fixtures/stand-in.ts";
 import { FIT_SCORE_SYSTEM } from "./prompts/score-v1.ts";
 

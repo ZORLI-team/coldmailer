@@ -8,8 +8,8 @@ import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import type { WorkerBindings } from "../../config/index.ts";
+import { workerSecretsOf } from "../../config/index.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
-import { setupSecretsOf } from "../setup/index.ts";
 import { createVault, type SecretMetadata } from "../vault/index.ts";
 import { receiveBuildBaseWebhook, type Receipt, type WebhookRequest } from "./receiver.ts";
 
@@ -26,7 +26,7 @@ export function setProvisioningClock(next: () => number): () => number {
 
 function instanceVaultOf(env: WorkerBindings) {
   const runtime = createEventRuntime(env, { now: () => clock() });
-  const { MASTER_KEY } = setupSecretsOf(env);
+  const { MASTER_KEY } = workerSecretsOf(env);
   const vault = createVault({ db: runtime.db, env: { MASTER_KEY }, now: runtime.now });
   return { runtime, vault: vault.forInstance() };
 }

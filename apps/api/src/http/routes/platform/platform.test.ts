@@ -1,7 +1,8 @@
 // T-008: GET /health and GET /config.json on the deployed Worker's app (AC-F007-3).
+import { DEFAULT_BUILDBASE_SERVER_URL } from "@ce/core/deployment";
 import { describe, expect, it } from "vitest";
 import app from "../../../index.ts";
-import { DEFAULT_BUILDBASE_SERVER_URL, type RuntimeConfigSource } from "../../../config/index.ts";
+import { type RuntimeConfigSource } from "../../../config/index.ts";
 import { CONFIGURED, errorOf, FAKE_SECRETS, get, testApp } from "../../fixtures/http.ts";
 
 describe("platform routes", () => {

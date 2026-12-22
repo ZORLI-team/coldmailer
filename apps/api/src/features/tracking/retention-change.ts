@@ -9,6 +9,7 @@
 import { EVENT_CATALOG, type EventEnvelope } from "@ce/core/events";
 import { parseWith } from "@ce/core/validation";
 import { and, eq, gt, trackingExpiry } from "@ce/db";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { createEventRuntime, type EventRuntime } from "../../events/runtime.ts";
 import { TRACKING_SETTINGS_SECTION } from "./settings.ts";
@@ -16,7 +17,7 @@ import { TRACKING_SETTINGS_SECTION } from "./settings.ts";
 export const TRACKING_RETENTION_HANDLER = "tracking.retention_rescheduler";
 
 async function workerRuntime(): Promise<EventRuntime> {
-  const { env } = await import("cloudflare:workers");
+  const env = await workerEnv();
   return createEventRuntime(env);
 }
 

@@ -7,6 +7,7 @@
 import { AppError } from "@ce/core/errors";
 import type { Logger } from "@ce/core/logger";
 import type { WorkerBindings } from "../../config/index.ts";
+import { workerSecretsOf } from "../../config/index.ts";
 import { createEventRuntime } from "../../events/runtime.ts";
 import { correlatedFetch, type Fetch } from "../../observability/index.ts";
 import {
@@ -14,7 +15,6 @@ import {
   BUILDBASE_CLIENT_SECRET,
   SETUP_ERRORS,
   setupOf,
-  setupSecretsOf,
   type BuildBasePublic,
   type Setup,
 } from "../setup/index.ts";
@@ -55,7 +55,7 @@ export function buildBaseOf(
   const setup = setupOf(env, logger);
   const send = fetchImpl ?? correlatedFetch(logger.correlationId);
   const runtime = createEventRuntime(env);
-  const { MASTER_KEY } = setupSecretsOf(env);
+  const { MASTER_KEY } = workerSecretsOf(env);
   const vault = createVault({ db: runtime.db, env: { MASTER_KEY }, now });
   const secret = async (name: string) => (await vault.forInstance().get(name)).reveal();
 

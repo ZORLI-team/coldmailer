@@ -110,7 +110,7 @@ export async function editDraft(
   }
   // One that waited for input starts waiting for approval now: its reminders start (CR-139).
   if (draft.status === "needs_input" && next.status === "needs_approval")
-    await runtime.db.batch(waitingAgain(runtime, draft, runtime.now()));
+    await runtime.db.batch(await waitingAgain(runtime, context.logger, draft, runtime.now()));
   context.logger.info("approval.edited", {
     version,
     characters: body.length,

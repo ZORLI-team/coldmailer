@@ -4,18 +4,18 @@ Every task follows these patterns. If a task seems to need a different one, file
 
 ## Runtime
 
-| Piece | What it is | Where it runs |
-| --- | --- | --- |
-| `apps/app` | Vite + React single-page app, built to static HTML, JS and CSS | Workers static assets in SPA mode on `app.<domain>`; can be served from any host on the same registrable domain |
-| `apps/api` | One Hono Worker: REST API, sign-in handlers, webhooks, tracking hosts, MCP, queue consumers, Workflows, Durable Objects, cron | Cloudflare Workers on `api.<domain>`, plus customer tracking hostnames through Cloudflare for SaaS |
-| `apps/site` | Astro site and docs, static | Workers static assets on `<domain>` (Launch phase) |
+| Piece       | What it is                                                                                                                    | Where it runs                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `apps/app`  | Vite + React single-page app, built to static HTML, JS and CSS                                                                | Workers static assets in SPA mode on `app.<domain>`; can be served from any host on the same registrable domain |
+| `apps/api`  | One Hono Worker: REST API, sign-in handlers, webhooks, tracking hosts, MCP, queue consumers, Workflows, Durable Objects, cron | Cloudflare Workers on `api.<domain>`, plus customer tracking hostnames through Cloudflare for SaaS              |
+| `apps/site` | Astro site and docs, static                                                                                                   | Workers static assets on `<domain>` (Launch phase)                                                              |
 
 The app and the API must share a registrable domain, because the session is an HttpOnly cookie set by the API. Staging uses `<STAGING_APP_WORKER>.<subdomain>.workers.dev` and `<STAGING_API_WORKER>.<subdomain>.workers.dev`, which count as one site because `workers.dev` is a public suffix; official domains replace them later (docs/DOMAINS.md). The app reads `/config.json` at startup (API base URL, BuildBase org id and client id), so one build works for every deployment.
 
 ## Monorepo layout and import rules
 
 ```text
-apps/app        imports: @ce/ui, @ce/client, @ce/brand, @ce/core (types and constants only), @buildbase/sdk/react
+apps/app        imports: @ce/ui, @ce/client, @ce/brand, @ce/core (types, constants and deployment rules only), @buildbase/sdk/react
 apps/api        imports: @ce/core, @ce/db, @ce/adapters, @ce/brand, @ce/ui/token-values (generated token values only), @buildbase/sdk (root entry), @buildbase/sdk/server, @buildbase/sdk/mcp
 apps/site       imports: @ce/ui, @ce/brand
 packages/core       domain logic, constants, errors, ids, event catalog, zod schemas, interfaces. Imports nothing internal.
@@ -34,22 +34,22 @@ Lint enforces these edges. `apps/app` never imports `@ce/db` or `@ce/adapters`; 
 
 Forward development means a feature plugs in by adding a folder and one line in a registry:
 
-| Registry | File | Add |
-| --- | --- | --- |
-| HTTP routes | `apps/api/src/http/routes/index.ts` | `register(app, "/v1/<feature>", featureRoutes)` |
-| Event handlers | `apps/api/src/events/handlers/index.ts` | `on("<event.type>", handler)` |
-| Event catalog | `packages/core/src/events/catalog.ts` | `defineEvent("<type>", 1, schema)` |
-| Queues | `apps/api/src/events/queues.ts` | Topic to queue binding map |
-| Workflows | `apps/api/src/index.ts` | `export { <Name>Workflow }` plus a binding in `wrangler.jsonc` |
-| Durable Objects | `apps/api/src/index.ts` | `export { <Name> }` plus a binding and migration tag |
-| Adapters | `packages/adapters/src/registry.ts` | `registerAdapter(manifest, factory)` |
-| Model providers | `packages/adapters/src/models/registry.ts` | `registerModelProvider(kind, factory)` |
-| MCP tools | `apps/api/src/mcp/tools/index.ts` | `defineMcpTool(...)` entry |
-| Settings sections | `apps/api/src/platform/settings/registry.ts` | Section key, zod schema, scope |
-| App routes | `apps/app/src/routes/` | New file route (TanStack Router file routing) |
-| App navigation | `apps/app/src/config/nav.ts` | Nav item |
-| DB schema | `packages/db/src/schema/index.ts` | `export * from "./<feature>"` |
-| Migrations | `packages/db/migrations/` | Next numbered `.sql` file |
+| Registry          | File                                         | Add                                                            |
+| ----------------- | -------------------------------------------- | -------------------------------------------------------------- |
+| HTTP routes       | `apps/api/src/http/routes/index.ts`          | `register(app, "/v1/<feature>", featureRoutes)`                |
+| Event handlers    | `apps/api/src/events/handlers/index.ts`      | `on("<event.type>", handler)`                                  |
+| Event catalog     | `packages/core/src/events/catalog.ts`        | `defineEvent("<type>", 1, schema)`                             |
+| Queues            | `apps/api/src/events/queues.ts`              | Topic to queue binding map                                     |
+| Workflows         | `apps/api/src/index.ts`                      | `export { <Name>Workflow }` plus a binding in `wrangler.jsonc` |
+| Durable Objects   | `apps/api/src/index.ts`                      | `export { <Name> }` plus a binding and migration tag           |
+| Adapters          | `packages/adapters/src/registry.ts`          | `registerAdapter(manifest, factory)`                           |
+| Model providers   | `packages/adapters/src/models/registry.ts`   | `registerModelProvider(kind, factory)`                         |
+| MCP tools         | `apps/api/src/mcp/tools/index.ts`            | `defineMcpTool(...)` entry                                     |
+| Settings sections | `apps/api/src/platform/settings/registry.ts` | Section key, zod schema, scope                                 |
+| App routes        | `apps/app/src/routes/`                       | New file route (TanStack Router file routing)                  |
+| App navigation    | `apps/app/src/config/nav.ts`                 | Nav item                                                       |
+| DB schema         | `packages/db/src/schema/index.ts`            | `export * from "./<feature>"`                                  |
+| Migrations        | `packages/db/migrations/`                    | Next numbered `.sql` file                                      |
 
 ## Data
 
@@ -74,13 +74,13 @@ Forward development means a feature plugs in by adding a folder and one line in 
 
 ## Long-running and ordered work
 
-| Need | Use |
-| --- | --- |
-| One contact's sequence, one company's research | Cloudflare Workflows (`SequenceWorkflow`, `ResearchWorkflow`) |
-| Everything for one mailbox: tokens, sync position, pacing, sends | `MailboxCoordinator` Durable Object, one per mailbox |
-| Live inbox updates for a workspace | `WorkspaceLive` Durable Object with WebSockets |
-| Chat agents (persona builder, copilot) | Agents SDK classes on Durable Objects |
-| Schedules | Cron Triggers: outbox sweep, catch-up sync, DNS checks, renewals |
+| Need                                                             | Use                                                              |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| One contact's sequence, one company's research                   | Cloudflare Workflows (`SequenceWorkflow`, `ResearchWorkflow`)    |
+| Everything for one mailbox: tokens, sync position, pacing, sends | `MailboxCoordinator` Durable Object, one per mailbox             |
+| Live inbox updates for a workspace                               | `WorkspaceLive` Durable Object with WebSockets                   |
+| Chat agents (persona builder, copilot)                           | Agents SDK classes on Durable Objects                            |
+| Schedules                                                        | Cron Triggers: outbox sweep, catch-up sync, DNS checks, renewals |
 
 ## Adapters
 
@@ -114,20 +114,20 @@ Every external system sits behind an interface in `@ce/core/interfaces` (`Mailbo
 
 ## Testing
 
-| Level | Tool | What |
-| --- | --- | --- |
-| Unit | Vitest | `packages/core`, pure functions, validators, renderers |
+| Level               | Tool                              | What                                                                          |
+| ------------------- | --------------------------------- | ----------------------------------------------------------------------------- |
+| Unit                | Vitest                            | `packages/core`, pure functions, validators, renderers                        |
 | Workers integration | `@cloudflare/vitest-pool-workers` | Routes, handlers, Durable Objects, Workflows against local D1, R2, KV, Queues |
-| Adapter contract | Vitest + fakes | Every adapter against the shared contract suite |
-| Browser | Playwright | User flows against the API with fakes |
+| Adapter contract    | Vitest + fakes                    | Every adapter against the shared contract suite                               |
+| Browser             | Playwright                        | User flows against the API with fakes                                         |
 
 Tests never call real providers. `@ce/testing` provides fake BuildBase, Gmail, SMTP, IMAP and model servers.
 
 ## Budgets
 
-| Budget | Limit |
-| --- | --- |
-| API Worker bundle (compressed) | 3 MB |
-| App initial JavaScript (gzip) | 250 KB |
-| Inbox list response, p95 | 300 ms |
-| Any single file | 300 lines |
+| Budget                         | Limit     |
+| ------------------------------ | --------- |
+| API Worker bundle (compressed) | 3 MB      |
+| App initial JavaScript (gzip)  | 250 KB    |
+| Inbox list response, p95       | 300 ms    |
+| Any single file                | 300 lines |

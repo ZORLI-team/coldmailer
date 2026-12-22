@@ -21,6 +21,3 @@ export function refusedFields(error: ApiError | null): ReadonlySet<string> {
   const fields = error.details["fields"];
   return new Set(Array.isArray(fields) ? fields.map(String) : []);
 }
-
-/** The public BuildBase API most organisations use; setup may name another. */
-export const BUILDBASE_DEFAULT_SERVER_URL = "https://api.console.buildbase.app";

@@ -24,7 +24,7 @@ import { idSchema } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { eq, messages } from "@ce/db";
 import { z } from "zod";
-import type { WorkerBindings } from "../../config/env.ts";
+import { workerEnv } from "../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { coordinatorOverrides } from "../../objects/mailbox-coordinator/overrides.ts";
 import {
@@ -58,13 +58,6 @@ const storedPayload = z.object({
   bounce: z.boolean(),
 });
 
-type DraftingBindings = WorkerBindings & { MASTER_KEY?: string };
-
-async function workerBindings(): Promise<DraftingBindings> {
-  const { env } = await import("cloudflare:workers");
-  return env;
-}
-
 /** What drafting runs with in the Worker: the model layer and R2. */
 async function depsFor(
   context: HandlerContext,
@@ -73,7 +66,7 @@ async function depsFor(
   // Loaded on first use: the model layer imports the event runtime, which
   // imports the handler registry, so a static import would be circular.
   const { createModelRunner, modelsContextFor } = await import("../models/index.ts");
-  const env = await workerBindings();
+  const env = await workerEnv();
   const overrides = coordinatorOverrides();
   const now = overrides.now;
   const models = modelsContextFor(

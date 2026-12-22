@@ -58,12 +58,5 @@ export {
 } from "./setup-code.ts";
 export { savedSecret, storeSecret } from "./secrets.ts";
 export { createSetupStore, type SetupStore, type StoredSetup } from "./store.ts";
-export {
-  checkSetupToken,
-  hasSetupToken,
-  sameToken,
-  setupSecretsOf,
-  tokenRetired,
-  type SetupSecrets,
-} from "./token.ts";
+export { checkSetupToken, hasSetupToken, sameToken, tokenRetired } from "./token.ts";
 export { isInstanceSetUp, setupConfigSource, setupOf, type SetupOverrides } from "./worker.ts";

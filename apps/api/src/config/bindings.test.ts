@@ -1,8 +1,9 @@
 // T-008 step 5: the bindings in wrangler.jsonc (D1, R2, KV, Queues, Analytics
 // Engine) exist in workerd under the names of docs/infrastructure.md.
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
-import type { WorkerBindings } from "./env.ts";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import type { WorkerBindings, WorkerEnv, WorkerSecrets, WorkerVariables } from "./env.ts";
+import { workerEnv } from "./worker-env.ts";
 
 const QUEUES = [
   "QUEUE_MAIL",
@@ -48,5 +49,11 @@ describe("Worker bindings", () => {
     expect(Object.keys(bindings)).toEqual(
       expect.arrayContaining(["DB", "BLOBS", "CACHE", ...QUEUES]),
     );
+  });
+
+  it("CR-153 `workerEnv` answers every binding, variable and secret `WorkerEnv` names", async () => {
+    const deployed: WorkerEnv = await workerEnv();
+    expect(deployed.DB).toBe(env.DB);
+    expectTypeOf<keyof WorkerVariables | keyof WorkerSecrets>().toExtend<keyof Cloudflare.Env>();
   });
 });

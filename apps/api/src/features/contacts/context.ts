@@ -9,27 +9,20 @@ import type { Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import type { EventRuntime } from "../../events/runtime.ts";
 import {
-  createSettings,
   type AccountSettings,
-  type SettingsCache,
+  createSettings,
+  uncachedSettings,
 } from "../../platform/settings/index.ts";
 import { domainSettings, type DnsResolver } from "../domains/index.ts";
 import { dohResolver } from "../domains/dns/doh.ts";
 import { contactsFetch } from "./network.ts";
-
-/** Reads straight from D1 (no KV). */
-const UNCACHED: SettingsCache = Object.freeze({
-  read: () => Promise.resolve(undefined),
-  write: () => Promise.resolve(),
-  clear: () => Promise.resolve(),
-});
 
 export function contactSettingsOf(
   runtime: EventRuntime,
   logger: Logger,
   workspaceId: Id<"ws">,
 ): AccountSettings {
-  return createSettings({ runtime, cache: UNCACHED, logger }).forWorkspace(workspaceId);
+  return createSettings({ runtime, cache: uncachedSettings, logger }).forWorkspace(workspaceId);
 }
 
 /** The instance's DNS-over-HTTPS resolver, through the contacts `fetch`. */

@@ -19,6 +19,7 @@ import { idSchema, type Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import { contactEmails, contacts, eq, followUps, triageResults, type ScopedQuery } from "@ce/db";
 import { z } from "zod";
+import { workerEnv } from "../../../config/index.ts";
 import type { EventHandler, HandlerContext } from "../../../events/registry.ts";
 import type { EventRuntime } from "../../../events/runtime.ts";
 import { isSuppressed } from "../../suppression/index.ts";
@@ -110,7 +111,7 @@ async function referral(
 /** The Worker's runtime; loaded on first use, since the runtime imports the handler registry. */
 const workerDeps: OutcomeDeps = {
   async runtime() {
-    const { env } = await import("cloudflare:workers");
+    const env = await workerEnv();
     const { createEventRuntime } = await import("../../../events/runtime.ts");
     return createEventRuntime(env);
   },

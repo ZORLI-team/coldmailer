@@ -18,6 +18,7 @@
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import { createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { rateLimiterOf, workerSecretsOf } from "../config/index.ts";
 import { facadeFor } from "../http/routes/auth/current.ts";
 import { defineRoute, PUBLIC, type ApiRoute } from "../http/registry.ts";
 import type { AppEnv } from "../http/types.ts";
@@ -25,9 +26,8 @@ import { auditLog } from "@ce/db";
 import { createEventRuntime } from "../events/runtime.ts";
 import { revokeAgentAccess, verifyAgentAccess } from "../platform/buildbase/index.ts";
 import { agentRequestSecret } from "./agent-client.ts";
-import { setupSecretsOf } from "../platform/setup/index.ts";
 import { agentEndpoints } from "./connection.ts";
-import { limitPerPerson, rateLimiterOf } from "./rate-limit.ts";
+import { limitPerPerson } from "./rate-limit.ts";
 import { agentTokenSecret } from "./secret.ts";
 import { apiOrigin } from "./stack.ts";
 
@@ -59,14 +59,14 @@ const isSignedOut = (error: unknown) =>
 
 async function profile(c: Context<AppEnv>): Promise<Response> {
   const where = agentEndpoints(apiOrigin(c));
-  const secret = await agentTokenSecret(setupSecretsOf(c.env).MASTER_KEY);
+  const secret = await agentTokenSecret(workerSecretsOf(c.env).MASTER_KEY);
   const auth = await verifyAgentAccess({
     authorization: c.req.header("Authorization"),
     secret,
     resource: [where.endpoint],
   });
   if (auth === null || auth.sessionId === "") return refused(where.metadata);
-  const limit = await limitPerPerson(rateLimiterOf(c.env))(auth);
+  const limit = await limitPerPerson(rateLimiterOf(c.env, "mcp"))(auth);
   if (!limit.ok)
     return new Response(JSON.stringify({ error: "rate_limited" }), {
       status: TOO_MANY,

@@ -12,6 +12,7 @@ import {
   type MailCredentials,
   type TcpConnect,
 } from "@ce/adapters";
+import { SMTP_STARTTLS_PORT } from "@ce/core/constants";
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { eq, mailboxCredentials, providerApps, type Database } from "@ce/db";
@@ -19,9 +20,6 @@ import type { CatchUpAccessToken } from "../../objects/mailbox-coordinator/pacin
 import type { Vault } from "../../platform/vault/index.ts";
 import { passwordNameOf } from "../mailboxes/index.ts";
 import { INBOUND_ERRORS } from "./errors.ts";
-
-/** RFC 6409 submission: the port that upgrades with STARTTLS; 465 and 993 are TLS from the start. */
-const STARTTLS_PORT = 587;
 
 export interface ReadNetwork {
   readonly fetch: typeof fetch;
@@ -94,7 +92,7 @@ async function passwordCredentials(
     throw new AppError(INBOUND_ERRORS.credentialsMissing, { details: { mailboxId: mailbox.id } });
   }
   const security = (port: number): "starttls" | "tls" =>
-    port === STARTTLS_PORT ? "starttls" : "tls";
+    port === SMTP_STARTTLS_PORT ? "starttls" : "tls";
   return {
     kind: "password",
     username,

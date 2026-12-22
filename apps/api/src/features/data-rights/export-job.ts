@@ -15,6 +15,7 @@ import { parseWith } from "@ce/core/validation";
 import { EXPORTS_LISTED } from "@ce/core/constants";
 import { auditLog, dataExports, desc, eq, type Database } from "@ce/db";
 import { z } from "zod";
+import { workerEnv } from "../../config/index.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
@@ -108,7 +109,7 @@ export interface ExportJobDeps {
 }
 
 const workerBlobs: ExportJobDeps = {
-  blobs: async () => (await import("cloudflare:workers")).env.BLOBS,
+  blobs: async () => (await workerEnv()).BLOBS,
 };
 
 function finish(

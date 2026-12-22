@@ -8,6 +8,7 @@ export {
   INSTANCE_ACCOUNT,
   kvSettingsCache,
   settingsCacheKey,
+  uncachedSettings,
   type SettingsCache,
   type StoredLayer,
 } from "./cache.ts";

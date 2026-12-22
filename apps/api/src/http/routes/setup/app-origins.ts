@@ -7,14 +7,10 @@
  * holder of the setup code until the first admin signs in, then only to an
  * instance admin, like the rest of setup.
  */
+import { DEFAULT_BUILDBASE_SERVER_URL } from "@ce/core/deployment";
 import { AppError } from "@ce/core/errors";
 import { createRoute } from "@hono/zod-openapi";
-import {
-  DEFAULT_BUILDBASE_SERVER_URL,
-  isWebOrigin,
-  readRuntimeConfig,
-  sameSite,
-} from "../../../config/index.ts";
+import { isWebOrigin, readRuntimeConfig, sameSite } from "../../../config/index.ts";
 import { SETUP_ERRORS } from "../../../platform/setup/index.ts";
 import { defineRoute, PUBLIC } from "../../registry.ts";
 import { errorResponse } from "../platform/error-schema.ts";

@@ -22,7 +22,8 @@ export const PACKAGE_DIRS = /** @type {const} */ ({
 
 /**
  * How a package may use another: "any" import, "types" (type-only imports),
- * "types+constants" (type-only, plus values from the /constants subpath), or
+ * "types+constants" (type-only, plus values from the /constants and
+ * /deployment subpaths), or
  * "token-values" (only the generated design-token values, no React).
  * @typedef {"any" | "types" | "types+constants" | "token-values"} EdgeKind
  */

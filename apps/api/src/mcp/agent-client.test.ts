@@ -5,13 +5,13 @@
 // client's secret when one is saved, else the sign-in client's; `GET
 // /v1/mcp/me` answers the person behind an access token. Fake values only.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { workerSecretsOf } from "../config/index.ts";
 import { API_ORIGIN, errorOf } from "../http/fixtures/http.ts";
 import {
   fromApp,
   instanceState,
   useDeploymentApi,
 } from "../http/routes/deployment/fixtures/deployment-api.ts";
-import { setupSecretsOf } from "../platform/setup/index.ts";
 import {
   agentToken,
   ENDPOINT,
@@ -244,7 +244,7 @@ describe("GET /v1/mcp/me (CR-111)", () => {
       resource: "https://elsewhere.example.com/mcp",
     });
     const now = Math.floor(Date.now() / SECONDS);
-    const secret = await agentTokenSecret(setupSecretsOf(api.workerEnv).MASTER_KEY);
+    const secret = await agentTokenSecret(workerSecretsOf(api.workerEnv).MASTER_KEY);
     const expired = await platformJwt(
       {
         sub: t.member._id,

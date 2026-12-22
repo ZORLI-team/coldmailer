@@ -14,6 +14,8 @@ import { ALLOWED_EDGES, DEV_ONLY_PACKAGE, PACKAGE_DIRS, RESTRICTED_MODULES } fro
 
 /** @type {Map<string, string>} */
 const DIR_TO_PACKAGE = new Map(Object.entries(PACKAGE_DIRS).map(([name, dir]) => [dir, name]));
+/** What a "types+constants" edge may import as values: plain data and pure rules, nothing heavy. */
+const VALUE_SUBPATHS = new Set(["constants", "deployment"]);
 const APP_PACKAGES = new Set(
   Object.entries(PACKAGE_DIRS)
     .filter(([, dir]) => dir.startsWith("apps/"))
@@ -123,11 +125,11 @@ const rule = {
       if (edge === undefined)
         return context.report({ node, messageId: "forbiddenEdge", data: { from, to } });
       if (edge === "any" || typeOnly) return;
-      if (edge === "types+constants" && subpath === "constants") return;
+      if (edge === "types+constants" && VALUE_SUBPATHS.has(subpath)) return;
       if (edge === "token-values" && subpath === "token-values") return;
       const extra =
         edge === "types+constants"
-          ? ` (and values from ${to}/constants)`
+          ? ` (and values from ${[...VALUE_SUBPATHS].map((path) => `${to}/${path}`).join(" and ")})`
           : edge === "token-values"
             ? ` (and values from ${to}/token-values)`
             : "";
