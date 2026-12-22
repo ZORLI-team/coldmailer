@@ -75,7 +75,7 @@ describe("Home", () => {
     const writeText = copySpy();
     await userEvent.click(within(next).getByRole("button", { name: "Copy prompt" }));
     expect(writeText).toHaveBeenCalledWith(
-      "In Footnote, start connecting my Google or Microsoft mailbox and give me the sign-in page to open.",
+      "In Footnote, start connecting my Google mailbox and give me the sign-in page to open.",
     );
     expect(within(next).getByText(/never sends, launches or approves/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pause all sending" })).toBeTruthy();

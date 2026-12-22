@@ -7,8 +7,8 @@
  * API, then checks the new hosts: the app's `/config.json` names the new API,
  * the API derives its base URL from the new host, and the API lets the new app
  * origin call it. It reads the Workers' variables to find any override that
- * still pins the old hosts; changing those, and the BuildBase, Google and
- * Microsoft consoles, is left to the person and printed as a list.
+ * still pins the old hosts; changing those, and the BuildBase and Google
+ * consoles, is left to the person and printed as a list.
  *
  * `--dry-run` only reads. `--check` only runs the checks (no token needed).
  * The token comes from CLOUDFLARE_API_TOKEN in the person's shell, as for
@@ -189,7 +189,7 @@ export async function switchDomains(io) {
     if (todo.length > 0) io.say("Would also need changing in the Cloudflare dashboard:");
     for (const line of todo) io.say(`  - ${line}`);
     io.say(
-      "Dry run: attached nothing. Do the BuildBase, Google and Microsoft steps of docs/DOMAINS.md, then run again without --dry-run.",
+      "Dry run: attached nothing. Do the BuildBase and Google steps of docs/DOMAINS.md, then run again without --dry-run.",
     );
     return 0;
   }

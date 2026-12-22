@@ -51,12 +51,11 @@ The script cannot change these; it prints them with your hosts. Add the new addr
 
 1. **BuildBase console:** add the sign-in return address `https://app.example.com/sign-in` to the auth client (the setup page shows it once you open the app on its new host), and change the webhook URL to `https://api.example.com/v1/webhooks/buildbase`. If agents connect over MCP, change the agent client's application token URL to `https://api.example.com/v1/mcp/token` (and its profile and revoke URLs, if set, to `/v1/mcp/me` and `/v1/mcp/revoke` on the same host; [buildbase.md](self-hosting/buildbase.md)).
 2. **Google Cloud:** add the redirect URI `https://api.example.com/v1/mailboxes/oauth/callback` to each OAuth client, and change any Gmail push subscription's URL to the push endpoint the provider app shows on the new host ([google.md](self-hosting/google.md)).
-3. **Microsoft Entra:** add the same redirect URI to each app ([microsoft.md](self-hosting/microsoft.md)).
-4. Open `https://app.example.com`, sign in, and connect (or reconnect) one mailbox to check the OAuth round trip. The script cannot sign in for you.
+3. Open `https://app.example.com`, sign in, and connect (or reconnect) one mailbox to check the OAuth round trip. The script cannot sign in for you.
 
 ## Afterwards
 
-- Remove the old workers.dev redirect URIs and webhook URL from Google, Microsoft and BuildBase.
+- Remove the old workers.dev redirect URIs and webhook URL from Google and BuildBase.
 - Set up tracking domains on the new zone ([tracking-domains.md](self-hosting/tracking-domains.md)).
 - A removed tracking domain that was ever active keeps its custom hostname on the Cloudflare for SaaS zone for `TRACKING_DOMAIN_REMOVED_KEEP_DAYS` (90 days), so unsubscribe links already sent through it keep working; the tracking domains job deletes it after that (T-085). Do not delete these custom hostnames in the dashboard, and ask their owners to leave the CNAME in place until then. If you connect the tracking setup to a new zone, the job can no longer delete the ones left on the old zone: delete them there yourself once those days have passed.
 - Turn off the workers.dev address of each Worker (**Settings** > **Domains & Routes**) once nothing points at it.

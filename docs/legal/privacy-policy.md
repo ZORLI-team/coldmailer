@@ -23,7 +23,7 @@ If you are a prospect and want to know what a sender holds about you, or want it
 
 - **Account and workspace data.** Name, email address, sign-in records, workspaces, roles and invitations. Sign-in, workspaces, roles, billing, credits and notifications are provided by BuildBase (section 7).
 - **Billing data.** Plan, credit balance and usage. Card details are handled by BuildBase's payment provider `[confirm provider]`; we do not store card numbers.
-- **Connected mailboxes.** The address of each mailbox you connect and the access you grant (Google or Microsoft sign-in tokens, or an SMTP and IMAP password). These secrets are encrypted (AES-256-GCM with a per-account key) and are never included in exports.
+- **Connected mailboxes.** The address of each mailbox you connect and the access you grant (Google sign-in tokens, or an SMTP and IMAP password). These secrets are encrypted (AES-256-GCM with a per-account key) and are never included in exports.
 - **What you create.** Offers, personas, templates, campaigns, sequences, drafts, approvals, settings, API keys (stored only as a hash), webhook endpoints and the record of who did what (audit log).
 - **Agent connections.** If you connect an AI assistant through our MCP endpoint, the grant you approved and the actions it takes on your behalf.
 - **Technical data.** A sign-in cookie that keeps you signed in (strictly necessary; we set no advertising or analytics cookies), and request logs kept by Cloudflare for security and operation `[confirm log retention]`.
@@ -62,7 +62,7 @@ Research, drafting and reply suggestions use AI models. By default these run on 
 | --- | --- | --- |
 | Cloudflare, Inc. | Hosting, database, file storage, queues, AI models (Workers AI) and AI Gateway, tracking domains | Always |
 | BuildBase `[legal entity]` | Sign-in, workspaces, roles, billing, credits, notifications, agent sign-in | Always |
-| Google (Gmail) and Microsoft (Microsoft 365) | Sending and reading mail in the mailboxes users connect | Only when a user connects that kind of mailbox; the user's own account with that provider |
+| Google (Gmail) | Sending and reading mail in the mailboxes users connect | Only when a user connects that kind of mailbox; the user's own account with that provider |
 | Exa | Company discovery | Only if a workspace turns it on and adds its own key |
 | Hunter | Finding work email addresses | Only if a workspace turns it on and adds its own key |
 | ZeroBounce | Checking that an email address exists | Only if a workspace turns it on and adds its own key |
@@ -118,7 +118,7 @@ We will post changes here and tell users by email `[number]` days before a mater
 ## Questions for the reviewing lawyer
 
 1. Which privacy laws apply (for example GDPR, UK GDPR, CCPA/CPRA, other US state laws, PIPEDA), and does the policy need region-specific sections?
-2. Are the optional, customer-keyed services (Exa, Hunter, ZeroBounce, HubSpot, model providers, Slack, Google, Microsoft) our sub-processors or the customer's own processors?
+2. Are the optional, customer-keyed services (Exa, Hunter, ZeroBounce, HubSpot, model providers, Slack, Google) our sub-processors or the customer's own processors?
 3. Do we owe prospects a notice of our own (for example under GDPR Article 14), or does the customer's notice cover it?
 4. Retention periods marked `[period]`, and whether the export file lifetime (7 days) suits.
 5. Whether tracking opens and clicks needs consent in any market beyond France, and whether the defaults should change.

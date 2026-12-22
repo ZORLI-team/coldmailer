@@ -8,7 +8,7 @@ These terms are an agreement between `[Operator legal name]` ("we") and the busi
 
 ## 1. The service
 
-The service helps you research companies, write outreach emails that cite their sources, send them from mailboxes you own, and answer replies. It sends only from mailboxes you connect (Google, Microsoft or your own SMTP and IMAP host); it never sends cold email through a bulk email provider. The software is open source; these terms cover our hosted service, not copies you run yourself, which the software licence (AGPL-3.0 for the apps) governs.
+The service helps you research companies, write outreach emails that cite their sources, send them from mailboxes you own, and answer replies. It sends only from mailboxes you connect (Google or your own SMTP and IMAP host); it never sends cold email through a bulk email provider. The software is open source; these terms cover our hosted service, not copies you run yourself, which the software licence (AGPL-3.0 for the apps) governs.
 
 ## 2. Accounts and workspaces
 
@@ -23,7 +23,7 @@ You are the sender of every email sent from your workspace. You must:
 1. Follow the [acceptable use policy](acceptable-use-policy.md), including its cold email rules.
 2. Have a lawful basis to contact each person you import or email, and give them any notice the law requires.
 3. Comply with the laws that apply to your outreach, which may include CAN-SPAM (US), CASL (Canada), GDPR and ePrivacy rules as implemented locally (EU), UK GDPR and PECR (UK), and others `[lawyer to confirm list]`.
-4. Comply with the terms of your mail providers (Google, Microsoft or your SMTP host) and of any optional service you connect.
+4. Comply with the terms of your mail providers (Google or your SMTP host) and of any optional service you connect.
 5. Review what AI writes before it is sent. Drafts can be wrong. A person approves every email unless you turn on autopilot for a reply type, and you are responsible for what is sent either way.
 
 ## 4. Built-in safeguards

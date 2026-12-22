@@ -121,5 +121,5 @@
   "prompt.offer": "In {product}, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.",
   "prompt.persona": "In {product}, show me the persona templates, then start a persona for my offer from the one that fits best.",
   "prompt.sequence": "In {product}, show me the sequence templates, then start a sequence from the one that fits my persona.",
-  "prompt.mailbox": "In {product}, start connecting my Google or Microsoft mailbox and give me the sign-in page to open."
+  "prompt.mailbox": "In {product}, start connecting my Google mailbox and give me the sign-in page to open."
 }

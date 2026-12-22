@@ -75,7 +75,6 @@ describe("the wizard pattern", () => {
       "prompt.mailbox": ["start_mailbox_connection"],
       "prompt.any": ["get_mailbox_connect_options", "start_mailbox_connection"],
       "prompt.google": ["start_mailbox_connection"],
-      "prompt.microsoft": ["start_mailbox_connection"],
       "prompt.smtp": ["get_smtp_connect_link"],
     };
     const prompts: Record<string, string> = Object.fromEntries(

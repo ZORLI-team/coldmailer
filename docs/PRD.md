@@ -69,7 +69,7 @@ BuildBase sign-in on the Worker, workspace provisioning from BuildBase webhooks,
 The `@ce/ui` package from the Cold Email System design system (self-hosted fonts, light and dark tokens, nine components), the static app shell built from BuildBase's Vite admin-dashboard example, and the typed API client.
 
 ### E3 Mailboxes and sending (F-017 to F-024)
-Provider apps managed in the console (any number of Google and Microsoft apps), mailbox connection, the Gmail and SMTP/IMAP adapters, the mailbox coordinator (tokens, pacing, health), sending domains with DNS checks, suppression and unsubscribe, and the single send interface with templates and signatures.
+Provider apps managed in the console (any number of Google apps), mailbox connection, the Gmail and SMTP/IMAP adapters, the mailbox coordinator (tokens, pacing, health), sending domains with DNS checks, suppression and unsubscribe, and the single send interface with templates and signatures.
 
 ### E4 Inbox and AI replies (F-025 to F-031)
 Inbound sync and threading, the model layer (any model through one interface; Workers AI by default), triage, the unified inbox with search, reply drafting from ten context layers, approval and in-thread sending, and notifications.
@@ -81,7 +81,7 @@ Versioned multi-step sequences run by one Workflow per enrolled contact, stoppin
 Offers, personas and the persona builder agent, the shared template library from BuildBase Collections, prospect import and discovery, the research Workflow, fit scoring, contact finding and verification, the angle writer with evidence checks, the review queue, campaigns, results, and company ownership with do-not-contact imports.
 
 ### E7 Tracking and deliverability (F-044 to F-047)
-Microsoft 365 mailboxes, branded tracking domains, link and open tracking (off by default), and machine-versus-person classification of opens and clicks.
+Branded tracking domains, link and open tracking (off by default), and machine-versus-person classification of opens and clicks.
 
 ### E8 Integrations and agents (F-048 to F-049)
 Outgoing webhooks, the public API with keys, and the MCP endpoint for AI agents.
@@ -138,5 +138,5 @@ See `docs/plan/DECISIONS.md`. Items marked default, pending review: product name
 - **Evidence:** a quoted snippet saved from a prospect's own pages.
 - **Gate:** the human approval that ends a phase.
 - **Persona:** the versioned description of who to target and why.
-- **Provider app:** one OAuth registration (Google or Microsoft) used to connect mailboxes.
+- **Provider app:** one OAuth registration (Google) used to connect mailboxes.
 - **Suppression:** the account-wide do-not-contact list.

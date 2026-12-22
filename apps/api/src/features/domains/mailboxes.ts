@@ -48,11 +48,10 @@ export async function mailboxesOn(
   return (await mailboxesByDomain(db, workspaceId)).get(domain) ?? [];
 }
 
-/** The selectors each provider signs with by default; others use a usual name. */
-const PROVIDER_SELECTORS: Readonly<Record<MailboxProvider, readonly string[]>> = {
+/** The selectors Google signs with by default; other hosts use a usual name. */
+const PROVIDER_SELECTORS: Readonly<Partial<Record<MailboxProvider, readonly string[]>>> = {
   google: ["google"],
-  microsoft: ["selector1", "selector2"],
-  smtp: ["default", "dkim", "mail", "s1", "s2", "k1"],
+  smtp: ["default", "dkim", "mail", "s1", "s2", "k1", "selector1", "selector2"],
 };
 
 /**
@@ -68,5 +67,5 @@ export function selectorsFor(
     mailboxesOnDomain.length === 0
       ? (Object.keys(PROVIDER_SELECTORS) as MailboxProvider[])
       : mailboxesOnDomain.map((mailbox) => mailbox.provider);
-  return [...new Set(providers.flatMap((provider) => PROVIDER_SELECTORS[provider]))];
+  return [...new Set(providers.flatMap((provider) => PROVIDER_SELECTORS[provider] ?? []))];
 }

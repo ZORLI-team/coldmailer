@@ -1,13 +1,10 @@
 // T-021: a provider app's health shows its status (Active, Testing warning,
-// Broken), the mailboxes using it, refresh failures in 24 hours and the
-// Microsoft secret's expiry (AC-F017-4).
-import {
-  PROVIDER_APP_FAILURE_WINDOW_HOURS,
-  PROVIDER_APP_SECRET_WARN_DAYS,
-} from "@ce/core/constants";
+// Broken), the mailboxes using it and refresh failures in 24 hours (AC-F017-4).
+import { PROVIDER_APP_FAILURE_WINDOW_HOURS } from "@ce/core/constants";
 import { newId, type Id } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
-import { healthStatus, secretExpiresInDays } from "./health.ts";
+import { healthStatus } from "./health.ts";
+import { errorOf } from "../../http/fixtures/http.ts";
 import {
   added,
   admin,
@@ -15,7 +12,7 @@ import {
   db,
   googleApp,
   listed,
-  microsoftApp,
+  storedMicrosoftApp,
   newWorkspace,
   reportBroken,
   send,
@@ -23,51 +20,35 @@ import {
 } from "./fixtures/provider-apps-api.ts";
 import { recordRefreshFailure } from "./failures.ts";
 import { providerAppMailboxes } from "./usage.ts";
-import { timeToDay } from "./model.ts";
 
 useProviderAppsApi();
 
 const PATH = "/v1/provider-apps";
 const MS_PER_HOUR = 60 * 60 * 1000;
-const MS_PER_DAY = 24 * MS_PER_HOUR;
 
 const base = {
   provider: "google" as const,
   audience: "internal" as const,
   publishingStatus: null,
-  secretExpiresAt: null,
   disabledAt: null,
   brokenAt: null,
 };
 
 describe("healthStatus", () => {
-  it("AC-F017-4 orders the statuses: disabled, broken, expired, testing, expiring, active", () => {
+  it("AC-F017-4 orders the statuses: unsupported, disabled, broken, testing, active", () => {
     const now = Date.UTC(2026, 10, 15);
     const testing = {
       ...base,
       audience: "external" as const,
       publishingStatus: "testing" as const,
     };
-    const microsoft = {
-      ...base,
-      provider: "microsoft" as const,
-      audience: "multi_tenant" as const,
-    };
-    const soon = now + PROVIDER_APP_SECRET_WARN_DAYS * MS_PER_DAY;
-    const later = soon + MS_PER_DAY;
-    expect(healthStatus(base, now)).toBe("active");
-    expect(healthStatus({ ...testing, publishingStatus: "production" }, now)).toBe("active");
-    expect(healthStatus(testing, now)).toBe("testing");
-    expect(healthStatus({ ...testing, brokenAt: now }, now)).toBe("broken");
-    expect(healthStatus({ ...testing, brokenAt: now, disabledAt: now }, now)).toBe("disabled");
-    expect(healthStatus({ ...microsoft, secretExpiresAt: later }, now)).toBe("active");
-    expect(healthStatus({ ...microsoft, secretExpiresAt: soon }, now)).toBe("secret_expiring");
-    expect(healthStatus({ ...microsoft, secretExpiresAt: now }, now)).toBe("secret_expired");
-    expect(secretExpiresInDays({ ...microsoft, secretExpiresAt: soon }, now)).toBe(
-      PROVIDER_APP_SECRET_WARN_DAYS,
-    );
-    expect(secretExpiresInDays({ ...microsoft, secretExpiresAt: now - MS_PER_DAY }, now)).toBe(-1);
-    expect(secretExpiresInDays(base, now)).toBeNull();
+    expect(healthStatus(base)).toBe("active");
+    expect(healthStatus({ ...testing, publishingStatus: "production" })).toBe("active");
+    expect(healthStatus(testing)).toBe("testing");
+    expect(healthStatus({ ...testing, brokenAt: now })).toBe("broken");
+    expect(healthStatus({ ...testing, brokenAt: now, disabledAt: now })).toBe("disabled");
+    const microsoft = { ...base, provider: "microsoft" as const, disabledAt: now };
+    expect(healthStatus(microsoft)).toBe("unsupported");
   });
 });
 
@@ -87,7 +68,7 @@ describe("a provider app's health in the console", () => {
       ),
     );
     const broken = await added(
-      await send("POST", PATH, as, microsoftApp({ name: "Footnote Microsoft" })),
+      await send("POST", PATH, as, googleApp({ name: "Footnote Google" })),
     );
     expect(await reportBroken(ws, broken.id)).toBe(true);
     const byId = new Map((await listed(PATH, as)).map((item) => [item.id, item.health]));
@@ -141,24 +122,13 @@ describe("a provider app's health in the console", () => {
     }
   });
 
-  it("AC-F017-4 shows the days until a Microsoft secret expires, and warns before it does", async () => {
+  it("CR-146 an app stored for Microsoft is listed as unsupported, and cannot be used or changed", async () => {
     const ws = newWorkspace();
     const as = admin(ws);
-    const now = clock.now();
-    const expiring = timeToDay(now + (PROVIDER_APP_SECRET_WARN_DAYS - 7) * MS_PER_DAY);
-    const app = await added(
-      await send("POST", PATH, as, microsoftApp({ secretExpiresOn: expiring })),
-    );
-    expect(app.health).toMatchObject({
-      status: "secret_expiring",
-      usable: true,
-      secretExpiresInDays: PROVIDER_APP_SECRET_WARN_DAYS - 7,
-    });
-    const expired = await send("PATCH", `${PATH}/${app.id}`, as, {
-      secretExpiresOn: timeToDay(now - MS_PER_DAY),
-    });
-    expect(await expired.json()).toMatchObject({
-      providerApp: { health: { status: "secret_expired", usable: false } },
-    });
+    const id = await storedMicrosoftApp(ws, "Footnote Microsoft");
+    const stored = (await listed(PATH, as)).find((item) => item.id === id);
+    expect(stored?.health).toMatchObject({ status: "unsupported", usable: false });
+    const changed = await send("PATCH", `${PATH}/${id}`, as, { name: "Renamed" });
+    expect((await errorOf(changed)).code).toBe("provider_app.invalid_fields");
   });
 });

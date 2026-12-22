@@ -1541,20 +1541,6 @@ export interface Operations {
     output: Schemas.GmailPushReceipt;
     errorStatus: 400 | 401 | 404 | 503;
   };
-  /** Receive a Microsoft Graph notification: `POST /v1/webhooks/graph/{channel}`, public. */
-  receiveGraphNotification: {
-    input: {
-      path: {
-        channel: "notifications" | "lifecycle";
-      };
-      query?: {
-        validationToken?: string;
-      };
-    };
-    inputRequired: true;
-    output: undefined;
-    errorStatus: 400 | 401;
-  };
   /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
   rejectAngle: {
     input: {
@@ -2342,7 +2328,7 @@ export interface Operations {
     output: Schemas.Sequence;
     errorStatus: 400 | 401 | 403 | 404 | 422 | 503;
   };
-  /** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
+  /** Start connecting a Google mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
   startMailboxOAuth: {
     input: {
       body: Schemas.StartMailboxOAuth;
@@ -4056,17 +4042,6 @@ export const operations = {
     path: "/v1/webhooks/gmail/{account}/{providerAppId}",
     pathParams: ["account", "providerAppId"],
     queryParams: [],
-    headerParams: [],
-    body: false,
-    successStatus: 200,
-    permission: "public",
-    recentSignIn: false,
-  },
-  receiveGraphNotification: {
-    method: "POST",
-    path: "/v1/webhooks/graph/{channel}",
-    pathParams: ["channel"],
-    queryParams: ["validationToken"],
     headerParams: [],
     body: false,
     successStatus: 200,

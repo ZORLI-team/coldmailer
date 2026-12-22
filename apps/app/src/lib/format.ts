@@ -1,19 +1,12 @@
 /**
  * The one place the app formats dates and numbers (CR-123, UI-15). One
  * locale, British English like the app's copy, so every pane of a screen
- * writes "5 Nov" the same way. Times are in the reader's own time zone,
- * except the UTC dates a provider gives (formatDateUtc).
+ * writes "5 Nov" the same way. Times are in the reader's own time zone.
  */
 export const LOCALE = "en-GB";
 
 const DAY = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" });
 const DATE = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
-const DATE_UTC = new Intl.DateTimeFormat(LOCALE, {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
 const TIME = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit" });
 const CLOCK = new Intl.DateTimeFormat(LOCALE, {
   hour: "numeric",
@@ -50,8 +43,6 @@ export const formatDay = (at: When): string => {
 };
 /** "5 Nov 2026". */
 export const formatDate = (at: When): string => DATE.format(dateOf(at));
-/** "5 Nov 2026" for a date given in UTC, such as a secret's expiry. */
-export const formatDateUtc = (at: When): string => DATE_UTC.format(dateOf(at));
 /** "09:42". */
 export const formatTime = (at: When): string => TIME.format(dateOf(at));
 /** "09:42:30". */

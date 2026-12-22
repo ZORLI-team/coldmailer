@@ -14,7 +14,6 @@ import { z } from "zod";
 import type { MailboxAdapter, MailboxAdapterContext } from "./mail/contract/types.ts";
 import { MAIL_PROVIDERS } from "./mail/contract/types.ts";
 import { createGmailAdapter, gmailManifest } from "./mail/gmail/index.ts";
-import { createGraphAdapter, graphManifest } from "./mail/graph/index.ts";
 import { createSmtpImapAdapter, smtpImapManifest } from "./mail/smtp-imap/index.ts";
 import { createSlackAdapter } from "./integrations/slack/adapter.ts";
 import { slackManifest } from "./integrations/slack/manifest.ts";
@@ -221,11 +220,10 @@ export const adapterRegistry = createAdapterRegistry();
 export const registerAdapter: AdapterRegistry["register"] = (manifest, factory) =>
   adapterRegistry.register(manifest, factory);
 
-// Installed adapters, one line each (T-025 Gmail, T-026 SMTP and IMAP, T-056 Microsoft 365, T-038 Slack, T-047 Exa,
+// Installed adapters, one line each (T-025 Gmail, T-026 SMTP and IMAP, T-038 Slack, T-047 Exa,
 // T-050 Hunter and ZeroBounce, T-062 HubSpot).
 registerAdapter(gmailManifest, createGmailAdapter);
 registerAdapter(smtpImapManifest, createSmtpImapAdapter);
-registerAdapter(graphManifest, createGraphAdapter);
 registerAdapter(slackManifest, createSlackAdapter);
 registerAdapter(exaManifest, createExaAdapter);
 registerAdapter(hunterManifest, createHunterAdapter);

@@ -1,5 +1,5 @@
 // T-089 (CR-112): the mailbox and sending-domain tools through the MCP
-// endpoint, as the granting person: a Google or Microsoft mailbox is started
+// endpoint, as the granting person: a Google mailbox is started
 // by the agent and finished by the person on the provider's page; SMTP and
 // IMAP are a link to the app's form and no tool takes a password; sending
 // domains are added and checked with DNS lookups only (the fake resolver).
@@ -45,7 +45,7 @@ describe("mailboxes over MCP", () => {
   it("CL-SEC-01 T-089 start_mailbox_connection needs mailboxes.connect and a provider app the workspace may use", async () => {
     const t = await outreachTeam(api);
     const other = await outreachTeam(api);
-    const theirs = await providerApp(other.workspaceId, "microsoft");
+    const theirs = await providerApp(other.workspaceId);
     const refused = await callTool(api, t.memberToken, "start_mailbox_connection", {
       providerAppId: theirs.id,
       visibility: "shared",

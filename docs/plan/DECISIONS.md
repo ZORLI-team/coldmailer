@@ -62,7 +62,7 @@ Why: Automatic retries, traceability.
 
 **Status:** decided
 
-Cold mail is sent only from mailbox adapters (Gmail, Graph, SMTP); ESPs never carry cold mail.
+Cold mail is sent only from mailbox adapters (Gmail, SMTP); ESPs never carry cold mail.
 
 Why: ESP terms forbid cold outreach.
 

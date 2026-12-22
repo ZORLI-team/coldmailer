@@ -8,8 +8,8 @@ import type { Id } from "@ce/core/ids";
 import type { Database } from "@ce/db";
 import { gmailPushPath } from "../../http/routes/webhooks/gmail/index.ts";
 import type { SecretMetadata } from "../../platform/vault/index.ts";
-import { healthStatus, isUsable, secretExpiresInDays, type HealthStatus } from "./health.ts";
-import { secretNameOf, timeToDay } from "./model.ts";
+import { healthStatus, isUsable, type HealthStatus } from "./health.ts";
+import { secretNameOf } from "./model.ts";
 import { countRefreshFailures, type ProviderAppRow } from "./store.ts";
 import type { MailboxCounters } from "./usage.ts";
 
@@ -26,9 +26,7 @@ export interface ProviderAppView {
   secretMasked: string;
   audience: ProviderAppRow["audience"];
   publishingStatus: ProviderAppRow["publishingStatus"];
-  tenantId: string | null;
   pubsubTopic: string | null;
-  secretExpiresOn: string | null;
   disabled: boolean;
   brokenAt: number | null;
   redirectUri: string;
@@ -39,7 +37,6 @@ export interface ProviderAppView {
     usable: boolean;
     mailboxes: number;
     refreshFailures: number;
-    secretExpiresInDays: number | null;
   };
   createdAt: number;
   updatedAt: number;
@@ -70,7 +67,7 @@ function pushEndpointOf(row: ProviderAppRow, redirectUri: string): string | null
 export async function viewOf(row: ProviderAppRow, context: ViewContext): Promise<ProviderAppView> {
   const id = row.id as Id<"app">;
   const since = context.now - PROVIDER_APP_FAILURE_WINDOW_HOURS * MS_PER_HOUR;
-  const status = healthStatus(row, context.now);
+  const status = healthStatus(row);
   return {
     id,
     provider: row.provider,
@@ -80,9 +77,7 @@ export async function viewOf(row: ProviderAppRow, context: ViewContext): Promise
     secretMasked: context.secrets.get(secretNameOf(id))?.masked ?? "",
     audience: row.audience,
     publishingStatus: row.publishingStatus,
-    tenantId: row.tenantId,
     pubsubTopic: row.pubsubTopic,
-    secretExpiresOn: row.secretExpiresAt === null ? null : timeToDay(row.secretExpiresAt),
     disabled: row.disabledAt !== null,
     brokenAt: row.brokenAt,
     redirectUri: context.redirectUri,
@@ -92,7 +87,6 @@ export async function viewOf(row: ProviderAppRow, context: ViewContext): Promise
       usable: isUsable(status),
       mailboxes: await context.mailboxes.count(context.db, id, context.viewer),
       refreshFailures: await countRefreshFailures(context.db, row, since),
-      secretExpiresInDays: secretExpiresInDays(row, context.now),
     },
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

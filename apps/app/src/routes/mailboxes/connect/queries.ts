@@ -18,7 +18,7 @@ export type Mailbox = Schemas.Mailbox;
 export type ConnectOptions = Schemas.MailboxConnectOptions;
 export type SmtpMailbox = Schemas.SmtpMailbox;
 export type Visibility = Mailbox["visibility"];
-export type OAuthProvider = "google" | "microsoft";
+export type OAuthProvider = "google";
 
 export function useMailboxes() {
   return useListMailboxes({}, { enabled: useWorkspaceChosen() });

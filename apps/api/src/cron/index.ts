@@ -20,7 +20,6 @@ import { recheckSendingDomains } from "../features/domains/index.ts";
 import { checkTrackingDomains } from "../features/tracking-domains/index.ts";
 import { purgeExpiredTracking } from "../features/tracking/index.ts";
 import { purgeExpiredDeliveries, retryWebhooksJob } from "../features/webhooks-out/index.ts";
-import { keepGraphSubscriptionsJob } from "../http/routes/webhooks/graph/index.ts";
 import { checkAlerts } from "../observability/alerts.ts";
 import { archivedWorkspacePurge } from "./archived-purge.ts";
 import { purgeOldEvents } from "./event-retention.ts";
@@ -47,8 +46,6 @@ const JOBS: readonly { name: string; everySeconds: number; job: CronJob }[] = [
   { name: "approval_reminders", everySeconds: SECONDS_PER_MINUTE, job: remindApprovers },
   // Not-now follow-ups (CR-139): the owners of the threads whose day has come are told, each minute.
   { name: "follow_ups", everySeconds: SECONDS_PER_MINUTE, job: dueFollowUps },
-  // Microsoft 365 subscriptions (AC-F044-2): made, renewed and recovered when due, each minute.
-  { name: "graph_subscriptions", everySeconds: SECONDS_PER_MINUTE, job: keepGraphSubscriptionsJob },
   // Tracking domains (AC-F045-3): pending ones until active, the others daily, the due ones each minute.
   { name: "tracking_domains", everySeconds: SECONDS_PER_MINUTE, job: checkTrackingDomains },
   // Opens and clicks past their retention (AC-F046-3): the due workspaces' expired ones, each minute.

@@ -907,7 +907,7 @@
           "provider": {
             "type": "string",
             "enum": ["google", "microsoft"],
-            "description": "Google or Microsoft."
+            "description": "`microsoft` only for an app added before CR-146, which is no longer supported."
           },
           "name": { "type": "string" },
           "scope": {
@@ -919,17 +919,14 @@
           "secretMasked": { "type": "string", "example": "••••4f2a" },
           "audience": {
             "type": "string",
-            "enum": ["internal", "external", "single_tenant", "multi_tenant"],
-            "description": "Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`."
+            "enum": ["internal", "external", "single_tenant", "multi_tenant"]
           },
           "publishingStatus": {
             "type": ["string", "null"],
             "enum": ["testing", "production", null],
             "description": "External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`."
           },
-          "tenantId": { "type": ["string", "null"] },
           "pubsubTopic": { "type": ["string", "null"] },
-          "secretExpiresOn": { "type": ["string", "null"] },
           "disabled": { "type": "boolean" },
           "brokenAt": { "type": ["integer", "null"] },
           "redirectUri": {
@@ -945,14 +942,7 @@
             "properties": {
               "status": {
                 "type": "string",
-                "enum": [
-                  "active",
-                  "testing",
-                  "secret_expiring",
-                  "secret_expired",
-                  "broken",
-                  "disabled"
-                ]
+                "enum": ["active", "testing", "broken", "disabled", "unsupported"]
               },
               "usable": {
                 "type": "boolean",
@@ -963,10 +953,9 @@
                 "type": "integer",
                 "minimum": 0,
                 "description": "Token refreshes that failed in the last 24 hours."
-              },
-              "secretExpiresInDays": { "type": ["integer", "null"] }
+              }
             },
-            "required": ["status", "usable", "mailboxes", "refreshFailures", "secretExpiresInDays"]
+            "required": ["status", "usable", "mailboxes", "refreshFailures"]
           },
           "createdAt": { "type": "integer" },
           "updatedAt": { "type": "integer" }
@@ -980,9 +969,7 @@
           "secretMasked",
           "audience",
           "publishingStatus",
-          "tenantId",
           "pubsubTopic",
-          "secretExpiresOn",
           "disabled",
           "brokenAt",
           "redirectUri",
@@ -1000,11 +987,7 @@
       "NewProviderApp": {
         "type": "object",
         "properties": {
-          "provider": {
-            "type": "string",
-            "enum": ["google", "microsoft"],
-            "description": "Google or Microsoft."
-          },
+          "provider": { "type": "string", "enum": ["google"], "description": "Google." },
           "name": {
             "type": "string",
             "minLength": 1,
@@ -1019,30 +1002,19 @@
           },
           "audience": {
             "type": "string",
-            "enum": ["internal", "external", "single_tenant", "multi_tenant"],
-            "description": "Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`."
+            "enum": ["internal", "external"],
+            "description": "`internal` (one Google Workspace) or `external`."
           },
           "publishingStatus": {
             "type": ["string", "null"],
             "enum": ["testing", "production", null],
             "description": "External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`."
           },
-          "tenantId": {
-            "type": ["string", "null"],
-            "minLength": 1,
-            "description": "Single-tenant Microsoft apps only: the directory (tenant) id or domain."
-          },
           "pubsubTopic": {
             "type": ["string", "null"],
             "minLength": 1,
             "description": "Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push.",
             "example": "projects/acme-mail/topics/gmail-push"
-          },
-          "secretExpiresOn": {
-            "type": ["string", "null"],
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`).",
-            "example": "2027-05-31"
           }
         },
         "required": ["provider", "name", "clientId", "clientSecret", "audience"],
@@ -1060,30 +1032,19 @@
           },
           "audience": {
             "type": "string",
-            "enum": ["internal", "external", "single_tenant", "multi_tenant"],
-            "description": "Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`."
+            "enum": ["internal", "external"],
+            "description": "`internal` (one Google Workspace) or `external`."
           },
           "publishingStatus": {
             "type": ["string", "null"],
             "enum": ["testing", "production", null],
             "description": "External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`."
           },
-          "tenantId": {
-            "type": ["string", "null"],
-            "minLength": 1,
-            "description": "Single-tenant Microsoft apps only: the directory (tenant) id or domain."
-          },
           "pubsubTopic": {
             "type": ["string", "null"],
             "minLength": 1,
             "description": "Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push.",
             "example": "projects/acme-mail/topics/gmail-push"
-          },
-          "secretExpiresOn": {
-            "type": ["string", "null"],
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`).",
-            "example": "2027-05-31"
           },
           "disabled": {
             "type": "boolean",
@@ -1105,7 +1066,11 @@
           "id": { "type": "string" },
           "address": { "type": "string" },
           "displayName": { "type": ["string", "null"] },
-          "provider": { "type": "string", "enum": ["google", "microsoft", "smtp"] },
+          "provider": {
+            "type": "string",
+            "enum": ["google", "microsoft", "smtp"],
+            "description": "`microsoft` only for a mailbox connected before CR-146: it no longer sends or reads, and can only be removed."
+          },
           "providerAppId": { "type": ["string", "null"] },
           "visibility": {
             "type": "string",
@@ -1144,7 +1109,7 @@
               "properties": {
                 "id": { "type": "string" },
                 "name": { "type": "string" },
-                "provider": { "type": "string", "enum": ["google", "microsoft"] },
+                "provider": { "type": "string", "enum": ["google"] },
                 "scope": { "type": "string", "enum": ["workspace", "instance"] }
               },
               "required": ["id", "name", "provider", "scope"]
@@ -1152,12 +1117,8 @@
           },
           "available": {
             "type": "object",
-            "properties": {
-              "google": { "type": "boolean" },
-              "microsoft": { "type": "boolean" },
-              "smtp": { "type": "boolean" }
-            },
-            "required": ["google", "microsoft", "smtp"],
+            "properties": { "google": { "type": "boolean" }, "smtp": { "type": "boolean" } },
+            "required": ["google", "smtp"],
             "description": "Whether this server has the adapter to connect each kind."
           },
           "smtpPorts": { "type": "array", "items": { "type": "integer" } },
@@ -1474,17 +1435,6 @@
           "outcome": { "type": "string", "enum": ["woken", "ignored", "replayed"] }
         },
         "required": ["received", "outcome"],
-        "additionalProperties": false
-      },
-      "GraphNotificationReceipt": {
-        "type": "object",
-        "properties": {
-          "received": { "type": "boolean", "enum": [true] },
-          "woken": { "type": "integer", "minimum": 0 },
-          "recovering": { "type": "integer", "minimum": 0 },
-          "ignored": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["received", "woken", "recovering", "ignored"],
         "additionalProperties": false
       },
       "ModelsOverview": {
@@ -2489,7 +2439,11 @@
           "id": { "type": "string" },
           "address": { "type": "string" },
           "displayName": { "type": ["string", "null"] },
-          "provider": { "type": "string", "enum": ["google", "microsoft", "smtp"] },
+          "provider": {
+            "type": "string",
+            "enum": ["google", "microsoft", "smtp"],
+            "description": "`microsoft` only for a mailbox connected before CR-146, which can only be removed."
+          },
           "visibility": { "type": "string", "enum": ["personal", "shared"] },
           "mine": { "type": "boolean", "description": "The viewer connected it." },
           "access": {
@@ -8875,7 +8829,7 @@
         "operationId": "listProviderApps",
         "tags": ["provider-apps"],
         "summary": "List the provider apps this workspace may use",
-        "description": "The workspace's own Google and Microsoft apps by name, then the instance's, each with the redirect URI to register and its health.",
+        "description": "The workspace's own Google apps by name, then the instance's, each with the redirect URI to register and its health.",
         "x-permission": "settings.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
@@ -9064,7 +9018,7 @@
         "operationId": "getMailboxConnectOptions",
         "tags": ["mailboxes"],
         "summary": "What a mailbox may be connected through",
-        "description": "The usable provider apps (the workspace's own by name, then the instance's), whether this server can connect Google, Microsoft and SMTP and IMAP mailboxes, and the ports accepted.",
+        "description": "The usable provider apps (the workspace's own by name, then the instance's), whether this server can connect Google and SMTP and IMAP mailboxes, and the ports accepted.",
         "x-permission": "mailboxes.connect",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
@@ -9095,7 +9049,7 @@
       "post": {
         "operationId": "startMailboxOAuth",
         "tags": ["mailboxes"],
-        "summary": "Start connecting a Google or Microsoft mailbox",
+        "summary": "Start connecting a Google mailbox",
         "description": "Saves a one-time state with a PKCE verifier for OAUTH_STATE_TTL_SECONDS and answers the provider's sign-in page. The provider sends the person back to `/v1/mailboxes/oauth/callback`.",
         "x-permission": "mailboxes.connect",
         "security": [{ "session": [] }, { "apiKey": [] }],
@@ -9719,59 +9673,6 @@
           },
           "503": {
             "description": "Google's signing keys could not be read; Pub/Sub tries again.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/v1/webhooks/graph/{channel}": {
-      "post": {
-        "operationId": "receiveGraphNotification",
-        "tags": ["webhooks"],
-        "summary": "Receive a Microsoft Graph notification",
-        "description": "Graph's change notifications (`notifications`) and lifecycle notifications (`lifecycle`: reauthorizationRequired, subscriptionRemoved, missed) for Microsoft 365 mailboxes, `{ value: [{ subscriptionId, clientState, ... }] }`. Each must name a subscription this server keeps and carry its clientState. With `validationToken` in the query, Graph is validating the URL: the token is answered as plain text.",
-        "x-permission": "public",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "enum": ["notifications", "lifecycle"],
-              "example": "notifications"
-            },
-            "required": true,
-            "name": "channel",
-            "in": "path"
-          },
-          {
-            "schema": { "type": "string", "example": "Validation: abc" },
-            "required": false,
-            "name": "validationToken",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A validation request: the validation token, as plain text.",
-            "content": { "text/plain": { "schema": { "type": "string" } } }
-          },
-          "202": {
-            "description": "The notifications were verified and acted on.",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/GraphNotificationReceipt" }
-              }
-            }
-          },
-          "400": {
-            "description": "The body is not Graph's notification shape, or the validation token is empty.",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          },
-          "401": {
-            "description": "No notification named a subscription of ours with its clientState.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

@@ -33,7 +33,7 @@ describe("Home as the guide", () => {
     expect(within(next).getByText("Takes")).toBeTruthy();
     expect(within(next).getByText(/^About 5 minutes/)).toBeTruthy();
     expect(within(next).getByText("Have ready")).toBeTruthy();
-    expect(within(next).getByText(/Google and Microsoft need a provider app first/)).toBeTruthy();
+    expect(within(next).getByText(/Google needs a provider app first/)).toBeTruthy();
     expect(
       within(next).getByRole("link", { name: "Connect your agent" }).getAttribute("href"),
     ).toBe("/settings/connect-agent");

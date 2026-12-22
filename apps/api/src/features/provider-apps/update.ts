@@ -29,18 +29,8 @@ export type ProviderAppChanges = Partial<Omit<ProviderAppFields, "provider">> & 
 };
 
 function fieldsOf(row: ProviderAppRow): ProviderAppFields {
-  const { provider, name, clientId, audience, publishingStatus, tenantId, pubsubTopic } = row;
-  const { secretExpiresAt } = row;
-  return {
-    provider,
-    name,
-    clientId,
-    audience,
-    publishingStatus,
-    tenantId,
-    pubsubTopic,
-    secretExpiresAt,
-  };
+  const { provider, name, clientId, audience, publishingStatus, pubsubTopic } = row;
+  return { provider, name, clientId, audience, publishingStatus, pubsubTopic };
 }
 
 function merged(row: ProviderAppRow, changes: ProviderAppChanges): ProviderAppFields {

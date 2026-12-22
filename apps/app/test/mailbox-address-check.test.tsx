@@ -37,7 +37,7 @@ function network() {
     [`GET ${API}/v1/mailboxes/connect-options`]: () =>
       json(200, {
         apps: [],
-        available: { google: false, microsoft: false, smtp: true },
+        available: { google: false, smtp: true },
         smtpPorts: [465, 587],
         imapPorts: [993],
       }),

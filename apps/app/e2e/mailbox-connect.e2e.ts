@@ -4,9 +4,7 @@
  * mailbox, a wizard since T-093. The Gmail adapter is installed (T-025), so
  * Google asks only for a provider app; the SMTP and IMAP adapter is
  * installed (T-026), so its form opens (nothing is submitted here: no real
- * mail server is ever asked);
- * the Microsoft 365 adapter is installed (T-056), so Microsoft also asks
- * only for a provider app. With the demo's mailbox seeded as
+ * mail server is ever asked). With the demo's mailbox seeded as
  * `pnpm seed:demo` does, the owner removes it. The page passes axe at 375
  * and 1280 px in both themes without scrolling sideways. Fake values only.
  */
@@ -53,7 +51,7 @@ afterAll(async () => {
 });
 
 describe("connecting a mailbox in the browser", () => {
-  it("AC-F018-1 AC-F018-3 Google and Microsoft wait for a provider app, SMTP and IMAP opens its form", async () => {
+  it("AC-F018-1 AC-F018-3 Google waits for a provider app, SMTP and IMAP opens its form", async () => {
     const page = await openConnect();
     // The Gmail adapter (T-025) is installed: Google needs only a provider app.
     await page.getByText("No Google app is set up yet", { exact: false }).waitFor();
@@ -62,21 +60,11 @@ describe("connecting a mailbox in the browser", () => {
         .getByText("This server cannot connect Google mailboxes yet", { exact: false })
         .count(),
     ).toBe(0);
-    // The Microsoft 365 adapter (T-056) is installed: Microsoft needs only a provider app too.
-    await page.getByText("No Microsoft app is set up yet", { exact: false }).waitFor();
-    expect(
-      await page
-        .getByText("This server cannot connect Microsoft mailboxes yet", { exact: false })
-        .count(),
-    ).toBe(0);
-    // Without a provider app, neither can be picked (T-093: the wizard's provider step).
+    // Without a provider app, it cannot be picked (T-093: the wizard's provider step).
     expect(
       await page
         .getByRole("radio", { name: "Google Workspace or Gmail", exact: true })
         .isDisabled(),
-    ).toBe(true);
-    expect(
-      await page.getByRole("radio", { name: "Microsoft 365 or Outlook", exact: true }).isDisabled(),
     ).toBe(true);
     // The SMTP and IMAP adapter (T-026) is installed: its form opens; nothing is submitted.
     expect(

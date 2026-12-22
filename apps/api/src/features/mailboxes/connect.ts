@@ -251,7 +251,7 @@ async function reconnect(
 async function coordinate(context: MailboxesContext, connection: Connection, mailboxId: Id<"mbx">) {
   const { credential, app, actor, provider } = connection;
   const stub = coordinatorFor(context.coordinators, mailboxId);
-  if (credential.kind === "password" || app === null || provider === "smtp") {
+  if (credential.kind === "password" || app === null || provider !== "google") {
     await stub.untrack();
     return;
   }

@@ -1,6 +1,6 @@
 # @ce/testing
 
-Fakes (BuildBase, Gmail, Graph, SMTP, IMAP, models), fixtures and seed helpers. Development only: tests, fixtures and scripts may import it; shipped code may not.
+Fakes (BuildBase, Gmail, SMTP, IMAP, models), fixtures and seed helpers. Development only: tests, fixtures and scripts may import it; shipped code may not.
 
 - **May import:** `@ce/core`, `@ce/db`, and `@buildbase/sdk` (to prove the fakes against the real SDK).
 - **Commands:** `pnpm test`; `pnpm dev` serves the fakes on local ports (the root `pnpm dev` starts it with the apps).

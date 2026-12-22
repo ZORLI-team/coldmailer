@@ -209,7 +209,7 @@ describe("scripts/switch-domains.mjs", () => {
     assert.deepEqual(writes(taken), []);
   });
 
-  it("AC-F051-3 docs/DOMAINS.md runs the script and lists the BuildBase, Google and Microsoft changes", () => {
+  it("AC-F051-3 docs/DOMAINS.md runs the script and lists the BuildBase and Google changes", () => {
     const text = readFileSync(`${ROOT}/docs/DOMAINS.md`, "utf8");
     for (const part of [
       "node scripts/switch-domains.mjs",
@@ -217,7 +217,6 @@ describe("scripts/switch-domains.mjs", () => {
       "--check",
       "BuildBase",
       "Google",
-      "Microsoft",
       "/v1/mailboxes/oauth/callback",
       "/v1/webhooks/buildbase",
       "/sign-in",

@@ -37,9 +37,7 @@ function app(overrides: Record<string, unknown> = {}) {
     secretMasked: "••••4f2a",
     audience: "internal",
     publishingStatus: null,
-    tenantId: null,
     pubsubTopic: null,
-    secretExpiresOn: null,
     disabled: false,
     brokenAt: null,
     redirectUri: REDIRECT,
@@ -48,7 +46,6 @@ function app(overrides: Record<string, unknown> = {}) {
       usable: true,
       mailboxes: 2,
       refreshFailures: 0,
-      secretExpiresInDays: null,
     },
     createdAt: 1,
     updatedAt: 1,
@@ -69,7 +66,6 @@ const APPS = [
       usable: true,
       mailboxes: 2,
       refreshFailures: 3,
-      secretExpiresInDays: null,
     },
   }),
   app({
@@ -78,13 +74,11 @@ const APPS = [
     name: "Footnote Microsoft",
     scope: "instance",
     audience: "multi_tenant",
-    secretExpiresOn: "2026-12-08",
     health: {
-      status: "secret_expiring",
-      usable: true,
+      status: "unsupported",
+      usable: false,
       mailboxes: 1,
       refreshFailures: 1,
-      secretExpiresInDays: 23,
     },
   }),
 ];
@@ -114,7 +108,7 @@ describe("the provider apps screen", () => {
     expect(rows.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual([
       "Brightside GoogleGoogle, Internal, secret ending 4f2a",
       "Client X GoogleGoogle, External, secret ending 91c0",
-      "Footnote MicrosoftMicrosoft, multi-tenant, secret expires 8 Dec 2026",
+      "Footnote MicrosoftMicrosoft, multi-tenant, secret ending 4f2a",
     ]);
     expect(within(rows[0] as HTMLElement).getByText("This workspace")).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText("Instance")).toBeTruthy();
@@ -122,9 +116,8 @@ describe("the provider apps screen", () => {
     expect(within(rows[1] as HTMLElement).getByText("3 refresh failures")).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText("1 refresh failure")).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText("Testing")).toBeTruthy();
-    expect(within(rows[2] as HTMLElement).getByText("Secret expires in 23 days")).toBeTruthy();
+    expect(within(rows[2] as HTMLElement).getByText("No longer supported")).toBeTruthy();
     expect(screen.getByText("Client X Google is in Testing mode.")).toBeTruthy();
-    expect(screen.getByText("Footnote Microsoft's client secret expires in 23 days.")).toBeTruthy();
     // Not an instance admin: no actions on the instance's app.
     expect(screen.queryByRole("button", { name: "Actions for Footnote Microsoft" })).toBeNull();
     expect(screen.getByRole("button", { name: "Actions for Brightside Google" })).toBeTruthy();
@@ -144,7 +137,7 @@ describe("the provider apps screen", () => {
     expect(screen.getByText(/Only workspace admins can change provider apps/)).toBeTruthy();
   });
 
-  it("AC-F017-1 AC-F017-2 adds a Google app: the redirect URI, then only Google's fields", async () => {
+  it("AC-F017-1 AC-F017-2 adds a Google app: the redirect URI, then its fields", async () => {
     const network = installNetwork(
       routes([], { [`POST ${API}/v1/provider-apps`]: () => json(201, { providerApp: APPS[1] }) }),
     );
@@ -153,7 +146,6 @@ describe("the provider apps screen", () => {
     const sheet = await screen.findByRole("dialog", { name: "Add a provider app" });
     expect(within(sheet).getByLabelText<HTMLInputElement>("Redirect URI").value).toBe(REDIRECT);
     expect(within(sheet).queryByText("Who may use it")).toBeNull();
-    expect(within(sheet).queryByLabelText("Directory (tenant) id")).toBeNull();
     const add = within(sheet).getByRole("button", { name: "Add app" });
     expect((add as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(within(sheet).getByLabelText("Name"), "Client X Google");
@@ -184,40 +176,40 @@ describe("the provider apps screen", () => {
     expect(network.sent(LIST).length).toBeGreaterThan(1);
   });
 
-  it("AC-F017-1 an instance admin adds a single-tenant Microsoft app for every workspace", async () => {
+  it("AC-F017-1 an instance admin adds a Google app for every workspace; a Microsoft app from before stays read-only", async () => {
     const network = installNetwork(
-      routes([], {
+      routes(APPS, {
         [`GET ${API}/v1/auth/session`]: () =>
           json(200, { session: { ...SESSION, instanceAdmin: true } }),
-        [`POST ${API}/v1/provider-apps/instance`]: () => json(201, { providerApp: APPS[2] }),
+        [`POST ${API}/v1/provider-apps/instance`]: () => json(201, { providerApp: APPS[0] }),
       }),
     );
     renderAppAt("/settings/provider-apps");
     await userEvent.click(await screen.findByRole("button", { name: "Add a provider app" }));
     const sheet = await screen.findByRole("dialog", { name: "Add a provider app" });
-    await userEvent.click(within(sheet).getByRole("radio", { name: "Microsoft" }));
+    expect(within(sheet).queryByRole("radio", { name: "Microsoft" })).toBeNull();
     await userEvent.click(
       within(sheet).getByRole("radio", { name: "Every workspace on this instance" }),
     );
-    await userEvent.type(within(sheet).getByLabelText("Name"), "Footnote Microsoft");
+    await userEvent.type(within(sheet).getByLabelText("Name"), "Shared Google");
     await userEvent.type(within(sheet).getByLabelText("Client id"), "0b6c3f5e");
     await userEvent.type(within(sheet).getByLabelText("Client secret"), "fake~secret");
-    await userEvent.click(within(sheet).getByRole("radio", { name: /One organisation only/ }));
-    expect(within(sheet).queryByLabelText("Pub/Sub topic (optional)")).toBeNull();
-    await userEvent.type(within(sheet).getByLabelText("Directory (tenant) id"), "contoso.com");
     await userEvent.click(within(sheet).getByRole("button", { name: "Add app" }));
     await waitFor(() => {
       expect(network.sent(`POST ${API}/v1/provider-apps/instance`)).toHaveLength(1);
     });
     expect(network.sent(`POST ${API}/v1/provider-apps/instance`)[0]?.body).toEqual({
-      provider: "microsoft",
-      name: "Footnote Microsoft",
+      provider: "google",
+      name: "Shared Google",
       clientId: "0b6c3f5e",
       clientSecret: "fake~secret",
-      audience: "single_tenant",
-      tenantId: "contoso.com",
-      secretExpiresOn: null,
+      audience: "internal",
+      publishingStatus: null,
+      pubsubTopic: null,
     });
+    // CR-146: listed, never editable, even by the instance admin.
+    expect(screen.getByText("No longer supported")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Actions for Footnote Microsoft" })).toBeNull();
   });
 
   it("AC-F017-1 edits an app, keeping the saved secret, and shows what the API refused", async () => {
@@ -237,9 +229,6 @@ describe("the provider apps screen", () => {
     expect(
       within(sheet).getByText("Leave empty to keep the saved secret (••••4f2a)."),
     ).toBeTruthy();
-    expect(
-      within(sheet).getByRole<HTMLButtonElement>("radio", { name: "Microsoft" }).disabled,
-    ).toBe(true);
     const name = within(sheet).getByLabelText("Name");
     await userEvent.clear(name);
     await userEvent.type(name, "Client X Google");

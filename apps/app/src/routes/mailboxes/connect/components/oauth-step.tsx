@@ -1,5 +1,5 @@
 /**
- * Signing in to a Google or Microsoft mailbox (T-093; board MailboxWizard,
+ * Signing in to a Google mailbox (T-093; board MailboxWizard,
  * from T-023's provider row): who sees its mail, the provider app to sign
  * in through when the workspace may use several (AC-F017-3), and two ways:
  * in this browser (the provider's sign-in page, AC-F018-1), or a one-time
@@ -29,11 +29,9 @@ import type { StepId } from "./steps.ts";
 
 const NAME = {
   google: "mailboxConnect.provider.google",
-  microsoft: "mailboxConnect.provider.microsoft",
 } as const;
 const ACTION = {
   google: "mailboxConnect.google.action",
-  microsoft: "mailboxConnect.microsoft.action",
 } as const;
 
 function copy(text: string): void {
@@ -82,7 +80,7 @@ export function OAuthStep({
   back,
   onConnected,
 }: OAuthStepProps) {
-  const apps = options.apps.filter((app) => app.provider === provider);
+  const { apps } = options;
   const [visibility, setVisibility] = useState<Visibility>("personal");
   const [chosen, setChosen] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);

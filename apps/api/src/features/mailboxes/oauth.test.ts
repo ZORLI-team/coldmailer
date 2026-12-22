@@ -1,7 +1,7 @@
 // T-023: connecting through a provider app's OAuth flow uses a one-time
 // state (OAUTH_STATE_TTL_SECONDS) with PKCE and records the issuing provider
 // app on the mailbox (AC-F018-1). On local D1, KV and the coordinator, with a
-// scripted connector standing in for Google and Microsoft.
+// scripted connector standing in for Google.
 import { OAUTH_STATE_TTL_SECONDS } from "@ce/core/constants";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -42,7 +42,6 @@ describe("connecting through OAuth", () => {
       clientId: app.clientId,
       redirectUri: API_ORIGIN_CALLBACK,
       state,
-      tenantId: null,
     });
     expect(state).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(asked?.codeChallenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -151,11 +150,11 @@ describe("connecting through OAuth", () => {
 
   it("AC-F018-1 AC-F017-4 an instance app's mailbox is counted for the workspace and for the instance", async () => {
     const { workspaceId } = await provisionedWorkspace();
-    const app = await providerApp(null, "microsoft");
+    const app = await providerApp(null);
     const id = await connectOAuth(member(workspaceId), app.id);
     const [mailbox] = (await rowsOf(workspaceId)).mailboxes;
     expect(mailbox).toMatchObject({
-      provider: "microsoft",
+      provider: "google",
       providerAppId: app.id,
       providerAppScope: "instance",
     });

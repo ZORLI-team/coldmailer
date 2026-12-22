@@ -4,6 +4,13 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ## Unreleased
 
+### Removed
+
+- Microsoft 365 and Outlook mailboxes (CR-146). Mailboxes now connect with Google (Workspace or Gmail), or with SMTP and IMAP for any other host.
+  - A Microsoft mailbox connected before this stops sending and reading. It stays listed so its owner can remove it, which also deletes its saved sign-in. Its Microsoft provider app is listed as No longer supported.
+  - API: `POST /v1/webhooks/graph/{channel}` is gone. Provider apps no longer have `tenantId`, `secretExpiresOn` or `health.secretExpiresInDays`, their status may be `unsupported`, and only Google apps can be added. `GET /v1/mailboxes/connect-options` no longer answers `available.microsoft`.
+  - Self-hosters: before upgrading, move sequences and campaigns off any Microsoft mailbox. There is no migration. Afterwards you can delete the app registration in Microsoft Entra.
+
 ### Security
 
 - Exposure audit fixes (CR-144):

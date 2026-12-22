@@ -1,9 +1,4 @@
-/**
- * The fields that depend on the provider (AC-F017-2): Google's user type,
- * publishing status and optional Pub/Sub topic; Microsoft's supported
- * accounts, tenant and the day its client secret expires.
- */
-import { PROVIDER_APP_SECRET_WARN_DAYS } from "@ce/core/constants";
+/** Google's own fields (AC-F017-2): user type, publishing status and the optional Pub/Sub topic. */
 import { Field, Input } from "@ce/ui";
 import { paw } from "./messages.ts";
 import { Choice } from "./choice.tsx";
@@ -25,7 +20,7 @@ export function TextField({
   hint?: string;
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "password" | "date";
+  type?: "text" | "password";
 }) {
   return (
     <Field label={label} {...(hint === undefined ? {} : { hint })}>
@@ -41,7 +36,7 @@ export function TextField({
   );
 }
 
-function GoogleFields({ form, change }: FieldsProps) {
+export function GoogleFields({ form, change }: FieldsProps) {
   return (
     <>
       <Choice
@@ -77,56 +72,5 @@ function GoogleFields({ form, change }: FieldsProps) {
         }}
       />
     </>
-  );
-}
-
-function MicrosoftFields({ form, change }: FieldsProps) {
-  return (
-    <>
-      <Choice
-        label={paw("providerApps.form.microsoftAudience")}
-        value={form.audience}
-        options={[
-          {
-            value: "multi_tenant",
-            label: paw("providerApps.form.microsoftAudience.multi_tenant"),
-          },
-          {
-            value: "single_tenant",
-            label: paw("providerApps.form.microsoftAudience.single_tenant"),
-          },
-        ]}
-        onChange={(audience) => {
-          change({ audience });
-        }}
-      />
-      {form.audience === "single_tenant" ? (
-        <TextField
-          label={paw("providerApps.form.tenantId")}
-          hint={paw("providerApps.form.tenantIdHint")}
-          value={form.tenantId}
-          onChange={(tenantId) => {
-            change({ tenantId });
-          }}
-        />
-      ) : null}
-      <TextField
-        type="date"
-        label={paw("providerApps.form.secretExpiresOn")}
-        hint={paw("providerApps.form.secretExpiresOnHint", { days: PROVIDER_APP_SECRET_WARN_DAYS })}
-        value={form.secretExpiresOn}
-        onChange={(secretExpiresOn) => {
-          change({ secretExpiresOn });
-        }}
-      />
-    </>
-  );
-}
-
-export function ProviderFields(props: FieldsProps) {
-  return props.form.provider === "google" ? (
-    <GoogleFields {...props} />
-  ) : (
-    <MicrosoftFields {...props} />
   );
 }

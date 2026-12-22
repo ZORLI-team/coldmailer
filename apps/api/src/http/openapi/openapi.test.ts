@@ -193,7 +193,6 @@ describe("the OpenAPI document", () => {
       "/v1/webhooks/buildbase",
       "/v1/webhooks/buildbase/secret",
       "/v1/webhooks/gmail/{account}/{providerAppId}",
-      "/v1/webhooks/graph/{channel}",
     ]);
     expect(document.components?.schemas?.["PublicConfig"]).toMatchObject({
       type: "object",

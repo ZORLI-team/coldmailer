@@ -79,6 +79,6 @@ export const DOMAIN_ERRORS = Object.freeze({
     kind: "permanent",
     status: 422,
     description:
-      "The SPF record depends on your mail provider, and this domain has no Google or Microsoft mailbox to name it from. Add the SPF record your provider gives you.",
+      "The SPF record depends on your mail provider, and this domain has no Google mailbox to name it from. Add the SPF record your provider gives you.",
   }),
 });

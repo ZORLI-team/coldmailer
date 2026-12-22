@@ -1,6 +1,6 @@
 # Self-hosting coldmailer
 
-This guide takes you from a fresh Cloudflare account to a working instance of your own. Plan on about an hour, most of it in the BuildBase, Google and Microsoft consoles. You run one script; everything else is a few clicks or happens in the app's own setup page.
+This guide takes you from a fresh Cloudflare account to a working instance of your own. Plan on about an hour, most of it in the BuildBase and Google consoles. You run one script; everything else is a few clicks or happens in the app's own setup page.
 
 The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API, with its database, storage, queues and background jobs) and `<prefix>-app` (the web app). The prefix is `coldmailer` unless you choose another. The only secret you set by hand is `MASTER_KEY`; everything else is worked out by the Workers or entered on the setup page (decision D-024, docs/configuration.md).
 
@@ -9,7 +9,6 @@ The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API,
 | This page                                  | Always: resources, deploy, `MASTER_KEY`, first-run setup                                   |
 | [buildbase.md](buildbase.md)               | Always: sign-in, workspaces and roles come from BuildBase                                  |
 | [google.md](google.md)                     | To connect Gmail or Google Workspace mailboxes                                             |
-| [microsoft.md](microsoft.md)               | To connect Microsoft 365 or Outlook mailboxes                                              |
 | [domains.md](domains.md)                   | To move the app and API from workers.dev to your own domain, and to set up sending domains |
 | [tracking-domains.md](tracking-domains.md) | Optional: tracking and unsubscribe links on your customers' own subdomains                 |
 | [connect-an-agent.md](connect-an-agent.md) | Optional: let people connect AI agents (Claude, ChatGPT, Cursor) over MCP                  |
@@ -149,7 +148,7 @@ Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Var
 7. **AI agents (optional).** Save the BuildBase agent client ([buildbase.md](buildbase.md), section 4), or skip it for now.
 8. The finished page tests everything again (**Test all again**) and lists what to do next. It also reminds you to check, in Cloudflare, that `MASTER_KEY` is a secret: the instance cannot see that itself.
 9. As the instance admin, open **Settings** > **AI models** > **AI Gateway** and enter your account id and the gateway id `<prefix>` (the script printed both). Without it the built-in Workers AI models still run; the gateway carries calls to any outside model provider a workspace adds. The script creates it with logging off, because prompts carry email bodies and a data-rights erase cannot reach the gateway's logs; keep it off. A gateway made by an earlier version of the script has logging on: turn logging off in that gateway's settings in the Cloudflare dashboard.
-10. Add the provider apps your team signs in with: [google.md](google.md), [microsoft.md](microsoft.md).
+10. Add the provider apps your team signs in with: [google.md](google.md).
 
 Check the API at any time: `https://<prefix>-api.<your subdomain>.workers.dev/health` answers `setup.status`, `setup.adminClaimed` and `vault.status`.
 

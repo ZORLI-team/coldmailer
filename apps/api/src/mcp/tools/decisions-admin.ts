@@ -52,7 +52,6 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   // Outside services call these.
   receiveBuildBaseWebhook: never(WHY.inbound),
   receiveGmailPush: never(WHY.inbound),
-  receiveGraphNotification: never(WHY.inbound),
   showUnsubscribePage: never(WHY.inbound),
   unsubscribe: never(WHY.inbound),
   // MCP's own routes (T-063, CR-111).

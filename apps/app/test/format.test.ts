@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   formatCount,
   formatDate,
-  formatDateUtc,
   formatDay,
   formatMoment,
   formatShare,
@@ -25,7 +24,6 @@ describe("CR-123 the app's one formatter", () => {
     expect(LOCALE).toBe("en-GB");
     expect(formatDay(AT)).toBe("5 Nov");
     expect(formatDate(AT)).toBe("5 Nov 2026");
-    expect(formatDateUtc("2026-12-08T00:00:00Z")).toBe("8 Dec 2026");
   });
 
   it("CR-139 names the year of a day or moment outside the current year", () => {

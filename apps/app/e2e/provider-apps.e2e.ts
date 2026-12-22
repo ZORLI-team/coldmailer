@@ -1,8 +1,8 @@
 /**
  * F-017's Playwright add-app flow: in Chromium against the real API Worker
  * and the fake BuildBase (e2e/stack.ts), the instance's first admin finishes
- * setup, opens Settings, Provider apps, adds a Google app in Testing and a
- * Microsoft app, sees the redirect URI, the masked secret, the Testing
+ * setup, opens Settings, Provider apps, adds a Google app in Testing and
+ * an Internal one, sees the redirect URI, the masked secret, the Testing
  * warning and health, disables one, and the page passes axe at 375 and
  * 1280 px in both themes without scrolling sideways. Fake values only.
  */
@@ -14,7 +14,7 @@ import { startStack, type Stack } from "./stack.ts";
 
 const WEBHOOK_SECRET = "whsec-provider-apps-e2e";
 const GOOGLE_SECRET = "GOCSPX-fake-e2e-secret-91c0";
-const MICROSOFT_SECRET = "fake~e2e-microsoft-secret-4f2a";
+const SECOND_SECRET = "GOCSPX-e2e-fake-secret-4f2a";
 
 let stack: Stack;
 let browser: Browser;
@@ -50,7 +50,7 @@ afterAll(async () => {
 });
 
 describe("provider apps in the browser", () => {
-  it("AC-F017-1 AC-F017-2 AC-F017-4 an admin adds a Google and a Microsoft app and sees their health", async () => {
+  it("AC-F017-1 AC-F017-2 AC-F017-4 an admin adds two Google apps and sees their health", async () => {
     const page = await admin.newPage();
     await page.goto(`${stack.appOrigin}/settings`);
     await page.getByRole("link", { name: "Open provider apps" }).click();
@@ -73,12 +73,11 @@ describe("provider apps in the browser", () => {
     await page.getByText("Client X Google is in Testing mode.").waitFor();
 
     await page.getByRole("button", { name: "Add a provider app" }).click();
-    await choose(sheet, "Microsoft");
-    await sheet.getByLabel("Name", { exact: true }).fill("Footnote Microsoft");
+    await sheet.getByLabel("Name", { exact: true }).fill("Footnote Google");
     await sheet
       .getByLabel("Client id", { exact: true })
-      .fill("0b6c3f5e-8f2a-4c1d-9e7b-2a1f3c4d5e6f");
-    await sheet.getByLabel("Client secret", { exact: true }).fill(MICROSOFT_SECRET);
+      .fill("footnote.apps.googleusercontent.com");
+    await sheet.getByLabel("Client secret", { exact: true }).fill(SECOND_SECRET);
     await sheet.getByRole("button", { name: "Add app" }).click();
     await sheet.waitFor({ state: "detached" });
 
@@ -87,14 +86,14 @@ describe("provider apps in the browser", () => {
     const google = rows.filter({ hasText: "Client X Google" });
     expect(await google.textContent()).toContain("secret ending 91c0");
     expect(await google.getByText("Testing", { exact: true }).count()).toBe(1);
-    const microsoft = rows.filter({ hasText: "Footnote Microsoft" });
-    expect(await microsoft.textContent()).toContain("No refresh failures");
-    expect(await microsoft.getByText("Active").count()).toBe(1);
+    const footnote = rows.filter({ hasText: "Footnote Google" });
+    expect(await footnote.textContent()).toContain("No refresh failures");
+    expect(await footnote.getByText("Active").count()).toBe(1);
     expect(await page.content()).not.toContain(GOOGLE_SECRET);
 
-    await page.getByRole("button", { name: "Actions for Footnote Microsoft" }).click();
+    await page.getByRole("button", { name: "Actions for Footnote Google" }).click();
     await page.getByRole("menuitem", { name: "Disable" }).click();
-    await microsoft.getByText("Disabled").waitFor();
+    await footnote.getByText("Disabled").waitFor();
     await page.close();
   });
 

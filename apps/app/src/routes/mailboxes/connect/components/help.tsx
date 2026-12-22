@@ -15,21 +15,18 @@ import type { Provider, StepId } from "./steps.ts";
 
 const GUIDE_LINK: Readonly<Record<Provider, string>> = {
   google: GUIDES.google,
-  microsoft: GUIDES.microsoft,
   smtp: GUIDES.domains,
 };
 
 export function connectPrompt(provider: Provider | undefined): string {
   if (provider === "smtp") return mt("prompt.smtp");
-  if (provider === "microsoft") return mt("prompt.microsoft");
   if (provider === "google") return mt("prompt.google");
   return mt("prompt.any");
 }
 
-const OTHERS: readonly Provider[] = ["google", "microsoft", "smtp"];
+const OTHERS: readonly Provider[] = ["google", "smtp"];
 const OTHER_WORDS = {
   google: "other.google",
-  microsoft: "other.microsoft",
   smtp: "other.smtp",
 } as const;
 

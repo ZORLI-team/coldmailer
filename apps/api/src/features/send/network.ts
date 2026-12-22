@@ -14,7 +14,7 @@ export interface MailNetwork {
 }
 
 const WORKER_NETWORK: MailNetwork = Object.freeze({
-  // Gmail, Graph and their token endpoints: never wait on a provider for ever (CR-123, API-2).
+  // Gmail and its token endpoint: never wait on a provider for ever (CR-123, API-2).
   fetch: timedFetch((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)),
   connect: ((address, options) => connect(address, options)) satisfies TcpConnect,
 });

@@ -409,20 +409,17 @@ export type ProviderAppList = {
 
 export type ProviderApp = {
   id: string;
-  /** Google or Microsoft. */
+  /** `microsoft` only for an app added before CR-146, which is no longer supported. */
   provider: "google" | "microsoft";
   name: string;
   /** `workspace`: this workspace's own app. `instance`: every workspace may use it. */
   scope: "workspace" | "instance";
   clientId: string;
   secretMasked: string;
-  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
   audience: "internal" | "external" | "single_tenant" | "multi_tenant";
   /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
   publishingStatus: "testing" | "production" | null;
-  tenantId: string | null;
   pubsubTopic: string | null;
-  secretExpiresOn: string | null;
   disabled: boolean;
   brokenAt: number | null;
   /** The redirect URI to register with the provider for this app. */
@@ -430,13 +427,12 @@ export type ProviderApp = {
   /** A Google app with a Pub/Sub topic: the push endpoint to give its push subscription. Null otherwise. */
   pushEndpoint: string | null;
   health: {
-    status: "active" | "testing" | "secret_expiring" | "secret_expired" | "broken" | "disabled";
+    status: "active" | "testing" | "broken" | "disabled" | "unsupported";
     /** Whether mailboxes may connect through it. */
     usable: boolean;
     mailboxes: number;
     /** Token refreshes that failed in the last 24 hours. */
     refreshFailures: number;
-    secretExpiresInDays: number | null;
   };
   createdAt: number;
   updatedAt: number;
@@ -447,23 +443,19 @@ export type ProviderAppAnswer = {
 };
 
 export type NewProviderApp = {
-  /** Google or Microsoft. */
-  provider: "google" | "microsoft";
+  /** Google. */
+  provider: "google";
   /** What members pick the app by. */
   name: string;
   clientId: string;
   /** Stored in the vault and never answered back; only its masked form is. */
   clientSecret: string;
-  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
-  audience: "internal" | "external" | "single_tenant" | "multi_tenant";
+  /** `internal` (one Google Workspace) or `external`. */
+  audience: "internal" | "external";
   /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
   publishingStatus?: "testing" | "production" | null;
-  /** Single-tenant Microsoft apps only: the directory (tenant) id or domain. */
-  tenantId?: string | null;
   /** Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push. */
   pubsubTopic?: string | null;
-  /** Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`). */
-  secretExpiresOn?: string | null;
 };
 
 export type ProviderAppChanges = {
@@ -471,16 +463,12 @@ export type ProviderAppChanges = {
   clientId?: string;
   /** Stored in the vault and never answered back; only its masked form is. */
   clientSecret?: string;
-  /** Google: `internal` (one Google Workspace) or `external`. Microsoft: `single_tenant` or `multi_tenant`. */
-  audience?: "internal" | "external" | "single_tenant" | "multi_tenant";
+  /** `internal` (one Google Workspace) or `external`. */
+  audience?: "internal" | "external";
   /** External Google apps only: `testing` (Google ends sign-ins after 7 days) or `production`. */
   publishingStatus?: "testing" | "production" | null;
-  /** Single-tenant Microsoft apps only: the directory (tenant) id or domain. */
-  tenantId?: string | null;
   /** Google apps only, optional: `projects/<project>/topics/<topic>` for Gmail push. */
   pubsubTopic?: string | null;
-  /** Microsoft apps only, optional: the day the client secret expires (`YYYY-MM-DD`). */
-  secretExpiresOn?: string | null;
   /** True disables the app: no new mailbox connects through it. */
   disabled?: boolean;
 };
@@ -493,6 +481,7 @@ export type Mailbox = {
   id: string;
   address: string;
   displayName: string | null;
+  /** `microsoft` only for a mailbox connected before CR-146: it no longer sends or reads, and can only be removed. */
   provider: "google" | "microsoft" | "smtp";
   providerAppId: string | null;
   /** `personal`: private, its content its owner's alone; `shared`: every member sees it. */
@@ -507,13 +496,12 @@ export type MailboxConnectOptions = {
   apps: {
     id: string;
     name: string;
-    provider: "google" | "microsoft";
+    provider: "google";
     scope: "workspace" | "instance";
   }[];
   /** Whether this server has the adapter to connect each kind. */
   available: {
     google: boolean;
-    microsoft: boolean;
     smtp: boolean;
   };
   smtpPorts: number[];
@@ -659,13 +647,6 @@ export type RemovedSendingDomain = {
 export type GmailPushReceipt = {
   received: true;
   outcome: "woken" | "ignored" | "replayed";
-};
-
-export type GraphNotificationReceipt = {
-  received: true;
-  woken: number;
-  recovering: number;
-  ignored: number;
 };
 
 export type ModelsOverview = {
@@ -1183,6 +1164,7 @@ export type MailboxHealth = {
   id: string;
   address: string;
   displayName: string | null;
+  /** `microsoft` only for a mailbox connected before CR-146, which can only be removed. */
   provider: "google" | "microsoft" | "smtp";
   visibility: "personal" | "shared";
   /** The viewer connected it. */

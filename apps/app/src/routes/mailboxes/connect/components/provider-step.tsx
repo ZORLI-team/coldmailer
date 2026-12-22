@@ -1,8 +1,8 @@
 /**
  * The connect a mailbox wizard's first question (T-093; board
- * MailboxWizard): where the mailbox lives. Google and Microsoft sign in
- * through a provider app (AC-F017-3), so each says why when none is set up
- * or this server has no adapter for it; any other host connects with SMTP
+ * MailboxWizard): where the mailbox lives. Google signs in through a
+ * provider app (AC-F017-3), so it says why when none is set up or this
+ * server has no adapter for it; any other host connects with SMTP
  * and IMAP.
  */
 import { Button, TextLink } from "@ce/ui";
@@ -15,34 +15,20 @@ import type { ConnectOptions } from "../queries.ts";
 import { mt } from "./messages.ts";
 import type { Provider, StepId } from "./steps.ts";
 
-const OAUTH = {
-  google: {
-    title: "mailboxConnect.google.title",
-    text: "mailboxConnect.google.text",
-    name: "mailboxConnect.provider.google",
-  },
-  microsoft: {
-    title: "mailboxConnect.microsoft.title",
-    text: "mailboxConnect.microsoft.text",
-    name: "mailboxConnect.provider.microsoft",
-  },
-} as const;
-
-function oauthOption(provider: "google" | "microsoft", options: ConnectOptions) {
-  const words = OAUTH[provider];
-  const name = mt(words.name);
-  const available = options.available[provider];
-  const apps = options.apps.filter((app) => app.provider === provider);
+function googleOption(options: ConnectOptions) {
+  const provider = mt("mailboxConnect.provider.google");
+  const available = options.available.google;
+  const noApp = options.apps.length === 0;
   const detail = !available
-    ? mt("mailboxConnect.unavailable", { provider: name })
-    : apps.length === 0
-      ? mt("mailboxConnect.noApp", { provider: name })
-      : mt(words.text);
+    ? mt("mailboxConnect.unavailable", { provider })
+    : noApp
+      ? mt("mailboxConnect.noApp", { provider })
+      : mt("mailboxConnect.google.text");
   return {
-    value: provider,
-    title: mt(words.title),
+    value: "google",
+    title: mt("mailboxConnect.google.title"),
     detail,
-    disabled: !available || apps.length === 0,
+    disabled: !available || noApp,
   } satisfies CardOption<Provider>;
 }
 
@@ -56,8 +42,7 @@ export interface ProviderStepProps {
 
 export function ProviderStep({ steps, current, options, chosen, onContinue }: ProviderStepProps) {
   const choices: CardOption<Provider>[] = [
-    oauthOption("google", options),
-    oauthOption("microsoft", options),
+    googleOption(options),
     {
       value: "smtp",
       title: mt("provider.smtp"),
@@ -70,10 +55,7 @@ export function ProviderStep({ steps, current, options, chosen, onContinue }: Pr
   const usable = choices.filter((choice) => choice.disabled !== true);
   const [picked, setPicked] = useState<Provider | null>(chosen ?? usable[0]?.value ?? null);
   const value = usable.some((choice) => choice.value === picked) ? picked : null;
-  const missingApp = choices.some(
-    (choice) =>
-      choice.value !== "smtp" && choice.disabled === true && options.available[choice.value],
-  );
+  const missingApp = options.available.google && options.apps.length === 0;
   return (
     <WizardQuestion
       steps={steps}

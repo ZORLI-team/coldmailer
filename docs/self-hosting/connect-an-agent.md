@@ -62,7 +62,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `create_reply_draft` | Create the reply draft of a thread that has none: from the agent's own text, or drafted by coldmailer (following an instruction, with the same checks as any draft) |
 | `rewrite_draft` | Have a draft written again following an instruction |
 | `queue_reply_for_approval` | Set a draft's text and queue it for approval |
-| `start_mailbox_connection` | Start connecting a Google or Microsoft mailbox: answers the provider's sign-in page, which you open and sign in on; the mailbox connects when you land back in the app |
+| `start_mailbox_connection` | Start connecting a Google mailbox: answers the provider's sign-in page, which you open and sign in on; the mailbox connects when you land back in the app |
 | `add_domain`, `check_domain` | Add a sending domain, check it again (DNS lookups only) |
 | `create_offer`, `update_offer` | Create an offer or save a new version |
 | `draft_offer_from_url` | Draft an offer from a product page (runs a model: credits in hosted mode; saves nothing) |

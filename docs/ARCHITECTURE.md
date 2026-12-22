@@ -24,7 +24,7 @@ packages/adapters   mail, data, verifier and model adapters. Imports @ce/core, @
 packages/ui         tokens, fonts, React components. Imports @ce/brand.
 packages/brand      the brand: product name, wordmark, description, links, machine name, logo (CR-120). Imports nothing internal.
 packages/client     typed API client generated from the OpenAPI file, plus React Query hooks. Imports @ce/core types.
-packages/testing    fakes (BuildBase, Gmail, Graph, SMTP, IMAP, models), fixtures, seed. Dev only.
+packages/testing    fakes (BuildBase, Gmail, SMTP, IMAP, models), fixtures, seed. Dev only.
 packages/config     tsconfig, eslint, tailwind presets.
 ```
 
@@ -121,7 +121,7 @@ Every external system sits behind an interface in `@ce/core/interfaces` (`Mailbo
 | Adapter contract | Vitest + fakes | Every adapter against the shared contract suite |
 | Browser | Playwright | User flows against the API with fakes |
 
-Tests never call real providers. `@ce/testing` provides fake BuildBase, Gmail, Graph, SMTP, IMAP and model servers.
+Tests never call real providers. `@ce/testing` provides fake BuildBase, Gmail, SMTP, IMAP and model servers.
 
 ## Budgets
 

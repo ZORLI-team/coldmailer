@@ -65,7 +65,7 @@ export const connectOptionsRoute = defineRoute({
     summary: "What a mailbox may be connected through",
     description:
       "The usable provider apps (the workspace's own by name, then the instance's), whether " +
-      "this server can connect Google, Microsoft and SMTP and IMAP mailboxes, and the ports accepted.",
+      "this server can connect Google and SMTP and IMAP mailboxes, and the ports accepted.",
     responses: {
       200: json("The apps and kinds of mailbox available.", connectOptionsSchema),
       401: errorResponse("Not signed in."),
@@ -85,7 +85,7 @@ export const startOAuthRoute = defineRoute({
     path: "/oauth/start",
     operationId: "startMailboxOAuth",
     tags: ["mailboxes"],
-    summary: "Start connecting a Google or Microsoft mailbox",
+    summary: "Start connecting a Google mailbox",
     description:
       "Saves a one-time state with a PKCE verifier for OAUTH_STATE_TTL_SECONDS and answers the " +
       "provider's sign-in page. The provider sends the person back to `/v1/mailboxes/oauth/callback`.",

@@ -8,7 +8,6 @@ import {
   admin,
   googleApp,
   listed,
-  microsoftApp,
   newWorkspace,
   rowsOf,
   send,
@@ -27,7 +26,7 @@ describe("which provider apps a workspace sees", () => {
     const instanceAdmin = admin();
     const tag = crypto.randomUUID().slice(0, 6);
     const shared = await added(
-      await send("POST", INSTANCE, instanceAdmin, microsoftApp({ name: `A shared ${tag}` })),
+      await send("POST", INSTANCE, instanceAdmin, googleApp({ name: `A shared ${tag}` })),
     );
     const ws = newWorkspace();
     const as = admin(ws);

@@ -84,7 +84,10 @@ export const mailboxSchema = z
     id: z.string(),
     address: z.string(),
     displayName: z.string().nullable(),
-    provider: z.enum(["google", "microsoft", "smtp"]),
+    provider: z.enum(["google", "microsoft", "smtp"]).openapi({
+      description:
+        "`microsoft` only for a mailbox connected before CR-146: it no longer sends or reads, and can only be removed.",
+    }),
     providerAppId: z.string().nullable(),
     visibility,
     mine: z.boolean().openapi({ description: "The viewer connected it and may remove it." }),
@@ -116,12 +119,12 @@ export const connectOptionsSchema = z
       z.object({
         id: z.string(),
         name: z.string(),
-        provider: z.enum(["google", "microsoft"]),
+        provider: z.literal("google"),
         scope: z.enum(["workspace", "instance"]),
       }),
     ),
     available: z
-      .object({ google: z.boolean(), microsoft: z.boolean(), smtp: z.boolean() })
+      .object({ google: z.boolean(), smtp: z.boolean() })
       .openapi({ description: "Whether this server has the adapter to connect each kind." }),
     smtpPorts: z.array(z.number().int()),
     imapPorts: z.array(z.number().int()),

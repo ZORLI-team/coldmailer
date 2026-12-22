@@ -1,6 +1,6 @@
 /**
  * The failures a mailbox adapter reports. Every adapter maps its provider's
- * answers onto these codes, so the coordinator handles Gmail, Microsoft 365
+ * answers onto these codes, so the coordinator handles Gmail
  * and SMTP/IMAP alike: `retryable` codes are retried along
  * RETRY_DELAYS_SECONDS, `mail.unauthorized` asks the coordinator to refresh
  * the token (or the owner to reconnect), the rest are permanent.

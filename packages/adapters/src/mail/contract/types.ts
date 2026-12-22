@@ -1,6 +1,6 @@
 /**
- * The MailboxAdapter contract: what every mail adapter (Gmail, Microsoft
- * 365, SMTP and IMAP) offers the MailboxCoordinator, and the shapes that
+ * The MailboxAdapter contract: what every mail adapter (Gmail, SMTP
+ * and IMAP) offers the MailboxCoordinator, and the shapes that
  * cross the boundary. Values coming back from an adapter are parsed with the
  * schemas below before they are used (CL-CODE-04); the shared contract suite
  * (`./test/suite.ts`) checks each adapter against its fake from @ce/testing.
@@ -18,8 +18,8 @@
  */
 import { z } from "zod";
 
-/** The providers a mailbox connects through; the same values as the `mailboxes.provider` column. */
-export const MAIL_PROVIDERS = Object.freeze(["google", "microsoft", "smtp"] as const);
+/** The providers a mailbox connects through. */
+export const MAIL_PROVIDERS = Object.freeze(["google", "smtp"] as const);
 export type MailProvider = (typeof MAIL_PROVIDERS)[number];
 
 const NO_LINE_BREAK = /^[^\r\n]*$/;
@@ -106,7 +106,7 @@ export const fetchedMailSchema = z.strictObject({
 });
 export type FetchedMail = z.infer<typeof fetchedMailSchema>;
 
-/** An opaque position in the mailbox's changes (Gmail history id, IMAP UIDVALIDITY and UID, Graph delta link). */
+/** An opaque position in the mailbox's changes (Gmail history id, IMAP UIDVALIDITY and UID). */
 export const syncCursorSchema = z.string().min(1);
 export type SyncCursor = z.infer<typeof syncCursorSchema>;
 
@@ -122,7 +122,7 @@ export const changeBatchSchema = z.discriminatedUnion("kind", [
   }),
   /**
    * The provider no longer knows the cursor (Gmail history expired, IMAP
-   * UIDVALIDITY changed, Graph delta reset): re-read the open outreach
+   * UIDVALIDITY changed): re-read the open outreach
    * threads with `resync` (AC-F019-3, AC-F020-2).
    */
   z.strictObject({ kind: z.literal("expired") }),

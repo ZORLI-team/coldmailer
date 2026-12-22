@@ -37,7 +37,7 @@ export const listProviderAppsRoute = defineRoute({
     tags: ["provider-apps"],
     summary: "List the provider apps this workspace may use",
     description:
-      "The workspace's own Google and Microsoft apps by name, then the instance's, each with " +
+      "The workspace's own Google apps by name, then the instance's, each with " +
       "the redirect URI to register and its health.",
     responses: {
       200: {

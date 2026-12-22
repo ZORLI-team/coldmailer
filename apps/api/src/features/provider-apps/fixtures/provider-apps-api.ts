@@ -147,16 +147,22 @@ export function googleApp(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** A valid Microsoft app body; `overrides` change or add fields. */
-export function microsoftApp(overrides: Record<string, unknown> = {}) {
-  return {
-    provider: "microsoft",
-    name: `Microsoft ${crypto.randomUUID().slice(0, 8)}`,
-    clientId: crypto.randomUUID(),
-    clientSecret: `fake~${crypto.randomUUID()}`,
-    audience: "multi_tenant",
-    ...overrides,
-  };
+/** An app stored for Microsoft while it was supported (before CR-146). */
+export async function storedMicrosoftApp(workspaceId: Id<"ws">, name: string): Promise<Id<"app">> {
+  const id = newId("app");
+  const database = db();
+  await database.batch([
+    database.forWorkspace(workspaceId).insert(providerApps, {
+      id,
+      provider: "microsoft",
+      name,
+      clientId: "fake-client",
+      audience: "multi_tenant",
+      createdBy: "admin",
+      updatedBy: "admin",
+    }),
+  ]);
+  return id;
 }
 
 export interface ProviderAppJson {
@@ -171,7 +177,6 @@ export interface ProviderAppJson {
     usable: boolean;
     mailboxes: number;
     refreshFailures: number;
-    secretExpiresInDays: number | null;
   };
   [key: string]: unknown;
 }

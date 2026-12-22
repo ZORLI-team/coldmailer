@@ -180,7 +180,7 @@ export async function gmailMailbox(workspaceId: Id<"ws">): Promise<TestMailbox> 
   gmail.addAccount({ address, name: "Sam Rivera" });
   const client = gmail.addClient();
   const tokens = gmail.grant(address, { clientId: client.clientId });
-  const app = await providerApp(workspaceId, "google");
+  const app = await providerApp(workspaceId);
   const providerAppId = app.id as Id<"app">;
   const mailboxId = await storeMailbox(workspaceId, address, "google", providerAppId);
   await saveMailboxTokens(

@@ -9,7 +9,7 @@ Open-source cold email that cites its sources. It researches the companies you w
 ## What it does
 
 - **Research with cited evidence.** Describe who you sell to, import companies or domains, and it reads their sites. Every claim in a draft links to the stored snippet behind it; no source, no claim.
-- **Your own mailboxes.** Connect Gmail and Google Workspace, Microsoft 365 and Outlook, or any SMTP and IMAP host. Mail goes out from your mailboxes at a human pace, with automatic pauses on bounces.
+- **Your own mailboxes.** Connect Google Workspace and Gmail, or any SMTP and IMAP host. Mail goes out from your mailboxes at a human pace, with automatic pauses on bounces.
 - **A person approves what goes out.** Researched first emails wait in a review queue, and every reply is drafted for you to approve or edit. There is no autopilot: nothing is sent without a person's approval.
 - **One inbox for replies.** Replies are sorted by intent, and a reply stops the sequence for everyone at that company before the next step can send.
 - **AI agents that never send.** Claude, ChatGPT, Cursor or any MCP client can read the inbox, write reply drafts and set up campaigns. Sending, launching a campaign and approving a draft stay a person's click.
@@ -54,7 +54,7 @@ You need a Cloudflare account on the Workers Paid plan with R2 turned on, a Buil
 4. Set `MASTER_KEY` on the API Worker (32 random bytes, `openssl rand -base64 32`). Keep a copy; it must never change ([docs/configuration.md](docs/configuration.md)).
 5. Open the app. Every page leads to `/setup`: enter the one-time setup code from the API's logs, connect BuildBase, and sign in as the first admin.
 
-Then, as you need them: [BuildBase](docs/self-hosting/buildbase.md), [Google](docs/self-hosting/google.md) and [Microsoft](docs/self-hosting/microsoft.md) apps for mailboxes, [your own domains](docs/self-hosting/domains.md), [tracking domains](docs/self-hosting/tracking-domains.md), [connecting an agent](docs/self-hosting/connect-an-agent.md) and [upgrades](docs/self-hosting/upgrades.md). Read [CHANGELOG.md](CHANGELOG.md) before every upgrade.
+Then, as you need them: [BuildBase](docs/self-hosting/buildbase.md), a [Google](docs/self-hosting/google.md) app for mailboxes, [your own domains](docs/self-hosting/domains.md), [tracking domains](docs/self-hosting/tracking-domains.md), [connecting an agent](docs/self-hosting/connect-an-agent.md) and [upgrades](docs/self-hosting/upgrades.md). Read [CHANGELOG.md](CHANGELOG.md) before every upgrade.
 
 ## Develop locally
 

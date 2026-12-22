@@ -1,6 +1,6 @@
 /**
  * `/settings/provider-apps` (F-017 screens: Settings: provider apps, from
- * design/screens/Settings.dc.html): the Google and Microsoft apps this
+ * design/screens/Settings.dc.html): the Google apps this
  * workspace connects mailboxes through, its own first and then the
  * instance's, with what needs attention, health, and adding, editing,
  * disabling and enabling them.
@@ -32,7 +32,9 @@ function ProviderAppsScreen() {
   const instanceAdmin = session.data?.session.instanceAdmin === true;
   // Members read the apps; Owners and Admins change the workspace's own (settings.update).
   const mayUpdate = useHolds(SETTINGS_UPDATE) !== false;
-  const canChange = (app: ProviderApp) => (isInstanceApp(app) ? instanceAdmin : mayUpdate);
+  // An app of a provider no longer supported (Microsoft, CR-146) is only listed.
+  const canChange = (app: ProviderApp) =>
+    app.health.status !== "unsupported" && (isInstanceApp(app) ? instanceAdmin : mayUpdate);
 
   const toggle = (app: ProviderApp) => {
     const disabled = !app.disabled;

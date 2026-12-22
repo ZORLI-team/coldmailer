@@ -274,7 +274,7 @@ Testing: Unit tests for the resolver across every scope combination.
 
 Phase P1, priority must. Depends on: F-008, F-010, F-013. Built by: T-021.
 
-Any number of Google and Microsoft OAuth app registrations, at instance or workspace level, managed in the console.
+Any number of Google OAuth app registrations, at instance or workspace level, managed in the console.
 
 - Story: As an agency admin, I add each client's own Internal Google app and connect their mailboxes through it.
 
@@ -283,7 +283,7 @@ Acceptance criteria:
 - [ ] `AC-F017-1` Admins add, edit and disable provider apps; secrets go to the vault and show masked.
 - [ ] `AC-F017-2` The console shows the redirect URI to register and, for Google, the Pub/Sub topic fields (optional).
 - [ ] `AC-F017-3` A workspace sees its own apps first, then instance apps; members pick by name when several exist.
-- [ ] `AC-F017-4` Health shows status (Active, Testing warning, Broken), mailboxes using it, refresh failures in 24 hours and Microsoft secret expiry.
+- [ ] `AC-F017-4` Health shows status (Active, Testing warning, Broken), mailboxes using it and refresh failures in 24 hours.
 
 - Emits: `provider_app.added`, `provider_app.broken`
 - Data: `provider_apps`
@@ -831,6 +831,8 @@ Testing: Integration with seeded events.
 
 ### F-044 Microsoft 365 adapter
 
+Withdrawn by CR-146: Google Workspace is the focus, with SMTP and IMAP for any other host. Built by T-056 and removed; the criteria below no longer apply.
+
 Phase P3, priority must. Depends on: F-021, F-025. Built by: T-056.
 
 Send through Graph and read changes with subscriptions and delta queries, renewing before expiry and handling lifecycle warnings.
@@ -979,7 +981,7 @@ Acceptance criteria:
 
 - [ ] `AC-F051-1` The setup script creates D1, R2, KV, Queues, Workflows, Durable Object namespaces, Vectorize and AI Gateway, and prints what it did.
 - [ ] `AC-F051-2` Deploys apply pending migrations before switching traffic.
-- [ ] `AC-F051-3` The guide covers BuildBase, Google and Microsoft app setup, domains, tracking domains and upgrades.
+- [ ] `AC-F051-3` The guide covers BuildBase and Google app setup, domains, tracking domains and upgrades.
 - [ ] `AC-F051-4` A person new to the project completes it in under 60 minutes (gate test).
 
 Testing: Scripted deploy to a scratch account in the gate.

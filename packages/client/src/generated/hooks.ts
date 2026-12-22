@@ -400,9 +400,6 @@ export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWe
 /** Receive a Gmail push from Pub/Sub: `POST /v1/webhooks/gmail/{account}/{providerAppId}`, public. */
 export const useReceiveGmailPush = createMutationHook("receiveGmailPush");
 
-/** Receive a Microsoft Graph notification: `POST /v1/webhooks/graph/{channel}`, public. */
-export const useReceiveGraphNotification = createMutationHook("receiveGraphNotification");
-
 /** Reject a contact's angle with a reason from the fixed list: `POST /v1/review/{contactId}/reject`, needs `drafts.approve`. */
 export const useRejectAngle = createMutationHook("rejectAngle");
 
@@ -601,7 +598,7 @@ export const useStartLibraryPersona = createMutationHook("startLibraryPersona");
 /** Copy a sequence template into the workspace as a new sequence of yours: `POST /v1/template-library/sequences/{id}/start`, needs `campaigns.launch`. */
 export const useStartLibrarySequence = createMutationHook("startLibrarySequence");
 
-/** Start connecting a Google or Microsoft mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
+/** Start connecting a Google mailbox: `POST /v1/mailboxes/oauth/start`, needs `mailboxes.connect`. */
 export const useStartMailboxOAuth = createMutationHook("startMailboxOAuth");
 
 /** Start a reply draft in a thread that has none; it waits for approval: `POST /v1/threads/{id}/draft`, needs `drafts.approve`. */

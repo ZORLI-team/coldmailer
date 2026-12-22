@@ -60,7 +60,6 @@ General authorisation for the sub-processors below, with `[30]` days' notice of 
 | Cloudflare, Inc. | Hosting, database (D1), storage (R2, KV), queues, workflows, Workers AI, AI Gateway, custom hostnames for tracking domains | All customer data | Always |
 | BuildBase `[legal entity]` | Sign-in, workspaces, roles, billing, credits, notifications, agent sign-in | Members' names and emails; notification text | Always |
 | Google LLC (Gmail API) | Sending and reading mail | Messages and addresses in connected Gmail mailboxes | Only for mailboxes the customer connects |
-| Microsoft Corporation (Microsoft Graph) | Sending and reading mail | Messages and addresses in connected Microsoft 365 mailboxes | Only for mailboxes the customer connects |
 | Exa Labs `[entity]` | Company discovery | Search queries about companies | Off unless the customer enables it with its own key |
 | Hunter `[entity]` | Finding work email addresses | Company domains and people's names | Off unless the customer enables it with its own key |
 | ZeroBounce `[entity]` | Checking email addresses | Email addresses | Off unless the customer enables it with its own key |

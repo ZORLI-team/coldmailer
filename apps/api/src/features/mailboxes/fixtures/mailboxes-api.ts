@@ -4,7 +4,7 @@
  * headers, a fake clock, a random MASTER_KEY per run (shared with the
  * coordinators), provisioned and archived workspaces, provider apps added as
  * an admin would, and a scripted OAuth connector and mail server tester that
- * stand in for Google, Microsoft and the SMTP and IMAP servers (no outside
+ * stand in for Google and the SMTP and IMAP servers (no outside
  * host is called). Fake values only.
  */
 import { AppError, CORE_ERRORS } from "@ce/core/errors";
@@ -44,6 +44,7 @@ import {
   setCoordinatorOverrides,
   type CoordinatorOverrides,
 } from "../../../objects/mailbox-coordinator/overrides.ts";
+import { OAUTH_PROVIDERS } from "../../../objects/mailbox-coordinator/state.ts";
 import { BUILDBASE_ERRORS } from "../../../platform/buildbase/index.ts";
 import { activeWorkspaceId, applyAction } from "../../../platform/provisioning/index.ts";
 import { randomMasterKey } from "../../../platform/vault/fixtures/vault.ts";
@@ -85,7 +86,7 @@ const previous: {
   removers: (() => void)[];
 } = { removers: [] };
 
-/** Installs the harness; `connectors: false` leaves Google and Microsoft without an adapter. */
+/** Installs the harness; `connectors: false` leaves Google without an adapter. */
 export function useMailboxesApi(options: { connectors?: boolean; tester?: boolean } = {}): void {
   beforeAll(async () => {
     await migrate(env.DB);
@@ -134,12 +135,12 @@ export function useMailboxesApi(options: { connectors?: boolean; tester?: boolea
 }
 
 /**
- * Puts the scripted connector in place of Google's and Microsoft's, or (null)
- * takes out those the installed adapters registered (Google's since T-025),
+ * Puts the scripted connector in place of Google's, or (null)
+ * takes out the one the installed adapter registered (T-025),
  * so a test sees a server without them; answers what restores them.
  */
 function replaceConnectors(connector: OAuthConnector | null): (() => void)[] {
-  return (["google", "microsoft"] as const).map((kind) => {
+  return OAUTH_PROVIDERS.map((kind) => {
     const installed = oauthConnectors.get(kind);
     const remove = oauthConnectors.define(kind, connector ?? scriptedConnector());
     if (connector === null) remove();
@@ -234,8 +235,7 @@ export const FAKE_CLIENT_SECRET = "fake-client-secret-for-mailbox-tests";
 /** A provider app added as an admin would, in the workspace or (null) for the instance. */
 export async function providerApp(
   account: Id<"ws"> | null,
-  kind: "google" | "microsoft" = "google",
-  name = `${kind} ${crypto.randomUUID().slice(0, 8)}`,
+  name = `google ${crypto.randomUUID().slice(0, 8)}`,
 ) {
   const row = await addApp(
     {
@@ -247,15 +247,13 @@ export async function providerApp(
     },
     account,
     {
-      provider: kind,
+      provider: "google",
       name,
       clientId: `fake-client-${crypto.randomUUID()}`,
       clientSecret: FAKE_CLIENT_SECRET,
-      audience: kind === "google" ? "internal" : "multi_tenant",
+      audience: "internal",
       publishingStatus: null,
-      tenantId: null,
       pubsubTopic: null,
-      secretExpiresAt: null,
     },
     { actor: "admin", correlationId: newId("cor") },
   );

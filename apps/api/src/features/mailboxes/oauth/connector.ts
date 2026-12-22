@@ -5,8 +5,7 @@
  * from `packages/adapters` (docs/ARCHITECTURE.md), so this feature defines
  * the port and the mail adapters register one connector per provider with
  * `oauthConnectors.define(provider, connector)`: Google's with the Gmail
- * adapter (T-025), Microsoft's with the Microsoft 365 adapter (T-056), next
- * to their token refreshers (CR-040). Until one is registered, connecting
+ * adapter (T-025), next to its token refresher (CR-040). Until one is registered, connecting
  * through that provider answers 503 `mailbox.provider_unavailable`.
  *
  * What a connector answers is an adapter response, parsed with zod before
@@ -17,8 +16,6 @@ import type { OAuthProvider } from "../../../objects/mailbox-coordinator/refresh
 
 export interface AuthorizationRequest {
   readonly clientId: string;
-  /** Microsoft single-tenant apps name their tenant; null otherwise. */
-  readonly tenantId: string | null;
   readonly redirectUri: string;
   /** The one-time state the callback must bring back. */
   readonly state: string;
@@ -29,7 +26,6 @@ export interface AuthorizationRequest {
 export interface CodeExchangeRequest {
   readonly clientId: string;
   readonly clientSecret: string;
-  readonly tenantId: string | null;
   readonly redirectUri: string;
   readonly code: string;
   readonly codeVerifier: string;
@@ -38,7 +34,6 @@ export interface CodeExchangeRequest {
 export interface RevokeRequest {
   readonly clientId: string;
   readonly clientSecret: string;
-  readonly tenantId: string | null;
   /** The refresh token, else the access token. */
   readonly token: string;
 }

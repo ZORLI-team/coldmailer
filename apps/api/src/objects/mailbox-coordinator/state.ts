@@ -15,7 +15,10 @@ export const MAILBOX_HEALTHS = Object.freeze([
 ] as const);
 export type MailboxHealth = (typeof MAILBOX_HEALTHS)[number];
 
-export const OAUTH_PROVIDERS = Object.freeze(["google", "microsoft"] as const);
+/** The providers a mailbox signs in to with OAuth. */
+export const OAUTH_PROVIDERS = Object.freeze(["google"] as const);
+/** What a coordinator's stored state may name: a Microsoft mailbox connected before CR-146 must still stop. */
+export const STORED_OAUTH_PROVIDERS = Object.freeze([...OAUTH_PROVIDERS, "microsoft"] as const);
 
 /** What the mailbox feature (T-023) tells the coordinator when a mailbox connects or reconnects. */
 export const trackInputSchema = z.strictObject({
@@ -35,7 +38,7 @@ export type TrackInput = z.input<typeof trackInputSchema>;
 export const coordinatorStateSchema = z.strictObject({
   mailboxId: idSchema("mbx"),
   workspaceId: idSchema("ws"),
-  provider: z.enum(OAUTH_PROVIDERS),
+  provider: z.enum(STORED_OAUTH_PROVIDERS),
   providerAppId: idSchema("app"),
   providerAppScope: z.enum(["workspace", "instance"]),
   scopes: z.array(z.string()).readonly(),
