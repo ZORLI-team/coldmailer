@@ -57,5 +57,6 @@ export async function draftFromWebsite(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Read my website" }).click();
   await page.getByRole("heading", { level: 2, name: "Check the drafts" }).waitFor();
   await page.getByRole("textbox", { name: "Job titles, one a line" }).waitFor();
+  await page.getByRole("region", { name: "Your first sequence" }).waitFor();
   await page.getByRole("button", { name: /^Save and go on to/ }).waitFor();
 }

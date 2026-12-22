@@ -99,13 +99,17 @@ export interface DraftsProps {
   personaError: ProblemError | null;
   onRetryPersona: (offer: OfferInput) => void;
   templates: readonly SequenceTemplate[];
+  /** While the library loads, saving waits: saving then would leave the sequence out. */
+  readingTemplates: boolean;
+  templatesError: ProblemError | null;
   saveLabel: string;
   saving: boolean;
   onSave: (checked: Checked) => void;
 }
 
 export function Drafts(props: DraftsProps) {
-  const { page, templates, readingPersona, saving } = props;
+  const { page, templates, readingPersona, readingTemplates, saving } = props;
+  const reading = readingPersona || readingTemplates;
   const heading = useRef<HTMLHeadingElement>(null);
   const [offer, setOffer] = useState(props.offer);
   const [edited, setEdited] = useState<PersonaInput | null>(null);
@@ -121,7 +125,7 @@ export function Drafts(props: DraftsProps) {
     (persona === null || (persona.name.trim() !== "" && persona.titles.values.length > 0));
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    if (complete && !saving && !readingPersona)
+    if (complete && !saving && !reading)
       props.onSave({ offer, persona, sequenceId: template?.id ?? null });
   };
   return (
@@ -180,6 +184,8 @@ export function Drafts(props: DraftsProps) {
           </>
         )}
       </section>
+      {readingTemplates ? <Loading shape="row" label={sw("progress.sequence")} /> : null}
+      <ApiProblem area="sequences" error={props.templatesError} />
       {template === undefined ? null : (
         <section className="ce-start__panel" aria-labelledby="start-sequence">
           <h2 id="start-sequence" className="ui-heading">
@@ -214,7 +220,7 @@ export function Drafts(props: DraftsProps) {
           type="submit"
           variant="primary"
           busy={saving}
-          disabled={saving || readingPersona || !complete}
+          disabled={saving || reading || !complete}
         >
           {saving ? sw("saving") : props.saveLabel}
         </Button>

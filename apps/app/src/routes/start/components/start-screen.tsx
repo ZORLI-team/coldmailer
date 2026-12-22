@@ -28,7 +28,7 @@ function afterThis(steps: readonly HomeStep[]): HomeStep | null {
 export function StartScreen() {
   const start = useWebsiteStart();
   const next = afterThis(homeSteps(useHomeReads()));
-  const templates = useSequenceTemplates(null).data?.items ?? [];
+  const library = useSequenceTemplates(null);
   const navigate = useNavigate();
   const save = async (checked: Checked) => {
     if (!(await start.save(checked))) return;
@@ -63,7 +63,9 @@ export function StartScreen() {
           readingPersona={start.readingPersona}
           personaError={start.errors.persona}
           onRetryPersona={start.askPersona}
-          templates={templates}
+          templates={library.data?.items ?? []}
+          readingTemplates={library.isPending}
+          templatesError={library.error}
           saveLabel={next === null ? sw("saveHome") : sw("save", { title: next.title })}
           saving={start.saving}
           onSave={(checked) => void save(checked)}
