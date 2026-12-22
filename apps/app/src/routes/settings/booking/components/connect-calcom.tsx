@@ -31,14 +31,16 @@ function Steps({ given, onDone }: { given: Given; onDone: () => void }) {
     />
   );
   return (
-    <Notice title={bkw("booking.steps.title")} role="status">
-      <ol className="ce-booking__steps">
-        <li>
-          <WithLink text="booking.steps.open" link="booking.steps.link" to={CALCOM_WEBHOOKS} />
-        </li>
-        <li>{bkw("booking.steps.paste")}</li>
-        <li>{bkw("booking.steps.events")}</li>
-      </ol>
+    <div className="ce-booking__given">
+      <Notice title={bkw("booking.steps.title")} role="status">
+        <ol className="ce-booking__steps">
+          <li>
+            <WithLink text="booking.steps.open" link="booking.steps.link" to={CALCOM_WEBHOOKS} />
+          </li>
+          <li>{bkw("booking.steps.paste")}</li>
+          <li>{bkw("booking.steps.events")}</li>
+        </ol>
+      </Notice>
       {copy(given.url, "booking.steps.address", "booking.copyAddress")}
       {copy(given.secret, "booking.steps.secret", "booking.copySecret")}
       <p className="ui-small">{bkw("booking.steps.once")}</p>
@@ -47,7 +49,7 @@ function Steps({ given, onDone }: { given: Given; onDone: () => void }) {
           {bkw("booking.steps.done")}
         </Button>
       </div>
-    </Notice>
+    </div>
   );
 }
 
