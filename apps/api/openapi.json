@@ -73,7 +73,7 @@
           "apiBaseUrl": {
             "type": "string",
             "format": "uri",
-            "example": "https://coldmailer-api.zorli.workers.dev"
+            "example": "https://zorli-api.zorli.workers.dev"
           },
           "buildbase": {
             "type": "object",

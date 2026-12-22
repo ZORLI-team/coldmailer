@@ -6,7 +6,7 @@ An AI agent, such as Claude, ChatGPT or Cursor, can work in your Zorli workspace
 
 Agents sign in only through their own BuildBase auth client, separate from the one people use to sign in to the web app. BuildBase signs every token and revoke request it sends the API with that client's secret, so the API needs the secret too.
 
-1. In the BuildBase console, add an auth client for agents with these values (`<api>` is the API's origin, for example `https://coldmailer-api.example.workers.dev`):
+1. In the BuildBase console, add an auth client for agents with these values (`<api>` is the API's origin, for example `https://zorli-api.example.workers.dev`):
 
    | Field | Value |
    | --- | --- |

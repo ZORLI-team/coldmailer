@@ -11,7 +11,7 @@ import { describeModelProviderContract } from "../contract/test/suite.ts";
 import { AI_GATEWAY_ORIGIN } from "../context.ts";
 import { createWorkersAiProvider, WORKERS_AI_EMBEDDINGS, WORKERS_AI_SMALL } from "./index.ts";
 
-const gateway = { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "coldmailer" };
+const gateway = { accountId: "0123456789abcdef0123456789abcdef", gatewayId: "zorli" };
 
 describeModelProviderContract({
   name: "Workers AI (binding)",
@@ -53,7 +53,7 @@ describe("Workers AI transports", () => {
       binding,
     });
     await provider.embed?.({ texts: ["hello"] });
-    expect(binding.options).toEqual([{ gateway: { id: "coldmailer" } }]);
+    expect(binding.options).toEqual([{ gateway: { id: "zorli" } }]);
     expect(server.calls[0]?.model).toBe(WORKERS_AI_EMBEDDINGS);
   });
 
@@ -70,7 +70,7 @@ describe("Workers AI transports", () => {
     await provider.chat({ messages: [{ role: "user", content: "Hello" }] });
     expect(transport.requests).toEqual([
       {
-        url: `${AI_GATEWAY_ORIGIN}/v1/${gateway.accountId}/coldmailer/compat/chat/completions`,
+        url: `${AI_GATEWAY_ORIGIN}/v1/${gateway.accountId}/zorli/compat/chat/completions`,
         authorization: "Bearer fake-cloudflare-token",
       },
     ]);

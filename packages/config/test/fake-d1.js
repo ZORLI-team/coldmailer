@@ -73,7 +73,7 @@ export function fakeD1() {
  */
 export function fakeAccount(d1) {
   const cloudflare = fakeCloudflare();
-  cloudflare.state.d1.push({ uuid: DATABASE_ID, name: "coldmailer" });
+  cloudflare.state.d1.push({ uuid: DATABASE_ID, name: "zorli" });
   const base = `/client/v4/accounts/${ACCOUNT}/d1/database/${DATABASE_ID}`;
   /** @param {unknown} result */
   const ok = (result) => new Response(JSON.stringify({ success: true, errors: [], result }));

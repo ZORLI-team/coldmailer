@@ -13,8 +13,8 @@ import { rateLimitNamespaceId } from "./rate-limiter.mjs";
 export { rateLimitNamespaceId };
 
 /** Every staging resource name starts with one of these (docs/infrastructure.md). */
-const STAGING_NAME = "coldmailer-staging";
-const STAGING_DATASET = "coldmailer_staging";
+const STAGING_NAME = "zorli-staging";
+const STAGING_DATASET = "zorli_staging";
 
 /** The file each self-host configuration is written to, beside `wrangler.jsonc`. */
 export const SELF_HOST_CONFIG = "wrangler.self-host.jsonc";
@@ -78,7 +78,9 @@ export function readWranglerConfig(path) {
   const text = readFileSync(path, "utf8")
     .split("\n")
     .filter((line) => !line.trimStart().startsWith("//"))
-    .join("\n");
+    .join("\n")
+    // An editor may have added the trailing commas JSONC allows.
+    .replace(/,(\s*[}\]])/g, "$1");
   return /** @type {WranglerConfig} */ (JSON.parse(text));
 }
 
@@ -150,7 +152,7 @@ function withoutEnvironments(config) {
 }
 
 /**
- * The KV namespace's title for a binding (staging's is `coldmailer-staging-cache`).
+ * The KV namespace's title for a binding (staging's is `zorli-staging-cache`).
  * @param {string} prefix
  * @param {string} binding
  */

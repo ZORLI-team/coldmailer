@@ -58,7 +58,7 @@ describe("scripts/restore-drill.mjs", () => {
     indexMessage(d1.db, "msg_1", "Hello from Acme");
     indexMessage(d1.db, "msg_2", "Pricing question");
     const account = fakeAccount(d1);
-    const { code, output } = await run(["drill", "--overwrite", "coldmailer"], account);
+    const { code, output } = await run(["drill", "--overwrite", "zorli"], account);
     expect(output).toContain("Drill passed");
     expect(code).toBe(0);
     expect(d1.restores).toEqual(["00000001-bookmark"]);
@@ -73,7 +73,7 @@ describe("scripts/restore-drill.mjs", () => {
 
   it("AC-F053-3 the drill prints how long each step and the whole drill took", async () => {
     const d1 = fakeD1();
-    const { output } = await run(["drill", "--overwrite", "coldmailer"], fakeAccount(d1));
+    const { output } = await run(["drill", "--overwrite", "zorli"], fakeAccount(d1));
     for (const step of [
       "read the database",
       "note the restore point",
@@ -90,8 +90,8 @@ describe("scripts/restore-drill.mjs", () => {
     const account = fakeAccount(d1);
     const refused = await run(["drill"], account);
     expect(refused.code).toBe(2);
-    expect(refused.output).toContain("--overwrite coldmailer");
-    const wrong = await run(["drill", "--overwrite", "coldmailer-staging"], account);
+    expect(refused.output).toContain("--overwrite zorli");
+    const wrong = await run(["drill", "--overwrite", "zorli-staging"], account);
     expect(wrong.code).toBe(2);
     expect(account.calls).toEqual([]);
     expect(d1.restores).toEqual([]);
@@ -234,7 +234,7 @@ describe("scripts/restore-drill.mjs", () => {
     });
     expect(code).toBe(0);
     expect(lines.join("\n")).toContain(
-      "R2 bucket coldmailer: Cloudflare R2 has no object versioning to turn on; docs/operations/restore.md",
+      "R2 bucket zorli: Cloudflare R2 has no object versioning to turn on; docs/operations/restore.md",
     );
   });
 

@@ -7,7 +7,7 @@
   "developers.shownOnce": "Copy it now and keep it somewhere safe. It is not shown again.",
   "developers.saved": "I have saved it",
   "developers.webhooks.heading": "Webhooks",
-  "developers.webhooks.text": "Each delivery carries the event id and a Coldmailer-Signature header: v1= the HMAC-SHA256 of the timestamp, a dot and the body, under the endpoint's secret. Failed deliveries are retried for {hours} hours.",
+  "developers.webhooks.text": "Each delivery carries the event id and a Zorli-Signature header: v1= the HMAC-SHA256 of the timestamp, a dot and the body, under the endpoint's secret. Failed deliveries are retried for {hours} hours.",
   "developers.add.heading": "Add an endpoint",
   "developers.add.url": "Endpoint address",
   "developers.add.urlHint": "An https address that accepts POST requests.",

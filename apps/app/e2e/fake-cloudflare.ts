@@ -17,8 +17,8 @@ const API_DIR = fileURLToPath(new URL("../../api", import.meta.url));
 
 export const FAKE_ZONE = {
   id: "0f0e0d0c0b0a09080706050403020100",
-  name: "coldmailer.example",
-  fallbackOrigin: "track.coldmailer.example",
+  name: "zorli.example",
+  fallbackOrigin: "track.zorli.example",
 };
 export const FAKE_SAAS_TOKEN = "fake-saas-token-e2e-4b7e";
 

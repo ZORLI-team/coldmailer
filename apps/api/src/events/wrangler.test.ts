@@ -33,10 +33,10 @@ const config = JSON.parse(
 ) as WorkerConfig & { env: { dev: WorkerConfig; staging: WorkerConfig } };
 
 describe.each([
-  ["the top level", config, "coldmailer-staging"],
+  ["the top level", config, "zorli-staging"],
   // The deployed Worker: `staging` inherits the top level's crons.
-  ["env.staging", { ...config, ...config.env.staging }, "coldmailer-staging"],
-  ["env.dev", config.env.dev, "coldmailer-dev"],
+  ["env.staging", { ...config, ...config.env.staging }, "zorli-staging"],
+  ["env.dev", config.env.dev, "zorli-dev"],
 ] as const)("wrangler.jsonc, %s", (_label, worker, prefix) => {
   const deadLetterQueue = `${prefix}${DEAD_LETTER_QUEUE_SUFFIX}`;
 

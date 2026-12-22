@@ -7,7 +7,7 @@ export const SETUP = `GET ${API}/v1/tracking-domains/setup`;
 export const SAVE_SETUP = `PUT ${API}/v1/tracking-domains/setup`;
 export const TRACKING_SETTING = `GET ${API}/v1/settings/tracking`;
 export const SAVE_TRACKING = `PUT ${API}/v1/settings/tracking`;
-export const TARGET = "track.coldmailer.example";
+export const TARGET = "track.zorli.example";
 export const ID = "dom_01JD0000000000000000000001";
 
 export function domain(overrides: Record<string, unknown> = {}) {
