@@ -9,6 +9,7 @@
 import { Button, Field, Input, Notice, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { useArriveAt } from "../../../../lib/arrive-at.ts";
 import { mxw } from "../../components/messages.ts";
 import type { DomainChanges, RecordCheck, SendingDomain } from "../queries.ts";
 import { adviceOf, RECORD_LABEL } from "./labels.ts";
@@ -165,6 +166,7 @@ export function RecordFixes(props: {
   selector: DomainChanges["selector"];
 }) {
   const failing = props.domains.filter((domain) => domain.status === "failing");
+  useArriveAt("records-to-fix", failing.length > 0);
   if (failing.length === 0) return null;
   return (
     <section

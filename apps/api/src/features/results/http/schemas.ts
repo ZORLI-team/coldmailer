@@ -83,6 +83,10 @@ export const resultsSchema = z
     byStep: z.array(rateGroupSchema),
     byMailbox: z.array(rateGroupSchema),
     byModel: z.array(modelGroupSchema),
+    byCampaign: z.array(rateGroupSchema).openapi({
+      description:
+        "Each campaign's own totals, most sent first; empty when `campaignId` names one.",
+    }),
     busyDomains: z
       .array(z.object({ domain: z.string(), sent: count, limit: count }))
       .openapi({ description: "Sending domains at or over DOMAIN_WARN_DAILY_VOLUME today." }),

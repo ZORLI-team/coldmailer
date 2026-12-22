@@ -78,6 +78,7 @@ export function results(overrides: Record<string, unknown> = {}) {
         unsubscribed: 6,
       },
     ],
+    byCampaign: [],
     byModel: [
       {
         key: `reply:${MODEL}`,

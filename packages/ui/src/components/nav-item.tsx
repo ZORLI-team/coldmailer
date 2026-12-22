@@ -13,6 +13,8 @@ export interface NavItemProps extends ComponentProps<"a"> {
   label: ReactNode;
   /** Work waiting there; left off when zero. */
   count?: number;
+  /** What the count means, read out in place of the bare number ("4 to answer"). */
+  countLabel?: string;
   current?: boolean;
   asChild?: boolean;
 }
@@ -21,6 +23,7 @@ export function NavItem({
   icon,
   label,
   count,
+  countLabel,
   current = false,
   asChild = false,
   className,
@@ -41,7 +44,13 @@ export function NavItem({
       {count === undefined || count === 0 ? null : (
         <>
           {" "}
-          <span className="ce-nav-item__count">{count}</span>
+          <span
+            className="ce-nav-item__count"
+            aria-hidden={countLabel === undefined ? undefined : true}
+          >
+            {count}
+          </span>
+          {countLabel === undefined ? null : <span className="sr-only">{countLabel}</span>}
         </>
       )}
     </Comp>

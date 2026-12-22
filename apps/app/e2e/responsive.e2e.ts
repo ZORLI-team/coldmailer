@@ -253,12 +253,21 @@ describe("the campaigns list in three shapes", () => {
       await page.close();
       return heads;
     };
-    expect(await columns(834)).toEqual(["Campaign", "Status", "Launched", "Action"]);
+    expect(await columns(834)).toEqual([
+      "Campaign",
+      "Status",
+      "Sent, 30 days",
+      "Replies, 30 days",
+      "Launched",
+      "Action",
+    ]);
     expect(await columns(1280)).toEqual([
       "Campaign",
       "Status",
       "Offer and persona",
       "Sequence",
+      "Sent, 30 days",
+      "Replies, 30 days",
       "Launched",
       "Action",
     ]);

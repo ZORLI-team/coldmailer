@@ -22,6 +22,7 @@ import {
 } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import type { Viewport } from "../../../components/layout/viewport.ts";
+import { formatCount } from "../../../lib/format.ts";
 import { dateOf } from "../../sequences/components/labels.ts";
 import type { CampaignSummary } from "../queries.ts";
 import { STATUS, targetLine } from "./labels.ts";
@@ -45,6 +46,29 @@ function NameLink({ campaign }: { campaign: CampaignSummary }) {
       </Link>
     </TextLink>
   );
+}
+
+/** What each campaign sent and got back, by its id; empty until known (CR-150). */
+export type CampaignNumbers = ReadonlyMap<string, { sent: number; replied: number }>;
+
+/** "273 sent, 22 replies in 30 days"; nothing before the launch or while unknown. */
+function numbersLine(campaign: CampaignSummary, numbers: CampaignNumbers | null): string | null {
+  if (campaign.launchedAt === null || numbers === null) return null;
+  const { sent, replied } = numbers.get(campaign.id) ?? { sent: 0, replied: 0 };
+  return lw("list.numbers", { sent, replies: replied });
+}
+
+function Count({
+  campaign,
+  numbers,
+  of,
+}: {
+  campaign: CampaignSummary;
+  numbers: CampaignNumbers | null;
+  of: "sent" | "replied";
+}) {
+  if (campaign.launchedAt === null || numbers === null) return null;
+  return formatCount(numbers.get(campaign.id)?.[of] ?? 0);
 }
 
 function launched(campaign: CampaignSummary): string {
@@ -74,7 +98,13 @@ function RowAction({ campaign }: { campaign: CampaignSummary }) {
   );
 }
 
-function CampaignCards({ campaigns }: { campaigns: readonly CampaignSummary[] }) {
+function CampaignCards({
+  campaigns,
+  numbers,
+}: {
+  campaigns: readonly CampaignSummary[];
+  numbers: CampaignNumbers | null;
+}) {
   return (
     <ul className="ce-campaign-cards" aria-label={lw("list.cards")}>
       {campaigns.map((campaign) => (
@@ -93,6 +123,9 @@ function CampaignCards({ campaigns }: { campaigns: readonly CampaignSummary[] })
               ? lw("list.notLaunched")
               : lw("list.launched", { date: dateOf(campaign.launchedAt) })}
           </span>
+          {numbersLine(campaign, numbers) === null ? null : (
+            <span className="ui-small">{numbersLine(campaign, numbers)}</span>
+          )}
           {campaign.status === "draft" ? (
             <Button asChild className="ce-campaign-card__action">
               <Link
@@ -112,9 +145,11 @@ function CampaignCards({ campaigns }: { campaigns: readonly CampaignSummary[] })
 
 function CampaignTable({
   campaigns,
+  numbers,
   every,
 }: {
   campaigns: readonly CampaignSummary[];
+  numbers: CampaignNumbers | null;
   /** Every column (a desktop), or the key ones (a tablet). */
   every: boolean;
 }) {
@@ -127,6 +162,8 @@ function CampaignTable({
           <TableHead>{lw("campaigns.column.status")}</TableHead>
           {every ? <TableHead>{lw("campaigns.column.target")}</TableHead> : null}
           {every ? <TableHead>{lw("campaigns.column.sequence")}</TableHead> : null}
+          <TableHead>{lw("campaigns.column.sent")}</TableHead>
+          <TableHead>{lw("campaigns.column.replies")}</TableHead>
           <TableHead>{lw("campaigns.column.launched")}</TableHead>
           <TableHead>
             <span className="sr-only">{lw("list.action")}</span>
@@ -153,6 +190,12 @@ function CampaignTable({
             {every ? (
               <TableCell>{campaign.sequence.name ?? lw("campaigns.unnamed")}</TableCell>
             ) : null}
+            <TableCell>
+              <Count campaign={campaign} numbers={numbers} of="sent" />
+            </TableCell>
+            <TableCell>
+              <Count campaign={campaign} numbers={numbers} of="replied" />
+            </TableCell>
             <TableCell>{launched(campaign)}</TableCell>
             <TableCell className="ce-campaign__action">
               <RowAction campaign={campaign} />
@@ -166,11 +209,13 @@ function CampaignTable({
 
 export function CampaignList({
   campaigns,
+  numbers,
   viewport,
 }: {
   campaigns: readonly CampaignSummary[];
+  numbers: CampaignNumbers | null;
   viewport: Viewport;
 }) {
-  if (viewport === "phone") return <CampaignCards campaigns={campaigns} />;
-  return <CampaignTable campaigns={campaigns} every={viewport === "desktop"} />;
+  if (viewport === "phone") return <CampaignCards campaigns={campaigns} numbers={numbers} />;
+  return <CampaignTable campaigns={campaigns} numbers={numbers} every={viewport === "desktop"} />;
 }

@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { StepLink } from "./steps.ts";
 
+const hashOf = ({ hash }: { hash?: string }) => (hash === undefined ? {} : { hash });
+
 export function StepAnchor({
   link,
   ...props
@@ -10,6 +12,6 @@ export function StepAnchor({
   if (link.to === "/campaigns/$id")
     return <Link to="/campaigns/$id" params={{ id: link.id }} {...props} />;
   if (link.to === "/personas/$id")
-    return <Link to="/personas/$id" params={{ id: link.id }} {...props} />;
-  return <Link to={link.to} {...props} />;
+    return <Link to="/personas/$id" params={{ id: link.id }} {...hashOf(link)} {...props} />;
+  return <Link to={link.to} {...hashOf(link)} {...props} />;
 }

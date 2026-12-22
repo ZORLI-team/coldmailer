@@ -13,6 +13,7 @@ import { mainNav } from "../../config/nav.ts";
 import { useViewport } from "./viewport.ts";
 import { t } from "../../messages/index.ts";
 import { st } from "./messages.ts";
+import { useNavCounts } from "./nav-counts.ts";
 import { PauseAllButton } from "./pause-all.tsx";
 import { SettingsNav } from "./settings-nav.tsx";
 import { UserMenu } from "./user-menu.tsx";
@@ -28,13 +29,20 @@ function firstSegment(pathname: string): string {
 /** The main sections, as nav items. */
 export function SectionLinks() {
   const section = useRouterState({ select: (state) => firstSegment(state.location.pathname) });
+  const counts = useNavCounts();
   return (
     <Nav label={t("nav.label")}>
       {mainNav.map((entry) => {
         const current = section === entry.id || entry.to === `/${section}`;
         return (
           <Fragment key={entry.id}>
-            <NavItem asChild icon={entry.icon} label={t(entry.label)} current={current}>
+            <NavItem
+              asChild
+              icon={entry.icon}
+              label={t(entry.label)}
+              current={current}
+              {...counts(entry.id)}
+            >
               {entry.to === undefined ? (
                 <Link to="/$section" params={{ section: entry.id }} />
               ) : (

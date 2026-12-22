@@ -369,3 +369,13 @@
     flex: 1 1 auto;
   }
 }
+
+/* CR-150: the work waiting, at the corner of a phone tab's icon. */
+.ce-app-tabs__tab {
+  position: relative;
+}
+.ce-app-tabs__tab .ce-nav-item__count {
+  position: absolute;
+  top: var(--space-1);
+  left: calc(50% + var(--space-3));
+}

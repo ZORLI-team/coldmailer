@@ -39,7 +39,7 @@ export function Summary({ results, period }: { results: Results; period: Period 
             >
               <span className="ui-title">{countOf(totals[measure])}</span>
             </ThreadLink>
-            {measure === "sent" ? null : (
+            {measure === "sent" || totals.contacted === 0 ? null : (
               <span className="ce-results__muted ui-small">
                 {" "}
                 {rsw("results.ofContacted", {

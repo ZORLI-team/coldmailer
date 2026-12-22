@@ -42,6 +42,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 
 | Tool | What it does |
 | --- | --- |
+| `get_outreach_status` | Where the workspace stands, in one read: each setup step (done, started or to do) with its screen and tools, the next step, what waits for a person, and each campaign's results over the last 30 days. Good to call first (CR-150) |
 | `list_mailboxes`, `get_mailbox_connect_options`, `get_mailbox_health` | The mailboxes you may see, what a mailbox may be connected through, and each mailbox's health |
 | `get_inbox_counts` | How many threads need a reply, need a review, or carry each reply intent |
 | `list_threads`, `search_threads`, `get_thread` | Find and read inbox threads |

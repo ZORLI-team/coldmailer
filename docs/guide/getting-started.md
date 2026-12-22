@@ -120,7 +120,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 **Why** A small sample shows whether the persona picks the right companies before research runs on the rest; your marks suggest changes to it. **Takes** about 15 minutes, while research runs. **Have ready** nothing. Each company researched uses one research run from your plan.
 
-1. On Home, choose **Calibrate**. It opens your persona.
+1. On Home, choose **Calibrate**. It opens your persona at its calibration.
 2. Choose **Research 10 sample companies**. When each is read, mark it **Fit** or **Not a fit**.
 3. Apply the **Suggested changes** you agree with. They make a new version of the persona.
 4. Under **Research the rest**, research every company still waiting. The ones that fit, with someone to write to and an angle backed by evidence, go to **Review**.
@@ -144,6 +144,8 @@ Once companies are researched, **Companies** filters by **Their site shows** and
 **Ask your agent:** `In Zorli, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.`
 
 When every step is done, Home says **You're set up** and what happens from here.
+
+From the first launch, Home opens with **Now**: replies to answer, first emails to review, what went out today against what your mailboxes may send, and the last 30 days' replies. **Inbox** and **Review** in the navigation carry the same counts, and a campaign's own screen shows how it is doing.
 
 ## 11. Review first emails
 

@@ -10,6 +10,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { mainNav } from "../../config/nav.ts";
 import { t } from "../../messages/index.ts";
 import { st } from "./messages.ts";
+import { useNavCounts } from "./nav-counts.ts";
 import { WorkspaceSwitcher } from "./workspace-switcher.tsx";
 
 export interface PhoneBarProps {
@@ -49,6 +50,7 @@ export function PhoneTabBar({ onOpenMenu }: PhoneBarProps) {
   const section = useRouterState({
     select: (state) => state.location.pathname.split("/")[1] ?? "",
   });
+  const counts = useNavCounts();
   return (
     <nav aria-label={t("nav.label")} className="ce-app-tabs">
       {mainNav
@@ -61,6 +63,7 @@ export function PhoneTabBar({ onOpenMenu }: PhoneBarProps) {
             label={t(entry.label)}
             current={section === entry.id || entry.to === `/${section}`}
             className="ce-app-tabs__tab"
+            {...counts(entry.id)}
           >
             {entry.to === undefined ? (
               <Link to="/$section" params={{ section: entry.id }} />

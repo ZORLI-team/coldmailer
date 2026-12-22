@@ -43,6 +43,7 @@ interface Results {
   byAngle: Group[];
   byStep: Group[];
   byMailbox: Group[];
+  byCampaign: Group[];
   byModel: {
     key: string;
     kind: string;
@@ -118,6 +119,11 @@ describe("/v1/results", () => {
       },
     ]);
     expect(results.partial).toBe(false);
+    // CR-150: every campaign's own totals in the same answer, and none when one is asked for.
+    expect(results.byCampaign).toEqual([
+      { key: setUp.campaign.id, label: expect.any(String) as string, ...counts },
+    ]);
+    expect((await resultsOf(setUp.as, `?campaignId=${setUp.campaign.id}`)).byCampaign).toEqual([]);
     // One campaign, or another one that sent nothing.
     expect((await resultsOf(setUp.as, `?campaignId=${setUp.campaign.id}`)).totals).toEqual(counts);
     expect((await resultsOf(setUp.as, `?campaignId=${newId("cmp")}`)).totals.sent).toBe(0);
