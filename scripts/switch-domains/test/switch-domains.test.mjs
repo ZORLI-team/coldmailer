@@ -132,7 +132,7 @@ describe("scripts/switch-domains.mjs", () => {
     assert.deepEqual(writes(account), []);
     assert.match(output, /would attach +app\.example\.com -> coldmailer-app/);
     assert.match(output, /would attach +api\.example\.com -> coldmailer-api/);
-    assert.ok(!account.calls.some((c) => c.url.startsWith(API) || c.url.startsWith(APP)));
+    assert.ok(!account.calls.some((c) => [API, APP].includes(new URL(c.url).origin)));
   });
 
   it("AC-F051-3 a second run finds both domains attached and changes nothing", async () => {
