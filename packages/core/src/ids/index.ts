@@ -37,6 +37,8 @@ export const ID_PREFIXES = Object.freeze([
   "rel",
   "atr",
   "cms",
+  "bkc",
+  "mtg",
 ] as const);
 
 export type IdPrefix = (typeof ID_PREFIXES)[number];

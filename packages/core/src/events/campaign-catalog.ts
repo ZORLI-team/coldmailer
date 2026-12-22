@@ -25,6 +25,8 @@
  *   campaigns add (the address may no longer be enrolled, CR-074; its
  *   domain is on the do-not-contact list, AC-F042-3). Version 1 is still
  *   emitted for its own reasons, so its readers are unchanged.
+ * - `enrollment.stopped` version 3 (CR-158): version 2's reasons plus
+ *   `meeting_booked`, emitted only for that reason.
  */
 import { z } from "zod";
 import { idSchema } from "../ids/index.ts";
@@ -43,6 +45,20 @@ export const ENROLLMENT_STOP_REASONS_V2 = Object.freeze([
   ...ENROLLMENT_STOP_REASONS,
   ...ENROLLMENT_STOP_REASONS_V2_ONLY,
 ] as const);
+
+/** Version 3 (CR-158): someone at the company booked a meeting. */
+export const ENROLLMENT_STOP_REASONS_V3 = Object.freeze([
+  ...ENROLLMENT_STOP_REASONS_V2,
+  "meeting_booked",
+] as const);
+
+const stopped = {
+  enrollmentId: idSchema("enr"),
+  sequenceId: idSchema("seq"),
+  mailboxId: idSchema("mbx"),
+  stepsSent: z.number().int().nonnegative(),
+  messageId: idSchema("msg").nullable(),
+};
 
 const campaign = { campaignId: idSchema("cmp"), sequenceId: idSchema("seq") };
 
@@ -118,14 +134,14 @@ export const CAMPAIGN_EVENTS = Object.freeze({
   enrollmentStoppedV2: defineEvent(
     "enrollment.stopped",
     2,
-    z.strictObject({
-      enrollmentId: idSchema("enr"),
-      sequenceId: idSchema("seq"),
-      mailboxId: idSchema("mbx"),
-      reason: z.enum(ENROLLMENT_STOP_REASONS_V2),
-      stepsSent: z.number().int().nonnegative(),
-      messageId: idSchema("msg").nullable(),
-    }),
+    z.strictObject({ ...stopped, reason: z.enum(ENROLLMENT_STOP_REASONS_V2) }),
+    { topic: "send" },
+  ),
+  /** As version 2, with `meeting_booked`. */
+  enrollmentStoppedV3: defineEvent(
+    "enrollment.stopped",
+    3,
+    z.strictObject({ ...stopped, reason: z.enum(ENROLLMENT_STOP_REASONS_V3) }),
     { topic: "send" },
   ),
 });

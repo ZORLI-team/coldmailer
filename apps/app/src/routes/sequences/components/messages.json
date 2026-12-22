@@ -117,6 +117,7 @@
   "sequences.pause.sending_blocked": "Its mailbox or domain cannot send yet; it tries again",
   "sequences.stop.replied": "They replied",
   "sequences.stop.company_replied": "Someone at their company replied",
+  "sequences.stop.meeting_booked": "A meeting is booked",
   "sequences.stop.unsubscribed": "They unsubscribed",
   "sequences.stop.suppressed": "On the do-not-contact list",
   "sequences.stop.bounced": "Their address bounced",

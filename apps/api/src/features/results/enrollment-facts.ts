@@ -102,6 +102,10 @@ async function derive(
     replyMailboxId: null,
     repliedAt: null,
     unsubscribedAt: null,
+    meetingId: null,
+    meetingAt: null,
+    meetingPosition: null,
+    meetingMailboxId: null,
     firstSentAt: null,
     enrolledAt: enrollment.createdAt,
   };

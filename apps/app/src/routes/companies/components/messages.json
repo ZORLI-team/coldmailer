@@ -14,6 +14,8 @@
   "companies.column.signals": "Signals",
   "companies.domainAndSize": "{domain}, about {employees} people",
   "companies.status.new": "Ready for research",
+  "companies.meeting": "Meeting booked",
+  "companies.meetingAt": "Meeting booked for {when}",
   "companies.source.csvImport": "CSV import",
   "companies.source.domainList": "Domain list",
   "companies.source.discovery": "Discovery",

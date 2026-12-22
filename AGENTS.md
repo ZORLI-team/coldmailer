@@ -61,7 +61,7 @@ Gate tasks (T-020, T-042, T-055, T-070) end a phase. Walk checklist CL-GATE, wri
 
 ## Allowed outside services
 
-Cloudflare for everything the product runs on; BuildBase for sign-in, workspaces, roles, billing, credits, notifications and agent sign-in; the user's own mail providers (Google, any SMTP or IMAP host); and optional adapters that stay off until a user adds their own key (model providers through AI Gateway). Nothing else: no analytics, error trackers, outside CDNs, font services, queues, databases or storage.
+Cloudflare for everything the product runs on; BuildBase for sign-in, workspaces, roles, billing, credits, notifications and agent sign-in; the user's own mail providers (Google, any SMTP or IMAP host); the user's own scheduling tool (Cal.com or Calendly, D-026), off until they connect it; and optional adapters that stay off until a user adds their own key (model providers through AI Gateway). Nothing else: no analytics, error trackers, outside CDNs, font services, queues, databases or storage.
 
 ## Definition of done
 

@@ -144,7 +144,8 @@ export async function companyRepliesSeenAt(
 }
 
 /**
- * Whether the company was stopped (`company_replied`) by any of its
+ * Whether the company was stopped (`company_replied`, or `meeting_booked`,
+ * CR-158) by any of its
  * enrolments since `since` (when the asking enrolment began). A stop from
  * before then is not counted: enrolling someone there again later is a
  * person's choice, so an old reply does not block the company for ever (CR-139).
@@ -158,7 +159,7 @@ export async function companyStopped(
   const rows = await db.forWorkspace(workspaceId).select(enrollments, {
     where: and(
       eq(enrollments.companyDomain, companyDomain),
-      eq(enrollments.stopReason, "company_replied"),
+      inArray(enrollments.stopReason, ["company_replied", "meeting_booked"]),
       gte(enrollments.updatedAt, since),
     ),
     limit: 1,

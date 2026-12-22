@@ -5,7 +5,7 @@
  * through the migration's trigger, CR-053), then their messages, triage
  * labels, tracked links and tracking events (with their labels, CR-087,
  * CR-088), drafts and their versions, approvals and reminders, enrolments
- * and their instance-wide address rows, results rows, angles and reviews,
+ * and their instance-wide address rows, results rows, meetings they booked (CR-158), angles and reviews,
  * evidence that quotes them, what the account memory recorded as said to
  * them or as their introductions (CR-124; by name only, CR-128), the
  * attributes set on their contact (CR-127), what the account history kept
@@ -42,6 +42,7 @@ import {
   inboxSearchDocuments,
   inboxThreads,
   inJsonList,
+  meetings,
   messages,
   or,
   resultDrafts,
@@ -195,6 +196,11 @@ export function eraseStatements(
       ),
     ),
     repository.delete(enrollments, inJsonList(enrollments.id, enrollmentIds)),
+    // Meetings they booked (CR-158).
+    repository.delete(
+      meetings,
+      or(inJsonList(meetings.contactId, contactIds), inJsonList(meetings.address, addresses)),
+    ),
     repository.delete(angles, inJsonList(angles.contactId, contactIds)),
     repository.delete(angleReviews, inJsonList(angleReviews.contactId, contactIds)),
     repository.delete(

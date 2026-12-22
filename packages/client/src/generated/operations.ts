@@ -68,6 +68,15 @@ export interface Operations {
     output: Schemas.ApprovedAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Connect Cal.com or Calendly, so booked meetings are marked by themselves: `POST /v1/booking-connections`, needs `settings.update`, and a recent sign-in. */
+  addBookingConnection: {
+    input: {
+      body: Schemas.NewBookingConnection;
+    };
+    inputRequired: true;
+    output: Schemas.NewBookingConnectionAnswer;
+    errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
+  };
   /** Add a provider app every workspace may use: `POST /v1/provider-apps/instance`, needs `instance_settings.update`, and a recent sign-in. */
   addInstanceProviderApp: {
     input: {
@@ -965,6 +974,13 @@ export interface Operations {
     output: Schemas.AttributePage;
     errorStatus: 401 | 403;
   };
+  /** List the workspace's Cal.com and Calendly connections: `GET /v1/booking-connections`, needs `settings.read`. */
+  listBookingConnections: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.BookingConnectionList;
+    errorStatus: 401 | 403;
+  };
   /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
   listCampaignEnrollments: {
     input: {
@@ -1273,7 +1289,8 @@ export interface Operations {
         dimension: "total" | "persona" | "angle" | "step" | "mailbox" | "model";
         /** The group's `key`. */
         key: string;
-        measure: "sent" | "replied" | "positive" | "unsubscribed" | "drafts" | "unedited";
+        measure:
+          "sent" | "replied" | "positive" | "unsubscribed" | "meetings" | "drafts" | "unedited";
         /** The `next` of the previous page. */
         offset?: number | null;
       };
@@ -1492,6 +1509,18 @@ export interface Operations {
     output: Schemas.SessionAnswer;
     errorStatus: 401 | 503;
   };
+  /** Receive a booking from Cal.com or Calendly: `POST /v1/webhooks/bookings/{workspaceId}/{connectionId}`, public. */
+  receiveBooking: {
+    input: {
+      path: {
+        workspaceId: string;
+        connectionId: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.BookingReceipt;
+    errorStatus: 400 | 401 | 404;
+  };
   /** Receive a signed BuildBase webhook: `POST /v1/webhooks/buildbase`, public. */
   receiveBuildBaseWebhook: {
     input: Record<string, never>;
@@ -1584,6 +1613,17 @@ export interface Operations {
     };
     inputRequired: true;
     output: Schemas.ApprovedAnswer;
+    errorStatus: 401 | 403 | 404;
+  };
+  /** Remove a booking connection and its secrets: `DELETE /v1/booking-connections/{id}`, needs `settings.update`. */
+  removeBookingConnection: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.RemovedBookingConnection;
     errorStatus: 401 | 403 | 404;
   };
   /** Remove the agent client; agents cannot sign in until one is saved again: `DELETE /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
@@ -2513,6 +2553,17 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  addBookingConnection: {
+    method: "POST",
+    path: "/v1/booking-connections",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 201,
+    permission: "settings.update",
+    recentSignIn: true,
+  },
   addInstanceProviderApp: {
     method: "POST",
     path: "/v1/provider-apps/instance",
@@ -3415,6 +3466,17 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listBookingConnections: {
+    method: "GET",
+    path: "/v1/booking-connections",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.read",
+    recentSignIn: false,
+  },
   listCampaignEnrollments: {
     method: "GET",
     path: "/v1/campaigns/{id}/enrollments",
@@ -3855,6 +3917,17 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  receiveBooking: {
+    method: "POST",
+    path: "/v1/webhooks/bookings/{workspaceId}/{connectionId}",
+    pathParams: ["workspaceId", "connectionId"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "public",
+    recentSignIn: false,
+  },
   receiveBuildBaseWebhook: {
     method: "POST",
     path: "/v1/webhooks/buildbase",
@@ -3941,6 +4014,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "offers.update",
+    recentSignIn: false,
+  },
+  removeBookingConnection: {
+    method: "DELETE",
+    path: "/v1/booking-connections/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "settings.update",
     recentSignIn: false,
   },
   removeDeploymentAgentClient: {

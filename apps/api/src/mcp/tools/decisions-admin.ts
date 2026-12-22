@@ -7,6 +7,7 @@
  */
 import { action, link, never, read, write, WHY, type AgentDecision } from "./decision-kinds.ts";
 
+const BOOKING = "/settings/booking";
 const DEVELOPERS = "/settings/developers";
 const PROVIDER_APPS = "/settings/provider-apps";
 const TRACKING_DOMAINS = "/settings/tracking-domains";
@@ -51,6 +52,7 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
   // Outside services call these.
   receiveBuildBaseWebhook: never(WHY.inbound),
   receiveGmailPush: never(WHY.inbound),
+  receiveBooking: never(WHY.inbound),
   showUnsubscribePage: never(WHY.inbound),
   unsubscribe: never(WHY.inbound),
   // MCP's own routes (T-063, CR-111).
@@ -89,6 +91,10 @@ export const ADMIN_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.f
     group: action(TRACKING, "check"),
     openWorld: true,
   }),
+  // Cal.com and Calendly (CR-158): a secret or a token goes between two screens.
+  listBookingConnections: read(),
+  addBookingConnection: link(BOOKING, WHY.secret),
+  removeBookingConnection: link(BOOKING, WHY.keys),
   // Outgoing webhooks and API keys (T-061): signing secrets and keys.
   listWebhookEndpoints: link(DEVELOPERS, WHY.keys),
   addWebhookEndpoint: link(DEVELOPERS, WHY.keys),

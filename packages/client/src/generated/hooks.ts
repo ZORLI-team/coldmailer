@@ -14,6 +14,9 @@ export const useAddAccountRelationship = createMutationHook("addAccountRelations
 /** Save an approved answer to an offer; reply drafts may cite it from now on: `POST /v1/offers/{id}/answers`, needs `offers.update`. */
 export const useAddApprovedAnswer = createMutationHook("addApprovedAnswer");
 
+/** Connect Cal.com or Calendly, so booked meetings are marked by themselves: `POST /v1/booking-connections`, needs `settings.update`, and a recent sign-in. */
+export const useAddBookingConnection = createMutationHook("addBookingConnection");
+
 /** Add a provider app every workspace may use: `POST /v1/provider-apps/instance`, needs `instance_settings.update`, and a recent sign-in. */
 export const useAddInstanceProviderApp = createMutationHook("addInstanceProviderApp");
 
@@ -262,6 +265,9 @@ export const useListApiKeys = createQueryHook("listApiKeys");
 /** List the attributes the workspace records about companies, contacts and members: `GET /v1/attributes`, needs `resources.read`. */
 export const useListAttributes = createQueryHook("listAttributes");
 
+/** List the workspace's Cal.com and Calendly connections: `GET /v1/booking-connections`, needs `settings.read`. */
+export const useListBookingConnections = createQueryHook("listBookingConnections");
+
 /** The campaign's enrolments (its sequence's), newest first: `GET /v1/campaigns/{id}/enrollments`, needs `resources.read`. */
 export const useListCampaignEnrollments = createQueryHook("listCampaignEnrollments");
 
@@ -382,6 +388,9 @@ export const useReadAccess = createQueryHook("readAccess");
 /** Read the signed-in session: `GET /v1/auth/session`, public. */
 export const useReadSession = createQueryHook("readSession");
 
+/** Receive a booking from Cal.com or Calendly: `POST /v1/webhooks/bookings/{workspaceId}/{connectionId}`, public. */
+export const useReceiveBooking = createMutationHook("receiveBooking");
+
 /** Receive a signed BuildBase webhook: `POST /v1/webhooks/buildbase`, public. */
 export const useReceiveBuildBaseWebhook = createMutationHook("receiveBuildBaseWebhook");
 
@@ -405,6 +414,9 @@ export const useRemoveAccountRelationship = createMutationHook("removeAccountRel
 
 /** Remove an approved answer; reply drafts stop using it: `DELETE /v1/offers/{id}/answers/{number}`, needs `offers.update`. */
 export const useRemoveApprovedAnswer = createMutationHook("removeApprovedAnswer");
+
+/** Remove a booking connection and its secrets: `DELETE /v1/booking-connections/{id}`, needs `settings.update`. */
+export const useRemoveBookingConnection = createMutationHook("removeBookingConnection");
 
 /** Remove the agent client; agents cannot sign in until one is saved again: `DELETE /v1/deployment/agent-client`, needs `instance_settings.update`, and a recent sign-in. */
 export const useRemoveDeploymentAgentClient = createMutationHook("removeDeploymentAgentClient");

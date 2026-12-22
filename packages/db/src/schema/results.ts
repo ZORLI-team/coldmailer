@@ -53,6 +53,14 @@ export const resultEnrollments = sqliteTable(
     replyMailboxId: text("reply_mailbox_id"),
     repliedAt: integer("replied_at"),
     unsubscribedAt: integer("unsubscribed_at"),
+    /**
+     * The meeting (`mtg_` id) the enrolment is credited with, when it was booked, and the step and
+     * mailbox of the last email sent before it (CR-158); null when none is booked.
+     */
+    meetingId: text("meeting_id"),
+    meetingAt: integer("meeting_at"),
+    meetingPosition: integer("meeting_position"),
+    meetingMailboxId: text("meeting_mailbox_id"),
     /** When its first cold email went: replies and unsubscribes count on that day (CR-139). */
     firstSentAt: integer("first_sent_at"),
     enrolledAt: integer("enrolled_at").notNull(),
@@ -61,6 +69,7 @@ export const resultEnrollments = sqliteTable(
     index("result_enrollments_workspace_enrollment").on(table.workspaceId, table.enrollmentId),
     index("result_enrollments_workspace_replied").on(table.workspaceId, table.repliedAt),
     index("result_enrollments_workspace_unsubscribed").on(table.workspaceId, table.unsubscribedAt),
+    index("result_enrollments_workspace_meeting").on(table.workspaceId, table.meetingAt),
   ],
 );
 
@@ -128,6 +137,8 @@ export const resultCounts = sqliteTable(
     replied: integer("replied").notNull(),
     positive: integer("positive").notNull(),
     unsubscribed: integer("unsubscribed").notNull(),
+    /** Enrolments whose contact, or a colleague, has a meeting booked (CR-158). */
+    meetings: integer("meetings").notNull().default(0),
     drafts: integer("drafts").notNull(),
     unedited: integer("unedited").notNull(),
   },

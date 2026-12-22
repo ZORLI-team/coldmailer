@@ -13,6 +13,8 @@
   "campaign.paused": "A campaign was paused",
   "campaign.archived": "A campaign was archived",
   "research.completed": "Research on a company finished",
+  "meeting.booked": "A meeting was booked",
+  "meeting.cancelled": "A booked meeting was cancelled",
   "mailbox.paused": "A mailbox was paused",
   "tracking.classified": "A person opened an email or clicked a link"
 }

@@ -161,6 +161,7 @@ describe("a running campaign", () => {
                   replied: 22,
                   positive: 7,
                   unsubscribed: 2,
+                  meetings: 0,
                 },
               ],
             }),

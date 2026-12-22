@@ -183,7 +183,8 @@ export function member(workspaceId: Id<"ws">): As {
   return { workspaceId, userId: hexId() };
 }
 
-export function call(path: string, as: As | null, init: RequestInit = {}) {
+/** `key`: the MASTER_KEY, for a harness whose vault has its own. */
+export function call(path: string, as: As | null, init: RequestInit = {}, key = masterKey) {
   const headers = new Headers(init.headers);
   headers.set("Origin", APP_ORIGIN);
   if (as !== null) {
@@ -192,7 +193,11 @@ export function call(path: string, as: As | null, init: RequestInit = {}) {
     if (as.deny !== undefined) headers.set(DENY, as.deny);
     if (as.stale === true) headers.set(STALE, "1");
   }
-  return app.request(`${API_ORIGIN}${path}`, { ...init, headers }, bindings);
+  return app.request(
+    `${API_ORIGIN}${path}`,
+    { ...init, headers },
+    { ...bindings, MASTER_KEY: key },
+  );
 }
 
 export function send(method: string, path: string, as: As | null, body?: unknown) {

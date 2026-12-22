@@ -23,7 +23,14 @@ export function results(overrides: Record<string, unknown> = {}) {
     from: "2026-10-19",
     to: "2026-11-17",
     partial: false,
-    totals: { sent: 1240, contacted: 620, replied: 96, positive: 31, unsubscribed: 6 },
+    totals: {
+      sent: 1240,
+      contacted: 620,
+      replied: 96,
+      positive: 31,
+      unsubscribed: 6,
+      meetings: 14,
+    },
     byPersona: [
       {
         key: PERSONA_ID,
@@ -33,6 +40,7 @@ export function results(overrides: Record<string, unknown> = {}) {
         replied: 96,
         positive: 31,
         unsubscribed: 6,
+        meetings: 14,
       },
     ],
     byAngle: [
@@ -44,6 +52,7 @@ export function results(overrides: Record<string, unknown> = {}) {
         replied: 41,
         positive: 17,
         unsubscribed: 2,
+        meetings: 5,
       },
       {
         key: "many monthly retainers",
@@ -53,6 +62,7 @@ export function results(overrides: Record<string, unknown> = {}) {
         replied: 55,
         positive: 14,
         unsubscribed: 4,
+        meetings: 9,
       },
     ],
     byStep: [
@@ -64,8 +74,18 @@ export function results(overrides: Record<string, unknown> = {}) {
         replied: 51,
         positive: 19,
         unsubscribed: 3,
+        meetings: 4,
       },
-      { key: "2", label: "2", sent: 620, contacted: 0, replied: 45, positive: 12, unsubscribed: 3 },
+      {
+        key: "2",
+        label: "2",
+        sent: 620,
+        contacted: 0,
+        replied: 45,
+        positive: 12,
+        unsubscribed: 3,
+        meetings: 10,
+      },
     ],
     byMailbox: [
       {
@@ -76,6 +96,7 @@ export function results(overrides: Record<string, unknown> = {}) {
         replied: 96,
         positive: 31,
         unsubscribed: 6,
+        meetings: 14,
       },
     ],
     byCampaign: [],

@@ -63,5 +63,13 @@
   "mailboxes.problem.notOwner": "Only the person who connected this mailbox can change who sees it.",
   "events.problem.forbidden": "Only workspace admins can read the event log or send a failed event again.",
   "events.problem.alreadyReplayed": "That failed event was already sent again. Refresh to see its result.",
-  "events.problem.notFound": "That failed event is no longer in this workspace."
+  "events.problem.notFound": "That failed event is no longer in this workspace.",
+  "booking.problem.tokenRefused": "Calendly does not accept this token. Create a new one there and paste all of it.",
+  "booking.problem.tokenScopes": "This token may not receive bookings. Create one with the scopes users:read, scheduled_events:read and webhooks:write.",
+  "booking.problem.subscribeRefused": "Calendly refused to send its bookings here. Check that this Calendly account is active, then try again.",
+  "booking.problem.unavailable": "Calendly is not answering. Try again in a few minutes.",
+  "booking.problem.alreadyConnected": "This Calendly account is already connected. Remove it first to use another token.",
+  "booking.problem.limit": "This workspace has {max} connections, the most it may have. Remove one first.",
+  "booking.problem.notFound": "That connection is already removed.",
+  "booking.problem.meetingUpcoming": "Someone at this company has a meeting booked with you, so nobody there joins a sequence until it has taken place."
 }

@@ -35,6 +35,8 @@ import {
 import {
   angleCounter,
   enrollmentRecorder,
+  meetingCounter,
+  meetingUncounter,
   replyCounter,
   sendCounter,
   unsubscribeCounter,
@@ -61,6 +63,7 @@ import {
 } from "../../features/sequences/handlers.ts";
 import {
   mailboxRemover,
+  meetingStopper,
   suppressionStopper,
   workspaceArchiver,
 } from "../../features/sequences/stop-handlers.ts";
@@ -151,6 +154,10 @@ export const handlers = createHandlerRegistry()
   .on("contact.suppressed", suppressionStopper())
   .on("credential.removed", mailboxRemover())
   .on("workspace.archived", workspaceArchiver())
+  // Booked meetings (CR-158): a booking stops the company's enrolments, and counts in results.
+  .on("meeting.booked", meetingStopper())
+  .on("meeting.booked", meetingCounter())
+  .on("meeting.cancelled", meetingUncounter())
   // A mailbox or domain back to sending frees the enrolments it held (CR-123, FLOW-1).
   .on("credential.connected", sendingUnblocker())
   .on("mailbox.resumed", sendingUnblocker())

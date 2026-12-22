@@ -171,6 +171,15 @@ Replies land in the **Inbox**, sorted by what they need (**Needs reply**, **Need
 
 **Results** shows what is working, by campaign and step.
 
+## 13. Mark booked meetings
+
+Connect the tool people book you in, and a booking stops the emails to that company by itself. Go to **Settings → Booked meetings** (Owners and Admins).
+
+- **Cal.com**: name whose it is and choose **Get the address and secret**. In Cal.com, open **Settings → Developer → Webhooks**, choose **New**, paste both, leave Booking created, rescheduled and cancelled on, and save.
+- **Calendly**: create a personal access token in Calendly with the scopes `users:read`, `scheduled_events:read` and `webhooks:write`, paste it and choose **Connect Calendly**.
+
+Each person's own account is connected once. A booking counts when the person, or anyone at their company's domain, is someone you wrote to or imported. **Results** then counts the meetings each campaign led to.
+
 ## If you were invited
 
 1. Accept the invitation from your email and sign in.

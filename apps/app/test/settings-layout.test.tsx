@@ -50,6 +50,7 @@ describe("the settings page", () => {
       "Sending",
       "Tracking",
       "Replies",
+      "Meetings",
       "Finding prospects",
       "Attributes",
       "Agents and API keys",

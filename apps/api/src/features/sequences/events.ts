@@ -34,6 +34,8 @@ export const STOP_REASONS = Object.freeze([
   // Only in `enrollment.stopped` version 2 (campaigns, T-053), so version 1's readers are unchanged.
   "address_not_enrollable",
   "do_not_contact",
+  // Only in version 3 (CR-158).
+  "meeting_booked",
 ] as const);
 export type StopReason = (typeof STOP_REASONS)[number];
 
@@ -42,6 +44,12 @@ const STOP_REASONS_V2_ONLY: readonly StopReason[] = Object.freeze([
   "address_not_enrollable",
   "do_not_contact",
 ]);
+
+/** The first version of `enrollment.stopped` that carries `reason`. */
+function stoppedVersion(reason: StopReason): number {
+  if (reason === "meeting_booked") return 3;
+  return STOP_REASONS_V2_ONLY.includes(reason) ? 2 : 1;
+}
 
 export const PAUSE_REASONS = Object.freeze([
   "reply",
@@ -99,7 +107,7 @@ export function enrollmentStopped(
     row,
     cause,
     { reason, stepsSent: row.stepsSent, messageId },
-    STOP_REASONS_V2_ONLY.includes(reason) ? 2 : 1,
+    stoppedVersion(reason),
   );
 }
 

@@ -53,6 +53,14 @@ export type TimelineEntry =
       readonly introducedBy: string;
     })
   | (Base & {
+      readonly type: "meeting_booked" | "meeting_cancelled";
+      /** Who booked it: their name or address. */
+      readonly person: string;
+      readonly startsAt: number | null;
+      /** The scheduling tool it was booked in. */
+      readonly provider: "calcom" | "calendly";
+    })
+  | (Base & {
       readonly type: "attribute_set";
       readonly attribute: { readonly key: string; readonly title: string };
       /** What it is set on: the company's name, or the person's. */

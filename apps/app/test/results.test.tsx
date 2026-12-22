@@ -79,8 +79,8 @@ describe("results", () => {
     renderAppAt("/results");
     await screen.findByRole("table", { name: "Sends and replies by step" });
     const links = screen.getAllByRole("link", { name: /show the threads$/i });
-    // 4 totals, 2 per persona, 3 for each angle, step and mailbox row, 2 per model.
-    expect(links).toHaveLength(4 + 2 + 3 * 5 + 2 * 2);
+    // 5 totals, 2 per persona, 3 for each angle, step and mailbox row, 2 per model.
+    expect(links).toHaveLength(5 + 2 + 3 * 5 + 2 * 2);
     await userEvent.click(
       screen.getByRole("link", { name: "Agency finance lead: 5% positive. Show the threads" }),
     );
@@ -109,7 +109,7 @@ describe("results", () => {
         [RESULTS]: () =>
           json(200, {
             ...results({ byPersona: [], byAngle: [], byStep: [], byMailbox: [], byModel: [] }),
-            totals: { sent: 0, replied: 0, positive: 0, unsubscribed: 0 },
+            totals: { sent: 0, replied: 0, positive: 0, unsubscribed: 0, meetings: 0 },
             busyDomains: [{ domain: "trybrightside.example", sent: 2000, limit: 2000 }],
           }),
       }),

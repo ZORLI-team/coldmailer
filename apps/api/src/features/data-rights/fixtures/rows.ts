@@ -8,6 +8,7 @@
  */
 import { newId, type Id } from "@ce/core/ids";
 import {
+  meetings,
   angleReviews,
   angles,
   approvedAnswers,
@@ -235,6 +236,18 @@ export async function outreachRows(context: RowContext): Promise<ScopedQuery<unk
       enrollmentId,
       reviewedBy: "test",
       reviewedAt: T0,
+    }),
+    repository.insert(meetings, {
+      id: newId("mtg"),
+      connectionId: newId("bkc"),
+      provider: "calcom",
+      externalId: `booking-${contactId}`,
+      address: email,
+      contactId,
+      companyId: company.companyId,
+      startsAt: T0,
+      status: "booked",
+      bookedAt: T0,
     }),
     repository.insert(evidence, {
       companyId: company.companyId,

@@ -22,6 +22,8 @@ import { setResultsClock } from "../http/index.ts";
 import {
   angleCounter,
   enrollmentRecorder,
+  meetingCounter,
+  meetingUncounter,
   replyCounter,
   sendCounter,
   unsubscribeCounter,
@@ -46,7 +48,9 @@ const registry = createHandlerRegistry()
   .on("angle.approved", angleCounter())
   .on("message.sent", sendCounter())
   .on("triage.completed", replyCounter())
-  .on("unsubscribe.received", unsubscribeCounter());
+  .on("unsubscribe.received", unsubscribeCounter())
+  .on("meeting.booked", meetingCounter())
+  .on("meeting.cancelled", meetingUncounter());
 
 export function resultsRuntime() {
   return createEventRuntime(env, {

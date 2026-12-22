@@ -7,7 +7,9 @@
  * - `credential.removed`: moves each of the mailbox's enrolments to another
  *   mailbox of its campaign's pool that can send (AC-F018-4, CR-059), or
  *   pauses it (`mailbox_removed`) when it has no campaign or none is left;
- * - `workspace.archived`: stops the workspace's enrolments (AC-F012-2).
+ * - `workspace.archived`: stops the workspace's enrolments (AC-F012-2);
+ * - `meeting.booked`: stops the enrolments of who booked and of everyone
+ *   at their company (CR-158). A cancelled meeting starts nothing again.
  */
 import { isAppError } from "@ce/core/errors";
 import type { EventEnvelope } from "@ce/core/events";
@@ -18,6 +20,8 @@ import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
+import { enrollmentsOf, peopleOf } from "../bookings/party.ts";
+import { findMeeting } from "../bookings/read.ts";
 import { usableMailbox } from "../mailboxes/index.ts";
 import { campaignOfEnrollment, poolMailbox } from "./campaign.ts";
 import { changeContext, SEQUENCE_HANDLERS, wakeAll, workspaceOf } from "./handlers.ts";
@@ -147,6 +151,33 @@ export function workspaceArchiver(deps: SequenceDeps = workerDeps): EventHandler
         workspaceId,
         inArray(enrollments.status, ["active", "paused"]),
         (row) => stopEnrollment(change, row, "workspace_archived"),
+      );
+      await wakeAll(deps, context, stopped);
+    },
+  } satisfies EventHandler);
+}
+
+const meetingPayload = z.object({ meetingId: idSchema("mtg") });
+
+export function meetingStopper(deps: SequenceDeps = workerDeps): EventHandler {
+  return Object.freeze({
+    name: SEQUENCE_HANDLERS.meetingStopped,
+    async handle(event: EventEnvelope, context: HandlerContext) {
+      const { meetingId } = parseWith(meetingPayload, event.payload, {
+        source: "meeting.booked payload",
+      });
+      const workspaceId = workspaceOf(event);
+      const runtime = await deps.runtime();
+      const repository = runtime.db.forWorkspace(workspaceId);
+      const meeting = await findMeeting(repository, meetingId);
+      // Cancelled before this ran: nothing is booked, so nothing stops.
+      if (meeting?.status !== "booked") return;
+      const change = changeContext(runtime, event, context);
+      const stopped = await changeEach(
+        runtime,
+        workspaceId,
+        enrollmentsOf(await peopleOf(repository, meeting)),
+        (row) => stopEnrollment(change, row, "meeting_booked"),
       );
       await wakeAll(deps, context, stopped);
     },

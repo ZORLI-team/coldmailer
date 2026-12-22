@@ -115,12 +115,18 @@
   "account.timeline.introductionRemoved": "Removed {name}, whom {introducedBy} named",
   "account.timeline.attributeChanged": "{title} on {on} changed from {previous} to {value}",
   "account.timeline.attributeCleared": "{title} on {on} cleared (it was {previous})",
+  "account.timeline.meetingBooked": "{person} booked a meeting for {when}",
+  "account.timeline.meetingBookedNoTime": "{person} booked a meeting",
+  "account.timeline.meetingCancelled": "The meeting {person} booked was cancelled",
   "account.timeline.byYou": "by you",
   "account.timeline.fromMail": "from an email",
+  "account.timeline.inCalcom": "in Cal.com",
+  "account.timeline.inCalendly": "in Calendly",
   "account.timeline.byPerson": "by someone here",
   "account.timeline.type.message": "Email",
   "account.timeline.type.commitment": "Told them",
   "account.timeline.type.note": "Note",
   "account.timeline.type.people": "Who is who",
-  "account.timeline.type.attribute": "Attribute"
+  "account.timeline.type.attribute": "Attribute",
+  "account.timeline.type.meeting": "Meeting"
 }

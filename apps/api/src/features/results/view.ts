@@ -42,6 +42,8 @@ export interface Rates {
   replied: number;
   positive: number;
   unsubscribed: number;
+  /** People with a meeting booked by them, or by a colleague of theirs (CR-158). */
+  meetings: number;
 }
 
 export interface RateGroup extends Rates {
@@ -108,6 +110,7 @@ async function summedGroups(
       replied: sumOf(resultCounts.replied),
       positive: sumOf(resultCounts.positive),
       unsubscribed: sumOf(resultCounts.unsubscribed),
+      meetings: sumOf(resultCounts.meetings),
       drafts: sumOf(resultCounts.drafts),
       unedited: sumOf(resultCounts.unedited),
     },
@@ -134,6 +137,7 @@ async function summedGroups(
       replied: row.replied,
       positive: row.positive,
       unsubscribed: row.unsubscribed,
+      meetings: row.meetings,
       drafts: row.drafts,
       unedited: row.unedited,
     });
@@ -147,6 +151,7 @@ const rates = (group: Summed): Rates => ({
   replied: group.replied,
   positive: group.positive,
   unsubscribed: group.unsubscribed,
+  meetings: group.meetings,
 });
 
 async function namesOf(
@@ -202,6 +207,7 @@ async function campaignTotals(
       replied: sumOf(resultCounts.replied),
       positive: sumOf(resultCounts.positive),
       unsubscribed: sumOf(resultCounts.unsubscribed),
+      meetings: sumOf(resultCounts.meetings),
     },
     {
       where: and(
@@ -247,7 +253,7 @@ export async function resultsView(
     partial,
     totals:
       total === undefined
-        ? { sent: 0, contacted: 0, replied: 0, positive: 0, unsubscribed: 0 }
+        ? { sent: 0, contacted: 0, replied: 0, positive: 0, unsubscribed: 0, meetings: 0 }
         : rates(total),
     byPersona: named("persona", (group) => names.get(group.key) ?? group.key).sort(bySent),
     byAngle: named("angle", (group) => group.label ?? group.key).sort(bySent),

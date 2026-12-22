@@ -17,7 +17,7 @@ export type ResultGroup = Schemas.ResultGroup;
 export type ResultModelGroup = Schemas.ResultModelGroup;
 export type ResultThread = Schemas.ResultThread;
 export type Dimension = "total" | "persona" | "angle" | "step" | "mailbox" | "model";
-export type RateMeasure = "sent" | "replied" | "positive" | "unsubscribed";
+export type RateMeasure = "sent" | "replied" | "positive" | "unsubscribed" | "meetings";
 export type Measure = RateMeasure | "drafts" | "unedited";
 
 /** What the results show: a campaign (or every one) and a period in days. */

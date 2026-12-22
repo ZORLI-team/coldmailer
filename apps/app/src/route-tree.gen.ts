@@ -47,6 +47,7 @@ import { Route as ResultsThreadsIndexRouteImport } from "./routes/results/thread
 import { Route as SequencesIdIndexRouteImport } from "./routes/sequences/$id/index";
 import { Route as SequencesNewIndexRouteImport } from "./routes/sequences/new/index";
 import { Route as SettingsAttributesIndexRouteImport } from "./routes/settings/attributes/index";
+import { Route as SettingsBookingIndexRouteImport } from "./routes/settings/booking/index";
 import { Route as SettingsConnectAgentIndexRouteImport } from "./routes/settings/connect-agent/index";
 import { Route as SettingsContactFindingIndexRouteImport } from "./routes/settings/contact-finding/index";
 import { Route as SettingsDeploymentIndexRouteImport } from "./routes/settings/deployment/index";
@@ -171,12 +172,11 @@ const CampaignsIdIndexRoute = CampaignsIdIndexRouteImport.update({
   path: "/campaigns/$id/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const CampaignsDoNotContactIndexRoute =
-  CampaignsDoNotContactIndexRouteImport.update({
-    id: "/campaigns/do-not-contact/",
-    path: "/campaigns/do-not-contact/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
+const CampaignsDoNotContactIndexRoute = CampaignsDoNotContactIndexRouteImport.update({
+  id: "/campaigns/do-not-contact/",
+  path: "/campaigns/do-not-contact/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const CampaignsNewIndexRoute = CampaignsNewIndexRouteImport.update({
   id: "/campaigns/new/",
   path: "/campaigns/new/",
@@ -247,18 +247,21 @@ const SettingsAttributesIndexRoute = SettingsAttributesIndexRouteImport.update({
   path: "/settings/attributes/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const SettingsConnectAgentIndexRoute =
-  SettingsConnectAgentIndexRouteImport.update({
-    id: "/settings/connect-agent/",
-    path: "/settings/connect-agent/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
-const SettingsContactFindingIndexRoute =
-  SettingsContactFindingIndexRouteImport.update({
-    id: "/settings/contact-finding/",
-    path: "/settings/contact-finding/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
+const SettingsBookingIndexRoute = SettingsBookingIndexRouteImport.update({
+  id: "/settings/booking/",
+  path: "/settings/booking/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SettingsConnectAgentIndexRoute = SettingsConnectAgentIndexRouteImport.update({
+  id: "/settings/connect-agent/",
+  path: "/settings/connect-agent/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SettingsContactFindingIndexRoute = SettingsContactFindingIndexRouteImport.update({
+  id: "/settings/contact-finding/",
+  path: "/settings/contact-finding/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsDeploymentIndexRoute = SettingsDeploymentIndexRouteImport.update({
   id: "/settings/deployment/",
   path: "/settings/deployment/",
@@ -279,18 +282,16 @@ const SettingsModelsIndexRoute = SettingsModelsIndexRouteImport.update({
   path: "/settings/models/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const SettingsProviderAppsIndexRoute =
-  SettingsProviderAppsIndexRouteImport.update({
-    id: "/settings/provider-apps/",
-    path: "/settings/provider-apps/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
-const SettingsTrackingDomainsIndexRoute =
-  SettingsTrackingDomainsIndexRouteImport.update({
-    id: "/settings/tracking-domains/",
-    path: "/settings/tracking-domains/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
+const SettingsProviderAppsIndexRoute = SettingsProviderAppsIndexRouteImport.update({
+  id: "/settings/provider-apps/",
+  path: "/settings/provider-apps/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SettingsTrackingDomainsIndexRoute = SettingsTrackingDomainsIndexRouteImport.update({
+  id: "/settings/tracking-domains/",
+  path: "/settings/tracking-domains/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
@@ -331,6 +332,7 @@ export interface FileRoutesByFullPath {
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/attributes/": typeof SettingsAttributesIndexRoute;
+  "/settings/booking/": typeof SettingsBookingIndexRoute;
   "/settings/connect-agent/": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
   "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
@@ -379,6 +381,7 @@ export interface FileRoutesByTo {
   "/sequences/$id": typeof SequencesIdIndexRoute;
   "/sequences/new": typeof SequencesNewIndexRoute;
   "/settings/attributes": typeof SettingsAttributesIndexRoute;
+  "/settings/booking": typeof SettingsBookingIndexRoute;
   "/settings/connect-agent": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding": typeof SettingsContactFindingIndexRoute;
   "/settings/deployment": typeof SettingsDeploymentIndexRoute;
@@ -428,6 +431,7 @@ export interface FileRoutesById {
   "/sequences/$id/": typeof SequencesIdIndexRoute;
   "/sequences/new/": typeof SequencesNewIndexRoute;
   "/settings/attributes/": typeof SettingsAttributesIndexRoute;
+  "/settings/booking/": typeof SettingsBookingIndexRoute;
   "/settings/connect-agent/": typeof SettingsConnectAgentIndexRoute;
   "/settings/contact-finding/": typeof SettingsContactFindingIndexRoute;
   "/settings/deployment/": typeof SettingsDeploymentIndexRoute;
@@ -478,6 +482,7 @@ export interface FileRouteTypes {
     | "/sequences/$id/"
     | "/sequences/new/"
     | "/settings/attributes/"
+    | "/settings/booking/"
     | "/settings/connect-agent/"
     | "/settings/contact-finding/"
     | "/settings/deployment/"
@@ -526,6 +531,7 @@ export interface FileRouteTypes {
     | "/sequences/$id"
     | "/sequences/new"
     | "/settings/attributes"
+    | "/settings/booking"
     | "/settings/connect-agent"
     | "/settings/contact-finding"
     | "/settings/deployment"
@@ -574,6 +580,7 @@ export interface FileRouteTypes {
     | "/sequences/$id/"
     | "/sequences/new/"
     | "/settings/attributes/"
+    | "/settings/booking/"
     | "/settings/connect-agent/"
     | "/settings/contact-finding/"
     | "/settings/deployment/"
@@ -623,6 +630,7 @@ export interface RootRouteChildren {
   SequencesIdIndexRoute: typeof SequencesIdIndexRoute;
   SequencesNewIndexRoute: typeof SequencesNewIndexRoute;
   SettingsAttributesIndexRoute: typeof SettingsAttributesIndexRoute;
+  SettingsBookingIndexRoute: typeof SettingsBookingIndexRoute;
   SettingsConnectAgentIndexRoute: typeof SettingsConnectAgentIndexRoute;
   SettingsContactFindingIndexRoute: typeof SettingsContactFindingIndexRoute;
   SettingsDeploymentIndexRoute: typeof SettingsDeploymentIndexRoute;
@@ -901,6 +909,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SettingsAttributesIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/settings/booking/": {
+      id: "/settings/booking/";
+      path: "/settings/booking";
+      fullPath: "/settings/booking/";
+      preLoaderRoute: typeof SettingsBookingIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/settings/connect-agent/": {
       id: "/settings/connect-agent/";
       path: "/settings/connect-agent";
@@ -999,6 +1014,7 @@ const rootRouteChildren: RootRouteChildren = {
   SequencesIdIndexRoute: SequencesIdIndexRoute,
   SequencesNewIndexRoute: SequencesNewIndexRoute,
   SettingsAttributesIndexRoute: SettingsAttributesIndexRoute,
+  SettingsBookingIndexRoute: SettingsBookingIndexRoute,
   SettingsConnectAgentIndexRoute: SettingsConnectAgentIndexRoute,
   SettingsContactFindingIndexRoute: SettingsContactFindingIndexRoute,
   SettingsDeploymentIndexRoute: SettingsDeploymentIndexRoute,
