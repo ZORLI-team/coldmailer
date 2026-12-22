@@ -69,8 +69,7 @@ const APP_KEYS = new Set([
  */
 
 /**
- * A wrangler.jsonc without its whole-line comments, the only kind the
- * repository's configurations use (as packages/config/test/staging.test.js).
+ * A wrangler.jsonc without whole-line comments (the only kind used here) and trailing commas.
  * @param {string} path
  * @returns {WranglerConfig}
  */
@@ -79,7 +78,6 @@ export function readWranglerConfig(path) {
     .split("\n")
     .filter((line) => !line.trimStart().startsWith("//"))
     .join("\n")
-    // An editor may have added the trailing commas JSONC allows.
     .replace(/,(\s*[}\]])/g, "$1");
   return /** @type {WranglerConfig} */ (JSON.parse(text));
 }
