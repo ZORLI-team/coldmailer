@@ -4,8 +4,8 @@
  * sees it (AC-F034-4), and every part with its why note (AC-F034-1), edited
  * into a new version; earlier versions read only (AC-F034-2). The agent's
  * chat beside it is T-045's, the calibration sample and suggested changes
- * below it T-052's, "Research the rest" under those CR-121's and "Start from a
- * template" T-046's.
+ * T-052's, "Research the rest" under those CR-121's and "Start from a
+ * template" T-046's. In tabs since CR-153: calibration and research first.
  */
 import {
   Button,
@@ -23,6 +23,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
+import {
+  ScreenPart,
+  ScreenTabs,
+  tabSearch,
+  useOpenTab,
+  type ScreenTab,
+} from "../../../components/layout/screen-tabs.tsx";
 import { pew } from "../components/messages.ts";
 import { AgentChat } from "../components/agent-chat/agent-chat.tsx";
 import { AgentLayout } from "../components/agent-chat/agent-layout.tsx";
@@ -37,21 +44,34 @@ import { usePersona, usePersonaChanges, type Persona } from "../queries.ts";
 import { CalibrationPanel } from "../../review/components/calibration/calibration-panel.tsx";
 import { ResearchPanel } from "../../review/components/research/research-body.tsx";
 
+const TAB_IDS = ["calibrate", "fits", "signals", "versions"] as const;
+type TabId = (typeof TAB_IDS)[number];
+
+const TABS: readonly [ScreenTab<TabId>, ...ScreenTab<TabId>[]] = [
+  { id: "calibrate", label: pew("personas.tab.calibrate"), places: ["calibration"] },
+  { id: "fits", label: pew("personas.tab.fits") },
+  { id: "signals", label: pew("personas.tab.signals") },
+  { id: "versions", label: pew("personas.tab.versions") },
+];
+
 export const Route = createFileRoute("/personas/$id/")({
+  validateSearch: tabSearch(TAB_IDS),
   component: PersonaScreen,
 });
 
 function VersionPicker({
   persona,
+  viewing,
   onPick,
 }: {
   persona: Persona;
+  viewing: number;
   onPick: (version: number | undefined) => void;
 }) {
   const versions = Array.from({ length: persona.version }, (_, index) => persona.version - index);
   return (
     <Select
-      value={String(persona.contentVersion)}
+      value={String(viewing)}
       onValueChange={(value) => {
         const version = Number(value);
         onPick(version === persona.version ? undefined : version);
@@ -89,110 +109,134 @@ function Subtitle({ persona }: { persona: Persona }) {
   );
 }
 
+/** The saved versions, read only (AC-F034-2): the current one first, any earlier one on asking. */
+function Versions({ persona }: { persona: Persona }) {
+  const [viewing, setViewing] = useState<number | undefined>(undefined);
+  const older = usePersona(persona.id, viewing, viewing !== undefined);
+  const shown = viewing === undefined ? persona : older.data;
+  return (
+    <>
+      <div>
+        <VersionPicker persona={persona} viewing={viewing ?? persona.version} onPick={setViewing} />
+      </div>
+      {viewing === undefined ? null : (
+        <Notice
+          title={pew("personas.olderTitle", { version: viewing })}
+          actions={
+            <Button
+              onClick={() => {
+                setViewing(undefined);
+              }}
+            >
+              {pew("personas.olderBack", { version: persona.version })}
+            </Button>
+          }
+        >
+          {pew("personas.olderText", { version: persona.version })}
+        </Notice>
+      )}
+      {shown !== undefined ? (
+        <PersonaView persona={shown} />
+      ) : older.isError ? (
+        <ApiProblem area="personas" error={older.error} />
+      ) : (
+        <Loading shape="row" label={pew("personas.loading")} />
+      )}
+    </>
+  );
+}
+
+/** Its parts as tabs (CR-153): what to do now first, then who fits and why, edited as one form. */
+function PersonaTabs({ persona }: { persona: Persona }) {
+  const { id } = persona;
+  const navigate = Route.useNavigate();
+  const open = useOpenTab(TABS, Route.useSearch().tab);
+  const changes = usePersonaChanges();
+  const saved = usePersona(id, undefined);
+  const agent = usePersonaAgent(EMPTY_DRAFT);
+  const editing = open === "fits" || open === "signals";
+  return (
+    <>
+      <ScreenTabs label={pew("personas.tabs")} tabs={TABS} open={open} />
+      <ScreenPart shown={open === "calibrate"}>
+        <CalibrationPanel personaId={id} />
+        <ResearchPanel personaId={id} />
+      </ScreenPart>
+      <ScreenPart shown={editing}>
+        <AgentLayout
+          chat={<AgentChat personaKey={id} draftNow={agent.draftNow} onDraft={agent.setProposal} />}
+        >
+          <PersonaEditor
+            key={persona.version}
+            section={open === "signals" ? "signals" : "fits"}
+            onProblemIn={(tab) => void navigate({ search: { tab }, resetScroll: false })}
+            onDiscard={() => {
+              changes.save.reset();
+              void saved.refetch();
+            }}
+            initial={draftOf(persona)}
+            proposal={agent.proposal}
+            onDraftChange={agent.onDraftChange}
+            offer={persona.offer}
+            saveLabel={pew("personas.editor.save", { version: persona.version + 1 })}
+            saving={changes.save.isPending}
+            error={changes.save.error}
+            onSave={(draft) => {
+              changes.save.mutate(
+                { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
+                {
+                  onSuccess: (next) => {
+                    agent.setProposal(null);
+                    toast(pew("personas.editor.saved", { version: next.version }));
+                  },
+                },
+              );
+            }}
+          />
+        </AgentLayout>
+      </ScreenPart>
+      <ScreenPart shown={open === "versions"}>
+        <Versions key={persona.version} persona={persona} />
+      </ScreenPart>
+    </>
+  );
+}
+
 function PersonaScreen() {
   usePersonasStyles();
   const { id } = Route.useParams();
-  const [viewing, setViewing] = useState<number | undefined>(undefined);
   const current = usePersona(id, undefined);
-  const older = usePersona(id, viewing, viewing !== undefined);
   const changes = usePersonaChanges();
-  const agent = usePersonaAgent(EMPTY_DRAFT);
-
   const back = <Link to="/personas">{pew("personas.back")}</Link>;
-  let body;
-  if (current.isPending) body = <Loading shape="page" label={pew("personas.loading")} />;
-  else if (current.isError) body = <ApiProblem area="personas" error={current.error} />;
-  else {
-    const persona = current.data;
-    const shown = viewing === undefined ? persona : older.data;
-    body = (
-      <>
-        <PageHeader
-          back={back}
-          title={persona.name}
-          text={<Subtitle persona={shown ?? persona} />}
-          actions={
-            <>
-              <VersionPicker persona={shown ?? persona} onPick={setViewing} />
-              <ArchiveControl
-                kind="persona"
-                id={id}
-                name={persona.name}
-                archivedAt={persona.archivedAt}
-              />
-            </>
-          }
-        />
-        <Sharing persona={persona} share={changes.share} />
-        {viewing === undefined ? (
-          <>
-            <AgentLayout
-              chat={
-                <AgentChat personaKey={id} draftNow={agent.draftNow} onDraft={agent.setProposal} />
-              }
-            >
-              <PersonaEditor
-                key={persona.version}
-                onDiscard={() => {
-                  changes.save.reset();
-                  void current.refetch();
-                }}
-                initial={draftOf(persona)}
-                proposal={agent.proposal}
-                onDraftChange={agent.onDraftChange}
-                offer={persona.offer}
-                saveLabel={pew("personas.editor.save", { version: persona.version + 1 })}
-                saving={changes.save.isPending}
-                error={changes.save.error}
-                onSave={(draft) => {
-                  changes.save.mutate(
-                    { path: { id }, body: { ...bodyOf(draft), version: persona.version } },
-                    {
-                      onSuccess: (next) => {
-                        agent.setProposal(null);
-                        toast(pew("personas.editor.saved", { version: next.version }));
-                      },
-                    },
-                  );
-                }}
-              />
-            </AgentLayout>
-            <CalibrationPanel personaId={id} />
-            <ResearchPanel personaId={id} />
-          </>
+  if (!current.isSuccess)
+    return (
+      <div className="ce-app-page">
+        <BackLink>{back}</BackLink>
+        {current.isPending ? (
+          <Loading shape="page" label={pew("personas.loading")} />
         ) : (
-          <>
-            <Notice
-              title={pew("personas.olderTitle", { version: viewing })}
-              actions={
-                <Button
-                  onClick={() => {
-                    setViewing(undefined);
-                  }}
-                >
-                  {pew("personas.olderBack", { version: persona.version })}
-                </Button>
-              }
-            >
-              {pew("personas.olderText", { version: persona.version })}
-            </Notice>
-            {older.isPending ? (
-              <Loading shape="row" label={pew("personas.loading")} />
-            ) : older.isError ? (
-              <ApiProblem area="personas" error={older.error} />
-            ) : (
-              <PersonaView persona={older.data} />
-            )}
-          </>
+          <ApiProblem area="personas" error={current.error} />
         )}
-      </>
+      </div>
     );
-  }
-
+  const persona = current.data;
   return (
     <div className="ce-app-page">
-      {current.isSuccess ? null : <BackLink>{back}</BackLink>}
-      {body}
+      <PageHeader
+        back={back}
+        title={persona.name}
+        text={<Subtitle persona={persona} />}
+        actions={
+          <ArchiveControl
+            kind="persona"
+            id={id}
+            name={persona.name}
+            archivedAt={persona.archivedAt}
+          />
+        }
+      />
+      <Sharing persona={persona} share={changes.share} />
+      <PersonaTabs key={id} persona={persona} />
     </div>
   );
 }

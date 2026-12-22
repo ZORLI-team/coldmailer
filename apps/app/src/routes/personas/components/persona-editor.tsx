@@ -37,11 +37,18 @@ export interface PersonaEditorProps {
   proposal?: PersonaDraft | null;
   /** Told the fields as they are after each change, for the persona agent. */
   onDraftChange?: (draft: PersonaDraft) => void;
+  /** The parts to show, for a screen that has them in tabs (CR-153); all of them without it. */
+  section?: PersonaSection | undefined;
+  /** Told which parts hold what a refused save has to fix. */
+  onProblemIn?: (section: PersonaSection) => void;
 }
+
+/** Who fits (people and companies), or the signals and what research reads. */
+export type PersonaSection = "fits" | "signals";
 
 export function PersonaEditor(props: PersonaEditorProps) {
   const { initial, offer, saveLabel, saving, error, onSave, isNew = false } = props;
-  const { proposal = null, onDraftChange, onDiscard } = props;
+  const { proposal = null, onDraftChange, onDiscard, section, onProblemIn } = props;
   const [draft, setDraft] = useState(proposal ?? initial);
   const [applied, setApplied] = useState(proposal);
   // An agent's draft that arrived after the person typed waits for them (CR-139).
@@ -75,7 +82,13 @@ export function PersonaEditor(props: PersonaEditorProps) {
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTried(true);
-    if (Object.keys(problems).length > 0) return;
+    const wrong = Object.keys(problems);
+    if (wrong.length > 0) {
+      const at = wrong.includes("employees") ? "fits" : "signals";
+      // The name stands over both tabs; the rest is opened where it is.
+      if (!wrong.includes("name")) onProblemIn?.(at);
+      return;
+    }
     setSubmitted(true);
     onSave(draft, shared);
   };
@@ -168,7 +181,7 @@ export function PersonaEditor(props: PersonaEditorProps) {
           </Button>
         ) : null}
       </div>
-      <div className="ce-persona__parts">
+      <div className="ce-persona__parts" hidden={section === "signals"}>
         {lines("titles")}
         <SeniorityField
           value={draft.seniority}
@@ -183,8 +196,10 @@ export function PersonaEditor(props: PersonaEditorProps) {
             change({ companies });
           }}
         />
-        {lines("signals")}
         {lines("disqualifiers")}
+      </div>
+      <div className="ce-persona__parts" hidden={section === "fits"}>
+        {lines("signals")}
         {lines("pains")}
         {lines("keywords")}
         {lines("negatives")}

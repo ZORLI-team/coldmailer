@@ -1,0 +1,10 @@
+/* A screen's parts under its tabs (CR-153). Tokens only. */
+.ce-screen-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.ce-screen-part[hidden] {
+  display: none;
+}

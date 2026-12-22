@@ -91,8 +91,10 @@ function Fix({
           </Link>
         </TextLink>
       ) : (
-        <TextLink standalone href="#campaign-rules">
-          {words}
+        <TextLink asChild standalone>
+          <Link to="/campaigns/$id" params={{ id: campaign.id }} hash="campaign-rules">
+            {words}
+          </Link>
         </TextLink>
       );
     }

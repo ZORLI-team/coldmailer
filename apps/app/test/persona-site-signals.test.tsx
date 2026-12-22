@@ -10,6 +10,7 @@ import { installNetwork } from "./fixtures/fake-api.ts";
 import { persona, PERSONA_ID, personaRoutes, SAVE, VERSION_1 } from "./fixtures/personas.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
+import { openTab } from "./fixtures/tabs.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -42,7 +43,7 @@ describe("a persona's site signals", () => {
     const network = installNetwork(
       personaRoutes({ [SAVE]: () => json(200, persona({ version: 4, contentVersion: 4 })) }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=signals`);
     const form = within(await screen.findByRole("form", { name: "Persona" }));
     const signals = within(form.getByRole("group", { name: "Site signals" }));
     expect(signals.getByRole("combobox", { name: "Runs Google Ads" }).textContent).toBe("Not used");
@@ -83,9 +84,10 @@ describe("a persona's site signals", () => {
           ),
       }),
     );
-    renderAppAt(`/personas/${PERSONA_ID}`);
+    renderAppAt(`/personas/${PERSONA_ID}?tab=signals`);
     await screen.findByRole("form", { name: "Persona" });
-    await userEvent.click(screen.getByRole("combobox", { name: "Version to show" }));
+    await openTab("Versions");
+    await userEvent.click(await screen.findByRole("combobox", { name: "Version to show" }));
     await userEvent.click(await screen.findByRole("option", { name: "Version 1" }));
     const rules = within(await screen.findByRole("region", { name: "Site signals" }));
     expect(rules.getByText("Required: Runs Google Ads")).toBeTruthy();

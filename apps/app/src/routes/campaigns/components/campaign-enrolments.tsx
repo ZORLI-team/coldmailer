@@ -3,7 +3,7 @@
  * state and why, the steps sent, the pool mailbox it sends from and when it
  * last sent; while the campaign is a draft or paused they wait where they
  * are (AC-F042-4). An enrolment whose next step is stuck in sending needs a
- * look, and is settled here. On a phone each enrolment is a stacked row
+ * look, and is settled above the tabs. On a phone each enrolment is a stacked row
  * (CR-118), as the redesign does for tables below 834 px.
  */
 import {
@@ -28,6 +28,16 @@ import { lw } from "./messages.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import "../../../styles/screens/campaigns.css";
 import { StuckSends } from "./stuck-send.tsx";
+
+/** The sends of this campaign that need a look, above its tabs (CR-153). */
+export function CampaignStuck({ campaign }: { campaign: Campaign }) {
+  const enrolments = useCampaignEnrolments(campaign.id);
+  if (!enrolments.isSuccess || enrolments.data.items.length === 0) return null;
+  const keys = enrolments.data.items
+    .filter((each) => each.needsALook)
+    .map((each) => `${each.id}:${String(each.stepsSent + 1)}`);
+  return <StuckSends keys={keys} />;
+}
 
 export function CampaignEnrolments({
   campaign,
@@ -54,77 +64,71 @@ export function CampaignEnrolments({
       />
     );
   else {
-    const stuck = enrolments.data.items
-      .filter((each) => each.needsALook)
-      .map((each) => `${each.id}:${String(each.stepsSent + 1)}`);
     const held = campaign.status === "draft" || campaign.status === "paused";
     body = (
-      <>
-        <StuckSends keys={stuck} />
-        <Table className="ce-campaign__table ce-campaign__table--stack">
-          <TableCaption>{lw("campaigns.enrolments.caption")}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{sqw("sequences.enrolments.column.contact")}</TableHead>
-              <TableHead>{sqw("sequences.enrolments.column.status")}</TableHead>
-              <TableHead>{sqw("sequences.enrolments.column.steps")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {enrolments.data.items.map((enrolment) => {
-              const state = stateOf(enrolment);
-              const live = enrolment.status === "active" || enrolment.status === "paused";
-              return (
-                <TableRow key={enrolment.id}>
-                  <TableCell>
-                    <TableStack
-                      primary={enrolment.name ?? enrolment.email}
-                      secondary={enrolment.name === null ? undefined : enrolment.email}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <TableStack
-                      primary={
-                        enrolment.needsALook ? (
-                          <StatusChip tone="caution">{lw("campaigns.stuck.chip")}</StatusChip>
-                        ) : (
-                          <StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>
-                        )
-                      }
-                      secondary={
-                        held && live
-                          ? lw(
-                              campaign.status === "draft"
-                                ? "campaigns.enrolments.waitsLaunch"
-                                : "campaigns.enrolments.waitsResume",
-                            )
-                          : state.reason === null
-                            ? undefined
-                            : sqw(state.reason)
-                      }
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <TableStack
-                      primary={sqw("sequences.enrolments.sent", { sent: enrolment.stepsSent })}
-                      secondary={
-                        enrolment.lastSentAt === null
-                          ? lw("campaigns.enrolments.fromNone", {
-                              mailbox: addressOf(enrolment.mailboxId),
-                            })
-                          : lw("campaigns.enrolments.from", {
-                              mailbox: addressOf(enrolment.mailboxId),
-                              last: dateOf(enrolment.lastSentAt),
-                            })
-                      }
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </>
+      <Table className="ce-campaign__table ce-campaign__table--stack">
+        <TableCaption>{lw("campaigns.enrolments.caption")}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{sqw("sequences.enrolments.column.contact")}</TableHead>
+            <TableHead>{sqw("sequences.enrolments.column.status")}</TableHead>
+            <TableHead>{sqw("sequences.enrolments.column.steps")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {enrolments.data.items.map((enrolment) => {
+            const state = stateOf(enrolment);
+            const live = enrolment.status === "active" || enrolment.status === "paused";
+            return (
+              <TableRow key={enrolment.id}>
+                <TableCell>
+                  <TableStack
+                    primary={enrolment.name ?? enrolment.email}
+                    secondary={enrolment.name === null ? undefined : enrolment.email}
+                  />
+                </TableCell>
+                <TableCell>
+                  <TableStack
+                    primary={
+                      enrolment.needsALook ? (
+                        <StatusChip tone="caution">{lw("campaigns.stuck.chip")}</StatusChip>
+                      ) : (
+                        <StatusChip tone={state.tone}>{sqw(state.label)}</StatusChip>
+                      )
+                    }
+                    secondary={
+                      held && live
+                        ? lw(
+                            campaign.status === "draft"
+                              ? "campaigns.enrolments.waitsLaunch"
+                              : "campaigns.enrolments.waitsResume",
+                          )
+                        : state.reason === null
+                          ? undefined
+                          : sqw(state.reason)
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  <TableStack
+                    primary={sqw("sequences.enrolments.sent", { sent: enrolment.stepsSent })}
+                    secondary={
+                      enrolment.lastSentAt === null
+                        ? lw("campaigns.enrolments.fromNone", {
+                            mailbox: addressOf(enrolment.mailboxId),
+                          })
+                        : lw("campaigns.enrolments.from", {
+                            mailbox: addressOf(enrolment.mailboxId),
+                            last: dateOf(enrolment.lastSentAt),
+                          })
+                    }
+                  />
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
     );
   }
   return (
