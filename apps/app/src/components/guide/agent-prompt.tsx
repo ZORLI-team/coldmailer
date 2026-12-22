@@ -20,20 +20,25 @@ export interface AgentPromptProps {
   className?: string;
 }
 
-export function copyPrompt(prompt: string): void {
+/** Copies a text and says whether it was copied. */
+export function copyText(text: string, copied: string, failed: string): void {
   const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
   if (clipboard === undefined) {
-    toast(gt("prompt.copyFailed"));
+    toast(failed);
     return;
   }
-  void clipboard.writeText(prompt).then(
+  void clipboard.writeText(text).then(
     () => {
-      toast(gt("prompt.copied"));
+      toast(copied);
     },
     () => {
-      toast(gt("prompt.copyFailed"));
+      toast(failed);
     },
   );
+}
+
+export function copyPrompt(prompt: string): void {
+  copyText(prompt, gt("prompt.copied"), gt("prompt.copyFailed"));
 }
 
 export function AgentPrompt({

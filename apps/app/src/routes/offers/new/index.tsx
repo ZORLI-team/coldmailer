@@ -5,6 +5,8 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { ofw } from "../components/messages.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
@@ -26,6 +28,7 @@ function NewOfferScreen() {
         back={<Link to="/offers">{ofw("offers.back")}</Link>}
         title={ofw("offers.newTitle")}
         text={ofw("offers.newText")}
+        actions={<AgentFill prompt={gt("for.offer")} />}
       />
       <OfferEditor
         initial={EMPTY_DRAFT}

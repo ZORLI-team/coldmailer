@@ -6,6 +6,8 @@
  */
 import { toast } from "@ce/ui";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { sqw } from "../components/messages.ts";
 import { bodyOf, EMPTY_DRAFT } from "../components/draft.ts";
@@ -29,7 +31,12 @@ function NewSequenceScreen() {
         back={<Link to="/sequences">{sqw("sequences.back")}</Link>}
         title={sqw("sequences.newTitle")}
         text={sqw("sequences.newText")}
-        actions={<SequenceTemplatePicker />}
+        actions={
+          <>
+            <AgentFill prompt={gt("for.sequence")} />
+            <SequenceTemplatePicker />
+          </>
+        }
       />
       <SequenceEditor
         initial={EMPTY_DRAFT}

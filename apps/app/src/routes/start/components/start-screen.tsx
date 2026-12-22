@@ -6,6 +6,8 @@
  */
 import { toast } from "@ce/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { PageHeader } from "../../../components/layout/page-header.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { setupPathMode } from "../../../lib/setup-path-mode.ts";
@@ -45,7 +47,12 @@ export function StartScreen() {
   };
   return (
     <div className="ce-app-page ce-start">
-      <PageHeader back={<Link to="/">{sw("back")}</Link>} title={sw("title")} text={sw("text")} />
+      <PageHeader
+        back={<Link to="/">{sw("back")}</Link>}
+        title={sw("title")}
+        text={sw("text")}
+        actions={<AgentFill prompt={gt("for.start")} />}
+      />
       <AddressForm reading={start.readingOffer} again={start.offer !== null} onRead={start.read} />
       <p className="ui-body ce-start__muted" role="status">
         {start.readingOffer

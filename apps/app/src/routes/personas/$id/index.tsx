@@ -21,6 +21,8 @@ import {
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { AgentFill } from "../../../components/guide/agent-fill.tsx";
+import { gt } from "../../../components/guide/messages.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import {
@@ -227,12 +229,17 @@ function PersonaScreen() {
         title={persona.name}
         text={<Subtitle persona={persona} />}
         actions={
-          <ArchiveControl
-            kind="persona"
-            id={id}
-            name={persona.name}
-            archivedAt={persona.archivedAt}
-          />
+          <>
+            {persona.archivedAt === undefined ? (
+              <AgentFill prompt={gt("for.personaEdit", { name: persona.name })} />
+            ) : null}
+            <ArchiveControl
+              kind="persona"
+              id={id}
+              name={persona.name}
+              archivedAt={persona.archivedAt}
+            />
+          </>
         }
       />
       <Sharing persona={persona} share={changes.share} />

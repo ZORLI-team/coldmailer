@@ -36,6 +36,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- **Fill in with your AI** (CR-154): on every screen that asks you to write something, one button shows how to connect Claude, ChatGPT or Cursor and gives the exact prompt for that screen to copy. It is on the website start, offers, personas, sequences, the company import, sending domains and both wizards. Your AI saves what you agree to; it never sends, launches or approves.
 - One path from the website's address to the first campaign (CR-151):
   - **Start with your website**: in a new workspace, give your product page's address and get a drafted offer, a drafted persona and a first sequence to check and save together.
   - Each setup step's screen says which step it is and leads straight to the next one, with **Finish later** to go back to Home.

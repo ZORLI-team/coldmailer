@@ -6,7 +6,6 @@
  * mailbox.
  */
 import { Loading, Notice } from "@ce/ui";
-import { AgentPrompt } from "../../../../components/guide/agent-prompt.tsx";
 import { WizardFrame } from "../../../../components/wizard/wizard-frame.tsx";
 import { t } from "../../../../messages/index.ts";
 import { useConnectOptions } from "../queries.ts";
@@ -108,7 +107,7 @@ export function ConnectWizard({ search, go }: ConnectWizardProps) {
       current={current}
       onOpen={open}
       help={<ConnectHelp provider={search.provider} step={current} />}
-      prompt={<AgentPrompt prompt={connectPrompt(search.provider)} look="compact" />}
+      prompt={connectPrompt(search.provider)}
     >
       <Returned problem={search.problem} />
       {body}
