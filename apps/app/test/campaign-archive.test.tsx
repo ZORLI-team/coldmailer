@@ -140,7 +140,7 @@ describe("enrolling after archive and cooldown", () => {
 
   it("T-080 a contact still cooling down is refused with the day they may join another campaign", async () => {
     const message =
-      "This contact finished a sequence recently, so they may join another campaign from 15 Feb 2027.";
+      "This contact finished a sequence recently, so they may join a campaign from 15 Feb 2027.";
     installNetwork(
       reviewRoutes({
         [APPROVE]: () =>

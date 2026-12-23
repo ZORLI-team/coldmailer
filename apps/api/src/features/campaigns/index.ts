@@ -17,7 +17,7 @@
  *   enrolment's A/B subject line with `subjectVariantOf`;
  * - archiving (T-080) stops a campaign's enrolments and releases its
  *   company claims; a contact cools down for COOLDOWN_AFTER_SEQUENCE_DAYS
- *   after a sequence before joining another campaign.
+ *   after a sequence before joining a campaign, the same one included (CR-167).
  */
 export { archiveCampaign } from "./archive/index.ts";
 export { angleSlots, launchChecks, LAUNCH_PROBLEMS, type LaunchCheck } from "./checks.ts";
