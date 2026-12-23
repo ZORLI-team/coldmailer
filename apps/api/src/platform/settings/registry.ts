@@ -34,7 +34,11 @@ export function createSettingsRegistry(): SettingsRegistry {
     get(key) {
       const section = sections.get(key);
       if (section === undefined)
-        throw new AppError(SETTINGS_ERRORS.unknownSection, { details: { section: key } });
+        // Names the sections there are, so an agent that guessed one can choose (CR-165).
+        throw new AppError(SETTINGS_ERRORS.unknownSection, {
+          message: `There is no settings section with this name. The sections are: ${[...sections.keys()].join(", ")}.`,
+          details: { section: key },
+        });
       return section;
     },
     has: (key) => sections.has(key),

@@ -7688,11 +7688,11 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$",
-              "description": "The settings section, for example `provider_apps`.",
-              "example": "provider_apps"
+              "description": "The settings section. A workspace's sections: `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+              "example": "send_window"
             },
             "required": true,
-            "description": "The settings section, for example `provider_apps`.",
+            "description": "The settings section. A workspace's sections: `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
             "name": "section",
             "in": "path"
           }
@@ -7741,11 +7741,11 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$",
-              "description": "The settings section, for example `provider_apps`.",
-              "example": "provider_apps"
+              "description": "The settings section. A workspace's sections: `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+              "example": "send_window"
             },
             "required": true,
-            "description": "The settings section, for example `provider_apps`.",
+            "description": "The settings section. A workspace's sections: `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
             "name": "section",
             "in": "path"
           }
@@ -7814,11 +7814,11 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$",
-              "description": "The settings section, for example `provider_apps`.",
-              "example": "provider_apps"
+              "description": "The settings section. A workspace's sections: `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+              "example": "send_window"
             },
             "required": true,
-            "description": "The settings section, for example `provider_apps`.",
+            "description": "The settings section. A workspace's sections: `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
             "name": "section",
             "in": "path"
           }
@@ -7867,11 +7867,11 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$",
-              "description": "The settings section, for example `provider_apps`.",
-              "example": "provider_apps"
+              "description": "The settings section. A workspace's sections: `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
+              "example": "send_window"
             },
             "required": true,
-            "description": "The settings section, for example `provider_apps`.",
+            "description": "The settings section. A workspace's sections: `compliance_footer`, `contact_finding`, `models`, `private_mailboxes`, `reply_voice`, `send_window`, `sending`, `sending_domains`, `sending_pause`, `tracking`.",
             "name": "section",
             "in": "path"
           }

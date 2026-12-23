@@ -185,6 +185,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- An agent reading workspace settings (`get_workspace_setting`) is now told which sections there are, in the tool's description and when it names one that does not exist (CR-165). The logs name the reason an agent's call was refused instead of `internal.unexpected`.
 - Campaigns no longer shows "This page stopped working" when you open it after Home (CR-161).
 - Saved settings that were ignored, and one place for configuration (CR-156):
   - Approval reminders count their working hours in the workspace's own send window, not the default one.

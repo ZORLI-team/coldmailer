@@ -5,9 +5,14 @@ import { asc, auditLog, createDatabase, outboxEvents, settings } from "@ce/db";
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it } from "vitest";
 import { outreachSection } from "../../../platform/settings/fixtures/sections.ts";
-import { kvSettingsCache, type SettingRecord } from "../../../platform/settings/index.ts";
+import {
+  kvSettingsCache,
+  settingsSections,
+  type SettingRecord,
+} from "../../../platform/settings/index.ts";
 import { errorOf } from "../../fixtures/http.ts";
 import { call, checked, put, useSettingsApi } from "./fixtures/settings-api.ts";
+import { WORKSPACE_SECTIONS } from "./schemas.ts";
 
 useSettingsApi();
 
@@ -43,6 +48,16 @@ const outreach = (changes: Record<string, unknown> = {}) => ({
   ...changes,
 });
 
+describe("the section names in the API document", () => {
+  it("CR-165 name every workspace section, and only ones there are", () => {
+    const registered = settingsSections
+      .list()
+      .filter(({ key, scope }) => scope === "workspace" && !key.startsWith("test_"))
+      .map(({ key }) => key);
+    expect([...WORKSPACE_SECTIONS]).toEqual(registered.toSorted());
+  });
+});
+
 describe("GET and PUT /v1/settings/{section}", () => {
   it("AC-F010-1 reads a section's default, scope and version 0, and 404s an unknown one", async () => {
     const caller = member();
@@ -58,7 +73,9 @@ describe("GET and PUT /v1/settings/{section}", () => {
     expect(checked).toContain("settings.read");
     const missing = await call("/v1/settings/nope", caller);
     expect(missing.status).toBe(404);
-    expect((await errorOf(missing)).code).toBe("setting.unknown_section");
+    const error = await errorOf(missing);
+    expect(error.code).toBe("setting.unknown_section");
+    expect(error.message).toContain("send_window");
     expect((await call("/v1/settings/Not-A-Section", caller)).status).toBe(400);
   });
 
