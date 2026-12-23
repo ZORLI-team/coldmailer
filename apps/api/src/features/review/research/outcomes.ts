@@ -1,4 +1,8 @@
-/** The words of a research batch (CR-121): why it stopped, and where each company stands. */
+/**
+ * The words of a research batch (CR-121): why it stopped, and where each company
+ * stands. `replaced`: how its run ended was not saved (a batch from before
+ * CR-179) and the company was researched again since.
+ */
 
 export const BATCH_STOP_REASONS = Object.freeze([
   "no_credits",
@@ -14,5 +18,6 @@ export const ITEM_OUTCOMES = Object.freeze([
   "researched",
   "failed",
   "skipped",
+  "replaced",
 ] as const);
 export type ItemOutcome = (typeof ITEM_OUTCOMES)[number];

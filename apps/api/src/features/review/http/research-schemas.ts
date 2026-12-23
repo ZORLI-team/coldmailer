@@ -37,13 +37,17 @@ export const researchBatchSchema = z
       researched: count,
       failed: count,
       skipped: count,
+      replaced: count,
     }),
     items: z.array(
       z.object({
         companyId: z.string(),
         name: z.string().nullable(),
         domain: z.string().nullable(),
-        outcome: z.enum(ITEM_OUTCOMES),
+        outcome: z.enum(ITEM_OUTCOMES).openapi({
+          description:
+            "Where it stands. `replaced`: researched again since, by a later request, and how this run ended was not saved (requests made before CR-179 only).",
+        }),
         reason: z.string().nullable().openapi({
           description:
             "Why it was skipped (`not_found`, `do_not_contact`, `running`, `researched`, or the batch's stop reason), why its run failed, or why its research is thin.",

@@ -84,6 +84,7 @@ function Progress({ batch }: { batch: ResearchBatch }) {
     return (
       <p className="ui-body" role="status">
         {rw("research.finished", { researched: counts.researched, failed: counts.failed })}
+        {counts.replaced > 0 ? ` ${rw("research.replaced", { count: counts.replaced })}` : null}
       </p>
     );
   const notResearched = batch.items.filter(

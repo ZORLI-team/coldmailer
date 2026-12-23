@@ -43,6 +43,9 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- A finished research request keeps showing how each company went, also after the company is researched again (CR-179). Before, those turned into "Could not read".
+  - Requests from before this update say "Researched again later" for such a company, as how it went was not saved.
+  - API: `GET /v1/personas/{id}/research` can answer the outcome `replaced`, with its own count.
 - A company's fit score stays the same when nothing about it changed (CR-178). Researching it again used to give a slightly different score, which could move it in or out of Review.
   - A company is scored again when its pages, its imported details or the persona change.
   - What a persona rules out is now looked for on the company's pages, and counts only with a quote found there. When nobody knows how many people work there, the reason says so instead of guessing.

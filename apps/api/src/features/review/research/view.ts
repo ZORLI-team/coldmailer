@@ -3,7 +3,7 @@
  * how many companies still wait for research for its current version (up
  * to RESEARCH_BATCH_MAX_COMPANIES, with whether there are more), and its
  * latest batch: each company with where it stands (queued, running,
- * researched, failed or skipped, with why) and the counts.
+ * researched, failed, skipped or replaced, with why) and the counts.
  */
 import { RESEARCH_BATCH_MAX_COMPANIES } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
@@ -18,14 +18,23 @@ import { briefsFor, companiesOf, latestBatch, type BatchItem, type BatchRow } fr
 function outcomeOf(
   batch: BatchRow,
   item: BatchItem,
-  brief: BriefRow | undefined,
+  briefs: readonly BriefRow[],
 ): { outcome: ItemOutcome; reason: string | null } {
   if (item.state === "queued") return { outcome: "queued", reason: null };
   if (item.state === "skipped") return { outcome: "skipped", reason: item.reason };
-  if (brief === undefined || brief.runId !== item.runId)
-    return batch.status === "running"
-      ? { outcome: "running", reason: null }
+  // Saved when the run ended (CR-179); the brief may name a later run by now.
+  if (item.ended !== undefined) return item.ended;
+  const brief = briefs.find((row) => row.runId === item.runId);
+  if (brief === undefined) {
+    if (batch.status === "running") return { outcome: "running", reason: null };
+    // A batch from before CR-179: a brief of this persona started since took the run's place.
+    const again = briefs.some(
+      (row) => row.personaId === batch.personaId && row.startedAt >= batch.createdAt,
+    );
+    return again
+      ? { outcome: "replaced", reason: null }
       : { outcome: "failed", reason: "not_started" };
+  }
   if (brief.status === "running") return { outcome: "running", reason: null };
   if (brief.status === "completed") return { outcome: "researched", reason: null };
   if (brief.status === "thin") return { outcome: "researched", reason: brief.thinReason };
@@ -41,20 +50,20 @@ export async function batchView(db: Database, workspaceId: Id<"ws">, batch: Batc
   ]);
   const company = new Map(rows.map((row) => [row.id, row]));
   // Each item names its run; the company may have other personas' briefs too (CR-139).
-  const brief = new Map(briefs.map((row) => [row.runId, row]));
   const counts: Record<ItemOutcome, number> = {
     queued: 0,
     running: 0,
     researched: 0,
     failed: 0,
     skipped: 0,
+    replaced: 0,
   };
   const items = batch.items.map((item) => {
     const found = company.get(item.companyId);
     const { outcome, reason } = outcomeOf(
       batch,
       item,
-      item.runId === null ? undefined : brief.get(item.runId),
+      briefs.filter((row) => row.companyId === item.companyId),
     );
     counts[outcome] += 1;
     return {

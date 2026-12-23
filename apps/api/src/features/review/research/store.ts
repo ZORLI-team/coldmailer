@@ -1,5 +1,5 @@
 /**
- * Research batches' rows (CR-121): a persona's latest batch, the running
+ * Research batches' rows (CR-121): a persona's latest batch, the
  * batch of a request's correlation id, and changes made under the batch's
  * `revision`, so two writers (two runs finishing at once) never undo each
  * other's: a change that finds the revision moved reads the row again and
@@ -71,16 +71,14 @@ export async function latestBatch(
   return row ?? null;
 }
 
-/** The running batch whose runs carry this correlation id, or null. */
-export async function runningBatchOf(
+/** The batch whose runs carry this correlation id, running or ended, or null. */
+export async function batchOfRuns(
   workspace: ScopedRepository,
   correlationId: string,
 ): Promise<BatchRow | null> {
   const [row] = await workspace.select(researchBatches, {
-    where: and(
-      eq(researchBatches.correlationId, correlationId),
-      eq(researchBatches.status, "running"),
-    ),
+    where: eq(researchBatches.correlationId, correlationId),
+    orderBy: [desc(researchBatches.createdAt), desc(researchBatches.id)],
     limit: 1,
   });
   return row ?? null;

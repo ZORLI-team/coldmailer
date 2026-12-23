@@ -6286,9 +6286,10 @@
               "running": { "type": "integer", "minimum": 0 },
               "researched": { "type": "integer", "minimum": 0 },
               "failed": { "type": "integer", "minimum": 0 },
-              "skipped": { "type": "integer", "minimum": 0 }
+              "skipped": { "type": "integer", "minimum": 0 },
+              "replaced": { "type": "integer", "minimum": 0 }
             },
-            "required": ["queued", "running", "researched", "failed", "skipped"]
+            "required": ["queued", "running", "researched", "failed", "skipped", "replaced"]
           },
           "items": {
             "type": "array",
@@ -6300,7 +6301,8 @@
                 "domain": { "type": ["string", "null"] },
                 "outcome": {
                   "type": "string",
-                  "enum": ["queued", "running", "researched", "failed", "skipped"]
+                  "enum": ["queued", "running", "researched", "failed", "skipped", "replaced"],
+                  "description": "Where it stands. `replaced`: researched again since, by a later request, and how this run ended was not saved (requests made before CR-179 only)."
                 },
                 "reason": {
                   "type": ["string", "null"],
