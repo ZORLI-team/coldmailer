@@ -16,6 +16,7 @@ import {
   buildbaseAuth,
   createAgentStack,
   extractBearerToken,
+  defineMcpResource,
   defineMcpTool,
   mcpText,
   McpToolError,
@@ -25,6 +26,7 @@ import {
   type AgentStackConfig,
   type AnyMcpTool,
   type McpAuthInfo,
+  type McpResourceDefinition,
   type McpToolAnnotations,
   type McpToolContext,
   type McpToolErrorCode,
@@ -32,6 +34,7 @@ import {
 } from "@buildbase/sdk/mcp";
 
 export {
+  defineMcpResource as defineAgentResource,
   defineMcpTool as defineAgentTool,
   mcpText as agentText,
   McpToolError as AgentToolError,
@@ -41,6 +44,7 @@ export type {
   AgentStack,
   AnyMcpTool as AgentTool,
   McpAuthInfo as AgentAuth,
+  McpResourceDefinition as AgentResource,
   McpToolAnnotations as AgentToolAnnotations,
   McpToolContext as AgentToolContext,
   McpToolErrorCode as AgentToolErrorCode,
@@ -65,6 +69,8 @@ export interface AgentStackOptions {
   instructions: string;
   /** The API's own tools; BuildBase's read-only built-ins are added. */
   tools: AnyMcpTool[];
+  /** What the server serves to read: the cards its tools are shown in (CR-159). */
+  resources: McpResourceDefinition[];
   /** What the tools receive as `ctx.custom`, per call. */
   context: (auth: McpAuthInfo | null) => unknown;
   /** Runs after the token is verified, before anything else; `ok: false` answers 429. */
@@ -89,6 +95,7 @@ export function agentStackOf(options: AgentStackOptions): AgentStack {
       builtinTools: "readonly",
       handler: {
         instructions: options.instructions,
+        resources: options.resources,
         context: (auth) => options.context(auth),
         rateLimit: (auth) => options.rateLimit(auth),
         onError: options.onError,

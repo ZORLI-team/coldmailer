@@ -61,6 +61,8 @@ export interface OutreachToolDefinition<S extends z.ZodType<{ workspaceId?: stri
   destructive?: boolean;
   /** A write that reaches an outside service (a page to read). */
   openWorld?: boolean;
+  /** The `ui://` card a host that renders MCP Apps shows the answer in (`../cards/`, CR-159). */
+  card?: string;
   input: S;
   run(input: z.output<S>, api: WorkspaceApi): Promise<Record<string, unknown>>;
 }
@@ -118,6 +120,7 @@ export function defineOutreachTool<S extends z.ZodType<{ workspaceId?: string | 
     description: definition.description,
     inputSchema: definition.input,
     annotations: annotationsOf(definition),
+    ...(definition.card === undefined ? {} : { _meta: { ui: { resourceUri: definition.card } } }),
     execute: (input, ctx) =>
       runAs(ctx, input.workspaceId, definition.access, (api) => definition.run(input, api)),
   });

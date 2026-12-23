@@ -40,7 +40,16 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | Calibrate your persona | `In Zorli, start calibration for my persona, show me the 10 sample companies with what research found, and help me mark each a fit or not.` |
 | Launch a campaign | `In Zorli, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.` |
 | Any time | `Where does my outreach workspace stand, and what should I do next?` |
+| What waits for you | `In Zorli, show me what needs me.` |
 | Every day | `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.` |
+
+## See what needs you, as a card
+
+Ask *"In Zorli, show me what needs me"*. Claude and ChatGPT show a card with what waits for you: mailboxes signed out, sending domains failing their checks, shared drafts to approve, conversations that need a reply and first emails to review. Each row opens the screen in the app where you act on it, and **Refresh** reads it again. The card approves and sends nothing. An agent without cards, such as Claude Code, says the same in words.
+
+![The What needs you card](../screenshots/agent-cards/needs-you-680-light.png)
+
+If your agent was connected before this card existed and does not find it, refresh or reconnect the connector.
 
 ## Tell it what to keep in mind: attributes
 

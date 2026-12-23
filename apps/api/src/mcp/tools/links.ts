@@ -24,9 +24,12 @@ export function appOriginOf(config: RuntimeConfigResult): string | null {
 export const APP_PATHS = Object.freeze({
   inbox: "/inbox",
   thread: (threadId: string) => `/inbox?thread=${threadId}`,
+  /** Shared mailboxes' threads, where their waiting drafts are approved. */
+  teamInbox: "/inbox?view=team",
   mailboxes: "/mailboxes",
   connectMailbox: "/mailboxes/connect",
   domains: "/mailboxes/domains",
+  recordsToFix: "/mailboxes/domains#records-to-fix",
   offers: "/offers",
   offer: (id: string) => `/offers/${id}`,
   personas: "/personas",

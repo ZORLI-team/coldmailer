@@ -300,6 +300,7 @@ Every policy number lives here and in `packages/core/src/constants/index.ts`, wh
 | `PUBLIC_RATE_LIMIT_REQUESTS`         | `60`  | requests   | fixed | Most calls one IP address may make in one PUBLIC_RATE_LIMIT_PERIOD_SECONDS to the public routes that check a code or a session (setup, sign-in) or report health; the rest get 429 (CR-144). |
 | `PUBLIC_RATE_LIMIT_PERIOD_SECONDS`   | `60`  | seconds    | fixed | The window of the public routes' rate limit (CR-144).                                                                                                                                        |
 | `MCP_TOOLS_MAX`                      | `120` | tools      | fixed | Most tools of the API's own (hand-written and route tools, CR-122) the MCP endpoint lists; BuildBase's read-only built-ins come on top.                                                      |
+| `MCP_CARD_NAMES_MAX`                 | `2`   | names      | fixed | Most names one row of an agent card shows (companies, subjects, addresses); the rest are a number (CR-159).                                                                                  |
 
 ## Tracking
 

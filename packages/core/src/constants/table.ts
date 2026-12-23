@@ -259,6 +259,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   PUBLIC_RATE_LIMIT_REQUESTS: policy(60, "requests", "fixed"),
   PUBLIC_RATE_LIMIT_PERIOD_SECONDS: policy(60, "seconds", "fixed"),
   MCP_TOOLS_MAX: policy(120, "tools", "fixed"),
+  MCP_CARD_NAMES_MAX: policy(2, "names", "fixed"),
   ...LATER_POLICY_CONSTANTS,
 } as const);
 

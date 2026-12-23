@@ -13,8 +13,8 @@ import type { WorkspaceApi } from "../workspace-api.ts";
 import { defineOutreachTool, workspaceField } from "./define.ts";
 import { APP_PATHS } from "./links.ts";
 
-type Row = Record<string, unknown>;
-interface Page {
+export type Row = Record<string, unknown>;
+export interface Page {
   readonly items: readonly Row[];
   readonly more: boolean;
 }
@@ -35,7 +35,7 @@ const LIST_NAMES = Object.keys(READS) as ListName[];
 /** Signed out, or refused for good: the whole call fails. A part the person may not read is null. */
 const TOLERATED: ReadonlySet<string> = new Set(["forbidden", "not_found", "unavailable"]);
 
-async function part<T>(read: Promise<T>): Promise<T | null> {
+export async function part<T>(read: Promise<T>): Promise<T | null> {
   try {
     return await read;
   } catch (error) {
@@ -44,7 +44,7 @@ async function part<T>(read: Promise<T>): Promise<T | null> {
   }
 }
 
-async function pageOf(api: WorkspaceApi, path: string): Promise<Page> {
+export async function pageOf(api: WorkspaceApi, path: string): Promise<Page> {
   const answer = await api.get(path);
   const items = Array.isArray(answer["items"]) ? (answer["items"] as Row[]) : [];
   return { items, more: (answer["next"] ?? null) !== null };
