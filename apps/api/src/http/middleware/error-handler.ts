@@ -2,7 +2,8 @@
  * Maps any thrown value to a JSON error answer: an AppError keeps its code,
  * kind, status, masked message and details; anything else becomes
  * `internal.unexpected` with no detail. Causes and stacks never leave the
- * Worker. Server-side failures are logged with the correlation id.
+ * Worker. Server-side failures are logged with the correlation id, and so is
+ * why a request was refused (CR-165), except for a visitor who is not signed in.
  */
 import { AppError, CORE_ERRORS, toAppError, type AppErrorJson } from "@ce/core/errors";
 import { newId } from "@ce/core/ids";
@@ -53,13 +54,15 @@ export function errorResponse(c: Context<AppEnv>, error: AppError): Response {
 
 export const handleError: ErrorHandler<AppEnv> = (thrown, c) => {
   const error = thrown instanceof HTTPException ? fromHonoException(thrown) : toAppError(thrown);
-  if (error.status >= SERVER_ERROR_STATUS) {
+  const failed = error.status >= SERVER_ERROR_STATUS;
+  if (failed || error.code !== CORE_ERRORS.signedOut.code) {
     const logger =
       (c.get("logger") as AppEnv["Variables"]["logger"] | undefined) ??
       createLogger({ correlationId: newId("cor") });
+    const level = failed ? "error" : "info";
     // The details are already masked (AppError) and are what the caller sees, so the
     // log can say which dependency check failed (for example BuildBase's code exchange).
-    logger.error("request failed", {
+    logger[level](failed ? "request failed" : "request refused", {
       code: error.code,
       kind: error.kind,
       status: error.status,
