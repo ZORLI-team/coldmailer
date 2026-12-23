@@ -135,7 +135,7 @@ describe("triage of a reply", () => {
 
 describe("actions and Needs a look", () => {
   it("AC-F027-4 an unsubscribe reply suppresses the sender everywhere and stops the contact", async () => {
-    const { workspaceId, cold } = await repliedThread("Please take me off your list.");
+    const { workspaceId, cold } = await repliedThread("I would rather we left it there for good.");
     server.reply({ content: answer({ intent: "unsubscribe", confidence: 0.97, questions: [] }) });
     const [stored] = await runHandlers(workspaceId, ["message.stored"]);
     expect(await isSuppressed(db(), cold.to.address)).toBe(true);
@@ -164,6 +164,26 @@ describe("actions and Needs a look", () => {
       causationId: stored?.id,
       correlationId: stored?.correlationId,
     });
+  });
+
+  it("CR-164 a plain request to stop is honoured with no model asked, and one that only looks like it is not", async () => {
+    const { workspaceId, cold } = await repliedThread("Hi Sam,\n\nPlease don't email me again.");
+    await runHandlers(workspaceId, ["message.stored"]);
+    expect(modelCalls()).toEqual([]);
+    expect(await isSuppressed(db(), cold.to.address)).toBe(true);
+    expect((await triageRows(workspaceId))[0]).toMatchObject({
+      status: "completed",
+      intent: "unsubscribe",
+      source: "rules",
+      actions: ["suppress", "stop_contact"],
+      promptVersion: null,
+    });
+
+    const other = await repliedThread("Don't email me, call me instead.");
+    server.reply({ content: answer() });
+    await runHandlers(other.workspaceId, ["message.stored"]);
+    expect(modelCalls()).toHaveLength(1);
+    expect(await isSuppressed(db(), other.cold.to.address)).toBe(false);
   });
 
   it("AC-F027-4 a referral and a not-now reply carry their actions and dates; the referral stays in the row", async () => {

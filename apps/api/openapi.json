@@ -2649,7 +2649,7 @@
           "text": {
             "type": "string",
             "maxLength": 2000,
-            "description": "Plain text, line breaks kept, added below every email and reply. Blank removes it.",
+            "description": "Plain text, line breaks kept, added below every email and reply; it may use the {{our_...}} and {{sender_...}} tags, and a line whose tags end in ? and are empty is left out. Blank removes it.",
             "example": "Sam Rivera\nBrightside"
           }
         },
@@ -2694,6 +2694,123 @@
         "type": "object",
         "properties": { "mailbox": { "$ref": "#/components/schemas/MailboxHealth" } },
         "required": ["mailbox"]
+      },
+      "SenderDetailsList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mailboxId": { "type": "string" },
+                "name": { "type": "string" },
+                "title": { "type": "string" },
+                "phone": { "type": "string" },
+                "bookingLink": { "type": "string" },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": { "name": { "type": "string" }, "value": { "type": "string" } },
+                    "required": ["name", "value"]
+                  }
+                },
+                "address": { "type": "string", "description": "{{sender_email}}" },
+                "displayName": {
+                  "type": ["string", "null"],
+                  "description": "What {{sender_name}} says while `name` is blank."
+                },
+                "editable": {
+                  "type": "boolean",
+                  "description": "You connected the mailbox, or are an Owner or Admin."
+                }
+              },
+              "required": [
+                "mailboxId",
+                "name",
+                "title",
+                "phone",
+                "bookingLink",
+                "tags",
+                "address",
+                "displayName",
+                "editable"
+              ]
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "SenderDetails": {
+        "type": "object",
+        "properties": {
+          "mailboxId": { "type": "string" },
+          "name": { "type": "string" },
+          "title": { "type": "string" },
+          "phone": { "type": "string" },
+          "bookingLink": { "type": "string" },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "name": { "type": "string" }, "value": { "type": "string" } },
+              "required": ["name", "value"]
+            }
+          }
+        },
+        "required": ["mailboxId", "name", "title", "phone", "bookingLink", "tags"]
+      },
+      "SaveSenderDetails": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "{{sender_name}}; blank uses the mailbox's own display name.",
+            "example": "Sam Rivera"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "{{sender_title}}",
+            "example": "Founder"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "{{sender_phone}}",
+            "example": "+44 20 7946 0000"
+          },
+          "bookingLink": {
+            "anyOf": [
+              { "type": "string", "enum": [""] },
+              { "type": "string", "maxLength": 500, "pattern": "^[^\\p{Cc}]*$/u" }
+            ],
+            "description": "{{sender_booking_link}}: an http or https address, or blank."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "^[^\\p{Cc}]*$/u"
+                }
+              },
+              "required": ["name", "value"],
+              "additionalProperties": false
+            },
+            "maxItems": 20,
+            "description": "Tags of your own: `pronouns` is used as {{sender_pronouns}}."
+          }
+        },
+        "required": ["name", "title", "phone", "bookingLink", "tags"],
+        "additionalProperties": false
       },
       "OfferPage": {
         "type": "object",
@@ -6268,7 +6385,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "enum": ["main_domain", "pool", "mailbox", "footer", "sequence"]
+            "enum": ["main_domain", "pool", "mailbox", "footer", "sequence", "tags"]
           },
           "mailboxId": { "type": ["string", "null"] },
           "ok": { "type": "boolean" },
@@ -6284,10 +6401,15 @@
               "too_many_mailboxes",
               "footer_missing",
               "sequence_slots",
+              "tags_empty",
               null
             ]
           },
-          "slots": { "type": "array", "items": { "type": "string" } }
+          "slots": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "`sequence_slots`: the AI slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's."
+          }
         },
         "required": ["key", "mailboxId", "ok", "problem", "slots"]
       },
@@ -6375,6 +6497,19 @@
           }
         },
         "required": ["csv"],
+        "additionalProperties": false
+      },
+      "DoNotContactPerson": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "email",
+            "description": "The person who asked not to be emailed. Kept as a hash only."
+          }
+        },
+        "required": ["email"],
         "additionalProperties": false
       },
       "ProspectDirectory": {
@@ -12553,6 +12688,96 @@
         }
       }
     },
+    "/v1/mailboxes/sender-details": {
+      "get": {
+        "operationId": "listSenderDetails",
+        "tags": ["mailboxes"],
+        "summary": "Each mailbox's sender details",
+        "description": "What the {{sender_...}} tags say in an email, footer or signature that leaves from each mailbox you can send from.",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "The details, by mailbox; blank where none are saved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SenderDetailsList" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing the `resources.read` permission.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mailboxes/{id}/sender-details": {
+      "put": {
+        "operationId": "saveSenderDetails",
+        "tags": ["mailboxes"],
+        "summary": "Save a mailbox's sender details",
+        "description": "Replaces them all. Used from the next email on, in signatures, footers and sequences already running.",
+        "x-permission": "mailboxes.connect",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "mbx_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SaveSenderDetails" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The details as saved.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SenderDetails" } }
+            }
+          },
+          "400": {
+            "description": "A value is too long or not one line, or a tag's name is not allowed.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `mailboxes.connect`, or someone else connected the mailbox and you are not an Owner or Admin (`sender_details.not_allowed`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such mailbox you may use.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/offers": {
       "get": {
         "operationId": "listOffers",
@@ -16843,6 +17068,53 @@
           },
           "422": {
             "description": "The CSV cannot be read, or has more than IMPORT_ROWS_MAX lines.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/campaigns/do-not-contact/addresses": {
+      "post": {
+        "operationId": "suppressPerson",
+        "tags": ["do-not-contact"],
+        "summary": "Never email one address again, in every workspace; this cannot be undone",
+        "x-permission": "campaigns.launch",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DoNotContactPerson" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The address is on the list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "suppressed": { "type": "boolean", "enum": [true] } },
+                  "required": ["suppressed"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `campaigns.launch`.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

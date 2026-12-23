@@ -3,7 +3,8 @@
  * AC-F032-3): the stop reason each refusal records, and which refusals only
  * hold the run until the mailbox or domain can send again (CR-123).
  */
-import type { SendBlockReason } from "../send/index.ts";
+import { TEMPLATE_ERRORS } from "@ce/core/templates";
+import type { SendBlockReason, SendOutcome } from "../send/index.ts";
 import type { StopReason } from "./events.ts";
 
 export const BLOCK_STOPS: Readonly<Record<SendBlockReason, StopReason>> = Object.freeze({
@@ -29,7 +30,7 @@ export const BLOCK_STOPS: Readonly<Record<SendBlockReason, StopReason>> = Object
  * again after SEQUENCE_BLOCKED_RETRY_HOURS, or sooner when the mailbox or
  * domain is back (`sendingUnblocker`), instead of stopping for good (CR-123).
  */
-export const RECOVERABLE_BLOCKS: ReadonlySet<SendBlockReason> = new Set<SendBlockReason>([
+const RECOVERABLE_BLOCKS: ReadonlySet<SendBlockReason> = new Set<SendBlockReason>([
   "mailbox_unusable",
   "mailbox_paused",
   "reconnect_needed",
@@ -38,3 +39,10 @@ export const RECOVERABLE_BLOCKS: ReadonlySet<SendBlockReason> = new Set<SendBloc
   // A server with a recipient allowlist (staging) holds its runs rather than ending them (CR-139).
   "recipient_not_allowed",
 ]);
+
+/** Whether a refused send only holds the run; a company or mailbox tag left empty does too (CR-164). */
+export function holdsRun(outcome: Extract<SendOutcome, { outcome: "blocked" }>): boolean {
+  return (
+    RECOVERABLE_BLOCKS.has(outcome.reason) || outcome.code === TEMPLATE_ERRORS.mergeTagEmpty.code
+  );
+}

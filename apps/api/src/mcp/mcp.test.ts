@@ -118,6 +118,8 @@ describe("the tools an agent gets", () => {
       "remove_domain",
       "manage_tracking_domain",
       "withdraw_reply_draft",
+      // CR-164: one person's address is never emailed again, for good.
+      "never_email_person",
     ];
     for (const tool of tools.filter((tool) => outreach.includes(tool.name)))
       expect(tool.annotations?.["destructiveHint"], tool.name).toBe(

@@ -18,6 +18,7 @@ import { auditLog, desc, eq, messages, threads, triageResults, type Row } from "
 import { commitAndDispatch } from "../../events/publish.ts";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { planFor, type TriageIntent } from "../triage/intents.ts";
+import { whoAskedToStop } from "../triage/who-asked.ts";
 import { INBOX_ERRORS } from "./errors.ts";
 import type { ReadContext } from "./list.ts";
 import { readableThread } from "./thread.ts";
@@ -71,18 +72,19 @@ export async function pickIntent(
     });
     if (message !== undefined) {
       const { suppressAddress } = await import("../suppression/index.ts");
-      await suppressAddress(
-        { runtime, logger },
-        {
-          workspaceId: viewer.workspaceId,
-          address: message.fromAddress,
-          reason: "unsubscribed",
-          contactId,
-          unsubscribe: { source: "reply", messageId },
-          actor: viewer.userId,
-          correlationId,
-        },
-      );
+      for (const address of await whoAskedToStop(repository, message))
+        await suppressAddress(
+          { runtime, logger },
+          {
+            workspaceId: viewer.workspaceId,
+            address,
+            reason: "unsubscribed",
+            contactId,
+            unsubscribe: { source: "reply", messageId },
+            actor: viewer.userId,
+            correlationId,
+          },
+        );
     }
   }
 

@@ -18,6 +18,7 @@ import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import type { MailboxActions } from "./index/components/mailbox-menu.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
+import { SenderDialog } from "./index/components/sender-dialog.tsx";
 import { SignatureDialog } from "./index/components/signature-dialog.tsx";
 import { TestEmailDialog } from "./index/components/test-email-dialog.tsx";
 import { SharingDialog, SharingProblem } from "./index/components/sharing.tsx";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/mailboxes/")({
 /** The dialog that is open: a signature (null for one's own), or a test from a mailbox. */
 type OpenDialog =
   | { readonly kind: "signature"; readonly mailbox: MailboxHealth | null }
-  | { readonly kind: "test"; readonly mailbox: MailboxHealth };
+  | { readonly kind: "sender" | "test"; readonly mailbox: MailboxHealth };
 
 function MailboxesScreen() {
   useMailboxesStyles();
@@ -70,6 +71,9 @@ function MailboxesScreen() {
   const actions: MailboxActions = {
     onSignature: (mailbox) => {
       setDialog({ kind: "signature", mailbox });
+    },
+    onSender: (mailbox) => {
+      setDialog({ kind: "sender", mailbox });
     },
     onTest: (mailbox) => {
       setDialog({ kind: "test", mailbox });
@@ -150,6 +154,7 @@ function MailboxesScreen() {
       {dialog?.kind === "signature" ? (
         <SignatureDialog mailbox={dialog.mailbox} onClose={close} />
       ) : null}
+      {dialog?.kind === "sender" ? <SenderDialog mailbox={dialog.mailbox} onClose={close} /> : null}
       {dialog?.kind === "test" ? (
         <TestEmailDialog mailbox={dialog.mailbox} onClose={close} />
       ) : null}

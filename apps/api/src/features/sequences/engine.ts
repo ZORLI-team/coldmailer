@@ -42,7 +42,7 @@ import {
   type CampaignRow,
 } from "./campaign.ts";
 import type { StopReason } from "./events.ts";
-import { BLOCK_STOPS, RECOVERABLE_BLOCKS } from "./blocks.ts";
+import { BLOCK_STOPS, holdsRun } from "./blocks.ts";
 import { mailboxRemoved, messageOf } from "./outbound.ts";
 import { newReplyFor } from "./replies.ts";
 import { stepPolicy } from "./settings.ts";
@@ -143,7 +143,7 @@ async function sendStep(
     case "deferred":
       return waitUntil(now, outcome.retryAt);
     case "blocked":
-      if (RECOVERABLE_BLOCKS.has(outcome.reason)) return await held(change, row, now);
+      if (holdsRun(outcome)) return await held(change, row, now);
       return await stopped(change, row, BLOCK_STOPS[outcome.reason]);
     case "failed":
       if (!outcome.retryable) {

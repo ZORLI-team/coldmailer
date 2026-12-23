@@ -65,6 +65,8 @@
   "mailboxes.problem.paused": "This mailbox is paused, stopped or signed out. Fix that first.",
   "mailboxes.problem.notReadable": "This mailbox cannot be read now. Reconnect it first.",
   "mailboxes.problem.suppressed": "Your own address is on the do-not-email list, so nothing can be sent to it.",
+  "mailboxes.problem.tagEmpty": "This email or its signature uses a tag with no text yet. Fill it in under Company details in Settings, or in the mailbox's sender details.",
+  "company.invalid": "Something here is not right. Write the website with https://, the email as a full address, and each tag on one line.",
   "contacts.problem.notFound": "This person is no longer here.",
   "contacts.problem.invalidAddress": "That is not an email address.",
   "contacts.problem.addressTaken": "Someone else here already has that address.",

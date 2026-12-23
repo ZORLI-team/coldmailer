@@ -1,7 +1,7 @@
 // CR-139: A/B subjects are checked as templates; a launched campaign keeps
 // a pool and a footer; an archived persona or sequence cannot be chosen; a
 // campaign's sequence enrols by hand only from the campaign's pool.
-import { eq, personas, sequences } from "@ce/db";
+import { eq, personas, sequences, settings } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   db,
@@ -40,6 +40,13 @@ describe("campaign edits", () => {
     const empty = await send("PUT", path, setUp.as, { mailboxIds: [] });
     expect(empty.status).toBe(422);
     expect(await codeOf(empty)).toBe("campaign.launch_checks_failed");
+    // CR-164: with no workspace footer to fall back to.
+    const data = db();
+    await data.batch([
+      data
+        .forWorkspace(setUp.workspaceId)
+        .delete(settings, eq(settings.section, "compliance_footer")),
+    ]);
     const unfooted = await send("PUT", path, setUp.as, { footer: null });
     expect(unfooted.status).toBe(422);
     const renamed = await send("PUT", path, setUp.as, { name: "Renamed" });

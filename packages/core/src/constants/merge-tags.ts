@@ -1,0 +1,6 @@
+/** The limits of merge tags (CR-164), apart so index.ts stays under FILE_MAX_LINES. */
+import { POLICY_CONSTANTS } from "./table.ts";
+
+export const MERGE_TAGS_MAX = POLICY_CONSTANTS.MERGE_TAGS_MAX.value;
+export const MERGE_TAG_NAME_MAX_CHARACTERS = POLICY_CONSTANTS.MERGE_TAG_NAME_MAX_CHARACTERS.value;
+export const MERGE_TAG_VALUE_MAX_CHARACTERS = POLICY_CONSTANTS.MERGE_TAG_VALUE_MAX_CHARACTERS.value;

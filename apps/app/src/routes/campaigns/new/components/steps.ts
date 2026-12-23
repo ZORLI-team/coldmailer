@@ -34,6 +34,11 @@ export interface Progress {
   companies: number | undefined;
 }
 
+/** Its own footer, or the workspace's (CR-164): either passes the launch check. */
+function footed(draft: Schemas.Campaign): boolean {
+  return draft.footer !== null || draft.checks.some((each) => each.key === "footer" && each.ok);
+}
+
 /** Which steps are done. The review is done only once the campaign has launched. */
 export function campaignSteps({ draft, offerId, personaId, companies }: Progress) {
   const saved = draft !== null;
@@ -41,7 +46,7 @@ export function campaignSteps({ draft, offerId, personaId, companies }: Progress
     offer: saved || offerId !== undefined,
     persona: saved || personaId !== undefined,
     sequence: saved,
-    mailboxes: saved && draft.mailboxIds.length > 0 && draft.footer !== null,
+    mailboxes: saved && draft.mailboxIds.length > 0 && footed(draft),
     companies: (companies ?? 0) > 0,
     review: saved && draft.status !== "draft",
   };

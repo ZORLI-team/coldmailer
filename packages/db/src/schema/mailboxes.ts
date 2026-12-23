@@ -106,3 +106,27 @@ export const mailboxAppLinks = sqliteTable(
     index("mailbox_app_links_workspace_app").on(table.workspaceId, table.providerAppId),
   ],
 );
+
+/** A merge tag someone added to a mailbox: `{{sender_<name>}}`. */
+export interface SenderTagRow {
+  name: string;
+  value: string;
+}
+
+/** What a mailbox's `{{sender_...}}` tags say (CR-164); a blank field is stored as null. */
+export const mailboxSenderDetails = sqliteTable(
+  "mailbox_sender_details",
+  {
+    ...scopeColumns(),
+    mailboxId: text("mailbox_id").primaryKey(),
+    /** The sender's name; null uses the mailbox's display name. */
+    name: text("name"),
+    title: text("title"),
+    phone: text("phone"),
+    bookingLink: text("booking_link"),
+    tags: text("tags", { mode: "json" }).$type<SenderTagRow[]>().notNull(),
+    /** BuildBase user id of who last saved it. */
+    updatedBy: text("updated_by").notNull(),
+  },
+  (table) => [index("mailbox_sender_details_workspace").on(table.workspaceId, table.mailboxId)],
+);

@@ -36,6 +36,18 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- **Write your details once** (CR-164): merge tags for your company and for each mailbox, and fuller handling of people who ask you to stop.
+  - **Settings → Company details** holds your company's name, address, email, phone, website, any tags of your own and the footer of cold email. Emails, footers and signatures use them as `{{our_company}}`, `{{our_address}}` and so on.
+  - **Mailboxes → Edit sender details** holds each mailbox's name, job title, phone, booking link and any tags of your own, used as `{{sender_name}}`, `{{sender_title}}` and so on. One sequence or signature then says the right thing for every mailbox.
+  - A campaign without its own footer uses the one in Company details. Campaigns that have a footer keep it.
+  - `{{unsubscribe_link}}` puts the recipient's own unsubscribe link in the opt-out line.
+  - A campaign does not launch while a tag its emails need has no text, and the launch check says which. A sequence already running holds the email instead of sending it with a gap.
+  - A reply that plainly says "stop", "unsubscribe" or "don't email me" is honoured even with no AI model set up or over the spend cap.
+  - **Do-not-contact list → One person's email address** stops email to one person without blocking their whole domain. It holds in every workspace and cannot be undone.
+  - Labelling a reply **Unsubscribe** by hand now also stops the address you first wrote to, when the reply came from another one.
+  - Text you saved in a footer or signature with `{{...}}` in it is now read as a tag.
+  - API: `GET /v1/mailboxes/sender-details`, `PUT /v1/mailboxes/{id}/sender-details`, `POST /v1/campaigns/do-not-contact/addresses`, the `company_details` settings section, and the launch check `tags`. Agent tools: `never_email_person`, and `manage_signature` also reads and saves sender details.
+  - Self-hosters: migration `0060_sender_details` adds one table and changes no existing row. No new resource, permission or console step.
 - What your agent could not do yet, in the app too (CR-163):
   - **Signatures**: set your own and each mailbox's in **Mailboxes**. They go below every email and reply.
   - **Send me a test**: one email from a mailbox to the address you sign in with, either a short message or one of a sequence's emails. It counts towards the daily cap.

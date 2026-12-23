@@ -1337,6 +1337,13 @@ export interface Operations {
     output: Schemas.InboxSavedViews;
     errorStatus: 401 | 403;
   };
+  /** Each mailbox's sender details: `GET /v1/mailboxes/sender-details`, needs `resources.read`. */
+  listSenderDetails: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SenderDetailsList;
+    errorStatus: 401 | 403;
+  };
   /** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
   listSendingDomains: {
     input: Record<string, never>;
@@ -2080,6 +2087,18 @@ export interface Operations {
     };
     errorStatus: 400 | 401 | 403;
   };
+  /** Save a mailbox's sender details: `PUT /v1/mailboxes/{id}/sender-details`, needs `mailboxes.connect`. */
+  saveSenderDetails: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SaveSenderDetails;
+    };
+    inputRequired: true;
+    output: Schemas.SenderDetails;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Save a new version of a sequence; running enrolments keep theirs: `PUT /v1/sequences/{id}`, needs `campaigns.launch`. */
   saveSequenceVersion: {
     input: {
@@ -2330,6 +2349,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PersonaResearch;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Never email one address again, in every workspace; this cannot be undone: `POST /v1/campaigns/do-not-contact/addresses`, needs `campaigns.launch`. */
+  suppressPerson: {
+    input: {
+      body: Schemas.DoNotContactPerson;
+    };
+    inputRequired: true;
+    output: {
+      suppressed: true;
+    };
+    errorStatus: 400 | 401 | 403;
   };
   /** Read a mailbox for new mail now: `POST /v1/mailboxes/{id}/sync`, needs `mailboxes.connect`. */
   syncMailbox: {
@@ -3822,6 +3852,17 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  listSenderDetails: {
+    method: "GET",
+    path: "/v1/mailboxes/sender-details",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listSendingDomains: {
     method: "GET",
     path: "/v1/domains",
@@ -4526,6 +4567,17 @@ export const operations = {
     permission: "threads.read_shared",
     recentSignIn: false,
   },
+  saveSenderDetails: {
+    method: "PUT",
+    path: "/v1/mailboxes/{id}/sender-details",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
   saveSequenceVersion: {
     method: "PUT",
     path: "/v1/sequences/{id}",
@@ -4744,6 +4796,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "offers.update",
+    recentSignIn: false,
+  },
+  suppressPerson: {
+    method: "POST",
+    path: "/v1/campaigns/do-not-contact/addresses",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
     recentSignIn: false,
   },
   syncMailbox: {

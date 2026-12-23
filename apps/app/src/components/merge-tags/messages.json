@@ -1,0 +1,20 @@
+{
+  "tags.company": "Your company",
+  "tags.mailbox": "The sending mailbox",
+  "tags.footer": "Only in this line",
+  "tags.unsubscribe": "unsubscribe link",
+  "tags.add": "Add a tag",
+  "tags.addTo": "Add a tag to {field}",
+  "custom.legend": "Your own tags",
+  "custom.hint": "Anything else you want to write once. A tag called {example} is used as {token}.",
+  "custom.name": "Tag {number} name",
+  "custom.value": "Tag {number} text",
+  "custom.remove": "Remove tag {number}",
+  "custom.removeShort": "Remove",
+  "custom.add": "Add your own tag",
+  "custom.reads": "Used as {token}",
+  "custom.problem.builtIn": "This tag has its own field above.",
+  "custom.problem.twice": "Another tag has this name.",
+  "custom.problem.name": "Start with a letter, then letters, digits and underscores.",
+  "custom.problem.incomplete": "A tag needs a name and a text."
+}

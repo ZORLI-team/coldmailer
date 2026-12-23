@@ -3,8 +3,8 @@
 // pass (AC-F042-1); the review queue approves into it from its pool; the
 // first campaign to enrol at a company holds it (AC-F042-2). Reading needs
 // resources.read; creating, changing, launching and pausing campaigns.launch.
-import { newId } from "@ce/core/ids";
-import { companyClaims, enrollments, eq } from "@ce/db";
+import { newId, type Id } from "@ce/core/ids";
+import { companyClaims, enrollments, eq, settings } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import { resourceUsage } from "../../platform/ownership/index.ts";
 import {
@@ -32,11 +32,16 @@ useRecordedWorkflows();
 const problemsOf = (campaign: CampaignAnswer) =>
   campaign.checks.filter((each) => !each.ok).map((each) => each.problem);
 
+const noWorkspaceFooter = (workspaceId: Id<"ws">) =>
+  db().forWorkspace(workspaceId).delete(settings, eq(settings.section, "compliance_footer"));
+
 describe("/v1/campaigns", () => {
   it("AC-F042-1 CR-139 a campaign launches only once the main domain is named, its mailboxes and domains pass checks and its footer is set", async () => {
     const setUp = await waitingAngle();
     const mailboxId = await mailboxFor(setUp.as);
     const sequenceId = await sequenceFor(setUp.as);
+    // CR-164: the workspace's footer would do, so this campaign has neither.
+    await noWorkspaceFooter(setUp.workspaceId);
     const draft = await campaignOf(setUp.as, {
       personaId: setUp.persona.id,
       sequenceId,

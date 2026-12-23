@@ -27,6 +27,7 @@ import { findResource } from "../../platform/ownership/index.ts";
 import { findMailbox } from "../mailboxes/store.ts";
 import { offerDefinition } from "../offers/index.ts";
 import { personaDefinition, type PersonaViewer } from "../personas/index.ts";
+import { completeFooter, workspaceFooter } from "../sequences/settings.ts";
 import type { SequenceRuns } from "../sequences/runs.ts";
 import { findSequence } from "../sequences/store.ts";
 import { CAMPAIGN_ERRORS } from "./errors.ts";
@@ -141,17 +142,23 @@ async function targetOf(
 
 /**
  * A launched campaign (running or paused) keeps what its launch checked: its
- * pool is never emptied and its footer never cleared (CR-139).
+ * pool is never emptied, and its own footer cleared only for the
+ * workspace's (CR-139, CR-164).
  */
-function assertStillLaunchable(current: CampaignRow, changes: CampaignChanges) {
+async function assertStillLaunchable(
+  { runtime, logger, member }: CampaignContext,
+  current: CampaignRow,
+  changes: CampaignChanges,
+) {
   if (current.status === "draft") return;
   if (changes.mailboxIds !== undefined && changes.mailboxIds.length === 0)
     throw new AppError(CAMPAIGN_ERRORS.launchChecksFailed, { details: { problem: "pool_empty" } });
-  const footer = changes.footer;
-  if (
-    footer !== undefined &&
-    (footer === null || footer.postalAddress.trim() === "" || footer.optOutLine.trim() === "")
-  )
+  if (changes.footer === undefined) return;
+  const footer =
+    changes.footer === null
+      ? await workspaceFooter(runtime, logger, member.workspaceId)
+      : completeFooter(changes.footer);
+  if (footer === null)
     throw new AppError(CAMPAIGN_ERRORS.launchChecksFailed, {
       details: { problem: "footer_missing" },
     });
@@ -230,7 +237,7 @@ export async function updateCampaign(
   // An archived campaign is finished: it keeps what it was (T-080).
   if (current.status === "archived")
     throw new AppError(CAMPAIGN_ERRORS.wrongState, { details: { status: current.status } });
-  assertStillLaunchable(current, changes);
+  await assertStillLaunchable(context, current, changes);
   const target = await targetOf(
     context,
     {

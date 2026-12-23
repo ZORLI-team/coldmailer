@@ -60,4 +60,28 @@ describe("the do-not-contact list", () => {
       expect(network.sent(REMOVE)).toHaveLength(1);
     });
   });
+
+  it("CR-164 one person is added by address, after a warning that it cannot be undone", async () => {
+    const PERSON = `POST ${API}/v1/campaigns/do-not-contact/addresses`;
+    const network = installNetwork(
+      campaignRoutes({ [PERSON]: () => json(200, { suppressed: true }) }),
+    );
+    renderAppAt("/campaigns/do-not-contact");
+    const field = await screen.findByLabelText<HTMLInputElement>("One person's email address");
+    await userEvent.type(field, "ana@freemail.example");
+    const add = screen.getByRole("button", { name: "Never email this person" });
+    await userEvent.click(add);
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Never email ana@freemail.example again?" }),
+    );
+    expect(dialog.getByText(/This cannot be undone\./)).toBeTruthy();
+    expect(await violations()).toEqual([]);
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    expect(network.sent(PERSON)).toEqual([]);
+    await userEvent.click(add);
+    await userEvent.click(await screen.findByRole("button", { name: "Never email them" }));
+    await screen.findByText("They will not be emailed again.");
+    expect(network.sent(PERSON)[0]?.body).toEqual({ email: "ana@freemail.example" });
+    expect(field.value).toBe("");
+  });
 });

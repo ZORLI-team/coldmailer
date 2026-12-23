@@ -7,12 +7,12 @@
  * removed; follow-ups reply in the same thread (AC-F032-4).
  */
 import { Button, Field, Input, LetterSlot, LetterTextarea } from "@ce/ui";
-import { SlotPicker, withSlot } from "./slot-picker.tsx";
+import { SlotPicker } from "./slot-picker.tsx";
 import { slotWords } from "./slot-text.tsx";
 import { sqw } from "./messages.ts";
 import { canAddStep, newStep, type SequenceDraft, type StepDraft } from "./draft.ts";
 import { stepDays } from "./labels.ts";
-import { slotsOf } from "./slots.ts";
+import { slotsOf, withSlot } from "./slots.ts";
 
 export interface StepsEditorProps {
   draft: SequenceDraft;

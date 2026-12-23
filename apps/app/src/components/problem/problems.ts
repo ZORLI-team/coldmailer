@@ -155,7 +155,9 @@ export const PROBLEMS = {
     title: "mailboxes.problemTitle",
     codes: {
       "auth.forbidden": "mailboxes.forbidden",
+      "sender_details.not_allowed": "mailboxes.forbidden",
       "signature.not_allowed": "mailboxes.forbidden",
+      "template.merge_tag_empty": "mailboxes.problem.tagEmpty",
       "domain.checks_failing": "mailboxes.problem.domain",
       "mailbox.not_readable": "mailboxes.problem.notReadable",
       "suppression.suppressed": "mailboxes.problem.suppressed",
@@ -180,13 +182,6 @@ export const PROBLEMS = {
       "offer.page_unreachable": "offers.pageUnreachable",
       "offer.draft_failed": "offers.draftFailed",
       "offer.answers_full": "offers.answersFull",
-    },
-  },
-  contactFinding: {
-    title: "contactFinding.problemTitle",
-    codes: {
-      "auth.forbidden": "contactFinding.forbidden",
-      "resource.conflict": "contactFinding.conflict",
     },
   },
   personaAgent: {

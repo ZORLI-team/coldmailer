@@ -10,6 +10,7 @@ import {
   useCreateCampaign,
   useGetCampaign,
   useImportDoNotContact,
+  useSuppressPerson,
   useLaunchCampaign,
   useListCampaignEnrollments,
   useListDoNotContact,
@@ -88,8 +89,11 @@ export function useDoNotContactChanges() {
   return {
     add: useImportDoNotContact({ onSuccess: refresh }),
     remove: useRemoveDoNotContact({ onSuccess: refresh }),
+    suppress: useSuppressPerson(),
   };
 }
+
+export type DoNotContactChanges = ReturnType<typeof useDoNotContactChanges>;
 
 /** The stuck sends (Needs a look) of a thread or of idempotency keys. */
 export function useStuckSends(query: { threadId?: string; keys?: string }, enabled = true) {

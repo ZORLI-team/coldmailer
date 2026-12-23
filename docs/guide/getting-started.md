@@ -72,6 +72,24 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 
 **Ask your agent:** `In Zorli, add trybrightside.co as a sending domain, tell me which DNS records to set, and check it again once I have.`
 
+### Say who you are, once
+
+Every cold email needs your real postal address and a way to opt out, and most need your name and company too. Write them once:
+
+1. **Settings → Company details** (Owners and Admins): your company's name, website, email, phone, postal address and opt-out line. Choose **Add a tag** under the opt-out line to put a one-click **unsubscribe link** in it.
+2. **Mailboxes**, a mailbox's menu, **Edit sender details**: the name, job title, phone and booking link of the person that mailbox writes as.
+3. The same menu, **Edit its signature**: choose **Add a tag** to build it from those details, for example:
+
+   ```text
+   {{sender_name}}, {{sender_title}}
+   {{our_company}}
+   Tel: {{sender_phone?}}
+   ```
+
+A tag with a `?` may be empty; its line is then left out. Add your own tags in either place, such as a VAT number or pronouns. When you change a detail, every email from then on has the new one, in campaigns already running too.
+
+![Company details in Settings](../screenshots/settings/company-details-1280-light.png)
+
 ## 5. Describe your offer
 
 **Why** Every email argues from your offer, so it only claims what is true. **Takes** about 5 minutes. **Have ready** your product page's address, and one customer or figure you can cite.
@@ -102,7 +120,7 @@ If your DNS is at Cloudflare, save a Cloudflare API token on the same screen and
 **Why** It decides what each contact receives and when, and when to stop. **Takes** about 10 minutes. **Have ready** nothing: start from a template and change the words.
 
 1. On Home, choose **Write a sequence**, then **Start from a template**.
-2. Edit each step's subject and email. **Add a fill-in** puts in a contact's details, or a line written from the company's research, so each person gets their own words.
+2. Edit each step's subject and email. **Add a fill-in** puts in a contact's details, a line written from the company's research, or your company's and mailbox's own details, so each person gets their own words.
 3. Check the send window and the stop rules (a reply from anyone at a company stops everyone there), then **Save sequence**.
 
 ![Write a sequence from a template](../screenshots/sequences/template-picker-1280-light.png)
@@ -138,7 +156,7 @@ Once companies are researched, **Companies** filters by **Their site shows** and
 
 ## 10. Launch your first campaign
 
-**Why** It ties your offer, persona, sequence and mailboxes together. Nothing sends until you launch it. **Takes** about 10 minutes. **Have ready** your postal address for the footer, which the law asks for.
+**Why** It ties your offer, persona, sequence and mailboxes together. Nothing sends until you launch it. **Takes** about 10 minutes. **Have ready** your postal address for the footer, which the law asks for, unless Company details has it already.
 
 1. On Home, choose **Start a campaign**. The wizard asks, one question at a time: the offer, the persona, the sequence, the mailboxes that send it, and optionally which companies it may write to.
 2. **Check it, then launch** lists every launch check. Fix any that fail; each says how.
@@ -175,6 +193,8 @@ Replies land in the **Inbox**, sorted by what they need (**Needs reply**, **Need
 ![The inbox: a reply with its drafted answer](../screenshots/inbox/thread-1280-light.png)
 
 **Ask your agent:** `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.`
+
+When someone asks you to stop, they are never emailed again, from any mailbox or campaign: by the unsubscribe button in their mail app, the link in your footer, or a reply that says so. If they ask you some other way, such as by phone, add them under **Campaigns → Do-not-contact list → One person's email address**.
 
 **Results** shows what is working: replies and bounces by persona, angle, the first email's subject line, step and mailbox. Subject lines and bounces are counted from the version that added them on; earlier emails are not in them.
 

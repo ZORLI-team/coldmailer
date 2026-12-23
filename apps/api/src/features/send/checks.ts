@@ -35,6 +35,7 @@ const REASONS: Readonly<Record<string, SendBlockReason>> = Object.freeze({
   [SUPPRESSION_ERRORS.suppressed.code]: "suppressed",
   [TEMPLATE_ERRORS.invalid.code]: "template_invalid",
   [TEMPLATE_ERRORS.slotEmpty.code]: "slot_empty",
+  [TEMPLATE_ERRORS.mergeTagEmpty.code]: "slot_empty",
   [TEMPLATE_ERRORS.lintFailed.code]: "lint_failed",
   [SEND_ERRORS.recipientNotAllowed.code]: "recipient_not_allowed",
 });

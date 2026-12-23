@@ -1,5 +1,6 @@
 /** Request and answer schemas of the mailbox tools' routes (CR-163). */
 import { SIGNATURE_MAX_CHARACTERS } from "@ce/core/constants";
+import { isSignatureTemplate } from "@ce/core/templates";
 import { z } from "@hono/zod-openapi";
 import { mailboxHealthSchema } from "../../mailbox-health/http/schemas.ts";
 
@@ -40,9 +41,12 @@ export const saveSignatureSchema = z
       .refine((text) => NO_CONTROL.test(text.replace(/[\r\n\t]/g, "")), {
         error: "plain text only",
       })
+      .refine((text) => isSignatureTemplate(text), {
+        error: "a signature's tags are written {{sender_name}} or {{our_company}}",
+      })
       .openapi({
         description:
-          "Plain text, line breaks kept, added below every email and reply. Blank removes it.",
+          "Plain text, line breaks kept, added below every email and reply; it may use the {{our_...}} and {{sender_...}} tags, and a line whose tags end in ? and are empty is left out. Blank removes it.",
         example: "Sam Rivera\nBrightside",
       }),
   })

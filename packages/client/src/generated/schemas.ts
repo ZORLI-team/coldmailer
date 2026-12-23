@@ -1262,7 +1262,7 @@ export type Signature = {
 export type SaveSignature = {
   /** The mailbox to save it for; null saves your own. */
   mailboxId: string | null;
-  /** Plain text, line breaks kept, added below every email and reply. Blank removes it. */
+  /** Plain text, line breaks kept, added below every email and reply; it may use the {{our_...}} and {{sender_...}} tags, and a line whose tags end in ? and are empty is left out. Blank removes it. */
   text: string;
 };
 
@@ -1286,6 +1286,54 @@ export type SendTestEmail = {
 
 export type SyncedMailbox = {
   mailbox: MailboxHealth;
+};
+
+export type SenderDetailsList = {
+  items: {
+    mailboxId: string;
+    name: string;
+    title: string;
+    phone: string;
+    bookingLink: string;
+    tags: {
+      name: string;
+      value: string;
+    }[];
+    /** {{sender_email}} */
+    address: string;
+    /** What {{sender_name}} says while `name` is blank. */
+    displayName: string | null;
+    /** You connected the mailbox, or are an Owner or Admin. */
+    editable: boolean;
+  }[];
+};
+
+export type SenderDetails = {
+  mailboxId: string;
+  name: string;
+  title: string;
+  phone: string;
+  bookingLink: string;
+  tags: {
+    name: string;
+    value: string;
+  }[];
+};
+
+export type SaveSenderDetails = {
+  /** {{sender_name}}; blank uses the mailbox's own display name. */
+  name: string;
+  /** {{sender_title}} */
+  title: string;
+  /** {{sender_phone}} */
+  phone: string;
+  /** {{sender_booking_link}}: an http or https address, or blank. */
+  bookingLink: "" | string;
+  /** Tags of your own: `pronouns` is used as {{sender_pronouns}}. */
+  tags: {
+    name: string;
+    value: string;
+  }[];
 };
 
 export type OfferPage = {
@@ -2970,7 +3018,7 @@ export type CampaignFooter = {
 } | null;
 
 export type CampaignLaunchCheck = {
-  key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence";
+  key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence" | "tags";
   mailboxId: string | null;
   ok: boolean;
   problem:
@@ -2983,7 +3031,9 @@ export type CampaignLaunchCheck = {
     | "too_many_mailboxes"
     | "footer_missing"
     | "sequence_slots"
+    | "tags_empty"
     | null;
+  /** `sequence_slots`: the AI slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's. */
   slots: string[];
 };
 
@@ -3023,6 +3073,11 @@ export type DoNotContactImport = {
   csv: string;
   /** `crm` when the list was exported from a CRM. */
   source?: "csv" | "crm";
+};
+
+export type DoNotContactPerson = {
+  /** The person who asked not to be emailed. Kept as a hash only. */
+  email: string;
 };
 
 export type ProspectDirectory = {

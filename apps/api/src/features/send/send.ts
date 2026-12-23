@@ -32,6 +32,7 @@ import {
   type MailboxCoordinator,
 } from "../../objects/mailbox-coordinator/index.ts";
 import type { Vault } from "../../platform/vault/index.ts";
+import { unsubscribeLink } from "../suppression/index.ts";
 import { trackOutgoing } from "../tracking/index.ts";
 import { blockReasonOf, checkSendable } from "./checks.ts";
 import { compose, outgoingMail } from "./compose.ts";
@@ -122,11 +123,23 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
   if (existing?.status === "sending")
     return { outcome: "in_progress", messageId: existing.id as Id<"msg"> };
 
+  const messageId = (existing?.id as Id<"msg"> | undefined) ?? runtime.newId("msg");
   let prepared;
   try {
     const mailbox = await checkSendable(runtime, logger, message, context.recipientAllowlist);
     const policy = await sendingPolicy(runtime, logger, message.workspaceId);
-    prepared = { mailbox, policy, composed: await compose(runtime.db, message, policy.lint) };
+    const composed = await compose(runtime.db, message, policy.lint, () =>
+      unsubscribeLink({
+        masterKey: context.masterKey,
+        baseUrl: context.baseUrl,
+        db: runtime.db,
+        logger,
+        workspaceId: message.workspaceId,
+        recipient: message.to[0]?.address ?? "",
+        messageId,
+      }),
+    );
+    prepared = { mailbox, policy, composed };
   } catch (error) {
     return await blocked(context, message, error);
   }
@@ -153,7 +166,6 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
   if (slot.at > runtime.now()) return { outcome: "deferred", retryAt: slot.at, reason: "slot" };
 
   const { mailbox, composed } = prepared;
-  const messageId = (existing?.id as Id<"msg"> | undefined) ?? runtime.newId("msg");
   const rfcMessageId = existing?.rfcMessageId ?? rfcMessageIdOf(messageId, mailbox.address);
   const attempt = (existing?.attempts ?? 0) + 1;
   const fields: ClaimFields = {

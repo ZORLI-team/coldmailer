@@ -47,6 +47,7 @@ const TABLES = [
   "inbox_threads",
   "mailbox_app_links",
   "mailbox_credentials",
+  "mailbox_sender_details",
   "mailbox_syncs",
   "mailboxes",
   "meetings",
@@ -192,6 +193,7 @@ describe("migrations on local D1", () => {
       "0057_address_checks.sql",
       "0058_bookings.sql",
       "0059_agent_gaps.sql",
+      "0060_sender_details.sql",
     ]);
   });
 

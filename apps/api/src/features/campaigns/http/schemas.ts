@@ -86,7 +86,9 @@ const fields = {
     description: "The mailbox pool: your own mailboxes or shared ones.",
   }),
   subjects: subjectsSchema,
-  footer: footerSchema.nullable(),
+  footer: footerSchema.nullable().openapi({
+    description: "The campaign's own footer; null uses the workspace's (`compliance_footer`).",
+  }),
 };
 
 export const campaignInputSchema = z
@@ -134,11 +136,14 @@ export const campaignPageSchema = z
 
 const checkSchema = z
   .object({
-    key: z.enum(["main_domain", "pool", "mailbox", "footer", "sequence"]),
+    key: z.enum(["main_domain", "pool", "mailbox", "footer", "sequence", "tags"]),
     mailboxId: z.string().nullable(),
     ok: z.boolean(),
     problem: z.enum(LAUNCH_PROBLEMS).nullable(),
-    slots: z.array(z.string()),
+    slots: z.array(z.string()).openapi({
+      description:
+        "`sequence_slots`: the AI slots no first email fills. `tags_empty`: the company tags without a value, or, with a `mailboxId`, that mailbox's.",
+    }),
   })
   .openapi("CampaignLaunchCheck");
 
@@ -175,6 +180,16 @@ export const dncImportResultSchema = z
     invalid: z.number().int().nonnegative(),
   })
   .openapi("DoNotContactImportResult");
+
+export const suppressPersonSchema = z
+  .strictObject({
+    email: z.email().max(CAMPAIGN_TEXT_MAX_CHARACTERS).openapi({
+      description: "The person who asked not to be emailed. Kept as a hash only.",
+    }),
+  })
+  .openapi("DoNotContactPerson");
+
+export const personSuppressedSchema = z.object({ suppressed: z.literal(true) });
 
 export const dncPageSchema = z
   .object({

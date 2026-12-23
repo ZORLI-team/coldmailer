@@ -17,6 +17,7 @@ import {
   dncList,
 } from "../../features/campaigns/index.ts";
 import { mailboxToolRoutes } from "../../features/mailbox-tools/index.ts";
+import { companyDetailsSection, senderDetailsRoutes } from "../../features/merge-tags/index.ts";
 import {
   BOOKING_WEBHOOK_PREFIX,
   bookingConnectionRoutes,
@@ -164,6 +165,8 @@ settingsSections.define(modelsSection).define(modelGatewaySection);
 settingsSections.define(agentClientSection);
 // Sequence engine (T-039; CR-123): send window, footer, pause all, and test mode (staging, instance).
 for (const section of SEQUENCE_SETTINGS_SECTIONS) settingsSections.define(section);
+// Merge tags (CR-164): what {{our_...}} says, one value for the workspace.
+settingsSections.define(companyDetailsSection);
 // Campaigns (T-053): a reply in a campaign's thread is drafted from the offer that campaign sells.
 draftingSources.define("offer", "campaigns", campaignOfferSource);
 // Offers (T-043): reply drafts read the workspace's offer and its approved answers (CR-054).
@@ -235,6 +238,8 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/mailboxes", mailboxHealthRoutes);
   // Signatures, a test email to yourself and reading a mailbox now (CR-163).
   register(api, "/v1/mailboxes", mailboxToolRoutes);
+  // Merge tags (CR-164): what {{sender_...}} says for each mailbox.
+  register(api, "/v1/mailboxes", senderDetailsRoutes);
   // Offers (T-043): offers and their versions, approved answers, and the agent's draft.
   register(api, "/v1/offers", offerRoutes);
   // Personas (T-044): personas and their versions, personal or shared.

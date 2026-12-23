@@ -7,7 +7,13 @@ import {
   listCampaignsRoute,
   updateCampaignRoute,
 } from "./campaign-routes.ts";
-import { directoryRoute, importDncRoute, listDncRoute, removeDncRoute } from "./list-routes.ts";
+import {
+  directoryRoute,
+  importDncRoute,
+  listDncRoute,
+  removeDncRoute,
+  suppressPersonRoute,
+} from "./list-routes.ts";
 import {
   launchCampaignRoute,
   listCampaignEnrollmentsRoute,
@@ -20,6 +26,7 @@ export const campaignRoutes: readonly ApiRoute[] = [
   createCampaignRoute,
   listDncRoute,
   importDncRoute,
+  suppressPersonRoute,
   removeDncRoute,
   directoryRoute,
   getCampaignRoute,
