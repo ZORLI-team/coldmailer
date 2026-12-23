@@ -65,7 +65,7 @@ export const CAMPAIGN_ERRORS = Object.freeze({
     kind: "permanent",
     status: 409,
     description:
-      "The contact finished a sequence too recently to join another campaign; `details.mayJoinAt` says from when they may.",
+      "The contact finished a sequence too recently to join a campaign; `details.mayJoinAt` says from when they may.",
   }),
   noCampaign: defineErrorCode("campaign.none_for_persona", {
     kind: "permanent",

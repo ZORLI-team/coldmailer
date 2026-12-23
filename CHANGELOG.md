@@ -200,6 +200,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 ### Fixed
 
 - A Gmail limit that Google answers with code 403 is treated as a limit and tried again later, not as a refused sign-in (CR-168).
+- Someone who finished a campaign can no longer be enrolled in that same campaign again for 90 days, as was already so for other campaigns (CR-167). Someone stopped before any email went out can still be enrolled again.
 - Four ways someone who opted out, or whose address bounced, could still get another email (CR-166):
   - An opt-out or bounce that lands while an email waits for its mailbox now stops that email.
   - An unsubscribe email sent from another of the person's addresses now also stops the address you wrote to. This starts with emails sent after the upgrade.

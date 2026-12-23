@@ -3,8 +3,8 @@
 // stopped) less than COOLDOWN_AFTER_SEQUENCE_DAYS ago cannot join another
 // campaign; the refusal names the day they may. Local D1, the fake clock.
 import { COOLDOWN_AFTER_SEQUENCE_DAYS } from "@ce/core/constants";
-import type { Id } from "@ce/core/ids";
-import { enrollments, eq } from "@ce/db";
+import { newId, type Id } from "@ce/core/ids";
+import { enrollments, eq, messages } from "@ce/db";
 import { describe, expect, it } from "vitest";
 import {
   campaignOf,
@@ -97,7 +97,7 @@ describe("the cooldown after a sequence", () => {
       enrollmentId: setUp.enrollmentId,
       mayJoinAt: setUp.endedAt + COOLDOWN_MS,
     });
-    // The same sequence is not "another campaign".
+    // The same sequence, stopped before any email went out, holds no one back.
     expect(await cooldownOf(workspace, setUp.address, setUp.sequenceId, now)).toBeNull();
     expect(await cooldownOf(workspace, "someone@else.example", setUp.other.sequence.id, now)).toBe(
       null,
@@ -112,4 +112,70 @@ describe("the cooldown after a sequence", () => {
     expect(await cooldownOf(workspace, setUp.address, setUp.other.sequence.id, now)).toBeNull();
     expect((await setUp.enrolIntoOther()).status).toBe(201);
   });
+
+  it("CR-167 a contact the campaign emailed cannot join the same campaign again until the cooldown ends", async () => {
+    const setUp = await launchedCampaign();
+    const enrol = () =>
+      send("POST", `/v1/sequences/${setUp.sequenceId}/enrollments`, setUp.as, {
+        email: "daniel.okafor@agency.example",
+        name: "Daniel Okafor",
+        mailboxId: setUp.mailboxId,
+        timeZone: "Europe/Berlin",
+      });
+    const first = await enrol();
+    expect(first.status).toBe(201);
+    const { id } = await first.json<{ id: Id<"enr"> }>();
+    const endedAt = clock.now();
+    const data = db();
+    const workspace = data.forWorkspace(setUp.workspaceId);
+    await data.batch([
+      workspace.update(
+        enrollments,
+        { status: "completed", stepsSent: 3, endedAt },
+        eq(enrollments.id, id),
+      ),
+    ]);
+
+    const refused = await enrol();
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      error: {
+        code: "campaign.contact_cooling_down",
+        details: { mayJoinAt: endedAt + COOLDOWN_MS, enrollmentId: id },
+      },
+    });
+    clock.set(endedAt + COOLDOWN_MS);
+    expect((await enrol()).status).toBe(201);
+  });
+
+  it.each([
+    ["sending", true],
+    ["sent", true],
+    ["failed", false],
+  ] as const)(
+    "CR-167 a first email left %s by an enrolment that was stopped: held back is %s",
+    async (status, held) => {
+      const setUp = await finishedContact();
+      const data = db();
+      const workspace = data.forWorkspace(setUp.workspaceId);
+      await data.batch([
+        workspace.insert(messages, {
+          id: newId("msg"),
+          mailboxId: setUp.mailboxId,
+          direction: "outbound",
+          purpose: "cold",
+          status,
+          idempotencyKey: `${setUp.enrollmentId}:1`,
+          attempts: 1,
+          rfcMessageId: `<${setUp.enrollmentId}@trybrightside.example>`,
+          references: [],
+          subject: "Hello",
+          fromAddress: "sam@trybrightside.example",
+          addresses: { to: [setUp.address], cc: [] },
+        }),
+      ]);
+      const cooldown = await cooldownOf(workspace, setUp.address, setUp.sequenceId, clock.now());
+      expect(cooldown?.enrollmentId ?? null).toBe(held ? setUp.enrollmentId : null);
+    },
+  );
 });

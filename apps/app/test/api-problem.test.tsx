@@ -42,7 +42,7 @@ describe("CR-123 ApiProblem", () => {
       mayJoinAt: Date.UTC(2027, 1, 15, 12),
     });
     expect(problemText(error, "review")).toBe(
-      "This contact finished a sequence recently, so they may join another campaign from 15 Feb 2027.",
+      "This contact finished a sequence recently, so they may join a campaign from 15 Feb 2027.",
     );
   });
 
