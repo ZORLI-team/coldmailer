@@ -37,6 +37,9 @@ export interface MailboxView {
   connectedAt: number;
 }
 
+/** What listing reads with: the database, and the coordinators for a health not kept yet. */
+type ListContext = Pick<MailboxesContext, "runtime" | "coordinators">;
+
 function statusOf(owner: ResourceRow, health: MailboxHealth | null): MailboxStatus {
   if (owner.state === "awaiting_transfer") return "awaiting_transfer";
   if (owner.state === "awaiting_reconnection") return "reconnect_needed";
@@ -44,7 +47,7 @@ function statusOf(owner: ResourceRow, health: MailboxHealth | null): MailboxStat
   return health;
 }
 
-async function healthOf(context: MailboxesContext, row: MailboxRow): Promise<MailboxHealth | null> {
+async function healthOf(context: ListContext, row: MailboxRow): Promise<MailboxHealth | null> {
   if (row.provider === "smtp") return null;
   // Kept on the row since CR-123 (PERF-6); only a mailbox never changed wakes its coordinator.
   if (row.health !== null) return row.health;
@@ -53,7 +56,7 @@ async function healthOf(context: MailboxesContext, row: MailboxRow): Promise<Mai
 }
 
 export async function listVisible(
-  context: MailboxesContext,
+  context: ListContext,
   viewer: { workspaceId: Id<"ws">; userId: string },
 ): Promise<MailboxView[]> {
   const { db } = context.runtime;

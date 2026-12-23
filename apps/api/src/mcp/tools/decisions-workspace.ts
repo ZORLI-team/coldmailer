@@ -32,6 +32,10 @@ const MODEL = { name: "choose_model", title: "Choose or clear the model for a sl
 // CR-127: saving and removing a view share one tool, so attributes fit within MCP_TOOLS_MAX.
 const SAVED_VIEW = { name: "manage_saved_view", title: "Save or remove one of your inbox views" };
 
+const SIGNATURE = { name: "manage_signature", title: "Read or save your email signatures" };
+const TEST_NOTE =
+  "Sends one email to you, at the address you sign in with; sends no email to anyone else.";
+
 export { resumesSending, SENDING_PAUSE_SECTION } from "./person-changes.ts";
 
 export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
@@ -68,6 +72,15 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   removeMailbox: link(MAILBOXES, WHY.fresh),
   getMailboxHealth: tool("read", "get_mailbox_health"),
   resumeMailboxSends: link(MAILBOXES, WHY.sends),
+  // CR-163: signatures, a test email to the person themselves, and reading a mailbox now.
+  listSignatures: read({ group: action(SIGNATURE, "list") }),
+  saveSignature: write(MAILBOXES, { group: action(SIGNATURE, "save") }),
+  sendTestEmail: write(MAILBOXES, {
+    name: "email_yourself_a_test",
+    note: TEST_NOTE,
+    openWorld: true,
+  }),
+  syncMailbox: write(MAILBOXES, { name: "sync_mailbox" }),
   // Sending domains (T-028).
   listSendingDomains: tool("read", "list_domains"),
   addSendingDomain: tool("write", "add_domain"),

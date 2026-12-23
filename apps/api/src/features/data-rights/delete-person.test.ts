@@ -5,7 +5,15 @@
 // webhook deliveries naming them are gone, and every address is suppressed
 // with reason `deleted`, so only its hash is kept. Another person of the
 // same company keeps everything. Fake values only.
-import { companyClaims, eq, inboxThreads, suppressions, threadCounters } from "@ce/db";
+import {
+  companyClaims,
+  eq,
+  inboxThreads,
+  resultCounts,
+  resultEnrollments,
+  suppressions,
+  threadCounters,
+} from "@ce/db";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { setBillingOverrides } from "../../platform/billing/index.ts";
@@ -138,6 +146,36 @@ describe("deleting a person", () => {
     expect(await counts()).toEqual({ all: 1, interested: 1, needs_reply: 1 });
     const rows = await db().forWorkspace(workspaceId).select(inboxThreads);
     expect(rows.map((row) => row.threadId)).toEqual([lee.threadId]);
+  });
+
+  it("CR-163 AC-F052-2 a subject line only they were sent leaves the results; one others got stays", async () => {
+    const { workspaceId, as, dana, lee } = await setUp();
+    const database = db();
+    const workspace = database.forWorkspace(workspaceId);
+    const lines = async () =>
+      (await workspace.select(resultCounts))
+        .map((row) => row.label)
+        .filter((label) => label !== null);
+    expect(await lines()).toHaveLength(2);
+    expect((await send("POST", DELETE, as, { email: dana.email })).status).toBe(200);
+    expect(await lines()).toEqual([`${lee.name}, a question`]);
+
+    const [left] = await workspace.select(resultEnrollments);
+    await database.batch([
+      workspace.insert(resultEnrollments, {
+        enrollmentId: "enr_01JAAAAAAAAAAAAAAAAAAAAAAA",
+        sequenceId: left?.sequenceId ?? "",
+        contactId: "ct_01JAAAAAAAAAAAAAAAAAAAAAAB",
+        companyId: left?.companyId ?? "",
+        replied: false,
+        positive: false,
+        unsubscribed: false,
+        enrolledAt: 1,
+        subjectKey: left?.subjectKey ?? null,
+      }),
+    ]);
+    expect((await send("POST", DELETE, as, { email: lee.email })).status).toBe(200);
+    expect(await lines()).toEqual([`${lee.name}, a question`]);
   });
 
   it("AC-F052-3 the deletion is audited and announced with hashes and counts only", async () => {

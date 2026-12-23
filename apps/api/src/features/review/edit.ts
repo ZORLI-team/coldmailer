@@ -1,0 +1,137 @@
+/**
+ * Improving a first email before anyone decides on it (CR-163): new text
+ * for some of its AI slots, kept on the angle beside what the model wrote.
+ * Nothing is approved or sent: the review list shows the new text, and a
+ * person approves it, or rejects the angle, as before.
+ *
+ * The text is held to the checks that code can make of the model's: every
+ * slot known and filled, the first-email lint, and no figure that is in
+ * none of the stored sources, so an agent cannot add an invented number to
+ * an email a person then approves at a glance. A person may still write
+ * what they know as they approve. Setting every slot back to the model's
+ * text takes the edit away.
+ */
+import { AppError } from "@ce/core/errors";
+import { assertFirstEmailLint, renderTemplate, type RenderedText } from "@ce/core/templates";
+import { and, angles, eq, type ScopedRepository } from "@ce/db";
+import { briefsOf, evidenceOf } from "../../workflows/research/store.ts";
+import {
+  dataValuesOf,
+  offerContext,
+  unsupportedFigures,
+  type AngleContext,
+  type AngleRow,
+} from "../angles/index.ts";
+import { attributesLayerOf } from "../attributes/index.ts";
+import type { PersonaViewer } from "../personas/visible.ts";
+import { sendingPolicy } from "../send/index.ts";
+import { decidableAngle } from "./approve.ts";
+import { aiSlotsOf, reviewDetail, slotTextsOf } from "./detail.ts";
+import { REVIEW_ERRORS } from "./errors.ts";
+import type { DecisionContext } from "./reject.ts";
+import { companiesById, contactsById } from "./store.ts";
+
+export interface EmailEdit {
+  readonly contactId: string;
+  readonly runId: string;
+  /** New texts by slot name; a slot left out keeps its text. */
+  readonly slots: Readonly<Record<string, string>>;
+  readonly byAgent: boolean;
+}
+
+/** What a figure in the email may come from: the run's evidence, the offer, the account's values. */
+async function sourcesOf(
+  workspace: ScopedRepository,
+  member: PersonaViewer,
+  angle: AngleRow,
+  data: AngleContext["data"],
+): Promise<Pick<AngleContext, "evidence" | "offer" | "data" | "attributes">> {
+  const [briefs, offer, attributes] = await Promise.all([
+    briefsOf(workspace, angle.companyId),
+    offerContext(workspace, angle.offerId),
+    attributesLayerOf(workspace, {
+      companyId: angle.companyId,
+      contactId: angle.contactId,
+      memberId: member.userId,
+    }),
+  ]);
+  const run = briefs.find((brief) => brief.runId === angle.runId)?.run;
+  const rows = run === undefined ? [] : await evidenceOf(workspace, angle.companyId, run);
+  const quoted = angle.claims.flatMap((claim) => claim.sources.map((source) => source.quote));
+  // A ready email passed this check when it was written, so its own figures may stay.
+  const written = angle.status === "ready" ? Object.values(angle.slots) : [];
+  return {
+    evidence: [...rows.map((row) => row.snippet), ...quoted, ...written].map((text, at) => ({
+      label: `E${String(at + 1)}`,
+      id: "",
+      text,
+      url: null,
+      title: null,
+    })),
+    offer: offer?.context ?? null,
+    data,
+    attributes,
+  };
+}
+
+function editedTexts(angle: AngleRow, changes: Readonly<Record<string, string>>) {
+  const names = aiSlotsOf(angle);
+  const unknown = Object.keys(changes).filter((name) => !names.includes(name));
+  if (unknown.length > 0)
+    throw new AppError(REVIEW_ERRORS.slotUnknown, { details: { unknown, slots: names } });
+  const current = slotTextsOf(angle);
+  return Object.fromEntries(
+    names.map((name) => [name, (changes[name] ?? current[name] ?? "").trim()]),
+  );
+}
+
+export async function editFirstEmail(
+  context: DecisionContext,
+  member: PersonaViewer,
+  input: EmailEdit,
+) {
+  const { runtime, logger } = context;
+  const angle = await decidableAngle(context, member, input.contactId, input.runId);
+  const workspace = runtime.db.forWorkspace(member.workspaceId);
+  const slots = editedTexts(angle, input.slots);
+  const [[contact], [company]] = await Promise.all([
+    contactsById(workspace, [angle.contactId]),
+    companiesById(workspace, [angle.companyId]),
+  ]);
+  const data = dataValuesOf({
+    contact: { name: contact?.name ?? null, firstName: contact?.firstName ?? null },
+    company: { name: company?.name ?? null, domain: company?.domain ?? "" },
+  });
+  // Refuses an empty slot (`template.slot_empty`) and an email over the limits (`template.lint_failed`).
+  const email: RenderedText = renderTemplate(angle.template, { data, ai: slots });
+  assertFirstEmailLint(email.text, (await sendingPolicy(runtime, logger, member.workspaceId)).lint);
+  const figures = unsupportedFigures(
+    await sourcesOf(workspace, member, angle, data),
+    `${email.subject}\n${email.text}`,
+  );
+  if (figures.length > 0)
+    throw new AppError(REVIEW_ERRORS.figureUnsupported, { details: { figures } });
+
+  const changed = Object.entries(slots).some(
+    ([name, text]) => text !== (angle.slots[name] ?? "").trim(),
+  );
+  await workspace
+    .unitOfWork()
+    .add(
+      workspace.update(
+        angles,
+        changed
+          ? {
+              editedSlots: slots,
+              editedBy: member.userId,
+              editedByAgent: input.byAgent,
+              editedAt: Math.max(runtime.now(), (angle.editedAt ?? 0) + 1),
+            }
+          : { editedSlots: null, editedBy: null, editedByAgent: null, editedAt: null },
+        and(eq(angles.contactId, angle.contactId), eq(angles.runId, angle.runId)),
+      ),
+    )
+    .commit();
+  logger.info("first email edited", { contactId: angle.contactId, byAgent: input.byAgent });
+  return await reviewDetail(runtime.db, member, angle.contactId);
+}

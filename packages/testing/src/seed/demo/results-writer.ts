@@ -2,7 +2,7 @@
  * The demo's results (T-054): three weeks of the "Agency finance leads"
  * campaign as results' handlers would have counted them, weekdays only,
  * about 8% replied and a third of those positive, a few unsubscribes, split
- * over three angles, the sequence's three steps and the pool's two
+ * over three angles, two subject lines, the sequence's three steps and the pool's two
  * mailboxes, with the reply drafts and researched first emails the
  * Workers AI model wrote and how many went out unedited. The example's five
  * threads are its enrolments that replied to the first email, so their
@@ -35,6 +35,11 @@ export const DEMO_ANGLES = [
   "Many monthly retainers",
   "Accounting tool named on site",
 ] as const;
+/** The A/B lines of the campaign's first email, as written in its sequence. */
+export const DEMO_SUBJECTS = [
+  "{{company_name}}'s retainer invoices",
+  "Who chases invoices at {{company_name}}?",
+] as const;
 const STEPS = [1, 1, 1, 2, 2, 3];
 const SATURDAY = 6;
 
@@ -63,9 +68,11 @@ class Tally {
           day,
           campaign,
           sent: 0,
+          contacted: 0,
           replied: 0,
           positive: 0,
           unsubscribed: 0,
+          bounced: 0,
           drafts: 0,
           unedited: 0,
         };
@@ -90,11 +97,13 @@ function history(context: DemoWriteContext, tally: Tally): void {
     const sends = 14 + ((ago * 7) % 9);
     for (let each = 0; each < sends; each += 1, n += 1) {
       const angle = DEMO_ANGLES[(n * 7) % 10 < 4 ? 0 : (n * 7) % 10 < 7 ? 1 : 2];
+      const subject = DEMO_SUBJECTS[(n * 5) % 7 < 4 ? 0 : 1];
       const step = STEPS[n % STEPS.length] ?? 1;
       const keys: CountKey[] = [
         { dimension: "total", key: "all", label: null },
         { dimension: "persona", key: data.persona.id, label: null },
         { dimension: "angle", key: keyOf(angle), label: angle },
+        { dimension: "subject", key: keyOf(subject), label: subject },
         { dimension: "step", key: String(step), label: null },
         { dimension: "mailbox", key: pool[n % pool.length] ?? demoMailboxId(), label: null },
       ];
@@ -102,9 +111,11 @@ function history(context: DemoWriteContext, tally: Tally): void {
       const positive = replied && (n * 11) % 3 === 0;
       tally.add(day, keys, {
         sent: 1,
+        contacted: Number(step === 1),
         replied: Number(replied),
         positive: Number(positive),
         unsubscribed: Number((n * 53) % 160 === 0),
+        bounced: Number((n * 41) % 90 === 0),
       });
       if (ago === 0)
         tally.add(day, [{ dimension: "domain", key: domain, label: null }], { sent: 1 }, true);

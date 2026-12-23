@@ -8,6 +8,7 @@ import { z } from "@hono/zod-openapi";
 import { siteSignalSchema } from "../../site-signals/index.ts";
 import { IMPORT_FIELDS } from "../fields.ts";
 import { SKIP_REASONS } from "../rows.ts";
+import { contactSchema } from "./contact-schema.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 const COMPANY_ID = new RegExp(`^co_${ULID}$`);
@@ -135,17 +136,6 @@ export const companySummarySchema = z
 export const companyPageSchema = z
   .object({ items: z.array(companySummarySchema), next: z.string().nullable() })
   .openapi("CompanyPage");
-export const contactSchema = z
-  .object({
-    id: z.string(),
-    email: z.string().nullable(),
-    name: z.string().nullable(),
-    firstName: z.string().nullable(),
-    title: z.string().nullable(),
-    timeZone: z.string().nullable(),
-    status: z.string(),
-  })
-  .openapi("Contact");
 export const companySchema = z
   .object({
     ...companyFields,

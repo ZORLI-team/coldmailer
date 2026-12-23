@@ -5,6 +5,8 @@
  * At most TEMPLATE_LIBRARY_ITEMS_MAX templates of a kind are offered, in
  * BuildBase's order. A record that fails its check is left out of the list
  * and counted, so an admin can fix it; asked for by id, it answers 422.
+ * While BuildBase has no record of a kind, the starter templates stand in
+ * (`starters.ts`, CR-163).
  */
 import { TEMPLATE_LIBRARY_ITEMS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
@@ -20,6 +22,7 @@ import {
   type TemplateKind,
   type TemplateParse,
 } from "./model.ts";
+import { STARTER_TEMPLATES } from "./starters.ts";
 
 export interface TemplateFilter {
   /** Only the templates of this industry (its playbook), compared without case. */
@@ -48,7 +51,8 @@ const sameText = (left: string, right: string) =>
 
 export function templateLibrary(reader: CollectionsReader): TemplateLibrary {
   async function offered<T>(kind: TemplateKind, parse: Parser<T>) {
-    const records = await reader.records(TEMPLATE_COLLECTIONS[kind]);
+    const own = await reader.records(TEMPLATE_COLLECTIONS[kind]);
+    const records = own.length > 0 ? own : STARTER_TEMPLATES[kind];
     return records
       .slice(0, TEMPLATE_LIBRARY_ITEMS_MAX)
       .map((record) => ({ id: record.id, parsed: parse(record.id, record.data) }));

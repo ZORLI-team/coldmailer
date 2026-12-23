@@ -30,12 +30,21 @@ interface ThreadsSearch extends Period {
   label: string;
 }
 
-const DIMENSIONS: readonly Dimension[] = ["total", "persona", "angle", "step", "mailbox", "model"];
+const DIMENSIONS: readonly Dimension[] = [
+  "total",
+  "persona",
+  "angle",
+  "subject",
+  "step",
+  "mailbox",
+  "model",
+];
 const MEASURES: readonly Measure[] = [
   "sent",
   "replied",
   "positive",
   "unsubscribed",
+  "bounced",
   "meetings",
   "drafts",
   "unedited",

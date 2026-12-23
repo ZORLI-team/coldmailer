@@ -19,6 +19,7 @@ import {
   messages,
   ne,
   or,
+  resultEnrollments,
   resultSends,
   threadParticipants,
   threads,
@@ -48,6 +49,8 @@ export interface Person {
   readonly threads: readonly { id: string; mailboxId: string }[];
   readonly messages: readonly FoundMessage[];
   readonly draftIds: readonly string[];
+  /** Subject lines results count for them alone: an AI-written one can greet them by name (CR-163). */
+  readonly subjectKeys: readonly string[];
 }
 
 const FULL_NAME = /\S\s+\S/;
@@ -98,6 +101,30 @@ async function threadsOf(
       inJsonList(threads.id, [...participants.map((row) => row.threadId), ...messageThreadIds]),
     ),
   });
+}
+
+/** The subject lines in results that only their own enrolments were sent. */
+async function subjectKeysOf(
+  repository: ScopedRepository,
+  contactIds: readonly string[],
+  enrollmentIds: readonly string[],
+): Promise<string[]> {
+  const mine = await repository.select(resultEnrollments, {
+    where: or(
+      inJsonList(resultEnrollments.enrollmentId, enrollmentIds),
+      inJsonList(resultEnrollments.contactId, contactIds),
+    ),
+  });
+  const keys = unique(mine.flatMap((row) => row.subjectKey ?? []));
+  if (keys.length === 0) return [];
+  const own = new Set(mine.map((row) => row.enrollmentId));
+  const using = await repository.select(resultEnrollments, {
+    where: inJsonList(resultEnrollments.subjectKey, keys),
+  });
+  const shared = new Set(
+    using.flatMap((row) => (own.has(row.enrollmentId) ? [] : [row.subjectKey])),
+  );
+  return keys.filter((key) => !shared.has(key));
 }
 
 /** Everything the workspace holds about the person; empty lists when it holds nothing. */
@@ -176,5 +203,6 @@ export async function findPerson(
     threads: found.map((row) => ({ id: row.id, mailboxId: row.mailboxId })),
     messages: [...allMessages.values()],
     draftIds: draftRows.map((row) => row.id),
+    subjectKeys: await subjectKeysOf(repository, contactIds, enrollmentIds),
   };
 }

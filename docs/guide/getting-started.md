@@ -47,6 +47,9 @@ An agent connected now can do most of the steps below for you from the prompts i
 4. Sign in to the mailbox, or send the sign-in link to the mailbox's owner. For SMTP and IMAP, type the server details and password; they are only ever typed here, never given to an agent.
    On a hosted instance, an SMTP and IMAP mailbox proves it is yours: Zorli sends it a check email and looks for it over IMAP. If it cannot find it (some servers file it under spam), it asks for the 6-digit code in that email. Open the email, type the code, and choose **Connect with this code**; **Send a new code** sends another, a few times an hour.
 5. Choose the sending limits. New mailboxes start slowly and warm up by themselves.
+6. Add your signature. In **Mailboxes**, **Your signature** is used for every mailbox that has none of its own; a mailbox's menu has **Edit its signature**.
+
+The same menu has **Send me a test**, which sends one email to the address you sign in with (once the domain in step 4 passes), and **Check for new mail now**.
 
 Use a separate domain for cold email, such as `trybrightside.co` instead of `brightside.com`, so your main company email is never put at risk.
 
@@ -159,6 +162,10 @@ Every first email waits for you in **Review**, best fit first, with the research
 
 **Ask your agent:** `In Zorli, how many contacts wait in Review? Summarise the best three and give me the link.` The approval stays your click.
 
+Your agent can also improve an email before you approve it: `In Zorli, make the first email to Arjun Mehta shorter and end it with a question.` Review then says an agent rewrote it, so read it before you approve.
+
+Wrong name, address or time zone? Open the person's company and choose **Edit** beside them.
+
 ## 12. Answer replies in the inbox
 
 **Takes** a few minutes a day.
@@ -169,7 +176,7 @@ Replies land in the **Inbox**, sorted by what they need (**Needs reply**, **Need
 
 **Ask your agent:** `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.`
 
-**Results** shows what is working, by campaign and step.
+**Results** shows what is working: replies and bounces by persona, angle, the first email's subject line, step and mailbox. Subject lines and bounces are counted from the version that added them on; earlier emails are not in them.
 
 ## 13. Mark booked meetings
 

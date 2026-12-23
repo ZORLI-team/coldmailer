@@ -16,6 +16,7 @@ import {
   claimedCompanyDirectory,
   dncList,
 } from "../../features/campaigns/index.ts";
+import { mailboxToolRoutes } from "../../features/mailbox-tools/index.ts";
 import {
   BOOKING_WEBHOOK_PREFIX,
   bookingConnectionRoutes,
@@ -232,6 +233,8 @@ export function registerRoutes(api: Api): void {
   register(api, "/v1/enrollments", enrollmentRoutes);
   // Sequence and mailbox screens (T-040): each mailbox's health, and resuming a bounce pause.
   register(api, "/v1/mailboxes", mailboxHealthRoutes);
+  // Signatures, a test email to yourself and reading a mailbox now (CR-163).
+  register(api, "/v1/mailboxes", mailboxToolRoutes);
   // Offers (T-043): offers and their versions, approved answers, and the agent's draft.
   register(api, "/v1/offers", offerRoutes);
   // Personas (T-044): personas and their versions, personal or shared.

@@ -1,0 +1,69 @@
+/**
+ * What else a mailbox you may read offers (CR-163): its signature, a test
+ * email to yourself, and reading its new mail now instead of at the next
+ * check.
+ */
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Icon,
+} from "@ce/ui";
+import { mxw } from "../../components/messages.ts";
+import type { MailboxHealth } from "../queries.ts";
+
+export interface MailboxActions {
+  onSignature: (mailbox: MailboxHealth) => void;
+  onTest: (mailbox: MailboxHealth) => void;
+  onSync: (mailbox: MailboxHealth) => void;
+}
+
+export function MailboxMenu({
+  mailbox,
+  busy,
+  actions,
+}: {
+  mailbox: MailboxHealth;
+  busy: boolean;
+  actions: MailboxActions;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="quiet"
+          size="sm"
+          disabled={busy}
+          aria-label={mxw("mailboxes.actionsFor", { address: mailbox.address })}
+        >
+          <Icon name="moreActions" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          onSelect={() => {
+            actions.onSignature(mailbox);
+          }}
+        >
+          {mxw("mailboxes.signature.edit")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            actions.onTest(mailbox);
+          }}
+        >
+          {mxw("mailboxes.test.action")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            actions.onSync(mailbox);
+          }}
+        >
+          {mxw("mailboxes.sync.action")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

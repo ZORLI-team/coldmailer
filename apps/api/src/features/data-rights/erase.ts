@@ -1,19 +1,15 @@
 /**
- * The statements that delete a person from a workspace (AC-F052-2), for one
- * batch: their threads leave the inbox's counters and search index first
- * (deleting an `inbox_search_documents` row removes its full-text entry
- * through the migration's trigger, CR-053), then their messages, triage
- * labels, tracked links and tracking events (with their labels, CR-087,
- * CR-088), drafts and their versions, approvals and reminders, enrolments
- * and their instance-wide address rows, results rows, meetings they booked (CR-158), angles and reviews,
- * evidence that quotes them, what the account memory recorded as said to
- * them or as their introductions (CR-124; by name only, CR-128), the
- * attributes set on their contact (CR-127), what the account history kept
- * about them (removals and attribute changes, CR-133), contact and
- * addresses, threads
- * and the webhook deliveries whose body names any of them. Rows that only
- * point at them (approved answers saved from their draft, the company claim
- * made by their enrolment) lose the link and stay.
+ * The statements that delete a person from a workspace (AC-F052-2), for one batch: their threads
+ * leave the inbox's counters and search index first (deleting an `inbox_search_documents` row
+ * removes its full-text entry through the migration's trigger, CR-053), then their messages, triage
+ * labels, tracked links and tracking events (with their labels, CR-087, CR-088), drafts and their
+ * versions, approvals and reminders, enrolments and their instance-wide address rows, results rows,
+ * meetings they booked (CR-158), angles and reviews, evidence that quotes them, what the account
+ * memory recorded as said to them or as their introductions (CR-124; by name only, CR-128), the
+ * attributes set on their contact (CR-127), what the account history kept about them (removals and
+ * attribute changes, CR-133), contact and addresses, threads and the webhook deliveries whose body
+ * names any of them. Rows that only point at them (approved answers saved from their draft, the
+ * company claim made by their enrolment) lose the link and stay.
  */
 import type { Id } from "@ce/core/ids";
 import {
@@ -45,6 +41,7 @@ import {
   meetings,
   messages,
   or,
+  resultCounts,
   resultDrafts,
   resultEnrollments,
   resultSends,
@@ -182,6 +179,11 @@ export function eraseStatements(
         inJsonList(resultEnrollments.contactId, contactIds),
         inJsonList(resultEnrollments.threadId, threadIds),
       ),
+    ),
+    // Their own subject lines leave the results by subject; the totals keep the counts.
+    repository.delete(
+      resultCounts,
+      and(eq(resultCounts.dimension, "subject"), inJsonList(resultCounts.key, person.subjectKeys)),
     ),
     repository.update(
       companyClaims,

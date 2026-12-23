@@ -4,11 +4,13 @@
  * enrol), the first email with its footnotes, the use case and the pain
  * guessed, whether every claim matched a saved source (or, for a flagged
  * angle, what failed), and the contact and evidence beside it. A decided
- * angle says what was decided instead of offering the actions.
+ * angle says what was decided instead of offering the actions. An email
+ * rewritten since research says so, and by whom (CR-163).
  */
 import { Button, Icon, Loading, Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { formatMoment } from "../../../lib/format.ts";
 import { rw } from "./messages.ts";
 import { useDecisions, useReviewItem, type ReviewItem } from "../queries.ts";
 import { ApproveDialog } from "./approve-dialog.tsx";
@@ -37,7 +39,18 @@ function Decided({ item }: { item: ReviewItem }) {
   return <Notice title={text}>{rw("review.decided.text")}</Notice>;
 }
 
+/** An email someone, or an agent for them, rewrote before anyone approved it. */
+function Rewritten({ edit }: { edit: NonNullable<ReviewItem["edit"]> }) {
+  const title = edit.byAgent ? "review.rewritten.agent" : "review.rewritten.person";
+  return (
+    <Notice title={rw(title, { when: formatMoment(edit.at) })}>
+      {rw("review.rewritten.text")}
+    </Notice>
+  );
+}
+
 function Checks({ item }: { item: ReviewItem }) {
+  if (item.edit !== null) return <Rewritten edit={item.edit} />;
   if (item.status === "ready")
     return (
       <p className="ce-review__check">
@@ -156,7 +169,10 @@ export function AnglePane({ contactId }: { contactId: string }) {
       ) : item.isError ? (
         <ApiProblem area="review" error={item.error} />
       ) : (
-        <Body key={`${item.data.contactId}:${item.data.runId}`} item={item.data} />
+        <Body
+          key={[item.data.contactId, item.data.runId, item.data.edit?.at].join(":")}
+          item={item.data}
+        />
       )}
     </section>
   );

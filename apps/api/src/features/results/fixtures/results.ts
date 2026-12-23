@@ -21,6 +21,7 @@ import { launchedCampaign } from "../../campaigns/fixtures/campaigns.ts";
 import { setResultsClock } from "../http/index.ts";
 import {
   angleCounter,
+  bounceCounter,
   enrollmentRecorder,
   meetingCounter,
   meetingUncounter,
@@ -49,6 +50,7 @@ const registry = createHandlerRegistry()
   .on("message.sent", sendCounter())
   .on("triage.completed", replyCounter())
   .on("unsubscribe.received", unsubscribeCounter())
+  .on("bounce.detected", bounceCounter())
   .on("meeting.booked", meetingCounter())
   .on("meeting.cancelled", meetingUncounter());
 

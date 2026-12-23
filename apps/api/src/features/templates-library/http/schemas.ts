@@ -8,7 +8,9 @@ const OFFER_ID = new RegExp(`^ofr_${ULID}$`);
 const RECORD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const templateParamsSchema = z.object({
-  id: z.string().regex(RECORD_ID).openapi({ description: "The template's BuildBase record id." }),
+  id: z.string().regex(RECORD_ID).openapi({
+    description: "The template's BuildBase record id, or a starter template's (CR-163).",
+  }),
 });
 
 export const libraryQuerySchema = z.object({
@@ -42,7 +44,9 @@ export const startSequenceSchema = z
   .openapi("StartSequenceTemplateInput");
 
 const header = {
-  id: z.string().openapi({ description: "The template's BuildBase record id." }),
+  id: z.string().openapi({
+    description: "The template's BuildBase record id, or a starter template's (CR-163).",
+  }),
   name: z.string(),
   description: z.string().nullable(),
   industry: z.string().nullable().openapi({

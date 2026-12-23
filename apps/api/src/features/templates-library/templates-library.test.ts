@@ -168,15 +168,6 @@ describe("template library", () => {
     expect((await refusal(missing, 404)).code).toBe("template_library.not_found");
   });
 
-  it("AC-F035-1 a library BuildBase has no collection for is empty", async () => {
-    const t = await team(api);
-    const listed = await answered<TemplateList>(
-      await t.as(t.member, "/v1/template-library/sequences"),
-      200,
-    );
-    expect(listed).toEqual({ items: [], industries: [], skipped: 0 });
-  });
-
   it("AC-F035-2 starting from a persona template copies it into the workspace as a new personal persona", async () => {
     const t = await team(api);
     const ids = stockLibrary(api);

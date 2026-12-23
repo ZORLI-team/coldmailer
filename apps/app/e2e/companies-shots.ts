@@ -168,6 +168,16 @@ export async function shootCompanies(stack: Stack, shoot: Shoot): Promise<void> 
     });
     await page.waitForFunction(() => window.scrollY === 0);
   });
+  // CR-163: correcting a person's details.
+  await shoot("person", async (page) => {
+    await openCopperleaf(stack, page);
+    await page.getByRole("button", { name: "Edit Priya Raman" }).click();
+    await page.getByRole("dialog", { name: "Edit this person" }).waitFor();
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await page.waitForFunction(() => window.scrollY === 0);
+  });
   await shoot("import", (page) => openImport(stack, page));
   await shoot("import-preview", async (page) => {
     await openImport(stack, page);

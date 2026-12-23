@@ -1240,6 +1240,54 @@ export type ResumedMailbox = {
   mailbox: MailboxHealth;
 };
 
+export type SignatureList = {
+  items: {
+    /** The mailbox it is for; null is your own, used for a mailbox that has no signature. */
+    mailboxId: string | null;
+    /** Empty when none is saved. */
+    text: string;
+    address: string | null;
+    /** You connected the mailbox, or are an Owner or Admin; your own always is. */
+    editable: boolean;
+  }[];
+};
+
+export type Signature = {
+  /** The mailbox it is for; null is your own, used for a mailbox that has no signature. */
+  mailboxId: string | null;
+  /** Empty when none is saved. */
+  text: string;
+};
+
+export type SaveSignature = {
+  /** The mailbox to save it for; null saves your own. */
+  mailboxId: string | null;
+  /** Plain text, line breaks kept, added below every email and reply. Blank removes it. */
+  text: string;
+};
+
+export type TestEmailSent = {
+  /** Your own sign-in address. */
+  to: string;
+  from: string;
+  subject: string;
+  /** The email as it was sent, with the signature. */
+  text: string;
+};
+
+export type SendTestEmail = {
+  /** Sends one of this sequence's emails; left out, a short message that checks the mailbox. */
+  sequenceId?: string;
+  /** Which of the sequence's emails; the first when left out. */
+  position?: number;
+  /** Fills the email for this contact, with the first email written for them; left out, sample values. The email still goes only to you. */
+  contactId?: string;
+};
+
+export type SyncedMailbox = {
+  mailbox: MailboxHealth;
+};
+
 export type OfferPage = {
   items: OfferSummary[];
   next: string | null;
@@ -1813,7 +1861,7 @@ export type PersonaTemplateList = {
 };
 
 export type PersonaTemplate = {
-  /** The template's BuildBase record id. */
+  /** The template's BuildBase record id, or a starter template's (CR-163). */
   id: string;
   name: string;
   description: string | null;
@@ -1883,7 +1931,7 @@ export type SequenceTemplateList = {
 };
 
 export type SequenceTemplate = {
-  /** The template's BuildBase record id. */
+  /** The template's BuildBase record id, or a starter template's (CR-163). */
   id: string;
   name: string;
   description: string | null;
@@ -2591,6 +2639,23 @@ export type ContactEmailChecks = {
   } | null;
 };
 
+export type EditedContact = {
+  contact: Contact;
+  email: ContactEmail & (Record<string, unknown> | null);
+};
+
+export type EditContact = {
+  name?: string;
+  /** How emails greet them. Left out while `name` changes, or null: the first word of the name. */
+  firstName?: string | null;
+  /** Job title; null removes it. */
+  title?: string | null;
+  /** An address you were given for them, never a guess: it is trusted as an imported one is. */
+  email?: string;
+  /** Their time zone, which their emails' sending hours follow. */
+  timeZone?: string;
+};
+
 export type ReviewQueue = {
   items: ReviewQueueItem[];
   next: number | null;
@@ -2661,6 +2726,12 @@ export type ReviewItem = {
   slots: {
     [key: string]: string;
   };
+  /** Who changed the email since it was written and when, `byAgent` when their agent did; null when no one has. Approving names its `at`. */
+  edit: {
+    by: string;
+    byAgent: boolean;
+    at: number;
+  } | null;
   email: {
     subject: string;
     body: string;
@@ -2690,6 +2761,15 @@ export type ReviewDecision = {
   reviewedAt: number;
 } | null;
 
+export type EditFirstEmailInput = {
+  /** The `runId` of the review item you read. */
+  runId: string;
+  /** New texts by slot name (the item's `aiSlots`); a slot left out keeps its text. */
+  slots: {
+    [key: string]: string;
+  };
+};
+
 export type ApproveAngleInput = {
   /** The research run of the angle shown. */
   runId: string;
@@ -2704,6 +2784,8 @@ export type ApproveAngleInput = {
   slots?: {
     [key: string]: string;
   };
+  /** The `edit.at` of the email as you read it; left out when it had no edit. An email edited since is refused (`review.email_changed`). */
+  editedAt?: number | null;
 };
 
 export type RejectAngleInput = {
@@ -3014,11 +3096,15 @@ export type Results = {
     replied: number;
     positive: number;
     unsubscribed: number;
+    /** People an email to whom failed for good (a hard bounce), once each. */
+    bounced: number;
     /** People contacted in the period who have a meeting booked, by them or by a colleague of theirs. */
     meetings: number;
   };
   byPersona: ResultGroup[];
   byAngle: ResultGroup[];
+  /** By the first email's subject line, follow-ups and replies included: the line as written in the campaign or sequence (`{{...}}` slots and all), or as sent when the AI writes all of it. The RESULTS_SUBJECTS_MAX lines most people were contacted with; empty for people first emailed before CR-163. */
+  bySubject: ResultGroup[];
   byStep: ResultGroup[];
   byMailbox: ResultGroup[];
   byModel: ResultModelGroup[];
@@ -3041,6 +3127,8 @@ export type ResultGroup = {
   replied: number;
   positive: number;
   unsubscribed: number;
+  /** People an email to whom failed for good (a hard bounce), once each. */
+  bounced: number;
   /** People contacted in the period who have a meeting booked, by them or by a colleague of theirs. */
   meetings: number;
 };

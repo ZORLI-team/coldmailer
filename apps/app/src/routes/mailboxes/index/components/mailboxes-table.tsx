@@ -4,7 +4,8 @@
  * bounces over the last BOUNCE_PAUSE_WINDOW_DAYS and its status. A mailbox
  * the bounce rate paused offers Resume to its owner and to admins; your own
  * mailbox offers Share, or Make private once it is shared (AC-F013-2). A
- * mailbox you may read links to its conversations in the inbox.
+ * mailbox you may read links to its conversations in the inbox, and has a
+ * menu with its signature, a test email and reading it now (CR-163).
  */
 import { BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
 import {
@@ -25,6 +26,7 @@ import { Link } from "@tanstack/react-router";
 import { useViewport } from "../../../../components/layout/viewport.ts";
 import { mxw } from "../../components/messages.ts";
 import type { MailboxHealth } from "../queries.ts";
+import { MailboxMenu, type MailboxActions } from "./mailbox-menu.tsx";
 import { percent, PROVIDER, statusOf } from "./labels.ts";
 
 export interface MailboxesTableProps {
@@ -33,6 +35,7 @@ export interface MailboxesTableProps {
   onResume: (mailbox: MailboxHealth) => void;
   /** Whether this person may resume it: the one who connected it, or an Owner or Admin. */
   mayResume: (mailbox: MailboxHealth) => boolean;
+  actions: MailboxActions;
   /** Asks to share the mailbox, or to make a shared one private. */
   onShare: (mailbox: MailboxHealth) => void;
   /** Whether this person may change who sees it: only the one who connected it. */
@@ -92,6 +95,7 @@ export function MailboxesTable({
   busy,
   onResume,
   mayResume,
+  actions,
   onShare,
   mayShare,
 }: MailboxesTableProps) {
@@ -116,7 +120,7 @@ export function MailboxesTable({
         {mailboxes.map((mailbox) => {
           const status = statusOf(mailbox);
           const { bounces } = mailbox.sending;
-          const actions = (
+          const buttons = (
             <span className="ce-mailboxes__actions">
               {mailbox.sending.paused && mayResume(mailbox) ? (
                 <Button
@@ -130,6 +134,9 @@ export function MailboxesTable({
                 </Button>
               ) : null}
               {mayShare(mailbox) ? <ShareButton mailbox={mailbox} onShare={onShare} /> : null}
+              {mailbox.access === "full" ? (
+                <MailboxMenu mailbox={mailbox} busy={busy} actions={actions} />
+              ) : null}
             </span>
           );
           return (
@@ -173,9 +180,9 @@ export function MailboxesTable({
               </TableCell>
               <TableCell>
                 <StatusChip tone={status.tone}>{mxw(status.label)}</StatusChip>
-                {tablet ? actions : null}
+                {tablet ? buttons : null}
               </TableCell>
-              {tablet ? null : <TableCell>{actions}</TableCell>}
+              {tablet ? null : <TableCell>{buttons}</TableCell>}
             </TableRow>
           );
         })}

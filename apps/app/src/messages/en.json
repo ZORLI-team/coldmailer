@@ -130,7 +130,7 @@
   "offers.draftFailed": "The agent could not draft an offer from that page just now. Write it yourself, or try again later.",
   "offers.answersFull": "This offer keeps as many approved answers as it can. Remove one you no longer use, then save this one.",
   "companies.problemTitle": "That did not work.",
-  "companies.forbidden": "Your role cannot import companies. Ask a workspace admin to give you the campaigns permission.",
+  "companies.forbidden": "Your role cannot add or change companies. Ask a workspace admin to give you the campaigns permission.",
   "companies.import.unreadable": "This file is not a CSV we can read: a quoted value never ends, or there is no header row. Save it as CSV and choose it again.",
   "companies.import.tooManyRows": "This file has more rows than one import takes. Split it into smaller files and import each one.",
   "companies.import.tooManyColumns": "This file has more columns than an import reads. Remove the columns you do not need and choose it again.",

@@ -13,6 +13,7 @@ import {
 import { getResearchRoute, researchCompaniesRoute, stopResearchRoute } from "./research-routes.ts";
 import {
   approveRoute,
+  editEmailRoute,
   getItemRoute,
   listQueueRoute,
   rejectRoute,
@@ -24,6 +25,7 @@ export { setReviewResearchRuns } from "./context.ts";
 export const reviewRoutes: readonly ApiRoute[] = [
   listQueueRoute,
   getItemRoute,
+  editEmailRoute,
   approveRoute,
   rejectRoute,
   undoRejectRoute,

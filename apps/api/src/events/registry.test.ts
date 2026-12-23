@@ -69,6 +69,7 @@ describe("the handler registry", () => {
       { type: "message.sent", handler: "webhooks.deliver" },
       { type: "bounce.detected", handler: "inbound.bounce_recorded" },
       { type: "bounce.detected", handler: "sequences.bounce_stopped" },
+      { type: "bounce.detected", handler: "results.bounce_counted" },
       { type: "bounce.detected", handler: "webhooks.deliver" },
       { type: "message.stored", handler: "triage.message_triaged" },
       { type: "message.stored", handler: "drafting.drafts_outdated" },

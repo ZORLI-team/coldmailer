@@ -2,8 +2,8 @@
  * Counting sends (F-043, T-054 steps 3 and 4), on `message.sent`: every
  * send counts toward its sending domain's daily volume; a cold email sent
  * by a sequence step (idempotency key `<enrolment>:<position>`, CR-059)
- * counts as sent for its enrolment's campaign, persona and angle, its step
- * and its mailbox; an approved reply counts toward its model's share of
+ * counts as sent for its enrolment's campaign, persona, angle and subject
+ * line, its step and its mailbox; an approved reply counts toward its model's share of
  * drafts sent without edits. Each message is counted once.
  */
 import type { EventEnvelope } from "@ce/core/events";
@@ -28,7 +28,7 @@ import { z } from "zod";
 import type { EventHandler, HandlerContext } from "../../events/registry.ts";
 import { countQueries } from "./counts.ts";
 import { domainSendQueries } from "./domains.ts";
-import { enrollmentFacts } from "./enrollment-facts.ts";
+import { enrollmentFacts, firstSubject } from "./enrollment-facts.ts";
 import { RESULT_HANDLERS } from "./enrollment-handlers.ts";
 import { groupsOf } from "./groups.ts";
 import { dayOf, domainOf, draftOf, modelKeyOf, stepOf } from "./keys.ts";
@@ -56,16 +56,17 @@ async function coldQueries(
   });
   const found = counted.length > 0 ? null : await enrollmentFacts(workspace, step.enrollmentId);
   if (found === null) return [];
-  const { facts } = found;
-  // The enrolment's first cold email counts its contact, once (CR-139).
-  const first = facts.firstSentAt === null;
+  // The enrolment's first cold email counts its contact, once (CR-139), and names its subject line.
+  const first = found.facts.firstSentAt === null;
+  const subject = first ? await firstSubject(workspace, step.enrollmentId, message.subject) : null;
+  const facts = { ...found.facts, ...subject };
   return [
     ...found.queries,
     ...(first
       ? [
           workspace.update(
             resultEnrollments,
-            { firstSentAt: at },
+            { firstSentAt: at, ...subject },
             eq(resultEnrollments.enrollmentId, step.enrollmentId),
           ),
         ]
@@ -80,6 +81,7 @@ async function coldQueries(
       personaId: facts.personaId,
       angleKey: facts.angleKey,
       angleModel: facts.angleModel,
+      subjectKey: facts.subjectKey,
       sentAt: at,
     }),
     ...countQueries(

@@ -21,6 +21,7 @@
 export { approveAngle, type ApproveContext, type ApproveInput } from "./approve.ts";
 export { startCalibration } from "./calibration/start.ts";
 export { calibrationView } from "./calibration/view.ts";
+export { reviewableAngle, slotTextsOf } from "./detail.ts";
 export { REVIEW_ERRORS } from "./errors.ts";
 export {
   CALIBRATION_MARKS,

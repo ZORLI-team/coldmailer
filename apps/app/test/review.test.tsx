@@ -230,4 +230,24 @@ describe("the review queue", () => {
     pane.getByText("A quote is not on its page.");
     expect(pane.queryByText("Quote matches the saved page")).toBeNull();
   });
+
+  it("CR-163 an email an agent rewrote says so, and approving names the version shown", async () => {
+    const at = Date.UTC(2026, 10, 16, 9, 30);
+    const network = installNetwork(
+      reviewRoutes({
+        [ITEM]: () => json(200, reviewItem({ edit: { by: "u1", byAgent: true, at } })),
+        [APPROVE]: () => apiError(409, "review.email_changed"),
+      }),
+    );
+    renderAppAt(`/review?contact=${DANIEL}`);
+    const pane = await prospect();
+    await pane.findByText(/^An agent rewrote this email on 16 Nov/);
+    expect(pane.queryByText(/Every claim about/)).toBeNull();
+    await userEvent.click(pane.getByRole("button", { name: "Approve and enrol" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await dialog.findByRole("radio", { name: "Agency finance leads" });
+    await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
+    await dialog.findByText("The email changed since you opened it. Read it again, then approve.");
+    expect(network.sent(APPROVE)[0]?.body).toMatchObject({ runId: RUN, editedAt: at });
+  });
 });

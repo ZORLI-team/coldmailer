@@ -41,6 +41,8 @@ export interface RouteToolDecision {
   readonly openWorld?: boolean;
   /** Runs a model or research that costs credits in hosted mode. */
   readonly credits?: boolean;
+  /** What the tool says of its effect in place of "changes the workspace; sends no email" (CR-163). */
+  readonly note?: string;
   /** Shares a tool with other routes as one of its actions. */
   readonly group?: RouteGroup;
   /**

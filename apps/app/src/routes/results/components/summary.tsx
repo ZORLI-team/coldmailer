@@ -1,4 +1,5 @@
 /**
+ * Sent, replies, positive replies, unsubscribes and bounces for the period, each
  * Sent, replies, positive replies, meetings booked and unsubscribes for the period, each
  * opening its threads. Shares are of the people contacted in the period
  * (their first email went then), not of the emails sent (CR-139).
@@ -14,6 +15,7 @@ const FIGURES: readonly { measure: RateMeasure; label: ResultsWord }[] = [
   { measure: "positive", label: "results.summary.positive" },
   { measure: "meetings", label: "results.summary.meetings" },
   { measure: "unsubscribed", label: "results.summary.unsubscribed" },
+  { measure: "bounced", label: "results.summary.bounced" },
 ];
 
 export function Summary({ results, period }: { results: Results; period: Period }) {

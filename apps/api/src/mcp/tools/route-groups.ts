@@ -16,6 +16,14 @@ function actionOf(call: RouteCall): string {
   return call.decision.group?.action ?? "";
 }
 
+/** One field several actions take: as it is when they agree, else any of their kinds (an `ofr_` or a `prs_` id). */
+function eitherOf(fields: readonly z.ZodType[]): z.ZodType {
+  const kinds = new Map(fields.map((field) => [JSON.stringify(jsonSchemaOf({ field })), field]));
+  const [first, second, ...rest] = [...kinds.values()];
+  if (first === undefined) throw new Error("a grouped field needs a schema");
+  return second === undefined ? first : z.union([first, second, ...rest]);
+}
+
 /** The routes' fields as one input: by name, and the bodies as one of them. */
 function groupShape(calls: readonly RouteCall[]): Record<string, z.ZodType> {
   const actions = calls.map(actionOf) as [string, ...string[]];
@@ -24,11 +32,13 @@ function groupShape(calls: readonly RouteCall[]): Record<string, z.ZodType> {
     action: z.enum(actions).describe("Which of the tool's actions to take."),
   };
   const bodies: z.ZodType[] = [];
+  const named = new Map<string, z.ZodType[]>();
   for (const call of calls)
     for (const [name, field] of Object.entries(call.input.fields)) {
       if (name === "body") bodies.push(field);
-      else if (!(name in shape)) shape[name] = field.optional();
+      else named.set(name, [...(named.get(name) ?? []), field]);
     }
+  for (const [name, fields] of named) shape[name] = eitherOf(fields).optional();
   const [first, second, ...rest] = bodies;
   if (first !== undefined)
     shape["body"] = (second === undefined ? first : z.union([first, second, ...rest]))

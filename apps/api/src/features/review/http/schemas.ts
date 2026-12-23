@@ -111,6 +111,13 @@ export const reviewItemSchema = z
     pain: z.string().nullable(),
     aiSlots: z.array(z.string()).openapi({ description: "The first email's AI slots, in order." }),
     slots: z.record(z.string(), z.string()),
+    edit: z
+      .object({ by: z.string(), byAgent: z.boolean(), at: z.number().int() })
+      .nullable()
+      .openapi({
+        description:
+          "Who changed the email since it was written and when, `byAgent` when their agent did; null when no one has. Approving names its `at`.",
+      }),
     email: z.object({ subject: z.string(), body: z.string() }).nullable(),
     claims: z.array(
       z.object({
@@ -145,6 +152,10 @@ export const approveSchema = z
       .refine((slots) => Object.keys(slots).length <= ANGLE_SLOTS_MAX, "too many slots")
       .optional()
       .openapi({ description: "Edited AI slot texts, by slot name; an edit is recorded." }),
+    editedAt: z.number().int().nullable().optional().openapi({
+      description:
+        "The `edit.at` of the email as you read it; left out when it had no edit. An email edited since is refused (`review.email_changed`).",
+    }),
   })
   .refine((input) => (input.sequenceId === undefined) === (input.mailboxId === undefined), {
     error: "name a sequence and a mailbox together, or neither (the campaign's)",
@@ -155,6 +166,21 @@ export const approveSchema = z
     path: ["sequenceId"],
   })
   .openapi("ApproveAngleInput");
+
+export const editEmailSchema = z
+  .strictObject({
+    runId: id("cor").openapi({ description: "The `runId` of the review item you read." }),
+    slots: z
+      .record(z.string(), z.string().max(ANGLE_SLOT_MAX_CHARACTERS))
+      .refine((slots) => Object.keys(slots).length > 0, "name a slot to change")
+      .refine((slots) => Object.keys(slots).length <= ANGLE_SLOTS_MAX, "too many slots")
+      .openapi({
+        description:
+          "New texts by slot name (the item's `aiSlots`); a slot left out keeps its text.",
+        example: { subject: "Your reminder emails", ask: "Worth a short call next week?" },
+      }),
+  })
+  .openapi("EditFirstEmailInput");
 
 export const rejectSchema = z
   .strictObject({ runId: id("cor"), reason: z.enum(REJECT_REASONS) })

@@ -128,6 +128,9 @@ export const useDraftPersona = createMutationHook("draftPersona");
 /** Replace a draft's text with your own; it is ready for approval: `PUT /v1/drafts/{id}/body`, needs `drafts.approve`. */
 export const useEditDraft = createMutationHook("editDraft");
 
+/** Improve a first email that waits for approval: `PUT /v1/review/{contactId}/email`, needs `drafts.approve`. */
+export const useEditFirstEmail = createMutationHook("editFirstEmail");
+
 /** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
 export const useEnrolContact = createMutationHook("enrolContact");
 
@@ -346,6 +349,9 @@ export const useListSendingDomains = createQueryHook("listSendingDomains");
 /** The workspace's sequences, newest first: `GET /v1/sequences`, needs `resources.read`. */
 export const useListSequences = createQueryHook("listSequences");
 
+/** Your email signature, and each mailbox's: `GET /v1/mailboxes/signatures`, needs `resources.read`. */
+export const useListSignatures = createQueryHook("listSignatures");
+
 /** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
 export const useListStuckSends = createQueryHook("listStuckSends");
 
@@ -538,6 +544,9 @@ export const useSaveSetupAppOrigins = createMutationHook("saveSetupAppOrigins");
 /** Test and save BuildBase details: `POST /v1/setup/buildbase`, public. */
 export const useSaveSetupBuildBase = createMutationHook("saveSetupBuildBase");
 
+/** Save an email signature: `PUT /v1/mailboxes/signatures`, needs `mailboxes.connect`. */
+export const useSaveSignature = createMutationHook("saveSignature");
+
 /** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
 export const useSaveTrackingDomainsSetup = createMutationHook("saveTrackingDomainsSetup");
 
@@ -546,6 +555,9 @@ export const useSearchThreads = createQueryHook("searchThreads");
 
 /** Tell the persona agent something; it may read pages and changes the draft: `POST /v1/personas/{id}/agent/messages`, needs `offers.update`. */
 export const useSendPersonaAgentMessage = createMutationHook("sendPersonaAgentMessage");
+
+/** Email yourself a test from a mailbox: `POST /v1/mailboxes/{id}/test-email`, needs `mailboxes.connect`. */
+export const useSendTestEmail = createMutationHook("sendTestEmail");
 
 /** Set one attribute of a company, contact or member; reply drafts and first emails read it: `PUT /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
 export const useSetAttributeValue = createMutationHook("setAttributeValue");
@@ -583,6 +595,9 @@ export const useStopEnrollment = createMutationHook("stopEnrollment");
 /** Stop researching the persona's companies; runs already going finish: `POST /v1/personas/{id}/research/stop`, needs `offers.update`. */
 export const useStopPersonaResearch = createMutationHook("stopPersonaResearch");
 
+/** Read a mailbox for new mail now: `POST /v1/mailboxes/{id}/sync`, needs `mailboxes.connect`. */
+export const useSyncMailbox = createMutationHook("syncMailbox");
+
 /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
 export const useTestWebhookEndpoint = createMutationHook("testWebhookEndpoint");
 
@@ -606,6 +621,9 @@ export const useUpdateAttribute = createMutationHook("updateAttribute");
 
 /** Change a campaign: name, offer, persona version, pool, A/B subjects or footer: `PUT /v1/campaigns/{id}`, needs `campaigns.launch`. */
 export const useUpdateCampaign = createMutationHook("updateCampaign");
+
+/** Change a contact's name, title, address or time zone: `PATCH /v1/contacts/{id}`, needs `campaigns.launch`. */
+export const useUpdateContact = createMutationHook("updateContact");
 
 /** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
 export const useUpdateInstanceProviderApp = createMutationHook("updateInstanceProviderApp");

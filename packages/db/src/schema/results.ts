@@ -1,12 +1,12 @@
 /**
  * Results (F-043, built by T-054): reply rates worked out from events
  * (`enrollment.started`, `angle.approved`, `message.sent`,
- * `triage.completed`, `unsubscribe.received`), never from open tracking.
+ * `triage.completed`, `unsubscribe.received`, `bounce.detected`), never from open tracking.
  *
  * - `result_enrollments`: one row per enrolment, with what its rates are
  *   grouped by (campaign, persona, the approved angle and the model that
- *   wrote it) and how it ended up: replied, positive, unsubscribed, the
- *   step and mailbox the reply answered, and the thread.
+ *   wrote it) and how it ended up: replied, positive, unsubscribed,
+ *   bounced, the step and mailbox the reply answered, and the thread.
  * - `result_sends`: one row per cold email sent by a sequence step (the
  *   step's idempotency key `<enrolment>:<position>`), with its mailbox and
  *   sending domain and the enrolment's groups.
@@ -16,7 +16,7 @@
  *   and whether a person edited it.
  * - `result_counts`: counters per UTC day, campaign (`*` for all, `none`
  *   for sends outside campaigns), dimension (`total`, `persona`, `angle`,
- *   `step`, `mailbox`, `model`, `domain`) and key, kept by the handlers in
+ *   `subject`, `step`, `mailbox`, `model`, `domain`) and key, kept by the handlers in
  *   the same batch as the rows above; the results API reads only these.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
@@ -40,6 +40,9 @@ export const resultEnrollments = sqliteTable(
     angleKey: text("angle_key"),
     angleLabel: text("angle_label"),
     angleModel: text("angle_model"),
+    /** The first email's subject line, folded (the group key) and as written; set when it is sent (CR-163). */
+    subjectKey: text("subject_key"),
+    subjectLabel: text("subject_label"),
     /** The thread a reply came in. */
     threadId: text("thread_id"),
     replied: integer("replied", { mode: "boolean" }).notNull(),
@@ -53,6 +56,11 @@ export const resultEnrollments = sqliteTable(
     replyMailboxId: text("reply_mailbox_id"),
     repliedAt: integer("replied_at"),
     unsubscribedAt: integer("unsubscribed_at"),
+    /** Whether an email to the address failed for good, the step and mailbox it was, and when. */
+    bounced: integer("bounced", { mode: "boolean" }).notNull().default(false),
+    bouncePosition: integer("bounce_position"),
+    bounceMailboxId: text("bounce_mailbox_id"),
+    bouncedAt: integer("bounced_at"),
     /**
      * The meeting (`mtg_` id) the enrolment is credited with, when it was booked, and the step and
      * mailbox of the last email sent before it (CR-158); null when none is booked.
@@ -69,6 +77,7 @@ export const resultEnrollments = sqliteTable(
     index("result_enrollments_workspace_enrollment").on(table.workspaceId, table.enrollmentId),
     index("result_enrollments_workspace_replied").on(table.workspaceId, table.repliedAt),
     index("result_enrollments_workspace_unsubscribed").on(table.workspaceId, table.unsubscribedAt),
+    index("result_enrollments_workspace_bounced").on(table.workspaceId, table.bouncedAt),
     index("result_enrollments_workspace_meeting").on(table.workspaceId, table.meetingAt),
   ],
 );
@@ -88,6 +97,7 @@ export const resultSends = sqliteTable(
     personaId: text("persona_id"),
     angleKey: text("angle_key"),
     angleModel: text("angle_model"),
+    subjectKey: text("subject_key"),
     sentAt: integer("sent_at").notNull(),
   },
   (table) => [
@@ -137,6 +147,8 @@ export const resultCounts = sqliteTable(
     replied: integer("replied").notNull(),
     positive: integer("positive").notNull(),
     unsubscribed: integer("unsubscribed").notNull(),
+    /** Enrolments an email of which failed for good (a hard bounce). */
+    bounced: integer("bounced").notNull().default(0),
     /** Enrolments whose contact, or a colleague, has a meeting booked (CR-158). */
     meetings: integer("meetings").notNull().default(0),
     drafts: integer("drafts").notNull(),

@@ -1,13 +1,15 @@
 /**
  * `/companies/$id` (F-036; T-047): one company, with what its import named
  * (domain, team size, industry, location) and the people known there, each
- * with their title, address and time zone, then its account (CR-124): what
+ * with their title, address and time zone, each of which can be corrected
+ * (CR-163), then its account (CR-124): what
  * anyone here has told the company, notes, who introduced whom and the
  * conversations, and its timeline (CR-131): who said what to whom, newest
  * first, and the site signals its latest research saw (CR-141). Research, fit and campaigns join it with the tasks that bring
  * them (T-048 to T-053).
  */
 import {
+  Button,
   EmptyState,
   Loading,
   StatusChip,
@@ -21,16 +23,19 @@ import {
   TextLink,
 } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { formatMoment } from "../../../lib/format.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
 import { cow } from "../components/messages.ts";
+import { PersonDialog } from "../components/person-dialog.tsx";
 import { SiteSignals } from "../components/site-signals.tsx";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { Timeline } from "../../../components/account/timeline.tsx";
-import { useCompany, type Company } from "../queries.ts";
+import { CAMPAIGNS_LAUNCH, useHolds } from "../../../lib/access.ts";
+import { useCompany, type Company, type Person } from "../queries.ts";
 
 export const Route = createFileRoute("/companies/$id/")({
   component: CompanyScreen,
@@ -48,6 +53,8 @@ function facts(company: Company): string {
 }
 
 function People({ company }: { company: Company }) {
+  const mayEdit = useHolds(CAMPAIGNS_LAUNCH) === true;
+  const [editing, setEditing] = useState<Person | null>(null);
   if (company.people.length === 0)
     return (
       <EmptyState
@@ -56,36 +63,63 @@ function People({ company }: { company: Company }) {
       />
     );
   return (
-    <Table>
-      <TableCaption>{cow("companies.people.caption")}</TableCaption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{cow("companies.people.name")}</TableHead>
-          <TableHead>{cow("companies.people.email")}</TableHead>
-          <TableHead>{cow("companies.people.timeZone")}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {company.people.map((person) => (
-          <TableRow key={person.id}>
-            <TableCell>
-              <span className="ui-label">{person.name ?? cow("companies.people.noName")}</span>
-              {person.title === null ? null : (
-                <span className="ce-companies__secondary ui-small">{person.title}</span>
-              )}
-            </TableCell>
-            <TableCell>
-              {person.email === null ? (
-                cow("companies.people.noEmail")
-              ) : (
-                <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
-              )}
-            </TableCell>
-            <TableCell>{person.timeZone ?? cow("companies.people.noTimeZone")}</TableCell>
+    <>
+      <Table>
+        <TableCaption>{cow("companies.people.caption")}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{cow("companies.people.name")}</TableHead>
+            <TableHead>{cow("companies.people.email")}</TableHead>
+            <TableHead>{cow("companies.people.timeZone")}</TableHead>
+            {mayEdit ? <TableHead aria-label={cow("companies.people.actions")} /> : null}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {company.people.map((person) => (
+            <TableRow key={person.id}>
+              <TableCell>
+                <span className="ui-label">{person.name ?? cow("companies.people.noName")}</span>
+                {person.title === null ? null : (
+                  <span className="ce-companies__secondary ui-small">{person.title}</span>
+                )}
+              </TableCell>
+              <TableCell>
+                {person.email === null ? (
+                  cow("companies.people.noEmail")
+                ) : (
+                  <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
+                )}
+              </TableCell>
+              <TableCell>{person.timeZone ?? cow("companies.people.noTimeZone")}</TableCell>
+              {mayEdit ? (
+                <TableCell>
+                  <Button
+                    size="sm"
+                    aria-label={cow("companies.people.editNamed", {
+                      name: person.name ?? person.email ?? cow("companies.people.noName"),
+                    })}
+                    onClick={() => {
+                      setEditing(person);
+                    }}
+                  >
+                    {cow("companies.people.edit")}
+                  </Button>
+                </TableCell>
+              ) : null}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {editing === null ? null : (
+        <PersonDialog
+          key={editing.id}
+          person={editing}
+          onClose={() => {
+            setEditing(null);
+          }}
+        />
+      )}
+    </>
   );
 }
 

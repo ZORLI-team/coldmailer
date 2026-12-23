@@ -5,6 +5,7 @@
  * interested or a meeting request. Opens and clicks are never read here
  * (AC-F043-1, AC-F043-2): no tracking event is handled by results.
  */
+import { ANGLE_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import type { TriageIntent as Intent } from "../triage/intents.ts";
 
 /** Intents that are not the prospect answering: never counted as replies. */
@@ -21,6 +22,7 @@ export const RESULT_DIMENSIONS = Object.freeze([
   "total",
   "persona",
   "angle",
+  "subject",
   "step",
   "mailbox",
   "model",
@@ -42,6 +44,27 @@ export function dayOf(time: number): string {
 /** An angle's group key: its use case with case and spacing folded. */
 export function angleKeyOf(useCase: string): string {
   return useCase.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+const SLOT = /\{\{[^}]*\}\}/g;
+
+/**
+ * The subject line an enrolment's results are grouped by (CR-163): its first
+ * email's template (`Question about {{company_name}}`), so an A/B line is one
+ * group whoever it went to, or, when the template leaves it all to the AI,
+ * the subject as it was sent. Null for a blank one.
+ */
+export function subjectOf(
+  template: string | null,
+  sent: string,
+): { subjectKey: string; subjectLabel: string } | null {
+  const written = /[\p{L}\p{N}]/u.test((template ?? "").replace(SLOT, ""));
+  const subject = (written ? (template ?? "") : sent).trim().replace(/\s+/g, " ");
+  if (subject === "") return null;
+  return {
+    subjectKey: subject.toLowerCase().slice(0, ANGLE_TEXT_MAX_CHARACTERS),
+    subjectLabel: subject.slice(0, ANGLE_TEXT_MAX_CHARACTERS),
+  };
 }
 
 /** A model's key: `<provider>/<model>`. */

@@ -492,6 +492,18 @@ export interface Operations {
     output: Schemas.DraftAnswer;
     errorStatus: 400 | 401 | 403 | 404 | 409;
   };
+  /** Improve a first email that waits for approval: `PUT /v1/review/{contactId}/email`, needs `drafts.approve`. */
+  editFirstEmail: {
+    input: {
+      path: {
+        contactId: string;
+      };
+      body: Schemas.EditFirstEmailInput;
+    };
+    inputRequired: true;
+    output: Schemas.ReviewItem;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
   /** Enrol a contact by email address; its first step waits for the send window: `POST /v1/sequences/{id}/enrollments`, needs `campaigns.launch`. */
   enrolContact: {
     input: {
@@ -1286,11 +1298,18 @@ export interface Operations {
         campaignId?: string;
         /** UTC days counted back from today, today included. */
         days?: number;
-        dimension: "total" | "persona" | "angle" | "step" | "mailbox" | "model";
+        dimension: "total" | "persona" | "angle" | "subject" | "step" | "mailbox" | "model";
         /** The group's `key`. */
         key: string;
         measure:
-          "sent" | "replied" | "positive" | "unsubscribed" | "meetings" | "drafts" | "unedited";
+          | "sent"
+          | "replied"
+          | "positive"
+          | "unsubscribed"
+          | "bounced"
+          | "meetings"
+          | "drafts"
+          | "unedited";
         /** The `next` of the previous page. */
         offset?: number | null;
       };
@@ -1337,6 +1356,13 @@ export interface Operations {
     };
     inputRequired: false;
     output: Schemas.SequencePage;
+    errorStatus: 401 | 403;
+  };
+  /** Your email signature, and each mailbox's: `GET /v1/mailboxes/signatures`, needs `resources.read`. */
+  listSignatures: {
+    input: Record<string, never>;
+    inputRequired: false;
+    output: Schemas.SignatureList;
     errorStatus: 401 | 403;
   };
   /** Messages stuck in sending (Needs a look) in a thread or under some idempotency keys: `GET /v1/sends/stuck`, needs `threads.read_shared`. */
@@ -2084,6 +2110,15 @@ export interface Operations {
     output: Schemas.SetupAnswer;
     errorStatus: 400 | 401 | 403 | 409 | 422 | 503;
   };
+  /** Save an email signature: `PUT /v1/mailboxes/signatures`, needs `mailboxes.connect`. */
+  saveSignature: {
+    input: {
+      body: Schemas.SaveSignature;
+    };
+    inputRequired: true;
+    output: Schemas.Signature;
+    errorStatus: 400 | 401 | 403 | 404;
+  };
   /** Connect the Cloudflare for SaaS zone that carries tracking domains: `PUT /v1/tracking-domains/setup`, needs `instance_settings.update`, and a recent sign-in. */
   saveTrackingDomainsSetup: {
     input: {
@@ -2142,6 +2177,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PersonaAgentConversation;
     errorStatus: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 503;
+  };
+  /** Email yourself a test from a mailbox: `POST /v1/mailboxes/{id}/test-email`, needs `mailboxes.connect`. */
+  sendTestEmail: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.SendTestEmail;
+    };
+    inputRequired: true;
+    output: Schemas.TestEmailSent;
+    errorStatus: 400 | 401 | 403 | 404 | 409;
   };
   /** Set one attribute of a company, contact or member; reply drafts and first emails read it: `PUT /v1/attributes/values/{target}/{entityId}/{attributeId}`, needs `threads.label`. */
   setAttributeValue: {
@@ -2219,7 +2266,7 @@ export interface Operations {
   startLibraryPersona: {
     input: {
       path: {
-        /** The template's BuildBase record id. */
+        /** The template's BuildBase record id, or a starter template's (CR-163). */
         id: string;
       };
       body: Schemas.StartPersonaTemplateInput;
@@ -2232,7 +2279,7 @@ export interface Operations {
   startLibrarySequence: {
     input: {
       path: {
-        /** The template's BuildBase record id. */
+        /** The template's BuildBase record id, or a starter template's (CR-163). */
         id: string;
       };
       body: Schemas.StartSequenceTemplateInput;
@@ -2283,6 +2330,17 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.PersonaResearch;
     errorStatus: 401 | 403 | 404;
+  };
+  /** Read a mailbox for new mail now: `POST /v1/mailboxes/{id}/sync`, needs `mailboxes.connect`. */
+  syncMailbox: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.SyncedMailbox;
+    errorStatus: 401 | 403 | 404 | 409;
   };
   /** Send a signed `webhook.test` delivery to the endpoint now: `POST /v1/webhook-endpoints/{id}/test`, needs `settings.update`. */
   testWebhookEndpoint: {
@@ -2386,6 +2444,18 @@ export interface Operations {
     inputRequired: true;
     output: Schemas.Campaign;
     errorStatus: 400 | 401 | 403 | 404 | 409;
+  };
+  /** Change a contact's name, title, address or time zone: `PATCH /v1/contacts/{id}`, needs `campaigns.launch`. */
+  updateContact: {
+    input: {
+      path: {
+        id: string;
+      };
+      body: Schemas.EditContact;
+    };
+    inputRequired: true;
+    output: Schemas.EditedContact;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
   };
   /** Edit, disable or enable an instance provider app: `PATCH /v1/provider-apps/instance/{id}`, needs `instance_settings.update`, and a recent sign-in. */
   updateInstanceProviderApp: {
@@ -2964,6 +3034,17 @@ export const operations = {
     method: "PUT",
     path: "/v1/drafts/{id}/body",
     pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "drafts.approve",
+    recentSignIn: false,
+  },
+  editFirstEmail: {
+    method: "PUT",
+    path: "/v1/review/{contactId}/email",
+    pathParams: ["contactId"],
     queryParams: [],
     headerParams: [],
     body: true,
@@ -3763,6 +3844,17 @@ export const operations = {
     permission: "resources.read",
     recentSignIn: false,
   },
+  listSignatures: {
+    method: "GET",
+    path: "/v1/mailboxes/signatures",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
   listStuckSends: {
     method: "GET",
     path: "/v1/sends/stuck",
@@ -4467,6 +4559,17 @@ export const operations = {
     permission: "public",
     recentSignIn: false,
   },
+  saveSignature: {
+    method: "PUT",
+    path: "/v1/mailboxes/signatures",
+    pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
   saveTrackingDomainsSetup: {
     method: "PUT",
     path: "/v1/tracking-domains/setup",
@@ -4498,6 +4601,17 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "offers.update",
+    recentSignIn: false,
+  },
+  sendTestEmail: {
+    method: "POST",
+    path: "/v1/mailboxes/{id}/test-email",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "mailboxes.connect",
     recentSignIn: false,
   },
   setAttributeValue: {
@@ -4632,6 +4746,17 @@ export const operations = {
     permission: "offers.update",
     recentSignIn: false,
   },
+  syncMailbox: {
+    method: "POST",
+    path: "/v1/mailboxes/{id}/sync",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "mailboxes.connect",
+    recentSignIn: false,
+  },
   testWebhookEndpoint: {
     method: "POST",
     path: "/v1/webhook-endpoints/{id}/test",
@@ -4712,6 +4837,17 @@ export const operations = {
   updateCampaign: {
     method: "PUT",
     path: "/v1/campaigns/{id}",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 200,
+    permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  updateContact: {
+    method: "PATCH",
+    path: "/v1/contacts/{id}",
     pathParams: ["id"],
     queryParams: [],
     headerParams: [],

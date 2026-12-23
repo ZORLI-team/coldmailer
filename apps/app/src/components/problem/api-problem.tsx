@@ -5,7 +5,7 @@
  * and quote the reference. The API's own English is never shown.
  */
 import { Notice } from "@ce/ui";
-import { formatDate } from "../../lib/format.ts";
+import { formatDate, formatMoment } from "../../lib/format.ts";
 import { t } from "../../messages/index.ts";
 import { COMMON, PROBLEMS, say, type ProblemArea, type WordKey } from "./problems.ts";
 
@@ -13,7 +13,7 @@ import { COMMON, PROBLEMS, say, type ProblemArea, type WordKey } from "./problem
 export interface ProblemError {
   code: string;
   correlationId: string | null;
-  /** Values the words may name, such as `mayJoinAt`; times (`…At`) read as dates. */
+  /** Values the words may name, such as `mayJoinAt`; times (`…At`) read as dates, `retryAt` with its time. */
   details?: Readonly<Record<string, unknown>>;
 }
 
@@ -22,7 +22,8 @@ function valuesOf(details: Readonly<Record<string, unknown>>): Record<string, st
   for (const [name, value] of Object.entries(details)) {
     if (typeof value === "string") values[name] = value;
     else if (typeof value === "number")
-      values[name] = name.endsWith("At") ? formatDate(value) : value;
+      values[name] =
+        name === "retryAt" ? formatMoment(value) : name.endsWith("At") ? formatDate(value) : value;
   }
   return values;
 }

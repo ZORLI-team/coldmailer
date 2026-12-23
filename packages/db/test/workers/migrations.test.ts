@@ -191,6 +191,7 @@ describe("migrations on local D1", () => {
       "0056_persona_site_signals.sql",
       "0057_address_checks.sql",
       "0058_bookings.sql",
+      "0059_agent_gaps.sql",
     ]);
   });
 

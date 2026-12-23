@@ -9,8 +9,10 @@
 import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
+import { AGENT_WRITER, WRITTEN_BY_HEADER } from "../../approval/written.ts";
 import { approveAngle } from "../approve.ts";
 import { reviewDetail } from "../detail.ts";
+import { editFirstEmail } from "../edit.ts";
 import { reviewQueue } from "../queue.ts";
 import { rejectAngle, undoRejection } from "../reject.ts";
 import { approveContextOf, reviewContextOf } from "./context.ts";
@@ -18,6 +20,7 @@ import {
   approveSchema,
   contactParamsSchema,
   decisionSchema,
+  editEmailSchema,
   queuePageSchema,
   queueQuerySchema,
   rejectSchema,
@@ -88,6 +91,43 @@ export const getItemRoute = defineRoute({
   },
 });
 
+export const editEmailRoute = defineRoute({
+  permission: DRAFTS_APPROVE,
+  route: createRoute({
+    method: "put",
+    path: "/{contactId}/email",
+    operationId: "editFirstEmail",
+    tags: TAGS,
+    summary: "Improve a first email that waits for approval",
+    description:
+      "Changes the text of its AI slots; it still waits for a person to approve it, who is told it was edited. " +
+      "Refused when a slot is left empty, the email is over the first-email limits, or it states a figure that is in none of its saved sources.",
+    request: { params: contactParamsSchema, body: body(editEmailSchema) },
+    responses: {
+      200: json("The review item with the new email.", reviewItemSchema),
+      400: errorResponse("The body is not valid."),
+      ...refusals(DRAFTS_APPROVE),
+      404: notFound,
+      409: errorResponse(
+        "Already decided (`review.already_reviewed`), or from an older research run (`review.angle_stale`).",
+      ),
+      422: errorResponse(
+        "An unknown slot (`review.slot_unknown`), an empty one (`template.slot_empty`), too long or too many links (`template.lint_failed`), or an unsupported figure (`review.figure_unsupported`).",
+      ),
+    },
+  }),
+  handler: async (c) => {
+    const context = await reviewContextOf(c);
+    const { contactId } = c.req.valid("param");
+    const item = await editFirstEmail(context, context.member, {
+      contactId,
+      ...c.req.valid("json"),
+      byAgent: c.req.header(WRITTEN_BY_HEADER) === AGENT_WRITER,
+    });
+    return c.json(item, 200);
+  },
+});
+
 export const approveRoute = defineRoute({
   permission: DRAFTS_APPROVE,
   route: createRoute({
@@ -103,7 +143,7 @@ export const approveRoute = defineRoute({
       ...refusals(DRAFTS_APPROVE),
       404: errorResponse("No such angle, campaign, sequence or mailbox in this workspace."),
       409: errorResponse(
-        "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
+        "Already decided, the angle sells another offer than the campaign's (`review.angle_offer_differs`), the email was edited since you read it (`review.email_changed`), the address cannot be enrolled (`review.not_enrollable`), the contact is already in a running sequence, another campaign holds the company (`campaign.company_claimed`), its domain is on the do-not-contact list, or no pool mailbox can send (`campaign.no_mailbox`).",
       ),
       422: errorResponse(
         "A flagged angle was not edited, an edited slot is unknown, the time zone is not known, the sequence needs slots the angle cannot fill, or no campaign targets the persona (`campaign.none_for_persona`).",

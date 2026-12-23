@@ -1,10 +1,10 @@
 /**
  * The threads behind a result (AC-F043-3): for one group (a persona, an
- * angle, a step, a mailbox, a model, or every send) and one measure, the
- * enrolments counted, newest first, each with its thread when it has one.
- * Sends are listed once per enrolment; replies, positive replies and
- * unsubscribes and booked meetings by the enrolment's outcome; drafts by the model that wrote
- * them. Only threads of the mailboxes the caller passes (those the member
+ * angle, a subject line, a step, a mailbox, a model, or every send) and one
+ * measure, the enrolments counted, newest first, each with its thread when it
+ * has one. Sends are listed once per enrolment; replies, positive replies,
+ * unsubscribes, bounces and booked meetings by the enrolment's outcome; drafts
+ * by the model that wrote them. Only threads of the mailboxes the caller passes (those the member
  * may open) are answered; one not threaded yet is listed without a link.
  */
 import { RESULTS_THREADS_PAGE_SIZE } from "@ce/core/constants";
@@ -29,6 +29,7 @@ export const RESULT_MEASURES = Object.freeze([
   "replied",
   "positive",
   "unsubscribed",
+  "bounced",
   "meetings",
   "drafts",
   "unedited",
@@ -76,6 +77,7 @@ async function sends(workspace: ScopedRepository, query: ThreadsQuery): Promise<
     total: undefined,
     persona: eq(resultSends.personaId, query.key),
     angle: eq(resultSends.angleKey, query.key),
+    subject: eq(resultSends.subjectKey, query.key),
     step: eq(resultSends.position, Number(query.key)),
     mailbox: eq(resultSends.mailboxId, query.key),
     model: eq(resultSends.angleModel, query.key.slice(query.key.indexOf(":") + 1)),
@@ -98,28 +100,51 @@ async function sends(workspace: ScopedRepository, query: ThreadsQuery): Promise<
   }));
 }
 
+const REPLY = {
+  at: resultEnrollments.repliedAt,
+  time: "repliedAt",
+  position: resultEnrollments.replyPosition,
+  mailboxId: resultEnrollments.replyMailboxId,
+  mailbox: "replyMailboxId",
+} as const;
+/** The columns each of an enrolment's outcomes is read from. */
+const OUTCOMES = {
+  replied: { ...REPLY, counted: eq(resultEnrollments.replied, true) },
+  positive: { ...REPLY, counted: eq(resultEnrollments.positive, true) },
+  unsubscribed: {
+    ...REPLY,
+    counted: eq(resultEnrollments.unsubscribed, true),
+    at: resultEnrollments.unsubscribedAt,
+    time: "unsubscribedAt",
+  },
+  bounced: {
+    counted: eq(resultEnrollments.bounced, true),
+    at: resultEnrollments.bouncedAt,
+    time: "bouncedAt",
+    position: resultEnrollments.bouncePosition,
+    mailboxId: resultEnrollments.bounceMailboxId,
+    mailbox: "bounceMailboxId",
+  },
+  meetings: {
+    counted: isNotNull(resultEnrollments.meetingId),
+    at: resultEnrollments.meetingAt,
+    time: "meetingAt",
+    position: resultEnrollments.meetingPosition,
+    mailboxId: resultEnrollments.meetingMailboxId,
+    mailbox: "meetingMailboxId",
+  },
+} as const;
+
 async function outcomes(workspace: ScopedRepository, query: ThreadsQuery): Promise<Found[]> {
-  const { measure } = query;
-  const meetings = measure === "meetings";
-  const timeKey = meetings
-    ? "meetingAt"
-    : measure === "unsubscribed"
-      ? "unsubscribedAt"
-      : "repliedAt";
-  const at = resultEnrollments[timeKey];
-  const counted = meetings
-    ? isNotNull(resultEnrollments.meetingId)
-    : measure === "positive" || measure === "unsubscribed"
-      ? eq(resultEnrollments[measure], true)
-      : eq(resultEnrollments.replied, true);
-  const positionOf = resultEnrollments[meetings ? "meetingPosition" : "replyPosition"];
-  const mailboxOf = resultEnrollments[meetings ? "meetingMailboxId" : "replyMailboxId"];
+  const outcome = OUTCOMES[query.measure as keyof typeof OUTCOMES];
+  const { counted, at } = outcome;
   const column = {
     total: undefined,
     persona: eq(resultEnrollments.personaId, query.key),
     angle: eq(resultEnrollments.angleKey, query.key),
-    step: eq(positionOf, Number(query.key)),
-    mailbox: eq(mailboxOf, query.key),
+    subject: eq(resultEnrollments.subjectKey, query.key),
+    step: eq(outcome.position, Number(query.key)),
+    mailbox: eq(outcome.mailboxId, query.key),
     model: eq(resultEnrollments.angleModel, query.key.slice(query.key.indexOf(":") + 1)),
   }[query.dimension];
   const rows = await workspace.select(resultEnrollments, {
@@ -135,8 +160,8 @@ async function outcomes(workspace: ScopedRepository, query: ThreadsQuery): Promi
   return rows.map((row) => ({
     enrollmentId: row.enrollmentId,
     threadId: row.threadId,
-    mailboxId: meetings ? row.meetingMailboxId : row.replyMailboxId,
-    at: row[timeKey] ?? row.enrolledAt,
+    mailboxId: row[outcome.mailbox],
+    at: row[outcome.time] ?? row.enrolledAt,
     messageId: null,
   }));
 }
