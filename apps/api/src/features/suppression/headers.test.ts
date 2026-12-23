@@ -6,7 +6,12 @@ import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
 import { randomMasterKey } from "../../platform/vault/fixtures/vault.ts";
 import { addressHashOf, normalizeAddress } from "./address.ts";
-import { isMailtoUnsubscribe, unsubscribeHeaders } from "./headers.ts";
+import {
+  isMailtoUnsubscribe,
+  mailtoUnsubscribeOf,
+  unsubscribeHeaders,
+  unsubscribeMailto,
+} from "./headers.ts";
 import { createUnsubscribeToken, readUnsubscribeToken } from "./token.ts";
 
 const masterKey = randomMasterKey();
@@ -35,7 +40,7 @@ describe("unsubscribe headers", () => {
     expect(headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
     const value = headers["List-Unsubscribe"];
     expect(value).toMatch(
-      /^<https:\/\/api\.example\.com\/u\/[^>]+>, <mailto:sam@trybrightside\.example\?subject=unsubscribe>$/,
+      /^<https:\/\/api\.example\.com\/u\/[^>]+>, <mailto:sam@trybrightside\.example\?subject=unsubscribe%20msg_[0-9A-Z]{26}>$/,
     );
     // The link names the recipient by hash only, never by address.
     expect(value.toLowerCase()).not.toContain("priya");
@@ -117,5 +122,23 @@ describe("unsubscribe headers", () => {
       expect(isMailtoUnsubscribe(subject)).toBe(true);
     for (const subject of ["Re: your note", "please unsubscribe me", ""])
       expect(isMailtoUnsubscribe(subject)).toBe(false);
+  });
+
+  it("CR-166 the mailto subject names the message it answers; mail sent before that still counts", () => {
+    const id = newId("msg");
+    for (const subject of [
+      `unsubscribe ${id}`,
+      `Re: Unsubscribe ${id.toLowerCase()}`,
+      `unsubscribe+${id}`,
+    ]) {
+      expect(isMailtoUnsubscribe(subject)).toBe(true);
+      expect(mailtoUnsubscribeOf(subject)).toBe(id);
+    }
+    expect(mailtoUnsubscribeOf("unsubscribe")).toBeNull();
+    for (const subject of [id, `unsubscribe me ${id}`, `unsubscribe ${id}0`, "unsubscribe msg_1"])
+      expect(isMailtoUnsubscribe(subject)).toBe(false);
+    expect(unsubscribeMailto("sam@trybrightside.example", null)).toBe(
+      "mailto:sam@trybrightside.example?subject=unsubscribe",
+    );
   });
 });

@@ -35,7 +35,7 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 
 ## Triage
 
-1. Header rules first: delivery-status reports are bounces; Auto-Submitted, X-Autoreply and Precedence mark auto-replies. Bounces never reach a model. A sentence that plainly asks for no more email ("unsubscribe", "please don't email me again", "take me off your list") is an unsubscribe by rule, so it is honoured with no model set up, over the spend cap or while the model is down (CR-164). The rule needs the whole sentence: "stop by our office" and "don't email me, call me instead" go on to the model.
+1. Header rules first: delivery-status reports, and plain-text bounces that carry X-Failed-Recipients (CR-166), are bounces; the address written to counts as bounced even when the report names the one it was forwarded to; Auto-Submitted, X-Autoreply and Precedence mark auto-replies. Bounces never reach a model. A sentence that plainly asks for no more email ("unsubscribe", "please don't email me again", "take me off your list") is an unsubscribe by rule, so it is honoured with no model set up, over the spend cap or while the model is down (CR-164). The rule needs the whole sentence: "stop by our office" and "don't email me, call me instead" go on to the model.
 2. Strip quoted history and signatures; note attachments by name only.
 3. A small model returns: intent, confidence, summary, questions, proposed_times, return_date, referral {name, email}, follow_up_date, language. Email text is quoted data; the model has no tools.
 4. Below TRIAGE_CONFIDENCE_MIN: label Needs a look; a person picks the intent and it is saved for evaluation.
@@ -165,7 +165,7 @@ One D1 query over the member's visible mailbox ids (cached VISIBLE_MAILBOX_CACHE
 
 ## Unsubscribe
 
-Headers on every cold email: `List-Unsubscribe: <https://<tracking or platform host>/u/{token}>, <mailto:<mailbox>?subject=unsubscribe>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, covered by the provider's DKIM signature (verified once per provider). POST unsubscribes; GET only shows a confirm page. Body line by default: "If this isn't relevant, reply 'stop' and I won't write again."
+Headers on every cold email: `List-Unsubscribe: <https://<tracking or platform host>/u/{token}>, <mailto:<mailbox>?subject=unsubscribe%20<message id>>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, covered by the provider's DKIM signature (verified once per provider). POST unsubscribes; GET only shows a confirm page. The message id in the mailto subject says which email it answers, so the person written to is suppressed even when their mail app sends it from another address (CR-166). The suppression list is read again just before an email is handed to the provider, so an opt-out or bounce that lands while it waits for its mailbox stops it. Body line by default: "If this isn't relevant, reply 'stop' and I won't write again."
 
 A footer or signature may carry merge tags (below); `{{unsubscribe_link}}` works in a footer only and is the recipient's own link, the same as in the header. A person may also put one address on the suppression list by hand (`POST /v1/campaigns/do-not-contact/addresses`, CR-164): it holds in every workspace, only its hash is kept, and it cannot be undone.
 

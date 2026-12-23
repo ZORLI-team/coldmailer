@@ -6,7 +6,9 @@
  * (`message/rfc822` or `text/rfc822-headers`), else by the report's own
  * In-Reply-To or References (Gmail sets them). A recipient that `failed`
  * with a 5.x.x status (or none) is a hard bounce; `delayed` or 4.x.x is soft.
- * Gmail's X-Failed-Recipients names the recipients when no part does.
+ * X-Failed-Recipients (Gmail, Exim) names the recipients when no part does,
+ * and marks a plain-text bounce as a report too, with the status and the
+ * bounced Message-ID its text quotes (CR-166).
  */
 import type { Attachment, Email } from "postal-mime";
 import { firstMessageId, messageIdsIn } from "./subject.ts";
@@ -14,8 +16,10 @@ import { firstMessageId, messageIdsIn } from "./subject.ts";
 export type BounceKind = "hard" | "soft";
 
 export interface BouncedRecipient {
-  /** Lower case. */
+  /** Where delivery failed (Final-Recipient), lower case. */
   readonly address: string;
+  /** The address the mail was sent to, when the report gives it: forwarding makes the two differ (CR-166). */
+  readonly original: string | null;
   readonly kind: BounceKind;
   /** The enhanced status code, such as 5.1.1, when the report gives one. */
   readonly status: string | null;
@@ -28,14 +32,18 @@ export interface DeliveryReport {
 }
 
 const STATUS = /^([245])\.\d{1,3}\.\d{1,3}$/u;
+const FAILED_RECIPIENTS = "x-failed-recipients";
+/** An enhanced status quoted in a bounce's text, never part of an IP address. */
+const QUOTED_STATUS = /(?<![\d.])[45]\.\d{1,3}\.\d{1,3}(?![\d.]*\d)/u;
 const ADDRESS = /^[^\s@<>]+@[^\s@<>]+$/u;
 
 function headerValue(email: Email, name: string): string | undefined {
   return email.headers.find((header) => header.key === name)?.value;
 }
 
-/** True for a delivery status report, by its content type. */
+/** True for a delivery status report, by its content type or its X-Failed-Recipients. */
 export function isDeliveryReport(email: Email): boolean {
+  if (headerValue(email, FAILED_RECIPIENTS) !== undefined) return true;
   const type = headerValue(email, "content-type")?.toLowerCase() ?? "";
   return type.startsWith("multipart/report") && type.includes("delivery-status");
 }
@@ -97,13 +105,12 @@ function recipientsOf(report: Attachment | undefined): BouncedRecipient[] {
   if (report === undefined) return [];
   const [, ...perRecipient] = fieldGroups(textOf(report));
   return perRecipient.flatMap((fields) => {
-    const address =
-      addressOfField(fields.get("final-recipient")) ??
-      addressOfField(fields.get("original-recipient"));
+    const original = addressOfField(fields.get("original-recipient"));
+    const address = addressOfField(fields.get("final-recipient")) ?? original;
     const raw = fields.get("status")?.split(/\s/u)[0] ?? "";
     const status = STATUS.test(raw) ? raw : null;
     const kind = kindOf(fields.get("action")?.toLowerCase() ?? "", status);
-    return address === null || kind === null ? [] : [{ address, kind, status }];
+    return address === null || kind === null ? [] : [{ address, original, kind, status }];
   });
 }
 
@@ -120,17 +127,29 @@ function copiedMessageId(email: Email): string | null {
   return null;
 }
 
+/** The recipients X-Failed-Recipients names, with the status the bounce's text quotes. */
+function failedRecipients(email: Email): BouncedRecipient[] {
+  const status = QUOTED_STATUS.exec(email.text ?? "")?.[0] ?? null;
+  const kind = kindOf("failed", status) ?? "hard";
+  return (headerValue(email, FAILED_RECIPIENTS) ?? "")
+    .split(",")
+    .map((address) => address.trim().toLowerCase())
+    .filter((address) => ADDRESS.test(address))
+    .map((address) => ({ address, original: null, kind, status }));
+}
+
+/** The Message-ID in the headers a plain-text bounce quotes. */
+function quotedMessageId(email: Email): string | null {
+  return firstMessageId(/^[> \t]*message-id:(.*)$/imu.exec(email.text ?? "")?.[1]);
+}
+
 /** Reads a delivery status report; null when the message is not one. */
 export function readDeliveryReport(email: Email): DeliveryReport | null {
   if (!isDeliveryReport(email)) return null;
   const report = email.attachments.find((part) => part.mimeType === "message/delivery-status");
   let recipients = recipientsOf(report);
-  if (recipients.length === 0)
-    recipients = (headerValue(email, "x-failed-recipients") ?? "")
-      .split(",")
-      .map((address) => address.trim().toLowerCase())
-      .filter((address) => ADDRESS.test(address))
-      .map((address) => ({ address, kind: "hard" as const, status: null }));
+  if (recipients.length === 0) recipients = failedRecipients(email);
   const named = [...messageIdsIn(email.inReplyTo), ...messageIdsIn(email.references)];
-  return { bouncedMessageId: copiedMessageId(email) ?? named[0] ?? null, recipients };
+  const bouncedMessageId = copiedMessageId(email) ?? named[0] ?? quotedMessageId(email);
+  return { bouncedMessageId, recipients };
 }
