@@ -17,7 +17,7 @@ export const SETTINGS_SCOPES: readonly SettingsScope[] = Object.freeze(["instanc
 /** `atMost`: an override may not be above the instance's value; `atLeast`: not below it. */
 export type LimitDirection = "atMost" | "atLeast";
 
-/** A snake_case key such as `provider_apps`; it is the path segment of `/v1/settings/{section}`. */
+/** A snake_case key such as `send_window`; it is the path segment of `/v1/settings/{section}`. */
 export const SECTION_KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
 
 export type SectionValue = Record<string, unknown>;
