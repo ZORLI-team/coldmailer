@@ -9,8 +9,8 @@
  *   so enrolling there by hand is an enrolment outside any campaign
  *   (CR-123, FLOW-8), and approving into it is refused where it is named;
  * - a contact whose enrolment finished less than
- *   COOLDOWN_AFTER_SEQUENCE_DAYS ago in another sequence cannot join the
- *   campaign; the refusal names the day they may (T-080, `cooldown/`);
+ *   COOLDOWN_AFTER_SEQUENCE_DAYS ago, in this campaign (CR-167) or another
+ *   sequence, cannot join the campaign; the refusal names the day they may (T-080, `cooldown/`);
  * - in a campaign's sequence, a company another campaign holds is refused
  *   (AC-F042-2); the first enrolment at a company claims it for its
  *   campaign, in the enrolment's own batch, with `company.claimed`. The
