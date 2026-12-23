@@ -45,6 +45,10 @@ const recordSchema = z
       description:
         "Why it is invalid: `null_mx`, `multiple_records`, `allows_anyone`, `no_policy` or `key_revoked`.",
     }),
+    warning: z.enum(["no_reports"]).nullable().openapi({
+      description:
+        "What to improve on a record that passes, with the change in `fix`; it never pauses sends. `no_reports`: the DMARC record names no address for reports (`rua`).",
+    }),
     found: z.array(z.string()),
     selector: z.string().nullable(),
     fix: fixSchema.nullable(),

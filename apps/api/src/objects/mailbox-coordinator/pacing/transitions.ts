@@ -3,8 +3,8 @@
  * outbox of the mailbox's workspace and sent (CL-ARCH-06):
  * `mailbox.paused` (reason `bounce_rate`) when the bounce rate pauses the
  * mailbox, which is how its owner is told (the notifications feature, T-038,
- * turns it into a notification), and `mailbox.resumed` (reason `manual`)
- * when a person resumes it.
+ * turns it into a notification) or (reason `manual`, CR-168) when a person
+ * pauses it, and `mailbox.resumed` (reason `manual`) when a person resumes it.
  */
 import { commitAndDispatch } from "../../../events/publish.ts";
 import { COORDINATOR_EVENTS, mailboxEvent } from "../events.ts";
@@ -31,6 +31,13 @@ export function pausedForBounces(
     mailboxId: identity.mailboxId,
   });
   return commitOne(context, identity, COORDINATOR_EVENTS.paused, { reason: "bounce_rate" });
+}
+
+export function pausedByPerson(
+  context: TransitionContext,
+  identity: PacingIdentity,
+): Promise<void> {
+  return commitOne(context, identity, COORDINATOR_EVENTS.paused, { reason: "manual" });
 }
 
 export function resumedByPerson(

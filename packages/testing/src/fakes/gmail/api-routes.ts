@@ -65,7 +65,10 @@ export function apiRoutes(core: GmailCore): Hono<{ Variables: { account: GmailAc
   const guard = (need: ScopeNeed) =>
     createMiddleware<{ Variables: { account: GmailAccount } }>(async (c, next) => {
       const failure = takeFailure(core);
-      if (failure) return googleError(c, failure.status, `Scripted failure ${failure.status}`);
+      if (failure) {
+        const message = `Scripted failure ${failure.status}`;
+        return googleError(c, failure.status, message, failure.reason);
+      }
       const token = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? "")?.[1] ?? "";
       const grant = core.tokens.accessGrant(token);
       if (!grant) return googleError(c, 401, "Request had invalid authentication credentials.");

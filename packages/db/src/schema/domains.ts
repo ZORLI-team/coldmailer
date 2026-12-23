@@ -21,6 +21,10 @@ export interface StoredRecordCheck {
   found: string[];
   /** DKIM: the selector that passed, or null. */
   selector: string | null;
+  /** What to improve on a record that passes; it never stops sends (CR-168). */
+  warning?: "no_reports";
+  /** The name the record was found on, when it is a parent domain's (DMARC). */
+  foundOn?: string;
 }
 
 export interface StoredDomainChecks {

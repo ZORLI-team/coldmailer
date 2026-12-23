@@ -69,7 +69,7 @@ describe("sending domains", () => {
     expect(body?.records[3]?.fix).toEqual({
       type: "TXT",
       host: `_dmarc.${domain}`,
-      value: "v=DMARC1; p=none",
+      value: `v=DMARC1; p=none; rua=mailto:${address}`,
       writable: true,
     });
     expect(await allowed(workspaceId, mailboxId, address)).toBe("domain.checks_failing");
@@ -82,6 +82,38 @@ describe("sending domains", () => {
       sendsPaused: false,
     });
     expect(await allowed(workspaceId, mailboxId, address)).toBe("allowed");
+  });
+
+  it("CR-168 a DMARC record without an address for reports warns, with the record to use, and never stops sends", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    const domain = uniqueDomain();
+    const address = `sam@${domain}`;
+    const mailboxId = await mailboxAt(workspaceId, address, "google");
+    passingGoogleDomain(dns, domain);
+    dns.set(`_dmarc.${domain}`, "TXT", ["v=DMARC1; p=quarantine;"]);
+    const { body } = await add(as, domain);
+    expect(body).toMatchObject({ status: "passing", sendsPaused: false });
+    expect(body?.records[3]).toMatchObject({
+      status: "pass",
+      warning: "no_reports",
+      fix: {
+        host: `_dmarc.${domain}`,
+        value: `v=DMARC1; p=quarantine; rua=mailto:${address}`,
+        writable: false,
+      },
+    });
+    expect(body?.records[0]).toMatchObject({ warning: null, fix: null });
+    expect(await allowed(workspaceId, mailboxId, address)).toBe("allowed");
+
+    // A subdomain passes on its parent's record: that is the one to change.
+    const sub = `mail.${domain}`;
+    passingGoogleDomain(dns, sub);
+    dns.remove(`_dmarc.${sub}`, "TXT");
+    expect((await add(as, sub)).body?.records[3]).toMatchObject({
+      warning: "no_reports",
+      fix: { host: `_dmarc.${domain}`, value: null },
+    });
   });
 
   it("AC-F022-2 checks run on add and on demand; a failure pauses the domain's mailboxes and names them for their owners", async () => {

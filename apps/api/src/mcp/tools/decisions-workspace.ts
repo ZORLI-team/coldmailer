@@ -74,6 +74,8 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   completeMailboxOAuth: never(WHY.browser),
   removeMailbox: link(MAILBOXES, WHY.fresh),
   getMailboxHealth: tool("read", "get_mailbox_health"),
+  // CR-168: stopping sends is an agent's too; starting them again stays a person's.
+  pauseMailboxSends: write(MAILBOXES, { name: "pause_mailbox" }),
   resumeMailboxSends: link(MAILBOXES, WHY.sends),
   // CR-163: signatures, a test email to the person themselves, and reading a mailbox now.
   listSignatures: read({ group: action(SIGNATURE, "list") }),

@@ -1,7 +1,7 @@
 /**
  * The Mailboxes screen's routes (T-040), registered at `/v1/mailboxes`
  * beside the connection routes: every mailbox's health and sending
- * (`resources.read`), and resuming a mailbox the bounce rate paused
+ * (`resources.read`), and pausing or resuming a mailbox's sends
  * (`mailboxes.connect`; its owner, or an Owner or Admin).
  */
 import { parseId } from "@ce/core/ids";
@@ -16,8 +16,8 @@ import { viewerOf } from "../../../platform/ownership/http/index.ts";
 import type { Viewer } from "../../../platform/ownership/index.ts";
 import { mailboxIdParamsSchema } from "../../mailboxes/http/schemas.ts";
 import { listHealth, type HealthContext } from "../health.ts";
-import { resumeMailbox } from "../resume.ts";
-import { mailboxHealthListSchema, resumedSchema } from "./schemas.ts";
+import { pauseMailbox, resumeMailbox } from "../pause.ts";
+import { mailboxHealthListSchema, pausedSchema, resumedSchema } from "./schemas.ts";
 
 export const MAILBOXES_READ = "resources.read";
 export const MAILBOXES_CONNECT = "mailboxes.connect";
@@ -70,6 +70,35 @@ export const listMailboxHealthRoute = defineRoute({
   },
 });
 
+export const pauseMailboxRoute = defineRoute({
+  permission: MAILBOXES_CONNECT,
+  route: createRoute({
+    method: "post",
+    path: "/{id}/pause",
+    operationId: "pauseMailboxSends",
+    tags: ["mailboxes"],
+    summary: "Pause a mailbox's sends",
+    description:
+      "Stops every send from the mailbox, replies included, until a person resumes it (`mailbox.paused`, reason `manual`). " +
+      "Its sequences wait, and its replies are still read. A mailbox that is already paused is answered as it is.",
+    request: { params: mailboxIdParamsSchema },
+    responses: {
+      200: json("The mailbox's health after the pause.", pausedSchema),
+      401: errorResponse("Not signed in."),
+      403: errorResponse(
+        "Missing `mailboxes.connect`, or neither its owner nor an Owner or Admin.",
+      ),
+      404: errorResponse("The workspace has no such mailbox you may see."),
+    },
+  }),
+  handler: async (c) => {
+    const id = parseId(c.req.valid("param").id, "mbx");
+    const viewer = await resolveViewer(c);
+    const mailbox = await pauseMailbox(await healthOf(c), viewer, id, c.get("correlationId"));
+    return c.json({ mailbox }, 200);
+  },
+});
+
 export const resumeMailboxRoute = defineRoute({
   permission: MAILBOXES_CONNECT,
   route: createRoute({
@@ -77,9 +106,9 @@ export const resumeMailboxRoute = defineRoute({
     path: "/{id}/resume",
     operationId: "resumeMailboxSends",
     tags: ["mailboxes"],
-    summary: "Resume a mailbox the bounce rate paused",
+    summary: "Resume a paused mailbox",
     description:
-      "Lifts the bounce pause (`mailbox.resumed`, reason `manual`) and starts the bounce window over. " +
+      "Lifts the pause (`mailbox.resumed`, reason `manual`); after a bounce pause the bounce window starts over. " +
       "A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
     request: { params: mailboxIdParamsSchema },
     responses: {

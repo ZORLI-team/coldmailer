@@ -214,6 +214,36 @@ describe("the mailboxes' health", () => {
   });
 });
 
+describe("pausing a mailbox", () => {
+  it("CR-168 its owner or an admin pauses it, another member may not, and resuming lifts it", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const owner = member(workspaceId);
+    const id = await smtpMailbox(owner);
+    const colleague = { ...member(workspaceId), deny: "ownership.manage" as const };
+    const refused = await send("POST", `/v1/mailboxes/${id}/pause`, colleague);
+    expect(refused.status).toBe(403);
+    expect((await errorOf(refused)).code).toBe("mailbox.pause_not_allowed");
+    const other = member((await provisionedWorkspace()).workspaceId);
+    expect((await send("POST", `/v1/mailboxes/${id}/pause`, other)).status).toBe(404);
+
+    for (const as of [owner, member(workspaceId)]) {
+      const response = await send("POST", `/v1/mailboxes/${id}/pause`, as);
+      expect(response.status).toBe(200);
+      const { mailbox } = await response.json<{ mailbox: Health }>();
+      expect(mailbox.sending).toMatchObject({ paused: true, pauseReason: "manual" });
+    }
+    const paused = (await rowsOf(workspaceId)).events.filter(
+      (event) => event.type === "mailbox.paused",
+    );
+    expect(paused).toMatchObject([{ payload: { mailboxId: id, reason: "manual" } }]);
+    const resumed = await send("POST", `/v1/mailboxes/${id}/resume`, owner);
+    expect((await resumed.json<{ mailbox: Health }>()).mailbox.sending).toMatchObject({
+      paused: false,
+      pauseReason: null,
+    });
+  });
+});
+
 describe("resuming a mailbox", () => {
   it("AC-F021-3 its owner resumes a bounce-paused mailbox; the window starts over", async () => {
     const { workspaceId } = await provisionedWorkspace();

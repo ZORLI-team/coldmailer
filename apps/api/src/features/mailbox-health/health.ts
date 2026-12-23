@@ -3,7 +3,7 @@
  * connection status (the coordinator's health, or waiting for its owner),
  * and its sending: today's slots against today's cap on the ramp, whether
  * it is still warming up, the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS and
- * whether that rate paused it (CR-045), and its sending domain's state,
+ * whether that rate (CR-045) or a person (CR-168) paused it, and its sending domain's state,
  * since a domain that is not added or not passing pauses its sends too
  * (CR-139), and its reading: when the inbound sync last read it, and since
  * when and with what code its runs keep failing (CR-139). Members see their own mailboxes and
@@ -22,7 +22,11 @@ import {
 } from "@ce/db";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import type { MailboxCoordinator, PacingStatus } from "../../objects/mailbox-coordinator/index.ts";
-import { dailyCapOn, resolvePolicy } from "../../objects/mailbox-coordinator/pacing/index.ts";
+import {
+  dailyCapOn,
+  resolvePolicy,
+  type PauseReason,
+} from "../../objects/mailbox-coordinator/pacing/index.ts";
 import { accessTo, type Access, type Viewer } from "../../platform/ownership/index.ts";
 import { MAILBOX_RESOURCE, type MailboxProvider, type Visibility } from "../mailboxes/model.ts";
 import { listConnected, type MailboxRow } from "../mailboxes/store.ts";
@@ -44,9 +48,10 @@ export type HealthStatus = (typeof HEALTH_STATUSES)[number];
 export type MailboxDomainState = SendingDomainStatus | "not_added";
 
 export interface MailboxSending {
-  /** The bounce rate paused its sends until a person resumes them. */
+  /** The bounce rate or a person paused its sends until a person resumes them. */
   readonly paused: boolean;
   readonly pausedAt: number | null;
+  readonly pauseReason: PauseReason | null;
   /** Slots taken today (UTC) and today's cap on the ramp. */
   readonly slotsToday: number;
   readonly dailyCap: number;
@@ -120,6 +125,7 @@ function sendingOf(
   return {
     paused: pacing?.paused ?? false,
     pausedAt: pacing?.pausedAt ?? null,
+    pauseReason: pacing?.pauseReason ?? null,
     slotsToday: pacing?.slotsToday ?? 0,
     dailyCap,
     warmedCap: policy.dailyCap,

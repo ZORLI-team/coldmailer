@@ -9,17 +9,19 @@ import type { Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import type { TransitionContext } from "../transitions.ts";
 import type { Cause } from "../events.ts";
-import { bounceWindow, recordBounce, resume, type BounceWindow } from "./bounces.ts";
+import { bounceWindow, pause, recordBounce, resume, type BounceWindow } from "./bounces.ts";
 import { caughtUp, runCatchUpSyncs, withCatchUp, type CatchUpAccessToken } from "./catch-up.ts";
 import { resolvePolicy, type PacingPolicyInput } from "./policy.ts";
 import {
   bounceInputSchema,
+  pauseInputSchema,
   releaseSlotInputSchema,
   reserveSlotInputSchema,
   resumeInputSchema,
   startSyncInputSchema,
   syncNowInputSchema,
   type BounceInput,
+  type PauseInput,
   type ReleaseSlotInput,
   type ReserveSlotInput,
   type ResumeInput,
@@ -31,10 +33,12 @@ import {
   newPacingState,
   PACING_KEY,
   pacingStateSchema,
+  pauseReasonOf,
   type PacingIdentity,
   type PacingState,
+  type PauseReason,
 } from "./state.ts";
-import { pausedForBounces, resumedByPerson } from "./transitions.ts";
+import { pausedByPerson, pausedForBounces, resumedByPerson } from "./transitions.ts";
 
 export interface PacerHost {
   readonly storage: DurableObjectStorage;
@@ -57,6 +61,7 @@ export interface PacingStatus {
   readonly workspaceId: PacingState["workspaceId"];
   readonly paused: boolean;
   readonly pausedAt: number | null;
+  readonly pauseReason: PauseReason | null;
   /** Today's cap (UTC day) on the ramp, and the slots taken today. */
   readonly dailyCap: number;
   readonly slotsToday: number;
@@ -151,6 +156,22 @@ export class Pacer {
     });
   }
 
+  /** A person paused the mailbox (CR-168); nothing changes when it is paused already. */
+  pause(input: PauseInput): Promise<PacingStatus> {
+    const { correlationId, causationId, ...identity } = parseWith(pauseInputSchema, input, {
+      source: "coordinator pauseSends",
+    });
+    return this.#serial(async () => {
+      const now = this.#host.now();
+      const result = pause(await this.known(identity), now);
+      if (result.paused) {
+        const cause = { correlationId, causationId: causationId ?? null };
+        await pausedByPerson(this.#host.context(cause, identity), identity);
+      }
+      return this.#status(await this.save(result.state), now);
+    });
+  }
+
   /** A person resumed the mailbox; nothing changes when it was not paused. */
   resume(input: ResumeInput): Promise<PacingStatus | null> {
     const { correlationId, causationId } = parseWith(resumeInputSchema, input, {
@@ -225,6 +246,7 @@ export class Pacer {
       workspaceId: state.workspaceId,
       paused: state.pausedAt !== null,
       pausedAt: state.pausedAt,
+      pauseReason: pauseReasonOf(state),
       dailyCap: capAt(current, now, resolvePolicy(policy)),
       // The slots counting toward the cap now: the last 24 hours' and those queued.
       slotsToday: current.slots.filter((slot) => slot.at > now - MS_PER_DAY).length,

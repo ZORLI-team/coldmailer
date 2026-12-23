@@ -168,6 +168,23 @@ describe("the Gmail adapter", () => {
     expect(await codeOf(() => password.verify())).toBe("mail.unauthorized");
   });
 
+  it("CR-168 reads a 403 that names a usage limit as a rate limit, not as a refused sign-in", async () => {
+    const world = gmailWorld();
+    for (const reason of ["userRateLimitExceeded", "rateLimitExceeded", "dailyLimitExceeded"]) {
+      world.gmail.failNext(403, 1, reason);
+      expect(await codeOf(() => world.adapter.send(outgoingMail(SAM)))).toBe("mail.rate_limited");
+    }
+    for (const reason of ["domainPolicy", "insufficientPermissions"]) {
+      world.gmail.failNext(403, 1, reason);
+      expect(await codeOf(() => world.adapter.verify())).toBe("mail.unauthorized");
+    }
+    const answering = (body: string) =>
+      built({ fetch: () => Promise.resolve(new Response(body, { status: 403 })) });
+    const newer = { error: { code: 403, details: [{ reason: "RATE_LIMIT_EXCEEDED" }] } };
+    expect(await codeOf(() => answering(JSON.stringify(newer)).verify())).toBe("mail.rate_limited");
+    expect(await codeOf(() => answering("<html>").verify())).toBe("mail.unauthorized");
+  });
+
   it("T-025 is installed in the API's adapter registry as the Google mailbox adapter", () => {
     expect(adapterRegistry.find("gmail")).toMatchObject({
       kind: "mailbox",

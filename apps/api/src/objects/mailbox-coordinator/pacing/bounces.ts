@@ -2,14 +2,17 @@
  * The bounce pause (AC-F021-3): a mailbox whose bounces, over the last
  * BOUNCE_PAUSE_WINDOW_DAYS, are more than BOUNCE_PAUSE_RATE of the sends that
  * left it in that time is paused. The window starts no earlier than the
- * moment a person last resumed the mailbox, so a resume is a fresh start.
+ * moment a person last lifted a bounce pause, so that resume is a fresh start.
+ * A person can pause a mailbox too (CR-168): resuming that keeps the window,
+ * so pausing by hand never clears a bad rate, and bounces that pass the limit
+ * meanwhile make it a bounce pause, which its owner is told of.
  * Pure functions over the pacing state; the coordinator stores the result
  * and commits `mailbox.paused`.
  */
 import { BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
 import type { PacingPolicy } from "./policy.ts";
 import { MS_PER_DAY, pruned } from "./slots.ts";
-import type { PacingState } from "./state.ts";
+import { pauseReasonOf, type PacingState } from "./state.ts";
 
 export interface BounceWindow {
   /** Sends whose slot time has come, in the window. */
@@ -49,12 +52,20 @@ export function recordBounce(
   const known = current.bounces.some((bounce) => bounce.key === key);
   const next = known ? current : { ...current, bounces: [...current.bounces, { key, at: now }] };
   const window = bounceWindow(next, now);
-  const pause = !known && next.pausedAt === null && overBounceRate(window, policy);
-  return { state: pause ? { ...next, pausedAt: now } : next, pause, window };
+  const pause = !known && pauseReasonOf(next) !== "bounce_rate" && overBounceRate(window, policy);
+  const after = pause ? { ...next, pausedAt: now, pausedFor: "bounce_rate" as const } : next;
+  return { state: after, pause, window };
 }
 
-/** A person resumed the mailbox: sends may go, and the bounce window starts over. */
+/** A person pauses the mailbox (CR-168); one already paused is left as it is. */
+export function pause(state: PacingState, now: number): { state: PacingState; paused: boolean } {
+  if (state.pausedAt !== null) return { state, paused: false };
+  return { state: { ...state, pausedAt: now, pausedFor: "manual" }, paused: true };
+}
+
+/** A person resumed the mailbox: sends may go; after a bounce pause the window starts over. */
 export function resume(state: PacingState, now: number): { state: PacingState; resumed: boolean } {
   if (state.pausedAt === null) return { state, resumed: false };
-  return { state: { ...state, pausedAt: null, windowStartsAt: now }, resumed: true };
+  const windowStartsAt = pauseReasonOf(state) === "manual" ? state.windowStartsAt : now;
+  return { state: { ...state, pausedAt: null, pausedFor: null, windowStartsAt }, resumed: true };
 }

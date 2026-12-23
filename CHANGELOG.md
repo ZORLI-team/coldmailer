@@ -36,6 +36,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- **Pause a mailbox yourself** (CR-168): Mailboxes has **Pause sending** for each mailbox, for the person who connected it and for Owners and Admins. Nothing goes out from it, replies included, until someone resumes it; its sequences wait and new replies still arrive. Agents can pause a mailbox (`pause_mailbox`); resuming stays a person's. Webhook receivers: `mailbox.paused` is now version 2, whose `reason` can also be `manual`, `refusal_rate` or `complaint_rate`.
+- The domain check says when a DMARC record names no address for reports, and shows the record to use instead (CR-168). It is a warning: the domain keeps sending. A DMARC record Zorli writes or suggests now sends its reports to the domain's first mailbox. Domains already added show the warning after their next daily check.
 - **Write your details once** (CR-164): merge tags for your company and for each mailbox, and fuller handling of people who ask you to stop.
   - **Settings → Company details** holds your company's name, address, email, phone, website, any tags of your own and the footer of cold email. Emails, footers and signatures use them as `{{our_company}}`, `{{our_address}}` and so on.
   - **Mailboxes → Edit sender details** holds each mailbox's name, job title, phone, booking link and any tags of your own, used as `{{sender_name}}`, `{{sender_title}}` and so on. One sequence or signature then says the right thing for every mailbox.
@@ -197,6 +199,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- A Gmail limit that Google answers with code 403 is treated as a limit and tried again later, not as a refused sign-in (CR-168).
 - Four ways someone who opted out, or whose address bounced, could still get another email (CR-166):
   - An opt-out or bounce that lands while an email waits for its mailbox now stops that email.
   - An unsubscribe email sent from another of the person's addresses now also stops the address you wrote to. This starts with emails sent after the upgrade.

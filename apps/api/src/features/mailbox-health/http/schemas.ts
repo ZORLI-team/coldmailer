@@ -23,9 +23,12 @@ export const mailboxHealthSchema = z
     }),
     sending: z.object({
       paused: z.boolean().openapi({
-        description: "The bounce rate paused its sends until a person resumes them.",
+        description: "The bounce rate or a person paused its sends until a person resumes them.",
       }),
       pausedAt: z.number().int().nullable(),
+      pauseReason: z.enum(["bounce_rate", "manual"]).nullable().openapi({
+        description: "`bounce_rate`, or `manual` when a person paused it; null while not paused.",
+      }),
       slotsToday: z.number().int().nonnegative(),
       dailyCap: z.number().int().nonnegative().openapi({ description: "Today's cap on the ramp." }),
       warmedCap: z.number().int().nonnegative(),
@@ -57,5 +60,7 @@ export const mailboxHealthSchema = z
 export const mailboxHealthListSchema = z
   .object({ items: z.array(mailboxHealthSchema) })
   .openapi("MailboxHealthList");
+
+export const pausedSchema = z.object({ mailbox: mailboxHealthSchema }).openapi("PausedMailbox");
 
 export const resumedSchema = z.object({ mailbox: mailboxHealthSchema }).openapi("ResumedMailbox");

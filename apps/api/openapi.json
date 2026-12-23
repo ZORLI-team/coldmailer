@@ -1330,11 +1330,16 @@
             "type": ["string", "null"],
             "description": "Why it is invalid: `null_mx`, `multiple_records`, `allows_anyone`, `no_policy` or `key_revoked`."
           },
+          "warning": {
+            "type": ["string", "null"],
+            "enum": ["no_reports", null],
+            "description": "What to improve on a record that passes, with the change in `fix`; it never pauses sends. `no_reports`: the DMARC record names no address for reports (`rua`)."
+          },
           "found": { "type": "array", "items": { "type": "string" } },
           "selector": { "type": ["string", "null"] },
           "fix": { "$ref": "#/components/schemas/DnsRecordFix" }
         },
-        "required": ["kind", "status", "problem", "found", "selector", "fix"]
+        "required": ["kind", "status", "problem", "warning", "found", "selector", "fix"]
       },
       "DnsRecordFix": {
         "type": ["object", "null"],
@@ -2523,9 +2528,14 @@
             "properties": {
               "paused": {
                 "type": "boolean",
-                "description": "The bounce rate paused its sends until a person resumes them."
+                "description": "The bounce rate or a person paused its sends until a person resumes them."
               },
               "pausedAt": { "type": ["integer", "null"] },
+              "pauseReason": {
+                "type": ["string", "null"],
+                "enum": ["bounce_rate", "manual", null],
+                "description": "`bounce_rate`, or `manual` when a person paused it; null while not paused."
+              },
               "slotsToday": { "type": "integer", "minimum": 0 },
               "dailyCap": {
                 "type": "integer",
@@ -2557,6 +2567,7 @@
             "required": [
               "paused",
               "pausedAt",
+              "pauseReason",
               "slotsToday",
               "dailyCap",
               "warmedCap",
@@ -2596,6 +2607,11 @@
           "sending",
           "reading"
         ]
+      },
+      "PausedMailbox": {
+        "type": "object",
+        "properties": { "mailbox": { "$ref": "#/components/schemas/MailboxHealth" } },
+        "required": ["mailbox"]
       },
       "ResumedMailbox": {
         "type": "object",
@@ -12444,12 +12460,60 @@
         }
       }
     },
+    "/v1/mailboxes/{id}/pause": {
+      "post": {
+        "operationId": "pauseMailboxSends",
+        "tags": ["mailboxes"],
+        "summary": "Pause a mailbox's sends",
+        "description": "Stops every send from the mailbox, replies included, until a person resumes it (`mailbox.paused`, reason `manual`). Its sequences wait, and its replies are still read. A mailbox that is already paused is answered as it is.",
+        "x-permission": "mailboxes.connect",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^mbx_[0-9A-HJKMNP-TV-Z]{26}$",
+              "example": "mbx_01JD0000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The mailbox's health after the pause.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PausedMailbox" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `mailboxes.connect`, or neither its owner nor an Owner or Admin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such mailbox you may see.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/v1/mailboxes/{id}/resume": {
       "post": {
         "operationId": "resumeMailboxSends",
         "tags": ["mailboxes"],
-        "summary": "Resume a mailbox the bounce rate paused",
-        "description": "Lifts the bounce pause (`mailbox.resumed`, reason `manual`) and starts the bounce window over. A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
+        "summary": "Resume a paused mailbox",
+        "description": "Lifts the pause (`mailbox.resumed`, reason `manual`); after a bounce pause the bounce window starts over. A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
         "x-permission": "mailboxes.connect",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [

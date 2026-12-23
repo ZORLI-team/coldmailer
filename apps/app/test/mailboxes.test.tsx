@@ -64,6 +64,7 @@ const pass = (kind: string) => ({
   kind,
   status: "pass",
   problem: null,
+  warning: null,
   found: [],
   selector: null,
   fix: null,

@@ -2,14 +2,14 @@
  * The Gmail API v1 calls the adapter makes, over https only, with the
  * mailbox's current access token. Google's answers map onto the shared mail
  * errors: 401 and 403 are `mail.unauthorized` (the coordinator refreshes the
- * token or asks the owner to reconnect), 429 `mail.rate_limited`, 5xx and
- * network failures `mail.unavailable`, other 4xx `mail.rejected`. A 404 is
- * answered to the caller, which decides what a missing history position or
- * message means. Every body is parsed with zod (CL-CODE-04); no token and
+ * token or asks the owner to reconnect), 429 and a 403 whose reason is a usage
+ * limit (CR-168) `mail.rate_limited`, 5xx and network failures
+ * `mail.unavailable`, other 4xx `mail.rejected`. A 404 is answered to the
+ * caller, which decides what a missing history position or message means. Every body is parsed with zod (CL-CODE-04); no token and
  * no message content appears in an error.
  */
 import { AppError } from "@ce/core/errors";
-import type { z } from "zod";
+import { z } from "zod";
 import { MAIL_ERRORS } from "../contract/errors.ts";
 import { retryAfterSeconds } from "../contract/retry-after.ts";
 import type { MailboxAdapterContext } from "../contract/types.ts";
@@ -23,6 +23,31 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_TOO_MANY = 429;
 const HTTP_SERVER_ERROR = 500;
+
+/** The reasons Google gives a 403 that is a limit, not a refused sign-in. */
+const LIMIT_REASONS: ReadonlySet<string> = new Set([
+  "dailyLimitExceeded",
+  "quotaExceeded",
+  "rateLimitExceeded",
+  "userRateLimitExceeded",
+  // The reason in `details`, Google's newer error form.
+  "RATE_LIMIT_EXCEEDED",
+]);
+
+const reasonsSchema = z.array(z.object({ reason: z.string().optional() })).catch([]);
+const googleErrorSchema = z.object({
+  error: z.object({ errors: reasonsSchema, details: reasonsSchema }),
+});
+
+/** Whether a 403's body names a usage limit; an unreadable body does not. */
+async function isLimit(response: Response): Promise<boolean> {
+  const body = googleErrorSchema.safeParse(await response.json().catch(() => null));
+  if (!body.success) return false;
+  const { errors, details } = body.data.error;
+  return [...errors, ...details].some(
+    ({ reason }) => reason !== undefined && LIMIT_REASONS.has(reason),
+  );
+}
 
 export interface GmailCall {
   readonly method?: "GET" | "POST";
@@ -44,13 +69,17 @@ function urlOf(call: GmailCall): string {
   return url.toString();
 }
 
-/** The mail error for a Google status, or null for a success. */
-export function errorForStatus(status: number, retryAfter?: number): AppError | null {
+/** The mail error for a Google status, or null for a success; `limit` marks a 403 that is one. */
+export function errorForStatus(
+  status: number,
+  retryAfter?: number,
+  limit = false,
+): AppError | null {
   if (status >= HTTP_OK && status < HTTP_REDIRECT) return null;
   const details = { status };
-  if (status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN)
+  if (status === HTTP_UNAUTHORIZED || (status === HTTP_FORBIDDEN && !limit))
     return new AppError(MAIL_ERRORS.unauthorized, { details });
-  if (status === HTTP_TOO_MANY)
+  if (status === HTTP_TOO_MANY || limit)
     return new AppError(MAIL_ERRORS.rateLimited, {
       details: retryAfter === undefined ? details : { ...details, retryAfterSeconds: retryAfter },
     });
@@ -86,9 +115,10 @@ export function gmailApi(context: MailboxAdapterContext): GmailApi {
       await response.body?.cancel();
       return null;
     }
-    const failure = errorForStatus(response.status, retryAfterSeconds(response.headers));
+    const limit = response.status === HTTP_FORBIDDEN && (await isLimit(response));
+    const failure = errorForStatus(response.status, retryAfterSeconds(response.headers), limit);
     if (failure !== null) {
-      await response.body?.cancel();
+      if (!response.bodyUsed) await response.body?.cancel();
       throw failure;
     }
     const text = await response.text();

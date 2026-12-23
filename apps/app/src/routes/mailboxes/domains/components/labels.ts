@@ -11,9 +11,7 @@ export const RECORD_LABEL: Readonly<Record<RecordCheck["kind"], MailboxScreensWo
   dmarc: "sendingDomains.record.dmarc",
 };
 
-export const RESULT: Readonly<
-  Record<RecordCheck["status"], { label: MailboxScreensWord; tone: Tone }>
-> = {
+const RESULT: Readonly<Record<RecordCheck["status"], { label: MailboxScreensWord; tone: Tone }>> = {
   pass: { label: "sendingDomains.result.pass", tone: "positive" },
   missing: { label: "sendingDomains.result.missing", tone: "caution" },
   invalid: { label: "sendingDomains.result.invalid", tone: "caution" },
@@ -37,8 +35,19 @@ const PROBLEM: Readonly<Record<string, MailboxScreensWord>> = {
   key_revoked: "sendingDomains.problem.key_revoked",
 };
 
-/** What to do about a record that did not pass, in a sentence. */
+/** A record's result in the table; one that passes with a warning says so (CR-168). */
+export function resultOf(record: RecordCheck): { label: MailboxScreensWord; tone: Tone } {
+  if (record.warning === "no_reports")
+    return { label: "sendingDomains.result.no_reports", tone: "caution" };
+  return RESULT[record.status];
+}
+
+/** What to do about a record that did not pass, or passes with a warning, in a sentence. */
 export function adviceOf(record: RecordCheck): MailboxScreensWord {
+  if (record.warning === "no_reports")
+    return record.fix?.value == null
+      ? "sendingDomains.warning.no_reports_unknown"
+      : "sendingDomains.warning.no_reports";
   if (record.status === "invalid" && record.problem !== null)
     return PROBLEM[record.problem] ?? "sendingDomains.advice.invalid";
   if (record.status === "lookup_failed") return "sendingDomains.advice.lookup_failed";

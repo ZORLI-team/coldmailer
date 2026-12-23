@@ -22,7 +22,7 @@ import {
 } from "@ce/ui";
 import { mxw } from "../../components/messages.ts";
 import type { SendingDomain } from "../queries.ts";
-import { RECORD_LABEL, RESULT, statusOf } from "./labels.ts";
+import { RECORD_LABEL, resultOf, statusOf } from "./labels.ts";
 
 const KINDS = ["mx", "spf", "dkim", "dmarc"] as const;
 
@@ -44,7 +44,7 @@ function ResultCell({ domain, kind }: { domain: SendingDomain; kind: (typeof KIN
   const record = domain.records.find((each) => each.kind === kind);
   if (record === undefined)
     return <StatusChip quiet>{mxw("sendingDomains.result.unchecked")}</StatusChip>;
-  const result = RESULT[record.status];
+  const result = resultOf(record);
   return <StatusChip tone={result.tone}>{mxw(result.label)}</StatusChip>;
 }
 

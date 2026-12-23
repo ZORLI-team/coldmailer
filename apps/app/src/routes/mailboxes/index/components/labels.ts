@@ -23,6 +23,8 @@ export function statusOf(mailbox: MailboxHealth): StatusLabel {
     case "connected":
       break;
   }
+  if (mailbox.sending.pauseReason === "manual")
+    return { label: "mailboxes.status.pausedByPerson", tone: "neutral" };
   if (mailbox.sending.paused) return { label: "mailboxes.status.paused", tone: "critical" };
   if (mailbox.sending.domain !== "passing")
     return { label: "mailboxes.status.domain", tone: "caution" };
@@ -43,12 +45,13 @@ export function percent(rate: number): string {
   return `${(Math.round(rate * PERCENT * 10) / 10).toString()}%`;
 }
 
-/** The mailboxes whose sends are stopped until someone acts. */
+/** The mailboxes whose sends stopped on their own until someone acts; one a person paused is meant to be. */
 export function needsAction(mailboxes: readonly MailboxHealth[]): MailboxHealth[] {
   return mailboxes.filter(
     (mailbox) =>
       mailbox.access === "full" &&
-      (mailbox.status === "reconnect_needed" || mailbox.sending.paused),
+      (mailbox.status === "reconnect_needed" ||
+        (mailbox.sending.paused && mailbox.sending.pauseReason !== "manual")),
   );
 }
 

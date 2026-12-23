@@ -5,6 +5,7 @@ export function sending(overrides: Record<string, unknown> = {}) {
   return {
     paused: false,
     pausedAt: null,
+    pauseReason: null,
     slotsToday: 18,
     dailyCap: 30,
     warmedCap: 30,

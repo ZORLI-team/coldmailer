@@ -385,6 +385,9 @@ export const useMoveBackCompany = createMutationHook("moveBackCompany");
 /** Pause a campaign: every enrolment waits where it is: `POST /v1/campaigns/{id}/pause`, needs `campaigns.launch`. */
 export const usePauseCampaign = createMutationHook("pauseCampaign");
 
+/** Pause a mailbox's sends: `POST /v1/mailboxes/{id}/pause`, needs `mailboxes.connect`. */
+export const usePauseMailboxSends = createMutationHook("pauseMailboxSends");
+
 /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
 export const usePickThreadIntent = createMutationHook("pickThreadIntent");
 
@@ -490,7 +493,7 @@ export const useRestoreSequence = createMutationHook("restoreSequence");
 /** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
 export const useResumeCampaign = createMutationHook("resumeCampaign");
 
-/** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
+/** Resume a paused mailbox: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
 export const useResumeMailboxSends = createMutationHook("resumeMailboxSends");
 
 /** Revoke an API key; it stops working at once: `DELETE /v1/api-keys/{id}`, needs `settings.update`. */

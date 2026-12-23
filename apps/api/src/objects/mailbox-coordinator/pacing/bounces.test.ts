@@ -2,10 +2,10 @@
 import { BOUNCE_PAUSE_RATE, BOUNCE_PAUSE_WINDOW_DAYS } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
-import { bounceWindow, recordBounce, resume } from "./bounces.ts";
+import { bounceWindow, pause, recordBounce, resume } from "./bounces.ts";
 import { DEFAULT_PACING_POLICY } from "./policy.ts";
 import { MS_PER_DAY } from "./slots.ts";
-import { newPacingState, type PacingState } from "./state.ts";
+import { newPacingState, pacingStateSchema, pauseReasonOf, type PacingState } from "./state.ts";
 
 const START = Date.UTC(2100, 0, 4, 9);
 const MS_PER_MINUTE = 60_000;
@@ -107,5 +107,32 @@ describe("bounce pause", () => {
     expect(late.window).toMatchObject({ sent: 1, bounced: 0 });
     expect(late.pause).toBe(false);
     expect(resume(state, resumedAt).resumed).toBe(false);
+  });
+
+  it("CR-168 a person's pause keeps the bounce window when it is resumed", () => {
+    const before = bounce(sent(100, START), 1, START).state;
+    const { state, paused } = pause(before, START);
+    expect(paused).toBe(true);
+    expect(state).toMatchObject({ pausedAt: START, pausedFor: "manual" });
+    expect(pause(state, START + 1)).toEqual({ state, paused: false });
+    const resumed = resume(state, START + MS_PER_MINUTE).state;
+    expect(resumed).toMatchObject({ pausedAt: null, pausedFor: null, windowStartsAt: null });
+    expect(bounceWindow(resumed, START + MS_PER_MINUTE)).toMatchObject({ sent: 100, bounced: 1 });
+  });
+
+  it("CR-168 bounces above the rate turn a person's pause into a bounce pause, once", () => {
+    const { state } = pause(sent(100, START), START - MS_PER_MINUTE);
+    const { state: after, results } = bounce(state, bouncesToPause(100) + 1, START);
+    expect(results.filter((result) => result.pause)).toHaveLength(1);
+    expect(after).toMatchObject({ pausedAt: START, pausedFor: "bounce_rate" });
+    expect(resume(after, START).state.windowStartsAt).toBe(START);
+  });
+
+  it("CR-168 a mailbox paused before reasons were kept is paused for bounces", () => {
+    const stored: Record<string, unknown> = { ...sent(1, START), pausedAt: START };
+    delete stored["pausedFor"];
+    const state = pacingStateSchema.parse(stored);
+    expect(pauseReasonOf(state)).toBe("bounce_rate");
+    expect(resume(state, START + 1).state.windowStartsAt).toBe(START + 1);
   });
 });

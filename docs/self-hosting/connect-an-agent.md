@@ -112,6 +112,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `manage_signature` | Read `list`: your own signature and each mailbox's. Write `save`: change one, or remove it with a blank text; a mailbox's needs its owner, or an Owner or Admin (CR-163). `list_sender_details` and `save_sender_details` do the same for what each mailbox's `{{sender_...}}` tags say (CR-164) |
 | `email_yourself_a_test` | Write: send one email from a mailbox to the address you sign in with, and to no one else: a short message, or one of a sequence's emails. It keeps the mailbox's gap between emails and counts towards its daily cap (CR-163) |
 | `sync_mailbox` | Write: read a mailbox's new mail now instead of at its next check (CR-163) |
+| `pause_mailbox` | Write: stop every send from one mailbox, replies included, until a person resumes it in the app (CR-168) |
 | `reject_angle` | Write: `reject` a researched contact's first email with a reason, or `undo` your rejection within the undo window. Approving stays yours |
 | `withdraw_reply_draft` | Write: `discard` a reply draft, or `undo_approval` of an approved reply before it goes; nothing is sent |
 | `never_email_person` | Write: never email one address again, in every workspace; it cannot be undone (CR-164) |

@@ -204,16 +204,7 @@ export const MAIL_EVENT_CATALOG = Object.freeze({
     }),
     { topic: "mail" },
   ),
-  /** Sends from the mailbox are paused (Reconnect needed; the bounce pause is T-027's). */
-  mailboxPaused: defineEvent(
-    "mailbox.paused",
-    1,
-    z.strictObject({
-      mailboxId: idSchema("mbx"),
-      reason: z.enum(["reconnect_needed", "bounce_rate"]),
-    }),
-    { topic: "mail" },
-  ),
+  // `mailbox.paused`, both versions: `sending-catalog.ts`.
   /** Sends from the mailbox may go again (its owner reconnected it, or a person resumed it). */
   mailboxResumed: defineEvent(
     "mailbox.resumed",

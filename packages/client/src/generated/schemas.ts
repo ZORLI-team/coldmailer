@@ -597,6 +597,8 @@ export type DnsRecordCheck = {
   status: "pass" | "missing" | "invalid" | "lookup_failed";
   /** Why it is invalid: `null_mx`, `multiple_records`, `allows_anyone`, `no_policy` or `key_revoked`. */
   problem: string | null;
+  /** What to improve on a record that passes, with the change in `fix`; it never pauses sends. `no_reports`: the DMARC record names no address for reports (`rua`). */
+  warning: "no_reports" | null;
   found: string[];
   selector: string | null;
   fix: DnsRecordFix;
@@ -1207,9 +1209,11 @@ export type MailboxHealth = {
   /** `connected`; `degraded` (token refreshes keep failing); `reconnect_needed` (its owner must reconnect it, its sends are paused); `awaiting_transfer` (its owner left); `stopped`. */
   status: "connected" | "degraded" | "reconnect_needed" | "awaiting_transfer" | "stopped";
   sending: {
-    /** The bounce rate paused its sends until a person resumes them. */
+    /** The bounce rate or a person paused its sends until a person resumes them. */
     paused: boolean;
     pausedAt: number | null;
+    /** `bounce_rate`, or `manual` when a person paused it; null while not paused. */
+    pauseReason: "bounce_rate" | "manual" | null;
     slotsToday: number;
     /** Today's cap on the ramp. */
     dailyCap: number;
@@ -1234,6 +1238,10 @@ export type MailboxHealth = {
     /** The last failed read's code. */
     errorCode: string | null;
   };
+};
+
+export type PausedMailbox = {
+  mailbox: MailboxHealth;
 };
 
 export type ResumedMailbox = {

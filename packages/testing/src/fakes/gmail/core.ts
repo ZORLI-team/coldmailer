@@ -10,6 +10,8 @@ import type { TokenStore } from "./tokens.ts";
 export interface ScriptedFailure {
   status: 401 | 403 | 429 | 500 | 503;
   left: number;
+  /** Google's reason in the error body, such as `userRateLimitExceeded`. */
+  reason?: string | undefined;
 }
 
 export interface GmailCore {
@@ -33,13 +35,18 @@ const STATUS_NAMES: Record<number, string> = {
 };
 
 /** Google's JSON error body for its REST APIs. */
-export function googleError(c: Context, status: ContentfulStatusCode, message: string) {
+export function googleError(
+  c: Context,
+  status: ContentfulStatusCode,
+  message: string,
+  reason = STATUS_NAMES[status] ?? "unknown",
+) {
   return c.json(
     {
       error: {
         code: status,
         message,
-        errors: [{ message, domain: "global", reason: STATUS_NAMES[status] ?? "unknown" }],
+        errors: [{ message, domain: "global", reason }],
         status: STATUS_NAMES[status] ?? "UNKNOWN",
       },
     },

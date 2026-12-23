@@ -19,7 +19,7 @@ import { CloudflareToken } from "./components/cloudflare-token.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
 import { MainDomain } from "./components/main-domain.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-import { RecordFixes } from "./components/record-fixes.tsx";
+import { RecordFixes, RecordImprovements } from "./components/record-fixes.tsx";
 import { useDomainChanges, useDomains, type SendingDomain } from "./queries.ts";
 
 export const Route = createFileRoute("/mailboxes/domains/")({
@@ -64,6 +64,12 @@ function SendingDomainsScreen() {
               onRemove={setRemoving}
             />
             <RecordFixes
+              domains={domains.data.items}
+              cloudflare={domains.data.cloudflare.connected}
+              write={changes.write}
+              selector={changes.selector}
+            />
+            <RecordImprovements
               domains={domains.data.items}
               cloudflare={domains.data.cloudflare.connected}
               write={changes.write}

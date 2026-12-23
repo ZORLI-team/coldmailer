@@ -1,5 +1,6 @@
 /**
- * Sending domain events (F-022, built by T-028), spread into
+ * Sending domain events (F-022, built by T-028) and `mailbox.paused`
+ * (F-021, version 2 by CR-168; subject `mailbox:<id>`), spread into
  * `MAIL_EVENT_CATALOG` by `catalog.ts`, which is at its line limit. Payloads
  * carry ids and record names only. Subject: `domain:<id>`.
  */
@@ -10,6 +11,36 @@ import { defineEvent } from "./define.ts";
 const dnsRecord = z.enum(["mx", "spf", "dkim", "dmarc"]);
 
 export const SENDING_EVENTS = Object.freeze({
+  /** Sends from the mailbox are paused (Reconnect needed; the bounce pause is T-027's). */
+  mailboxPaused: defineEvent(
+    "mailbox.paused",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      reason: z.enum(["reconnect_needed", "bounce_rate"]),
+    }),
+    { topic: "mail" },
+  ),
+  /**
+   * Sends from the mailbox are paused, and why: it needs reconnecting; the
+   * share of its sends that bounced, were refused or drew complaints passed
+   * its limit; or a person paused it (`manual`).
+   */
+  mailboxPausedV2: defineEvent(
+    "mailbox.paused",
+    2,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      reason: z.enum([
+        "reconnect_needed",
+        "bounce_rate",
+        "manual",
+        "refusal_rate",
+        "complaint_rate",
+      ]),
+    }),
+    { topic: "mail" },
+  ),
   /**
    * A sending domain's MX, SPF, DKIM and DMARC records were checked over
    * DNS-over-HTTPS: when it was added, on demand, by the daily recheck or
