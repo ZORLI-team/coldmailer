@@ -1,12 +1,14 @@
 /**
  * What a campaign uses (AC-F013-2; CR-068): un-sharing a persona, an offer
  * or a mailbox is refused while a campaign targets the persona, sells the
- * offer or has the mailbox in its pool. Defined with `resourceUsage.define`
+ * offer or has the mailbox in its pool. An archived campaign sends nothing
+ * and its pool can no longer be edited, so it does not hold a mailbox
+ * (CR-157). Defined with `resourceUsage.define`
  * from the route registry.
  */
 import { CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
 import type { Id } from "@ce/core/ids";
-import { campaignMailboxes, campaigns, eq, type Database } from "@ce/db";
+import { and, campaignMailboxes, campaigns, eq, inArray, ne, type Database } from "@ce/db";
 import type { ResourceRef, UsageCheck } from "../../platform/ownership/index.ts";
 
 export const campaignUsage: UsageCheck = Object.freeze({
@@ -32,7 +34,13 @@ export const campaignUsage: UsageCheck = Object.freeze({
       case "mailbox":
         return (
           await workspace.select(campaignMailboxes, {
-            where: eq(campaignMailboxes.mailboxId, resource.resourceId),
+            where: and(
+              eq(campaignMailboxes.mailboxId, resource.resourceId),
+              inArray(
+                campaignMailboxes.campaignId,
+                workspace.values(campaigns, campaigns.id, ne(campaigns.status, "archived")),
+              ),
+            ),
             ...page,
           })
         ).map((row) => row.campaignId);

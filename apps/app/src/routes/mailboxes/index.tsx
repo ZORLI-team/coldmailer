@@ -3,20 +3,22 @@
  * design/screens/Mailboxes.dc.html; T-040): every mailbox with today's
  * sends against its cap, warm-up, bounces and health; what needs someone
  * (a mailbox to reconnect, one the bounce rate paused) with its fix; the
- * sending domains' checks; and the ways to connect a mailbox and to fix a
+ * sending domains' checks; who sees each of your own mailboxes (F-013); and the ways to connect a mailbox and to fix a
  * domain. The screen's parts live in `./index/`.
  */
 import { Button, EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { PageHeader } from "../../components/layout/page-header.tsx";
-import { OWNERSHIP_MANAGE, useHolds } from "../../lib/access.ts";
+import { OWNERSHIP_MANAGE, RESOURCES_SHARE, useHolds } from "../../lib/access.ts";
 import { mxw } from "./components/messages.ts";
 import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
+import { SharingDialog, SharingProblem } from "./index/components/sharing.tsx";
 import { useMailboxesStyles } from "../../styles/screens/mailboxes.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
-import { useMailboxHealth, useResume, type MailboxHealth } from "./index/queries.ts";
+import { useMailboxHealth, useResume, useShare, type MailboxHealth } from "./index/queries.ts";
 
 export const Route = createFileRoute("/mailboxes/")({
   component: MailboxesScreen,
@@ -26,9 +28,14 @@ function MailboxesScreen() {
   useMailboxesStyles();
   const health = useMailboxHealth();
   const resume = useResume();
+  const share = useShare();
+  const [sharing, setSharing] = useState<MailboxHealth | null>(null);
   // The server lets the one who connected a mailbox, or an Owner or Admin, resume it.
   const admin = useHolds(OWNERSHIP_MANAGE) === true;
   const mayResume = (mailbox: MailboxHealth) => mailbox.mine || admin;
+  // Only the one who connected a mailbox decides who sees its mail.
+  const shares = useHolds(RESOURCES_SHARE) !== false;
+  const mayShare = (mailbox: MailboxHealth) => mailbox.mine && shares;
   const onResume = (mailbox: MailboxHealth) => {
     resume.mutate(
       { path: { id: mailbox.id } },
@@ -57,13 +64,23 @@ function MailboxesScreen() {
         <ApiProblem area="mailboxes" error={resume.error} />
         <section className="ce-app-settings" aria-label={mxw("mailboxes.heading")}>
           <h2 className="ui-title">{mxw("mailboxes.heading")}</h2>
+          <SharingProblem error={share.error} />
           <MailboxesTable
             mailboxes={health.data.items}
             busy={resume.isPending}
             onResume={onResume}
             mayResume={mayResume}
+            onShare={setSharing}
+            mayShare={mayShare}
           />
         </section>
+        <SharingDialog
+          mailbox={sharing}
+          share={share}
+          onClose={() => {
+            setSharing(null);
+          }}
+        />
       </>
     );
 

@@ -144,7 +144,11 @@ export const PROBLEMS = {
   },
   mailboxes: {
     title: "mailboxes.problemTitle",
-    codes: { "auth.forbidden": "mailboxes.forbidden" },
+    codes: {
+      "auth.forbidden": "mailboxes.forbidden",
+      "ownership.in_use": "mailboxes.problem.inUse",
+      "ownership.not_owner": "mailboxes.problem.notOwner",
+    },
   },
   models: {
     title: "models.problemTitle",

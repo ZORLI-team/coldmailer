@@ -59,6 +59,8 @@
   "review.problem.noCampaign": "No campaign targets this persona yet. Create one on the Campaigns screen first.",
   "inbox.problem.assignNotAllowed": "Someone else is working on this conversation. An Owner or Admin can give it to you.",
   "inbox.problem.notShared": "Only conversations in shared mailboxes are assigned. This mailbox is private.",
+  "mailboxes.problem.inUse": "A campaign sends from this mailbox, so it stays shared. Take it out of the campaign's settings, or archive the campaign, then make it private.",
+  "mailboxes.problem.notOwner": "Only the person who connected this mailbox can change who sees it.",
   "events.problem.forbidden": "Only workspace admins can read the event log or send a failed event again.",
   "events.problem.alreadyReplayed": "That failed event was already sent again. Refresh to see its result.",
   "events.problem.notFound": "That failed event is no longer in this workspace."

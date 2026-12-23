@@ -1,9 +1,11 @@
 /**
  * The Mailboxes screen's data (F-018, F-021, F-022): every mailbox's health
- * and today's sending, the sending domains' checks, and resuming a mailbox
- * the bounce rate paused, which refreshes the list once it lands.
+ * and today's sending, the sending domains' checks, and the changes: resuming
+ * a mailbox the bounce rate paused, and sharing one or making it private
+ * (F-013), which refresh the lists once they land.
  */
 import {
+  useChangeResourceScope,
   useGetMailboxHealth,
   useListSendingDomains,
   useResumeMailboxSends,
@@ -29,5 +31,20 @@ export function useResume() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
   });
 }
+
+/** Shares a mailbox or makes it private; every list that says which refreshes. */
+export function useShare() {
+  const queryClient = useQueryClient();
+  return useChangeResourceScope({
+    onSuccess: () =>
+      Promise.all(
+        ["getMailboxHealth", "listMailboxes"].map((operation) =>
+          queryClient.invalidateQueries({ queryKey: [operation] }),
+        ),
+      ),
+  });
+}
+
+export type Share = ReturnType<typeof useShare>;
 
 export type Resume = ReturnType<typeof useResume>;
