@@ -75,6 +75,10 @@ export const contacts = sqliteTable(
     status: text("status").notNull(),
     importId: text("import_id"),
     addedBy: text("added_by").notNull(),
+    /** The company's page research found them on; null when someone else added them (CR-172). */
+    foundOn: text("found_on"),
+    /** A shared inbox its pages show (`info@`), offered while they have no address (CR-172). */
+    sharedAddress: text("shared_address"),
   },
   (table) => [
     uniqueIndex("contacts_workspace_email").on(table.workspaceId, table.email),

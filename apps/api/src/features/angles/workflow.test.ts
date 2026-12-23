@@ -24,7 +24,7 @@ import {
   useResearch,
   web,
 } from "./fixtures/angles.ts";
-import { ANGLE_PROMPT_VERSION } from "./prompts/angle-v4.ts";
+import { ANGLE_PROMPT_VERSION } from "./prompts/angle-v5.ts";
 import { writeAnglesInRun } from "./research-step.ts";
 
 useResearch();
@@ -116,6 +116,7 @@ describe("angles in the research run", () => {
           attempts: 1,
           reason: null,
           failedChecks: [],
+          attemptChecks: [[]],
         },
         actor: setUp.persona.actor,
         correlationId: params.correlationId,
@@ -147,6 +148,22 @@ describe("angles in the research run", () => {
     const { rows, events } = await anglesOf(setUp);
     expect(rows[0]).toMatchObject({ status: "ready", attempts: 2, failedChecks: [] });
     expect(events.map((event) => event.payload["attempts"])).toEqual([2]);
+  });
+
+  it("CR-173 an email without full stops is written once more, and what the first try failed is kept", async () => {
+    const setUp = await angleSetUp();
+    const answer = cleanAngle();
+    const slots = answer.slots.map(({ name, text }) => ({ name, text: text.replace(/[.?]$/, "") }));
+    script({ ...answer, slots }, answer);
+    await researched(setUp);
+    expect(angleCalls()[1]?.prompt).toContain("sentence_incomplete: The opener does not end");
+    const { rows, events } = await anglesOf(setUp);
+    expect(rows[0]).toMatchObject({ status: "ready", attempts: 2, failedChecks: [] });
+    expect(rows[0]?.attemptChecks?.map((tried) => tried.map((failure) => failure.check))).toEqual([
+      ["sentence_incomplete", "sentence_incomplete", "sentence_incomplete"],
+      [],
+    ]);
+    expect(events[0]?.payload["attemptChecks"]).toEqual([["sentence_incomplete"], []]);
   });
 
   it("AC-F040-2 a fabrication that survives the regeneration is flagged for a person, never ready", async () => {

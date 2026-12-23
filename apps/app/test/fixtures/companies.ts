@@ -69,6 +69,8 @@ export function companyRoutes(extra: Routes = {}): Routes {
             title: "Head of Finance",
             timeZone: "Europe/London",
             status: "new",
+            foundOn: null,
+            sharedAddress: null,
           },
           {
             id: "ct_01JD0000000000000000000002",
@@ -78,6 +80,8 @@ export function companyRoutes(extra: Routes = {}): Routes {
             title: null,
             timeZone: null,
             status: "new",
+            foundOn: "https://copperleafdigital.example/team",
+            sharedAddress: "info@copperleafdigital.example",
           },
         ],
         siteSignals: [],

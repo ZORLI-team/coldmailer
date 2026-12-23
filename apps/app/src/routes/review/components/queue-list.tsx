@@ -11,7 +11,11 @@ import { rw } from "./messages.ts";
 import { useQueuePage, type QueueItem } from "../queries.ts";
 
 function who(item: QueueItem): string {
-  if (item.email === null || item.email.status === "invalid") return rw("review.list.noEmail");
+  if (item.email === null)
+    return item.contactName === null
+      ? rw("review.list.addressNeeded")
+      : rw("review.list.whoNeedsAddress", { name: item.contactName });
+  if (item.email.status === "invalid") return rw("review.list.noEmail");
   const name = item.contactName ?? item.email.address;
   return item.title === null ? name : rw("review.list.who", { name, title: item.title });
 }

@@ -177,6 +177,7 @@ export async function reviewDetail(db: Database, member: PersonaViewer, contactI
     status: angle.status,
     flagReason: angle.reason,
     failedChecks: angle.failedChecks,
+    attemptChecks: angle.attemptChecks ?? [],
     company: {
       name: company?.name ?? company?.domain ?? angle.companyId,
       domain: company?.domain ?? null,

@@ -7,7 +7,11 @@
  *   claim about the prospect, an offer fact for one about the product);
  *   every label is in the context; every cited snippet appears word for
  *   word (whitespace folded) in the stored evidence or offer fact it names;
- * - every claim's words are in the first email;
+ * - every claim's words are in the first email; one that only repeats the
+ *   use case or the pain, internal notes no prospect reads, is left out
+ *   (CR-173);
+ * - the opener, the bridge and the ask end as sentences do, and the ask
+ *   asks a question (CR-173);
  * - every figure in the first email appears in the stored evidence or the
  *   offer facts (or the data values, or an attribute value, CR-128), so no
  *   number is invented;
@@ -64,6 +68,36 @@ function slotFailures(answer: AngleAnswer, context: AngleContext): AngleCheckFai
   return failures;
 }
 
+/** The body's slots that must read as sentences; the ask must also ask something. */
+const SENTENCE_SLOTS = ["opener", "bridge", "ask"] as const;
+const SENTENCE_END = /[.?!]["'”’)]*$/;
+/** A link after the last sentence is the lint's to judge, not this check's. */
+const LAST_LINK = /\s+(?:https?:\/\/|www\.)\S+$/i;
+
+function sentenceFailures(slots: Readonly<Record<string, string>>): AngleCheckFailure[] {
+  return SENTENCE_SLOTS.flatMap((name): AngleCheckFailure[] => {
+    const text = slots[name]?.trim().replace(LAST_LINK, "");
+    if (text === undefined) return [];
+    if (!SENTENCE_END.test(text))
+      return [
+        {
+          check: "sentence_incomplete",
+          detail: `The ${name} does not end with a full stop, a question mark or an exclamation mark.`,
+        },
+      ];
+    return name === "ask" && !text.includes("?")
+      ? [{ check: "sentence_incomplete", detail: "The ask is not a question." }]
+      : [];
+  });
+}
+
+/** True for a claim that only repeats the use case or the pain and is not in the email. */
+function isInternalNote(claim: string, answer: AngleAnswer, emailText: string): boolean {
+  const text = flat(claim);
+  if (flat(emailText).includes(text)) return false;
+  return [answer.use_case, answer.pain].some((note) => flat(note).includes(text));
+}
+
 function claimFailures(
   answer: AngleAnswer,
   context: AngleContext,
@@ -72,7 +106,8 @@ function claimFailures(
   const evidence = new Map(context.evidence.map((item) => [item.label, item]));
   const facts = new Map((context.offer?.facts ?? []).map((fact) => [fact.label, fact]));
   const failures: AngleCheckFailure[] = [];
-  const claims = answer.claims.map((claim, at): AngleClaim => {
+  const stated = answer.claims.filter((claim) => !isInternalNote(claim.text, answer, emailText));
+  const claims = stated.map((claim, at): AngleClaim => {
     const number = `claim ${String(at + 1)}`;
     const own = claim.about === "prospect" ? evidence : facts;
     if (!claim.sources.some((source) => own.has(source.label)))
@@ -156,6 +191,7 @@ export function checkAngle(answer: AngleAnswer, context: AngleContext): AngleRea
   return {
     failures: unique([
       ...empty,
+      ...sentenceFailures(slots),
       ...cited.failures,
       ...figureFailures(context, emailText),
       ...(email === null ? [] : lintFailures(context, email)),

@@ -5,6 +5,7 @@
 import { CONTACT_PAGE_PEOPLE_MAX, MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import { describe, expect, it } from "vitest";
 import { learnedFor, pickPeople, type ReadPage } from "./choose.ts";
+import { isSharedAddress, sharedAddressAmong } from "./shared.ts";
 import { addressesIn, isName, jsonLdPeople, readPage } from "./people.ts";
 import { isTitle, personaRank, seniorityOf } from "./titles.ts";
 
@@ -106,5 +107,12 @@ describe("people on a saved page", () => {
       examples: 2,
       confident: true,
     });
+  });
+
+  it("CR-172 a shared inbox is offered, never one for jobs or support", () => {
+    expect(isSharedAddress(`Info@${DOMAIN}`)).toBe(true);
+    expect(isSharedAddress(`priya@${DOMAIN}`)).toBe(false);
+    expect(sharedAddressAmong([`jobs@${DOMAIN}`, `priya@${DOMAIN}`])).toBeNull();
+    expect(sharedAddressAmong([`sales@${DOMAIN}`, `info@${DOMAIN}`])).toBe(`info@${DOMAIN}`);
   });
 });

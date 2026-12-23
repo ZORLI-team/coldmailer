@@ -95,6 +95,10 @@ export const reviewItemSchema = z
     status: angleStatus,
     flagReason: z.string().nullable(),
     failedChecks: z.array(z.object({ check: z.string(), detail: z.string() })),
+    attemptChecks: z.array(z.array(z.object({ check: z.string(), detail: z.string() }))).openapi({
+      description:
+        "What each try at writing the email failed, in order: an empty list for a try that passed. Empty for an email written before this was kept.",
+    }),
     company: z.object({
       name: z.string(),
       domain: z.string().nullable(),

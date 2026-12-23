@@ -26,6 +26,7 @@ import { attributesLayerOf } from "../attributes/index.ts";
 import { CAMPAIGN_ERRORS, campaignForPersona } from "../campaigns/index.ts";
 import { fitOf } from "../fit/index.ts";
 import { sendingPolicy } from "../send/index.ts";
+import { failedChecks } from "./check/checker.ts";
 import type { AngleContext } from "./context.ts";
 import { labelled } from "./context.ts";
 import { angleDrafted } from "./events.ts";
@@ -154,6 +155,7 @@ export async function writeAnglesInRun(
     };
     const fields = angleFieldsOf(base, writing, runtime.now());
     const outcome = outcomeOf(writing);
+    const attemptChecks = writing.attempts.map(({ reading }) => failedChecks(reading.failures));
     await commitAndDispatch(
       runtime,
       workspace.unitOfWork().add(insertAngleQuery(workspace, fields)),
@@ -161,7 +163,13 @@ export async function writeAnglesInRun(
         angleDrafted(
           { ...runtime, actor: params.actor, correlationId: params.correlationId },
           params.workspaceId,
-          { ...base, ...outcome, attempts: fields.attempts, failedChecks: outcome.checks },
+          {
+            ...base,
+            ...outcome,
+            attempts: fields.attempts,
+            failedChecks: outcome.checks,
+            attemptChecks,
+          },
         ),
       ],
       logger,
@@ -173,6 +181,7 @@ export async function writeAnglesInRun(
       contactId: person.id,
       status: outcome.status,
       attempts: fields.attempts,
+      attemptChecks,
     });
   }
   return summary;

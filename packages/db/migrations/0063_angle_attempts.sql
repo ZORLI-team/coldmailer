@@ -1,0 +1,1 @@
+ALTER TABLE `angles` ADD `attempt_checks` text;

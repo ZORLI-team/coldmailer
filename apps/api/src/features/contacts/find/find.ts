@@ -7,7 +7,8 @@
  *    (AC-F039-1);
  * 2. an address for each new person, and for each person the company has
  *    without one: the one their page shows, else the one the domain's
- *    learned pattern makes (AC-F039-1, AC-F039-2);
+ *    learned pattern makes (AC-F039-1, AC-F039-2); one without either is
+ *    saved without an address, for someone to add it (CR-172);
  * 3. the checks for those addresses, for the company's known addresses
  *    never checked, and for any whose checks are older than
  *    REVERIFY_EMAIL_AFTER_DAYS (AC-F039-2, AC-F039-4);
@@ -18,15 +19,25 @@
  * rows, so it adds no one twice.
  */
 import type { Id } from "@ce/core/ids";
-import { and, companies, eq, personaVersions, type ResearchPage } from "@ce/db";
+import { and, companies, eq, personaVersions, type Database, type ResearchPage } from "@ce/db";
 import { memoizedMx } from "../checks/mx.ts";
 import type { CheckDeps } from "../checks/run.ts";
-import { emailsOfCompany, isStale, peopleOfCompany } from "../store.ts";
-import { learnedFor, pickPeople, type ReadPage } from "./choose.ts";
+import { emailsOfCompany, isStale, peopleOfCompany, type ContactRow } from "../store.ts";
+import {
+  learnedFor,
+  matchingPeople,
+  onPages,
+  pickPeople,
+  type FoundPerson,
+  type ReadPage,
+} from "./choose.ts";
 import { nameParts } from "./names.ts";
 import { addressFor, type LearnedPattern } from "./patterns.ts";
 import { readPage } from "./people.ts";
 import { save, type FindContext, type FindInput, type FindSummary, type Target } from "./save.ts";
+import { sharedAddressAmong } from "./shared.ts";
+import type { PersonaTargets } from "./titles.ts";
+import { savedWithoutAddress } from "./unaddressed.ts";
 
 export {
   CONTACT_FINDING_ACTOR,
@@ -51,11 +62,13 @@ async function savedPages(
   return read;
 }
 
+type Found = Pick<Target, "address" | "source" | "detail">;
+
 function addressOf(
   person: { name: string; address: string | null; page: string | null },
   domain: string,
   learned: LearnedPattern | null,
-): Pick<Target, "address" | "source" | "detail"> | null {
+): Found | null {
   if (person.address !== null)
     return { address: person.address, source: "page", detail: person.page };
   const parts = nameParts(person.name);
@@ -63,6 +76,61 @@ function addressOf(
   const made = learned === null ? null : addressFor(learned.pattern, parts, domain);
   if (made === null || learned === null) return null;
   return { address: made, source: "pattern", detail: learned.pattern };
+}
+
+const NO_ADDRESS: Found = Object.freeze({ address: null, source: "page", detail: null });
+
+/** The new people to add: with an address, or without one when they may be saved so (CR-172). */
+async function newTargets(
+  db: Database,
+  domain: string,
+  read: readonly ReadPage[],
+  known: readonly ContactRow[],
+  learned: LearnedPattern | null,
+  persona: PersonaTargets,
+): Promise<Target[]> {
+  const given = (person: FoundPerson) => addressOf(person, domain, learned);
+  const without = await savedWithoutAddress(
+    db,
+    domain,
+    matchingPeople(read, known, persona).filter((person) => given(person) === null),
+    known,
+  );
+  return pickPeople(
+    read,
+    known,
+    persona,
+    (person) => given(person) !== null || without.has(person.name),
+  ).map((person) => ({
+    contactId: null,
+    name: person.name,
+    title: person.title,
+    foundOn: person.page,
+    ...(given(person) ?? NO_ADDRESS),
+  }));
+}
+
+/** The known people without an address, with one when a page or the pattern now gives it. */
+function knownTargets(
+  domain: string,
+  read: readonly ReadPage[],
+  known: readonly ContactRow[],
+  learned: LearnedPattern | null,
+): Target[] {
+  return known.flatMap((person) => {
+    if (person.email !== null || person.name === null) return [];
+    const shown = onPages(read, person.name);
+    const seen = { name: person.name, address: shown?.address ?? null, page: shown?.page ?? null };
+    return [
+      {
+        contactId: person.id as Id<"ct">,
+        name: person.name,
+        title: person.title,
+        foundOn: shown?.page ?? person.foundOn,
+        ...(addressOf(seen, domain, learned) ?? NO_ADDRESS),
+      },
+    ];
+  });
 }
 
 export async function findContacts(
@@ -91,38 +159,14 @@ export async function findContacts(
   );
   const read = await savedPages(context.pages, pages, domain);
   const learned = learnedFor(domain, read, known);
-  const picked = pickPeople(read, known, {
-    titles: version.titles.values,
-    seniority: version.seniority.values,
-  });
-
-  const targets: Target[] = [];
-  const wanting = [
-    ...picked.map((person) => ({ contactId: null, ...person, page: person.page })),
-    ...known.flatMap((person) =>
-      person.email === null && person.name !== null
-        ? [
-            {
-              contactId: person.id as Id<"ct">,
-              name: person.name,
-              title: person.title,
-              address: null,
-              page: null,
-            },
-          ]
-        : [],
-    ),
+  const targets = [
+    ...(await newTargets(runtime.db, domain, read, known, learned, {
+      titles: version.titles.values,
+      seniority: version.seniority.values,
+    })),
+    ...knownTargets(domain, read, known, learned),
   ];
-  for (const person of wanting) {
-    const found = addressOf(person, domain, learned);
-    if (found !== null)
-      targets.push({
-        contactId: person.contactId,
-        name: person.name,
-        title: person.title,
-        ...found,
-      });
-  }
+  const shared = sharedAddressAmong(read.flatMap((page) => page.reading.addresses));
   // Known addresses never checked, or checked too long ago, are checked again with their source.
   const now = runtime.now();
   const recheck = known.flatMap((person) => {
@@ -134,5 +178,5 @@ export async function findContacts(
     ];
   });
   const deps: CheckDeps = { mx: memoizedMx(context.resolver) };
-  return await save(context, input, { known, rows, learned, targets, recheck, deps });
+  return await save(context, input, { known, rows, learned, targets, shared, recheck, deps });
 }

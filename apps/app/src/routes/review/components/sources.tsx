@@ -37,7 +37,12 @@ function Contact({ item }: { item: ReviewItem }) {
       <span className="ui-label">{contact.name ?? rw("review.contact.noName")}</span>
       {contact.title === null ? null : <span className="ce-review__muted">{contact.title}</span>}
       {contact.email === null ? (
-        <span className="ce-review__muted">{rw("review.list.noEmail")}</span>
+        <>
+          <StatusChip tone="waiting">{rw("review.list.addressNeeded")}</StatusChip>
+          <Link to="/companies/$id" params={{ id: item.companyId }} className="ce-review__muted">
+            {rw("review.address.add")}
+          </Link>
+        </>
       ) : (
         <>
           <span className="ce-review__address">

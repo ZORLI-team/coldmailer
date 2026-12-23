@@ -252,6 +252,16 @@ describe("the review queue", () => {
     expect(pane.queryByText("Quote matches the saved page")).toBeNull();
   });
 
+  it("CR-173 an email written twice says what the first try failed", async () => {
+    const detail = "The opener does not end with a full stop.";
+    const attemptChecks = [[{ check: "sentence_incomplete", detail }], []];
+    installNetwork(reviewRoutes({ [ITEM]: () => json(200, reviewItem({ attemptChecks })) }));
+    renderAppAt(`/review?contact=${DANIEL}`);
+    const pane = await prospect();
+    await pane.findByText("Written twice: the first try failed a check");
+    pane.getByText(detail);
+  });
+
   it("CR-163 an email an agent rewrote says so, and approving names the version shown", async () => {
     const at = Date.UTC(2026, 10, 16, 9, 30);
     const network = installNetwork(

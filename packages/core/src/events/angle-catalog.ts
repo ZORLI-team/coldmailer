@@ -35,7 +35,14 @@ export const ANGLE_CHECKS = Object.freeze([
   /** The first email has more than its workspace's FIRST_EMAIL_MAX_LINKS links. */
   "too_many_links",
 ] as const);
-export type AngleCheck = (typeof ANGLE_CHECKS)[number];
+
+/** As version 1, and whether the email reads as sentences (CR-173). */
+export const ANGLE_CHECKS_V2 = Object.freeze([
+  ...ANGLE_CHECKS,
+  /** The opener, bridge or ask does not end as a sentence, or the ask is not a question. */
+  "sentence_incomplete",
+] as const);
+export type AngleCheck = (typeof ANGLE_CHECKS_V2)[number];
 
 /** Why an angle waits for a person instead of reaching review ready. */
 export const ANGLE_FLAG_REASONS = Object.freeze([
@@ -50,22 +57,34 @@ export const ANGLE_FLAG_REASONS = Object.freeze([
 ] as const);
 export type AngleFlagReason = (typeof ANGLE_FLAG_REASONS)[number];
 
+const drafted = {
+  contactId: idSchema("ct"),
+  companyId: idSchema("co"),
+  personaId: idSchema("prs"),
+  personaVersion: z.number().int().positive(),
+  runId: idSchema("cor"),
+  status: z.enum(["ready", "flagged"]),
+  /** 1, or 2 after the regeneration; 0 when no model answered. */
+  attempts: z.number().int().nonnegative(),
+  reason: z.enum(ANGLE_FLAG_REASONS).nullable(),
+};
+
 export const ANGLE_EVENTS = Object.freeze({
   /** An angle was written for a contact from a research run, ready for review or flagged. */
   angleDrafted: defineEvent(
     "angle.drafted",
     1,
+    z.strictObject({ ...drafted, failedChecks: z.array(z.enum(ANGLE_CHECKS)) }),
+    { topic: "research" },
+  ),
+  /** As version 1, with the sentence check, and the checks each try failed, in order (CR-173). */
+  angleDraftedV2: defineEvent(
+    "angle.drafted",
+    2,
     z.strictObject({
-      contactId: idSchema("ct"),
-      companyId: idSchema("co"),
-      personaId: idSchema("prs"),
-      personaVersion: z.number().int().positive(),
-      runId: idSchema("cor"),
-      status: z.enum(["ready", "flagged"]),
-      /** 1, or 2 after the regeneration; 0 when no model answered. */
-      attempts: z.number().int().nonnegative(),
-      reason: z.enum(ANGLE_FLAG_REASONS).nullable(),
-      failedChecks: z.array(z.enum(ANGLE_CHECKS)),
+      ...drafted,
+      failedChecks: z.array(z.enum(ANGLE_CHECKS_V2)),
+      attemptChecks: z.array(z.array(z.enum(ANGLE_CHECKS_V2))),
     }),
     { topic: "research" },
   ),

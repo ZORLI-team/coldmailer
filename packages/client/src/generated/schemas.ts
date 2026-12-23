@@ -2089,6 +2089,10 @@ export type Contact = {
   title: string | null;
   timeZone: string | null;
   status: string;
+  /** The company's page research found them on, or null. */
+  foundOn: string | null;
+  /** While they have no address: a shared inbox the company's pages show (such as info@), to use only if a person chooses it. Null otherwise. */
+  sharedAddress: string | null;
 };
 
 export type SiteSignal = {
@@ -2776,6 +2780,11 @@ export type ReviewItem = {
     check: string;
     detail: string;
   }[];
+  /** What each try at writing the email failed, in order: an empty list for a try that passed. Empty for an email written before this was kept. */
+  attemptChecks: {
+    check: string;
+    detail: string;
+  }[][];
   company: {
     name: string;
     domain: string | null;

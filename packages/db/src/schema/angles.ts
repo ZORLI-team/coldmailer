@@ -77,6 +77,8 @@ export const angles = sqliteTable(
     claims: text("claims", { mode: "json" }).$type<AngleClaim[]>().notNull(),
     /** The checks the last try failed; empty for a ready angle. */
     failedChecks: text("failed_checks", { mode: "json" }).$type<AngleCheckFailure[]>().notNull(),
+    /** What each try failed, in order (CR-173); null for an angle from before. */
+    attemptChecks: text("attempt_checks", { mode: "json" }).$type<AngleCheckFailure[][]>(),
     /** 1, or 2 after the regeneration; 0 when no model answered. */
     attempts: integer("attempts").notNull(),
     model: text("model"),

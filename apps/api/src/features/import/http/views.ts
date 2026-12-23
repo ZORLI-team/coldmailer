@@ -45,6 +45,8 @@ export function contactView(row: ContactRow): z.infer<typeof contactSchema> {
     title: row.title,
     timeZone: row.timeZone,
     status: row.status,
+    foundOn: row.foundOn,
+    sharedAddress: row.email === null ? row.sharedAddress : null,
   };
 }
 

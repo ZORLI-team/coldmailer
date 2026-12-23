@@ -32,6 +32,17 @@ describe("picking pages", () => {
     ]);
   });
 
+  it("CR-172 reads both the about and the team page when both are linked and there is room", () => {
+    const html = `<a href="/careers">Join our team</a><a href="/about">About</a><a href="/team">Team</a>`;
+    const links = linksOf(html, HOME, "northwind.example");
+    const both = ["https://northwind.example/about", "https://northwind.example/team"];
+    expect(pagesToRead(["About page"], links, HOME, 5)).toEqual(both);
+    expect(pagesToRead(["About page"], links, HOME, 1)).toEqual(both.slice(0, 1));
+    expect(pagesToRead(["Pricing page"], links, HOME, 5)).toEqual([
+      "https://northwind.example/pricing",
+    ]);
+  });
+
   it("guesses /<word> for a kind no link names, and reads DEFAULT_PAGES when the persona names none", () => {
     expect(pagesToRead(["Pricing page", "Customers"], [], HOME, 5)).toEqual([
       "https://northwind.example/pricing",

@@ -121,7 +121,7 @@ Each research run checks the HTML of the pages it stored (no request of its own)
 | --- | --- | --- |
 | Filter companies (`signal`, `withoutSignal` on `GET /v1/companies` and `list_companies`) | Yes | Yes, only for companies whose pages were read |
 | Evidence a first email may cite | Quotable ones only (not ad tags, site builders or tag managers), at most SITE_SIGNAL_EVIDENCE_MAX, ranked after the model's snippets (CR-170), `supports` `signal:<code>` | Never: a widget can load late or sit on a page research did not read |
-| Angle prompt (`angles.first_email.v4`) | Marked "site signal" with its label; used only when it supports the pain, in plain words, quoting the code it rests on; the email opens on what the company sells or whom it serves | Not given |
+| Angle prompt (`angles.first_email.v5`) | Marked "site signal" with its label; used only when it supports the pain, in plain words, quoting the code it rests on; the email opens on what the company sells or whom it serves | Not given |
 | Persona rules (fit's `signal` hard rule) | An `excluded` code turns the company away; each `boosted` code adds SITE_SIGNAL_BOOST_POINTS to the model's score (at most FIT_SCORE_MAX), named in the reason | A `required` code turns the company away |
 
 Persona rules run after size, region and disqualifier, before any model call, and never on a company whose pages were not read. A persona version saved without `siteSignals` keeps the previous version's; versions saved before CR-141 have none. The model is not shown the rules.

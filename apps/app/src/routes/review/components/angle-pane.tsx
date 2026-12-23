@@ -49,6 +49,18 @@ function Rewritten({ edit }: { edit: NonNullable<ReviewItem["edit"]> }) {
   );
 }
 
+/** What the first try failed, when the email was written again (CR-173). */
+function FirstTry({ item }: { item: ReviewItem }) {
+  const [first] = item.attemptChecks;
+  if (item.attemptChecks.length < 2 || first === undefined || first.length === 0) return null;
+  return (
+    <details className="ce-review__muted ui-small">
+      <summary>{rw("review.firstTry.title")}</summary>
+      {first.map((each) => each.detail).join(" ")}
+    </details>
+  );
+}
+
 function Checks({ item }: { item: ReviewItem }) {
   if (item.edit !== null) return <Rewritten edit={item.edit} />;
   if (item.status === "ready")
@@ -137,6 +149,7 @@ function Body({ item }: { item: ReviewItem }) {
             </div>
           </div>
           <Checks item={item} />
+          <FirstTry item={item} />
         </div>
         <Sources item={item} />
       </div>
