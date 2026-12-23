@@ -69,6 +69,26 @@ describe("Pause all sending over MCP", () => {
   });
 });
 
+describe("Reading a settings section over MCP", () => {
+  it("CR-165 an unknown section answers the names there are, and the log says what was refused", async () => {
+    const t = await outreachTeam(api);
+    const refused = await callTool(api, t.ownerToken, "get_workspace_setting", {
+      section: "provider_apps",
+    });
+    expect(refusal(refused).code).toBe("not_found");
+    expect(JSON.stringify(refused.content)).toContain("send_window");
+    expect(api.logs.map(({ line }) => line)).toContainEqual(
+      expect.objectContaining({
+        msg: "mcp call failed",
+        tool: "get_workspace_setting",
+        code: "setting.unknown_section",
+        kind: "permanent",
+        status: 404,
+      }),
+    );
+  });
+});
+
 describe("the other new updates over MCP", () => {
   it("CR-125 choose_model saves a profile with maxTokens and removes it, by action", async () => {
     const t = await outreachTeam(api);
