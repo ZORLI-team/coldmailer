@@ -66,7 +66,7 @@ export interface StepReads {
   companies: Read<Schemas.CompanyPage>;
   /** The first persona's calibration; null when there is no persona yet. */
   calibration: Read<Schemas.Calibration | null>;
-  campaigns: Read<readonly Schemas.CampaignSummary[]>;
+  campaigns: Read<{ items: readonly Schemas.CampaignSummary[] }>;
 }
 
 export interface Outcome {

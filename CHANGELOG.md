@@ -166,6 +166,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Campaigns no longer shows "This page stopped working" when you open it after Home (CR-161).
 - Saved settings that were ignored, and one place for configuration (CR-156):
   - Approval reminders count their working hours in the workspace's own send window, not the default one.
   - The new campaign wizard and the last step of connecting a mailbox show the workspace's own daily cap and ramp, not the defaults.

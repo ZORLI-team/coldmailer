@@ -108,11 +108,11 @@ export function calibrationStep(reads: StepReads): Outcome {
   };
 }
 
-export function campaignStep(campaigns: readonly Schemas.CampaignSummary[]): Outcome {
-  const launched = campaigns.find((campaign) => campaign.launchedAt !== null);
+export function campaignStep(list: { items: readonly Schemas.CampaignSummary[] }): Outcome {
+  const launched = list.items.find((campaign) => campaign.launchedAt !== null);
   if (launched !== undefined)
     return { status: "done", detail: ht("step.campaign.done", { name: launched.name }) };
-  const draft = campaigns.find((campaign) => campaign.status === "draft");
+  const draft = list.items.find((campaign) => campaign.status === "draft");
   if (draft === undefined) return { status: "todo", detail: ht("step.campaign.todo") };
   return {
     status: "waiting",
