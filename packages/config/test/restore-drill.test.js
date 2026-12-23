@@ -52,7 +52,11 @@ async function run(
 const searchFor = (db, word) =>
   db.prepare("SELECT rowid FROM inbox_search WHERE inbox_search MATCH ?").all(word).length;
 
-describe("scripts/restore-drill.mjs", () => {
+// Each test applies every migration to a SQLite file, which on a busy CI runner
+// passes Vitest's default of five seconds (CR-165).
+const DRILL_TIMEOUT_MS = 30_000;
+
+describe("scripts/restore-drill.mjs", { timeout: DRILL_TIMEOUT_MS }, () => {
   it("AC-F053-1 the drill restores D1 to its bookmark with Time Travel and finds the search index whole", async () => {
     const d1 = fakeD1();
     indexMessage(d1.db, "msg_1", "Hello from Acme");
