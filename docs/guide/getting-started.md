@@ -194,7 +194,7 @@ Replies land in the **Inbox**, sorted by what they need (**Needs reply**, **Need
 
 **Ask your agent:** `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.`
 
-When someone asks you to stop, they are never emailed again, from any mailbox or campaign: by the unsubscribe button in their mail app, the link in your footer, or a reply that says so. If they ask you some other way, such as by phone, add them under **Campaigns → Do-not-contact list → One person's email address**.
+When someone asks you to stop, they are never emailed again, from any mailbox or campaign: by the unsubscribe button in their mail app, the link in your footer, or a reply that says so. If they ask you some other way, such as by phone, add them under **Do not contact → One person's email address**.
 
 **Results** shows what is working: replies and bounces by persona, angle, the first email's subject line, step and mailbox. Subject lines and bounces are counted from the version that added them on; earlier emails are not in them.
 

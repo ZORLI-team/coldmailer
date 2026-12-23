@@ -7,7 +7,7 @@
  * `tracking-domains`, `attributes` (CR-127), `developers`), to
  * docs/screenshots/settings/, and Attributes with a teammate picked under
  * Whose values (`attributes-team`, CR-129), and the sending rules sheet open
- * (`sending`, CR-139), Delete a person's sheet open (`data-rights`, CR-139), and Members who left
+ * (`sending`, CR-139), Company details open (`company-details`, CR-164), Delete a person's sheet open (`data-rights`, CR-139), and Members who left
  * with Give to…'s sheet open (`transfers`, CR-139, the waiting items stubbed)
  * and booked meetings (booking-shots.ts, CR-158);
  * Settings: deployment (``, `tested`, `agent-client`), to
@@ -103,6 +103,28 @@ export async function openSendingRules(stack: Stack, page: Page): Promise<void> 
   await page.getByRole("dialog", { name: "Sending rules" }).waitFor();
 }
 
+/** Settings with Company details open and filled in, with a tag of its own (CR-164). */
+export async function openCompanyDetails(stack: Stack, page: Page): Promise<void> {
+  await openSettingsScreen(stack, page, "/settings", "Settings");
+  await openSheetAtTop(
+    page.getByRole("region", { name: "Company details" }).getByRole("button", { name: "Edit" }),
+  );
+  const sheet = page.getByRole("dialog", { name: "Company details" });
+  for (const [label, text] of [
+    ["Company name", "Brightside"],
+    ["Company email", "hello@brightside.example"],
+    ["Phone", "+44 20 7946 0000"],
+    ["Website", "https://brightside.example"],
+    ["Postal address", "Brightside Ltd, 1 Example Street, London"],
+    ["Opt-out line", "Rather not hear from me? {{unsubscribe_link}}"],
+  ] as const)
+    await sheet.getByLabel(label, { exact: true }).fill(text);
+  await sheet.getByRole("button", { name: "Add your own tag" }).click();
+  await sheet.getByLabel("Tag 1 name").fill("vat_number");
+  await sheet.getByLabel("Tag 1 text").fill("GB 123 4567 89");
+  await sheet.getByLabel("Company name", { exact: true }).focus();
+}
+
 /** Settings with Data and privacy's Delete a person sheet open (CR-139). */
 export async function openDeletePerson(stack: Stack, page: Page): Promise<void> {
   await openSettingsScreen(stack, page, "/settings", "Settings");
@@ -192,6 +214,9 @@ export async function shootSettings(
       openSettingsScreen(stack, page, path, heading),
     );
   await shootIn("settings", "sending", SETTINGS_WIDTHS, (page) => openSendingRules(stack, page));
+  await shootIn("settings", "company-details", SETTINGS_WIDTHS, (page) =>
+    openCompanyDetails(stack, page),
+  );
   await shootIn("settings", "data-rights", SETTINGS_WIDTHS, (page) =>
     openDeletePerson(stack, page),
   );
