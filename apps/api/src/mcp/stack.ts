@@ -9,12 +9,14 @@
 import { BRAND } from "@ce/brand";
 import { KV_TTL_MIN_SECONDS } from "@ce/core/constants";
 import { toAppError } from "@ce/core/errors";
+import type { LogFields } from "@ce/core/logger";
 import type { Context } from "hono";
 import { rateLimiterOf, workerSecretsOf } from "../config/index.ts";
 import { facadeFor } from "../http/routes/auth/current.ts";
 import type { Api, AppEnv } from "../http/types.ts";
 import {
   agentStackOf,
+  AgentToolError,
   type AgentDiscoveryCache,
   type AgentStack,
 } from "../platform/buildbase/index.ts";
@@ -84,6 +86,24 @@ function executionOf(c: Context<AppEnv>): Context<AppEnv>["executionCtx"] | unde
   }
 }
 
+/**
+ * A failed call for the log. A tool's refusal (`AgentToolError`) carries the
+ * route's answer, so the line names that error code and status instead of
+ * calling every refusal unexpected (CR-165); its message stays out of the log.
+ */
+function failureOf(error: unknown): LogFields {
+  if (error instanceof AgentToolError) {
+    const code = error.details?.["code"];
+    return {
+      code: typeof code === "string" ? code : error.code,
+      kind: error.retryable ? "retryable" : "permanent",
+      status: error.status ?? null,
+    };
+  }
+  const { code, kind } = toAppError(error);
+  return { code, kind };
+}
+
 export async function agentStackFor(c: Context<AppEnv>, api: Api): Promise<AgentStack> {
   const [server, secret] = await Promise.all([
     facadeFor(c).server(),
@@ -111,12 +131,10 @@ export async function agentStackFor(c: Context<AppEnv>, api: Api): Promise<Agent
     rateLimit: limitPerPerson(rateLimiterOf(c.env, "mcp")),
     cache: kvDiscoveryCache(c.env.CACHE),
     onError: (error, where) => {
-      const { code, kind } = toAppError(error);
       logger.warn("mcp call failed", {
         method: where.method,
         tool: where.tool ?? null,
-        code,
-        kind,
+        ...failureOf(error),
       });
     },
   });
