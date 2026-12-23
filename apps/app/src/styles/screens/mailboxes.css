@@ -24,3 +24,9 @@
 .ce-chip + .ce-mailboxes__actions {
   margin-top: var(--space-2);
 }
+/* A desktop has a column of its own for them: they stay on one line. */
+@media (min-width: 1200px) {
+  .ce-mailboxes__actions {
+    flex-wrap: nowrap;
+  }
+}

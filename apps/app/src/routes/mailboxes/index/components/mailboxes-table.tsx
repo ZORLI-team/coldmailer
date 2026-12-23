@@ -87,7 +87,7 @@ function PauseButton({
         address: mailbox.address,
       })}
     >
-      {mxw(paused ? "mailboxes.resume" : "mailboxes.pause")}
+      {mxw(paused ? "mailboxes.unpause" : "mailboxes.pause")}
     </Button>
   );
 }
