@@ -1,0 +1,8 @@
+{
+  "timeZone.choose": "Choose a time zone",
+  "timeZone.search": "Search by city, country or offset",
+  "timeZone.none": "No time zone matches. Try the largest city nearby, or the country.",
+  "timeZone.common": "Common",
+  "timeZone.all": "All time zones",
+  "timeZone.now": "{time} there now"
+}

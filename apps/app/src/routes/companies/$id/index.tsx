@@ -33,6 +33,7 @@ import { PersonDialog } from "../components/person-dialog.tsx";
 import { SiteSignals } from "../components/site-signals.tsx";
 import { useCompaniesStyles } from "../../../styles/screens/companies.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { TimeZoneText } from "../../../components/time-zone/time-zone-text.tsx";
 import { AccountPanel } from "../../../components/account/account-panel.tsx";
 import { Timeline } from "../../../components/account/timeline.tsx";
 import { CAMPAIGNS_LAUNCH, useHolds } from "../../../lib/access.ts";
@@ -135,7 +136,16 @@ function People({ company }: { company: Company }) {
                   <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
                 )}
               </TableCell>
-              <TableCell>{person.timeZone ?? cow("companies.people.noTimeZone")}</TableCell>
+              <TableCell>
+                {person.timeZone === null ? (
+                  cow("companies.people.noTimeZone")
+                ) : (
+                  <TimeZoneText
+                    zone={person.timeZone}
+                    className="ce-companies__secondary ui-small"
+                  />
+                )}
+              </TableCell>
               {mayEdit ? (
                 <TableCell>
                   <Button

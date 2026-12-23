@@ -75,8 +75,9 @@ export interface FocusRing {
 
 /**
  * Tabs through the page and records the focus ring each stop draws: the
- * outline of the element, of the span a visually hidden radio styles, or of
- * the card a ChoiceCards radio or checkbox sits in (the card is the target).
+ * outline of the element, of the span a visually hidden radio styles, of the
+ * card a ChoiceCards radio or checkbox sits in (the card is the target), or
+ * of the box a TagInput's borderless input sits in with its tags.
  */
 export async function focusRings(page: Page, stops: number): Promise<FocusRing[]> {
   const rings: FocusRing[] = [];
@@ -92,7 +93,9 @@ export async function focusRings(page: Page, stops: number): Promise<FocusRing[]
       const drawn =
         active.matches(".ce-segmented input") && active.nextElementSibling
           ? active.nextElementSibling
-          : (active.closest(".ce-choice-card") ?? active);
+          : active.matches(".ce-combobox__control input")
+            ? (active.closest(".ce-combobox__control") ?? active)
+            : (active.closest(".ce-choice-card") ?? active);
       const style = getComputedStyle(drawn);
       return {
         html: active.outerHTML.slice(0, 120),

@@ -106,5 +106,17 @@
   "mailboxConnect.removed": "{address} is removed.",
   "mailboxConnect.done": "Mailbox connected. Replies to its emails will arrive in your inbox.",
   "mailboxConnect.reconnected": "Mailbox reconnected. Sending and syncing resume.",
-  "mailboxConnect.problem.other": "The mailbox was not connected ({code}). Try again, or ask an admin."
+  "mailboxConnect.problem.other": "The mailbox was not connected ({code}). Try again, or ask an admin.",
+  "mailboxConnect.service.label": "Mail service",
+  "mailboxConnect.service.hint": "Pick yours to fill in its servers, or type them below.",
+  "mailboxConnect.service.other": "Another service",
+  "mailboxConnect.service.zoho": "Zoho Mail",
+  "mailboxConnect.service.zohoHint": "These are Zoho's servers for a company's own domain. If your account is in another region, copy yours from Settings, Mail accounts in Zoho Mail. With two-factor sign-in on, use an app password.",
+  "mailboxConnect.service.fastmail": "Fastmail",
+  "mailboxConnect.service.namecheap": "Namecheap Private Email",
+  "mailboxConnect.service.ionos": "IONOS",
+  "mailboxConnect.service.icloud": "iCloud Mail",
+  "mailboxConnect.service.yahoo": "Yahoo Mail",
+  "mailboxConnect.service.appPassword": "Needs an app password, made in your account's security settings. Your usual password will not work.",
+  "mailboxConnect.service.mailboxPassword": "Sign in with the mailbox's own password."
 }

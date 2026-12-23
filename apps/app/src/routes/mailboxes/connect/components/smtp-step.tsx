@@ -14,6 +14,8 @@ import { WizardFooter, WizardQuestion } from "../../../../components/wizard/wiza
 import { mt, type ConnectWord } from "./messages.ts";
 import { useConnectSmtp, type ConnectOptions, type Visibility } from "../queries.ts";
 import { Choice } from "./choice.tsx";
+import { OTHER_SERVICE } from "./mail-services.ts";
+import { ServiceField } from "./service-field.tsx";
 import { checkSentBy, SmtpCode, type CheckSent } from "./smtp-code.tsx";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import type { StepId } from "./steps.ts";
@@ -54,6 +56,7 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
   const formId = useId();
   const [visibility, setVisibility] = useState<Visibility>("personal");
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [service, setService] = useState(OTHER_SERVICE);
   const [check, setCheck] = useState<CheckSent | null>(null);
   const [code, setCode] = useState("");
   const connect = useConnectSmtp();
@@ -172,6 +175,18 @@ export function SmtpStep({ steps, current, options, back, onConnected }: SmtpSte
         >
           <Input type="password" autoComplete="new-password" required {...field("password")} />
         </Field>
+        <ServiceField
+          value={service}
+          onChange={(id, picked) => {
+            setService(id);
+            // Another service keeps what is there: it may be nearly right.
+            if (picked === null) return;
+            const { smtpHost, smtpPort: port, imapHost } = picked;
+            setDraft({ ...draft, smtpHost, smtpPort: port, imapHost });
+            setCheck(null);
+            setCode("");
+          }}
+        />
         <Field label={mt("mailboxConnect.smtp.smtpHost")}>
           <Input required spellCheck={false} {...field("smtpHost")} />
         </Field>

@@ -164,8 +164,8 @@ describe("the review queue", () => {
     );
     const picked = await dialog.findByRole("radio", { name: "Agency finance leads" });
     expect(picked.getAttribute("aria-checked")).toBe("true");
-    expect(dialog.getByRole<HTMLInputElement>("textbox", { name: /time zone/ }).value).toBe(
-      "America/New_York",
+    expect(dialog.getByRole("combobox", { name: /time zone/ }).textContent).toBe(
+      "New York, United States",
     );
     await userEvent.click(dialog.getByRole("button", { name: "Approve and enrol" }));
     await screen.findByText("Enrolled Daniel Okafor");

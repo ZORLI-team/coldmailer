@@ -12,6 +12,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Changed
 
+- Fewer fields to type by heart (CR-174).
+  - **Time zones** are picked from a list you search by city, country, offset or abbreviation, with the time there now, instead of typing a name such as `Europe/London`. This covers Review, enrolling by hand and a person's details. A company's people show the city, country and local time.
+  - **Personas** take job titles, industries, places, keywords and pages as tags, with suggestions; anything else can still be typed. Company size has usual ranges to pick.
+  - **Connecting a mailbox with SMTP and IMAP** can fill in the servers for Zoho Mail, Fastmail, Namecheap Private Email, IONOS, iCloud Mail and Yahoo Mail.
 - First emails no longer open with an ad tag found on a prospect's site (CR-170). They open on what the company sells or whom it serves, and mention online booking, live chat or a job board only when it supports the problem you solve (prompt `angles.first_email.v4`).
   - Ad signals now say what is known, for example "Has a Meta pixel" instead of "Runs Meta (Facebook) ads". They still filter companies and work in persona rules. Drafts already written do not change: research a company again for a new one.
 - **Review** no longer calls an address "Verified" when nobody checked its mailbox (CR-171). An imported address says "Imported, mailbox not checked", and one made from the company's address pattern says "Mailbox not checked". Who may be enrolled does not change. The API and agent tools answer the `reason` beside the status.

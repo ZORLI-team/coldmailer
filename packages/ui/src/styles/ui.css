@@ -231,6 +231,80 @@ body {
   max-height: var(--radix-select-content-available-height);
 }
 
+/* Combobox (one value: a button that opens a searchable list) and TagInput
+   (several values: tags in the field, suggestions under it) */
+.ce-ui-combobox {
+  width: max(var(--radix-popover-trigger-width), 280px);
+  max-width: calc(100vw - var(--space-8));
+  padding: 0;
+}
+.ce-ui-combobox .ce-command {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ce-ui-combobox .ce-ui-command-list {
+  max-height: min(320px, calc(var(--radix-popover-content-available-height) - var(--space-16)));
+}
+/* A long name wraps on a phone: room above and below it. */
+.ce-ui-combobox .ce-command__item {
+  padding-block: var(--space-2);
+}
+.ce-ui-combobox__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ce-ui-combobox__detail {
+  margin-left: auto;
+  color: var(--ink-secondary);
+  font: var(--type-ui-small);
+  white-space: nowrap;
+}
+.ce-command__item[aria-selected="true"] .ce-ui-combobox__detail {
+  color: inherit;
+}
+.ce-ui-tags {
+  position: relative;
+  min-width: 0;
+}
+.ce-ui-tags .ce-combobox__control {
+  cursor: text;
+}
+.ce-ui-tags .ce-combobox__control[aria-invalid="true"] {
+  border-color: var(--caution);
+}
+.ce-ui-tags .ce-tag {
+  max-width: 100%;
+  height: auto;
+  min-height: 26px;
+  overflow-wrap: anywhere;
+}
+.ce-ui-tags .ce-tag button {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+}
+.ce-ui-tags .ce-tag button:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+}
+.ce-ui-tags__list {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  z-index: var(--z-popover);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.ce-ui-tags__list .ce-combobox__option {
+  box-sizing: border-box;
+}
+.ce-ui-tags__list .ce-combobox__option:hover {
+  background: var(--surface-muted);
+}
+
 /* Dialogs and the drawer: the scrim, then the panel */
 .ce-ui-overlay {
   position: fixed;

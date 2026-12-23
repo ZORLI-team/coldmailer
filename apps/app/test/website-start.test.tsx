@@ -119,13 +119,13 @@ describe("starting from the website", () => {
       productUrl: "https://invoicebot.example",
     });
     const who = await screen.findByRole("region", { name: "Who to write to" });
-    const titles = await within(who).findByRole("textbox", { name: "Job titles, one a line" });
+    const titles = await within(who).findByRole("combobox", { name: "Job titles" });
     expect(within(who).getByText("20 to 200")).toBeTruthy();
     expect(screen.getByText(/^3 emails over 9 days/)).toBeTruthy();
     expect(await violations()).toEqual([]);
     expect(network.sent(CREATE_OFFER)).toHaveLength(0);
 
-    await user.type(titles, "\nFounder");
+    await user.type(titles, "Founder");
     await user.click(screen.getByRole("button", { name: "Save and go on to: Connect a mailbox" }));
     await waitFor(() => {
       expect(window.location.pathname).toBe("/mailboxes/connect");

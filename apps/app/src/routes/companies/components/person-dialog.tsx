@@ -18,6 +18,7 @@ import {
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
+import { TimeZoneField } from "../../../components/time-zone/time-zone-field.tsx";
 import { t } from "../../../messages/index.ts";
 import { usePersonSave, type Person } from "../queries.ts";
 import { cow, type CompaniesWord } from "./messages.ts";
@@ -25,11 +26,11 @@ import { cow, type CompaniesWord } from "./messages.ts";
 type FieldName = "name" | "title" | "email" | "timeZone";
 type Values = Record<FieldName, string>;
 
+/** What is typed; the time zone is picked (CR-174). */
 const FIELDS: readonly { name: FieldName; label: CompaniesWord; hint?: CompaniesWord }[] = [
   { name: "name", label: "companies.people.nameField" },
   { name: "title", label: "companies.people.titleField" },
   { name: "email", label: "companies.people.email", hint: "companies.people.emailHint" },
-  { name: "timeZone", label: "companies.people.timeZone", hint: "companies.people.timeZoneHint" },
 ];
 
 const valuesOf = (person: Person): Values => ({
@@ -41,9 +42,10 @@ const valuesOf = (person: Person): Values => ({
 
 /** What changed, a removed title as null. */
 function changesOf(before: Values, after: Values) {
-  const changed = FIELDS.map(({ name }) => [name, after[name].trim()] as const).filter(
-    ([name, value]) => value !== before[name],
-  );
+  const names = [...FIELDS.map(({ name }) => name), "timeZone" as const];
+  const changed = names
+    .map((name) => [name, after[name].trim()] as const)
+    .filter(([name, value]) => value !== before[name]);
   return Object.fromEntries(
     changed.map(([name, value]) => [name, name === "title" && value === "" ? null : value]),
   );
@@ -105,6 +107,15 @@ export function PersonDialog({
                 />
               </Field>
             ))}
+            <TimeZoneField
+              label={cow("companies.people.timeZone")}
+              hint={cow("companies.people.timeZoneHint")}
+              value={values.timeZone}
+              onChange={(timeZone) => {
+                setValues({ ...values, timeZone });
+              }}
+              {...(before.timeZone === "" ? { noneLabel: cow("companies.people.noTimeZone") } : {})}
+            />
             <ApiProblem area="companies" error={save.error} />
           </DialogBody>
           <DialogFooter>

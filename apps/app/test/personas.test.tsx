@@ -125,12 +125,11 @@ describe("editing a persona", () => {
     await openTab("Who fits");
     const titles = part(form, "Who you write to");
     expect(titles.getByLabelText<HTMLTextAreaElement>("Why").value).toMatch(/billing sits/);
-    expect(titles.getByLabelText<HTMLInputElement>("Title 4").value).toBe("Founder");
+    expect(titles.getByRole("button", { name: "Remove Founder" })).toBeTruthy();
     expect(await violations()).toEqual([]);
 
-    await userEvent.click(titles.getByRole("button", { name: "Add title" }));
-    await userEvent.type(titles.getByLabelText("Title 5"), "Controller");
-    await userEvent.click(titles.getByRole("button", { name: "Remove title 1" }));
+    await userEvent.type(titles.getByRole("combobox", { name: "Job titles" }), "Controller{Enter}");
+    await userEvent.click(titles.getByRole("button", { name: "Remove Head of Finance" }));
     await userEvent.click(part(form, "Seniority").getByLabelText("Director"));
     const skip = part(form, "Skip when");
     await userEvent.type(skip.getByLabelText("Why"), " Small teams rarely send many invoices.");
@@ -224,7 +223,7 @@ describe("building a persona", () => {
     expect(network.sent(CREATE)).toHaveLength(0);
     await userEvent.type(form.getByLabelText("Name"), "Agency finance lead");
     const titles = part(form, "Who you write to");
-    await userEvent.type(titles.getByLabelText("Title 1"), "Head of Finance");
+    await userEvent.type(titles.getByRole("combobox", { name: "Job titles" }), "head of finance");
     await userEvent.type(titles.getByLabelText("Why"), "Billing sits with finance.");
     expect(await violations()).toEqual([]);
     await userEvent.click(form.getByRole("button", { name: "Save persona" }));

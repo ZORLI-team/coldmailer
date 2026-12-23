@@ -137,7 +137,7 @@
   "sequences.enrol.mailbox": "Send from",
   "sequences.enrol.noMailbox": "Connect a mailbox first",
   "sequences.enrol.timeZone": "Time zone",
-  "sequences.enrol.timeZoneHint": "The prospect's, such as Europe/Berlin. Leave it empty to use the one stored for the contact.",
+  "sequences.enrol.timeZoneHint": "The prospect's. Their emails go out in its working hours.",
   "sequences.enrol.slot": "{name}",
   "sequences.enrol.aiSlot": "{name} (written by AI for this contact)",
   "sequences.enrol.optional": "Optional: left out when empty.",
@@ -150,5 +150,6 @@
   "templates.sequence.emptyTitle": "No sequence templates yet",
   "templates.sequence.emptyText": "The shared library has no sequence templates for this choice. Write the sequence step by step instead.",
   "templates.sequence.steps": "{steps} emails over {days} days",
-  "templates.sequence.started": "Started {name} from a template."
+  "templates.sequence.started": "Started {name} from a template.",
+  "sequences.enrol.timeZoneStored": "The one stored for the contact"
 }

@@ -17,6 +17,7 @@ import { seedDemoDatabase } from "./demo-seed.ts";
 import { openDemoPersona } from "./personas-shots.ts";
 import { openProspect, openReview } from "./review-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
+import { pickTimeZone } from "./time-zone.ts";
 import { startStack, type Stack } from "./stack.ts";
 
 let stack: Stack;
@@ -124,7 +125,11 @@ describe("the review queue", () => {
     const dialog = page.getByRole("dialog", { name: "Approve and enrol Arjun Mehta" });
     // The demo campaign targets the persona; its sequence's first email is the angle's (T-053).
     await dialog.locator("label.ce-check", { hasText: "Agency finance leads" }).click();
-    await dialog.getByRole("textbox", { name: "Prospect's time zone" }).fill("Asia/Kolkata");
+    await pickTimeZone(
+      dialog.getByRole("combobox", { name: "Prospect's time zone" }),
+      "india",
+      "Kolkata, India",
+    );
     await dialog.getByRole("button", { name: "Approve and enrol" }).click();
     await page.getByText("Enrolled Arjun Mehta").waitFor();
     await prospect(page).getByText("Approved with your edits and enrolled").waitFor();

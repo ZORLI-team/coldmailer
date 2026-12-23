@@ -21,7 +21,7 @@
   "offer.proofPoints": "Proof they may cite",
   "persona": "Who to write to",
   "persona.name": "Name",
-  "persona.titles": "Job titles, one a line",
+  "persona.titles": "Job titles",
   "persona.industries": "Kinds of company",
   "persona.staff": "Staff",
   "persona.staff.between": "{least} to {most}",
@@ -37,5 +37,8 @@
   "save": "Save and go on to: {title}",
   "saveHome": "Save and go to Home",
   "saving": "Saving",
-  "saved": "Saved. You can change any of it later."
+  "saved": "Saved. You can change any of it later.",
+  "persona.titles.remove": "Remove {value}",
+  "persona.titles.add": "Add “{text}”",
+  "persona.titles.suggestions": "Suggestions"
 }

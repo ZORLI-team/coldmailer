@@ -15,6 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { finishSetup } from "./setup-flow.ts";
+import { pickTimeZone } from "./time-zone.ts";
 import { startStack, type Stack } from "./stack.ts";
 
 let stack: Stack;
@@ -121,7 +122,11 @@ describe("the sequence screens", () => {
     const form = page.getByRole("form", { name: "Enrol a contact" });
     await form.getByLabel("Email address", { exact: true }).fill("arjun@lumenworks.example");
     await form.getByLabel("Name (optional)", { exact: true }).fill("Arjun Mehta");
-    await form.getByLabel("Time zone", { exact: true }).fill("Asia/Kolkata");
+    await pickTimeZone(
+      form.getByRole("combobox", { name: "Time zone" }),
+      "india",
+      "Kolkata, India",
+    );
     await form.getByLabel("first name", { exact: true }).fill("Arjun");
     await form.getByLabel("company", { exact: true }).fill("Lumen Works");
     await form

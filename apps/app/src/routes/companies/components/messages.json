@@ -118,7 +118,7 @@
   "companies.people.nameField": "Name",
   "companies.people.titleField": "Job title",
   "companies.people.emailHint": "An address you were given for them, never a guess.",
-  "companies.people.timeZoneHint": "An IANA time zone, such as Europe/London. Their emails go out in its working hours.",
+  "companies.people.timeZoneHint": "Their emails go out in its working hours.",
   "companies.people.save": "Save changes",
   "companies.people.saved": "{name} is saved."
 }

@@ -21,6 +21,7 @@ import { seedDemoDatabase } from "./demo-seed.ts";
 import { openDemoPersona } from "./personas-shots.ts";
 import { openProspect, openReview } from "./review-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
+import { pickTimeZone } from "./time-zone.ts";
 import { startStack, type Stack } from "./stack.ts";
 import { makeDraft } from "./wizards-shots.ts";
 
@@ -54,7 +55,11 @@ async function approve(page: Page, who: string, campaign = "Agency finance leads
   await prospect(page).getByRole("button", { name: "Approve and enrol" }).click();
   const dialog = page.getByRole("dialog", { name: `Approve and enrol ${who}` });
   await dialog.locator("label.ce-check", { hasText: campaign }).click();
-  await dialog.getByRole("textbox", { name: "Prospect's time zone" }).fill("Europe/London");
+  await pickTimeZone(
+    dialog.getByRole("combobox", { name: "Prospect's time zone" }),
+    "Europe/London",
+    "London",
+  );
   return dialog;
 }
 
@@ -164,7 +169,7 @@ describe("campaigns", () => {
       .getByText("Archived")
       .waitFor();
     const approval = await approve(page, "Ana Silva", "Agency founders");
-    await approval.getByRole("textbox", { name: "Prospect's time zone" }).waitFor();
+    await approval.getByRole("combobox", { name: "Prospect's time zone" }).waitFor();
     expect(await approval.getByText("Agency finance leads", { exact: true }).count()).toBe(0);
     expect(await approval.getByText("Another campaign holds this company").count()).toBe(0);
     await approval.getByRole("button", { name: "Cancel" }).click();

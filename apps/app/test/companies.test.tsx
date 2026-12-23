@@ -7,6 +7,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
+import { pickTimeZone } from "./fixtures/time-zone.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   company,
@@ -125,7 +126,7 @@ describe("a company", () => {
     const priya = within(people.getByRole("row", { name: /Priya Raman/ }));
     expect(priya.getByText("Head of Finance")).toBeTruthy();
     expect(priya.getByRole("link", { name: "priya@copperleafdigital.example" })).toBeTruthy();
-    expect(priya.getByText("Europe/London")).toBeTruthy();
+    expect(priya.getByText(/^London, United Kingdom/)).toBeTruthy();
     const james = within(people.getByRole("row", { name: /James Holt/ }));
     expect(james.getByText("Address needed")).toBeTruthy();
     expect(
@@ -163,7 +164,11 @@ describe("importing companies", () => {
       dialog.getByRole("textbox", { name: "Email" }),
       "james@copperleaf.example",
     );
-    await userEvent.type(dialog.getByRole("textbox", { name: "Time zone" }), "Europe/London");
+    await pickTimeZone(
+      dialog.getByRole("combobox", { name: "Time zone" }),
+      "united kingdom",
+      "London",
+    );
     expect(await violations()).toEqual([]);
     await userEvent.click(save);
     await dialog.findByText("Someone else here already has that address.");

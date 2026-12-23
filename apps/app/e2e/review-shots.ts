@@ -69,6 +69,16 @@ export async function shootReview(stack: Stack, shoot: Shoot): Promise<void> {
     await openProspect(page, "Arjun Mehta");
     await page.getByText(/^An agent rewrote this email on /).waitFor();
   });
+  await shoot("time-zone", async (page) => {
+    await openReview(stack, page);
+    await openProspect(page, "Arjun Mehta");
+    await page.getByRole("button", { name: "Approve and enrol" }).click();
+    const dialog = page.getByRole("dialog", { name: /^Approve and enrol/ });
+    await dialog.getByRole("combobox", { name: "Prospect's time zone" }).click();
+    const list = page.getByRole("dialog", { name: "Search by city, country or offset" });
+    await list.getByRole("combobox").fill("india");
+    await list.getByRole("option", { name: "Kolkata, India" }).waitFor();
+  });
   await shoot("approve", async (page) => {
     await openReview(stack, page);
     await openProspect(page, "Arjun Mehta");
