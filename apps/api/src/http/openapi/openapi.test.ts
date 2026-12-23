@@ -106,6 +106,7 @@ describe("the OpenAPI document", () => {
       "/v1/mailboxes/signatures",
       "/v1/mailboxes/smtp",
       "/v1/mailboxes/{id}",
+      "/v1/mailboxes/{id}/pause",
       "/v1/mailboxes/{id}/resume",
       "/v1/mailboxes/{id}/sender-details",
       "/v1/mailboxes/{id}/sync",
