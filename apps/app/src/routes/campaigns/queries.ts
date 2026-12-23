@@ -2,7 +2,7 @@
  * The campaign screens' data (F-042): the workspace's campaigns, one
  * campaign with its launch checks, its enrolments, what a campaign is made
  * of (personas, offers, sequences, mailboxes), the do-not-contact list,
- * stuck sends, people added since research (CR-174), and the changes (archiving too, T-080), which refresh what
+ * stuck sends, people added since research (CR-175), and the changes (archiving too, T-080), which refresh what
  * they touch once they land.
  */
 import {
@@ -61,7 +61,7 @@ export function useCampaignEnrolments(id: string) {
 
 const MS_PER_SECOND = 1000;
 
-/** People added to the persona's researched companies (CR-174), read again while first emails are written. */
+/** People added to the persona's researched companies (CR-175), read again while first emails are written. */
 export function useNewPeople(personaId: string, writing: boolean) {
   return useListNewPeople(
     { path: { id: personaId } },

@@ -1,5 +1,5 @@
 /**
- * People added to a company after its research (CR-174), beside the
+ * People added to a company after its research (CR-175), beside the
  * persona's research under `/v1/personas`: reading them needs
  * `resources.read`; asking for their first emails `offers.update`, as
  * asking for research does. Each email is written on the research queue,

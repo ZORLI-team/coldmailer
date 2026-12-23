@@ -72,7 +72,7 @@ const drafted = {
 export const ANGLE_EVENTS = Object.freeze({
   /**
    * A person asked for the first email of someone added to a company after
-   * its research (CR-174): `runId` is the research run it is written from.
+   * its research (CR-175): `runId` is the research run it is written from.
    */
   angleRequested: defineEvent(
     "angle.requested",

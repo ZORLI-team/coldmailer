@@ -42,7 +42,7 @@ export const calibrationRoutes: readonly ApiRoute[] = [
   getResearchRoute,
   researchCompaniesRoute,
   stopResearchRoute,
-  // People added to a company after its research (CR-174).
+  // People added to a company after its research (CR-175).
   listNewPeopleRoute,
   writeFirstEmailsRoute,
 ];

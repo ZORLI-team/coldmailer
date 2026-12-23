@@ -1,4 +1,4 @@
-// CR-174: adding contacts to a running campaign from its Contacts tab, in
+// CR-175: adding contacts to a running campaign from its Contacts tab, in
 // jsdom: one person by hand (an import of one row, a refusal in words), the
 // new people at researched companies and their first emails, and research
 // for new companies. An archived campaign adds nobody. Passes axe.
@@ -59,7 +59,7 @@ const imported = (contactsAdded: number, skipped: Record<string, unknown>[] = []
 const section = async () => within(await screen.findByRole("region", { name: "Add contacts" }));
 
 describe("adding contacts to a running campaign", () => {
-  it("CR-174 writes first emails for new people at researched companies, and says who has no place", async () => {
+  it("CR-175 writes first emails for new people at researched companies, and says who has no place", async () => {
     const full = { ...PRIYA, contactId: "ct_01JD0000000000000000000002", name: "Ana Lima" };
     const state = { written: false };
     const network = installNetwork(
@@ -86,7 +86,7 @@ describe("adding contacts to a running campaign", () => {
     expect(state.written).toBe(true);
   });
 
-  it("CR-174 adds one person as an import of one row, then lists them", async () => {
+  it("CR-175 adds one person as an import of one row, then lists them", async () => {
     const state = { added: false };
     const network = installNetwork(
       campaignRoutes({
@@ -117,7 +117,7 @@ describe("adding contacts to a running campaign", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("CR-174 says why a person was not added, and keeps what was typed", async () => {
+  it("CR-175 says why a person was not added, and keeps what was typed", async () => {
     installNetwork(
       campaignRoutes({
         [IMPORT]: () =>
@@ -138,7 +138,7 @@ describe("adding contacts to a running campaign", () => {
     expect(dialog.getByLabelText<HTMLInputElement>("Name").value).toBe("Priya Shah");
   });
 
-  it("CR-174 offers research while companies are new to the persona, and nothing when archived", async () => {
+  it("CR-175 offers research while companies are new to the persona, and nothing when archived", async () => {
     installNetwork(
       campaignRoutes({ [RESEARCH]: () => json(200, personaResearch({ waiting: 2 })) }),
     );

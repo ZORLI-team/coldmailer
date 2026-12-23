@@ -1,5 +1,5 @@
 /**
- * People added to a company after it was researched for a persona (CR-174):
+ * People added to a company after it was researched for a persona (CR-175):
  * the company fits, its research is saved, and the run wrote them no first
  * email, so nothing would ever bring them to Review. Left out: people a
  * sequence is emailing, contacts a reply closed, archived companies and

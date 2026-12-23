@@ -206,7 +206,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Adding contacts at any time (CR-174), above the enrolled contacts. */
+/* Adding contacts at any time (CR-175), above the enrolled contacts. */
 .ce-campaign-add,
 .ce-campaign-add__part {
   display: flex;

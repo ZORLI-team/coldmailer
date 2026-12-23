@@ -88,7 +88,7 @@ describe("campaigns", () => {
     await page.close();
   });
 
-  it("CR-174 a person added to the running campaign at a researched company is listed for a first email", async () => {
+  it("CR-175 a person added to the running campaign at a researched company is listed for a first email", async () => {
     const page = await founder.newPage();
     await openDemoCampaign(stack, page);
     await openCampaignTab(page, "Contacts");

@@ -1,4 +1,4 @@
-/** Request and answer schemas of people added after their company's research (CR-174). */
+/** Request and answer schemas of people added after their company's research (CR-175). */
 import { MAX_CONTACTS_PER_COMPANY, NEW_PEOPLE_MAX } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
 import { NEW_PERSON_BLOCKS } from "../new-people/find.ts";

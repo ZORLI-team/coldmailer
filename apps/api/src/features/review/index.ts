@@ -18,7 +18,7 @@
  * workspace's companies for a persona: a research batch, started a few
  * runs at a time from the research queue by `researchBatchAdvancer`. People
  * added to a company after its research get their first emails from the
- * research it has (CR-174, `new-people/`).
+ * research it has (CR-175, `new-people/`).
  */
 export { approveAngle, type ApproveContext, type ApproveInput } from "./approve.ts";
 export { startCalibration } from "./calibration/start.ts";

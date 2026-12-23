@@ -13,7 +13,7 @@
  * its persona version and its offer, so the first email sells what the
  * campaign's replies will (CR-139). Someone added to the company after its
  * run gets their angle from that same run's evidence with `angleWriterFor`,
- * one person at a time (CR-174, `features/review/new-people`).
+ * one person at a time (CR-175, `features/review/new-people`).
  */
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";

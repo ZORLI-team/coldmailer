@@ -1,4 +1,4 @@
-// CR-174: people added to a company after its research. The company was
+// CR-175: people added to a company after its research. The company was
 // researched for the persona, so research never offers it again; the new
 // person is listed, their first email is written from the evidence the run
 // saved (no site read, no new score, nobody else written to again) and
@@ -91,7 +91,7 @@ async function deliver(workspaceId: Id<"ws">) {
 const anglesIn = (workspaceId: Id<"ws">) => db().forWorkspace(workspaceId).select(angles);
 
 describe("people added after their company's research", () => {
-  it("CR-174 lists them, writes their first email from the saved research and puts them in Review", async () => {
+  it("CR-175 lists them, writes their first email from the saved research and puts them in Review", async () => {
     const s = await withNewPerson();
     // Research itself never offers the company again: this was the dead end.
     expect(await (await send("GET", `${s.path}/research`, s.as)).json()).toMatchObject({
@@ -145,7 +145,7 @@ describe("people added after their company's research", () => {
     expect((await ask(s)).status).toBe(422);
   });
 
-  it("CR-174 a repeated request writes nobody twice", async () => {
+  it("CR-175 a repeated request writes nobody twice", async () => {
     const s = await withNewPerson();
     await ask(s);
     await ask(s);
@@ -157,7 +157,7 @@ describe("people added after their company's research", () => {
     expect(await anglesIn(s.workspaceId)).toHaveLength(2);
   });
 
-  it("CR-174 a company takes MAX_CONTACTS_PER_COMPANY people; the next is listed as company_full and not written to", async () => {
+  it("CR-175 a company takes MAX_CONTACTS_PER_COMPANY people; the next is listed as company_full and not written to", async () => {
     const s = await withNewPerson();
     const names = ["Ana Lima", "Tom Becker", "Lena Fischer"];
     for (const name of names.slice(0, MAX_CONTACTS_PER_COMPANY - 1)) await personAt(s, name);
@@ -170,7 +170,7 @@ describe("people added after their company's research", () => {
     expect(asked.requested).toEqual(items.slice(0, 2).map((item) => item.contactId));
   });
 
-  it("CR-174 leaves out closed contacts, archived, do-not-contact and turned away companies", async () => {
+  it("CR-175 leaves out closed contacts, archived, do-not-contact and turned away companies", async () => {
     const s = await withNewPerson();
     const data = db();
     const workspace = data.forWorkspace(s.workspaceId);
@@ -200,7 +200,7 @@ describe("people added after their company's research", () => {
     expect(await hidden()).toEqual([]);
   });
 
-  it("CR-174 AC-F050-1 without credits no model is asked and the person stays listed", async () => {
+  it("CR-175 AC-F050-1 without credits no model is asked and the person stays listed", async () => {
     const t = hosted();
     t.credits(1000);
     const s = await withNewPerson();
@@ -212,7 +212,7 @@ describe("people added after their company's research", () => {
     expect((await listed(s)).items).toHaveLength(1);
   });
 
-  it("CL-SEC-01 CR-174 reading needs resources.read, asking offers.update; another member's personal persona is not there", async () => {
+  it("CL-SEC-01 CR-175 reading needs resources.read, asking offers.update; another member's personal persona is not there", async () => {
     const s = await withNewPerson();
     const list = `${s.path}/new-people`;
     expect((await send("GET", list, { ...s.as, deny: "resources.read" })).status).toBe(403);

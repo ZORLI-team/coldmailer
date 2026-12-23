@@ -1,6 +1,6 @@
 /**
  * Writing the first email of someone added after their company's research
- * (CR-174), registered in `src/events/handlers/index.ts` for
+ * (CR-175), registered in `src/events/handlers/index.ts` for
  * `angle.requested`: their address is checked as contact finding checks a
  * known one, then the angle is written from the evidence the run saved, so
  * the site is not read again, the company is not scored again and nobody

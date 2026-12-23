@@ -1,6 +1,6 @@
 /**
  * Asking for the first emails of people added after their company's
- * research (CR-174): the ones named, or everyone waiting who has a place
+ * research (CR-175): the ones named, or everyone waiting who has a place
  * (`find.ts`), at most NEW_PEOPLE_MAX. Each person is one
  * `angle.requested`, written from the research queue (`handler.ts`), so a
  * request calls no model itself. Asking again for someone whose email is

@@ -1,5 +1,5 @@
 /**
- * Adding contacts to a campaign at any time, also while it runs (CR-174):
+ * Adding contacts to a campaign at any time, also while it runs (CR-175):
  * add one person or import a CSV, then get their first emails written.
  * People at companies researched already are listed, and their emails come
  * from that research; companies new to the persona are researched here too.
