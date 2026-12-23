@@ -8,7 +8,7 @@
  * 1. `read pages`: robots.txt, the R2 cache, fetch and Browser Run (`fetch/`).
  * 2. `extract`: the model's brief and fields, the quotes verified (`extract/`).
  * 3. `detect signals`: the site signals the stored pages show, no request
- *    of its own (CR-141, `signals.ts`); the quotable ones lead the evidence.
+ *    of its own (CR-141, `signals.ts`); the quotable ones follow the evidence.
  * 4. `score fit`: the persona's hard rules, then the model's score (T-049,
  *    `features/fit`); thin research is not scored by the model.
  * 5. `find contacts`: people on the saved pages who match the persona, their

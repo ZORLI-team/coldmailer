@@ -24,7 +24,7 @@
   "companies.back": "All companies",
   "companies.account.title": "Account",
   "companies.signals.title": "Signals on their site",
-  "companies.signals.text": "Facts the pages research read show in their code, such as an ad tag or a booking widget. A first email may open with one and cite it; one not seen only helps pick companies.",
+  "companies.signals.text": "Facts the pages research read show in their code, such as an ad tag or a booking widget. A first email may cite a booking widget, live chat or a job board when it fits; ad tags and signals not seen only help pick companies.",
   "companies.signals.group": "Filter by site signal",
   "companies.signals.seen": "Their site shows",
   "companies.signals.notSeen": "Their site does not show",

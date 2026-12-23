@@ -46,9 +46,11 @@ describe("a persona's site signals", () => {
     renderAppAt(`/personas/${PERSONA_ID}?tab=signals`);
     const form = within(await screen.findByRole("form", { name: "Persona" }));
     const signals = within(form.getByRole("group", { name: "Site signals" }));
-    expect(signals.getByRole("combobox", { name: "Runs Google Ads" }).textContent).toBe("Not used");
+    expect(signals.getByRole("combobox", { name: "Has a Google Ads tag" }).textContent).toBe(
+      "Not used",
+    );
     expect(await violations()).toEqual([]);
-    await choose(signals, "Runs Google Ads", "Required");
+    await choose(signals, "Has a Google Ads tag", "Required");
     await choose(signals, "Takes bookings online", "Ruled out");
     await choose(signals, "Has live chat on the site", "Boost");
     await userEvent.type(signals.getByLabelText("Why"), "Ad spend without booking leaks money.");
@@ -90,7 +92,7 @@ describe("a persona's site signals", () => {
     await userEvent.click(await screen.findByRole("combobox", { name: "Version to show" }));
     await userEvent.click(await screen.findByRole("option", { name: "Version 1" }));
     const rules = within(await screen.findByRole("region", { name: "Site signals" }));
-    expect(rules.getByText("Required: Runs Google Ads")).toBeTruthy();
+    expect(rules.getByText("Required: Has a Google Ads tag")).toBeTruthy();
     expect(rules.getByText("Boost: Hiring (links a job board)")).toBeTruthy();
     expect(await violations()).toEqual([]);
   });

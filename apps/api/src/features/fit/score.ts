@@ -56,7 +56,7 @@ export type FitDecision =
 /**
  * The points the persona's boosted site signals add (CR-141):
  * SITE_SIGNAL_BOOST_POINTS for each one the company's pages showed, and the
- * note the reason gets ("+10 for Runs Google Ads.").
+ * note the reason gets ("+10 for Has a Google Ads tag.").
  */
 export function signalBoost(
   boosted: readonly string[],

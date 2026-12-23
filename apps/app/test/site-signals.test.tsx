@@ -41,7 +41,7 @@ function signal(code: string, overrides: Record<string, unknown> = {}) {
     code,
     label: code,
     present: false,
-    quotable: true,
+    quotable: false,
     quote: null,
     sourceUrl: null,
     pageTitle: null,
@@ -79,13 +79,13 @@ describe("site signals", () => {
     renderAppAt("/companies");
     const table = await screen.findByRole("table", { name: /Companies in this workspace/ });
     const copperleaf = within(within(table).getByRole("row", { name: /Copperleaf Digital/ }));
-    expect(copperleaf.getByText("Runs Google Ads")).toBeTruthy();
+    expect(copperleaf.getByText("Has a Google Ads tag")).toBeTruthy();
     expect(copperleaf.getByText("Hiring (links a job board)")).toBeTruthy();
     const lumen = within(within(table).getByRole("row", { name: /Lumen Works/ }));
     expect(lumen.getByText("None seen")).toBeTruthy();
     expect(await violations()).toEqual([]);
 
-    await choose("Their site shows", "Runs Google Ads");
+    await choose("Their site shows", "Has a Google Ads tag");
     await screen.findByRole("table", { name: /Companies in this workspace/ });
     expect(network.sent(WITH_ADS)).not.toHaveLength(0);
     expect(await screen.findByRole("link", { name: "Copperleaf Digital" })).toBeTruthy();
@@ -106,7 +106,7 @@ describe("site signals", () => {
             meeting: null,
             siteSignals: [
               signal("google_ads", {
-                label: "Runs Google Ads",
+                label: "Has a Google Ads tag",
                 present: true,
                 quote: QUOTE,
                 sourceUrl: "https://copperleafdigital.example/",
@@ -120,7 +120,7 @@ describe("site signals", () => {
     );
     renderAppAt(`/companies/${COMPANY_ID}`);
     await screen.findByRole("heading", { level: 2, name: "Signals on their site" });
-    expect(screen.getByText("Runs Google Ads")).toBeTruthy();
+    expect(screen.getByText("Has a Google Ads tag")).toBeTruthy();
     expect(screen.getByText(QUOTE)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Copperleaf Digital" }).getAttribute("href")).toBe(
       "https://copperleafdigital.example/",

@@ -1,6 +1,6 @@
 /**
  * The site signal filter of the companies list (CR-141): one signal their
- * pages show ("Runs Google Ads") and one they were read for and did not
+ * pages show ("Has a Google Ads tag") and one they were read for and did not
  * show ("No online booking seen"), each "Any" by default. Labels come from
  * `components/site-signals/labels.ts`, the words of the API's catalog.
  */

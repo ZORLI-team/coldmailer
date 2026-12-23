@@ -25,7 +25,14 @@ export const queueQuerySchema = z.object({
 const addressSchema = z
   .object({
     address: z.string(),
-    status: z.enum(["valid", "risky", "invalid", "unchecked"]),
+    status: z.enum(["valid", "risky", "invalid", "unchecked"]).openapi({
+      description:
+        "What the last check found. `valid` may be enrolled; it does not mean that the mailbox exists.",
+    }),
+    reason: z.string().openapi({
+      description:
+        "The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `pattern_match`: made from the company's address pattern, not checked either.",
+    }),
     source: z.enum(["page", "pattern", "finder", "import", "referral"]),
     checkedAt: z.number().int(),
   })

@@ -31,11 +31,11 @@ export function signalFilterFrom(query: {
 export const siteSignalSchema = z
   .object({
     code: codeSchema,
-    label: z.string().openapi({ description: "What it says: `Runs Google Ads`." }),
+    label: z.string().openapi({ description: "What it says: `Has a Google Ads tag`." }),
     present: z.boolean(),
     quotable: z
       .boolean()
-      .openapi({ description: "Whether a first email may open with it, citing its quote." }),
+      .openapi({ description: "Whether a first email may use it, citing its quote." }),
     quote: z.string().nullable().openapi({
       description:
         "The matched HTML, word for word from the stored page (whitespace folded); null when absent.",

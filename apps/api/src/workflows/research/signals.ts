@@ -2,8 +2,8 @@
  * Site signals in a research run (CR-141): the `detect signals` step reads
  * the HTML of the pages `read pages` stored in R2 (no new request), checks
  * every catalog signal (`@ce/core/site-signals`), and puts the quotable
- * ones that are present (at most SITE_SIGNAL_EVIDENCE_MAX) ahead of the
- * model's evidence, so the first email can open with one and cite it. Each
+ * ones that are present (at most SITE_SIGNAL_EVIDENCE_MAX) after the
+ * model's evidence (CR-170), so the first email can cite one. Each
  * such snippet `supports` `signal:<code>`. `save` stores every observation,
  * present or absent, in `site_signals` with the brief.
  */
@@ -35,7 +35,7 @@ export function signalSupports(code: string): string {
   return `${SIGNAL_PREFIX}${code}`;
 }
 
-/** The label of the site signal a snippet backs (`Runs Google Ads`), or null for any other snippet. */
+/** The label of the site signal a snippet backs (`Takes bookings online`), or null for any other snippet. */
 export function signalLabelOf(supports: string): string | null {
   if (!supports.startsWith(SIGNAL_PREFIX)) return null;
   return siteSignalOf(supports.slice(SIGNAL_PREFIX.length))?.label ?? null;
@@ -84,7 +84,7 @@ export function signalEvidence(reading: SignalReading): Omit<KeptEvidence, "rank
     .slice(0, SITE_SIGNAL_EVIDENCE_MAX);
 }
 
-/** The extraction with the signals' snippets first, then the model's, ranked again. */
+/** The extraction with the model's snippets first, then the signals', ranked again; signals keep their places. */
 export function withSignalEvidence(extraction: Extraction, reading: SignalReading): Extraction {
   const signals = signalEvidence(reading);
   if (signals.length === 0) return extraction;
@@ -101,9 +101,9 @@ export function withSignalEvidence(extraction: Extraction, reading: SignalReadin
     }));
   return {
     ...extraction,
-    evidence: [...signals, ...rest]
-      .slice(0, RESEARCH_EVIDENCE_MAX)
-      .map((each, at) => ({ ...each, rank: at + 1 })),
+    evidence: [...rest.slice(0, RESEARCH_EVIDENCE_MAX - signals.length), ...signals].map(
+      (each, at) => ({ ...each, rank: at + 1 }),
+    ),
   };
 }
 

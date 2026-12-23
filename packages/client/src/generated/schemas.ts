@@ -2107,10 +2107,10 @@ export type SiteSignal = {
     | "webflow"
     | "hubspot"
     | "tag_manager";
-  /** What it says: `Runs Google Ads`. */
+  /** What it says: `Has a Google Ads tag`. */
   label: string;
   present: boolean;
-  /** Whether a first email may open with it, citing its quote. */
+  /** Whether a first email may use it, citing its quote. */
   quotable: boolean;
   /** The matched HTML, word for word from the stored page (whitespace folded); null when absent. */
   quote: string | null;
@@ -2750,7 +2750,10 @@ export type ReviewQueueItem = {
   /** The contact's address and its last check, or null when none is known. */
   email: {
     address: string;
+    /** What the last check found. `valid` may be enrolled; it does not mean that the mailbox exists. */
     status: "valid" | "risky" | "invalid" | "unchecked";
+    /** The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `pattern_match`: made from the company's address pattern, not checked either. */
+    reason: string;
     source: "page" | "pattern" | "finder" | "import" | "referral";
     checkedAt: number;
   } | null;
@@ -2791,7 +2794,10 @@ export type ReviewItem = {
     /** The contact's address and its last check, or null when none is known. */
     email: {
       address: string;
+      /** What the last check found. `valid` may be enrolled; it does not mean that the mailbox exists. */
       status: "valid" | "risky" | "invalid" | "unchecked";
+      /** The check that decided the status. `imported`: a person gave the address and its domain accepts mail; nobody checked that the mailbox exists. `pattern_match`: made from the company's address pattern, not checked either. */
+      reason: string;
       source: "page" | "pattern" | "finder" | "import" | "referral";
       checkedAt: number;
     } | null;

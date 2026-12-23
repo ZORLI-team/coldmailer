@@ -33,6 +33,7 @@ export function queueItem(overrides: Record<string, unknown> = {}) {
     email: {
       address: "daniel@northwindstudio.example",
       status: "valid",
+      reason: "seen_on_page",
       source: "page",
       checkedAt: NOW,
     },

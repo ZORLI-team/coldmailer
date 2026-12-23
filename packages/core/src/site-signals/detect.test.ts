@@ -94,6 +94,18 @@ describe("site signals", () => {
     expect(isSiteSignalCode("nope")).toBe(false);
     expect(siteSignalOf("online_booking")?.quotable).toBe(true);
     expect(siteSignalOf("wordpress")?.quotable).toBe(false);
+  });
+
+  it("CR-170 an ad tag says only that the tag is there, and no first email may use it", () => {
+    const ads = SITE_SIGNALS.filter((each) => each.group === "ads");
+    expect(ads).toHaveLength(4);
+    for (const each of ads) {
+      expect(each.quotable).toBe(false);
+      expect(each.label).toMatch(/^Has a .*(tag|pixel)$/);
+    }
+  });
+
+  it("CR-141 an unknown code is no signal", () => {
     expect(siteSignalOf("nope")).toBeNull();
   });
 

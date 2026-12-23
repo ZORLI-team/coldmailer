@@ -32,7 +32,7 @@ export {
   type AngleFlagReason,
 } from "./events.ts";
 export { offerContext, type OfferForAngle } from "./offer.ts";
-export { ANGLE_PROMPT_VERSION } from "./prompts/angle-v3.ts";
+export { ANGLE_PROMPT_VERSION } from "./prompts/angle-v4.ts";
 export { writeAnglesInRun, type AngleSummary, type RunFindings } from "./research-step.ts";
 export { angleAnswerSchema, type AngleAnswer } from "./schema.ts";
 export { angleSource } from "./source.ts";
