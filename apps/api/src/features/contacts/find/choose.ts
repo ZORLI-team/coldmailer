@@ -53,8 +53,8 @@ export function learnedFor(
   return learnPattern(examplesOf(pages, known), domain);
 }
 
-/** The people to add: matching the persona, new to the company, within the slots left. */
-export function pickPeople(
+/** The people the pages show who match the persona and are new to the company, best match first. */
+export function matchingPeople(
   pages: readonly ReadPage[],
   known: readonly KnownPerson[],
   persona: PersonaTargets,
@@ -73,9 +73,30 @@ export function pickPeople(
       seen.add(key);
       ranked.push({ person: { ...person, page: page.url }, rank, order: ranked.length });
     }
+  return ranked.sort((a, b) => a.rank - b.rank || a.order - b.order).map((entry) => entry.person);
+}
+
+/** The people to add: those matching who `mayAdd` lets in, within the slots left. */
+export function pickPeople(
+  pages: readonly ReadPage[],
+  known: readonly KnownPerson[],
+  persona: PersonaTargets,
+  mayAdd: (person: FoundPerson) => boolean = () => true,
+): FoundPerson[] {
   const slots = Math.max(0, MAX_CONTACTS_PER_COMPANY - known.length);
-  return ranked
-    .sort((a, b) => a.rank - b.rank || a.order - b.order)
-    .slice(0, slots)
-    .map((entry) => entry.person);
+  return matchingPeople(pages, known, persona).filter(mayAdd).slice(0, slots);
+}
+
+/** Where the pages show a person the company already has: their page, and their address if shown. */
+export function onPages(
+  pages: readonly ReadPage[],
+  name: string,
+): { readonly page: string; readonly address: string | null } | null {
+  const key = name.toLowerCase();
+  const shown = pages.flatMap(({ url, reading }) =>
+    reading.people
+      .filter((person) => person.name.toLowerCase() === key)
+      .map((person) => ({ page: url, address: person.address })),
+  );
+  return shown.find((each) => each.address !== null) ?? shown[0] ?? null;
 }

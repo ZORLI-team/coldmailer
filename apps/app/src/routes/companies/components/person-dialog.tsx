@@ -49,9 +49,18 @@ function changesOf(before: Values, after: Values) {
   );
 }
 
-export function PersonDialog({ person, onClose }: { person: Person; onClose: () => void }) {
+export function PersonDialog({
+  person,
+  address,
+  onClose,
+}: {
+  person: Person;
+  /** An address someone chose for them, filled in but not saved yet (CR-172). */
+  address?: string | undefined;
+  onClose: () => void;
+}) {
   const before = valuesOf(person);
-  const [values, setValues] = useState(before);
+  const [values, setValues] = useState({ ...before, email: address ?? before.email });
   const save = usePersonSave();
   const changes = changesOf(before, values);
   const submit = (event: SyntheticEvent) => {

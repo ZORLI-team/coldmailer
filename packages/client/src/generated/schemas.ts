@@ -2089,6 +2089,10 @@ export type Contact = {
   title: string | null;
   timeZone: string | null;
   status: string;
+  /** The company's page research found them on, or null. */
+  foundOn: string | null;
+  /** While they have no address: a shared inbox the company's pages show (such as info@), to use only if a person chooses it. Null otherwise. */
+  sharedAddress: string | null;
 };
 
 export type SiteSignal = {

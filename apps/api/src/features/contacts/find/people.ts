@@ -7,7 +7,8 @@
  *    as a job title, or both on one line ("Priya Shah, Head of Finance");
  * 3. the addresses at the company's domain the page shows (mailto links and
  *    plain text); one whose part before the `@` a pattern makes of a
- *    person's name becomes that person's address.
+ *    person's name becomes that person's address. A shared inbox (`info@`)
+ *    is never made anyone's: it is only offered (CR-172).
  *
  * At most CONTACT_PAGE_PEOPLE_MAX people per page, in page order; names and
  * titles are cut to IMPORT_FIELD_MAX_CHARACTERS. The page stays untrusted:
@@ -18,6 +19,7 @@ import { normalizeAddress } from "@ce/adapters/addresses";
 import { pageText } from "../../offers/page/text.ts";
 import { nameParts } from "./names.ts";
 import { patternsOf } from "./patterns.ts";
+import { isSharedAddress } from "./shared.ts";
 import { isTitle } from "./titles.ts";
 
 export interface PagePerson {
@@ -156,7 +158,9 @@ export function readPage(html: string, domain: string): PageReading {
     const key = person.name.toLowerCase();
     const known = people.get(key);
     const address =
-      person.address !== null && person.address.endsWith(`@${domain}`)
+      person.address !== null &&
+      person.address.endsWith(`@${domain}`) &&
+      !isSharedAddress(person.address)
         ? person.address
         : addressOf(person.name, addresses);
     people.set(key, {

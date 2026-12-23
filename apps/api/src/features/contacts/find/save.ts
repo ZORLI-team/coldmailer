@@ -53,7 +53,10 @@ export interface Target {
   readonly contactId: Id<"ct"> | null;
   readonly name: string;
   readonly title: string | null;
-  readonly address: string;
+  /** Null when no page shows one and no pattern makes one (CR-172). */
+  readonly address: string | null;
+  /** The company's page that names them, or null. */
+  readonly foundOn: string | null;
   readonly source: EmailSource;
   readonly detail: string | null;
 }
@@ -63,6 +66,8 @@ export interface Plan {
   readonly rows: ReadonlyMap<string, ContactEmailRow>;
   readonly learned: LearnedPattern | null;
   readonly targets: readonly Target[];
+  /** The shared inbox to offer those left without an address, or null. */
+  readonly shared: string | null;
   readonly recheck: readonly { person: ContactRow; source: EmailSource; detail: string | null }[];
   readonly deps: CheckDeps;
 }
@@ -75,7 +80,7 @@ export async function save(
   const { runtime, logger } = context;
   const workspace = runtime.db.forWorkspace(input.workspaceId);
   const addresses = [
-    ...plan.targets.map((target) => target.address),
+    ...plan.targets.flatMap((target) => target.address ?? []),
     ...plan.recheck.map((each) => each.person.email ?? ""),
   ];
   const taken = new Set(
@@ -125,22 +130,24 @@ export async function save(
     if (result.status === "valid") valid += 1;
     return result.status;
   };
+  /** The target's address once checked: null when it has none or it is invalid. */
+  const checkedAddress = async (target: Target, contactId: string) => {
+    if (target.address === null) return null;
+    const { address, name, source, detail } = target;
+    return (await record(contactId, address, name, source, detail)) === "invalid" ? null : address;
+  };
   for (const target of plan.targets) {
-    if (taken.has(target.address)) continue;
-    taken.add(target.address);
-    if (await isSuppressed(runtime.db, target.address)) continue;
+    if (target.address !== null) {
+      if (taken.has(target.address)) continue;
+      taken.add(target.address);
+      if (await isSuppressed(runtime.db, target.address)) continue;
+    }
     const contactId = target.contactId ?? runtime.newId("ct");
-    const status = await record(
-      contactId,
-      target.address,
-      target.name,
-      target.source,
-      target.detail,
-    );
-    const email = status === "invalid" ? null : target.address;
+    const email = await checkedAddress(target, contactId);
+    const place = { foundOn: target.foundOn, sharedAddress: email === null ? plan.shared : null };
     if (target.contactId !== null) {
-      if (email !== null)
-        uow.add(workspace.update(contacts, { email }, eq(contacts.id, target.contactId)));
+      const fields = email === null ? place : { email, ...place };
+      uow.add(workspace.update(contacts, fields, eq(contacts.id, target.contactId)));
       continue;
     }
     added += 1;
@@ -156,6 +163,7 @@ export async function save(
         status: "new",
         importId: null,
         addedBy: input.actor ?? CONTACT_FINDING_ACTOR,
+        ...place,
       }),
     );
   }

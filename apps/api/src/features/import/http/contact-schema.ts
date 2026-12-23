@@ -14,5 +14,12 @@ export const contactSchema = z
     title: z.string().nullable(),
     timeZone: z.string().nullable(),
     status: z.string(),
+    foundOn: z.string().nullable().openapi({
+      description: "The company's page research found them on, or null.",
+    }),
+    sharedAddress: z.string().nullable().openapi({
+      description:
+        "While they have no address: a shared inbox the company's pages show (such as info@), to use only if a person chooses it. Null otherwise.",
+    }),
   })
   .openapi("Contact");

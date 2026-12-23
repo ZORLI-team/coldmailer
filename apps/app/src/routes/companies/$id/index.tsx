@@ -27,6 +27,7 @@ import { useState } from "react";
 import { formatMoment } from "../../../lib/format.ts";
 import { BackLink, PageHeader } from "../../../components/layout/page-header.tsx";
 import { ArchiveControl } from "../../../components/archive-control.tsx";
+import { t } from "../../../messages/index.ts";
 import { cow } from "../components/messages.ts";
 import { PersonDialog } from "../components/person-dialog.tsx";
 import { SiteSignals } from "../components/site-signals.tsx";
@@ -52,9 +53,44 @@ function facts(company: Company): string {
     .join(", ");
 }
 
+/** Someone without an address (CR-172): where they were found, and a shared inbox to choose. */
+function AddressNeeded({ person, onUse }: { person: Person; onUse?: (address: string) => void }) {
+  const { foundOn, sharedAddress } = person;
+  const page = foundOn === null ? null : new URL(foundOn);
+  return (
+    <>
+      <StatusChip tone="waiting">{cow("companies.people.noEmail")}</StatusChip>
+      {page === null ? null : (
+        <span className="ce-companies__secondary ui-small">
+          <TextLink href={page.href} external externalHint={t("link.newTab")}>
+            {cow("companies.people.foundOn", { page: `${page.host}${page.pathname}` })}
+          </TextLink>
+        </span>
+      )}
+      {sharedAddress === null ? null : (
+        <span className="ce-companies__secondary ui-small">
+          {cow("companies.people.sharedOffer", { address: sharedAddress })}
+        </span>
+      )}
+      {sharedAddress === null || onUse === undefined ? null : (
+        <Button
+          size="sm"
+          onClick={() => {
+            onUse(sharedAddress);
+          }}
+        >
+          {cow("companies.people.sharedUse", {
+            name: person.name ?? cow("companies.people.noName"),
+          })}
+        </Button>
+      )}
+    </>
+  );
+}
+
 function People({ company }: { company: Company }) {
   const mayEdit = useHolds(CAMPAIGNS_LAUNCH) === true;
-  const [editing, setEditing] = useState<Person | null>(null);
+  const [editing, setEditing] = useState<{ person: Person; address?: string } | null>(null);
   if (company.people.length === 0)
     return (
       <EmptyState
@@ -85,7 +121,16 @@ function People({ company }: { company: Company }) {
               </TableCell>
               <TableCell>
                 {person.email === null ? (
-                  cow("companies.people.noEmail")
+                  <AddressNeeded
+                    person={person}
+                    {...(mayEdit
+                      ? {
+                          onUse: (address: string) => {
+                            setEditing({ person, address });
+                          },
+                        }
+                      : {})}
+                  />
                 ) : (
                   <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
                 )}
@@ -99,7 +144,7 @@ function People({ company }: { company: Company }) {
                       name: person.name ?? person.email ?? cow("companies.people.noName"),
                     })}
                     onClick={() => {
-                      setEditing(person);
+                      setEditing({ person });
                     }}
                   >
                     {cow("companies.people.edit")}
@@ -112,8 +157,9 @@ function People({ company }: { company: Company }) {
       </Table>
       {editing === null ? null : (
         <PersonDialog
-          key={editing.id}
-          person={editing}
+          key={editing.person.id}
+          person={editing.person}
+          address={editing.address}
           onClose={() => {
             setEditing(null);
           }}

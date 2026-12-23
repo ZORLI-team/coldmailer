@@ -184,6 +184,8 @@ Your agent can also improve an email before you approve it: `In Zorli, make the 
 
 Wrong name, address or time zone? Open the person's company and choose **Edit** beside them.
 
+**Address needed** means the company's site names this person but shows no email for them. Add the address you were given with **Edit** on the company's page, then approve. If the site shows a shared inbox such as `info@`, the page offers it too.
+
 ## 12. Answer replies in the inbox
 
 **Takes** a few minutes a day.

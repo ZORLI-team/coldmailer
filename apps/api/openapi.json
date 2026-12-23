@@ -4505,9 +4505,27 @@
           "firstName": { "type": ["string", "null"] },
           "title": { "type": ["string", "null"] },
           "timeZone": { "type": ["string", "null"] },
-          "status": { "type": "string" }
+          "status": { "type": "string" },
+          "foundOn": {
+            "type": ["string", "null"],
+            "description": "The company's page research found them on, or null."
+          },
+          "sharedAddress": {
+            "type": ["string", "null"],
+            "description": "While they have no address: a shared inbox the company's pages show (such as info@), to use only if a person chooses it. Null otherwise."
+          }
         },
-        "required": ["id", "email", "name", "firstName", "title", "timeZone", "status"]
+        "required": [
+          "id",
+          "email",
+          "name",
+          "firstName",
+          "title",
+          "timeZone",
+          "status",
+          "foundOn",
+          "sharedAddress"
+        ]
       },
       "SiteSignal": {
         "type": "object",

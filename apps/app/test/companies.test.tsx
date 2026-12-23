@@ -127,7 +127,14 @@ describe("a company", () => {
     expect(priya.getByRole("link", { name: "priya@copperleafdigital.example" })).toBeTruthy();
     expect(priya.getByText("Europe/London")).toBeTruthy();
     const james = within(people.getByRole("row", { name: /James Holt/ }));
-    expect(james.getByText("No address yet")).toBeTruthy();
+    expect(james.getByText("Address needed")).toBeTruthy();
+    expect(
+      james.getByRole("link", { name: /Found on copperleafdigital.example\/team/ }),
+    ).toBeTruthy();
+    expect(
+      james.getByText("The site shows a shared inbox, info@copperleafdigital.example"),
+    ).toBeTruthy();
+    expect(james.queryByRole("button", { name: /^Use it/ })).toBeNull();
     expect(await violations()).toEqual([]);
     network.routes[ONE] = () => apiError(404, "company.not_found");
     renderAppAt("/companies/co_01JD0000000000000000000001");
