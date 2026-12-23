@@ -81,6 +81,7 @@ export function stagingReads({ clock, state, scenario }) {
                   sending: {
                     paused: false,
                     pausedAt: null,
+                    pauseReason: null,
                     slotsToday: sent,
                     dailyCap: RAMP_START_PER_DAY,
                     warmedCap: DAILY_CAP_WARMED,
