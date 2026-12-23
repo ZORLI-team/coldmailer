@@ -102,6 +102,7 @@ describe("the persona screens", () => {
     await form.getByLabel("Name", { exact: true }).fill("Founder-led studios");
     const titles = form.getByRole("group", { name: "Who you write to" });
     await titles.getByRole("combobox", { name: "Job titles" }).fill("Founder");
+    await page.keyboard.press("Tab"); // Keeps the title and closes the suggestions.
     await titles.getByRole("button", { name: "Add why" }).click();
     await titles
       .getByLabel("Why", { exact: true })
