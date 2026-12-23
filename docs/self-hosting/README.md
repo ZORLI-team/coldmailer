@@ -13,6 +13,7 @@ The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API,
 | [tracking-domains.md](tracking-domains.md) | Optional: tracking and unsubscribe links on your customers' own subdomains                 |
 | [connect-an-agent.md](connect-an-agent.md) | Optional: let people connect AI agents (Claude, ChatGPT, Cursor) over MCP                  |
 | [upgrades.md](upgrades.md)                 | Every time you take a new version                                                          |
+| [remove.md](remove.md)                     | To delete a test or old instance, or to start again from nothing                           |
 | [branding.md](branding.md)                 | Optional: rebrand or white-label the instance (name, logo, colours, links)                 |
 
 Mailboxes on any other host (Zoho, Fastmail, your own server) connect with SMTP and IMAP from the app and need no setup here.
@@ -128,7 +129,13 @@ Then set it on the API Worker (Wrangler asks for the value; paste it):
 pnpm --filter @ce/api exec wrangler secret put MASTER_KEY --config wrangler.self-host.jsonc
 ```
 
-Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Variables and Secrets** > **Add**, type **Secret**, name `MASTER_KEY`.
+Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Variables and Secrets** > **Add**, type **Secret**, name `MASTER_KEY`. The form starts on **Text**, so change the type before you save: a text variable works too, but anyone who can open the Worker's settings can then read the key.
+
+Check that it is a secret. This must list `MASTER_KEY`; an empty list means it was saved as text or not at all:
+
+```bash
+pnpm --filter @ce/api exec wrangler secret list --config wrangler.self-host.jsonc
+```
 
 ## 6. Finish setup in the browser
 

@@ -36,6 +36,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Self-hosting (CR-160): [Remove an instance](docs/self-hosting/remove.md) lists, in order, how to delete a test or old instance from Cloudflare. The setup guide now shows how to check that `MASTER_KEY` was saved as a secret and not as text; check yours with `wrangler secret list`.
 - **Fill in with your AI** (CR-154): on every screen that asks you to write something, one button shows how to connect Claude, ChatGPT or Cursor and gives the exact prompt for that screen to copy. It is on the website start, offers, personas, sequences, the company import, sending domains and both wizards. Your AI saves what you agree to; it never sends, launches or approves.
 - One path from the website's address to the first campaign (CR-151):
   - **Start with your website**: in a new workspace, give your product page's address and get a drafted offer, a drafted persona and a first sequence to check and save together.
