@@ -135,10 +135,12 @@ describe("the route tools", () => {
           decision.group.action,
         ]);
     expect([...groups.keys()].sort()).toEqual([
+      "archive_or_restore_item",
       "choose_model",
       "manage_account_memory",
       "manage_attributes",
       "manage_saved_view",
+      "manage_signature",
       "manage_tracking_domain",
       "reject_angle",
       "withdraw_reply_draft",

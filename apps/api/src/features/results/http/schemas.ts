@@ -28,7 +28,7 @@ export const resultsQuerySchema = z.object(periodFields);
 
 export const resultThreadsQuerySchema = z.object({
   ...periodFields,
-  dimension: z.enum(["total", "persona", "angle", "step", "mailbox", "model"]),
+  dimension: z.enum(["total", "persona", "angle", "subject", "step", "mailbox", "model"]),
   key: z
     .string()
     .min(1)
@@ -49,6 +49,9 @@ const ratesFields = {
   replied: count,
   positive: count,
   unsubscribed: count,
+  bounced: count.openapi({
+    description: "People an email to whom failed for good (a hard bounce), once each.",
+  }),
   meetings: count.openapi({
     description:
       "People contacted in the period who have a meeting booked, by them or by a colleague of theirs.",
@@ -84,6 +87,10 @@ export const resultsSchema = z
     totals: z.object(ratesFields),
     byPersona: z.array(rateGroupSchema),
     byAngle: z.array(rateGroupSchema),
+    bySubject: z.array(rateGroupSchema).openapi({
+      description:
+        "By the first email's subject line, follow-ups and replies included: the line as written in the campaign or sequence (`{{...}}` slots and all), or as sent when the AI writes all of it. The RESULTS_SUBJECTS_MAX lines most people were contacted with; empty for people first emailed before CR-163.",
+    }),
     byStep: z.array(rateGroupSchema),
     byMailbox: z.array(rateGroupSchema),
     byModel: z.array(modelGroupSchema),

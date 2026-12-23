@@ -8,10 +8,11 @@
  * exist.
  */
 import { AppError } from "@ce/core/errors";
-import { slotsOf } from "@ce/core/templates";
+import { renderTemplate, slotsOf } from "@ce/core/templates";
 import type { AngleClaim, Database } from "@ce/db";
 import { evidenceOf } from "../../workflows/research/store.ts";
-import type { AngleRow } from "../angles/index.ts";
+import { flat } from "../drafting/check/text.ts";
+import { dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { findPersona } from "../personas/store.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
@@ -25,6 +26,8 @@ import {
   fitsOf,
   newestAngle,
   reviewOf,
+  type CompanyRow,
+  type ContactRow,
   type ReviewRow,
 } from "./store.ts";
 
@@ -39,6 +42,40 @@ export function aiSlotsOf(angle: Pick<AngleRow, "template">): string[] {
       .map((slot) => slot.name),
   );
   return [...new Set(names)];
+}
+
+/** The text of each AI slot as it stands: the edit saved before a decision, else the model's. */
+export function slotTextsOf(
+  angle: Pick<AngleRow, "slots" | "editedSlots">,
+): Readonly<Record<string, string>> {
+  return angle.editedSlots ?? angle.slots;
+}
+
+/** The first email as it stands: an edited one is rendered from its slots, with the contact's facts. */
+function emailOf(
+  angle: AngleRow,
+  contact: ContactRow | undefined,
+  company: CompanyRow | undefined,
+): { subject: string; body: string } | null {
+  if (angle.editedSlots === null)
+    return angle.subject === null || angle.body === null
+      ? null
+      : { subject: angle.subject, body: angle.body };
+  const { subject, text } = renderTemplate(angle.template, {
+    ai: angle.editedSlots,
+    data: dataValuesOf({
+      contact: { name: contact?.name ?? null, firstName: contact?.firstName ?? null },
+      company: { name: company?.name ?? null, domain: company?.domain ?? "" },
+    }),
+  });
+  return { subject, body: text };
+}
+
+/** The claims still in the email: an edit may have taken one out. */
+function claimsIn(angle: AngleRow, email: { subject: string; body: string } | null) {
+  if (angle.editedSlots === null || email === null) return angle.claims;
+  const text = flat(`${email.subject}\n${email.body}`);
+  return angle.claims.filter((claim) => text.includes(flat(claim.text)));
 }
 
 interface Page {
@@ -129,6 +166,7 @@ export async function reviewDetail(db: Database, member: PersonaViewer, contactI
     reviewOf(workspace, angle.contactId, angle.runId),
     pagesOf(db, member.workspaceId, angle.claims),
   ]);
+  const email = emailOf(angle, contact, company);
   return {
     contactId: angle.contactId,
     companyId: angle.companyId,
@@ -157,12 +195,13 @@ export async function reviewDetail(db: Database, member: PersonaViewer, contactI
     useCase: angle.useCase,
     pain: angle.pain,
     aiSlots: aiSlotsOf(angle),
-    slots: angle.slots,
-    email:
-      angle.subject === null || angle.body === null
+    slots: slotTextsOf(angle),
+    edit:
+      angle.editedAt === null || angle.editedBy === null
         ? null
-        : { subject: angle.subject, body: angle.body },
-    claims: claimsView(angle.claims, pages),
+        : { by: angle.editedBy, byAgent: angle.editedByAgent === true, at: angle.editedAt },
+    email,
+    claims: claimsView(claimsIn(angle, email), pages),
     review: review === null ? null : decisionOf(review),
   };
 }

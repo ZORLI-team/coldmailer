@@ -58,6 +58,17 @@ export const REVIEW_ERRORS = Object.freeze({
     status: 422,
     description: "An edited slot is not one of the angle's slots.",
   }),
+  figureUnsupported: defineErrorCode("review.figure_unsupported", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "The email states a figure that is in none of the saved sources or the offer. Leave it out, or use one that is.",
+  }),
+  emailChanged: defineErrorCode("review.email_changed", {
+    kind: "permanent",
+    status: 409,
+    description: "This first email was edited since it was shown. Read it again, then approve it.",
+  }),
   noCompanies: defineErrorCode("calibration.no_companies", {
     kind: "permanent",
     status: 422,

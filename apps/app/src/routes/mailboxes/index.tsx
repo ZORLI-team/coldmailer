@@ -3,8 +3,10 @@
  * design/screens/Mailboxes.dc.html; T-040): every mailbox with today's
  * sends against its cap, warm-up, bounces and health; what needs someone
  * (a mailbox to reconnect, one the bounce rate paused) with its fix; the
- * sending domains' checks; who sees each of your own mailboxes (F-013); and the ways to connect a mailbox and to fix a
- * domain. The screen's parts live in `./index/`.
+ * sending domains' checks; who sees each of your own mailboxes (F-013);
+ * signatures, a test email to yourself and reading a mailbox now (CR-163);
+ * and the ways to connect a mailbox and to fix a domain. The screen's parts
+ * live in `./index/`.
  */
 import { Button, EmptyState, Loading, toast } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -14,20 +16,39 @@ import { OWNERSHIP_MANAGE, RESOURCES_SHARE, useHolds } from "../../lib/access.ts
 import { mxw } from "./components/messages.ts";
 import { Attention } from "./index/components/attention.tsx";
 import { DomainsSummary } from "./index/components/domains-summary.tsx";
+import type { MailboxActions } from "./index/components/mailbox-menu.tsx";
 import { MailboxesTable } from "./index/components/mailboxes-table.tsx";
+import { SignatureDialog } from "./index/components/signature-dialog.tsx";
+import { TestEmailDialog } from "./index/components/test-email-dialog.tsx";
 import { SharingDialog, SharingProblem } from "./index/components/sharing.tsx";
 import { useMailboxesStyles } from "../../styles/screens/mailboxes.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
-import { useMailboxHealth, useResume, useShare, type MailboxHealth } from "./index/queries.ts";
+import {
+  useMailboxHealth,
+  useResume,
+  useShare,
+  useSyncNow,
+  type MailboxHealth,
+} from "./index/queries.ts";
 
 export const Route = createFileRoute("/mailboxes/")({
   component: MailboxesScreen,
 });
 
+/** The dialog that is open: a signature (null for one's own), or a test from a mailbox. */
+type OpenDialog =
+  | { readonly kind: "signature"; readonly mailbox: MailboxHealth | null }
+  | { readonly kind: "test"; readonly mailbox: MailboxHealth };
+
 function MailboxesScreen() {
   useMailboxesStyles();
   const health = useMailboxHealth();
   const resume = useResume();
+  const sync = useSyncNow();
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const close = () => {
+    setDialog(null);
+  };
   const share = useShare();
   const [sharing, setSharing] = useState<MailboxHealth | null>(null);
   // The server lets the one who connected a mailbox, or an Owner or Admin, resume it.
@@ -46,6 +67,25 @@ function MailboxesScreen() {
       },
     );
   };
+  const actions: MailboxActions = {
+    onSignature: (mailbox) => {
+      setDialog({ kind: "signature", mailbox });
+    },
+    onTest: (mailbox) => {
+      setDialog({ kind: "test", mailbox });
+    },
+    onSync: ({ id, address }) => {
+      sync.mutate(
+        { path: { id } },
+        {
+          onSuccess: ({ mailbox }) => {
+            const read = mailbox.reading.failingSince === null;
+            toast(mxw(read ? "mailboxes.sync.done" : "mailboxes.sync.failed", { address }));
+          },
+        },
+      );
+    },
+  };
 
   let body;
   if (health.isPending) body = <Loading shape="list" label={mxw("mailboxes.loading")} />;
@@ -61,15 +101,25 @@ function MailboxesScreen() {
           onResume={onResume}
           mayResume={mayResume}
         />
-        <ApiProblem area="mailboxes" error={resume.error} />
+        <ApiProblem area="mailboxes" error={resume.error ?? sync.error} />
         <section className="ce-app-settings" aria-label={mxw("mailboxes.heading")}>
-          <h2 className="ui-title">{mxw("mailboxes.heading")}</h2>
+          <div className="ce-mailboxes__head">
+            <h2 className="ui-title">{mxw("mailboxes.heading")}</h2>
+            <Button
+              onClick={() => {
+                setDialog({ kind: "signature", mailbox: null });
+              }}
+            >
+              {mxw("mailboxes.signature.own")}
+            </Button>
+          </div>
           <SharingProblem error={share.error} />
           <MailboxesTable
             mailboxes={health.data.items}
-            busy={resume.isPending}
+            busy={resume.isPending || sync.isPending}
             onResume={onResume}
             mayResume={mayResume}
+            actions={actions}
             onShare={setSharing}
             mayShare={mayShare}
           />
@@ -97,6 +147,12 @@ function MailboxesScreen() {
       />
       {body}
       <DomainsSummary />
+      {dialog?.kind === "signature" ? (
+        <SignatureDialog mailbox={dialog.mailbox} onClose={close} />
+      ) : null}
+      {dialog?.kind === "test" ? (
+        <TestEmailDialog mailbox={dialog.mailbox} onClose={close} />
+      ) : null}
     </div>
   );
 }

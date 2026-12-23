@@ -22,7 +22,11 @@ describe("the demo results", () => {
     const result = await seedDemoDatabase(db, { now });
     const workspace = db.forWorkspace(result.workspaceId);
     const counts = await workspace.select(resultCounts);
-    const sum = (campaign: string, dimension: string, field: "sent" | "replied" | "positive") =>
+    const sum = (
+      campaign: string,
+      dimension: string,
+      field: "sent" | "contacted" | "replied" | "positive" | "bounced",
+    ) =>
       counts
         .filter((row) => row.campaign === campaign && row.dimension === dimension)
         .reduce((total, row) => total + row[field], 0);
@@ -30,8 +34,8 @@ describe("the demo results", () => {
       const sent = sum(campaign, "total", "sent");
       expect(sent).toBeGreaterThan(200);
       expect(sum(campaign, "total", "replied")).toBeGreaterThan(0);
-      for (const dimension of ["persona", "angle", "step", "mailbox"])
-        for (const field of ["sent", "replied", "positive"] as const)
+      for (const dimension of ["persona", "angle", "subject", "step", "mailbox"])
+        for (const field of ["sent", "contacted", "replied", "positive", "bounced"] as const)
           expect(sum(campaign, dimension, field)).toBe(sum(campaign, "total", field));
     }
     expect(

@@ -15,7 +15,6 @@
  */
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
-import { slotsOf } from "@ce/core/templates";
 import { and, eq, fitScores } from "@ce/db";
 import { findEnrollment, type EnrollmentRow } from "../sequences/store.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
@@ -23,16 +22,11 @@ import { angleFor, dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { enrollableAddress, type GateContext } from "../contacts/index.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
 import { campaignForPersona, enrolInCampaign, type CampaignRow } from "../campaigns/index.ts";
-import {
-  assertFooterFor,
-  enrol,
-  SEQUENCE_ERRORS,
-  sequenceDefinition,
-  type EnrolContext,
-} from "../sequences/index.ts";
-import { aiSlotsOf, decisionOf } from "./detail.ts";
+import { assertFooterFor, enrol, SEQUENCE_ERRORS, type EnrolContext } from "../sequences/index.ts";
+import { aiSlotsOf, decisionOf, slotTextsOf } from "./detail.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
 import { angleApproved } from "./events.ts";
+import { assertSequenceFilled } from "./sequence-filled.ts";
 import { visiblePersonaIds } from "./queue.ts";
 import {
   companiesById,
@@ -52,6 +46,8 @@ export interface ApproveInput {
   readonly timeZone?: string | undefined;
   /** Changed AI slot texts, by slot name; left out, the angle's own are used. */
   readonly slots?: Readonly<Record<string, string>> | undefined;
+  /** The `edit.at` of the email the person read, or null (or left out) when it showed no edit. */
+  readonly editedAt?: number | null | undefined;
 }
 
 export interface ApproveContext {
@@ -93,9 +89,11 @@ export function approvedSlots(angle: AngleRow, changes: Readonly<Record<string, 
     (name) => !names.includes(name) && changes[name] !== angle.slots[name],
   );
   if (unknown.length > 0) throw new AppError(REVIEW_ERRORS.slotUnknown, { details: { unknown } });
+  // An edit saved before the decision (CR-163) stands in for the model's text.
+  const current = slotTextsOf(angle);
   const slots: Record<string, string> = {};
   for (const name of names) {
-    const text = (changes[name] ?? angle.slots[name] ?? "").trim();
+    const text = (changes[name] ?? current[name] ?? "").trim();
     if (text !== "") slots[name] = text;
   }
   // Dropping a slot the template lacks (check `slot_unknown`) changes what the AI wrote too.
@@ -105,26 +103,6 @@ export function approvedSlots(angle: AngleRow, changes: Readonly<Record<string, 
   if (angle.status === "flagged" && !edited)
     throw new AppError(REVIEW_ERRORS.flagged, { details: { reason: angle.reason } });
   return { slots, edited };
-}
-
-/** Refuses a sequence whose emails need a slot these values leave empty. */
-async function assertSequenceFilled(
-  enrolling: EnrolContext,
-  workspaceId: Id<"ws">,
-  sequenceId: string,
-  values: { data: Record<string, string | null>; ai: Record<string, string> },
-) {
-  const { steps } = await sequenceDefinition(enrolling.runtime, workspaceId, sequenceId);
-  const needed = slotsOf(...steps.flatMap((step) => [step.subject ?? "", step.body])).filter(
-    (slot) => slot.required,
-  );
-  const missing = needed
-    .filter(
-      (slot) =>
-        ((slot.kind === "ai" ? values.ai[slot.name] : values.data[slot.name]) ?? null) === null,
-    )
-    .map((slot) => (slot.kind === "ai" ? `ai:${slot.name}` : slot.name));
-  if (missing.length > 0) throw new AppError(REVIEW_ERRORS.slotsMissing, { details: { missing } });
 }
 
 /** The campaign to enrol in, or the sequence and mailbox named outside any campaign. */
@@ -196,6 +174,8 @@ export async function approveAngle(
   const { runtime, logger } = enrolling;
   const workspaceId = member.workspaceId;
   const angle = await decidableAngle(enrolling, member, input.contactId, input.runId);
+  // No one approves text they were not shown: an edit made since, by an agent say, is read first.
+  if (angle.editedAt !== (input.editedAt ?? null)) throw new AppError(REVIEW_ERRORS.emailChanged);
   const { slots, edited } = approvedSlots(angle, input.slots);
   const workspace = runtime.db.forWorkspace(workspaceId);
   const [[contact], [company]] = await Promise.all([

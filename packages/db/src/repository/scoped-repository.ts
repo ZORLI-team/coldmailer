@@ -120,15 +120,17 @@ export class ScopedRepository {
   aggregate<Fields extends Record<string, SQL | SQLiteColumn>>(
     table: ScopedTable,
     fields: Fields,
-    options: { where?: SQL | undefined; groupBy: readonly (SQL | SQLiteColumn)[]; limit?: number },
+    options: Omit<SelectOptions, "offset"> & { groupBy: readonly (SQL | SQLiteColumn)[] },
   ): ScopedQuery<{ [Key in keyof Fields]: AggregateValue<Fields[Key]> }[]> {
     const { db, registry } = this.#context;
     const selected: Record<string, SQL | SQLiteColumn> = fields;
-    const grouped = db
+    let grouped = db
       .select(selected)
       .from(table)
       .where(this.#filter(table, options.where))
-      .groupBy(...options.groupBy);
+      .groupBy(...options.groupBy)
+      .$dynamic();
+    if (options.orderBy !== undefined) grouped = grouped.orderBy(...options.orderBy);
     return registry.track(options.limit === undefined ? grouped : grouped.limit(options.limit));
   }
 

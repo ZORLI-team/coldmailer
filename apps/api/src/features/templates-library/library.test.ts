@@ -8,8 +8,10 @@ import {
   TEMPLATE_LIBRARY_ITEMS_MAX,
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
+import { slotKey, slotsOf } from "@ce/core/templates";
 import { describe, expect, it } from "vitest";
 import type { CollectionItem, CollectionsReader } from "../../platform/buildbase/index.ts";
+import { DEFAULT_FIRST_EMAIL } from "../angles/template.ts";
 import { PERSONA_TEMPLATE, SEQUENCE_TEMPLATE } from "./fixtures/library.ts";
 import { templateLibrary } from "./library.ts";
 import { TEMPLATE_COLLECTIONS } from "./model.ts";
@@ -124,5 +126,31 @@ describe("templateLibrary", () => {
     expect(items[0]?.name).toBe("Template 1");
     const beyond = `r${String(TEMPLATE_LIBRARY_ITEMS_MAX + 1)}`;
     expect((await failure(library.persona(beyond))).code).toBe("template_library.not_found");
+  });
+
+  it("CR-163 the starter templates pass their check, and step aside once BuildBase has one of the kind", async () => {
+    const empty = templateLibrary(stub({}));
+    const [starters, sequences] = [await empty.personas(), await empty.sequences()];
+    expect([starters.skipped, sequences.skipped]).toEqual([0, 0]);
+    expect(starters.items.length).toBeGreaterThan(0);
+    const slots = new Set(
+      slotsOf(DEFAULT_FIRST_EMAIL.subject, DEFAULT_FIRST_EMAIL.body).map(slotKey),
+    );
+    for (const { steps, name } of sequences.items) {
+      // The email a person reviews is the one the sequence sends.
+      expect(steps[0], name).toMatchObject(DEFAULT_FIRST_EMAIL);
+      for (const slot of slotsOf(...steps.map((step) => step.body)))
+        expect(slots.has(slotKey(slot)) || slot.name === "company", `${name}: ${slot.name}`).toBe(
+          true,
+        );
+    }
+    const own = templateLibrary(
+      stub({ [TEMPLATE_COLLECTIONS.sequence]: records(SEQUENCE_TEMPLATE) }),
+    );
+    expect((await own.sequences()).items.map((item) => item.id)).toEqual(["r1"]);
+    expect((await own.personas()).items).toEqual(starters.items);
+    await expect(own.sequence("starter-one-email")).rejects.toMatchObject({
+      code: "template_library.not_found",
+    });
   });
 });

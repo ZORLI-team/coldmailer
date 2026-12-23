@@ -1,8 +1,8 @@
 /**
  * `GET /v1/results` (F-043): the counters of one campaign (or every one)
  * over the last N UTC days, summed per group, with names for the groups:
- * personas and mailboxes by their current names, angles by the use case
- * kept with the count, steps by position, models by provider and model.
+ * personas and mailboxes by their current names, angles and subject lines by
+ * the text kept with the count, steps by position, models by provider and model.
  * Only `result_counts` is read, so the answer costs at most
  * RESULTS_COUNT_ROWS_MAX rows whatever was sent; a longer period is
  * answered partly (`partial`). Opens and clicks are not in it (AC-F043-1).
@@ -25,6 +25,7 @@ import {
 } from "@ce/db";
 import { busyDomains } from "./domains.ts";
 import { ALL_CAMPAIGNS, NO_CAMPAIGN, dayOf, type ResultDimension } from "./keys.ts";
+import { topSubjects } from "./subjects.ts";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -42,6 +43,8 @@ export interface Rates {
   replied: number;
   positive: number;
   unsubscribed: number;
+  /** People an email to whom failed for good (CR-163). */
+  bounced: number;
   /** People with a meeting booked by them, or by a colleague of theirs (CR-158). */
   meetings: number;
 }
@@ -70,6 +73,8 @@ export interface ResultsView {
   totals: Rates;
   byPersona: RateGroup[];
   byAngle: RateGroup[];
+  /** The subject lines most people were contacted with, RESULTS_SUBJECTS_MAX at most (CR-163). */
+  bySubject: RateGroup[];
   byStep: RateGroup[];
   byMailbox: RateGroup[];
   byModel: ModelGroup[];
@@ -110,6 +115,7 @@ async function summedGroups(
       replied: sumOf(resultCounts.replied),
       positive: sumOf(resultCounts.positive),
       unsubscribed: sumOf(resultCounts.unsubscribed),
+      bounced: sumOf(resultCounts.bounced),
       meetings: sumOf(resultCounts.meetings),
       drafts: sumOf(resultCounts.drafts),
       unedited: sumOf(resultCounts.unedited),
@@ -119,6 +125,8 @@ async function summedGroups(
         eq(resultCounts.campaign, query.campaignId ?? ALL_CAMPAIGNS),
         gte(resultCounts.day, periodStart(query.now, query.days)),
         ne(resultCounts.dimension, "domain"),
+        // Read on its own (`topSubjects`): AI-written lines can be one per contact.
+        ne(resultCounts.dimension, "subject"),
       ),
       groupBy: [resultCounts.dimension, resultCounts.key],
       limit: RESULTS_COUNT_ROWS_MAX + 1,
@@ -129,18 +137,7 @@ async function summedGroups(
     const dimension = row.dimension as ResultDimension;
     const groups = summed.get(dimension) ?? new Map<string, Summed>();
     summed.set(dimension, groups);
-    groups.set(row.key, {
-      key: row.key,
-      label: row.label,
-      sent: row.sent,
-      contacted: row.contacted,
-      replied: row.replied,
-      positive: row.positive,
-      unsubscribed: row.unsubscribed,
-      meetings: row.meetings,
-      drafts: row.drafts,
-      unedited: row.unedited,
-    });
+    groups.set(row.key, row);
   }
   return { summed, partial: rows.length > RESULTS_COUNT_ROWS_MAX };
 }
@@ -151,6 +148,7 @@ const rates = (group: Summed): Rates => ({
   replied: group.replied,
   positive: group.positive,
   unsubscribed: group.unsubscribed,
+  bounced: group.bounced,
   meetings: group.meetings,
 });
 
@@ -207,6 +205,7 @@ async function campaignTotals(
       replied: sumOf(resultCounts.replied),
       positive: sumOf(resultCounts.positive),
       unsubscribed: sumOf(resultCounts.unsubscribed),
+      bounced: sumOf(resultCounts.bounced),
       meetings: sumOf(resultCounts.meetings),
     },
     {
@@ -253,10 +252,23 @@ export async function resultsView(
     partial,
     totals:
       total === undefined
-        ? { sent: 0, contacted: 0, replied: 0, positive: 0, unsubscribed: 0, meetings: 0 }
+        ? {
+            sent: 0,
+            contacted: 0,
+            replied: 0,
+            positive: 0,
+            unsubscribed: 0,
+            bounced: 0,
+            meetings: 0,
+          }
         : rates(total),
     byPersona: named("persona", (group) => names.get(group.key) ?? group.key).sort(bySent),
     byAngle: named("angle", (group) => group.label ?? group.key).sort(bySent),
+    bySubject: await topSubjects(
+      workspace,
+      query.campaignId ?? ALL_CAMPAIGNS,
+      periodStart(query.now, query.days),
+    ),
     byStep: named("step", (group) => group.key).sort((a, b) => Number(a.key) - Number(b.key)),
     byMailbox: named("mailbox", (group) => names.get(group.key) ?? group.key).sort(bySent),
     byModel: groupsOf("model")

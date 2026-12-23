@@ -60,15 +60,14 @@ const WRITES = [
   "import_do_not_contact",
   "set_campaign_tracking",
   "set_step_tracking",
-  // CR-123 FLOW-9: archiving and restoring.
-  "archive_offer",
-  "restore_offer",
-  "archive_persona",
-  "restore_persona",
-  "archive_sequence",
-  "restore_sequence",
-  "archive_company",
-  "restore_company",
+  // CR-163: archiving and restoring (CR-123 FLOW-9), one tool by action.
+  "archive_or_restore_item",
+  // CR-163: what the agent could not do before; the test email goes only to the person.
+  "manage_signature",
+  "email_yourself_a_test",
+  "sync_mailbox",
+  "update_contact",
+  "improve_first_email",
   // CR-125: every update that neither sends nor takes a secret.
   "reject_angle",
   "withdraw_reply_draft",

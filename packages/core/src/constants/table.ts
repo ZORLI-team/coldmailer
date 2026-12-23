@@ -120,6 +120,7 @@ export const POLICY_CONSTANTS = Object.freeze({
   RESULTS_PERIOD_DAYS_DEFAULT: policy(30, "days", "fixed"),
   RESULTS_PERIOD_DAYS_MAX: policy(90, "days", "fixed"),
   RESULTS_COUNT_ROWS_MAX: policy(10000, "rows", "fixed"),
+  RESULTS_SUBJECTS_MAX: policy(50, "lines", "fixed"),
   RESULTS_THREADS_PAGE_SIZE: policy(50, "threads", "fixed"),
   // Sync
   CATCHUP_SYNC_MINUTES: policy(15, "minutes", "fixed"),

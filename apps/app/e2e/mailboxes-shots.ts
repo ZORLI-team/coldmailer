@@ -6,7 +6,8 @@
  * coordinator, which a seed cannot write, so the browser answers the health
  * list (page.route) from the real one with a working day's numbers filled
  * in: the owner's mailbox 18 of 30 with one bounce in 240, `hello@` paused
- * after 2 of 25 bounced. Nothing is sent.
+ * after 2 of 25 bounced. Then a signature being written and the choice of
+ * test email (CR-163). Nothing is sent or saved.
  */
 import type { Page } from "playwright";
 import { seedDemoDatabase } from "./demo-seed.ts";
@@ -70,6 +71,32 @@ export async function shootMailboxes(stack: Stack, shoot: Shoot): Promise<void> 
     await withWorkingDay(page);
     await open(page);
     await page.getByText("hello@example.com is paused for bounces.").waitFor();
+  });
+  const choose = async (page: Page, item: string) => {
+    await withWorkingDay(page);
+    await open(page);
+    await page.getByRole("button", { name: "Actions for founder@example.com" }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+    await page.getByRole("menu").waitFor({ state: "detached" });
+    // From the top, so the full-page shot draws the fixed dialog in its place.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+  };
+  await shoot("signature", async (page) => {
+    await choose(page, "Edit its signature");
+    await page
+      .getByRole("dialog")
+      .getByRole("textbox", { name: "Signature" })
+      .fill("Sam Rivera\nBrightside, invoicing for agencies\nbrightside.example");
+  });
+  await shoot("test-email", async (page) => {
+    await choose(page, "Send me a test");
+    await page
+      .getByRole("dialog")
+      .locator("label.ce-check", { hasText: /^Agency finance leads$/ })
+      .click();
+    await page.getByRole("spinbutton", { name: "Which of its emails" }).waitFor();
   });
   // CR-157: who sees a mailbox, asked before it changes.
   await shoot("make-private", async (page) => {

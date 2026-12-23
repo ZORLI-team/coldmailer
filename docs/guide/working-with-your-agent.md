@@ -1,6 +1,6 @@
 # Working with your AI agent
 
-An AI agent such as Claude, ChatGPT or Cursor can work in your Zorli workspace as you: set up mailboxes, domains, offers, personas, sequences, companies and draft campaigns, read the inbox and write reply drafts. It never sends email, launches a campaign or approves anything. Those always stay your click in the app, and the agent gives you the link to the exact screen.
+An AI agent such as Claude, ChatGPT or Cursor can work in your Zorli workspace as you: set up mailboxes, domains, offers, personas, sequences, companies and draft campaigns, read the inbox and write reply drafts. It never emails a prospect, launches a campaign or approves anything; the only email it can send is a test to yourself. Those always stay your click in the app, and the agent gives you the link to the exact screen.
 
 Connect it early, right after you sign in: then every step of [Getting started](getting-started.md) can be done from its prompt.
 
@@ -36,9 +36,14 @@ Home gives the exact prompt for the step you are on, with **Copy prompt**, and o
 | Describe your offer | `In Zorli, draft an offer from my product page at <your website>. Show it to me, and save it once I agree.` |
 | Build a persona | `In Zorli, show me the persona templates, then start a persona for my offer from the one that fits best.` |
 | Write a sequence | `In Zorli, show me the sequence templates, then start a sequence from the one that fits my persona.` |
+| Set your signature | `In Zorli, set my signature to: <your name, company and website>` |
+| See an email first | `In Zorli, send me a test of the first email in my sequence.` |
 | Import companies | `In Zorli, preview this import, then import it: <paste a CSV or a list of company domains>` |
 | Calibrate your persona | `In Zorli, start calibration for my persona, show me the 10 sample companies with what research found, and help me mark each a fit or not.` |
 | Launch a campaign | `In Zorli, create a draft campaign from my offer, persona and sequence, then give me the link where I review it and launch it.` |
+| Improve first emails | `In Zorli, read the first emails waiting in Review, improve the weakest three, and show me what you changed. I will approve them.` |
+| Fix a contact | `In Zorli, <name> at <company> is in New York. Set their time zone.` |
+| Compare subject lines | `In Zorli, which subject line gets the most replies, and does any bounce more than the others?` |
 | Any time | `Where does my outreach workspace stand, and what should I do next?` |
 | What waits for you | `In Zorli, show me what needs me.` |
 | Every day | `In Zorli, which threads need a reply? Draft an answer to each and queue it for my approval.` |

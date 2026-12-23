@@ -55,7 +55,7 @@ It acts as you, with your role's permissions, and sees only the mailboxes and th
 | `list_sequences`, `get_sequence`, `list_sequence_templates` | Sequences and the template library's sequences |
 | `list_companies`, `get_company`, `list_imports`, `preview_import` | Companies, and imports (a preview saves nothing); `list_companies` filters by a site signal a company's pages show (`signal`) or do not show (`withoutSignal`), such as `google_ads` or `online_booking`, and `get_company` answers each signal with the code it was found in (`siteSignals`, CR-141); `get_company` also answers the company's account: what anyone told it, notes, who is who and the conversations (CR-124), and the commitments suggested from sent mail that wait for a person (CR-131); with `timeline: true` it also answers one page of the company's timeline, newest first (`timelineCursor` takes the page's `next` for the older one, CR-131) |
 | `get_persona_research` | How many companies wait for research for a persona, and how its latest research request is going |
-| `list_campaigns`, `get_campaign`, `get_results` | Campaigns with their launch checks, and results |
+| `list_campaigns`, `get_campaign`, `get_results` | Campaigns with their launch checks, and results: by persona, angle, subject line, step, mailbox and model, with bounces |
 
 ### Write (none sends email)
 
@@ -107,6 +107,11 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `update_workspace_setting` | Write: change a workspace settings section (`sending_pause`, `send_window`, `sending`, `compliance_footer`, `tracking`, `models`, `contact_finding`, `sending_domains`, `private_mailboxes`); none holds a secret. Turning Pause all sending on works; turning it off answers `needsPerson` and the screen, and changes nothing |
 | `choose_model` | Write: `save` the model for the workspace, a campaign, a mailbox or a member (with `maxTokens` and temperature), or `remove` it |
 | `change_item_scope` | Write: share or un-share a mailbox, offer or persona you own |
+| `improve_first_email` | Write: change the written parts of a first email that waits in Review (subject, opener and so on; what is left out stays). A figure no saved source holds is refused, and Review says an agent rewrote it. It approves nothing and sends nothing (CR-163) |
+| `update_contact` | Write: change a contact's name, first name, job title, address or time zone. The address must be one you were given, and is checked; it cannot change while a sequence is emailing them (CR-163) |
+| `manage_signature` | Read `list`: your own signature and each mailbox's. Write `save`: change one, or remove it with a blank text; a mailbox's needs its owner, or an Owner or Admin (CR-163) |
+| `email_yourself_a_test` | Write: send one email from a mailbox to the address you sign in with, and to no one else: a short message, or one of a sequence's emails. It keeps the mailbox's gap between emails and counts towards its daily cap (CR-163) |
+| `sync_mailbox` | Write: read a mailbox's new mail now instead of at its next check (CR-163) |
 | `reject_angle` | Write: `reject` a researched contact's first email with a reason, or `undo` your rejection within the undo window. Approving stays yours |
 | `withdraw_reply_draft` | Write: `discard` a reply draft, or `undo_approval` of an approved reply before it goes; nothing is sent |
 | `remove_do_not_contact`, `settle_stuck_message` | Write: take a domain off do-not-contact; mark a stuck message sent or failed (never sent again automatically) |
@@ -115,7 +120,7 @@ Every API operation has one agent decision (`apps/api/src/mcp/tools/decisions*.t
 | `manage_tracking_domain`, `list_pending_transfers` | Write: `add`, `update`, `check` or `remove` a tracking domain (the instance's Cloudflare connection does the work); read a departed member's items waiting for a new owner |
 | `get_app_link` | Link only: the app screen for an operation that stays a person's (below) |
 
-Your agent gets about 120 of the API's own tools (at most `MCP_TOOLS_MAX`). BuildBase's read-only tools (your profile, workspaces, plan and usage) come with them.
+Your agent gets about 115 of the API's own tools (at most `MCP_TOOLS_MAX`). BuildBase's read-only tools (your profile, workspaces, plan and usage) come with them.
 
 ## What an agent can and cannot do, and why
 

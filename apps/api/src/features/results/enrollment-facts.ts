@@ -19,9 +19,10 @@ import {
   type Row,
   type ScopedQuery,
   type ScopedRepository,
+  sequenceSteps,
 } from "@ce/db";
-import { angleKeyOf, modelKeyOf } from "./keys.ts";
-import { enrollmentCampaign } from "../sequences/index.ts";
+import { angleKeyOf, modelKeyOf, subjectOf } from "./keys.ts";
+import { campaignSubject, enrollmentCampaign } from "../sequences/index.ts";
 
 export type EnrollmentFacts = Row<typeof resultEnrollments>;
 
@@ -69,6 +70,36 @@ export async function approvedAngle(
   };
 }
 
+/**
+ * The subject line of the enrolment's first email as results group it
+ * (CR-163): the template that made it (the campaign's A/B line picked for
+ * the enrolment, else the sequence's own), or the subject as sent.
+ */
+export async function firstSubject(
+  workspace: ScopedRepository,
+  enrollmentId: string,
+  sent: string,
+): Promise<ReturnType<typeof subjectOf>> {
+  const enrollment = await first(
+    workspace.select(enrollments, { where: eq(enrollments.id, enrollmentId), limit: 1 }),
+  );
+  if (enrollment === null) return subjectOf(null, sent);
+  const [campaign, step] = await Promise.all([
+    first(workspace.select(campaigns, enrollmentCampaign(enrollment))),
+    first(
+      workspace.select(sequenceSteps, {
+        where: and(
+          eq(sequenceSteps.sequenceId, enrollment.sequenceId),
+          eq(sequenceSteps.version, enrollment.sequenceVersion),
+          eq(sequenceSteps.position, 1),
+        ),
+        limit: 1,
+      }),
+    ),
+  ]);
+  return subjectOf(campaignSubject(campaign, enrollmentId) ?? step?.subject ?? null, sent);
+}
+
 /** The enrolment's facts worked out from the sequence engine's, campaigns' and review's rows. */
 async function derive(
   workspace: ScopedRepository,
@@ -92,6 +123,8 @@ async function derive(
     angleKey: angle?.angleKey ?? null,
     angleLabel: angle?.angleLabel ?? null,
     angleModel: angle?.angleModel ?? null,
+    subjectKey: null,
+    subjectLabel: null,
     threadId: null,
     replied: false,
     positive: false,
@@ -102,6 +135,10 @@ async function derive(
     replyMailboxId: null,
     repliedAt: null,
     unsubscribedAt: null,
+    bounced: false,
+    bouncePosition: null,
+    bounceMailboxId: null,
+    bouncedAt: null,
     meetingId: null,
     meetingAt: null,
     meetingPosition: null,

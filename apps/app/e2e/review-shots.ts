@@ -3,7 +3,8 @@
  * (the people the demo sequence has not enrolled, best fit first) beside
  * the first prospect's first email, footnoted to its evidence; a prospect
  * opened on its own (at 375 px it replaces the list); its draft being
- * edited; and the approve dialog with the demo's campaign (T-053).
+ * edited; one an agent rewrote (CR-163, answered in the browser from the
+ * real one); and the approve dialog with the demo's campaign (T-053).
  * Nothing is approved, so nothing is saved.
  */
 import type { Page } from "playwright";
@@ -56,6 +57,17 @@ export async function shootReview(stack: Stack, shoot: Shoot): Promise<void> {
     await openProspect(page, "Arjun Mehta");
     await page.getByRole("button", { name: "Edit draft" }).click();
     await page.getByRole("textbox", { name: "Opener" }).waitFor();
+  });
+  await shoot("rewritten", async (page) => {
+    await page.route(/\/v1\/review\/ct_[^/]+$/, async (route) => {
+      const response = await route.fetch();
+      const item = (await response.json()) as Record<string, unknown>;
+      const edit = { by: "founder", byAgent: true, at: Date.now() };
+      await route.fulfill({ response, json: { ...item, edit } });
+    });
+    await openReview(stack, page);
+    await openProspect(page, "Arjun Mehta");
+    await page.getByText(/^An agent rewrote this email on /).waitFor();
   });
   await shoot("approve", async (page) => {
     await openReview(stack, page);

@@ -106,5 +106,16 @@
   "companies.people.noEmail": "No address yet",
   "companies.people.noTimeZone": "Not known",
   "companies.people.emptyTitle": "No people here yet",
-  "companies.people.emptyText": "Import a CSV with people at this company, or wait for research to find them on its pages."
+  "companies.people.emptyText": "Import a CSV with people at this company, or wait for research to find them on its pages.",
+  "companies.people.actions": "Actions",
+  "companies.people.edit": "Edit",
+  "companies.people.editNamed": "Edit {name}",
+  "companies.people.editTitle": "Edit this person",
+  "companies.people.editText": "A new name or time zone also reaches the sequences they are in, from the next email.",
+  "companies.people.nameField": "Name",
+  "companies.people.titleField": "Job title",
+  "companies.people.emailHint": "An address you were given for them, never a guess.",
+  "companies.people.timeZoneHint": "An IANA time zone, such as Europe/London. Their emails go out in its working hours.",
+  "companies.people.save": "Save changes",
+  "companies.people.saved": "{name} is saved."
 }

@@ -94,6 +94,7 @@ describe("/v1/results", () => {
       replied: 0,
       positive: 0,
       unsubscribed: 0,
+      bounced: 0,
       meetings: 0,
     });
     await stepSent(setUp.workspaceId, { ...setUp, position: 1, threadId });
@@ -103,16 +104,16 @@ describe("/v1/results", () => {
 
     const results = await resultsOf(setUp.as);
     // Two emails to one person: the reply rate divides by the person (CR-139).
-    const counts = { sent: 2, contacted: 1, replied: 1, positive: 1, unsubscribed: 0, meetings: 0 };
+    const none = { unsubscribed: 0, bounced: 0, meetings: 0 };
+    const counts = { sent: 2, contacted: 1, replied: 1, positive: 1, ...none };
     expect(results.totals).toEqual(counts);
     expect(results.byPersona).toEqual([
       { key: setUp.persona.id, label: expect.any(String) as string, ...counts },
     ]);
     expect(results.byAngle).toEqual([{ key: USE_CASE.toLowerCase(), label: USE_CASE, ...counts }]);
-    const step = { sent: 1, unsubscribed: 0, meetings: 0 };
     expect(results.byStep).toEqual([
-      { key: "1", label: "1", ...step, contacted: 1, replied: 0, positive: 0 },
-      { key: "2", label: "2", ...step, contacted: 0, replied: 1, positive: 1 },
+      { key: "1", label: "1", ...counts, sent: 1, replied: 0, positive: 0 },
+      { key: "2", label: "2", ...counts, sent: 1, contacted: 0 },
     ]);
     expect(results.byMailbox).toEqual([
       {
@@ -152,6 +153,7 @@ describe("/v1/results", () => {
     await stepSent(setUp.workspaceId, { ...setUp, position: 1, threadId: newId("thr") });
     const results = await resultsOf(setUp.as);
     expect(Object.keys(results.totals).sort()).toEqual([
+      "bounced",
       "contacted",
       "meetings",
       "positive",
@@ -170,6 +172,7 @@ describe("/v1/results", () => {
       .sort();
     expect(read).toEqual([
       "angle.approved",
+      "bounce.detected",
       "enrollment.started",
       "meeting.booked",
       "meeting.cancelled",
@@ -216,6 +219,7 @@ describe("/v1/results", () => {
       replied: 1,
       positive: 0,
       unsubscribed: 1,
+      bounced: 0,
       meetings: 0,
     });
   });

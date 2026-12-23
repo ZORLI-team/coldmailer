@@ -21,6 +21,7 @@ export const RESULT_HANDLERS = Object.freeze({
   angleCounted: "results.angle_counted",
   sendCounted: "results.send_counted",
   replyCounted: "results.reply_counted",
+  bounceCounted: "results.bounce_counted",
   unsubscribeCounted: "results.unsubscribe_counted",
   meetingCounted: "results.meeting_counted",
   meetingUncounted: "results.meeting_uncounted",

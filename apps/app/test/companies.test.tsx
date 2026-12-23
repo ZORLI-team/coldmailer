@@ -20,7 +20,7 @@ import {
   PREVIEW,
   RUN,
 } from "./fixtures/companies.ts";
-import { apiError, installNetwork, json } from "./fixtures/fake-api.ts";
+import { API, apiError, installNetwork, json } from "./fixtures/fake-api.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
 
@@ -31,6 +31,8 @@ for (const name of ["setPointerCapture", "releasePointerCapture", "hasPointerCap
     Object.defineProperty(Element.prototype, name, { value: () => false });
 if (!("scrollIntoView" in Element.prototype))
   Object.defineProperty(Element.prototype, "scrollIntoView", { value: () => undefined });
+
+const ACCESS = `GET ${API}/v1/auth/access`;
 
 beforeEach(() => {
   resetSdk();
@@ -106,7 +108,9 @@ describe("the companies list", () => {
     expect(links.map((link) => link.getAttribute("href"))).toContain("/companies/import");
     network.routes[LIST] = () => apiError(403, "auth.forbidden");
     renderAppAt("/companies");
-    expect(await screen.findAllByText(/Your role cannot import companies/)).not.toHaveLength(0);
+    expect(await screen.findAllByText(/Your role cannot add or change companies/)).not.toHaveLength(
+      0,
+    );
   });
 });
 
@@ -132,6 +136,55 @@ describe("a company", () => {
 });
 
 describe("importing companies", () => {
+  it("CR-163 a person's title and time zone are changed, sending only what changed", async () => {
+    const PERSON = `PATCH ${API}/v1/contacts/ct_01JD0000000000000000000002`;
+    const network = installNetwork(
+      companyRoutes({
+        [ACCESS]: () =>
+          json(200, {
+            access: { role: "member", isOwner: false, permissions: ["campaigns.launch"] },
+          }),
+        [PERSON]: () => apiError(409, "contacts.address_taken"),
+      }),
+    );
+    renderAppAt("/companies/co_01JD0000000000000000000001");
+    await userEvent.click(await screen.findByRole("button", { name: "Edit James Holt" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit this person" }));
+    const save = dialog.getByRole<HTMLButtonElement>("button", { name: "Save changes" });
+    expect(save.disabled).toBe(true);
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: "Email" }),
+      "james@copperleaf.example",
+    );
+    await userEvent.type(dialog.getByRole("textbox", { name: "Time zone" }), "Europe/London");
+    expect(await violations()).toEqual([]);
+    await userEvent.click(save);
+    await dialog.findByText("Someone else here already has that address.");
+    network.routes[PERSON] = () =>
+      json(200, {
+        contact: { name: "James Holt", email: "james@copperleaf.example" },
+        email: null,
+      });
+    await userEvent.click(save);
+    await screen.findByText("James Holt is saved.");
+    expect(network.sent(PERSON)[1]?.body).toEqual({
+      email: "james@copperleaf.example",
+      timeZone: "Europe/London",
+    });
+    expect(network.sent(ONE).length).toBeGreaterThan(1);
+  });
+
+  it("CR-163 a person who may not change people sees no Edit", async () => {
+    installNetwork(
+      companyRoutes({
+        [ACCESS]: () => json(200, { access: { role: "member", isOwner: false, permissions: [] } }),
+      }),
+    );
+    renderAppAt("/companies/co_01JD0000000000000000000001");
+    await screen.findByText("James Holt");
+    expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
+  });
+
   it("AC-F036-1 a CSV shows the guessed mapping and what will be skipped with reasons, then imports with the mapping chosen", async () => {
     const network = installNetwork(companyRoutes());
     renderAppAt("/companies/import");

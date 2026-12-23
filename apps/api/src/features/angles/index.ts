@@ -19,6 +19,7 @@
 export {
   checkAngle,
   failedChecks,
+  unsupportedFigures,
   type AngleCheckFailure,
   type AngleReading,
 } from "./check/checker.ts";

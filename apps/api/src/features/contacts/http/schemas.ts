@@ -1,6 +1,8 @@
 /** Request and answer schemas of `/v1/contacts` (F-039). */
 import { IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
+import { contactSchema } from "../../import/http/schemas.ts";
+import { isTimeZone } from "../../sequences/window.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
 
@@ -57,3 +59,47 @@ export const contactEmailSchema = z
 export const contactEmailListSchema = z
   .object({ items: z.array(contactEmailSchema) })
   .openapi("ContactEmails");
+
+export const contactIdParamsSchema = z.object({
+  id: z.string().regex(new RegExp(`^ct_${ULID}$`)),
+});
+
+const NO_CONTROL = /^[^\p{Cc}]*$/u;
+const line = z
+  .string()
+  .trim()
+  .min(1)
+  .max(IMPORT_FIELD_MAX_CHARACTERS)
+  .regex(NO_CONTROL, "one line of text");
+
+export const editContactSchema = z
+  .strictObject({
+    name: line.optional().openapi({ example: "Daniel Reyes" }),
+    firstName: line.nullable().optional().openapi({
+      description:
+        "How emails greet them. Left out while `name` changes, or null: the first word of the name.",
+    }),
+    title: line.nullable().optional().openapi({ description: "Job title; null removes it." }),
+    email: z.string().trim().min(1).max(IMPORT_FIELD_MAX_CHARACTERS).optional().openapi({
+      description:
+        "An address you were given for them, never a guess: it is trusted as an imported one is.",
+    }),
+    timeZone: z
+      .string()
+      .refine(isTimeZone, "an IANA time zone, such as Europe/London")
+      .optional()
+      .openapi({ description: "Their time zone, which their emails' sending hours follow." }),
+  })
+  .refine((body) => Object.keys(body).length > 0, {
+    error: "name at least one thing to change",
+  })
+  .openapi("EditContact");
+
+export const editedContactSchema = z
+  .object({
+    contact: contactSchema,
+    email: contactEmailSchema.nullable().openapi({
+      description: "The address with its last check, or null when none was checked.",
+    }),
+  })
+  .openapi("EditedContact");

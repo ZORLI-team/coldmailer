@@ -2,7 +2,7 @@
  * `/results` (F-043; design/screens/Results.dc.html): what the sends of one
  * campaign (or every one) got over the last 30 or 90 days, measured by
  * replies, never opens: the totals, the reply rate by persona, then by
- * angle, by step (which step got the reply), by mailbox, and the share of
+ * angle, by subject line (CR-163), by step (which step got the reply), by mailbox, and the share of
  * drafts each model wrote that people sent without edits. Every number
  * opens the threads it counts (AC-F043-3). The address bar holds the
  * campaign and the period, so a view can be linked.
@@ -72,6 +72,19 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
           />
         </Section>
       )}
+      {results.bySubject.length === 0 ? null : (
+        <Section id="results-subject" title={rsw("results.subject.title")}>
+          <RateTable
+            caption={rsw("results.subject.caption")}
+            nameHeader={rsw("results.column.subject")}
+            dimension="subject"
+            groups={results.bySubject}
+            period={period}
+            bounces
+          />
+          <p className="ce-results__muted ui-small">{rsw("results.subject.note")}</p>
+        </Section>
+      )}
       <div className="ce-results__pair">
         {results.byStep.length === 0 ? null : (
           <Section id="results-step" title={rsw("results.step.title")}>
@@ -94,6 +107,7 @@ function Breakdown({ results, period }: { results: Results; period: Period }) {
               dimension="mailbox"
               groups={results.byMailbox}
               period={period}
+              bounces
             />
           </Section>
         )}

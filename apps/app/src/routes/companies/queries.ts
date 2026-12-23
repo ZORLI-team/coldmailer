@@ -1,13 +1,15 @@
 /**
  * The company screens' data (F-036): the workspace's companies a page at a
  * time, one company with its people, and the two steps of an import
- * (preview, then import), which refresh the companies once an import lands.
+ * (preview, then import), which refresh the companies once an import lands,
+ * and changing a person there (CR-163).
  */
 import {
   useGetCompany,
   useListCompanies,
   usePreviewImport,
   useRunImport,
+  useUpdateContact,
   type Schemas,
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +17,7 @@ import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 
 export type CompanySummary = Schemas.CompanySummary;
 export type Company = Schemas.Company;
+export type Person = Company["people"][number];
 export type ImportInput = Schemas.ImportInput;
 export type ImportPreview = Schemas.ImportPreview;
 export type ImportResult = Schemas.Import;
@@ -56,6 +59,19 @@ export function useCompanyPage(
 
 export function useCompany(id: string) {
   return useGetCompany({ path: { id } }, { enabled: useWorkspaceChosen() });
+}
+
+/** A changed person also shows in Review, in the campaigns' lists and beside their threads. */
+export function usePersonSave() {
+  const queryClient = useQueryClient();
+  return useUpdateContact({
+    onSuccess: () =>
+      Promise.all(
+        ["getCompany", "getReviewItem", "listReviewQueue", "getProspectDirectory"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
+  });
 }
 
 export function useImportSteps() {

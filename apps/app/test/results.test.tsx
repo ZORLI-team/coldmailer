@@ -66,6 +66,23 @@ describe("results", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-163 shows bounces, and results by the first email's subject line, each opening its threads", async () => {
+    installNetwork(resultRoutes());
+    renderAppAt("/results");
+    const subjects = await screen.findByRole("table", {
+      name: "Sends, replies, positive replies and bounces by the first email's subject line",
+    });
+    const row = within(subjects).getByRole("row", { name: /A quick question, {{first_name}}/ });
+    const bounced = within(row).getByRole("link", { name: /3 bounced\. Show the threads$/ });
+    const target = new URL(bounced.getAttribute("href") ?? "", "https://app.example").searchParams;
+    expect(target.get("dimension")).toBe("subject");
+    expect(target.get("key")).toBe("a quick question");
+    expect(target.get("measure")).toBe("bounced");
+    expect(screen.getByRole("link", { name: "3 bounces: show the threads" })).toBeTruthy();
+    await userEvent.click(bounced);
+    await screen.findByRole("heading", { level: 1, name: "Emails that bounced" });
+  });
+
   it("AC-F043-2 the screen offers no opens or clicks to include", async () => {
     installNetwork(resultRoutes());
     renderAppAt("/results");
@@ -79,8 +96,8 @@ describe("results", () => {
     renderAppAt("/results");
     await screen.findByRole("table", { name: "Sends and replies by step" });
     const links = screen.getAllByRole("link", { name: /show the threads$/i });
-    // 5 totals, 2 per persona, 3 for each angle, step and mailbox row, 2 per model.
-    expect(links).toHaveLength(5 + 2 + 3 * 5 + 2 * 2);
+    // 6 totals, 2 per persona, 3 for each angle and step row, 4 per subject and mailbox, 2 per model.
+    expect(links).toHaveLength(6 + 2 + 3 * 4 + 4 * 2 + 2 * 2);
     await userEvent.click(
       screen.getByRole("link", { name: "Agency finance lead: 5% positive. Show the threads" }),
     );
@@ -108,7 +125,14 @@ describe("results", () => {
       resultRoutes({
         [RESULTS]: () =>
           json(200, {
-            ...results({ byPersona: [], byAngle: [], byStep: [], byMailbox: [], byModel: [] }),
+            ...results({
+              byPersona: [],
+              byAngle: [],
+              bySubject: [],
+              byStep: [],
+              byMailbox: [],
+              byModel: [],
+            }),
             totals: { sent: 0, replied: 0, positive: 0, unsubscribed: 0, meetings: 0 },
             busyDomains: [{ domain: "trybrightside.example", sent: 2000, limit: 2000 }],
           }),

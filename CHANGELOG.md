@@ -36,6 +36,17 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- What your agent could not do yet, in the app too (CR-163):
+  - **Signatures**: set your own and each mailbox's in **Mailboxes**. They go below every email and reply.
+  - **Send me a test**: one email from a mailbox to the address you sign in with, either a short message or one of a sequence's emails. It counts towards the daily cap.
+  - **Check for new mail now** reads a mailbox at once.
+  - **Edit** beside a person on their company's page changes their name, job title, address or time zone.
+  - Your agent can improve a first email before you approve it. Review says so, and an approval is refused if the email changed after you opened it.
+  - **Results** count bounces, and compare the first email's subject lines. Both start with emails sent after this upgrade.
+  - Agent tools: `manage_signature`, `email_yourself_a_test`, `update_contact`, `improve_first_email` and `sync_mailbox`. The archive and restore tools are now one, `archive_or_restore_item`.
+  - The persona and sequence template libraries come with starters.
+  - API: approving a first email that was rewritten needs `editedAt`, the time `GET /v1/review/{contactId}` answers in `edit`.
+  - Self-hosters: migration `0059_agent_gaps` adds columns and an index, and changes no existing row. No new resource, permission or console step.
 - **Booked meetings** (CR-158, decision D-026): connect your own Cal.com or Calendly under **Settings → Booked meetings**. When someone you wrote to, or a colleague of theirs, books a meeting, it is marked as booked and every sequence at their company stops.
   - The company's page shows the meeting, its timeline shows bookings and cancellations, and **Results** counts meetings booked by campaign, persona, angle, step and mailbox.
   - Nobody at that company can join a sequence until the meeting has taken place. A cancelled meeting resumes nothing; enrolling them again is up to you.

@@ -43,7 +43,7 @@ function routeTool(call: RouteCall) {
   const notes = [
     `${summary}.`,
     description,
-    decision.access === "write" ? WRITE_NOTE : "",
+    decision.access === "write" ? (decision.note ?? WRITE_NOTE) : "",
     decision.credits === true ? CREDITS_NOTE : "",
   ];
   return defineRawOutreachTool({

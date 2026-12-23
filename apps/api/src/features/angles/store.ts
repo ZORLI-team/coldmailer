@@ -110,6 +110,10 @@ export function angleFieldsOf(base: AngleBase, writing: AngleWriting, now: numbe
     provider: last?.provider ?? null,
     promptVersion: last === undefined ? null : ANGLE_PROMPT_VERSION,
     writtenAt: now,
+    editedSlots: null,
+    editedBy: null,
+    editedByAgent: null,
+    editedAt: null,
   };
 }
 

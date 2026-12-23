@@ -16,6 +16,13 @@ const REJECTION = {
   title: "Reject a contact's angle, or undo your rejection",
 };
 
+// CR-163: one tool for the four kinds, so the outreach tools fit within MCP_TOOLS_MAX.
+const ARCHIVE = {
+  name: "archive_or_restore_item",
+  title: "Archive an offer, persona, sequence or company, or bring it back",
+};
+const archiving = (screen: string, name: string) => write(screen, { group: action(ARCHIVE, name) });
+
 export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Object.freeze({
   // Offers (T-043).
   listOffers: tool("read", "list_offers"),
@@ -26,14 +33,14 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   addApprovedAnswer: write("/offers/{id}", { name: "add_offer_answer" }),
   removeApprovedAnswer: write("/offers/{id}", { name: "remove_offer_answer" }),
   // Archiving (CR-123, FLOW-9): hidden from lists, kept whole, refused while in use.
-  archiveOffer: write("/offers/{id}"),
-  restoreOffer: write("/offers/{id}"),
-  archivePersona: write(PERSONA),
-  restorePersona: write(PERSONA),
-  archiveSequence: write("/sequences/{id}"),
-  restoreSequence: write("/sequences/{id}"),
-  archiveCompany: write("/companies/{id}"),
-  restoreCompany: write("/companies/{id}"),
+  archiveOffer: archiving("/offers/{id}", "archive_offer"),
+  restoreOffer: archiving("/offers/{id}", "restore_offer"),
+  archivePersona: archiving(PERSONA, "archive_persona"),
+  restorePersona: archiving(PERSONA, "restore_persona"),
+  archiveSequence: archiving("/sequences/{id}", "archive_sequence"),
+  restoreSequence: archiving("/sequences/{id}", "restore_sequence"),
+  archiveCompany: archiving("/companies/{id}", "archive_company"),
+  restoreCompany: archiving("/companies/{id}", "restore_company"),
   // Personas and the persona builder (T-044, T-045).
   listPersonas: tool("read", "list_personas"),
   createPersona: tool("write", "create_persona"),
@@ -69,9 +76,12 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   moveBackCompany: write("/companies/{companyId}", { name: "move_back_company" }),
   // Contact finding (T-050).
   listContactEmails: read(),
-  // Review (T-052): approving enrols contacts, a person's click; rejecting sends nothing (CR-125).
+  updateContact: write("/companies", { name: "update_contact" }),
+  // Review (T-052): approving enrols contacts, a person's click; rejecting sends nothing (CR-125),
+  // nor does improving the email first (CR-163), which still waits for that click.
   listReviewQueue: tool("read", "list_review_queue"),
   getReviewItem: read({ name: "get_review_item" }),
+  editFirstEmail: write(REVIEW, { name: "improve_first_email" }),
   approveAngle: tool("link", "get_handoff_link"),
   rejectAngle: write(REVIEW, { group: action(REJECTION, "reject") }),
   undoRejection: write(REVIEW, { group: action(REJECTION, "undo") }),

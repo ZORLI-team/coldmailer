@@ -1,5 +1,9 @@
 /**
  * The Mailboxes screen's data (F-018, F-021, F-022): every mailbox's health
+ * and today's sending, the sending domains' checks, and resuming a mailbox
+ * the bounce rate paused, which refreshes the list once it lands. Also what
+ * a mailbox's menu does (CR-163): its signature, a test email to yourself
+ * and reading its new mail now.
  * and today's sending, the sending domains' checks, and the changes: resuming
  * a mailbox the bounce rate paused, and sharing one or making it private
  * (F-013), which refresh the lists once they land.
@@ -8,10 +12,15 @@ import {
   useChangeResourceScope,
   useGetMailboxHealth,
   useListSendingDomains,
+  useListSignatures,
   useResumeMailboxSends,
+  useSaveSignature,
+  useSendTestEmail,
+  useSyncMailbox,
   type Schemas,
 } from "@ce/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useEverySequence } from "../../../lib/every-page.ts";
 import { useWorkspaceChosen } from "../../../lib/workspace-chosen.ts";
 
 export type MailboxHealth = Schemas.MailboxHealth;
@@ -29,6 +38,43 @@ export function useResume() {
   const queryClient = useQueryClient();
   return useResumeMailboxSends({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
+  });
+}
+
+/** The person's own signature and each mailbox's (CR-163). */
+export function useSignatures() {
+  return useListSignatures({}, { enabled: useWorkspaceChosen() });
+}
+
+export function useSignatureSave() {
+  const queryClient = useQueryClient();
+  return useSaveSignature({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["listSignatures"] }),
+  });
+}
+
+/** The sequences a test email can be taken from. */
+export function useTestSequences() {
+  return useEverySequence();
+}
+
+/** A test counts as one of today's sends, so the list is read again. */
+export function useTestEmail() {
+  const queryClient = useQueryClient();
+  return useSendTestEmail({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
+  });
+}
+
+export function useSyncNow() {
+  const queryClient = useQueryClient();
+  return useSyncMailbox({
+    onSuccess: () =>
+      Promise.all(
+        ["getMailboxHealth", "listThreads"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
   });
 }
 

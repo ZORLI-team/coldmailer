@@ -34,6 +34,7 @@ import {
 } from "../../features/campaigns/handlers.ts";
 import {
   angleCounter,
+  bounceCounter,
   enrollmentRecorder,
   meetingCounter,
   meetingUncounter,
@@ -189,6 +190,7 @@ export const handlers = createHandlerRegistry()
   .on("message.sent", sendCounter())
   .on("triage.completed", replyCounter())
   .on("unsubscribe.received", unsubscribeCounter())
+  .on("bounce.detected", bounceCounter())
   // Machine versus person (T-059): label each open and click; a reply upgrades earlier opens.
   .on("tracking.open_recorded", trackingClassifier())
   .on("tracking.click_recorded", trackingClassifier())

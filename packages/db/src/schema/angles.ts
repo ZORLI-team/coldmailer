@@ -13,6 +13,10 @@
  *   for evidence, the offer's fact ids for the product). `ready` angles
  *   passed every code check; `flagged` ones wait for a person, with the
  *   checks the last try failed or why no model answered.
+ *
+ * `edited_*` (CR-163): the slot texts someone put in place of the model's
+ * before a decision, who did and when. `slots` stays what the model wrote,
+ * so an approval still records whether the email was edited.
  */
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
@@ -79,6 +83,12 @@ export const angles = sqliteTable(
     provider: text("provider"),
     promptVersion: text("prompt_version"),
     writtenAt: integer("written_at").notNull(),
+    /** Every AI slot's text as edited while it waits for approval, or null when no one has. */
+    editedSlots: text("edited_slots", { mode: "json" }).$type<Record<string, string>>(),
+    /** The member it was edited as, and whether their agent wrote it. */
+    editedBy: text("edited_by"),
+    editedByAgent: integer("edited_by_agent", { mode: "boolean" }),
+    editedAt: integer("edited_at"),
   },
   (table) => [
     uniqueIndex("angles_workspace_contact_run").on(table.workspaceId, table.contactId, table.runId),

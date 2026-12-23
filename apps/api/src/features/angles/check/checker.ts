@@ -99,7 +99,11 @@ function claimFailures(
   return { failures, claims };
 }
 
-function figureFailures(context: AngleContext, emailText: string): AngleCheckFailure[] {
+/** The figures of the text that are in none of the sources: invented ones. */
+export function unsupportedFigures(
+  context: Pick<AngleContext, "evidence" | "offer" | "data" | "attributes">,
+  emailText: string,
+): string[] {
   const corpus = [
     ...context.evidence.map((item) => item.text),
     ...(context.offer?.facts ?? []).map((fact) => fact.text),
@@ -112,9 +116,14 @@ function figureFailures(context: AngleContext, emailText: string): AngleCheckFai
     ].map((item) => item.value),
   ];
   const known = new Set(corpus.flatMap((text) => figuresOf(text)));
-  return [...new Set(figuresOf(emailText))]
-    .filter((figure) => !known.has(figure))
-    .map((figure) => ({ check: "unsupported_figure", detail: `${figure} is in no stored source` }));
+  return [...new Set(figuresOf(emailText))].filter((figure) => !known.has(figure));
+}
+
+function figureFailures(context: AngleContext, emailText: string): AngleCheckFailure[] {
+  return unsupportedFigures(context, emailText).map((figure) => ({
+    check: "unsupported_figure",
+    detail: `${figure} is in no stored source`,
+  }));
 }
 
 function lintFailures(context: AngleContext, email: RenderedText): AngleCheckFailure[] {

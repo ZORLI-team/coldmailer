@@ -4,7 +4,10 @@ import type { EnrollmentFacts } from "./enrollment-facts.ts";
 import { TOTAL_KEY } from "./keys.ts";
 
 export function groupsOf(
-  facts: Pick<EnrollmentFacts, "personaId" | "angleKey" | "angleLabel">,
+  facts: Pick<
+    EnrollmentFacts,
+    "personaId" | "angleKey" | "angleLabel" | "subjectKey" | "subjectLabel"
+  >,
   position: number | null,
   mailboxId: string | null,
 ): Group[] {
@@ -12,6 +15,8 @@ export function groupsOf(
   if (facts.personaId !== null) groups.push({ dimension: "persona", key: facts.personaId });
   if (facts.angleKey !== null)
     groups.push({ dimension: "angle", key: facts.angleKey, label: facts.angleLabel });
+  if (facts.subjectKey !== null)
+    groups.push({ dimension: "subject", key: facts.subjectKey, label: facts.subjectLabel });
   if (position !== null) groups.push({ dimension: "step", key: String(position) });
   if (mailboxId !== null) groups.push({ dimension: "mailbox", key: mailboxId });
   return groups;
