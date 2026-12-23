@@ -36,6 +36,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- Self-hosting (CR-162): Cloudflare can now deploy a public copy of the repository on every push to `main` without the instance's settings file in it. Set the API's deploy command to `pnpm run deploy:build` and give the build the variables `SELF_HOST_D1_ID` and `SELF_HOST_KV_ID` ([steps](docs/self-hosting/automatic-deploys.md)). The setup guide is rewritten as short steps, with the background details on a [reference page](docs/self-hosting/reference.md).
+- Self-hosting (CR-160): [Remove an instance](docs/self-hosting/remove.md) lists, in order, how to delete a test or old instance from Cloudflare. The setup guide now shows how to check that `MASTER_KEY` was saved as a secret and not as text; check yours with `wrangler secret list`.
 - **Fill in with your AI** (CR-154): on every screen that asks you to write something, one button shows how to connect Claude, ChatGPT or Cursor and gives the exact prompt for that screen to copy. It is on the website start, offers, personas, sequences, the company import, sending domains and both wizards. Your AI saves what you agree to; it never sends, launches or approves.
 - One path from the website's address to the first campaign (CR-151):
   - **Start with your website**: in a new workspace, give your product page's address and get a drafted offer, a drafted persona and a first sequence to check and save together.

@@ -36,17 +36,19 @@ A new version of Zorli is new code in the upstream repository. Upgrading means b
    pnpm verify
    ```
 
-5. **Commit and deploy.**
+5. **Commit and deploy.** If your repository is private, commit the two rewritten files. If it is public, skip this command: they stay on your computer.
 
    ```bash
-   git add -A && git commit -m "Upgrade Zorli"
+   git add apps/api/wrangler.self-host.jsonc apps/app/wrangler.self-host.jsonc && git commit -m "Upgrade Zorli"
    ```
+
+   Then push:
 
    ```bash
    git push
    ```
 
-   With Workers Builds connected ([README.md](README.md)), the push deploys both Workers. Otherwise:
+   With [automatic deploys](automatic-deploys.md) on, the push deploys both Workers. Otherwise:
 
    ```bash
    node scripts/setup-cloudflare.mjs --deploy

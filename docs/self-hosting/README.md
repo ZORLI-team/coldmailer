@@ -1,36 +1,40 @@
 # Self-hosting Zorli
 
-This guide takes you from a fresh Cloudflare account to a working instance of your own. Plan on about an hour, most of it in the BuildBase and Google consoles. You run one script; everything else is a few clicks or happens in the app's own setup page.
+This guide takes you from a Cloudflare account to a working Zorli of your own, called an **instance**. Plan on about an hour. You copy commands into a terminal, one at a time, and finish in the browser. You do not need to change any code.
 
-The instance is two Workers in your Cloudflare account: `<prefix>-api` (the API, with its database, storage, queues and background jobs) and `<prefix>-app` (the web app). The prefix is `zorli` unless you choose another. The only secret you set by hand is `MASTER_KEY`; everything else is worked out by the Workers or entered on the setup page (decision D-024, docs/configuration.md).
+## The steps
 
-| Guide                                      | When you need it                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| This page                                  | Always: resources, deploy, `MASTER_KEY`, first-run setup                                   |
-| [buildbase.md](buildbase.md)               | Always: sign-in, workspaces and roles come from BuildBase                                  |
-| [google.md](google.md)                     | To connect Gmail or Google Workspace mailboxes                                             |
-| [domains.md](domains.md)                   | To move the app and API from workers.dev to your own domain, and to set up sending domains |
-| [tracking-domains.md](tracking-domains.md) | Optional: tracking and unsubscribe links on your customers' own subdomains                 |
-| [connect-an-agent.md](connect-an-agent.md) | Optional: let people connect AI agents (Claude, ChatGPT, Cursor) over MCP                  |
-| [upgrades.md](upgrades.md)                 | Every time you take a new version                                                          |
-| [branding.md](branding.md)                 | Optional: rebrand or white-label the instance (name, logo, colours, links)                 |
-
-Mailboxes on any other host (Zoho, Fastmail, your own server) connect with SMTP and IMAP from the app and need no setup here.
+| Step | What you do | Where |
+| --- | --- | --- |
+| [1](#1-get-the-code) | Get the code | Your computer |
+| [2](#2-make-a-cloudflare-api-token) | Make a Cloudflare API token | Cloudflare, then your terminal |
+| [3](#3-create-the-resources) | Create the database, storage and queues | Your terminal |
+| [4](#4-deploy) | Put Zorli online | Your terminal |
+| [5](#5-set-master_key) | Set the key that encrypts your secrets | Your terminal |
+| [6](#6-finish-setup-in-the-browser) | Connect sign-in and become the admin | Your browser, Cloudflare and BuildBase |
 
 ## What you need
 
-- A Cloudflare account on the **Workers Paid** plan (Queues, Workflows and Browser Run need it), with **R2** turned on once: in the dashboard open **R2 Object Storage** and accept the terms.
-- A BuildBase organisation ([buildbase.md](buildbase.md)).
-- Node.js 22 and Git on your machine. pnpm comes through Corepack.
-- A GitHub account, if you want Cloudflare to deploy every change for you (optional, below).
+- A **Cloudflare account** on the **Workers Paid** plan. Also turn on **R2** once: open **R2 Object Storage** in the dashboard and accept the terms.
+- A **BuildBase organisation**, which handles sign-in, teams and roles. You must be its owner, or have the owner with you in step 6. [buildbase.md](buildbase.md) covers it.
+- **Node.js 22** and **Git** on your computer. The commands are written for macOS and Linux; on Windows, use WSL.
+- A **domain** on Cloudflare before you email real prospects. You can set up and test without one.
 
 ## 1. Get the code
 
-Fork the repository on GitHub (or copy it into a repository of your own), then clone your copy and install:
+Fork the repository on GitHub, or copy it into a repository of your own. Then:
 
 ```bash
 git clone https://github.com/<you>/<your-copy>.git zorli && cd zorli
 ```
+
+Check the Node.js version. You need version 22, at least 22.23.4:
+
+```bash
+node -v
+```
+
+If you have another version, install Node.js 22 (with nvm: `nvm install 22 && nvm use 22`). Then install what Zorli needs:
 
 ```bash
 corepack enable
@@ -40,9 +44,14 @@ corepack enable
 pnpm install
 ```
 
+Run every command in this guide from this `zorli` folder.
+
 ## 2. Make a Cloudflare API token
 
-In the dashboard: **My Profile** > **API Tokens** > **Create Token** > **Create Custom Token**. Give it these **Account** permissions, for your account only:
+The token lets the setup script create things in your account. In the Cloudflare dashboard:
+
+1. Open **My Profile** > **API Tokens** > **Create Token** > **Create Custom Token**.
+2. Add these **Account** permissions:
 
 | Permission               | Why                                                                                       |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
@@ -56,50 +65,64 @@ In the dashboard: **My Profile** > **API Tokens** > **Create Token** > **Create 
 | Workers Scripts: Edit    | Deploy the Workers, set `MASTER_KEY`, read the Durable Objects and Workflows they created |
 | Workers Tail: Read       | Read the API's logs for the setup code                                                    |
 
-Copy the token once Cloudflare shows it. Put it in your shell without it landing in your shell history (paste it, press Enter):
+3. Under **Account Resources**, choose **Include** and only the account Zorli will live in.
+4. Create the token and copy it. Cloudflare shows it once.
+
+Now put it in your terminal. Run this, paste the token and press Enter. Nothing shows while you paste, which is normal:
 
 ```bash
 read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
 ```
 
-Keep the token to yourself. The script sends it to Cloudflare's API and to Wrangler only; it never prints or saves it.
+Then name your account. Its id is in the dashboard's address, `dash.cloudflare.com/<account id>`:
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=<your account id>
+```
+
+If you open a new terminal later, run both commands again: it does not remember them.
+
+Never paste the token into a chat, an issue or a file. The script sends it only to Cloudflare, and never prints or saves it.
 
 ## 3. Create the resources
 
-See what the script would do first. It only reads:
+First choose where your data lives. Pick the region nearest your team: `weur` or `eeur` (Europe), `enam` or `wnam` (North America), `apac` (Asia Pacific) or `oc` (Oceania). **The database and storage cannot be moved later.** The commands below use `weur`.
+
+Look at what the script would do. This changes nothing:
 
 ```bash
-node scripts/setup-cloudflare.mjs --dry-run
+node scripts/setup-cloudflare.mjs --location weur --dry-run
 ```
 
-Then run it. Add `--prefix <name>` to the first run if you want names other than `zorli-…` (later runs read it from `apps/api/wrangler.self-host.jsonc`), `--account-id <id>` if your token sees more than one account, and `--location weur` (or `enam`, `apac` and so on) to keep the database and bucket in one region:
+It should name your account and list each resource as `would create`. Then create them:
 
 ```bash
-node scripts/setup-cloudflare.mjs
+node scripts/setup-cloudflare.mjs --location weur
 ```
 
-It prints one line per resource: `created`, or `exists` for one it found (running it again is safe and creates nothing twice).
+Each line now says `created`. You can run the script again at any time: it says `exists` for what it finds and makes nothing twice.
 
-| Resource        | Name                                                                                               | Bound as                                 |
-| --------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| D1 database     | `<prefix>`                                                                                         | `DB`                                     |
-| R2 bucket       | `<prefix>`                                                                                         | `BLOBS`                                  |
-| KV namespace    | `<prefix>-cache`                                                                                   | `CACHE`                                  |
-| Queues          | `<prefix>-mail`, `-ai`, `-send`, `-research`, `-tracking`, `-delivery`, `-system`, `-dead-letters` | `QUEUE_*`                                |
-| Vectorize index | `<prefix>-memory` (768 dimensions, cosine: Workers AI's default embedding model)                   | `VECTORIZE`                              |
-| AI Gateway      | `<prefix>`                                                                                         | entered in the app (Settings, AI models) |
+To use names other than `zorli-…`, add `--prefix <name>` to the first run. Wherever these guides say `<prefix>`, use yours, or `zorli` if you did not choose one. Keep `zorli` if you want automatic deploys.
 
-Cloudflare itself creates the rest when the API Worker is first deployed: the Durable Object namespaces `MailboxCoordinator`, `WorkspaceLive` and `PersonaBuilder`, the Workflows `<prefix>-sequence` and `<prefix>-research-workflow`, the queue consumers, the every-minute Cron Trigger, and the Analytics Engine dataset `<prefix>_metrics` (on its first write). Workers AI and Browser Run are bindings with nothing to create. The rate limiters (`MCP_RATE_LIMITER` for MCP, and since CR-144 `API_RATE_LIMITER` and `PUBLIC_RATE_LIMITER` for the REST API) also need nothing created, but Cloudflare keeps their counters per `namespace_id` across the whole account, so the script gives each prefix and limiter its own six-digit id, derived from the prefix (the same on every run): two instances in one account never share rate limits, and neither shares staging's.
+What it creates is listed in [reference.md](reference.md#what-is-in-your-cloudflare-account).
 
-The script then writes `apps/api/wrangler.self-host.jsonc` and `apps/app/wrangler.self-host.jsonc`: the repository's Wrangler settings with your names and ids. Commit both to your copy:
+### Keep the two settings files
 
-```bash
-git add apps/api/wrangler.self-host.jsonc apps/app/wrangler.self-host.jsonc && git commit -m "Self-host configuration"
-```
+The script writes `wrangler.self-host.jsonc` in `apps/api` and in `apps/app`. They hold the names and ids of your resources, and no secret.
 
-```bash
-git push
-```
+- **If your repository is private**, commit them:
+
+  ```bash
+  git add apps/api/wrangler.self-host.jsonc apps/app/wrangler.self-host.jsonc && git commit -m "Self-host configuration" && git push
+  ```
+
+- **If it is public** (a fork of a public repository always is), keep them on your computer, so nobody who copies your repository starts from your ids. This stops Git from adding them by accident:
+
+  ```bash
+  echo "wrangler.self-host.jsonc" >> .git/info/exclude
+  ```
+
+If you lose them, run the script again with the same `--prefix`.
 
 ## 4. Deploy
 
@@ -107,81 +130,71 @@ git push
 node scripts/setup-cloudflare.mjs --deploy
 ```
 
-This runs the same setup again (nothing new is created), then, stopping at the first failure:
+This takes a few minutes. It prepares the database, puts the API online, then builds the app and puts it online. If a step fails, it stops there and says so; fix the cause and run the same command again.
 
-1. `pnpm --filter @ce/api run deploy:self-host`: applies every pending D1 migration to your database, and only if that succeeds deploys the API Worker. A new version never runs against an older schema.
-2. `pnpm --filter @ce/app build`, then `pnpm --filter @ce/app run deploy:self-host`: builds the web app and deploys it.
-
-It then lists the Durable Object namespaces and Workflows the deploy created and tells you whether `MASTER_KEY` is set.
+At the end it prints your app's address, `https://<prefix>-app.<your subdomain>.workers.dev`, and says that `MASTER_KEY` is not set yet. That is the next step.
 
 ## 5. Set MASTER_KEY
 
-`MASTER_KEY` encrypts every secret the instance stores (BuildBase's secret, mailbox sign-ins, provider keys). Make one on your own machine and keep a copy somewhere safe, such as your password manager: without the same key, stored secrets cannot be read, so never replace it once secrets are stored.
+`MASTER_KEY` encrypts every secret Zorli stores, such as mailbox sign-ins. Make one:
 
 ```bash
 openssl rand -base64 32
 ```
 
-Then set it on the API Worker (Wrangler asks for the value; paste it):
+**Save it in your password manager now.** If you lose it, the stored secrets cannot be read again. Never change it once Zorli is in use: links in emails you already sent, unsubscribe links included, would stop working.
+
+Then give it to the API. Run this and paste the key when asked:
 
 ```bash
 pnpm --filter @ce/api exec wrangler secret put MASTER_KEY --config wrangler.self-host.jsonc
 ```
 
-Or in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Variables and Secrets** > **Add**, type **Secret**, name `MASTER_KEY`.
+Check it. This must list `MASTER_KEY`:
+
+```bash
+pnpm --filter @ce/api exec wrangler secret list --config wrangler.self-host.jsonc
+```
+
+You can also set it in the dashboard: **Workers & Pages** > `<prefix>-api` > **Settings** > **Variables and Secrets** > **Add**. Choose the type **Secret**. The form starts on **Text**, which would let anyone who can open the Worker's settings read the key.
 
 ## 6. Finish setup in the browser
 
-1. Open `https://<prefix>-app.<your subdomain>.workers.dev` (the script printed the address). Every page leads to the setup wizard until setup is complete. It shows its six steps; press **Start setup**. You can stop at any step and come back: the wizard works out from the instance what is done and opens at the first step that is not.
-2. **Setup code.** The wizard asks for a one-time setup code. The API wrote it once to its logs when the page first opened. Find it in the dashboard (**Workers & Pages** > `<prefix>-api` > **Observability**, search for "first-run setup code"), or watch the logs while you reload the setup page:
-
-   ```bash
-   pnpm --filter @ce/api exec wrangler tail zorli-api
-   ```
-
-   (Use `<prefix>-api` if you chose another prefix.) Only someone with this code can become the instance admin; if it is ever lost before the first admin signs in, see `SETUP_TOKEN` in docs/configuration.md.
-
-3. **Vault key.** The wizard checks that `MASTER_KEY` opens the vault (step 5 above). If it does not, it says how to set it, as a **Secret**, never a plain-text variable.
+1. Open your app's address. It takes you to the setup wizard; press **Start setup**. You can stop at any step and come back later.
+2. **Setup code.** This proves that you own the instance. In the Cloudflare dashboard, open **Workers & Pages** > `<prefix>-api` > **Observability** and search for "first-run setup code". Open that log entry and copy the value after `setupCode`, without the quotes. The entry appears only after the setup page has been opened once. Do not share the code: whoever enters it can become the admin.
+3. **Vault key.** The wizard checks the `MASTER_KEY` from step 5. If it fails, it says what to do.
 4. **Connect BuildBase.** Enter BuildBase's details ([buildbase.md](buildbase.md)); the wizard shows the redirect URL to add to the auth client, with a Copy button, and tests the details with BuildBase before it saves them.
 5. **First admin.** Sign in from the same browser to become the instance admin.
 6. **Webhook.** Add the webhook the wizard shows in the BuildBase console and save its signing secret. The wizard sets up the workspaces BuildBase already has and shows when BuildBase's last event reached the instance.
 7. **AI agents (optional).** Save the BuildBase agent client ([buildbase.md](buildbase.md), section 4), or skip it for now.
 8. The finished page tests everything again (**Test all again**) and lists what to do next. It also reminds you to check, in Cloudflare, that `MASTER_KEY` is a secret: the instance cannot see that itself.
-9. As the instance admin, open **Settings** > **AI models** > **AI Gateway** and enter your account id and the gateway id `<prefix>` (the script printed both). Without it the built-in Workers AI models still run; the gateway carries calls to any outside model provider a workspace adds. The script creates it with logging off, because prompts carry email bodies and a data-rights erase cannot reach the gateway's logs; keep it off. A gateway made by an earlier version of the script has logging on: turn logging off in that gateway's settings in the Cloudflare dashboard.
+9. **AI Gateway.** Open **Settings** > **AI models** > **AI Gateway** and enter your Cloudflare account id and the gateway id `<prefix>` (the script printed both). The built-in AI models work without it; outside model providers need it. Leave the gateway's logging off ([why](reference.md#ai-gateway-logging)).
 10. Add the provider apps your team signs in with: [google.md](google.md).
 
-Check the API at any time: `https://<prefix>-api.<your subdomain>.workers.dev/health` answers `setup.status`, `setup.adminClaimed` and `vault.status`.
+To check that the API is running at any time, open `https://<prefix>-api.<your subdomain>.workers.dev/health`.
 
-## Deploy every change automatically (optional)
+## What to do next
 
-Instead of running `--deploy` yourself, Cloudflare's Workers Builds can deploy both Workers whenever you push to your copy's `main` branch. Keep the prefix `zorli` for this: Workers Builds needs the Worker's name to match the `name` in the root directory's `wrangler.jsonc`, which is `zorli-api` and `zorli-app`.
-
-Deploy once with `--deploy` first so both Workers exist, then for each of them: **Workers & Pages** > the Worker > **Settings** > **Builds** > **Connect**, pick your repository, and enter:
-
-| Setting           | `zorli-api`                                                                           | `zorli-app`            |
-| ----------------- | ------------------------------------------------------------------------------------------ | --------------------------- |
-| Production branch | `main`                                                                                     | `main`                      |
-| Root directory    | `apps/api`                                                                                 | `apps/app`                  |
-| Build command     | `pnpm verify`                                                                              | `pnpm verify && pnpm build` |
-| Deploy command    | `pnpm run deploy:self-host`                                                                | `pnpm run deploy:self-host` |
-| Build variables   | `NODE_VERSION` = `22`, `TURBO_TELEMETRY_DISABLED` = `1`, `WRANGLER_SEND_METRICS` = `false` | the same                    |
-
-Turn **non-production branch builds** off: the API's deploy command migrates your production database. Let Cloudflare create the build token, then edit it under **My Profile** > **API Tokens** and add **D1: Edit**, **Queues: Edit** and **Vectorize: Edit**, which the API's deploy needs. `pnpm verify` runs every check before a deploy (about ten minutes); drop it from the build commands if you would rather deploy faster. docs/deploy.md explains the same settings for the project's own staging Workers.
-
-## Why no "Deploy to Cloudflare" button
-
-Cloudflare's one-click button deploys one Worker from one folder that holds everything it needs. Zorli is two Workers built from shared packages in one repository, which the button does not support yet, so `node scripts/setup-cloudflare.mjs --deploy` is the one command that does the same job.
-
-## Archived workspaces
-
-When BuildBase deletes a workspace, Zorli archives it: nobody can act in it, its background work stops and its mailbox credentials are revoked and wiped at once. Everything else (contacts, threads, campaigns, the audit log, raw messages and exports in R2) is kept untouched for `ARCHIVED_WORKSPACE_RETENTION_DAYS` (90 days), so an archive made by mistake can still be undone from a database restore without losing data. After that, the `archived_workspace_purge` job of the every-minute Cron Trigger deletes the workspace's rows (up to `ARCHIVED_WORKSPACE_PURGE_ROWS` per table per run, each workspace visited once an hour), its objects under `raw/<ws_id>/` and `exports/<ws_id>/` in R2, and finally its record, writing an instance audit entry `workspace.purged`. The do-not-contact list keeps the addresses that opted out. Nothing needs setting up: the job runs with the existing Cron Trigger. To keep data longer, take a copy first ([operations/restore.md](../operations/restore.md)).
+| Guide | When you need it |
+| --- | --- |
+| [google.md](google.md) | To connect Gmail or Google Workspace mailboxes. Other mail hosts connect in the app with SMTP and IMAP and need no setup here |
+| [domains.md](domains.md) | Before you email real prospects: your own address for Zorli, and domains to send from |
+| [automatic-deploys.md](automatic-deploys.md) | To have Cloudflare put every change online for you |
+| [upgrades.md](upgrades.md) | Every time you take a new version |
+| [Backups and restore](../operations/restore.md) | To know what is backed up, and to undo a mistake |
+| [connect-an-agent.md](connect-an-agent.md) | To let people connect Claude, ChatGPT or Cursor |
+| [tracking-domains.md](tracking-domains.md) | To put tracking and unsubscribe links on your customers' own domains |
+| [branding.md](branding.md) | To use your own name, logo and colours |
+| [remove.md](remove.md) | To delete an instance, or start again from nothing |
+| [reference.md](reference.md) | To look up what Zorli creates and how it behaves |
 
 ## When something goes wrong
 
 | What you see                                                       | What to do                                                                                                                                               |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Unsupported engine` with a `node` version                       | You are on another Node.js version. Install Node.js 22 (step 1), then run `pnpm install` again.                                                          |
 | `Set CLOUDFLARE_API_TOKEN in your shell first`                     | Step 2. A new terminal does not keep it.                                                                                                                 |
-| `the API token sees 2 accounts; pass --account-id …`               | Add `--account-id <id>` with the one you want, on every run.                                                                                             |
+| `the API token sees 2 accounts; pass --account-id …`               | Set `CLOUDFLARE_ACCOUNT_ID` to the one you want (step 2). Better still, limit the token to that account.                                                 |
 | `Cloudflare answered 403 …` or `Authentication error`              | The token lacks a permission from step 2, or is limited to another account.                                                                              |
 | An error from `r2/buckets` mentioning R2                           | Turn on R2 once in the dashboard (R2 Object Storage), then run the script again.                                                                         |
 | An error from `queues` or a deploy error about Workflows           | The account needs the Workers Paid plan.                                                                                                                 |
@@ -201,7 +214,3 @@ Once the first admin has signed in, the setup code stops working, and changing B
 4. Sign in again, then delete the `SETUP_TOKEN` secret.
 
 `SETUP_TOKEN` reopens only this one change: the sign-in client's id and secret and the organisation API token. It cannot change the BuildBase address or organisation (an instance admin may), claim admin, change the app addresses or anything else, it needs `recover` asked for explicitly, and the change is audited with the actor `setup_token`. Only someone who can set secrets on the API Worker can use it.
-
-## Automated checks and recent sign-in
-
-Some changes need a recent sign-in (saving the webhook secret, the agent client, provider keys, an export): the API only accepts them from a session started by a person's own sign-in within the last few minutes. A session from BuildBase's org-token exchange (`POST /api/v1/public/token/exchange`, what `pnpm e2e:live` and other scripts use) has no sign-in time (`signedInAt` is null), so it can never perform these changes: a script or agent gets `auth.recent_sign_in_required`, and only a person in a browser can do them.
