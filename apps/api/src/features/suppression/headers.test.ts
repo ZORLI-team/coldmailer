@@ -135,12 +135,7 @@ describe("unsubscribe headers", () => {
       expect(mailtoUnsubscribeOf(subject)).toBe(id);
     }
     expect(mailtoUnsubscribeOf("unsubscribe")).toBeNull();
-    for (const subject of [
-      id,
-      `unsubscribe me ${id}`,
-      `unsubscribe ${id}0`,
-      "unsubscribe msg_1",
-    ])
+    for (const subject of [id, `unsubscribe me ${id}`, `unsubscribe ${id}0`, "unsubscribe msg_1"])
       expect(isMailtoUnsubscribe(subject)).toBe(false);
     expect(unsubscribeMailto("sam@trybrightside.example", null)).toBe(
       "mailto:sam@trybrightside.example?subject=unsubscribe",
