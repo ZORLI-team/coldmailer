@@ -14379,6 +14379,19 @@
             "description": "Only companies whose latest research read their pages and did not see this site signal, such as `online_booking`. Companies never researched are left out.",
             "name": "withoutSignal",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "Only companies whose name or domain contains this, in any case.",
+              "example": "copperleaf"
+            },
+            "required": false,
+            "description": "Only companies whose name or domain contains this, in any case.",
+            "name": "q",
+            "in": "query"
           }
         ],
         "responses": {

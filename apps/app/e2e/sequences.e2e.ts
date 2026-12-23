@@ -143,7 +143,7 @@ describe("the sequence screens", () => {
       .fill("[Your proof point]");
     // Outside a campaign, enrolling needs the workspace's footer (CR-123, FLOW-2).
     await form.getByRole("button", { name: "Enrol contact" }).click();
-    await form.getByText("Add a footer before enrolling by hand").waitFor();
+    await form.getByText("Add a footer before enrolling by hand.").waitFor();
     await page.getByRole("button", { name: "Add footer" }).click();
     const footer = page.getByRole("form", { name: "Compliance footer" });
     await footer.getByLabel("Postal address").fill("Founder Ltd, 1 Main Street, Leeds LS1 1AA");

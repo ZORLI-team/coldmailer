@@ -4,8 +4,10 @@
 // only; nothing outside is called.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { listEvents } from "@ce/core/events";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import eventNames from "../src/routes/settings/events/components/event-names.json";
 import { API, installNetwork, json, readyRoutes, type Routes } from "./fixtures/fake-api.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
@@ -125,18 +127,29 @@ describe("Settings: event log", () => {
     renderAppAt("/settings/events");
     const list = await screen.findByRole("region", { name: "Events" });
     const form = within(list).getByRole("form", { name: "Search events" });
-    await userEvent.type(within(form).getByLabelText("Event type"), "message.received");
-    await userEvent.click(within(form).getByRole("button", { name: "Search events" }));
+    await userEvent.click(within(form).getByLabelText("Event type"));
+    await userEvent.type(
+      await screen.findByRole("combobox", { name: "Search what happened" }),
+      "email received",
+    );
+    await userEvent.click(await screen.findByRole("option", { name: /An email was received/ }));
     await waitFor(() => {
       expect(network.sent(`${EVENTS}?type=message.received`)).toHaveLength(1);
     });
     await userEvent.click(
-      await within(list).findByRole("button", { name: "Show the chain for message.received" }),
+      await within(list).findByRole("button", {
+        name: "cor_chain_one: show the chain for message.received",
+      }),
     );
     await waitFor(() => {
       expect(network.sent(`${EVENTS}?correlationId=cor_chain_one`)).toHaveLength(1);
     });
     expect(within(form).getByLabelText<HTMLInputElement>("Chain id").value).toBe("cor_chain_one");
+  });
+
+  it("CR-176 the event picker names every event the app records", () => {
+    const types = new Set(listEvents().map((each) => each.type));
+    expect(Object.keys(eventNames).sort()).toEqual([...types].sort());
   });
 
   it("CR-145 a member without events.read is told who can open the event log; no replay without dead_letters.replay", async () => {

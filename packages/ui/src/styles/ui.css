@@ -384,3 +384,10 @@ body {
     transform: translateX(100%);
   }
 }
+
+/* A Button that is one of several choices, or a switch, while it is on (CR-176). */
+.ce-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+}

@@ -134,8 +134,8 @@ describe("a running campaign", () => {
     expect(within(doing).getByRole("link", { name: "Open its results" }).getAttribute("href")).toBe(
       `/results?campaign=${CAMPAIGN_ID}&days=90`,
     );
-    expect(screen.getByText("It is running, but something needs fixing")).toBeTruthy();
-    expect(screen.queryByText("Fix these before it can launch or resume")).toBeNull();
+    expect(screen.getByText("It is running, but something needs fixing.")).toBeTruthy();
+    expect(screen.queryByText("Fix these before it can launch or resume.")).toBeNull();
   });
 
   it("CR-150 the list has each campaign's sent and replies, and none for a draft", async () => {

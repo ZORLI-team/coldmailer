@@ -1,7 +1,7 @@
 /* Settings: developers (F-048): the event checkboxes of a new webhook endpoint. */
 .ce-developers__events {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
   gap: var(--space-3) var(--space-4);
   margin: 0;
   padding: 0;
@@ -9,6 +9,13 @@
 }
 .ce-developers__events legend {
   margin-bottom: var(--space-2);
+}
+/* Pick all, and how many are picked, on a row of their own (CR-176). */
+.ce-developers__pick {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-3);
+  align-items: center;
 }
 /* Each event: its plain description, then its id (CR-123, UI-22). */
 .ce-developers__event {

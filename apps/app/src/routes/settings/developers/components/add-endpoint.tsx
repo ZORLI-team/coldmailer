@@ -20,6 +20,7 @@ export function AddEndpoint({ add, events }: AddEndpointProps) {
   const [url, setUrl] = useState("");
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [secret, setSecret] = useState<string | null>(null);
+  const all = events.length > 0 && picked.length === events.length;
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
     add.mutate(
@@ -60,6 +61,18 @@ export function AddEndpoint({ add, events }: AddEndpointProps) {
         </Field>
         <fieldset className="ce-developers__events">
           <legend className="ui-small">{dvw("developers.add.events")}</legend>
+          <div className="ce-developers__pick">
+            <Button
+              onClick={() => {
+                setPicked(all ? [] : events);
+              }}
+            >
+              {dvw(all ? "developers.add.pickNone" : "developers.add.pickAll")}
+            </Button>
+            <span className="ui-small" role="status">
+              {dvw("developers.add.picked", { picked: picked.length, events: events.length })}
+            </span>
+          </div>
           {events.map((type) => (
             <CheckboxField
               key={type}

@@ -142,7 +142,7 @@ export function ShowArchived({
 }) {
   return (
     <Button
-      variant="quiet"
+      className="ce-app-show-archived"
       aria-pressed={archived}
       onClick={() => {
         onChange(!archived);

@@ -148,7 +148,7 @@ describe("Settings: booked meetings", () => {
       }),
     );
     renderAppAt(PATH);
-    expect(await screen.findByText("Only Owners and Admins can change these")).toBeTruthy();
+    expect(await screen.findByText("Only Owners and Admins can change these.")).toBeTruthy();
     const remove = await screen.findByRole("button", { name: "Remove Dana" });
     expect(remove.matches(":disabled")).toBe(true);
   });

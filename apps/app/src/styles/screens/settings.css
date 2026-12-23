@@ -16,6 +16,20 @@
   margin: 0;
 }
 
+/* The overview's groups side by side on a desktop, so it fits about one
+   screen (CR-176); the page header spans both. */
+@media (min-width: 1200px) {
+  .ce-settings--index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .ce-settings--index > .ce-app-page-head {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Buttons, fields and choices 44 px tall at every width, small buttons in
    table rows too (board Responsive: 44 px buttons on a desktop). */
 .ce-settings .ce-btn,
@@ -48,52 +62,28 @@
   min-height: var(--control-lg);
 }
 
-/* Below 834 px: forms in one column, rows' actions under their words, and
-   tables as stacked rows: each row a block, its cells one under another,
-   the column heads kept for screen readers only. */
+/* Below 834 px: forms in one column, tables as the design system's stacked rows. */
 @media (max-width: 833.98px) {
   .ce-settings .ce-app-settings__row {
     padding: var(--space-4);
   }
-  .ce-settings .ce-app-settings__row > .ce-btn,
-  .ce-settings .ce-app-settings__row > a.ce-btn {
-    width: 100%;
+  /* On the overview each action stays beside its words (CR-176). */
+  .ce-settings--index .ce-app-settings__row {
+    flex-wrap: nowrap;
+  }
+  .ce-settings--index .ce-app-settings__text {
+    flex-basis: 0;
+  }
+  /* Ids in a stacked row wrap inside it, as buttons too. */
+  .ce-settings .ce-table td {
+    overflow-wrap: anywhere;
+  }
+  .ce-settings .ce-table td .ce-btn {
+    min-width: 0;
+    text-align: start;
   }
   .ce-settings .ce-settings__fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .ce-settings .ce-table-wrap {
-    overflow-x: visible;
-  }
-  .ce-settings .ce-table,
-  .ce-settings .ce-table tbody,
-  .ce-settings .ce-table tr,
-  .ce-settings .ce-table td {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .ce-settings .ce-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .ce-settings .ce-table tr {
-    padding: var(--space-3) var(--space-4);
-  }
-  .ce-settings .ce-table tr + tr {
-    border-top: var(--border-width) solid var(--line);
-  }
-  .ce-settings .ce-table td {
-    padding: var(--space-1) 0;
-    border-bottom: 0;
-    overflow-wrap: anywhere;
-  }
-  .ce-settings .ce-table td:empty {
-    display: none;
   }
 }
 
@@ -136,6 +126,15 @@
 .ce-copy__button {
   flex: none;
   margin: -1px -1px -1px 0;
+}
+
+/* A list's filters in one row on a desktop, one under another on a phone (CR-176). */
+.ce-settings .ce-settings__filter {
+  flex-flow: row wrap;
+  align-items: flex-end;
+}
+.ce-settings .ce-settings__filter > .ce-field {
+  flex: 1 1 var(--card-min);
 }
 
 /* Provider apps: the redirect URI, Copy beside it and the console guide (CR-126). */

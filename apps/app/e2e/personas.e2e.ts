@@ -64,7 +64,10 @@ describe("the persona screens", () => {
       "You asked to skip small teams.",
     );
     // CR-153: ten parts in two tabs of one form; only the open tab's are shown.
-    const whys = form.getByLabel("Why", { exact: true }).filter({ visible: true });
+    const whys = form
+      .getByLabel("Why", { exact: true })
+      .or(form.getByRole("button", { name: "Add why" })) // CR-176: an empty note is folded.
+      .filter({ visible: true });
     expect(await whys.count()).toBe(4);
     await openPersonaTab(page, "Signals");
     expect(await whys.count()).toBe(6);
@@ -99,6 +102,7 @@ describe("the persona screens", () => {
     await form.getByLabel("Name", { exact: true }).fill("Founder-led studios");
     const titles = form.getByRole("group", { name: "Who you write to" });
     await titles.getByRole("combobox", { name: "Job titles" }).fill("Founder");
+    await titles.getByRole("button", { name: "Add why" }).click();
     await titles
       .getByLabel("Why", { exact: true })
       .fill("In studios under 20 staff the founder bills.");

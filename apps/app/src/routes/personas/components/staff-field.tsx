@@ -1,5 +1,6 @@
 /** The staff range of a fitting company: usual sizes to pick (CR-174), or the exact numbers. */
 import { Field, FilterPill, FilterPillRow, Input } from "@ce/ui";
+import { useId } from "react";
 import { formatCount } from "../../../lib/format.ts";
 import { pew } from "./messages.ts";
 import { STAFF_BANDS } from "./suggestions.ts";
@@ -24,28 +25,34 @@ export function StaffField({
   problem: string | undefined;
   onChange: (next: StaffRange) => void;
 }) {
+  const legendId = useId();
   return (
     <>
-      <FilterPillRow aria-label={pew("personas.staff.legend")}>
-        {STAFF_BANDS.map((band) => {
-          const pressed = value.employeesMin === band.least && value.employeesMax === band.most;
-          return (
-            <FilterPill
-              key={band.least}
-              pressed={pressed}
-              onClick={() => {
-                onChange(
-                  pressed
-                    ? { employeesMin: "", employeesMax: "" }
-                    : { employeesMin: band.least, employeesMax: band.most },
-                );
-              }}
-            >
-              {bandName(band)}
-            </FilterPill>
-          );
-        })}
-      </FilterPillRow>
+      <div className="ce-field">
+        <span id={legendId} className="ui-label">
+          {pew("personas.staff.legend")}
+        </span>
+        <FilterPillRow aria-labelledby={legendId}>
+          {STAFF_BANDS.map((band) => {
+            const pressed = value.employeesMin === band.least && value.employeesMax === band.most;
+            return (
+              <FilterPill
+                key={band.least}
+                pressed={pressed}
+                onClick={() => {
+                  onChange(
+                    pressed
+                      ? { employeesMin: "", employeesMax: "" }
+                      : { employeesMin: band.least, employeesMax: band.most },
+                  );
+                }}
+              >
+                {bandName(band)}
+              </FilterPill>
+            );
+          })}
+        </FilterPillRow>
+      </div>
       <div className="ce-persona__pair">
         <Field label={pew("personas.companies.employeesMin")} error={problem}>
           <Input

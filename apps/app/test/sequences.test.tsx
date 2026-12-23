@@ -239,7 +239,7 @@ describe("sending rules", () => {
     expect(within(rules).getByText("Tracking per step")).toBeTruthy();
     await userEvent.click(within(rules).getByRole("button", { name: "Change window" }));
     const form = within(within(rules).getByRole("form", { name: "Send window" }));
-    await userEvent.click(form.getByRole("checkbox", { name: "Friday" }));
+    await userEvent.click(form.getByRole("button", { name: "Fri", pressed: true }));
     await userEvent.click(form.getByRole("button", { name: "Save window" }));
     await waitFor(() => {
       expect(network.sent(SAVE_WINDOW)[0]?.body).toEqual({

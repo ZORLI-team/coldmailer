@@ -165,7 +165,7 @@ describe("the inbox with contacts, companies and campaigns", () => {
   it("CR-049 a message of the thread stuck in sending needs a look, and is marked not sent", async () => {
     const network = installNetwork(routes());
     renderAppAt(`/inbox?thread=${PRIYA}`);
-    await screen.findByText("Needs a look: this email may not have gone");
+    await screen.findByText("Needs a look: this email may not have gone.");
     await userEvent.click(screen.getByRole("button", { name: "Mark as not sent" }));
     await screen.findByText("Marked as not sent");
     expect(network.sent(SETTLE)[0]?.body).toEqual({ outcome: "failed" });

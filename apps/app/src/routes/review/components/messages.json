@@ -80,7 +80,7 @@
   "review.approve.text": "The first email waits for the send window in the prospect's time zone. Nothing is sent from here.",
   "review.approve.campaign": "Campaign",
   "review.approve.noCampaign": "No campaign targets this persona yet. Create one in Campaigns first.",
-  "review.approve.heldTitle": "Another campaign holds this company",
+  "review.approve.heldTitle": "Another campaign holds this company.",
   "review.approve.heldText": "{campaign} already writes to people at {company}, so only it can enrol them.",
   "review.approve.timeZone": "Prospect's time zone",
   "review.approve.timeZoneHint": "The first email goes out in its working hours.",

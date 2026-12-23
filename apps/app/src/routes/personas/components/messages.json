@@ -57,6 +57,7 @@
   "personas.editor.saved": "Saved version {version}.",
   "personas.editor.discard": "Discard changes",
   "personas.editor.why": "Why",
+  "personas.editor.whyAdd": "Add why",
   "personas.editor.whyHint": "One or two sentences on what this rests on.",
   "personas.titles.legend": "Who you write to",
   "personas.titles.hint": "The job titles to look for.",

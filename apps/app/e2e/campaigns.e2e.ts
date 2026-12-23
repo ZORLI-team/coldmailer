@@ -122,7 +122,7 @@ describe("campaigns", () => {
     expect(await axeViolations(page)).toEqual([]);
 
     const dialog = await approve(page, "Ana Silva", "Agency founders");
-    await dialog.getByText("Another campaign holds this company").waitFor();
+    await dialog.getByText("Another campaign holds this company.").waitFor();
     await dialog
       .getByText("Agency finance leads already writes to people at Copperleaf Digital")
       .waitFor();
@@ -133,10 +133,10 @@ describe("campaigns", () => {
     const page = await founder.newPage();
     await openDemoCampaign(stack, page);
     // The demo's sending domain lacks DMARC: the check says so.
-    await page.getByText("It is running, but something needs fixing").waitFor();
+    await page.getByText("It is running, but something needs fixing.").waitFor();
     await page.getByRole("button", { name: "Pause campaign" }).click();
     await page.getByText("Agency finance leads paused. Everyone waits where they are.").waitFor();
-    await page.getByText("Fix these before it can launch or resume").waitFor();
+    await page.getByText("Fix these before it can launch or resume.").waitFor();
     await page.getByRole("button", { name: "Resume campaign" }).click();
     await page
       .getByText("Its launch checks do not pass yet. Fix what they name, then try again.")
@@ -171,7 +171,7 @@ describe("campaigns", () => {
     const approval = await approve(page, "Ana Silva", "Agency founders");
     await approval.getByRole("combobox", { name: "Prospect's time zone" }).waitFor();
     expect(await approval.getByText("Agency finance leads", { exact: true }).count()).toBe(0);
-    expect(await approval.getByText("Another campaign holds this company").count()).toBe(0);
+    expect(await approval.getByText("Another campaign holds this company.").count()).toBe(0);
     await approval.getByRole("button", { name: "Cancel" }).click();
     await page.close();
   });

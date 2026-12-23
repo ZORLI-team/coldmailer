@@ -87,7 +87,7 @@ describe("campaigns", () => {
     });
     installNetwork(campaignRoutes({ [CAMPAIGN]: () => json(200, failing) }));
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
-    await screen.findByText("Fix these before it can launch or resume");
+    await screen.findByText("Fix these before it can launch or resume.");
     expect(
       screen.getByText(
         "example.com, the domain founder@example.com sends from, fails a DNS check. Its sending domain page shows which record to set.",
@@ -125,7 +125,7 @@ describe("campaigns", () => {
     });
     installNetwork(campaignRoutes({ [CAMPAIGN]: () => json(200, failing) }));
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
-    await screen.findByText("Fix these before it can launch or resume");
+    await screen.findByText("Fix these before it can launch or resume.");
     expect(
       screen.getByText(
         "The sequence asks the AI to write accounting tool, proof point and hours saved, which research never fills in. Write them yourself in the sequence or take them out.",
@@ -163,7 +163,7 @@ describe("campaigns", () => {
       }),
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
-    await screen.findByText("Launch checks pass");
+    await screen.findByText("Launch checks pass.");
     await userEvent.click(screen.getByRole("button", { name: "Launch campaign" }));
     // CR-139: it asks first, as the wizard does; nothing is launched until then.
     const dialog = await screen.findByRole("dialog", { name: "Launch Agency finance leads?" });
@@ -228,7 +228,7 @@ describe("campaigns", () => {
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
     // CR-153: it stands above the tabs, whichever is open.
-    await screen.findByText("Needs a look: this email may not have gone");
+    await screen.findByText("Needs a look: this email may not have gone.");
     await openTab("Contacts");
     const table = await screen.findByRole("table", { name: "Enrolled contacts, newest first" });
     expect(within(table).getByText("Needs a look")).toBeTruthy();

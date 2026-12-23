@@ -114,8 +114,12 @@ describe("editing a persona", () => {
     expect(screen.getByRole("link", { name: "InvoiceBot" })).toBeTruthy();
     const form = await editor();
     const whys = (names: string[]) => {
+      // CR-176: an empty why note is folded to a button that opens it.
       for (const name of names)
-        expect(part(form, name).getByLabelText<HTMLTextAreaElement>("Why")).toBeTruthy();
+        expect(
+          part(form, name).queryByLabelText("Why") ??
+            part(form, name).getByRole("button", { name: "Add why" }),
+        ).toBeTruthy();
     };
     // CR-153: the parts stand in two tabs of one form.
     whys(["Who you write to", "Seniority", "Companies", "Skip when"]);
@@ -224,6 +228,7 @@ describe("building a persona", () => {
     await userEvent.type(form.getByLabelText("Name"), "Agency finance lead");
     const titles = part(form, "Who you write to");
     await userEvent.type(titles.getByRole("combobox", { name: "Job titles" }), "head of finance");
+    await userEvent.click(titles.getByRole("button", { name: "Add why" }));
     await userEvent.type(titles.getByLabelText("Why"), "Billing sits with finance.");
     expect(await violations()).toEqual([]);
     await userEvent.click(form.getByRole("button", { name: "Save persona" }));

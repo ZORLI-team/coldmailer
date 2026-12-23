@@ -3,7 +3,7 @@
  * section: the days and hours steps leave, in each prospect's time zone,
  * with a form to change it (Owners and Admins: `settings.update`).
  */
-import { Button, CheckboxField, Field, Input, Loading, toast } from "@ce/ui";
+import { Button, Field, FilterPill, Input, Loading, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { sqw, type SequencesWord } from "./messages.ts";
@@ -20,6 +20,17 @@ const DAY_LABEL: Readonly<Record<Day, SequencesWord>> = {
   fri: "sequences.day.fri",
   sat: "sequences.day.sat",
   sun: "sequences.day.sun",
+};
+
+/** What a day's pill shows. */
+const DAY_SHORT: Readonly<Record<Day, SequencesWord>> = {
+  mon: "sequences.dayShort.mon",
+  tue: "sequences.dayShort.tue",
+  wed: "sequences.dayShort.wed",
+  thu: "sequences.dayShort.thu",
+  fri: "sequences.dayShort.fri",
+  sat: "sequences.dayShort.sat",
+  sun: "sequences.dayShort.sun",
 };
 
 interface Window {
@@ -101,39 +112,46 @@ export function SendWindow({ save }: { save: SequenceChanges["saveWindow"] }) {
     >
       <fieldset className="ce-sequence__days-set">
         <legend className="ce-step__title">{sqw("sequences.window.days")}</legend>
-        {DAYS.map((day) => (
-          <CheckboxField
-            key={day}
-            label={sqw(DAY_LABEL[day])}
-            checked={editing.days.includes(day)}
-            onCheckedChange={(checked) => {
-              const days =
-                checked === true
-                  ? DAYS.filter((each) => each === day || editing.days.includes(each))
-                  : editing.days.filter((each) => each !== day);
-              setEditing({ ...editing, days });
+        {DAYS.map((day) => {
+          const on = editing.days.includes(day);
+          return (
+            <FilterPill
+              key={day}
+              className="ce-sequence__day"
+              pressed={on}
+              onClick={() => {
+                const days = DAYS.filter((each) =>
+                  each === day ? !on : editing.days.includes(each),
+                );
+                setEditing({ ...editing, days });
+              }}
+            >
+              {sqw(DAY_SHORT[day])}
+            </FilterPill>
+          );
+        })}
+      </fieldset>
+      <div className="ce-sequence__hours">
+        <Field label={sqw("sequences.window.start")}>
+          <Input
+            type="time"
+            value={editing.start}
+            onChange={(event) => {
+              setEditing({ ...editing, start: event.target.value });
             }}
           />
-        ))}
-      </fieldset>
-      <Field label={sqw("sequences.window.start")} hint={sqw("sequences.window.timeHint")}>
-        <Input
-          type="time"
-          value={editing.start}
-          onChange={(event) => {
-            setEditing({ ...editing, start: event.target.value });
-          }}
-        />
-      </Field>
-      <Field label={sqw("sequences.window.end")}>
-        <Input
-          type="time"
-          value={editing.end}
-          onChange={(event) => {
-            setEditing({ ...editing, end: event.target.value });
-          }}
-        />
-      </Field>
+        </Field>
+        <Field label={sqw("sequences.window.end")}>
+          <Input
+            type="time"
+            value={editing.end}
+            onChange={(event) => {
+              setEditing({ ...editing, end: event.target.value });
+            }}
+          />
+        </Field>
+      </div>
+      <span className="ce-field__hint">{sqw("sequences.window.timeHint")}</span>
       <div className="ce-app-form__actions">
         <Button
           busy={save.isPending}

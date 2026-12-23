@@ -231,7 +231,7 @@ describe("importing companies", () => {
     expect(await violations()).toEqual([]);
 
     await userEvent.click(screen.getByRole("button", { name: "Import 1 company" }));
-    await screen.findByText("Import finished");
+    await screen.findByText("Import finished.");
     expect(network.sent(RUN)[0]?.body).toMatchObject({
       source: "csv",
       fileName: "agencies.csv",
@@ -278,7 +278,7 @@ describe("importing companies", () => {
       domains: "kilnandco.example\nlumenworks.example",
     });
     await userEvent.click(screen.getByRole("button", { name: "Import 2 companies" }));
-    await screen.findByText("Import finished");
+    await screen.findByText("Import finished.");
     expect(network.sent(RUN)[0]?.body).toEqual({
       source: "domains",
       domains: "kilnandco.example\nlumenworks.example",

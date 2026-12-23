@@ -53,6 +53,7 @@ describe("a persona's site signals", () => {
     await choose(signals, "Has a Google Ads tag", "Required");
     await choose(signals, "Takes bookings online", "Ruled out");
     await choose(signals, "Has live chat on the site", "Boost");
+    await userEvent.click(signals.getByRole("button", { name: "Add why" }));
     await userEvent.type(signals.getByLabelText("Why"), "Ad spend without booking leaks money.");
     await userEvent.click(form.getByRole("button", { name: "Save version 4" }));
     await waitFor(() => {

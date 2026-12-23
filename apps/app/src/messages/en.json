@@ -121,7 +121,7 @@
   "sequences.problemTitle": "That did not work.",
   "sequences.forbidden": "Your role cannot change sequences or enrol contacts. Ask a workspace admin.",
   "sequences.versionChanged": "Someone saved a newer version while you were editing. Discard your changes to see it, then edit again.",
-  "sequences.footer.missingTitle": "Add a footer before enrolling by hand",
+  "sequences.footer.missingTitle": "Add a footer before enrolling by hand.",
   "offers.problemTitle": "That did not work.",
   "offers.forbidden": "Your role cannot change offers. Ask a workspace admin.",
   "offers.versionChanged": "Someone saved a newer version while you were editing. Discard your changes to see it, then edit again.",

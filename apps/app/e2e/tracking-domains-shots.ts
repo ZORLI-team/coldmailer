@@ -44,7 +44,7 @@ export async function shootTrackingDomains(
     };
     await shoot(
       "setup",
-      opened((page) => page.getByText("Tracking domains are not set up yet").waitFor()),
+      opened((page) => page.getByText("Tracking domains are not set up yet.").waitFor()),
     );
 
     const page = await newPage();

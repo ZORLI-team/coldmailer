@@ -51,6 +51,19 @@
   gap: var(--space-4);
   align-items: flex-end;
 }
+.ce-companies__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: flex-end;
+}
+.ce-companies__filters .ce-app-show-archived {
+  align-self: flex-end;
+}
+.ce-companies__search {
+  flex: 1 1 var(--card-min);
+  max-width: var(--main-min);
+}
 .ce-companies__signal-select {
   min-width: var(--card-min);
 }

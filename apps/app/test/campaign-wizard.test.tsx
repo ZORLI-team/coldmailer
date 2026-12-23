@@ -184,7 +184,7 @@ describe("the new campaign wizard", () => {
     expect(review.getByText("Agency finance lead, version 3")).toBeTruthy();
     expect(review.getByText("founder@example.com")).toBeTruthy();
     expect(review.getByText(FOOTER.postalAddress)).toBeTruthy();
-    expect(screen.getByText("Launch checks pass")).toBeTruthy();
+    expect(screen.getByText("Launch checks pass.")).toBeTruthy();
     expect(await violations()).toEqual([]);
 
     // Launching asks first; Cancel changes nothing.
@@ -211,7 +211,7 @@ describe("the new campaign wizard", () => {
     const { network } = start({ ...WITH_POOL, failing: "domain_failing" });
     renderAppAt(`/campaigns/new?draft=${CAMPAIGN_ID}`);
     await title("Check it, then launch");
-    expect(screen.getByText("Fix these before it can launch or resume")).toBeTruthy();
+    expect(screen.getByText("Fix these before it can launch or resume.")).toBeTruthy();
     expect(
       screen.getByText(/the domain founder@example.com sends from, fails a DNS check/),
     ).toBeTruthy();

@@ -20,11 +20,15 @@ export const listCompaniesTool = defineOutreachTool({
   name: "list_companies",
   title: "List companies",
   description:
-    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (CR-141: concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking.",
+    "Lists the workspace's companies, newest first, with how many people are known at each and the site signals their latest research saw (CR-141: concrete facts on their own pages, such as `google_ads` or `online_booking`), a page at a time. Find one by part of its name or domain with `search`. Filter with `signal` (seen) and `withoutSignal` (pages read, not seen), for example dentists running Google Ads with no online booking.",
   access: "read",
   input: z.object({
     workspaceId: workspaceField,
     before,
+    search: z
+      .string()
+      .optional()
+      .describe("Only companies whose name or domain contains this, in any case."),
     signal: z
       .enum(SITE_SIGNAL_CODES as [string, ...string[]])
       .optional()
@@ -36,8 +40,8 @@ export const listCompaniesTool = defineOutreachTool({
         "Only companies whose latest research read their pages and did not see this signal.",
       ),
   }),
-  run: ({ before: page, signal, withoutSignal }, api) =>
-    api.get("/v1/companies", { before: page, signal, withoutSignal }),
+  run: ({ before: page, search, signal, withoutSignal }, api) =>
+    api.get("/v1/companies", { before: page, q: search, signal, withoutSignal }),
 });
 
 export const getCompanyTool = defineOutreachTool({
