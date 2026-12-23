@@ -21,6 +21,7 @@
   "companies.source.discovery": "Discovery",
   "companies.source.mail": "First email",
   "companies.search.name": "Search companies",
+  "companies.search.submit": "Search",
   "companies.search.label": "Find a company",
   "companies.search.placeholder": "Name or domain",
   "companies.search.emptyTitle": "No company matches \"{search}\"",

@@ -61,8 +61,15 @@
   align-self: flex-end;
 }
 .ce-companies__search {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
   flex: 1 1 var(--card-min);
   max-width: var(--main-min);
+}
+.ce-companies__search .ce-field {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .ce-companies__signal-select {
   min-width: var(--card-min);

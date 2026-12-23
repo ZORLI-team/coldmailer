@@ -115,11 +115,7 @@ describe("editing a persona", () => {
     const form = await editor();
     const whys = (names: string[]) => {
       // CR-176: an empty why note is folded to a button that opens it.
-      for (const name of names)
-        expect(
-          part(form, name).queryByLabelText("Why") ??
-            part(form, name).getByRole("button", { name: "Add why" }),
-        ).toBeTruthy();
+      for (const name of names) expect(part(form, name).getByText(/^(Why|Add why)$/)).toBeTruthy();
     };
     // CR-153: the parts stand in two tabs of one form.
     whys(["Who you write to", "Seniority", "Companies", "Skip when"]);

@@ -38,12 +38,15 @@ describe("the second look at the interface", () => {
     });
     renderAppAt("/companies");
     const box = await screen.findByRole("searchbox", { name: "Find a company" });
-    await userEvent.type(box, " copper ");
+    await userEvent.type(box, " copper {Enter}");
     await waitFor(() => {
       expect(network.sent(`${LIST}?q=copper`)).toHaveLength(1);
     });
     expect(await screen.findByRole("link", { name: "Copperleaf Digital" })).toBeTruthy();
     await userEvent.clear(box);
+    await waitFor(() => {
+      expect(network.sent(LIST).length).toBeGreaterThan(0);
+    });
     await userEvent.type(box, "nobody{Enter}");
     expect(await screen.findByText('No company matches "nobody"')).toBeTruthy();
   });

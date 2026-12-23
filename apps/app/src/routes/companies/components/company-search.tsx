@@ -1,25 +1,13 @@
 /**
- * The companies list's search (CR-176): part of a name or a domain. The list
- * follows the typing after a short pause, and at once on Enter.
+ * The companies list's search (CR-176), as the inbox's: part of a name or a
+ * domain, read on Enter or the button. Emptying the box lists them all again.
  */
-import { Field, Input } from "@ce/ui";
-import { useEffect, useState } from "react";
+import { Button, Field, Icon, Input } from "@ce/ui";
+import { useState } from "react";
 import { cow } from "./messages.ts";
-
-/** How long typing rests before the list is read again. */
-const PAUSE_MS = 300;
 
 export function CompanySearch({ onSearch }: { onSearch: (search: string) => void }) {
   const [text, setText] = useState("");
-  const words = text.trim();
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onSearch(words);
-    }, PAUSE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [words, onSearch]);
   return (
     <form
       role="search"
@@ -27,7 +15,7 @@ export function CompanySearch({ onSearch }: { onSearch: (search: string) => void
       aria-label={cow("companies.search.name")}
       onSubmit={(event) => {
         event.preventDefault();
-        onSearch(words);
+        onSearch(text.trim());
       }}
     >
       <Field label={cow("companies.search.label")}>
@@ -38,9 +26,13 @@ export function CompanySearch({ onSearch }: { onSearch: (search: string) => void
           placeholder={cow("companies.search.placeholder")}
           onChange={(event) => {
             setText(event.target.value);
+            if (event.target.value === "") onSearch("");
           }}
         />
       </Field>
+      <Button type="submit" aria-label={cow("companies.search.submit")}>
+        <Icon name="search" />
+      </Button>
     </form>
   );
 }

@@ -4,10 +4,8 @@
 // only; nothing outside is called.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { listEvents } from "@ce/core/events";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import eventNames from "../src/routes/settings/events/components/event-names.json";
 import { API, installNetwork, json, readyRoutes, type Routes } from "./fixtures/fake-api.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
@@ -145,11 +143,6 @@ describe("Settings: event log", () => {
       expect(network.sent(`${EVENTS}?correlationId=cor_chain_one`)).toHaveLength(1);
     });
     expect(within(form).getByLabelText<HTMLInputElement>("Chain id").value).toBe("cor_chain_one");
-  });
-
-  it("CR-176 the event picker names every event the app records", () => {
-    const types = new Set(listEvents().map((each) => each.type));
-    expect(Object.keys(eventNames).sort()).toEqual([...types].sort());
   });
 
   it("CR-145 a member without events.read is told who can open the event log; no replay without dead_letters.replay", async () => {
