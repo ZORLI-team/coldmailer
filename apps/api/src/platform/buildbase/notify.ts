@@ -19,7 +19,8 @@
  * (permanent: the token is wrong or the route does not take org tokens; the
  * cached token is forgotten); no answer or a 5xx is `dependency.unavailable`
  * (retried); a 403 or 404 (the workspace or person is gone) is a notification
- * not sent. Nothing is logged here.
+ * not sent, and BuildBase's own reason goes to the log (CR-165): its status,
+ * code and message, with addresses and secrets masked by the logger.
  */
 import type { Logger } from "@ce/core/logger";
 import { z } from "zod";
@@ -97,10 +98,17 @@ export interface NotifierOptions {
   /** The service credential (the org API token), never a person's session. */
   readonly service: () => Promise<ServiceSession>;
   readonly fetch: Fetch;
+  readonly logger: Logger;
+}
+
+/** BuildBase's code for a refusal (`NOTIFICATION_EVENT_NOT_SET_UP`), when it gave one. */
+function refusalCodeOf(error: unknown): string | null {
+  const code: unknown = error instanceof Error ? Reflect.get(error, "code") : undefined;
+  return typeof code === "string" ? code : null;
 }
 
 export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNotifier {
-  const { http, service, fetch: send, server } = options;
+  const { http, service, fetch: send, server, logger } = options;
   const client = buildBaseClient(server, send);
 
   const members = async (workspaceId: string) => http.members(await service(), workspaceId);
@@ -116,8 +124,15 @@ export function createBuildBaseNotifier(options: NotifierOptions): BuildBaseNoti
       } catch (error) {
         const status = statusOf(error);
         if (status === STATUS_UNAUTHORIZED) throw serviceCallRefused(CHECK, status);
-        if (status === STATUS_FORBIDDEN || status === STATUS_NOT_FOUND)
+        if (status === STATUS_FORBIDDEN || status === STATUS_NOT_FOUND) {
+          logger.warn("notification refused by BuildBase", {
+            notification: request.event,
+            status,
+            code: refusalCodeOf(error),
+            answer: error instanceof Error ? error.message : null,
+          });
           return { sent: false, email: false, push: false, reason: "not_reachable" };
+        }
         throw unavailable(CHECK, status, error);
       }
       const { sent, channels, reason } = parsed(CHECK, answer, resultAnswer);
@@ -164,6 +179,7 @@ export function notifierOf(
       http: createBuildBaseHttp(server, send),
       service: () => facade.serviceSession(),
       fetch: send,
+      logger,
     })));
   return Object.freeze({
     send: async (request) => createBuildBaseNotifier(await options()).send(request),

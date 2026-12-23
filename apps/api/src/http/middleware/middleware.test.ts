@@ -98,6 +98,24 @@ describe("error answers", () => {
       details: { owner: "j***@acme.com" },
     });
     expect(logs.filter((log) => log.level === "error")).toEqual([]);
+    // CR-165: the log says why, with the same masked details.
+    expect(logs).toContainEqual({
+      level: "info",
+      line: expect.objectContaining({
+        msg: "request refused",
+        code: "resource.conflict",
+        status: 409,
+        details: { owner: "j***@acme.com" },
+      }) as Record<string, unknown>,
+    });
+  });
+
+  it("CR-165 a visitor who is not signed in is not logged as refused", async () => {
+    const { app, logs } = appThatThrows(() => {
+      throw new AppError(CORE_ERRORS.signedOut);
+    });
+    expect((await get(app, "/v1/test/fail")).status).toBe(401);
+    expect(logs.filter(({ line }) => line["msg"] === "request refused")).toEqual([]);
   });
 
   it("CL-CODE-05 any other thrown value is a 500 internal.unexpected that leaks nothing and is logged", async () => {

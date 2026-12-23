@@ -3,6 +3,7 @@
 // CR-116), the admins of a workspace,
 // and how BuildBase's refusals are read.
 import { AppError } from "@ce/core/errors";
+import { createLogger } from "@ce/core/logger";
 import { createFakeBuildBase } from "@ce/testing/buildbase";
 import { FakeClock } from "@ce/testing/clock";
 import { seedWorkspace } from "@ce/testing/seed";
@@ -29,7 +30,13 @@ function standalone(answer?: (request: Request) => Response | null) {
   const server = { serverUrl: fake.baseUrl, orgId: fake.config.orgId, clientId: "c" };
   const http = createBuildBaseHttp(server, send);
   const sessionId = fake.serviceSession();
+  const logs: Record<string, unknown>[] = [];
+  const logger = createLogger({
+    correlationId: "cor_test",
+    sink: (_level, line) => logs.push(JSON.parse(line) as Record<string, unknown>),
+  });
   const notifier = createBuildBaseNotifier({
+    logger,
     server,
     http,
     service: () =>
@@ -41,7 +48,7 @@ function standalone(answer?: (request: Request) => Response | null) {
       }),
     fetch: send,
   });
-  return { fake, seeded, notifier, sessionId };
+  return { fake, seeded, notifier, sessionId, logs };
 }
 
 const data = { title: "A prospect is interested", message: "Reply to Invoices.", link: "/inbox" };
@@ -112,6 +119,34 @@ describe("the facade's notify", () => {
     expect(await codeOf(notifier.send(request))).toBe("dependency.unavailable");
     status = 200;
     expect(await codeOf(notifier.send(request))).toBe("dependency.unavailable");
+  });
+
+  it("CR-165 logs BuildBase's own reason for a refusal, with addresses masked", async () => {
+    const { seeded, notifier, logs } = standalone((request) =>
+      request.url.endsWith("/notifications/send")
+        ? Response.json(
+            {
+              success: false,
+              code: "NOTIFICATION_EVENT_NOT_SET_UP",
+              message: "Not set up for this app. Ask sam@example.com to add it.",
+            },
+            { status: 403 },
+          )
+        : null,
+    );
+    const workspaceId = seeded.workspace._id;
+    await notifier.send({ workspaceId, event: "research_finished", userId: "u", data });
+    expect(logs).toEqual([
+      expect.objectContaining({
+        level: "warn",
+        msg: "notification refused by BuildBase",
+        notification: "research_finished",
+        status: 403,
+        code: "NOTIFICATION_EVENT_NOT_SET_UP",
+        answer: expect.stringContaining("Not set up for this app.") as string,
+      }),
+    ]);
+    expect(JSON.stringify(logs)).not.toContain("sam@example.com");
   });
 
   it("AC-F031-2 reads BuildBase's envelope, and keeps only a short reason code", async () => {
