@@ -195,6 +195,6 @@ export async function shootCompanies(stack: Stack, shoot: Shoot): Promise<void> 
     await openImport(stack, page);
     await chooseAgencies(page);
     await page.getByRole("button", { name: /^Import \d+ companies$/ }).click();
-    await page.getByText("Import finished").waitFor();
+    await page.getByText("Import finished.").waitFor();
   });
 }

@@ -20,6 +20,8 @@ import {
   type Row,
   type ScopedRepository,
   inJsonList,
+  containsAny,
+  or,
 } from "@ce/db";
 import {
   currentSignals,
@@ -58,12 +60,17 @@ export async function companyPage(
   before: string | null,
   archived = false,
   signals: SignalFilter = NO_SIGNAL_FILTER,
+  /** Part of a name or domain, any case (CR-176). */
+  search?: string,
 ): Promise<CompanyPage> {
   const rows = await workspace.select(companies, {
     where: and(
       before === null ? undefined : lt(companies.id, before),
       archived ? isNotNull(companies.archivedAt) : isNull(companies.archivedAt),
       signalFilterOf(signals),
+      search === undefined
+        ? undefined
+        : or(containsAny(companies.name, [search]), containsAny(companies.domain, [search])),
     ),
     orderBy: [desc(companies.id)],
     limit: COMPANIES_PAGE_SIZE + 1,

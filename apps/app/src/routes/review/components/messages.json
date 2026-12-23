@@ -80,10 +80,10 @@
   "review.approve.text": "The first email waits for the send window in the prospect's time zone. Nothing is sent from here.",
   "review.approve.campaign": "Campaign",
   "review.approve.noCampaign": "No campaign targets this persona yet. Create one in Campaigns first.",
-  "review.approve.heldTitle": "Another campaign holds this company",
+  "review.approve.heldTitle": "Another campaign holds this company.",
   "review.approve.heldText": "{campaign} already writes to people at {company}, so only it can enrol them.",
   "review.approve.timeZone": "Prospect's time zone",
-  "review.approve.timeZoneHint": "An IANA time zone, such as Europe/London. Leave it empty when the contact's is known.",
+  "review.approve.timeZoneHint": "The first email goes out in its working hours.",
   "review.approve.done": "Enrolled {name}",
   "review.email.title": "First email",
   "review.email.to": "To {address}",
@@ -154,5 +154,6 @@
   "review.proposal.add_location": "Add {value} to the places",
   "review.proposal.add_negative": "Skip companies that mention {value}",
   "review.proposal.remove_title": "Stop writing to {value}",
-  "review.proposal.remove_disqualifier": "Stop skipping companies that mention {value}"
+  "review.proposal.remove_disqualifier": "Stop skipping companies that mention {value}",
+  "review.approve.timeZoneNone": "Not known"
 }

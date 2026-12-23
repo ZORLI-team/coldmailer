@@ -3,6 +3,7 @@
  * fields people correct most as inputs and the rest to read. Everything
  * else is edited on each one's own screen.
  */
+import { PERSONA_LIST_ITEMS_MAX, PERSONA_TEXT_MAX_CHARACTERS } from "@ce/core/constants";
 import {
   Button,
   Field,
@@ -15,9 +16,11 @@ import {
   SelectValue,
   Textarea,
 } from "@ce/ui";
+import { TagInput } from "@ce/ui/patterns";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { ApiProblem, type ProblemError } from "../../../components/problem/api-problem.tsx";
 import type { OfferInput } from "../../offers/queries.ts";
+import { TITLE_SUGGESTIONS } from "../../personas/components/suggestions.ts";
 import type { PersonaInput } from "../../personas/queries.ts";
 import type { SequenceTemplate } from "../../sequences/components/template-picker/queries.ts";
 import { sw, type StartKey } from "./messages.ts";
@@ -43,12 +46,6 @@ function staffOf({ employeesMin: least, employeesMax: most }: PersonaInput["comp
   return most === null ? [] : [sw("persona.staff.to", { most })];
 }
 
-const linesOf = (text: string) =>
-  text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
-
 function missing(text: string): string | undefined {
   return text.trim() === "" ? sw("required") : undefined;
 }
@@ -60,7 +57,6 @@ function PersonaDraft({
   persona: PersonaInput;
   onChange: (persona: PersonaInput) => void;
 }) {
-  const [titles, setTitles] = useState(persona.titles.values.join("\n"));
   return (
     <>
       <Field label={sw("persona.name")} error={missing(persona.name)}>
@@ -71,17 +67,21 @@ function PersonaDraft({
           }}
         />
       </Field>
-      <Field label={sw("persona.titles")} error={missing(titles)}>
-        <Textarea
-          rows={4}
-          value={titles}
-          onChange={(event) => {
-            setTitles(event.target.value);
-            onChange({
-              ...persona,
-              titles: { ...persona.titles, values: linesOf(event.target.value) },
-            });
+      <Field
+        label={sw("persona.titles")}
+        error={persona.titles.values.length === 0 ? sw("required") : undefined}
+      >
+        <TagInput
+          values={persona.titles.values}
+          onChange={(values) => {
+            onChange({ ...persona, titles: { ...persona.titles, values: [...values] } });
           }}
+          suggestions={TITLE_SUGGESTIONS}
+          removeLabel={(value) => sw("persona.titles.remove", { value })}
+          addLabel={(text) => sw("persona.titles.add", { text })}
+          suggestionsLabel={sw("persona.titles.suggestions")}
+          maxItems={PERSONA_LIST_ITEMS_MAX}
+          maxLength={PERSONA_TEXT_MAX_CHARACTERS}
         />
       </Field>
       <Lines messageKey="persona.industries" values={persona.companies.industries} />

@@ -1060,6 +1060,8 @@ export interface Operations {
           | "webflow"
           | "hubspot"
           | "tag_manager";
+        /** Only companies whose name or domain contains this, in any case. */
+        q?: string;
       };
     };
     inputRequired: false;
@@ -3648,7 +3650,7 @@ export const operations = {
     method: "GET",
     path: "/v1/companies",
     pathParams: [],
-    queryParams: ["before", "archived", "signal", "withoutSignal"],
+    queryParams: ["before", "archived", "signal", "withoutSignal", "q"],
     headerParams: [],
     body: false,
     successStatus: 200,

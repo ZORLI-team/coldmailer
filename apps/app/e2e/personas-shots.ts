@@ -104,7 +104,7 @@ export async function openDemoPersona(stack: Stack, page: Page, tab?: PersonaTab
     await page
       .getByRole("form", { name: "Persona" })
       .getByRole("group", { name: "Who you write to" })
-      .getByLabel("Title 4", { exact: true })
+      .getByRole("combobox", { name: "Job titles" })
       .waitFor();
 }
 

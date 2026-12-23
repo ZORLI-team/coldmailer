@@ -15,6 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, scrollsSideways } from "./browser.ts";
 import { seedDemoDatabase } from "./demo-seed.ts";
 import { finishSetup } from "./setup-flow.ts";
+import { pickTimeZone } from "./time-zone.ts";
 import { startStack, type Stack } from "./stack.ts";
 
 let stack: Stack;
@@ -121,7 +122,11 @@ describe("the sequence screens", () => {
     const form = page.getByRole("form", { name: "Enrol a contact" });
     await form.getByLabel("Email address", { exact: true }).fill("arjun@lumenworks.example");
     await form.getByLabel("Name (optional)", { exact: true }).fill("Arjun Mehta");
-    await form.getByLabel("Time zone", { exact: true }).fill("Asia/Kolkata");
+    await pickTimeZone(
+      form.getByRole("combobox", { name: "Time zone" }),
+      "india",
+      "Kolkata, India",
+    );
     await form.getByLabel("first name", { exact: true }).fill("Arjun");
     await form.getByLabel("company", { exact: true }).fill("Lumen Works");
     await form
@@ -138,7 +143,7 @@ describe("the sequence screens", () => {
       .fill("[Your proof point]");
     // Outside a campaign, enrolling needs the workspace's footer (CR-123, FLOW-2).
     await form.getByRole("button", { name: "Enrol contact" }).click();
-    await form.getByText("Add a footer before enrolling by hand").waitFor();
+    await form.getByText("Add a footer before enrolling by hand.").waitFor();
     await page.getByRole("button", { name: "Add footer" }).click();
     const footer = page.getByRole("form", { name: "Compliance footer" });
     await footer.getByLabel("Postal address").fill("Founder Ltd, 1 Main Street, Leeds LS1 1AA");

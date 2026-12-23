@@ -14,8 +14,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogTitle,
-  Field,
-  Input,
   Notice,
   RadioGroup,
   RadioGroupItem,
@@ -23,6 +21,7 @@ import {
 } from "@ce/ui";
 import { useId, useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
+import { TimeZoneField } from "../../../components/time-zone/time-zone-field.tsx";
 import { rw } from "./messages.ts";
 import { useEnrolChoices, type Decisions, type ReviewItem } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -90,7 +89,7 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
           // Approves the email as it was shown: refused if someone rewrote it since (CR-163).
           ...(item.edit === null ? {} : { editedAt: item.edit.at }),
           campaignId: campaign,
-          ...(timeZone.trim() === "" ? {} : { timeZone: timeZone.trim() }),
+          ...(timeZone === "" ? {} : { timeZone }),
           ...(slots === null ? {} : { slots }),
         },
       },
@@ -125,15 +124,15 @@ export function ApproveDialog({ open, onOpenChange, item, slots, approve }: Appr
                 })}
               </Notice>
             ) : null}
-            <Field label={rw("review.approve.timeZone")} hint={rw("review.approve.timeZoneHint")}>
-              <Input
-                value={timeZone}
-                spellCheck={false}
-                onChange={(event) => {
-                  setTimeZone(event.target.value);
-                }}
-              />
-            </Field>
+            <TimeZoneField
+              label={rw("review.approve.timeZone")}
+              hint={rw("review.approve.timeZoneHint")}
+              value={timeZone}
+              onChange={setTimeZone}
+              {...(item.contact.timeZone === null
+                ? { noneLabel: rw("review.approve.timeZoneNone") }
+                : {})}
+            />
             <ApiProblem area="review" error={approve.error} />
           </DialogBody>
           <DialogFooter>

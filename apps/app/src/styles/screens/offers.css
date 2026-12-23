@@ -3,6 +3,7 @@
    Tokens only. */
 
 .ce-offer__version {
+  width: auto;
   min-width: var(--space-24);
 }
 .ce-offer__layout {

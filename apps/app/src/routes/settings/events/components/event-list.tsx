@@ -1,7 +1,7 @@
 /**
  * The workspace's events, newest first (CR-145, audit finding R6;
- * AC-F006-2): searched by type or by the chain (correlation) id, a page at
- * a time. Choosing an event's chain shows every event in it. Payloads stay
+ * AC-F006-2): narrowed by type, picked from what each event means, or by the
+ * chain (correlation) id, a page at a time (CR-176). Choosing an event's chain shows every event in it. Payloads stay
  * in the API (`GET /v1/events/{id}`); the list shows what happened, about
  * what, and when.
  */
@@ -20,11 +20,19 @@ import {
   TableRow,
   TableStack,
 } from "@ce/ui";
+import { Combobox } from "@ce/ui/patterns";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
 import { formatMoment } from "../../../../lib/format.ts";
 import { useEvents, type EventRecord, type EventSearch } from "../queries.ts";
+import eventNames from "./event-names.json";
 import { evw } from "./messages.ts";
+
+/** Every event the app records, in plain words; the test keeps it whole. */
+const EVENT_NAMES: Readonly<Record<string, string>> = eventNames;
+const EVENT_OPTIONS = Object.entries(EVENT_NAMES)
+  .map(([value, label]) => ({ value, label, detail: value, keywords: value.split(/[._]/) }))
+  .sort((one, other) => one.label.localeCompare(other.label));
 
 function searchOf(type: string, correlationId: string): EventSearch {
   const search: { type?: string; correlationId?: string } = {};
@@ -55,8 +63,11 @@ function EventRows({
           <TableRow key={event.id}>
             <TableCell>
               <TableStack
-                primary={event.type}
-                secondary={evw("events.list.recorded", { at: formatMoment(event.recordedAt) })}
+                primary={EVENT_NAMES[event.type] ?? event.type}
+                secondary={evw("events.list.recorded", {
+                  type: event.type,
+                  at: formatMoment(event.recordedAt),
+                })}
               />
             </TableCell>
             <TableCell>{event.subject ?? evw("events.list.none")}</TableCell>
@@ -64,7 +75,10 @@ function EventRows({
               <Button
                 variant="quiet"
                 size="sm"
-                aria-label={evw("events.list.showChain", { event: event.type })}
+                aria-label={evw("events.list.showChain", {
+                  chain: event.correlationId,
+                  event: event.type,
+                })}
                 onClick={() => {
                   onChain(event);
                 }}
@@ -109,14 +123,27 @@ export function EventList() {
     <section className="ce-app-settings" aria-label={evw("events.list.heading")}>
       <h2 className="ui-title">{evw("events.list.heading")}</h2>
       <p className="ui-small">{evw("events.list.text")}</p>
-      <form className="ce-app-form" aria-label={evw("events.list.search")} onSubmit={submit}>
+      <form
+        className="ce-app-form ce-settings__filter"
+        aria-label={evw("events.list.search")}
+        onSubmit={submit}
+      >
         <Field label={evw("events.list.type")}>
-          <Input
-            value={type}
-            onChange={(event) => {
-              setType(event.target.value);
-            }}
-          />
+          {(control) => (
+            <Combobox
+              {...control}
+              options={EVENT_OPTIONS}
+              value={type}
+              placeholder={evw("events.list.anyType")}
+              clearLabel={evw("events.list.anyType")}
+              searchLabel={evw("events.list.typeSearch")}
+              emptyText={evw("events.list.typeNone")}
+              onValueChange={(picked) => {
+                setType(picked);
+                setSearch(searchOf(picked, chain));
+              }}
+            />
+          )}
         </Field>
         <Field label={evw("events.list.correlation")}>
           <Input

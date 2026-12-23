@@ -89,9 +89,9 @@ describe("archiving a campaign", () => {
       }),
     );
     renderAppAt(`/campaigns/${CAMPAIGN_ID}`);
-    await screen.findByText("Archived on 17 Nov 2026");
+    await screen.findByText("Archived on 17 Nov 2026.");
     expect(screen.getByText(/the companies it held are free for other campaigns/)).toBeTruthy();
-    expect(screen.queryByText("Launch checks pass")).toBeNull();
+    expect(screen.queryByText("Launch checks pass.")).toBeNull();
     for (const name of ["Launch campaign", "Pause campaign", "Resume campaign", "Archive campaign"])
       expect(screen.queryByRole("button", { name })).toBeNull();
     await openTab("Settings");

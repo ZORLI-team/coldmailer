@@ -90,7 +90,7 @@ afterAll(async () => {
 describe("tracking domains in the browser", () => {
   it("AC-F045-1 the instance admin connects Cloudflare for SaaS, adds a domain, sees the CNAME and Pending, then Active", async () => {
     const page = await openScreen();
-    await page.getByText("Tracking domains are not set up yet").waitFor();
+    await page.getByText("Tracking domains are not set up yet.").waitFor();
     const setup = page.getByRole("form", { name: "Cloudflare for SaaS (this instance)" });
     await setup.getByLabel("Zone id", { exact: true }).fill(FAKE_ZONE.id);
     await setup.getByLabel("API token", { exact: true }).fill(FAKE_SAAS_TOKEN);

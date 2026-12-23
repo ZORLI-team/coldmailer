@@ -4,7 +4,8 @@
  * its people. Companies are the workspace's, seen by every member who
  * holds `resources.read`.
  */
-import { createRoute } from "@hono/zod-openapi";
+import { SEARCH_QUERY_MAX_CHARACTERS } from "@ce/core/constants";
+import { createRoute, z } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { currentMeeting } from "../../bookings/read.ts";
@@ -26,6 +27,14 @@ const json = <Schema>(description: string, schema: Schema) => ({
   content: { "application/json": { schema } },
 });
 
+/** `?q=`: only companies whose name or domain holds these words (CR-176). */
+const searchQuery = {
+  q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_CHARACTERS).optional().openapi({
+    description: "Only companies whose name or domain contains this, in any case.",
+    example: "copperleaf",
+  }),
+};
+
 export const listCompaniesRoute = defineRoute({
   permission: RESOURCES_READ,
   route: createRoute({
@@ -34,7 +43,9 @@ export const listCompaniesRoute = defineRoute({
     operationId: "listCompanies",
     tags: TAGS,
     summary: "The workspace's companies, newest first, optionally by site signal",
-    request: { query: pageQuerySchema.extend(archivedQuery).extend(signalQuery) },
+    request: {
+      query: pageQuerySchema.extend(archivedQuery).extend(signalQuery).extend(searchQuery),
+    },
     responses: {
       200: json("A page of companies, with the number of people known at each.", companyPageSchema),
       401: errorResponse("Not signed in."),
@@ -49,6 +60,7 @@ export const listCompaniesRoute = defineRoute({
       query.before ?? null,
       wantsArchived(query),
       signalFilterFrom(query),
+      query.q,
     );
     return c.json({ items: page.items.map(companySummary), next: page.next }, 200);
   },

@@ -6,7 +6,7 @@
   "trackingDomains.title": "Tracking domains",
   "trackingDomains.text": "Links and unsubscribe pages in your emails can use a subdomain of your own website, such as track.brightside.com, instead of ours. Open and click tracking stays off until you turn it on below.",
   "trackingDomains.loading": "Loading tracking domains",
-  "trackingDomains.notSetUp.title": "Tracking domains are not set up yet",
+  "trackingDomains.notSetUp.title": "Tracking domains are not set up yet.",
   "trackingDomains.notSetUp.admin": "Connect Cloudflare for SaaS for this instance below, then add your first tracking domain.",
   "trackingDomains.notSetUp.member": "An instance admin has to connect Cloudflare for SaaS first. Ask them to open this page.",
   "trackingDomains.add.heading": "Add a tracking domain",

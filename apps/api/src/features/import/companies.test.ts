@@ -87,6 +87,23 @@ describe("companies", () => {
     expect(seen.size).toBe(domains.length);
   });
 
+  it("CR-176 finds companies by part of their name or domain, in any case, in this workspace only", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const as = member(workspaceId);
+    await imported(as, { source: "csv", csv: MESSY_CSV, fileName: "agencies.csv" });
+    const found = async (q: string, who = as) =>
+      (
+        await (await send("GET", `/v1/companies?q=${encodeURIComponent(q)}`, who)).json<Page>()
+      ).items.map((item) => item.domain);
+    expect(await found("COPPERLEAF")).toEqual(["copperleafdigital.example"]);
+    expect(await found("leafdigital.ex")).toEqual(["copperleafdigital.example"]);
+    expect(await found("%")).toEqual([]);
+    expect(await found("no such company")).toEqual([]);
+    const stranger = member((await provisionedWorkspace()).workspaceId);
+    expect(await found("copperleaf", stranger)).toEqual([]);
+    expect((await send("GET", "/v1/companies?q=%20", as)).status).toBe(400);
+  });
+
   it("AC-F036-1 lists the latest imports and reads one with its skipped rows", async () => {
     const { workspaceId } = await provisionedWorkspace();
     const as = member(workspaceId);

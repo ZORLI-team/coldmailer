@@ -125,13 +125,19 @@ describe("Settings: event log", () => {
     renderAppAt("/settings/events");
     const list = await screen.findByRole("region", { name: "Events" });
     const form = within(list).getByRole("form", { name: "Search events" });
-    await userEvent.type(within(form).getByLabelText("Event type"), "message.received");
-    await userEvent.click(within(form).getByRole("button", { name: "Search events" }));
+    await userEvent.click(within(form).getByLabelText("Event type"));
+    await userEvent.type(
+      await screen.findByRole("combobox", { name: "Search what happened" }),
+      "email received",
+    );
+    await userEvent.click(await screen.findByRole("option", { name: /An email was received/ }));
     await waitFor(() => {
       expect(network.sent(`${EVENTS}?type=message.received`)).toHaveLength(1);
     });
     await userEvent.click(
-      await within(list).findByRole("button", { name: "Show the chain for message.received" }),
+      await within(list).findByRole("button", {
+        name: "cor_chain_one: show the chain for message.received",
+      }),
     );
     await waitFor(() => {
       expect(network.sent(`${EVENTS}?correlationId=cor_chain_one`)).toHaveLength(1);

@@ -74,10 +74,10 @@ function Rows({ items }: { items: readonly CompanySummary[] }) {
 }
 
 /** The pages after the first that the person asked for, in order. */
-function useLaterPages(archived: boolean, signals: SignalChoice) {
+function useLaterPages(archived: boolean, signals: SignalChoice, search: string) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [pages, setPages] = useState<readonly (Page & { cursor: string })[]>([]);
-  const next = useCompanyPage(cursor, cursor !== null, archived, signals);
+  const next = useCompanyPage(cursor, cursor !== null, archived, signals, search);
   useEffect(() => {
     if (cursor === null || next.data === undefined) return;
     const { data } = next;
@@ -92,12 +92,14 @@ export function CompanyRows({
   first,
   archived,
   signals = ANY_SIGNAL,
+  search = "",
 }: {
   first: Page;
   archived: boolean;
   signals?: SignalChoice;
+  search?: string;
 }) {
-  const later = useLaterPages(archived, signals);
+  const later = useLaterPages(archived, signals, search);
   const lastPage = later.pages.at(-1);
   const next = lastPage === undefined ? first.next : lastPage.next;
   return (

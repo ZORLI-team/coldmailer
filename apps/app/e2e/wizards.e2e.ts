@@ -185,7 +185,7 @@ describe("new campaign", () => {
     await review.getByText(DEMO_MAILBOX, { exact: true }).waitFor();
     await review.getByText(POSTAL_ADDRESS, { exact: true }).waitFor();
     // The demo's sending domain lacks DMARC: Launch stays off and the check says why.
-    await wizard.getByText("Fix these before it can launch or resume").waitFor();
+    await wizard.getByText("Fix these before it can launch or resume.").waitFor();
     expect(await wizard.getByRole("button", { name: "Launch campaign" }).isDisabled()).toBe(true);
 
     await wizard.getByRole("link", { name: "Save and finish later" }).click();

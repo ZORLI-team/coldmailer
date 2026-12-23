@@ -49,6 +49,15 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* A state among the actions keeps its own width when they share a row (CR-176). */
+.ce-app-page-head__actions > .ce-chip {
+  flex: none;
+  align-self: center;
+}
+/* The Show archived switch stands at the start, not across the page (CR-176). */
+.ce-app-show-archived {
+  align-self: flex-start;
+}
 
 /* A page with help: a side column on a desktop, a Help row and sheet below. */
 .ce-app-with-help {

@@ -42,6 +42,7 @@ export function useCompanyPage(
   enabled = true,
   archived = false,
   signals: SignalChoice = ANY_SIGNAL,
+  search = "",
 ) {
   const chosen = useWorkspaceChosen();
   return useListCompanies(
@@ -51,6 +52,7 @@ export function useCompanyPage(
         ...(archived ? { archived: "true" as const } : {}),
         ...(signals.signal === null ? {} : { signal: signals.signal }),
         ...(signals.withoutSignal === null ? {} : { withoutSignal: signals.withoutSignal }),
+        ...(search === "" ? {} : { q: search }),
       },
     },
     { enabled: chosen && enabled },

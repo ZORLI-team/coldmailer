@@ -18,6 +18,7 @@ import {
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { isMergeTag } from "../../../components/merge-tags/tags.ts";
+import { TimeZoneField } from "../../../components/time-zone/time-zone-field.tsx";
 import { sqw } from "./messages.ts";
 import type { Mailbox, Sequence, SequenceChanges } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -64,7 +65,7 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
           email: email.trim(),
           name: name.trim() === "" ? null : name.trim(),
           mailboxId,
-          ...(timeZone.trim() === "" ? {} : { timeZone: timeZone.trim() }),
+          ...(timeZone === "" ? {} : { timeZone }),
           values: { data: pick("data"), ai: pick("ai") },
         },
       },
@@ -124,15 +125,13 @@ export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
             </Select>
           )}
         </Field>
-        <Field label={sqw("sequences.enrol.timeZone")} hint={sqw("sequences.enrol.timeZoneHint")}>
-          <Input
-            value={timeZone}
-            spellCheck={false}
-            onChange={(event) => {
-              setTimeZone(event.target.value);
-            }}
-          />
-        </Field>
+        <TimeZoneField
+          label={sqw("sequences.enrol.timeZone")}
+          hint={sqw("sequences.enrol.timeZoneHint")}
+          value={timeZone}
+          onChange={setTimeZone}
+          noneLabel={sqw("sequences.enrol.timeZoneStored")}
+        />
         {slots.map((slot) => {
           const label = slotLabel(slot);
           return (

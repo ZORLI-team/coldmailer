@@ -5,6 +5,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
+import { pickTimeZone } from "./fixtures/time-zone.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installNetwork, json } from "./fixtures/fake-api.ts";
 import { renderAppAt } from "./fixtures/render-app.tsx";
@@ -86,8 +87,8 @@ describe("enrolments", () => {
     await userEvent.type(form.getByLabelText("Name (optional)"), "Owen Price");
     const zone = form.getByLabelText("Time zone");
     // CR-139: empty (the contact's stored zone), not the operator's own.
-    expect((zone as HTMLInputElement).value).toBe("");
-    await userEvent.type(zone, "Europe/London");
+    expect(zone.textContent).toBe("The one stored for the contact");
+    await pickTimeZone(zone, "Europe/London", "London");
     await userEvent.type(form.getByLabelText("first name"), "Owen");
     await userEvent.type(form.getByLabelText("company"), "Kiln and Co");
     await userEvent.type(

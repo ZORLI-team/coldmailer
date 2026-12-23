@@ -77,7 +77,7 @@ describe("Settings: contact finding", () => {
       }),
     );
     renderAppAt("/settings/contact-finding");
-    expect(await screen.findByText("Only Owners and Admins can change these")).toBeTruthy();
+    expect(await screen.findByText("Only Owners and Admins can change these.")).toBeTruthy();
     // A disabled fieldset turns it off without its own disabled attribute.
     const risky = await screen.findByRole("switch", { name: "Enrol risky addresses" });
     expect(risky.matches(":disabled")).toBe(true);

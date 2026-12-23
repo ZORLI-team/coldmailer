@@ -64,7 +64,10 @@ describe("the persona screens", () => {
       "You asked to skip small teams.",
     );
     // CR-153: ten parts in two tabs of one form; only the open tab's are shown.
-    const whys = form.getByLabel("Why", { exact: true }).filter({ visible: true });
+    const whys = form
+      .getByLabel("Why", { exact: true })
+      .or(form.getByRole("button", { name: "Add why" })) // CR-176: an empty note is folded.
+      .filter({ visible: true });
     expect(await whys.count()).toBe(4);
     await openPersonaTab(page, "Signals");
     expect(await whys.count()).toBe(6);
@@ -77,8 +80,8 @@ describe("the persona screens", () => {
     const titles = page
       .getByRole("form", { name: "Persona" })
       .getByRole("group", { name: "Who you write to" });
-    await titles.getByRole("button", { name: "Add title" }).click();
-    await titles.getByLabel("Title 5", { exact: true }).fill("Controller");
+    await titles.getByRole("combobox", { name: "Job titles" }).fill("Controller");
+    await titles.getByRole("option", { name: "Add “Controller”" }).click();
     await page.getByRole("button", { name: "Save version 4" }).click();
     await page.getByText("Saved version 4.").waitFor();
     await openPersonaTab(page, "Versions");
@@ -98,7 +101,9 @@ describe("the persona screens", () => {
     const form = page.getByRole("form", { name: "Persona" });
     await form.getByLabel("Name", { exact: true }).fill("Founder-led studios");
     const titles = form.getByRole("group", { name: "Who you write to" });
-    await titles.getByLabel("Title 1", { exact: true }).fill("Founder");
+    await titles.getByRole("combobox", { name: "Job titles" }).fill("Founder");
+    await page.keyboard.press("Tab"); // Keeps the title and closes the suggestions.
+    await titles.getByRole("button", { name: "Add why" }).click();
     await titles
       .getByLabel("Why", { exact: true })
       .fill("In studios under 20 staff the founder bills.");

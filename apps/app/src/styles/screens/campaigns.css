@@ -102,6 +102,7 @@
   gap: var(--space-2);
   margin: 0;
   padding-left: var(--space-4);
+  list-style: disc;
 }
 .ce-launch-checks__fix {
   display: block;

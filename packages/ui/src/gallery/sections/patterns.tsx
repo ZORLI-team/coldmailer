@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { ActionCard, ActionCardGrid } from "../../components/action-card.tsx";
 import { CheckCards, ChoiceCards } from "../../components/choice-cards.tsx";
+import { Combobox } from "../../components/combobox.tsx";
+import { Field } from "../../components/field.tsx";
+import { TagInput } from "../../components/tag-input.tsx";
 import { TextLink } from "../../components/text-link.tsx";
 import {
   WizardProgress,
@@ -54,6 +57,49 @@ function Choices({ prefix }: SectionProps) {
         values={mailboxes}
         onChange={setMailboxes}
       />
+    </div>
+  );
+}
+
+const ZONES = [
+  { value: "Europe/London", label: "London, United Kingdom", detail: "GMT" },
+  { value: "Asia/Kolkata", label: "Kolkata, India", detail: "GMT+5:30" },
+  { value: "America/New_York", label: "New York, United States", detail: "GMT-5" },
+];
+const TITLES = ["Founder", "Head of Finance", "Operations Director", "Studio Manager"];
+
+function Pickers() {
+  const [zone, setZone] = useState("Asia/Kolkata");
+  const [titles, setTitles] = useState<readonly string[]>(["Founder", "Head of Finance"]);
+  return (
+    <div className="ce-ui-gallery__grid">
+      <Field label="Prospect's time zone">
+        {(control) => (
+          <Combobox
+            {...control}
+            options={ZONES}
+            value={zone}
+            onValueChange={setZone}
+            placeholder="Choose a time zone"
+            searchLabel="Search time zones"
+            emptyText="No time zone matches."
+            clearLabel="Not known"
+          />
+        )}
+      </Field>
+      <Field label="Job titles" hint="Press Enter after each one.">
+        {(control) => (
+          <TagInput
+            {...control}
+            values={titles}
+            onChange={setTitles}
+            suggestions={TITLES}
+            removeLabel={(value) => `Remove ${value}`}
+            addLabel={(text) => `Add “${text}”`}
+            suggestionsLabel="Suggested titles"
+          />
+        )}
+      </Field>
     </div>
   );
 }
@@ -131,6 +177,9 @@ export function PatternsSection({ prefix }: SectionProps) {
       </GallerySection>
       <GallerySection title="ChoiceCards and CheckCards">
         <Choices prefix={prefix} />
+      </GallerySection>
+      <GallerySection title="Combobox and TagInput">
+        <Pickers />
       </GallerySection>
     </>
   );

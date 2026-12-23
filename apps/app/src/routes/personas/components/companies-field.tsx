@@ -1,9 +1,10 @@
 /** Which companies fit a persona: industries, a staff range and where they are, with the why note. */
-import { Field, Input } from "@ce/ui";
-import { pew } from "./messages.ts";
+import { useMemo } from "react";
 import type { PersonaDraft } from "./draft.ts";
-import { LinesField } from "./lines-field.tsx";
 import { Part } from "./part.tsx";
+import { StaffField } from "./staff-field.tsx";
+import { INDUSTRY_SUGGESTIONS, placeSuggestions } from "./suggestions.ts";
+import { TagsField } from "./tags-field.tsx";
 import { WhyField } from "./why-field.tsx";
 
 type Companies = PersonaDraft["companies"];
@@ -18,47 +19,27 @@ export function CompaniesField({
   problem: string | undefined;
   onChange: (next: Companies) => void;
 }) {
+  const places = useMemo(placeSuggestions, []);
   const change = (next: Partial<Companies>) => {
     onChange({ ...value, ...next });
   };
   return (
     <Part legend="personas.companies.legend" hint="personas.companies.hint">
-      <LinesField
+      <TagsField
         legend="personas.industries.legend"
-        item="personas.industries.item"
-        add="personas.industries.add"
-        remove="personas.industries.remove"
+        example="personas.industries.placeholder"
         values={value.industries}
+        suggestions={INDUSTRY_SUGGESTIONS}
         onChange={(industries) => {
           change({ industries });
         }}
       />
-      <div className="ce-persona__pair">
-        <Field label={pew("personas.companies.employeesMin")} error={problem}>
-          <Input
-            inputMode="numeric"
-            value={value.employeesMin}
-            onChange={(event) => {
-              change({ employeesMin: event.target.value });
-            }}
-          />
-        </Field>
-        <Field label={pew("personas.companies.employeesMax")}>
-          <Input
-            inputMode="numeric"
-            value={value.employeesMax}
-            onChange={(event) => {
-              change({ employeesMax: event.target.value });
-            }}
-          />
-        </Field>
-      </div>
-      <LinesField
+      <StaffField value={value} problem={problem} onChange={change} />
+      <TagsField
         legend="personas.locations.legend"
-        item="personas.locations.item"
-        add="personas.locations.add"
-        remove="personas.locations.remove"
+        example="personas.locations.placeholder"
         values={value.locations}
+        suggestions={places}
         onChange={(locations) => {
           change({ locations });
         }}

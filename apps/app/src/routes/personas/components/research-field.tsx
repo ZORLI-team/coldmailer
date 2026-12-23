@@ -4,14 +4,26 @@
  * company (out of FIT_SCORE_MAX), with the why note.
  */
 import { FIT_SCORE_MAX, RESEARCH_MAX_PAGES } from "@ce/core/constants";
-import { Field, Input } from "@ce/ui";
+import {
+  Field,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ce/ui";
 import { pew } from "./messages.ts";
 import type { PersonaDraft } from "./draft.ts";
-import { LinesField } from "./lines-field.tsx";
 import { Part } from "./part.tsx";
+import { PAGE_SUGGESTIONS } from "./suggestions.ts";
+import { TagsField } from "./tags-field.tsx";
 import { WhyField } from "./why-field.tsx";
 
 type Research = PersonaDraft["research"];
+
+/** "1" up to RESEARCH_MAX_PAGES. */
+const PAGE_BUDGETS = Array.from({ length: RESEARCH_MAX_PAGES }, (_, index) => String(index + 1));
 
 export function ResearchField({
   value,
@@ -27,12 +39,11 @@ export function ResearchField({
   };
   return (
     <Part legend="personas.research.legend" hint="personas.research.hint">
-      <LinesField
+      <TagsField
         legend="personas.pages.legend"
-        item="personas.pages.item"
-        add="personas.pages.add"
-        remove="personas.pages.remove"
+        example="personas.pages.placeholder"
         values={value.pages}
+        suggestions={PAGE_SUGGESTIONS}
         onChange={(pages) => {
           change({ pages });
         }}
@@ -43,13 +54,25 @@ export function ResearchField({
           hint={pew("personas.research.maxPagesHint", { max: RESEARCH_MAX_PAGES })}
           error={problems.maxPages}
         >
-          <Input
-            inputMode="numeric"
-            value={value.maxPages}
-            onChange={(event) => {
-              change({ maxPages: event.target.value });
-            }}
-          />
+          {(control) => (
+            <Select
+              value={value.maxPages}
+              onValueChange={(maxPages) => {
+                change({ maxPages });
+              }}
+            >
+              <SelectTrigger {...control}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_BUDGETS.map((pages) => (
+                  <SelectItem key={pages} value={pages}>
+                    {pages}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </Field>
         <Field
           label={pew("personas.research.fitThreshold")}

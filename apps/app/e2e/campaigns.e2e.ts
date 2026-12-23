@@ -21,6 +21,7 @@ import { seedDemoDatabase } from "./demo-seed.ts";
 import { openDemoPersona } from "./personas-shots.ts";
 import { openProspect, openReview } from "./review-shots.ts";
 import { finishSetup } from "./setup-flow.ts";
+import { pickTimeZone } from "./time-zone.ts";
 import { startStack, type Stack } from "./stack.ts";
 import { makeDraft } from "./wizards-shots.ts";
 
@@ -54,7 +55,11 @@ async function approve(page: Page, who: string, campaign = "Agency finance leads
   await prospect(page).getByRole("button", { name: "Approve and enrol" }).click();
   const dialog = page.getByRole("dialog", { name: `Approve and enrol ${who}` });
   await dialog.locator("label.ce-check", { hasText: campaign }).click();
-  await dialog.getByRole("textbox", { name: "Prospect's time zone" }).fill("Europe/London");
+  await pickTimeZone(
+    dialog.getByRole("combobox", { name: "Prospect's time zone" }),
+    "Europe/London",
+    "London",
+  );
   return dialog;
 }
 
@@ -117,7 +122,7 @@ describe("campaigns", () => {
     expect(await axeViolations(page)).toEqual([]);
 
     const dialog = await approve(page, "Ana Silva", "Agency founders");
-    await dialog.getByText("Another campaign holds this company").waitFor();
+    await dialog.getByText("Another campaign holds this company.").waitFor();
     await dialog
       .getByText("Agency finance leads already writes to people at Copperleaf Digital")
       .waitFor();
@@ -128,10 +133,10 @@ describe("campaigns", () => {
     const page = await founder.newPage();
     await openDemoCampaign(stack, page);
     // The demo's sending domain lacks DMARC: the check says so.
-    await page.getByText("It is running, but something needs fixing").waitFor();
+    await page.getByText("It is running, but something needs fixing.").waitFor();
     await page.getByRole("button", { name: "Pause campaign" }).click();
     await page.getByText("Agency finance leads paused. Everyone waits where they are.").waitFor();
-    await page.getByText("Fix these before it can launch or resume").waitFor();
+    await page.getByText("Fix these before it can launch or resume.").waitFor();
     await page.getByRole("button", { name: "Resume campaign" }).click();
     await page
       .getByText("Its launch checks do not pass yet. Fix what they name, then try again.")
@@ -164,9 +169,9 @@ describe("campaigns", () => {
       .getByText("Archived")
       .waitFor();
     const approval = await approve(page, "Ana Silva", "Agency founders");
-    await approval.getByRole("textbox", { name: "Prospect's time zone" }).waitFor();
+    await approval.getByRole("combobox", { name: "Prospect's time zone" }).waitFor();
     expect(await approval.getByText("Agency finance leads", { exact: true }).count()).toBe(0);
-    expect(await approval.getByText("Another campaign holds this company").count()).toBe(0);
+    expect(await approval.getByText("Another campaign holds this company.").count()).toBe(0);
     await approval.getByRole("button", { name: "Cancel" }).click();
     await page.close();
   });
