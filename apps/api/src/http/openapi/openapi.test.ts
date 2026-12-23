@@ -134,6 +134,8 @@ describe("the OpenAPI document", () => {
       "/v1/personas/{id}/archive",
       "/v1/personas/{id}/calibration",
       "/v1/personas/{id}/calibration/marks/{companyId}",
+      "/v1/personas/{id}/new-people",
+      "/v1/personas/{id}/new-people/first-emails",
       "/v1/personas/{id}/proposals/apply",
       "/v1/personas/{id}/proposals/dismiss",
       "/v1/personas/{id}/research",

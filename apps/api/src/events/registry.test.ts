@@ -130,6 +130,7 @@ describe("the handler registry", () => {
       { type: "angle.rejection_undone", handler: "review.proposals_from_rejections" },
       { type: "research.batch_requested", handler: "review.research_batch" },
       { type: "research.failed", handler: "review.research_batch" },
+      { type: "angle.requested", handler: "review.new_person_first_email" },
       { type: "campaign.launched", handler: "campaigns.enrollments_woken" },
       { type: "campaign.launched", handler: "webhooks.deliver" },
       { type: "campaign.resumed", handler: "campaigns.enrollments_woken" },

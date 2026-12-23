@@ -10,6 +10,7 @@ import {
   markRoute,
   startCalibrationRoute,
 } from "./calibration-routes.ts";
+import { listNewPeopleRoute, writeFirstEmailsRoute } from "./new-people-routes.ts";
 import { getResearchRoute, researchCompaniesRoute, stopResearchRoute } from "./research-routes.ts";
 import {
   approveRoute,
@@ -41,4 +42,7 @@ export const calibrationRoutes: readonly ApiRoute[] = [
   getResearchRoute,
   researchCompaniesRoute,
   stopResearchRoute,
+  // People added to a company after its research (CR-175).
+  listNewPeopleRoute,
+  writeFirstEmailsRoute,
 ];

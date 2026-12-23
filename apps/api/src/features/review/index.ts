@@ -16,7 +16,9 @@
  *
  * Beyond calibration (CR-121), a person asks to research the rest of the
  * workspace's companies for a persona: a research batch, started a few
- * runs at a time from the research queue by `researchBatchAdvancer`.
+ * runs at a time from the research queue by `researchBatchAdvancer`. People
+ * added to a company after its research get their first emails from the
+ * research it has (CR-175, `new-people/`).
  */
 export { approveAngle, type ApproveContext, type ApproveInput } from "./approve.ts";
 export { startCalibration } from "./calibration/start.ts";
@@ -37,4 +39,5 @@ export {
   PROPOSAL_HANDLERS,
 } from "./proposals/handler.ts";
 export { proposeChanges, PROPOSAL_KINDS, type Proposal } from "./proposals/propose.ts";
+export { newPersonWriter, NEW_PEOPLE_HANDLER } from "./new-people/handler.ts";
 export { rejectAngle } from "./reject.ts";

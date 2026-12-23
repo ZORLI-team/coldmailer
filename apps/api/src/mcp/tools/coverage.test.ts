@@ -57,6 +57,7 @@ const WRITES = [
   "apply_persona_proposal",
   "dismiss_persona_proposal",
   "stop_persona_research",
+  "write_first_emails",
   "import_do_not_contact",
   "set_campaign_tracking",
   "set_step_tracking",

@@ -9,7 +9,8 @@
  * so and offers the current version (CR-123, FLOW-5). A draft opens the new campaign wizard at its first
  * unfinished step (T-093). The page header (T-094, CR-114) puts the
  * actions full width under the title on a phone. What needs someone stands
- * above the tabs (CR-153), so no tab hides it.
+ * above the tabs (CR-153), so no tab hides it. Its Contacts tab adds people
+ * at any time, also while it runs (CR-175).
  */
 import { Button, EmptyState, Loading, Notice, StatusChip } from "@ce/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -27,6 +28,7 @@ import { dateOf } from "../../sequences/components/labels.ts";
 import { StepsView } from "../../sequences/components/steps-view.tsx";
 import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
 import { useSendingMailboxes, useSequence } from "../../sequences/queries.ts";
+import { AddContacts } from "../components/add-contacts.tsx";
 import { CampaignEnrolments, CampaignStuck } from "../components/campaign-enrolments.tsx";
 import { CampaignProgress } from "../components/campaign-progress.tsx";
 import { CampaignWhere } from "../components/campaign-where.tsx";
@@ -107,6 +109,7 @@ function CampaignTabs({
         <Steps campaign={campaign} />
       </ScreenPart>
       <ScreenPart shown={open === "contacts"}>
+        {campaign.status === "archived" ? null : <AddContacts campaign={campaign} />}
         <CampaignEnrolments campaign={campaign} addressOf={addressOf} />
       </ScreenPart>
       <ScreenPart shown={open === "settings"} className="ce-campaign__settings">

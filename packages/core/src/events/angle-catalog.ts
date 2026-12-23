@@ -70,6 +70,21 @@ const drafted = {
 };
 
 export const ANGLE_EVENTS = Object.freeze({
+  /**
+   * A person asked for the first email of someone added to a company after
+   * its research (CR-175): `runId` is the research run it is written from.
+   */
+  angleRequested: defineEvent(
+    "angle.requested",
+    1,
+    z.strictObject({
+      contactId: idSchema("ct"),
+      companyId: idSchema("co"),
+      personaId: idSchema("prs"),
+      runId: idSchema("cor"),
+    }),
+    { topic: "research" },
+  ),
   /** An angle was written for a contact from a research run, ready for review or flagged. */
   angleDrafted: defineEvent(
     "angle.drafted",

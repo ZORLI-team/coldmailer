@@ -88,6 +88,25 @@ describe("campaigns", () => {
     await page.close();
   });
 
+  it("CR-175 a person added to the running campaign at a researched company is listed for a first email", async () => {
+    const page = await founder.newPage();
+    await openDemoCampaign(stack, page);
+    await openCampaignTab(page, "Contacts");
+    const add = page.getByRole("region", { name: "Add contacts" });
+    await add.getByRole("button", { name: "Add a person" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a person" });
+    await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Mara Lindqvist");
+    await dialog.getByRole("textbox", { name: "Email" }).fill("mara@northwindstudio.example");
+    await dialog.getByRole("textbox", { name: "Job title" }).fill("Finance Director");
+    expect(await axeViolations(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Add person" }).click();
+    await page.getByText("Mara Lindqvist is added").waitFor();
+    await add.getByText("Finance Director, Northwind Studio").waitFor();
+    await add.getByRole("button", { name: /^Write \d+ first emails?$/ }).waitFor();
+    expect(await axeViolations(page)).toEqual([]);
+    await page.close();
+  });
+
   it("AC-F042-2 another campaign for the persona is warned off the company the first holds", async () => {
     const page = await founder.newPage();
     // The new campaign wizard (T-093) saves the draft at its sequence step.

@@ -316,6 +316,9 @@ export const useListLibrarySequences = createQueryHook("listLibrarySequences");
 /** List the mailboxes you connected and the ones shared with the workspace: `GET /v1/mailboxes`, needs `resources.read`. */
 export const useListMailboxes = createQueryHook("listMailboxes");
 
+/** People added to companies after their research, who have no first email yet: `GET /v1/personas/{id}/new-people`, needs `resources.read`. */
+export const useListNewPeople = createQueryHook("listNewPeople");
+
 /** The workspace's offers, newest first: `GET /v1/offers`, needs `resources.read`. */
 export const useListOffers = createQueryHook("listOffers");
 
@@ -663,6 +666,9 @@ export const useVerifySetup = createMutationHook("verifySetup");
 
 /** Finish a hosted sign-in: `POST /v1/auth/verify`, public. */
 export const useVerifySignIn = createMutationHook("verifySignIn");
+
+/** Write first emails for people added after their company's research: `POST /v1/personas/{id}/new-people/first-emails`, needs `offers.update`. */
+export const useWriteFirstEmails = createMutationHook("writeFirstEmails");
 
 /** Write a domain's missing SPF and DMARC records through Cloudflare: `POST /v1/domains/{id}/records`, needs `settings.update`. */
 export const useWriteSendingDomainRecords = createMutationHook("writeSendingDomainRecords");

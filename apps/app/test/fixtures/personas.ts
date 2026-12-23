@@ -116,3 +116,11 @@ export function personaRoutes(extra: Routes = {}): Routes {
     ...extra,
   };
 }
+
+export const NEW_PEOPLE = `GET ${API}/v1/personas/${PERSONA_ID}/new-people`;
+export const FIRST_EMAILS = `POST ${API}/v1/personas/${PERSONA_ID}/new-people/first-emails`;
+
+/** People added after their company's research (CR-175). */
+export function newPeople(items: Record<string, unknown>[] = [], more = false) {
+  return { personaId: PERSONA_ID, items, more };
+}

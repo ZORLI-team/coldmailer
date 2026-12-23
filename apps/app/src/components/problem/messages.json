@@ -28,6 +28,7 @@
   "providerApps.problem.limitReached": "This workspace holds the most provider apps it may. Disable one you no longer use, or edit it.",
   "providerApps.problem.invalidFields": "These details do not fit this kind of provider app.",
   "review.problem.researchRunning": "This persona's companies are being researched already. Wait for that to finish, or stop it.",
+  "review.problem.noNewPeople": "No new person is waiting for a first email.",
   "review.problem.nothingToResearch": "No company is waiting for research for this persona.",
   "review.problem.researchNotRunning": "Nothing is being researched for this persona just now.",
   "review.problem.companyResearching": "This company is being researched already. Wait for that run to finish.",

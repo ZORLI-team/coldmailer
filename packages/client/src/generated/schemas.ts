@@ -2990,6 +2990,45 @@ export type ResearchCompaniesInput = {
   companyIds?: string[];
 };
 
+export type NewPeople = {
+  personaId: string;
+  items: {
+    contactId: string;
+    name: string | null;
+    title: string | null;
+    email: string | null;
+    companyId: string;
+    companyName: string;
+    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed. Null when it can. */
+    blocked: "company_full" | null;
+  }[];
+  /** More people wait than are listed. */
+  more: boolean;
+};
+
+export type FirstEmailsRequested = {
+  personaId: string;
+  items: {
+    contactId: string;
+    name: string | null;
+    title: string | null;
+    email: string | null;
+    companyId: string;
+    companyName: string;
+    /** Why no first email can be written: `company_full` when 3 people there have one or are being emailed. Null when it can. */
+    blocked: "company_full" | null;
+  }[];
+  /** More people wait than are listed. */
+  more: boolean;
+  /** The contacts whose first emails are being written. */
+  requested: string[];
+};
+
+export type FirstEmailsInput = {
+  /** The people to write to; everyone listed when left out. */
+  contactIds?: string[];
+};
+
 export type CampaignPage = {
   items: CampaignSummary[];
   next: string | null;

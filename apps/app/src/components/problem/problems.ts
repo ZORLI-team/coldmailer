@@ -247,6 +247,7 @@ export const PROBLEMS = {
       "campaign.none_for_persona": "review.problem.noCampaign",
       "research_batch.running": "review.problem.researchRunning",
       "research_batch.nothing_to_research": "review.problem.nothingToResearch",
+      "new_people.nothing_to_write": "review.problem.noNewPeople",
       "research_batch.not_running": "review.problem.researchNotRunning",
       "research.already_running": "review.problem.companyResearching",
     },
