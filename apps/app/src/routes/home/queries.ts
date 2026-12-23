@@ -3,11 +3,11 @@
  * existing list routes, never stored in the browser. Each read refreshes when
  * the screen that changes it does (the same query keys). Campaigns are read
  * page by page, so a running campaign on a later page still shows Pause all
- * sending.
+ * sending; with the read the Campaigns screen uses, so both keep one shape
+ * under the one key (CR-161).
  */
 import {
   useReadAccess,
-  useApiClient,
   useGetAgentConnection,
   useGetCalibration,
   useListCompanies,
@@ -19,29 +19,8 @@ import {
   type Schemas,
 } from "@ce/client";
 import { useSaaSWorkspaces } from "@buildbase/sdk/react";
-import { useQuery } from "@tanstack/react-query";
+import { useEveryCampaign } from "../../lib/every-page.ts";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
-
-/** Every campaign of the workspace, every page. */
-function useAllCampaigns(enabled: boolean) {
-  const client = useApiClient();
-  return useQuery({
-    queryKey: ["listCampaigns", "every-page"],
-    enabled,
-    queryFn: async () => {
-      const all: Schemas.CampaignSummary[] = [];
-      let before: string | null = null;
-      do {
-        const page: Schemas.CampaignPage = await client.call("listCampaigns", {
-          query: before === null ? {} : { before },
-        });
-        all.push(...page.items);
-        before = page.next;
-      } while (before !== null);
-      return all;
-    },
-  });
-}
 
 /**
  * Whether the person sets the workspace up (its owner, or a role that may
@@ -99,7 +78,7 @@ export function useHomeReads() {
     sequences: useListSequences({}, { enabled }),
     companies: useListCompanies({}, { enabled }),
     calibration: useFirstCalibration(enabled, personas.data),
-    campaigns: useAllCampaigns(enabled),
+    campaigns: useEveryCampaign(enabled),
   };
 }
 
