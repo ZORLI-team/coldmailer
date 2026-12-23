@@ -24,12 +24,12 @@ import {
   isNull,
   ne,
   not,
-  or,
   researchBriefs,
   type Row,
   type ScopedRepository,
 } from "@ce/db";
 import { doNotContactLists } from "../../import/dnc.ts";
+import { contactBeingEmailed } from "../live.ts";
 import { companiesById, fitsOf } from "../store.ts";
 
 export const NEW_PERSON_BLOCKS = Object.freeze(["company_full"] as const);
@@ -48,17 +48,6 @@ export interface NewPeople {
   readonly people: readonly NewPerson[];
   /** More people wait than `people` lists. */
   readonly more: boolean;
-}
-
-/** A running or waiting enrolment of the contact (the outer query's row), by id or address. */
-function beingEmailed(workspace: ScopedRepository) {
-  return workspace.exists(
-    enrollments,
-    and(
-      or(eq(enrollments.contactId, contacts.id), eq(enrollments.address, contacts.email)),
-      inArray(enrollments.status, ["active", "paused"]),
-    ),
-  );
 }
 
 /** Contacts at companies that fit the persona whose saved run wrote them no angle. */
@@ -92,7 +81,7 @@ function newPeopleFilter(workspace: ScopedRepository, personaId: string) {
         ),
       ),
     ),
-    not(beingEmailed(workspace)),
+    not(contactBeingEmailed(workspace)),
   );
 }
 

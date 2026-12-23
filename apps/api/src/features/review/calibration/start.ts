@@ -3,7 +3,9 @@
  * full runs, research CALIBRATION_SAMPLE_SIZE of the workspace's companies
  * for the persona's current version, so a person can mark each a fit or
  * not. Companies never researched come first (newest first), then ones
- * researched before; a company with a run going is left out. Each company
+ * researched before; a company with a run going is left out, and so is one
+ * a sequence is emailing someone at (CR-177), even if the sample is then
+ * smaller. Each company
  * is researched by `startResearch`; one whose run started meanwhile is
  * left out of the sample. The persona's calibration row is rewritten with the sample;
  * marks from earlier samples stay as feedback.
@@ -12,6 +14,7 @@ import { CALIBRATION_SAMPLE_SIZE } from "@ce/core/constants";
 import { AppError, isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import {
+  and,
   calibrations,
   companies,
   desc,
@@ -30,13 +33,18 @@ import {
 import { personaDefinition } from "../../personas/index.ts";
 import type { PersonaViewer } from "../../personas/visible.ts";
 import { REVIEW_ERRORS } from "../errors.ts";
+import { companyBeingEmailed } from "../live.ts";
 
 export type CalibrationRow = Row<typeof calibrations>;
 
 async function sampleOf(starter: ResearchStarter, workspaceId: Id<"ws">): Promise<string[]> {
   const workspace = starter.runtime.db.forWorkspace(workspaceId);
+  const idle = not(companyBeingEmailed(workspace));
   const fresh = await workspace.select(companies, {
-    where: not(inArray(companies.id, workspace.values(researchBriefs, researchBriefs.companyId))),
+    where: and(
+      not(inArray(companies.id, workspace.values(researchBriefs, researchBriefs.companyId))),
+      idle,
+    ),
     orderBy: [desc(companies.id)],
     limit: CALIBRATION_SAMPLE_SIZE,
   });
@@ -45,13 +53,16 @@ async function sampleOf(starter: ResearchStarter, workspaceId: Id<"ws">): Promis
     room <= 0
       ? []
       : await workspace.select(companies, {
-          where: inArray(
-            companies.id,
-            workspace.values(
-              researchBriefs,
-              researchBriefs.companyId,
-              notInArray(researchBriefs.status, ["running"]),
+          where: and(
+            inArray(
+              companies.id,
+              workspace.values(
+                researchBriefs,
+                researchBriefs.companyId,
+                notInArray(researchBriefs.status, ["running"]),
+              ),
             ),
+            idle,
           ),
           orderBy: [desc(companies.id)],
           limit: room,

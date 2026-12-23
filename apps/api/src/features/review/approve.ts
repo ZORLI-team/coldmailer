@@ -11,12 +11,13 @@
  * and a flagged angle must have been edited. The decision and
  * `angle.approved` (with `edited`) commit in the enrolment's batch, so an
  * enrolment never stands without its decision (CR-123 FLOW-9); one whose
- * Workflow did not start takes the decision back.
+ * Workflow did not start takes the decision back. A contact a sequence is
+ * emailing already is refused, unless this is the same approval again (CR-177).
  */
 import { AppError, isAppError, toAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
 import { and, eq, fitScores } from "@ce/db";
-import { findEnrollment, type EnrollmentRow } from "../sequences/store.ts";
+import type { EnrollmentRow } from "../sequences/store.ts";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { angleFor, dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { enrollableAddress, type GateContext } from "../contacts/index.ts";
@@ -29,6 +30,7 @@ import { REVIEW_ERRORS } from "./errors.ts";
 import { angleApproved } from "./events.ts";
 import { assertSequenceFilled } from "./sequence-filled.ts";
 import { visiblePersonaIds } from "./queue.ts";
+import { enrolledOrRetried } from "./retried.ts";
 import {
   companiesById,
   contactsById,
@@ -129,29 +131,6 @@ async function targetOf(
   return { kind: "campaign", campaign };
 }
 
-/**
- * Enrols, or, when this contact already has the running enrolment (a retry
- * after the decision failed to save, or a second click), answers that one, so
- * the decision is recorded once and nobody is enrolled twice (CR-123, DATA-1).
- * A fresh enrolment commits the decision in its own batch (FLOW-9).
- */
-async function enrolledOrRetried(
-  enrolling: EnrolContext,
-  workspaceId: Id<"ws">,
-  contactId: string,
-  start: () => Promise<EnrollmentRow>,
-): Promise<{ readonly enrollment: EnrollmentRow; readonly fresh: boolean }> {
-  try {
-    return { enrollment: await start(), fresh: true };
-  } catch (error) {
-    if (!isAppError(error) || error.code !== SEQUENCE_ERRORS.alreadyEnrolled.code) throw error;
-    const id = String(error.details["enrollmentId"] ?? "") as Id<"enr">;
-    const running = await findEnrollment(enrolling.runtime.db, workspaceId, id);
-    if (running?.contactId !== contactId) throw error;
-    return { enrollment: running, fresh: false };
-  }
-}
-
 /** Takes back a decision whose enrolment never started, so the person may approve again. */
 async function undoDecision(enrolling: EnrolContext, workspaceId: Id<"ws">, angle: AngleRow) {
   const workspace = enrolling.runtime.db.forWorkspace(workspaceId);
@@ -250,7 +229,7 @@ export async function approveAngle(
   const { enrollment, fresh } = await enrolledOrRetried(
     enrolling,
     workspaceId,
-    angle.contactId,
+    { contactId: angle.contactId, runId: angle.runId, slots },
     () =>
       (target.kind === "campaign"
         ? enrolInCampaign(enrolling, workspaceId, target.campaign, withDecision)

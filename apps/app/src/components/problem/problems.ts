@@ -236,6 +236,7 @@ export const PROBLEMS = {
       "review.angle_flagged": "review.problem.flagged",
       "review.already_reviewed": "review.problem.decided",
       "review.email_changed": "review.problem.emailChanged",
+      "review.already_emailing": "review.problem.alreadyEmailing",
       "sequence.already_enrolled": "review.problem.enrolled",
       "calibration.no_companies": "review.problem.noCompanies",
       "proposal.no_longer_applies": "review.problem.stale",

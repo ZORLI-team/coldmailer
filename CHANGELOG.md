@@ -41,6 +41,12 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 - **Breaking for webhook receivers** (CR-152): deliveries carry `Zorli-Event-Id`, `Zorli-Event-Type`, `Zorli-Delivery-Id`, `Zorli-Timestamp` and `Zorli-Signature` instead of the `Coldmailer-*` headers. The values and the signature are made the same way. Change the names your endpoint reads when you upgrade.
 - New instances are named `zorli-*` in Cloudflare by default, instead of `coldmailer-*` (CR-152). An existing instance keeps its names: the setup script now reads the prefix from `apps/api/wrangler.self-host.jsonc`. If that file is not in your copy, pass `--prefix coldmailer`, or the script makes a second, empty instance. `scripts/restore-drill.mjs` uses the database `zorli` by default; pass `--database coldmailer` for an older one.
 
+### Fixed
+
+- People you are already emailing no longer come back into **Review** (CR-177). Calibration leaves out companies in a running sequence, even if its sample is then smaller, and Review leaves out the people in one.
+  - Approving a newer first email for someone already being emailed now says so and changes nothing. Before, it looked approved but was never sent. Stop their sequence first to send the new one.
+  - API: `POST /v1/review/{contactId}/approve` answers `review.already_emailing` (409) in that case.
+
 ### Removed
 
 - The optional add-ons (CR-147): HubSpot sync, Slack alerts, company discovery with Exa, address finding with Hunter and address checking with ZeroBounce.
