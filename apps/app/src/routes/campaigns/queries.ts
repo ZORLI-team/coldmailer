@@ -2,7 +2,7 @@
  * The campaign screens' data (F-042): the workspace's campaigns, one
  * campaign with its launch checks, its enrolments, what a campaign is made
  * of (personas, offers, sequences, mailboxes), the do-not-contact list,
- * stuck sends, and the changes (archiving too, T-080), which refresh what
+ * stuck sends, people added since research (CR-174), and the changes (archiving too, T-080), which refresh what
  * they touch once they land.
  */
 import {
@@ -15,14 +15,17 @@ import {
   useListCampaignEnrollments,
   useListDoNotContact,
   useListMailboxes,
+  useListNewPeople,
   useListStuckSends,
   usePauseCampaign,
   useRemoveDoNotContact,
   useResumeCampaign,
   useSettleStuckSend,
   useUpdateCampaign,
+  useWriteFirstEmails,
   type Schemas,
 } from "@ce/client";
+import { RESEARCH_PROGRESS_REFRESH_SECONDS } from "@ce/core/constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceChosen } from "../../lib/workspace-chosen.ts";
 import {
@@ -37,6 +40,7 @@ export type CampaignSummary = Schemas.CampaignSummary;
 export type CampaignInput = Schemas.CampaignInput;
 export type LaunchCheck = Schemas.CampaignLaunchCheck;
 export type StuckSend = Schemas.StuckSend;
+export type NewPerson = Schemas.NewPeople["items"][number];
 
 function useRefresh(...keys: string[]) {
   const queryClient = useQueryClient();
@@ -53,6 +57,23 @@ export function useCampaign(id: string) {
 
 export function useCampaignEnrolments(id: string) {
   return useListCampaignEnrollments({ path: { id } }, { enabled: useWorkspaceChosen() });
+}
+
+const MS_PER_SECOND = 1000;
+
+/** People added to the persona's researched companies (CR-174), read again while first emails are written. */
+export function useNewPeople(personaId: string, writing: boolean) {
+  return useListNewPeople(
+    { path: { id: personaId } },
+    {
+      enabled: useWorkspaceChosen(),
+      refetchInterval: writing ? RESEARCH_PROGRESS_REFRESH_SECONDS * MS_PER_SECOND : false,
+    },
+  );
+}
+
+export function useFirstEmails() {
+  return useWriteFirstEmails({ onSuccess: useRefresh("listNewPeople", "listReviewQueue") });
 }
 
 /** What a campaign ties together: personas, offers, sequences and mailboxes to pick from. */

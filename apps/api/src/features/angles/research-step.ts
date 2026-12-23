@@ -11,7 +11,9 @@
  * again skips the contacts already written. When a campaign targets the
  * persona (the one an approval would enrol into), the angle is written for
  * its persona version and its offer, so the first email sells what the
- * campaign's replies will (CR-139).
+ * campaign's replies will (CR-139). Someone added to the company after its
+ * run gets their angle from that same run's evidence with `angleWriterFor`,
+ * one person at a time (CR-174, `features/review/new-people`).
  */
 import { MAX_CONTACTS_PER_COMPANY } from "@ce/core/constants";
 import { isAppError } from "@ce/core/errors";
@@ -31,7 +33,14 @@ import type { AngleContext } from "./context.ts";
 import { labelled } from "./context.ts";
 import { angleDrafted } from "./events.ts";
 import { offerContext } from "./offer.ts";
-import { angleFieldsOf, angleFor, insertAngleQuery, outcomeOf, type AngleBase } from "./store.ts";
+import {
+  angleFieldsOf,
+  angleFor,
+  insertAngleQuery,
+  outcomeOf,
+  type AngleBase,
+  type AngleOutcome,
+} from "./store.ts";
 import { DEFAULT_FIRST_EMAIL, dataValuesOf } from "./template.ts";
 import { writeAngle } from "./write.ts";
 
@@ -59,6 +68,11 @@ async function receivingCampaign(research: ResearchContext, params: ResearchRunP
   );
 }
 
+type ContactRow = typeof contacts.$inferSelect;
+
+/** Writes one person's angle for the run; the one already written stays, answered as null. */
+export type PersonWriter = (person: ContactRow) => Promise<AngleOutcome | null>;
+
 async function runInputs(research: ResearchContext, params: ResearchRunParams) {
   const workspace = research.runtime.db.forWorkspace(params.workspaceId);
   const campaign = await receivingCampaign(research, params);
@@ -74,21 +88,20 @@ async function runInputs(research: ResearchContext, params: ResearchRunParams) {
     ),
     limit: 1,
   });
-  const people = await workspace.select(contacts, {
-    where: eq(contacts.companyId, params.companyId),
-    orderBy: [asc(contacts.id)],
-    limit: MAX_CONTACTS_PER_COMPANY,
-  });
   // A campaign without an offer of its own sells its persona's.
   const offerId = campaign?.offerId ?? version?.offerId ?? null;
-  return { workspace, company, version, people, offerId };
+  return { workspace, company, version, offerId };
 }
 
-export async function writeAnglesInRun(
+/**
+ * What writes a person's angle from the run's findings; null for thin
+ * research, a company the run did not accept, or one that is gone.
+ */
+export async function angleWriterFor(
   research: ResearchContext,
   params: ResearchRunParams,
   found: RunFindings,
-): Promise<AngleSummary | null> {
+): Promise<PersonWriter | null> {
   const { runtime, logger } = research;
   if (found.thin || found.evidence.length === 0) return null;
   const fit = await fitOf(
@@ -100,7 +113,7 @@ export async function writeAnglesInRun(
     logger.info("angles not written: fit not accepted", { runId: params.runId });
     return null;
   }
-  const { workspace, company, version, people, offerId } = await runInputs(research, params);
+  const { workspace, company, version, offerId } = await runInputs(research, params);
   if (company === undefined || version === undefined) return null;
   const offer = await offerContext(workspace, offerId);
   const { lint } = await sendingPolicy(runtime, logger, params.workspaceId);
@@ -114,9 +127,8 @@ export async function writeAnglesInRun(
       signal: signalLabelOf(item.supports),
     })),
   );
-  const summary = { written: 0, ready: 0 };
-  for (const person of people) {
-    if ((await angleFor(workspace, person.id, params.runId)) !== null) continue;
+  return async (person) => {
+    if ((await angleFor(workspace, person.id, params.runId)) !== null) return null;
     const context: AngleContext = {
       persona: { name: version.name, pains: version.pains.values, signals: version.signals.values },
       offer: offer?.context ?? null,
@@ -174,8 +186,6 @@ export async function writeAnglesInRun(
       ],
       logger,
     );
-    summary.written += 1;
-    if (outcome.status === "ready") summary.ready += 1;
     logger.info("angle written", {
       runId: params.runId,
       contactId: person.id,
@@ -183,6 +193,28 @@ export async function writeAnglesInRun(
       attempts: fields.attempts,
       attemptChecks,
     });
+    return outcome;
+  };
+}
+
+export async function writeAnglesInRun(
+  research: ResearchContext,
+  params: ResearchRunParams,
+  found: RunFindings,
+): Promise<AngleSummary | null> {
+  const write = await angleWriterFor(research, params, found);
+  if (write === null) return null;
+  const people = await research.runtime.db.forWorkspace(params.workspaceId).select(contacts, {
+    where: eq(contacts.companyId, params.companyId),
+    orderBy: [asc(contacts.id)],
+    limit: MAX_CONTACTS_PER_COMPANY,
+  });
+  const summary = { written: 0, ready: 0 };
+  for (const person of people) {
+    const outcome = await write(person);
+    if (outcome === null) continue;
+    summary.written += 1;
+    if (outcome.status === "ready") summary.ready += 1;
   }
   return summary;
 }

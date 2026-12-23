@@ -81,8 +81,8 @@ export function useImportSteps() {
     run: useRunImport({
       onSuccess: () =>
         Promise.all(
-          ["listCompanies", "listImports"].map((key) =>
-            queryClient.invalidateQueries({ queryKey: [key] }),
+          ["listCompanies", "listImports", "getCompany", "getPersonaResearch", "listNewPeople"].map(
+            (key) => queryClient.invalidateQueries({ queryKey: [key] }),
           ),
         ),
     }),

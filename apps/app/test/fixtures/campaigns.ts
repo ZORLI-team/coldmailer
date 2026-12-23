@@ -1,6 +1,6 @@
 /** The campaign screens' answers in jsdom: the demo's campaign, its enrolments, the do-not-contact list. */
 import { API, json, type Routes } from "./fake-api.ts";
-import { PERSONA_ID } from "./personas.ts";
+import { NEW_PEOPLE, newPeople, PERSONA_ID, personaResearch, RESEARCH } from "./personas.ts";
 import { enrolment, MAILBOX_ID, SEQUENCE_ID, sequenceRoutes } from "./sequences.ts";
 
 export const CAMPAIGN_ID = "cmp_01JD0000000000000000000001";
@@ -93,6 +93,8 @@ export function campaignRoutes(extra: Routes = {}): Routes {
           },
         ],
       }),
+    [NEW_PEOPLE]: () => json(200, newPeople()),
+    [RESEARCH]: () => json(200, personaResearch()),
     [DNC]: () =>
       json(200, {
         items: [

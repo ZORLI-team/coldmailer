@@ -1211,6 +1211,17 @@ export interface Operations {
     output: Schemas.MailboxList;
     errorStatus: 401 | 403;
   };
+  /** People added to companies after their research, who have no first email yet: `GET /v1/personas/{id}/new-people`, needs `resources.read`. */
+  listNewPeople: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.NewPeople;
+    errorStatus: 401 | 403 | 404;
+  };
   /** The workspace's offers, newest first: `GET /v1/offers`, needs `resources.read`. */
   listOffers: {
     input: {
@@ -2602,6 +2613,18 @@ export interface Operations {
     output: Schemas.SessionAnswer;
     errorStatus: 400 | 401 | 503;
   };
+  /** Write first emails for people added after their company's research: `POST /v1/personas/{id}/new-people/first-emails`, needs `offers.update`. */
+  writeFirstEmails: {
+    input: {
+      path: {
+        id: string;
+      };
+      body?: Schemas.FirstEmailsInput;
+    };
+    inputRequired: true;
+    output: Schemas.FirstEmailsRequested;
+    errorStatus: 400 | 401 | 403 | 404 | 409 | 422;
+  };
   /** Write a domain's missing SPF and DMARC records through Cloudflare: `POST /v1/domains/{id}/records`, needs `settings.update`. */
   writeSendingDomainRecords: {
     input: {
@@ -3757,6 +3780,17 @@ export const operations = {
     method: "GET",
     path: "/v1/mailboxes",
     pathParams: [],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "resources.read",
+    recentSignIn: false,
+  },
+  listNewPeople: {
+    method: "GET",
+    path: "/v1/personas/{id}/new-people",
+    pathParams: ["id"],
     queryParams: [],
     headerParams: [],
     body: false,
@@ -5038,6 +5072,17 @@ export const operations = {
     body: true,
     successStatus: 200,
     permission: "public",
+    recentSignIn: false,
+  },
+  writeFirstEmails: {
+    method: "POST",
+    path: "/v1/personas/{id}/new-people/first-emails",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: true,
+    successStatus: 202,
+    permission: "offers.update",
     recentSignIn: false,
   },
   writeSendingDomainRecords: {

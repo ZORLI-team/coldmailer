@@ -6336,6 +6336,96 @@
         },
         "additionalProperties": false
       },
+      "NewPeople": {
+        "type": "object",
+        "properties": {
+          "personaId": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": { "type": "string" },
+                "name": { "type": ["string", "null"] },
+                "title": { "type": ["string", "null"] },
+                "email": { "type": ["string", "null"] },
+                "companyId": { "type": "string" },
+                "companyName": { "type": "string" },
+                "blocked": {
+                  "type": ["string", "null"],
+                  "enum": ["company_full", null],
+                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed. Null when it can."
+                }
+              },
+              "required": [
+                "contactId",
+                "name",
+                "title",
+                "email",
+                "companyId",
+                "companyName",
+                "blocked"
+              ]
+            }
+          },
+          "more": { "type": "boolean", "description": "More people wait than are listed." }
+        },
+        "required": ["personaId", "items", "more"]
+      },
+      "FirstEmailsRequested": {
+        "type": "object",
+        "properties": {
+          "personaId": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": { "type": "string" },
+                "name": { "type": ["string", "null"] },
+                "title": { "type": ["string", "null"] },
+                "email": { "type": ["string", "null"] },
+                "companyId": { "type": "string" },
+                "companyName": { "type": "string" },
+                "blocked": {
+                  "type": ["string", "null"],
+                  "enum": ["company_full", null],
+                  "description": "Why no first email can be written: `company_full` when 3 people there have one or are being emailed. Null when it can."
+                }
+              },
+              "required": [
+                "contactId",
+                "name",
+                "title",
+                "email",
+                "companyId",
+                "companyName",
+                "blocked"
+              ]
+            }
+          },
+          "more": { "type": "boolean", "description": "More people wait than are listed." },
+          "requested": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The contacts whose first emails are being written."
+          }
+        },
+        "required": ["personaId", "items", "more", "requested"]
+      },
+      "FirstEmailsInput": {
+        "type": "object",
+        "properties": {
+          "contactIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^ct_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "The people to write to; everyone listed when left out."
+          }
+        },
+        "additionalProperties": false
+      },
       "CampaignPage": {
         "type": "object",
         "properties": {
@@ -17031,6 +17121,119 @@
           },
           "404": {
             "description": "No such persona, or nothing is being researched for it (`research_batch.not_running`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/new-people": {
+      "get": {
+        "operationId": "listNewPeople",
+        "tags": ["review"],
+        "summary": "People added to companies after their research, who have no first email yet",
+        "x-permission": "resources.read",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The people, oldest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/NewPeople" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `resources.read`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see (`persona.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/personas/{id}/new-people/first-emails": {
+      "post": {
+        "operationId": "writeFirstEmails",
+        "tags": ["review"],
+        "summary": "Write first emails for people added after their company's research",
+        "description": "Writes each person's first email from the research their company already has; the site is not read again and nobody else there is written to again. The emails wait in Review and nothing is sent. In hosted mode each costs credits.",
+        "x-permission": "offers.update",
+        "security": [{ "session": [] }, { "apiKey": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^prs_[0-9A-HJKMNP-TV-Z]{26}$" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/FirstEmailsInput" } }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The people, and whose first emails are being written.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FirstEmailsRequested" }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not valid.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "Missing `offers.update`.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "No such persona you may see (`persona.not_found`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "The workspace is archived (`research.workspace_inactive`).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "Nobody waits for a first email (`new_people.nothing_to_write`).",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }

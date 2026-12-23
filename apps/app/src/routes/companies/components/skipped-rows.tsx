@@ -25,6 +25,9 @@ const REASONS: Readonly<Record<ImportSkip["reason"], CompaniesWord>> = {
   company_archived: "companies.reason.company_archived",
 };
 
+/** Why an import left this out, in words. */
+export const skipReason = (skipped: ImportSkip): string => cow(REASONS[skipped.reason]);
+
 export function SkippedRows({ skipped }: { skipped: readonly ImportSkip[] }) {
   if (skipped.length === 0) return null;
   return (
@@ -48,7 +51,7 @@ export function SkippedRows({ skipped }: { skipped: readonly ImportSkip[] }) {
                   : "companies.skipped.row.person",
               )}
             </TableCell>
-            <TableCell>{cow(REASONS[entry.reason])}</TableCell>
+            <TableCell>{skipReason(entry)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

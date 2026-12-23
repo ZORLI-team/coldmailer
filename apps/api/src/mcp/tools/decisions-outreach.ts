@@ -94,6 +94,9 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   getPersonaResearch: tool("read", "get_persona_research"),
   researchCompanies: tool("write", "research_companies"),
   stopPersonaResearch: write(PERSONA),
+  // People added after their company's research (CR-174); each email still waits for Review.
+  listNewPeople: read({ name: "list_new_people" }),
+  writeFirstEmails: write(PERSONA, { credits: true }),
   // Campaigns (T-053): launching and resuming start email.
   listCampaigns: tool("read", "list_campaigns"),
   createCampaign: tool("write", "create_campaign"),

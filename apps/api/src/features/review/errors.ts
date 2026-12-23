@@ -101,6 +101,12 @@ export const REVIEW_ERRORS = Object.freeze({
     description:
       "No company waits for research for this persona: each is researched for its current version, being researched, on the do-not-contact list, or not in the workspace.",
   }),
+  noNewPeople: defineErrorCode("new_people.nothing_to_write", {
+    kind: "permanent",
+    status: 422,
+    description:
+      "No new person waits for a first email: each has one, is being emailed already, or is at a company that has its most people.",
+  }),
   researchNotRunning: defineErrorCode("research_batch.not_running", {
     kind: "permanent",
     status: 404,

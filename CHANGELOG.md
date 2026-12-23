@@ -4,6 +4,12 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ## Unreleased
 
+### Added
+
+- Add contacts to a campaign at any time, also while it runs (CR-174). The campaign's **Contacts** tab has **Add contacts**: add one person, or import a CSV, and get their first emails written. People already in the campaign carry on as they are, and nothing is sent until you approve each new person in Review.
+  - People added to a company that was researched already now get a first email from that research. Before, they never reached Review. A company still takes at most 3 people; the screen names anyone left out for that.
+  - API: `GET /v1/personas/{id}/new-people` and `POST /v1/personas/{id}/new-people/first-emails`, with agent tools for both. In hosted mode each first email holds the credits of one research step.
+
 ### Changed
 
 - First emails no longer open with an ad tag found on a prospect's site (CR-170). They open on what the company sells or whom it serves, and mention online booking, live chat or a job board only when it supports the problem you solve (prompt `angles.first_email.v4`).

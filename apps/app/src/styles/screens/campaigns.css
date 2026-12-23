@@ -205,3 +205,31 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* Adding contacts at any time (CR-174), above the enrolled contacts. */
+.ce-campaign-add,
+.ce-campaign-add__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ce-campaign-add {
+  padding-bottom: var(--space-5);
+  border-bottom: var(--border-width) solid var(--line);
+}
+.ce-campaign-add :is(h2, h3, p) {
+  margin: 0;
+}
+.ce-campaign-add__muted {
+  color: var(--ink-secondary);
+}
+.ce-campaign-add__people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
