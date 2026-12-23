@@ -24,7 +24,7 @@ import {
   useResearch,
   web,
 } from "./fixtures/angles.ts";
-import { ANGLE_PROMPT_VERSION } from "./prompts/angle-v3.ts";
+import { ANGLE_PROMPT_VERSION } from "./prompts/angle-v4.ts";
 import { writeAnglesInRun } from "./research-step.ts";
 
 useResearch();

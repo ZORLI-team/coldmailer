@@ -14,10 +14,13 @@ export interface SignalWords {
 }
 
 export const SIGNAL_WORDS: Readonly<Record<SignalCode, SignalWords>> = {
-  google_ads: { label: "Runs Google Ads", absentLabel: "No Google Ads tag seen" },
-  meta_pixel: { label: "Runs Meta (Facebook) ads", absentLabel: "No Meta pixel seen" },
-  linkedin_insight: { label: "Runs LinkedIn ads", absentLabel: "No LinkedIn Insight tag seen" },
-  tiktok_pixel: { label: "Runs TikTok ads", absentLabel: "No TikTok pixel seen" },
+  google_ads: { label: "Has a Google Ads tag", absentLabel: "No Google Ads tag seen" },
+  meta_pixel: { label: "Has a Meta pixel", absentLabel: "No Meta pixel seen" },
+  linkedin_insight: {
+    label: "Has a LinkedIn Insight tag",
+    absentLabel: "No LinkedIn Insight tag seen",
+  },
+  tiktok_pixel: { label: "Has a TikTok pixel", absentLabel: "No TikTok pixel seen" },
   online_booking: { label: "Takes bookings online", absentLabel: "No online booking seen" },
   live_chat: { label: "Has live chat on the site", absentLabel: "No live chat seen" },
   hiring_board: { label: "Hiring (links a job board)", absentLabel: "No job board linked" },

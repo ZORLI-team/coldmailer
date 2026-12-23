@@ -22,7 +22,7 @@ import {
   useResearch,
 } from "./fixtures/angles.ts";
 import { angleContext, ATTRIBUTES } from "./fixtures/context.ts";
-import { ANGLE_PROMPT_VERSION, ANGLE_SYSTEM, angleUserMessage } from "./prompts/angle-v3.ts";
+import { ANGLE_PROMPT_VERSION, ANGLE_SYSTEM, angleUserMessage } from "./prompts/angle-v4.ts";
 
 useResearch();
 useContacts();
@@ -64,8 +64,8 @@ async function setAttribute(
 }
 
 describe("the first-touch writer's attributes", () => {
-  it("CR-128 the prompt (version 3 since CR-141) quotes each attribute with its meaning as untrusted data", () => {
-    expect(ANGLE_PROMPT_VERSION).toBe("angles.first_email.v3");
+  it("CR-128 the prompt (version 4 since CR-170) quotes each attribute with its meaning as untrusted data", () => {
+    expect(ANGLE_PROMPT_VERSION).toBe("angles.first_email.v4");
     expect(ANGLE_SYSTEM).toContain("Use an attribute only as its meaning says");
     const message = angleUserMessage(angleContext({ attributes: ATTRIBUTES }));
     expect(message).toContain(

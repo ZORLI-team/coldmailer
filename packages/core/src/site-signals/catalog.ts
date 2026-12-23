@@ -7,9 +7,10 @@
  * in an email (an absence can be wrong: a widget can load late or sit on a
  * page research did not read).
  *
- * `quotable` says whether the first email may open with the signal, citing
- * its quote. Site builders and tag managers are not: they help pick
- * companies, not start a conversation.
+ * `quotable` says whether the first email may use the signal, citing its
+ * quote. Site builders and tag managers are not: they help pick companies,
+ * not start a conversation. Nor are ad tags (CR-170): a tag shows that it
+ * is installed, not that ads are running.
  */
 
 export const SITE_SIGNAL_GROUPS = ["ads", "booking", "chat", "hiring", "stack"] as const;
@@ -19,13 +20,13 @@ export interface SiteSignalDefinition {
   /** Lower snake_case, stable: stored and used in filters. */
   readonly code: string;
   readonly group: SiteSignalGroup;
-  /** What the signal says, as a person reads it: "Runs Google Ads". */
+  /** What the signal says, as a person reads it: "Has a Google Ads tag". */
   readonly label: string;
   /** What it says when absent, as a filter reads it: "No Google Ads seen". */
   readonly absentLabel: string;
   /** How it is found, in one plain line. */
   readonly description: string;
-  /** Whether the first email may open with it. */
+  /** Whether the first email may use it. */
   readonly quotable: boolean;
   /** Patterns over the page's HTML (case-insensitive); any one matching is a hit. */
   readonly patterns: readonly RegExp[];
@@ -38,37 +39,37 @@ export const SITE_SIGNALS: readonly SiteSignalDefinition[] = Object.freeze([
   signal({
     code: "google_ads",
     group: "ads",
-    label: "Runs Google Ads",
+    label: "Has a Google Ads tag",
     absentLabel: "No Google Ads tag seen",
     description: "A Google Ads conversion tag (AW-…) or googleadservices.com script on a page.",
-    quotable: true,
+    quotable: false,
     patterns: [/\bAW-\d{6,}\b/i, /googleadservices\.com/i, /googleads\.g\.doubleclick\.net/i],
   }),
   signal({
     code: "meta_pixel",
     group: "ads",
-    label: "Runs Meta (Facebook) ads",
+    label: "Has a Meta pixel",
     absentLabel: "No Meta pixel seen",
     description: "The Meta pixel: connect.facebook.net/…/fbevents.js or fbq('init').",
-    quotable: true,
+    quotable: false,
     patterns: [/connect\.facebook\.net\/[^"'\s]*fbevents\.js/i, /fbq\(\s*['"]init['"]/i],
   }),
   signal({
     code: "linkedin_insight",
     group: "ads",
-    label: "Runs LinkedIn ads",
+    label: "Has a LinkedIn Insight tag",
     absentLabel: "No LinkedIn Insight tag seen",
     description: "LinkedIn's Insight tag: snap.licdn.com or _linkedin_partner_id.",
-    quotable: true,
+    quotable: false,
     patterns: [/snap\.licdn\.com\/li\.lms-analytics/i, /_linkedin_partner_id/i],
   }),
   signal({
     code: "tiktok_pixel",
     group: "ads",
-    label: "Runs TikTok ads",
+    label: "Has a TikTok pixel",
     absentLabel: "No TikTok pixel seen",
     description: "TikTok's pixel: analytics.tiktok.com.",
-    quotable: true,
+    quotable: false,
     patterns: [/analytics\.tiktok\.com\/i18n\/pixel/i, /ttq\.load\(/i],
   }),
   signal({

@@ -148,7 +148,7 @@ A tag with a `?` may be empty; its line is then left out. Add your own tags in e
 3. Apply the **Suggested changes** you agree with. They make a new version of the persona.
 4. Under **Research the rest**, research every company still waiting. The ones that fit, with someone to write to and an angle backed by evidence, go to **Review**.
 
-Once companies are researched, **Companies** filters by **Their site shows** and **Their site does not show** (for example: runs Google Ads, no online booking seen), and a company's page shows each signal with the code it was found in. A first email may open with one ("Saw you're running Google Ads…").
+Once companies are researched, **Companies** filters by **Their site shows** and **Their site does not show** (for example: has a Google Ads tag, no online booking seen), and a company's page shows each signal with the code it was found in. A first email may mention online booking, live chat or a linked job board when it supports the problem you solve. Ad tags only help pick companies: a tag does not show that ads are running.
 
 ![Research the rest, on the persona's screen](../screenshots/persona-research/running-1280-light.png)
 

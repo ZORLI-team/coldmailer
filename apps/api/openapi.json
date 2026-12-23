@@ -4531,11 +4531,11 @@
               "tag_manager"
             ]
           },
-          "label": { "type": "string", "description": "What it says: `Runs Google Ads`." },
+          "label": { "type": "string", "description": "What it says: `Has a Google Ads tag`." },
           "present": { "type": "boolean" },
           "quotable": {
             "type": "boolean",
-            "description": "Whether a first email may open with it, citing its quote."
+            "description": "Whether a first email may use it, citing its quote."
           },
           "quote": {
             "type": ["string", "null"],

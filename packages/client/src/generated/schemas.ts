@@ -2107,10 +2107,10 @@ export type SiteSignal = {
     | "webflow"
     | "hubspot"
     | "tag_manager";
-  /** What it says: `Runs Google Ads`. */
+  /** What it says: `Has a Google Ads tag`. */
   label: string;
   present: boolean;
-  /** Whether a first email may open with it, citing its quote. */
+  /** Whether a first email may use it, citing its quote. */
   quotable: boolean;
   /** The matched HTML, word for word from the stored page (whitespace folded); null when absent. */
   quote: string | null;
