@@ -234,10 +234,10 @@ export async function setupCloudflare(io) {
   io.say("Next:");
   if (!values.deploy)
     io.say(
-      `  - Deploy: \`node scripts/setup-cloudflare.mjs${sameFlags} --deploy\`, or connect Workers Builds (docs/self-hosting/README.md).`,
+      `  - Deploy: \`node scripts/setup-cloudflare.mjs${sameFlags} --deploy\`, or let Cloudflare do it (docs/self-hosting/automatic-deploys.md).`,
     );
   io.say(
-    `  - Commit apps/api/${SELF_HOST_CONFIG} and apps/app/${SELF_HOST_CONFIG} to your copy of the repository.`,
+    `  - Keep apps/api/${SELF_HOST_CONFIG} and apps/app/${SELF_HOST_CONFIG}: commit them if your repository is private; if it is public, leave them on this computer.`,
   );
   io.say(
     `  - Open https://${prefix}-app.${host} and follow the setup page; the setup code is in ${apiWorker}'s logs (\`pnpm --filter @ce/api exec wrangler tail ${apiWorker}\`).`,
@@ -248,9 +248,10 @@ export async function setupCloudflare(io) {
 
 const HEADER = [
   "// Written by scripts/setup-cloudflare.mjs (docs/self-hosting/README.md) for",
-  "// this account's resources. Commit it to your copy of the repository; run",
-  "// the script again after an upgrade instead of editing it by hand. No",
-  "// secret is kept here: MASTER_KEY is set on the Worker (wrangler secret put).",
+  "// this account's resources. Commit it if your repository is private; if it",
+  "// is public, keep it on your computer. Run the script again after an upgrade",
+  "// instead of editing it by hand. No secret is kept here: MASTER_KEY is set",
+  "// on the Worker (wrangler secret put).",
 ];
 
 /**
