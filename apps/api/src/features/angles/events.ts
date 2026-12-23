@@ -2,12 +2,12 @@
  * `angle.drafted` (F-040), made as the catalog defines it: subject
  * `contact:<id>`, the contact, company, persona version and research run,
  * where the angle landed (`ready` or `flagged`), how many tries it took and
- * the checks the last one failed; never its words, which stay in the row.
+ * the checks each one failed; never its words, which stay in the row.
  */
 import { createEvent, getEvent, type EventInput } from "@ce/core/events";
 import type { Id, IdFactory } from "@ce/core/ids";
 
-/** The code checks of an angle, as `angle.drafted` v1 lists them. */
+/** The code checks of an angle, as `angle.drafted` v2 lists them. */
 export const ANGLE_CHECKS = Object.freeze([
   "slot_missing",
   "slot_unknown",
@@ -19,10 +19,11 @@ export const ANGLE_CHECKS = Object.freeze([
   "unsupported_figure",
   "too_many_words",
   "too_many_links",
+  "sentence_incomplete",
 ] as const);
 export type AngleCheck = (typeof ANGLE_CHECKS)[number];
 
-/** Why an angle is flagged for a person, as `angle.drafted` v1 lists them. */
+/** Why an angle is flagged for a person, as `angle.drafted` v2 lists them. */
 export const ANGLE_FLAG_REASONS = Object.freeze([
   "check_failed",
   "invalid_output",
@@ -47,7 +48,10 @@ export interface AngleDrafted {
   readonly status: "ready" | "flagged";
   readonly attempts: number;
   readonly reason: AngleFlagReason | null;
+  /** The checks the last try failed. */
   readonly failedChecks: readonly AngleCheck[];
+  /** The checks each try failed, in order: an empty list for one that passed (CR-173). */
+  readonly attemptChecks: readonly (readonly AngleCheck[])[];
 }
 
 export function angleDrafted(
@@ -56,7 +60,7 @@ export function angleDrafted(
   angle: AngleDrafted,
 ): EventInput {
   return createEvent(
-    getEvent("angle.drafted", 1),
+    getEvent("angle.drafted", 2),
     {
       workspaceId,
       subject: `contact:${angle.contactId}`,
@@ -73,6 +77,7 @@ export function angleDrafted(
         attempts: angle.attempts,
         reason: angle.reason,
         failedChecks: [...new Set(angle.failedChecks)],
+        attemptChecks: angle.attemptChecks.map((checks) => [...new Set(checks)]),
       },
     },
     { newId: context.newId, now: context.now },

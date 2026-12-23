@@ -2780,6 +2780,11 @@ export type ReviewItem = {
     check: string;
     detail: string;
   }[];
+  /** What each try at writing the email failed, in order: an empty list for a try that passed. Empty for an email written before this was kept. */
+  attemptChecks: {
+    check: string;
+    detail: string;
+  }[][];
   company: {
     name: string;
     domain: string | null;

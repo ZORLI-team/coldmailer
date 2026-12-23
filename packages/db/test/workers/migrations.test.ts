@@ -197,6 +197,7 @@ describe("migrations on local D1", () => {
       "0060_sender_details.sql",
       "0061_delivery_problems.sql",
       "0062_contact_places.sql",
+      "0063_angle_attempts.sql",
     ]);
   });
 

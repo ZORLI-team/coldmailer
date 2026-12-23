@@ -153,7 +153,7 @@ describe("the angle checks", () => {
   });
 
   it("AC-F040-3 the first email must pass the workspace's first-email lint", () => {
-    const long = withSlot("ask", Array.from({ length: 120 }, () => "word").join(" "));
+    const long = withSlot("ask", `${Array.from({ length: 120 }, () => "word").join(" ")}?`);
     expect(checksOf(long)).toEqual(["too_many_words"]);
     const linked = withSlot("ask", "Worth a short look? https://invoicebot.example/demo");
     expect(checksOf(linked)).toEqual(["too_many_links"]);
@@ -162,6 +162,39 @@ describe("the angle checks", () => {
     expect(checksOf(cleanAngle(), strict)).toEqual(["too_many_words"]);
     const detail = checkAngle(cleanAngle(), strict).failures[0]?.detail;
     expect(detail).toMatch(/of at most 30$/);
+  });
+
+  it("CR-173 the opener, bridge and ask end as sentences, and the ask asks a question", () => {
+    const flatOpener = withSlot(
+      "opener",
+      "Northwind runs monthly retainers for 120+ brands and is hiring a billing coordinator",
+    );
+    expect(checksOf(flatOpener)).toEqual(["sentence_incomplete"]);
+    expect(checkAngle(flatOpener, angleContext()).failures[0]?.detail).toMatch(/^The opener/);
+    expect(checksOf(withSlot("ask", "Worth a short look next week"))).toEqual([
+      "sentence_incomplete",
+    ]);
+    expect(checksOf(withSlot("ask", "Happy to show you."))).toEqual(["sentence_incomplete"]);
+    expect(checksOf(withSlot("ask", "Worth a short look? No rush."))).toEqual([]);
+    // A subject is no sentence.
+    expect(checksOf(withSlot("subject", "Billing at Northwind"))).toEqual([]);
+  });
+
+  it("CR-173 the use case or pain listed as a claim is left out; any other claim not in the email still fails", () => {
+    const answer = cleanAngle();
+    const noted = (text: string) => ({
+      ...answer,
+      claims: [...answer.claims, { text, about: "product" as const, sources: [] }],
+    });
+    for (const note of [answer.use_case, answer.pain]) {
+      const reading = checkAngle(noted(note), angleContext());
+      expect(reading.failures).toEqual([]);
+      expect(reading.claims).toHaveLength(answer.claims.length);
+    }
+    expect(checksOf(noted("InvoiceBot replaces your finance team."))).toEqual([
+      "claim_uncited",
+      "claim_not_in_email",
+    ]);
   });
 
   it("AC-F040-1 every required slot has text and no other slot does; data slots need values", () => {

@@ -61,6 +61,7 @@ export function reviewItem(overrides: Record<string, unknown> = {}) {
     status: "ready",
     flagReason: null,
     failedChecks: [],
+    attemptChecks: [[]],
     company: {
       name: "Northwind Studio",
       domain: "northwindstudio.example",
