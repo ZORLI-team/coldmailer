@@ -19,6 +19,7 @@ export { assertNotSuppressed, isSuppressed, suppressionOf, type SuppressionRow }
 export { SUPPRESSION_ERRORS } from "./errors.ts";
 export {
   isMailtoUnsubscribe,
+  mailtoUnsubscribeOf,
   ONE_CLICK_POST,
   unsubscribeHeaders,
   unsubscribeLink,

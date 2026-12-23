@@ -235,7 +235,8 @@ describe("the unsubscribe headers", () => {
       parsed.headers.find((entry) => entry.key === name)?.value ?? "";
     expect(header("list-unsubscribe-post")).toBe("List-Unsubscribe=One-Click");
     const match = /^<(https:[^>]+)>, <mailto:([^>]+)>$/.exec(header("list-unsubscribe"));
-    expect(match?.[2]).toBe(`${mailbox.address}?subject=unsubscribe`);
+    expect(match?.[2]).toMatch(/\?subject=unsubscribe%20msg_[0-9A-Z]{26}$/);
+    expect(match?.[2]?.startsWith(`${mailbox.address}?`)).toBe(true);
     const url = new URL(match?.[1] ?? "");
     expect(url.origin).toBe(API_BASE);
     const token = await readUnsubscribeToken(masterKey, url.pathname.replace(/^\/u\//, ""));

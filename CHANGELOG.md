@@ -197,6 +197,12 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- Four ways someone who opted out, or whose address bounced, could still get another email (CR-166):
+  - An opt-out or bounce that lands while an email waits for its mailbox now stops that email.
+  - An unsubscribe email sent from another of the person's addresses now also stops the address you wrote to. This starts with emails sent after the upgrade.
+  - A bounce report that names the address your email was forwarded to now stops the address you wrote to.
+  - A plain-text bounce that names the address only in `X-Failed-Recipients` is now read as a bounce.
+  - Self-hosters: nothing to do. No migration, permission or new resource.
 - An agent reading workspace settings (`get_workspace_setting`) is now told which sections there are, in the tool's description and when it names one that does not exist (CR-165). The logs name the reason an agent's call was refused instead of `internal.unexpected`.
 - Campaigns no longer shows "This page stopped working" when you open it after Home (CR-161).
 - Saved settings that were ignored, and one place for configuration (CR-156):

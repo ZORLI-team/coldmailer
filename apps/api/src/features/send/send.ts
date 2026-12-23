@@ -17,7 +17,8 @@
  *    controls say (F-046, `../tracking`), sent through the
  *    mailbox's adapter with its Message-ID, then stored: raw in R2 and the
  *    row `sent` with `message.sent` (AC-F024-4). A provider failure marks
- *    it `failed` (`send.failed`) and gives the slot back; one after the
+ *    it `failed` (`send.failed`) and gives the slot back; so does an opt-out
+ *    or bounce that landed since step 2 (CR-166), answered `blocked`; one after the
  *    hand over (`mail.outcome_unknown`) leaves it `sending`, stuck, since it
  *    may have gone out (`./stuck.ts`).
  */
@@ -32,7 +33,7 @@ import {
   type MailboxCoordinator,
 } from "../../objects/mailbox-coordinator/index.ts";
 import type { Vault } from "../../platform/vault/index.ts";
-import { unsubscribeLink } from "../suppression/index.ts";
+import { assertNotSuppressed, unsubscribeLink } from "../suppression/index.ts";
 import { trackOutgoing } from "../tracking/index.ts";
 import { blockReasonOf, checkSendable } from "./checks.ts";
 import { compose, outgoingMail } from "./compose.ts";
@@ -228,6 +229,9 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
   let receipt;
   try {
     if ("error" in opened) throw opened.error;
+    // Waiting for the slot and the mailbox takes time: an opt-out since the checks still counts (CR-166).
+    for (const { address } of [...message.to, ...message.cc])
+      await assertNotSuppressed(runtime.db, address, message.workspaceId);
     receipt = await deliver(opened, mail, logger);
   } catch (error) {
     const failure = toAppError(error);
@@ -246,7 +250,10 @@ export async function send(context: SendContext, input: OutboundMessage): Promis
     );
     await coordinator.releaseSlot({ key });
     logger.warn("send failed", { messageId, code: failure.code, kind: failure.kind, attempt });
-    return { outcome: "failed", messageId, code: failure.code, retryable };
+    const { code, details } = failure;
+    if (blockReasonOf(failure)?.reason === "suppressed")
+      return { outcome: "blocked", reason: "suppressed", code, details };
+    return { outcome: "failed", messageId, code, retryable };
   } finally {
     if (!("error" in opened)) await opened.adapter.close();
   }

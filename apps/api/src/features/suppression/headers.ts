@@ -2,7 +2,7 @@
  * The unsubscribe headers every cold email carries (AC-F023-1, RFC 2369 and
  * RFC 8058; docs/REFERENCE.md, Unsubscribe):
  *
- *   List-Unsubscribe: <https://<host>/u/{token}>, <mailto:<mailbox>?subject=unsubscribe>
+ *   List-Unsubscribe: <https://<host>/u/{token}>, <mailto:<mailbox>?subject=unsubscribe%20<message id>>
  *   List-Unsubscribe-Post: List-Unsubscribe=One-Click
  *
  * The send interface (T-030) adds them to every cold email before the
@@ -11,10 +11,12 @@
  * also serves `/u/` through `hosts/`), else the platform's own (the API's
  * base URL). A pending or paused domain is never used for new emails, and a
  * link already sent keeps working on the host it names. A reply to the
- * mailto address is recognised by triage (T-033).
+ * mailto address is recognised by triage (T-033), and the message id in its
+ * subject says which email it answers, so the person we wrote to is
+ * suppressed even when their mail app sends it from another address (CR-166).
  */
 import { toAppError } from "@ce/core/errors";
-import type { Id } from "@ce/core/ids";
+import { idSchema, type Id } from "@ce/core/ids";
 import type { Logger } from "@ce/core/logger";
 import type { Database } from "@ce/db";
 // Not the feature index: it reaches the event runtime, whose handlers (triage) import this file.
@@ -58,14 +60,31 @@ export function unsubscribeUrl(baseUrl: string, token: string): string {
 }
 
 /** The mailto form of the unsubscribe, to the sending mailbox. */
-export function unsubscribeMailto(mailbox: string): string {
-  return `mailto:${mailbox.trim()}?subject=${UNSUBSCRIBE_MAILTO_SUBJECT}`;
+export function unsubscribeMailto(mailbox: string, messageId: Id<"msg"> | null): string {
+  const named = messageId === null ? "" : `%20${messageId}`;
+  return `mailto:${mailbox.trim()}?subject=${UNSUBSCRIBE_MAILTO_SUBJECT}${named}`;
+}
+
+const MAILTO_SUBJECT = new RegExp(
+  `^${UNSUBSCRIBE_MAILTO_SUBJECT}(?:[\\s+]+(msg_[0-9a-z]{26}))?$`,
+  "i",
+);
+
+function mailtoSubject(subject: string): RegExpExecArray | null {
+  return MAILTO_SUBJECT.exec(subject.trim().replace(/^((re|aw|sv|antw?)\s*:\s*)+/i, ""));
 }
 
 /** Whether a reply's subject is the mailto unsubscribe (with or without a reply prefix). */
 export function isMailtoUnsubscribe(subject: string): boolean {
-  const bare = subject.trim().replace(/^((re|aw|sv|antw?)\s*:\s*)+/i, "");
-  return bare.toLowerCase() === UNSUBSCRIBE_MAILTO_SUBJECT;
+  return mailtoSubject(subject) !== null;
+}
+
+/** The message a mailto unsubscribe names, or null when it names none. */
+export function mailtoUnsubscribeOf(subject: string): Id<"msg"> | null {
+  const id = mailtoSubject(subject)?.[1];
+  if (id === undefined) return null;
+  const parsed = idSchema("msg").safeParse(`msg_${id.slice("msg_".length).toUpperCase()}`);
+  return parsed.success ? parsed.data : null;
 }
 
 /**
@@ -106,7 +125,7 @@ export async function unsubscribeHeaders(
   request: UnsubscribeHeaderRequest,
 ): Promise<UnsubscribeHeaders> {
   return {
-    "List-Unsubscribe": `<${await unsubscribeLink(request)}>, <${unsubscribeMailto(request.mailbox)}>`,
+    "List-Unsubscribe": `<${await unsubscribeLink(request)}>, <${unsubscribeMailto(request.mailbox, request.messageId)}>`,
     "List-Unsubscribe-Post": ONE_CLICK_POST,
   };
 }

@@ -27,9 +27,11 @@ import type { FetchedMail } from "@ce/adapters";
 import { messages } from "@ce/db";
 import { commitAndDispatch } from "../../events/publish.ts";
 import { rawKeyOf } from "../send/index.ts";
+import { rfcMessageIdOf } from "../send/model.ts";
 import { settleStuck } from "../send/stuck.ts";
-import { addressHashOf } from "../suppression/index.ts";
+import { addressHashOf, mailtoUnsubscribeOf } from "../suppression/index.ts";
 import { knownParty, type OutreachDirectory } from "./directory.ts";
+import type { BouncedRecipient } from "./dsn.ts";
 import { INBOUND_ERRORS } from "./errors.ts";
 import { bounceDetected, storedEvents, type EventScope } from "./events.ts";
 import { matchThread, type MatchResult } from "./match.ts";
@@ -78,7 +80,10 @@ async function isDuplicate(
 
 function placement(context: IngestContext, mail: ParsedMail, fetched: FetchedMail) {
   const sent = fetched.folder === "sent";
+  // A mailto unsubscribe names the email it answers, whichever address sent it (CR-166).
+  const unsubscribed = sent ? null : mailtoUnsubscribeOf(mail.subject);
   const references = [
+    ...(unsubscribed === null ? [] : [rfcMessageIdOf(unsubscribed, context.mailboxAddress)]),
     ...(mail.report?.bouncedMessageId == null ? [] : [mail.report.bouncedMessageId]),
     ...(mail.inReplyTo === null ? [] : [mail.inReplyTo]),
     ...[...mail.references].reverse(),
@@ -115,13 +120,23 @@ async function bounceEvents(
   const mailed = new Set(
     [...bounced.addresses.to, ...bounced.addresses.cc].map((address) => address.toLowerCase()),
   );
+  // One bounce for each address we wrote to: a forward to several people can fail more than once.
+  const failed = new Map<string, BouncedRecipient>();
+  for (const recipient of mail.report.recipients) {
+    // Forwarded mail fails at another address: the one we wrote to is what bounced (CR-166).
+    const address = [recipient.original, recipient.address].find(
+      (each) => each !== null && mailed.has(each),
+    );
+    if (address == null || failed.get(address)?.kind === "hard") continue;
+    failed.set(address, { ...recipient, address });
+  }
   const events: EventInput[] = [];
-  for (const recipient of mail.report.recipients.filter((each) => mailed.has(each.address)))
+  for (const [address, recipient] of failed)
     events.push(
       bounceDetected(
         context,
         { messageId, bouncedMessageId: bounced.id as Id<"msg"> },
-        { ...recipient, addressHash: await addressHashOf(recipient.address) },
+        { ...recipient, addressHash: await addressHashOf(address) },
       ),
     );
   return events;

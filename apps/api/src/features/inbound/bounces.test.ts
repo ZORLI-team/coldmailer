@@ -6,6 +6,7 @@ import {
   delayedBounce,
   exchangeBounce,
   gmailBounce,
+  newMessage,
   postfixBounce,
   type BounceInput,
 } from "@ce/testing/fixtures/mime";
@@ -42,6 +43,18 @@ function reportFor(mailbox: ReadableMailbox, cold: SentCold): BounceInput {
     original: { messageId: cold.rfcMessageId, to: cold.to, subject: cold.subject, at: later() },
     at: later(),
   };
+}
+
+/** An Exim-style bounce: plain text, X-Failed-Recipients, the original's headers quoted in the body. */
+function plainBounce(mailbox: ReadableMailbox, cold: SentCold, failed: string, why: string) {
+  const { raw } = newMessage({
+    from: { name: "Mail Delivery System", address: `mailer-daemon@${mailbox.domain}` },
+    to: mailbox.me,
+    subject: "Mail delivery failed: returning message to sender",
+    text: `A message could not be delivered.\n\n  ${failed}\n    ${why}\n\nMessage-ID: ${cold.rfcMessageId}\nSubject: ${cold.subject}`,
+    at: later(),
+  });
+  return `X-Failed-Recipients: ${failed}\r\n${raw}`;
 }
 
 describe("bounces", () => {
@@ -181,6 +194,54 @@ describe("bounces", () => {
     await mailbox.read();
     expect(await eventsOfType(workspaceId, ["bounce.detected"])).toEqual([]);
     expect(await isSuppressed(db(), bystander.address)).toBe(false);
+  });
+
+  it("CR-166 a report naming the address our mail was forwarded to suppresses the address we wrote to", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await connectedSmtp(workspaceId);
+    const cold = await sendCold(mailbox);
+    const forwardedTo = "priya.new@elsewhere.example";
+    const report = postfixBounce(reportFor(mailbox, cold)).raw.replace(
+      `Final-Recipient: rfc822; ${cold.to.address}`,
+      `Final-Recipient: rfc822; ${forwardedTo}`,
+    );
+    expect(report).toContain(forwardedTo);
+    await servers.deliver(mailbox.address, report);
+    await mailbox.read();
+    await runHandlers(workspaceId, ["bounce.detected"]);
+    expect(await isSuppressed(db(), cold.to.address)).toBe(true);
+    expect(await isSuppressed(db(), forwardedTo)).toBe(false);
+  });
+
+  it.each([
+    ["550 5.1.1 The email account does not exist", "hard", "5.1.1"],
+    ["Unrouteable address", "hard", null],
+    ["550 5.7.1 Message refused by policy at 10.4.5.1.1", "soft", "5.7.1"],
+    ["451 4.4.7 Message expired", "soft", "4.4.7"],
+  ])(
+    "CR-166 a plain-text bounce with X-Failed-Recipients (%s) is %s",
+    async (why, kind, status) => {
+      const { workspaceId } = await provisionedWorkspace();
+      const mailbox = await connectedSmtp(workspaceId);
+      const cold = await sendCold(mailbox);
+      await servers.deliver(mailbox.address, plainBounce(mailbox, cold, cold.to.address, why));
+      await mailbox.read();
+      const [detected] = await eventsOfType(workspaceId, ["bounce.detected"]);
+      expect(detected?.payload).toMatchObject({ bouncedMessageId: cold.messageId, kind, status });
+      await runHandlers(workspaceId, ["bounce.detected"]);
+      expect(await isSuppressed(db(), cold.to.address)).toBe(kind === "hard");
+    },
+  );
+
+  it("CR-166 a plain-text bounce naming someone we never wrote to suppresses no one", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await connectedSmtp(workspaceId);
+    const cold = await sendCold(mailbox);
+    const bystander = "someone.else@elsewhere.example";
+    await servers.deliver(mailbox.address, plainBounce(mailbox, cold, bystander, "550 5.1.1 Gone"));
+    await mailbox.read();
+    expect(await eventsOfType(workspaceId, ["bounce.detected"])).toEqual([]);
+    expect(await isSuppressed(db(), bystander)).toBe(false);
   });
 
   it("AC-F025-3 a report about mail the workspace never sent is not outreach and is skipped", async () => {

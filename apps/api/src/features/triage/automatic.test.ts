@@ -2,7 +2,7 @@
 // pool from a message read through the mailbox's coordinator: a bounce never
 // reaches a model, an automatic reply stays one (or an absence notice that
 // pauses the contact), and mail to the unsubscribe address is suppressed.
-import { autoReply, postfixBounce } from "@ce/testing/fixtures/mime";
+import { autoReply, newMessage, postfixBounce } from "@ce/testing/fixtures/mime";
 import { describe, expect, it } from "vitest";
 import { isSuppressed } from "../suppression/index.ts";
 import {
@@ -136,6 +136,26 @@ describe("header rules before any model call", () => {
     const alias = { name: "Priya Shah", address: "priya.forwarded@elsewhere.example" };
     await replyTo(mailbox, { ...cold, subject: "unsubscribe" }, "", { from: alias });
     await runHandlers(workspaceId, ["message.stored"]);
+    expect(await isSuppressed(db(), alias.address)).toBe(true);
+    expect(await isSuppressed(db(), cold.to.address)).toBe(true);
+  });
+
+  it("CR-166 an unsubscribe with no reply headers, sent from another address, suppresses the address we mailed", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = await connectedSmtp(workspaceId);
+    const cold = await sendCold(mailbox);
+    const alias = { name: "Priya Shah", address: "priya.other@elsewhere.example" };
+    const mail = newMessage({
+      from: alias,
+      to: mailbox.me,
+      subject: `unsubscribe ${cold.messageId}`,
+      text: "",
+      at: later(),
+    });
+    await servers.deliver(mailbox.address, mail.raw);
+    await mailbox.read();
+    await runHandlers(workspaceId, ["message.stored"]);
+    expect(modelCalls()).toEqual([]);
     expect(await isSuppressed(db(), alias.address)).toBe(true);
     expect(await isSuppressed(db(), cold.to.address)).toBe(true);
   });

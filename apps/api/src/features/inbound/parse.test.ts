@@ -162,14 +162,15 @@ describe("real-world MIME", () => {
       original: { messageId: OURS, to: PRIYA, subject: "Supplier payments", at: AT },
       at: AT,
     };
-    const hard = { address: "priya.shah@northwind.example", kind: "hard" };
+    const address = "priya.shah@northwind.example";
+    const hard = { address, original: address, kind: "hard" };
     expect((await parse(postfixBounce(input).raw)).report).toEqual({
       bouncedMessageId: OURS,
       recipients: [{ ...hard, status: "5.1.1" }],
     });
     expect((await parse(gmailBounce(input).raw)).report).toEqual({
       bouncedMessageId: OURS,
-      recipients: [{ ...hard, status: "5.1.1" }],
+      recipients: [{ ...hard, original: null, status: "5.1.1" }],
     });
     expect((await parse(exchangeBounce(input).raw)).report).toEqual({
       bouncedMessageId: OURS,
@@ -177,7 +178,7 @@ describe("real-world MIME", () => {
     });
     expect((await parse(delayedBounce(input).raw)).report).toEqual({
       bouncedMessageId: OURS,
-      recipients: [{ address: hard.address, kind: "soft", status: "4.4.7" }],
+      recipients: [{ address, original: null, kind: "soft", status: "4.4.7" }],
     });
     const reply = gmailReply({
       from: PRIYA,
