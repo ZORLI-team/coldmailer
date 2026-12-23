@@ -8,7 +8,9 @@
  * - DMARC: exactly one `v=DMARC1` TXT record at `_dmarc.<domain>`, with a
  *   policy. Without one, receivers use the nearest parent domain's record
  *   (the DMARC tree walk, CR-139), so a subdomain under a parent with a
- *   policy passes and is never offered a `p=none` of its own.
+ *   policy passes and is never offered a `p=none` of its own. A record without
+ *   an address for reports (`rua`) passes with the warning `no_reports`
+ *   (CR-168): it never stops a domain that can send.
  *
  * A record is `pass`, `missing`, `invalid` (with a problem code) or
  * `lookup_failed` when the resolver could not answer. The overall outcome is
@@ -24,6 +26,7 @@ const SPF = /^v=spf1(\s|$)/i;
 const SPF_ALLOWS_ANYONE = /(^|\s)\+?all\s*$/i;
 const DMARC = /^v=DMARC1\s*(;|$)/i;
 const DMARC_POLICY = /(^|;)\s*p\s*=\s*(none|quarantine|reject)\s*(;|$)/i;
+const DMARC_REPORTS = /(^|;)\s*rua\s*=\s*mailto:[^;\s]+@[^;\s]+/i;
 const DKIM_KEY = /(^|;)\s*p\s*=\s*([^;\s]*)/i;
 const NULL_MX = /^0\s+\.?$/;
 
@@ -76,6 +79,8 @@ export function checkDmarc(answer: DnsAnswer): RecordCheck {
   if (found.length === 0) return missing();
   if (found.length > 1) return invalid("multiple_records", found);
   if (!found.every((record) => DMARC_POLICY.test(record))) return invalid("no_policy", found);
+  if (!found.some((record) => DMARC_REPORTS.test(record)))
+    return { ...pass(found), warning: "no_reports" };
   return pass(found);
 }
 
@@ -114,7 +119,7 @@ export async function checkDmarcTree(resolver: DnsResolver, domain: string): Pro
   for (const parent of parentDomains(domain)) {
     const inherited = checkDmarc(await resolver.lookup(`_dmarc.${parent}`, "TXT"));
     if (inherited.status === "missing") continue;
-    return inherited.status === "pass" ? inherited : own;
+    return inherited.status === "pass" ? { ...inherited, foundOn: `_dmarc.${parent}` } : own;
   }
   return own;
 }

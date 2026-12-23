@@ -69,4 +69,6 @@ export const mailboxHealthListSchema = z
   .object({ items: z.array(mailboxHealthSchema) })
   .openapi("MailboxHealthList");
 
+export const pausedSchema = z.object({ mailbox: mailboxHealthSchema }).openapi("PausedMailbox");
+
 export const resumedSchema = z.object({ mailbox: mailboxHealthSchema }).openapi("ResumedMailbox");

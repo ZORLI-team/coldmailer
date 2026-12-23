@@ -6,7 +6,7 @@ import { checkDomain, outcomeOf, parentDomains } from "./dns/checks.ts";
 import { DEFAULT_DOH_URL, dohResolver, txtText } from "./dns/doh.ts";
 import { createFakeDns, passingGoogleDomain } from "./fixtures/fake-dns.ts";
 import { selectorsFor } from "./mailboxes.ts";
-import { fixFor } from "./records.ts";
+import { fixFor, withReports } from "./records.ts";
 import { normalizeDomain } from "./model.ts";
 
 const dns = createFakeDns();
@@ -142,6 +142,24 @@ describe("sending domain checks", () => {
       const others = (["mx", "spf", "dkim", "dmarc"] as const).filter((each) => each !== kind);
       for (const other of others) expect(checks[other].status, `${label}: ${other}`).toBe("pass");
     }
+  });
+
+  it("CR-168 a DMARC record without an address for reports passes with a warning", async () => {
+    passingGoogleDomain(dns, DOMAIN);
+    expect((await check()).dmarc.warning).toBeUndefined();
+    for (const record of [
+      "v=DMARC1; p=none",
+      "v=DMARC1; p=none; rua=",
+      "v=DMARC1; p=none; ruf=mailto:x@y.example",
+    ]) {
+      dns.set(`_dmarc.${DOMAIN}`, "TXT", [record]);
+      const checks = await check();
+      expect(checks.dmarc).toMatchObject({ status: "pass", warning: "no_reports" });
+      expect(outcomeOf(checks)).toBe("passing");
+    }
+    expect(withReports("v=DMARC1; p=reject; rua= ;", "sam@x.example")).toBe(
+      "v=DMARC1; p=reject; rua=mailto:sam@x.example",
+    );
   });
 
   it("CR-139 a subdomain without DMARC passes on its parent's record, as receivers read it", async () => {

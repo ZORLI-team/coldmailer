@@ -224,4 +224,34 @@ describe("bounce pause", () => {
       ok: true,
     });
   });
+
+  it("CR-168 a person pauses a mailbox that never sent: no slots, replies included, until resumed", async () => {
+    const { workspaceId } = await provisionedWorkspace();
+    const mailbox = untrackedMailbox(workspaceId);
+    nextMorning();
+    const correlationId = newId("cor");
+    const ask = { ...idsOf(mailbox), correlationId };
+    expect(await mailbox.stub.pauseSends(ask)).toMatchObject({
+      paused: true,
+      pausedAt: clock.now(),
+      pausedFor: "manual",
+    });
+    await mailbox.stub.pauseSends(ask);
+    for (const priority of ["cold", "reply"] as const)
+      expect(
+        await mailbox.stub.reserveSlot({ ...idsOf(mailbox), key: priority, priority }),
+      ).toEqual({ ok: false, reason: "paused" });
+    expect(await mailbox.stub.resumeSends({ correlationId })).toMatchObject({
+      paused: false,
+      pausedFor: null,
+    });
+    expect(await mailbox.stub.reserveSlot({ ...idsOf(mailbox), key: "cold" })).toMatchObject({
+      ok: true,
+    });
+    const events = await eventsOf(workspaceId, mailbox.mailboxId);
+    expect(events.map((event) => [event.type, event.version, event.payload])).toEqual([
+      ["mailbox.paused", 2, { mailboxId: mailbox.mailboxId, reason: "manual" }],
+      ["mailbox.resumed", 1, { mailboxId: mailbox.mailboxId, reason: "manual" }],
+    ]);
+  });
 });

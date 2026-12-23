@@ -32,6 +32,7 @@ export function statusOf(mailbox: MailboxHealth): StatusLabel {
     case "connected":
       break;
   }
+  if (mailbox.sending.pauseReason === "manual") return { label: PAUSED.manual, tone: "neutral" };
   if (mailbox.sending.paused)
     return { label: PAUSED[mailbox.sending.pauseReason ?? "bounce_rate"], tone: "critical" };
   if (mailbox.sending.domain !== "passing")

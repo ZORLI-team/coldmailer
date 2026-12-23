@@ -159,12 +159,37 @@ function RecordFix({ domain, record, cloudflare, write, selector }: FixProps) {
   );
 }
 
-export function RecordFixes(props: {
+interface RecordFixesProps {
   domains: readonly SendingDomain[];
   cloudflare: boolean;
   write: DomainChanges["write"];
   selector: DomainChanges["selector"];
-}) {
+}
+
+function RecordList({
+  domains,
+  shown,
+  ...props
+}: RecordFixesProps & { shown: (record: RecordCheck) => boolean }) {
+  return (
+    <ul className="ce-app-settings__list">
+      {domains.flatMap((domain) =>
+        domain.records
+          .filter(shown)
+          .map((record) => (
+            <RecordFix
+              key={`${domain.id}-${record.kind}`}
+              domain={domain}
+              record={record}
+              {...props}
+            />
+          )),
+      )}
+    </ul>
+  );
+}
+
+export function RecordFixes(props: RecordFixesProps) {
   const failing = props.domains.filter((domain) => domain.status === "failing");
   useArriveAt("records-to-fix", failing.length > 0);
   if (failing.length === 0) return null;
@@ -176,22 +201,23 @@ export function RecordFixes(props: {
     >
       <h2 className="ui-title">{mxw("sendingDomains.fix.heading")}</h2>
       <Notice tone="caution">{mxw("sendingDomains.fix.paused")}</Notice>
-      <ul className="ce-app-settings__list">
-        {failing.flatMap((domain) =>
-          domain.records
-            .filter((record) => record.status !== "pass")
-            .map((record) => (
-              <RecordFix
-                key={`${domain.id}-${record.kind}`}
-                domain={domain}
-                record={record}
-                cloudflare={props.cloudflare}
-                write={props.write}
-                selector={props.selector}
-              />
-            )),
-        )}
-      </ul>
+      <RecordList {...props} domains={failing} shown={(record) => record.status !== "pass"} />
+    </section>
+  );
+}
+
+/** Records that pass and could be better, on domains that can send (CR-168). */
+export function RecordImprovements(props: RecordFixesProps) {
+  const warned = (record: RecordCheck) => record.warning === "no_reports";
+  const domains = props.domains.filter(
+    (domain) => domain.status === "passing" && domain.records.some(warned),
+  );
+  if (domains.length === 0) return null;
+  return (
+    <section className="ce-app-settings" aria-label={mxw("sendingDomains.improve.heading")}>
+      <h2 className="ui-title">{mxw("sendingDomains.improve.heading")}</h2>
+      <p>{mxw("sendingDomains.improve.text")}</p>
+      <RecordList {...props} domains={domains} shown={warned} />
     </section>
   );
 }

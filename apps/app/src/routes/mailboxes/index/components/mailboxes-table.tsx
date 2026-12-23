@@ -2,7 +2,7 @@
  * The mailboxes table (design/screens/Mailboxes.dc.html, Mailboxes): each
  * mailbox with how it connects, today's sends against today's cap, warm-up,
  * bounces over the last BOUNCE_PAUSE_WINDOW_DAYS and its status. A mailbox
- * the bounce rate paused offers Resume to its owner and to admins; your own
+ * offers Pause, or Resume while paused, to its owner and to admins (CR-168); your own
  * mailbox offers Share, or Make private once it is shared (AC-F013-2). A
  * mailbox you may read links to its conversations in the inbox, and has a
  * menu with its signature, a test email and reading it now (CR-163).
@@ -32,8 +32,9 @@ import { percent, PROVIDER, statusOf } from "./labels.ts";
 export interface MailboxesTableProps {
   mailboxes: readonly MailboxHealth[];
   busy: boolean;
+  onPause: (mailbox: MailboxHealth) => void;
   onResume: (mailbox: MailboxHealth) => void;
-  /** Whether this person may resume it: the one who connected it, or an Owner or Admin. */
+  /** Whether this person may pause and resume it: the one who connected it, or an Owner or Admin. */
   mayResume: (mailbox: MailboxHealth) => boolean;
   actions: MailboxActions;
   /** Asks to share the mailbox, or to make a shared one private. */
@@ -68,6 +69,29 @@ function SentToday({ mailbox }: { mailbox: MailboxHealth }) {
   );
 }
 
+/** Pause sending, or Resume while the bounce rate or a person keeps it paused. */
+function PauseButton({
+  mailbox,
+  busy,
+  onPause,
+  onResume,
+}: Pick<MailboxesTableProps, "busy" | "onPause" | "onResume"> & { mailbox: MailboxHealth }) {
+  const { paused } = mailbox.sending;
+  return (
+    <Button
+      disabled={busy}
+      onClick={() => {
+        (paused ? onResume : onPause)(mailbox);
+      }}
+      aria-label={mxw(paused ? "mailboxes.resumeFor" : "mailboxes.pauseFor", {
+        address: mailbox.address,
+      })}
+    >
+      {mxw(paused ? "mailboxes.unpause" : "mailboxes.pause")}
+    </Button>
+  );
+}
+
 function ShareButton({
   mailbox,
   onShare,
@@ -93,6 +117,7 @@ function ShareButton({
 export function MailboxesTable({
   mailboxes,
   busy,
+  onPause,
   onResume,
   mayResume,
   actions,
@@ -122,16 +147,8 @@ export function MailboxesTable({
           const { bounces } = mailbox.sending;
           const buttons = (
             <span className="ce-mailboxes__actions">
-              {mailbox.sending.paused && mayResume(mailbox) ? (
-                <Button
-                  disabled={busy}
-                  onClick={() => {
-                    onResume(mailbox);
-                  }}
-                  aria-label={mxw("mailboxes.resumeFor", { address: mailbox.address })}
-                >
-                  {mxw("mailboxes.resume")}
-                </Button>
+              {mayResume(mailbox) ? (
+                <PauseButton mailbox={mailbox} busy={busy} onPause={onPause} onResume={onResume} />
               ) : null}
               {mayShare(mailbox) ? <ShareButton mailbox={mailbox} onShare={onShare} /> : null}
               {mailbox.access === "full" ? (

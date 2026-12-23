@@ -66,6 +66,8 @@ const WRITES = [
   "manage_signature",
   "email_yourself_a_test",
   "sync_mailbox",
+  // CR-168: stops one mailbox's sends; resuming stays a person's.
+  "pause_mailbox",
   "update_contact",
   "improve_first_email",
   // CR-125: every update that neither sends nor takes a secret.

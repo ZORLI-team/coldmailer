@@ -103,6 +103,12 @@ export function recordProblem(
   return { state: { ...next, pausedAt: now, pausedFor: reason }, pause: reason, window };
 }
 
+/** A person pauses the mailbox (CR-168); one already paused is left as it is. */
+export function pause(state: PacingState, now: number): { state: PacingState; paused: boolean } {
+  if (state.pausedAt !== null) return { state, paused: false };
+  return { state: { ...state, pausedAt: now, pausedFor: "manual" }, paused: true };
+}
+
 /**
  * A person resumed the mailbox: sends may go, and every window starts over,
  * except after a person's own pause, which must not clear what was counted.

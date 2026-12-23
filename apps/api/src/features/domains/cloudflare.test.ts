@@ -74,7 +74,12 @@ describe("Cloudflare DNS writes", () => {
         name: domain,
         content: '"v=spf1 include:_spf.google.com ~all"',
       },
-      { zoneId: "zone-1", type: "TXT", name: `_dmarc.${domain}`, content: '"v=DMARC1; p=none"' },
+      {
+        zoneId: "zone-1",
+        type: "TXT",
+        name: `_dmarc.${domain}`,
+        content: `"v=DMARC1; p=none; rua=mailto:sam@${domain}"`,
+      },
     ]);
     const events = (await domainRowsOf(workspaceId)).events;
     expect(events.at(-1)?.payload).toMatchObject({ trigger: "records_written", status: "passing" });

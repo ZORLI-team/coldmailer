@@ -67,7 +67,9 @@ describe("sending domains in the browser", () => {
     const fixes = page.getByRole("region", { name: "What to fix" });
     await fixes.getByText(`DMARC for ${DEMO_DOMAIN}`).waitFor();
     expect(await fixes.getByRole("textbox").first().inputValue()).toBe(`_dmarc.${DEMO_DOMAIN}`);
-    expect(await fixes.getByRole("textbox").nth(1).inputValue()).toBe("v=DMARC1; p=none");
+    expect(await fixes.getByRole("textbox").nth(1).inputValue()).toBe(
+      "v=DMARC1; p=none; rua=mailto:alex@example.com",
+    );
     // CR-129: the host has its own Copy beside the value's.
     expect(
       await fixes.getByRole("button", { name: `Copy host of DMARC for ${DEMO_DOMAIN}` }).count(),

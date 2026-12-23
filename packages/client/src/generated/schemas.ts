@@ -613,6 +613,8 @@ export type DnsRecordCheck = {
   status: "pass" | "missing" | "invalid" | "lookup_failed";
   /** Why it is invalid: `null_mx`, `multiple_records`, `allows_anyone`, `no_policy` or `key_revoked`. */
   problem: string | null;
+  /** What to improve on a record that passes, with the change in `fix`; it never pauses sends. `no_reports`: the DMARC record names no address for reports (`rua`). */
+  warning: "no_reports" | null;
   found: string[];
   selector: string | null;
   fix: DnsRecordFix;
@@ -1257,6 +1259,10 @@ export type MailboxHealth = {
     /** The last failed read's code. */
     errorCode: string | null;
   };
+};
+
+export type PausedMailbox = {
+  mailbox: MailboxHealth;
 };
 
 export type ResumedMailbox = {

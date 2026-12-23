@@ -2,7 +2,8 @@
  * `/mailboxes` (F-018, F-021, F-022 screens: Mailboxes and domains, from
  * design/screens/Mailboxes.dc.html; T-040): every mailbox with today's
  * sends against its cap, warm-up, bounces and health; what needs someone
- * (a mailbox to reconnect, one the bounce rate paused) with its fix; the
+ * (a mailbox to reconnect, one the bounce rate paused) with its fix; pausing
+ * and resuming a mailbox's sends (CR-168); the
  * sending domains' checks; who sees each of your own mailboxes (F-013);
  * signatures, a test email to yourself and reading a mailbox now (CR-163);
  * and the ways to connect a mailbox and to fix a domain. The screen's parts
@@ -26,6 +27,7 @@ import { useMailboxesStyles } from "../../styles/screens/mailboxes.ts";
 import { ApiProblem } from "../../components/problem/api-problem.tsx";
 import {
   useMailboxHealth,
+  usePause,
   useResume,
   useShare,
   useSyncNow,
@@ -44,6 +46,7 @@ type OpenDialog =
 function MailboxesScreen() {
   useMailboxesStyles();
   const health = useMailboxHealth();
+  const pause = usePause();
   const resume = useResume();
   const sync = useSyncNow();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
@@ -52,7 +55,7 @@ function MailboxesScreen() {
   };
   const share = useShare();
   const [sharing, setSharing] = useState<MailboxHealth | null>(null);
-  // The server lets the one who connected a mailbox, or an Owner or Admin, resume it.
+  // The server lets the one who connected a mailbox, or an Owner or Admin, pause and resume it.
   const admin = useHolds(OWNERSHIP_MANAGE) === true;
   const mayResume = (mailbox: MailboxHealth) => mailbox.mine || admin;
   // Only the one who connected a mailbox decides who sees its mail.
@@ -63,7 +66,22 @@ function MailboxesScreen() {
       { path: { id: mailbox.id } },
       {
         onSuccess: () => {
-          toast(mxw("mailboxes.resumed", { address: mailbox.address }));
+          const byPerson = mailbox.sending.pauseReason === "manual";
+          toast(
+            mxw(byPerson ? "mailboxes.resumedByPerson" : "mailboxes.resumed", {
+              address: mailbox.address,
+            }),
+          );
+        },
+      },
+    );
+  };
+  const onPause = ({ id, address }: MailboxHealth) => {
+    pause.mutate(
+      { path: { id } },
+      {
+        onSuccess: () => {
+          toast(mxw("mailboxes.pausedDone", { address }));
         },
       },
     );
@@ -105,7 +123,7 @@ function MailboxesScreen() {
           onResume={onResume}
           mayResume={mayResume}
         />
-        <ApiProblem area="mailboxes" error={resume.error ?? sync.error} />
+        <ApiProblem area="mailboxes" error={pause.error ?? resume.error ?? sync.error} />
         <section className="ce-app-settings" aria-label={mxw("mailboxes.heading")}>
           <div className="ce-mailboxes__head">
             <h2 className="ui-title">{mxw("mailboxes.heading")}</h2>
@@ -120,7 +138,8 @@ function MailboxesScreen() {
           <SharingProblem error={share.error} />
           <MailboxesTable
             mailboxes={health.data.items}
-            busy={resume.isPending || sync.isPending}
+            busy={pause.isPending || resume.isPending || sync.isPending}
+            onPause={onPause}
             onResume={onResume}
             mayResume={mayResume}
             actions={actions}

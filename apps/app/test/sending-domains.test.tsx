@@ -235,6 +235,31 @@ describe("the sending domains screen", () => {
     });
   });
 
+  it("CR-168 a domain without DMARC reports can send, and shows the record to use instead", async () => {
+    const value = "v=DMARC1; p=none; rua=mailto:hello@getbrightside.example";
+    const warned = domain({
+      records: [
+        pass("mx"),
+        pass("spf"),
+        pass("dkim"),
+        {
+          ...pass("dmarc"),
+          warning: "no_reports",
+          found: ["v=DMARC1; p=none"],
+          fix: { type: "TXT", host: "_dmarc.getbrightside.example", value, writable: false },
+        },
+      ],
+    });
+    installNetwork(routes({ [LIST]: () => json(200, list({ items: [warned] })) }));
+    renderAppAt("/mailboxes/domains");
+    const section = within(await screen.findByRole("region", { name: "Worth improving" }));
+    expect(section.getByDisplayValue(value)).toBeTruthy();
+    expect(section.getByDisplayValue("_dmarc.getbrightside.example")).toBeTruthy();
+    expect(screen.getByText("Ready to send")).toBeTruthy();
+    expect(screen.getByText("Passing, no reports")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "What to fix" })).toBeNull();
+  });
+
   it("CL-UI-04 shows loading, the empty state, and a problem when the domains cannot load", async () => {
     const network = installNetwork(
       routes({ [LIST]: () => json(200, list({ items: [], suggestions: [] })) }),

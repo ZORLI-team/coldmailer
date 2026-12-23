@@ -18,6 +18,7 @@ import {
   type BounceInput,
   type PacingPolicyInput,
   type PacingStatus,
+  type PauseInput,
   type ReleaseSlotInput,
   type ReserveSlotInput,
   type ResumeInput,
@@ -153,6 +154,9 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     return this.#pacer.recordBounce(input);
   }
 
+  pauseSends(input: PauseInput): Promise<PacingStatus> {
+    return this.#pacer.pause(input);
+  }
   resumeSends(input: ResumeInput): Promise<PacingStatus | null> {
     return this.#pacer.resume(input);
   }

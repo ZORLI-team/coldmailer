@@ -11,6 +11,7 @@ import type { TransitionContext } from "../transitions.ts";
 import type { Cause } from "../events.ts";
 import {
   bounceWindow,
+  pause,
   problemWindow,
   recordProblem,
   resume,
@@ -20,12 +21,14 @@ import { caughtUp, runCatchUpSyncs, withCatchUp, type CatchUpAccessToken } from 
 import { resolvePolicy, type PacingPolicyInput } from "./policy.ts";
 import {
   bounceInputSchema,
+  pauseInputSchema,
   releaseSlotInputSchema,
   reserveSlotInputSchema,
   resumeInputSchema,
   startSyncInputSchema,
   syncNowInputSchema,
   type BounceInput,
+  type PauseInput,
   type ReleaseSlotInput,
   type ReserveSlotInput,
   type ResumeInput,
@@ -41,7 +44,7 @@ import {
   type PacingState,
   type PauseReason,
 } from "./state.ts";
-import { pausedByLimit, resumedByPerson } from "./transitions.ts";
+import { pausedByLimit, pausedByPerson, resumedByPerson } from "./transitions.ts";
 
 export interface PacerHost {
   readonly storage: DurableObjectStorage;
@@ -160,6 +163,22 @@ export class Pacer {
         await pausedByLimit(this.#host.context(cause, identity), identity, result.pause);
       }
       return this.#status(await this.save(result.state), now, policy);
+    });
+  }
+
+  /** A person paused the mailbox (CR-168); nothing changes when it is paused already. */
+  pause(input: PauseInput): Promise<PacingStatus> {
+    const { correlationId, causationId, ...identity } = parseWith(pauseInputSchema, input, {
+      source: "coordinator pauseSends",
+    });
+    return this.#serial(async () => {
+      const now = this.#host.now();
+      const result = pause(await this.known(identity), now);
+      if (result.paused) {
+        const cause = { correlationId, causationId: causationId ?? null };
+        await pausedByPerson(this.#host.context(cause, identity), identity);
+      }
+      return this.#status(await this.save(result.state), now);
     });
   }
 

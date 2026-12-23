@@ -1507,6 +1507,17 @@ export interface Operations {
     output: Schemas.Campaign;
     errorStatus: 401 | 403 | 404 | 409 | 422;
   };
+  /** Pause a mailbox's sends: `POST /v1/mailboxes/{id}/pause`, needs `mailboxes.connect`. */
+  pauseMailboxSends: {
+    input: {
+      path: {
+        id: string;
+      };
+    };
+    inputRequired: true;
+    output: Schemas.PausedMailbox;
+    errorStatus: 401 | 403 | 404;
+  };
   /** Pick the intent of a thread's newest reply: `PUT /v1/threads/{id}/intent`, needs `threads.label`. */
   pickThreadIntent: {
     input: {
@@ -4004,6 +4015,17 @@ export const operations = {
     body: false,
     successStatus: 200,
     permission: "campaigns.launch",
+    recentSignIn: false,
+  },
+  pauseMailboxSends: {
+    method: "POST",
+    path: "/v1/mailboxes/{id}/pause",
+    pathParams: ["id"],
+    queryParams: [],
+    headerParams: [],
+    body: false,
+    successStatus: 200,
+    permission: "mailboxes.connect",
     recentSignIn: false,
   },
   pickThreadIntent: {

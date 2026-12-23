@@ -79,8 +79,8 @@ export interface FakeGmail {
   findByMessageId(address: string, messageId: string): GmailMessage | null;
   /** Expires every history id issued so far: `history.list` answers 404 for them (AC-F019-3). */
   expireHistory(address: string): void;
-  /** The next `times` Gmail API calls answer this status. */
-  failNext(status: ScriptedFailure["status"], times?: number): void;
+  /** The next `times` Gmail API calls answer this status, with `reason` in the body when given. */
+  failNext(status: ScriptedFailure["status"], times?: number, reason?: string): void;
   /** Revokes every grant of the account (invalid_grant from now on). */
   revokeGrants(address: string): void;
   /** Makes the account's access tokens expire now (the API answers 401; refresh works). */
@@ -170,7 +170,8 @@ export function createFakeGmail(options: FakeGmailOptions = {}): FakeGmail {
       target.historyId = core.world.nextHistoryId;
       target.historyFloor = target.historyId;
     },
-    failNext: (status, times = 1) => void core.failures.push({ status, left: times }),
+    failNext: (status, times = 1, reason) =>
+      void core.failures.push({ status, left: times, reason }),
     revokeGrants: (address) => {
       core.tokens.revokeAddress(address);
     },

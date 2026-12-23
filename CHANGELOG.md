@@ -36,6 +36,8 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Added
 
+- **Pause a mailbox yourself** (CR-168): Mailboxes has **Pause** for each mailbox, for the person who connected it and for Owners and Admins. Nothing goes out from it, replies included, until someone resumes it; its sequences wait and new replies still arrive. Agents can pause a mailbox (`pause_mailbox`); resuming stays a person's. Webhook receivers: `mailbox.paused` version 2 then has the `reason` `manual`.
+- The domain check says when a DMARC record names no address for reports, and shows the record to use instead (CR-168). It is a warning: the domain keeps sending. A DMARC record Zorli writes or suggests now sends its reports to the domain's first mailbox. Domains already added show the warning after their next daily check.
 - **Spam refusals, soft bounces and spam reports** (CR-169): Zorli now acts on them, not only on hard bounces.
   - When a spam filter refuses an email for good, that person's sequence stops. It also stops at the second email to them that soft bounces, such as when their mailbox is full.
   - A mailbox pauses by itself when more than 5% of its emails in 7 days are refused (from 3 refusals), or more than 0.3% are reported as spam (from 2 reports). The notification and the Mailboxes screen say why.
@@ -205,6 +207,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- A Gmail limit that Google answers with code 403 is treated as a limit and tried again later, not as a refused sign-in (CR-168).
 - Someone who finished a campaign can no longer be enrolled in that same campaign again for 90 days, as was already so for other campaigns (CR-167). Someone stopped before any email went out can still be enrolled again.
 - Four ways someone who opted out, or whose address bounced, could still get another email (CR-166):
   - An opt-out or bounce that lands while an email waits for its mailbox now stops that email.

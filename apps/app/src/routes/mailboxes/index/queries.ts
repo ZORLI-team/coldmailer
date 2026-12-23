@@ -13,6 +13,7 @@ import {
   useGetMailboxHealth,
   useListSendingDomains,
   useListSignatures,
+  usePauseMailboxSends,
   useResumeMailboxSends,
   useSaveSignature,
   useSendTestEmail,
@@ -32,6 +33,14 @@ export function useMailboxHealth() {
 
 export function useSendingDomains() {
   return useListSendingDomains({}, { enabled: useWorkspaceChosen() });
+}
+
+/** Pauses a mailbox's sends (CR-168). */
+export function usePause() {
+  const queryClient = useQueryClient();
+  return usePauseMailboxSends({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["getMailboxHealth"] }),
+  });
 }
 
 export function useResume() {

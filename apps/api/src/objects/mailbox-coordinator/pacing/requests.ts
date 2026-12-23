@@ -47,6 +47,14 @@ export const bounceInputSchema = z.strictObject({
 });
 export type BounceInput = z.input<typeof bounceInputSchema>;
 
+/** A person pauses the mailbox's sends (CR-168); it may have sent nothing yet. */
+export const pauseInputSchema = z.strictObject({
+  mailboxId: idSchema("mbx"),
+  workspaceId: idSchema("ws"),
+  ...cause,
+});
+export type PauseInput = z.input<typeof pauseInputSchema>;
+
 /** A person resumes a paused mailbox (the mailbox screens, T-040). */
 export const resumeInputSchema = z.strictObject(cause);
 export type ResumeInput = z.input<typeof resumeInputSchema>;

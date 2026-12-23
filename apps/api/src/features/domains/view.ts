@@ -7,12 +7,20 @@
 import { MAX_MAILBOXES_PER_DOMAIN } from "@ce/core/constants";
 import type { DomainDelivery } from "../deliverability/by-domain.ts";
 import type { DomainMailbox } from "./mailboxes.ts";
-import { DNS_RECORDS, type DnsRecordKind, type DomainStatus, type RecordCheck } from "./model.ts";
+import {
+  DNS_RECORDS,
+  type DnsRecordKind,
+  type DomainChecks,
+  type DomainStatus,
+  type RecordCheck,
+} from "./model.ts";
 import { fixFor, type RecordFix } from "./records.ts";
 import type { DomainRow } from "./store.ts";
 
-export interface RecordView extends RecordCheck {
+export interface RecordView extends Omit<RecordCheck, "warning" | "foundOn"> {
   kind: DnsRecordKind;
+  /** What to improve on a record that passes; it never stops sends (CR-168). */
+  warning: "no_reports" | null;
   fix: RecordFix | null;
 }
 
@@ -32,6 +40,17 @@ export interface DomainView {
   delivery: DomainDelivery;
   /** In the order MX, SPF, DKIM, DMARC; empty before the first check. */
   records: RecordView[];
+}
+
+function recordOf(
+  kind: DnsRecordKind,
+  row: DomainRow,
+  checks: DomainChecks,
+  mailboxes: readonly DomainMailbox[],
+): RecordView {
+  const { status, problem, found, selector, warning = null } = checks[kind];
+  const fix = fixFor(kind, row.domain, checks, row.dkimSelector, mailboxes);
+  return { kind, status, problem, warning, found, selector, fix };
 }
 
 export function viewOf(
@@ -56,12 +75,6 @@ export function viewOf(
     },
     delivery,
     records:
-      checks === null
-        ? []
-        : DNS_RECORDS.map((kind) => ({
-            kind,
-            ...checks[kind],
-            fix: fixFor(kind, row.domain, checks, row.dkimSelector, mailboxes),
-          })),
+      checks === null ? [] : DNS_RECORDS.map((kind) => recordOf(kind, row, checks, mailboxes)),
   };
 }

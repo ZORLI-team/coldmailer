@@ -9,7 +9,13 @@ import {
 } from "@ce/core/constants";
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
-import { bounceWindow, problemWindow, recordProblem, resume } from "./bounces.ts";
+import {
+  bounceWindow,
+  pause as pauseByHand,
+  problemWindow,
+  recordProblem,
+  resume,
+} from "./bounces.ts";
 import { DEFAULT_PACING_POLICY } from "./policy.ts";
 import { MS_PER_DAY } from "./slots.ts";
 import { newPacingState, type PacingState } from "./state.ts";
@@ -156,6 +162,15 @@ describe("bounce pause", () => {
     expect(pause).toBe("bounce_rate");
     expect(state).toMatchObject({ pausedAt: START, pausedFor: "bounce_rate" });
     expect(resume(state, START).state).toMatchObject({ pausedAt: null, pausedFor: null });
+  });
+
+  it("CR-168 a person pauses the mailbox once; one a limit paused is left as it is", () => {
+    const { state, paused } = pauseByHand(sent(10, START), START);
+    expect(paused).toBe(true);
+    expect(state).toMatchObject({ pausedAt: START, pausedFor: "manual" });
+    expect(pauseByHand(state, START + 1)).toEqual({ state, paused: false });
+    const limited: PacingState = { ...state, pausedFor: "bounce_rate" };
+    expect(pauseByHand(limited, START + 1)).toEqual({ state: limited, paused: false });
   });
 
   it("CR-169 resuming a person's own pause keeps what was counted", () => {
