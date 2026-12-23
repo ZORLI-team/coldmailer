@@ -172,12 +172,11 @@ const CampaignsIdIndexRoute = CampaignsIdIndexRouteImport.update({
   path: "/campaigns/$id/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const CampaignsDoNotContactIndexRoute =
-  CampaignsDoNotContactIndexRouteImport.update({
-    id: "/campaigns/do-not-contact/",
-    path: "/campaigns/do-not-contact/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
+const CampaignsDoNotContactIndexRoute = CampaignsDoNotContactIndexRouteImport.update({
+  id: "/campaigns/do-not-contact/",
+  path: "/campaigns/do-not-contact/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const CampaignsNewIndexRoute = CampaignsNewIndexRouteImport.update({
   id: "/campaigns/new/",
   path: "/campaigns/new/",
@@ -253,18 +252,16 @@ const SettingsBookingIndexRoute = SettingsBookingIndexRouteImport.update({
   path: "/settings/booking/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const SettingsConnectAgentIndexRoute =
-  SettingsConnectAgentIndexRouteImport.update({
-    id: "/settings/connect-agent/",
-    path: "/settings/connect-agent/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
-const SettingsContactFindingIndexRoute =
-  SettingsContactFindingIndexRouteImport.update({
-    id: "/settings/contact-finding/",
-    path: "/settings/contact-finding/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
+const SettingsConnectAgentIndexRoute = SettingsConnectAgentIndexRouteImport.update({
+  id: "/settings/connect-agent/",
+  path: "/settings/connect-agent/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SettingsContactFindingIndexRoute = SettingsContactFindingIndexRouteImport.update({
+  id: "/settings/contact-finding/",
+  path: "/settings/contact-finding/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SettingsDeploymentIndexRoute = SettingsDeploymentIndexRouteImport.update({
   id: "/settings/deployment/",
   path: "/settings/deployment/",
@@ -285,18 +282,16 @@ const SettingsModelsIndexRoute = SettingsModelsIndexRouteImport.update({
   path: "/settings/models/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const SettingsProviderAppsIndexRoute =
-  SettingsProviderAppsIndexRouteImport.update({
-    id: "/settings/provider-apps/",
-    path: "/settings/provider-apps/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
-const SettingsTrackingDomainsIndexRoute =
-  SettingsTrackingDomainsIndexRouteImport.update({
-    id: "/settings/tracking-domains/",
-    path: "/settings/tracking-domains/",
-    getParentRoute: () => rootRouteImport,
-  } as any);
+const SettingsProviderAppsIndexRoute = SettingsProviderAppsIndexRouteImport.update({
+  id: "/settings/provider-apps/",
+  path: "/settings/provider-apps/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SettingsTrackingDomainsIndexRoute = SettingsTrackingDomainsIndexRouteImport.update({
+  id: "/settings/tracking-domains/",
+  path: "/settings/tracking-domains/",
+  getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
