@@ -4,12 +4,14 @@
 // servers and a fake clock; no real mail host is reached.
 import { newId } from "@ce/core/ids";
 import { describe, expect, it } from "vitest";
+import { keepProblem } from "../deliverability/store.ts";
 import { addressHashOf } from "../suppression/index.ts";
 import {
   check,
   enrolled,
   enrollmentEvents,
   clock,
+  db,
   enrollmentNow,
   eventOf,
   handle,
@@ -22,7 +24,8 @@ import {
   smtpMailbox,
   useSend,
 } from "./fixtures/sequences.ts";
-import { bounceStopper, sendingUnblocker } from "./handlers.ts";
+import { bounceStopper } from "./bounce-stop.ts";
+import { sendingUnblocker } from "./handlers.ts";
 import { mailboxRemover, suppressionStopper, workspaceArchiver } from "./stop-handlers.ts";
 
 useSend();
@@ -56,6 +59,69 @@ describe("bounces, suppressions, mailboxes and workspaces", () => {
     await handle(bounceStopper(deps), bounce("hard"));
     expect(await enrollmentNow(row)).toMatchObject({ status: "stopped", stopReason: "bounced" });
     expect(deps.runs$.woken).toEqual([row.id]);
+  });
+
+  it.each([
+    ["5.7.1", "stopped"],
+    ["4.7.28", "active"],
+    ["5.4.5", "active"],
+  ])("CR-169 a first soft bounce with %s leaves the enrolment %s", async (code, status) => {
+    const { workspaceId, mailbox, sequenceId } = await setup();
+    const row = await enrolled(mailbox, sequenceId);
+    await check(row);
+    const sent = await enrollmentNow(row);
+    await handle(
+      bounceStopper(handlerDeps()),
+      eventOf("bounce.detected", workspaceId, {
+        messageId: newId("msg"),
+        bouncedMessageId: sent.firstMessageId,
+        mailboxId: mailbox.mailboxId,
+        kind: "soft",
+        status: code,
+        recipientHash: "0".repeat(64),
+      }),
+    );
+    expect(await enrollmentNow(row)).toMatchObject({
+      status,
+      stopReason: status === "stopped" ? "not_delivered" : null,
+    });
+  });
+
+  it("CR-169 a second email to them that soft bounces stops the enrolment", async () => {
+    const { workspaceId, mailbox, sequenceId } = await setup();
+    const row = await enrolled(mailbox, sequenceId);
+    await check(row);
+    const sent = await enrollmentNow(row);
+    const recipientHash = "0".repeat(64);
+    const earlier = {
+      id: newId("msg"),
+      mailboxId: mailbox.mailboxId,
+      fromAddress: mailbox.address,
+    };
+    const database = db();
+    await database.batch([
+      keepProblem(database.forWorkspace(workspaceId), earlier, {
+        recipientHash,
+        problem: "soft_bounced",
+        status: "4.4.7",
+        occurredAt: clock.now(),
+      }),
+    ]);
+    await handle(
+      bounceStopper(handlerDeps()),
+      eventOf("bounce.detected", workspaceId, {
+        messageId: newId("msg"),
+        bouncedMessageId: sent.firstMessageId,
+        mailboxId: mailbox.mailboxId,
+        kind: "soft",
+        status: "4.2.2",
+        recipientHash,
+      }),
+    );
+    expect(await enrollmentNow(row)).toMatchObject({
+      status: "stopped",
+      stopReason: "not_delivered",
+    });
   });
 
   it("AC-F023-3 a suppressed address stops every enrolment of it, in every workspace", async () => {

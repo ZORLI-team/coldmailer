@@ -11,6 +11,7 @@ import {
   companyDomainDirectory,
 } from "../../features/accounts/index.ts";
 import { angleSource } from "../../features/angles/index.ts";
+import { complaintHandler, problemRecorder } from "../../features/deliverability/index.ts";
 import { attributeSource } from "../../features/attributes/index.ts";
 import { outreachDirectory } from "../../features/inbound/directory.ts";
 import { inboundSync } from "../../features/inbound/context.ts";
@@ -56,8 +57,8 @@ import {
   reminderNotifier,
   followUpNotifier,
 } from "../../features/notifications/handlers.ts";
+import { bounceStopper } from "../../features/sequences/bounce-stop.ts";
 import {
-  bounceStopper,
   replyHolder as sequenceReplyHolder,
   sendingUnblocker,
   triageApplier,
@@ -115,6 +116,9 @@ export const handlers = createHandlerRegistry()
   .on("mailbox.connected", syncStarter())
   .on("message.sent", sentThreader())
   .on("bounce.detected", bounceRecorder())
+  // Refusals, soft bounces and spam reports (CR-169): kept per domain, counted per mailbox.
+  .on("bounce.detected", problemRecorder())
+  .on("complaint.received", complaintHandler())
   .on("message.stored", triager())
   // Unified inbox (T-034): the thread index, counters and search, then live updates.
   .on("thread.matched", threadIndexer())

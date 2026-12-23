@@ -4,6 +4,7 @@
  * one click), its main domain, and whether a Cloudflare token is saved.
  */
 import type { Id } from "@ce/core/ids";
+import { deliveryByDomain, noDelivery } from "../deliverability/by-domain.ts";
 import type { DomainsContext } from "./context.ts";
 import { cloudflareConnection, type CloudflareConnection } from "./cloudflare/token.ts";
 import { mailboxesByDomain } from "./mailboxes.ts";
@@ -24,15 +25,23 @@ export async function listForWorkspace(
   workspaceId: Id<"ws">,
 ): Promise<DomainList> {
   const { db } = context.runtime;
-  const [rows, byDomain, mainDomain, cloudflare] = await Promise.all([
+  const [rows, byDomain, mainDomain, cloudflare, delivery] = await Promise.all([
     listDomains(db, workspaceId),
     mailboxesByDomain(db, workspaceId),
     domainSettings(context.runtime, context.logger).mainDomain(workspaceId),
     cloudflareConnection(context, { workspaceId }),
+    deliveryByDomain(db, workspaceId, context.runtime.now()),
   ]);
   const added = new Set(rows.map((row) => row.domain));
   return {
-    items: rows.map((row) => viewOf(row, byDomain.get(row.domain) ?? [], mainDomain)),
+    items: rows.map((row) =>
+      viewOf(
+        row,
+        byDomain.get(row.domain) ?? [],
+        mainDomain,
+        delivery.get(row.domain) ?? noDelivery(),
+      ),
+    ),
     suggestions: [...byDomain.keys()].filter((domain) => !added.has(domain)).sort(),
     mainDomain,
     cloudflare,
@@ -46,9 +55,15 @@ export async function viewOne(
   row: DomainRow,
 ): Promise<DomainView> {
   const { db } = context.runtime;
-  const [byDomain, mainDomain] = await Promise.all([
+  const [byDomain, mainDomain, delivery] = await Promise.all([
     mailboxesByDomain(db, workspaceId),
     domainSettings(context.runtime, context.logger).mainDomain(workspaceId),
+    deliveryByDomain(db, workspaceId, context.runtime.now()),
   ]);
-  return viewOf(row, byDomain.get(row.domain) ?? [], mainDomain);
+  return viewOf(
+    row,
+    byDomain.get(row.domain) ?? [],
+    mainDomain,
+    delivery.get(row.domain) ?? noDelivery(),
+  );
 }

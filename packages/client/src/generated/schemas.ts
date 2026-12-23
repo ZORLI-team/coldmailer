@@ -589,7 +589,23 @@ export type SendingDomain = {
     addresses: string[];
     max: number;
   };
+  delivery: DomainDelivery;
   records: DnsRecordCheck[];
+};
+
+export type DomainDelivery = {
+  /** The days it covers. */
+  windowDays: number;
+  /** Emails its mailboxes sent. */
+  sent: number;
+  /** Sent to an address that does not work. */
+  bounced: number;
+  /** Turned down by a spam filter or sender rule: an early sign of a damaged domain. */
+  refused: number;
+  /** Delayed, or not delivered for another reason. */
+  softBounced: number;
+  /** Reported as spam, in reports a provider sent. Gmail sends none, so this is not a spam rate: Gmail shows its own in Google Postmaster Tools. */
+  complained: number;
 };
 
 export type DnsRecordCheck = {
@@ -1151,6 +1167,7 @@ export type Enrolment = {
     | "address_not_enrollable"
     | "do_not_contact"
     | "meeting_booked"
+    | "not_delivered"
     | null;
   stepsSent: number;
   lastSentAt: number | null;
@@ -1207,8 +1224,10 @@ export type MailboxHealth = {
   /** `connected`; `degraded` (token refreshes keep failing); `reconnect_needed` (its owner must reconnect it, its sends are paused); `awaiting_transfer` (its owner left); `stopped`. */
   status: "connected" | "degraded" | "reconnect_needed" | "awaiting_transfer" | "stopped";
   sending: {
-    /** The bounce rate paused its sends until a person resumes them. */
+    /** Its sends are paused until a person resumes them. */
     paused: boolean;
+    /** Why: too many bounces (`bounce_rate`), too many emails refused by spam filters (`refusal_rate`), too many reported as spam (`complaint_rate`), or a person (`manual`). */
+    pauseReason: "bounce_rate" | "refusal_rate" | "complaint_rate" | "manual" | null;
     pausedAt: number | null;
     slotsToday: number;
     /** Today's cap on the ramp. */
@@ -1222,6 +1241,10 @@ export type MailboxHealth = {
       bounced: number;
       rate: number;
     };
+    /** Of the same sends, how many a spam filter or sender rule turned down. */
+    refused: number;
+    /** Of the same sends, how many a provider reported as marked spam. */
+    complaints: number;
     pauseRate: number;
     /** Its sending domain: `passing` lets it send; `pending`, `failing` or `not_added` pauses its sends until the domain's checks pass. */
     domain: "pending" | "passing" | "failing" | "not_added";
@@ -3366,6 +3389,7 @@ export type WebhookEndpointList = {
     | "triage.completed"
     | "message.sent"
     | "bounce.detected"
+    | "complaint.received"
     | "unsubscribe.received"
     | "contact.suppressed"
     | "draft.created"

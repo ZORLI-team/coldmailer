@@ -1,7 +1,7 @@
 /**
  * Notifications that keep mail flowing (AC-F031-1): a mailbox disconnected
  * (`credential.revoked`: Reconnect needed, docs/REFERENCE.md Token
- * lifecycle) or paused for its bounce rate (`mailbox.paused`; its Reconnect
+ * lifecycle) or paused by a limit (`mailbox.paused`; its Reconnect
  * needed pause comes with `credential.revoked`, which already tells the
  * owner), a sending domain failing its DNS checks (the owners of its
  * mailboxes), a provider app the provider refused (the admins of its
@@ -32,7 +32,14 @@ const alertPayload = z.object({
   minutes: z.number(),
 });
 
-const BOUNCE_RATE = "bounce_rate";
+/** What went wrong, by the limit that paused the mailbox; other pauses are told elsewhere. */
+const PAUSED_BECAUSE: Readonly<Record<string, string>> = {
+  bounce_rate: "too many of its emails bounced. Check its list, then resume it.",
+  refusal_rate:
+    "too many of its emails were refused by spam filters. Check its domain and what it sends, then resume it.",
+  complaint_rate:
+    "too many of its emails were reported as spam. Check who it writes to and what it sends, then resume it.",
+};
 const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   google: "Google",
   microsoft: "Microsoft",
@@ -62,14 +69,15 @@ export async function mailboxPaused(
   context: HandlerContext,
 ): Promise<Notification | null> {
   const payload = parseWith(pausedPayload, event.payload, { source: "mailbox.paused payload" });
-  if (payload.reason !== BOUNCE_RATE) return null;
+  const because = PAUSED_BECAUSE[payload.reason];
+  if (because === undefined) return null;
   const mailbox = await mailboxFacts(context.repository, payload.mailboxId);
   return {
     kind: "mailbox_paused",
     audience: { kind: "people", userIds: [mailbox.ownerId] },
     data: {
       title: "Sending is paused",
-      message: `${mailbox.address ?? "A mailbox"} stopped sending: too many of its emails bounced. Check its list, then resume it.`,
+      message: `${mailbox.address ?? "A mailbox"} stopped sending: ${because}`,
       link: "/mailboxes/connect",
     },
   };

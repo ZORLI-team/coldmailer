@@ -1,15 +1,14 @@
 /**
- * The statements that delete a person from a workspace (AC-F052-2), for one batch: their threads
- * leave the inbox's counters and search index first (deleting an `inbox_search_documents` row
- * removes its full-text entry through the migration's trigger, CR-053), then their messages, triage
- * labels, tracked links and tracking events (with their labels, CR-087, CR-088), drafts and their
- * versions, approvals and reminders, enrolments and their instance-wide address rows, results rows,
- * meetings they booked (CR-158), angles and reviews, evidence that quotes them, what the account
- * memory recorded as said to them or as their introductions (CR-124; by name only, CR-128), the
- * attributes set on their contact (CR-127), what the account history kept about them (removals and
- * attribute changes, CR-133), contact and addresses, threads and the webhook deliveries whose body
- * names any of them. Rows that only point at them (approved answers saved from their draft, the
- * company claim made by their enrolment) lose the link and stay.
+ * The batch that deletes a person from a workspace (AC-F052-2): their threads leave the inbox's
+ * counters and search index first (deleting an `inbox_search_documents` row removes its full-text
+ * entry through the migration's trigger, CR-053), then their messages, delivery problems (CR-169),
+ * triage labels, tracked links and tracking events (CR-087, CR-088), drafts and their versions,
+ * approvals and reminders, enrolments and their instance-wide address rows, results rows, meetings
+ * they booked (CR-158), angles and reviews, evidence that quotes them, what the account memory
+ * recorded as said to them or as their introductions (CR-124; by name only, CR-128), the attributes
+ * set on their contact (CR-127), what the account history kept about them (CR-133), contact and
+ * addresses, threads and the webhook deliveries whose body names any of them. Rows that only point
+ * at them (approved answers, their enrolment's company claim) lose the link and stay.
  */
 import type { Id } from "@ce/core/ids";
 import {
@@ -27,6 +26,7 @@ import {
   contactEmails,
   contacts,
   containsAny,
+  deliveryProblems,
   draftApprovals,
   draftReminders,
   drafts,
@@ -138,6 +138,7 @@ export function eraseStatements(
       ),
     ),
     repository.delete(threads, inJsonList(threads.id, threadIds)),
+    repository.delete(deliveryProblems, inJsonList(deliveryProblems.messageId, messageIds)),
     repository.delete(trackedLinks, inJsonList(trackedLinks.messageId, messageIds)),
     repository.delete(trackingEvents, inJsonList(trackingEvents.messageId, messageIds)),
     repository.delete(draftVersions, inJsonList(draftVersions.draftId, draftIds)),
@@ -253,9 +254,8 @@ export function eraseStatements(
         inJsonList(attributeValues.entityId, contactIds),
       ),
     ),
-    // The account history (CR-133): removals said to, about or by them, and their attributes' changes.
     repository.delete(
-      accountHistory,
+      accountHistory, // Removals said to, about or by them, and attribute changes (CR-133).
       or(
         inJsonList(accountHistory.contactId, contactIds),
         inJsonList(accountHistory.relatedContactId, contactIds),
@@ -277,7 +277,7 @@ export function eraseStatements(
       ? []
       : [
           repository.delete(evidence, containsAny(evidence.snippet, quotes)),
-          // A site signal's quote is page code, but a tag can carry a name (CR-141).
+          // Page code, but a tag can carry a name (CR-141).
           repository.delete(siteSignals, containsAny(siteSignals.snippet, quotes)),
         ]),
     repository.delete(

@@ -22,7 +22,11 @@ import {
 } from "@ce/db";
 import { coordinatorFor } from "../../objects/mailbox-coordinator/client.ts";
 import type { MailboxCoordinator, PacingStatus } from "../../objects/mailbox-coordinator/index.ts";
-import { dailyCapOn, resolvePolicy } from "../../objects/mailbox-coordinator/pacing/index.ts";
+import {
+  dailyCapOn,
+  resolvePolicy,
+  type PauseReason,
+} from "../../objects/mailbox-coordinator/pacing/index.ts";
 import { accessTo, type Access, type Viewer } from "../../platform/ownership/index.ts";
 import { MAILBOX_RESOURCE, type MailboxProvider, type Visibility } from "../mailboxes/model.ts";
 import { listConnected, type MailboxRow } from "../mailboxes/store.ts";
@@ -44,8 +48,9 @@ export type HealthStatus = (typeof HEALTH_STATUSES)[number];
 export type MailboxDomainState = SendingDomainStatus | "not_added";
 
 export interface MailboxSending {
-  /** The bounce rate paused its sends until a person resumes them. */
+  /** Its sends are paused until a person resumes them, and why (CR-169). */
   readonly paused: boolean;
+  readonly pauseReason: PauseReason | null;
   readonly pausedAt: number | null;
   /** Slots taken today (UTC) and today's cap on the ramp. */
   readonly slotsToday: number;
@@ -55,6 +60,9 @@ export interface MailboxSending {
   readonly rampStepPerDay: number;
   readonly warming: boolean;
   readonly bounces: { readonly sent: number; readonly bounced: number; readonly rate: number };
+  /** Of the same sends: refused by a spam filter or sender rule, and reported as spam. */
+  readonly refused: number;
+  readonly complaints: number;
   /** A bounce rate above this pauses the mailbox. */
   readonly pauseRate: number;
   readonly domain: MailboxDomainState;
@@ -119,6 +127,7 @@ function sendingOf(
   const dailyCap = pacing?.dailyCap ?? dailyCapOn(0, policy);
   return {
     paused: pacing?.paused ?? false,
+    pauseReason: pacing?.pausedFor ?? null,
     pausedAt: pacing?.pausedAt ?? null,
     slotsToday: pacing?.slotsToday ?? 0,
     dailyCap,
@@ -126,6 +135,8 @@ function sendingOf(
     rampStepPerDay: policy.rampStepPerDay,
     warming: dailyCap < policy.dailyCap,
     bounces: pacing?.bounces ?? { sent: 0, bounced: 0, rate: 0 },
+    refused: pacing?.refused ?? 0,
+    complaints: pacing?.complaints ?? 0,
     pauseRate: policy.bouncePauseRate,
     domain,
   };

@@ -80,6 +80,7 @@ export function stagingReads({ clock, state, scenario }) {
                   status,
                   sending: {
                     paused: false,
+                    pauseReason: null,
                     pausedAt: null,
                     slotsToday: sent,
                     dailyCap: RAMP_START_PER_DAY,
@@ -87,6 +88,8 @@ export function stagingReads({ clock, state, scenario }) {
                     rampStepPerDay: RAMP_STEP_PER_DAY,
                     warming: true,
                     bounces: { sent, bounced: 0, rate: 0 },
+                    refused: 0,
+                    complaints: 0,
                     pauseRate: BOUNCE_PAUSE_RATE,
                     domain: "passing",
                   },

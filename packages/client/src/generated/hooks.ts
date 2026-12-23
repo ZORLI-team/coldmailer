@@ -490,7 +490,7 @@ export const useRestoreSequence = createMutationHook("restoreSequence");
 /** Resume a paused campaign: every enrolment goes on from where it waited: `POST /v1/campaigns/{id}/resume`, needs `campaigns.launch`. */
 export const useResumeCampaign = createMutationHook("resumeCampaign");
 
-/** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
+/** Resume a paused mailbox: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
 export const useResumeMailboxSends = createMutationHook("resumeMailboxSends");
 
 /** Revoke an API key; it stops working at once: `DELETE /v1/api-keys/{id}`, needs `settings.update`. */

@@ -1,8 +1,8 @@
 /**
  * What stops a mailbox's sends until someone acts, as a Banner each
  * (design/screens/Mailboxes.dc.html): a mailbox signed out says so and
- * offers Reconnect (the connect screen, AC-F018-1); one the bounce rate
- * paused says how many bounced and offers Resume (AC-F021-3). Nothing was
+ * offers Reconnect (the connect screen, AC-F018-1); one a limit paused
+ * says how many bounced, were refused or were reported as spam and offers Resume (AC-F021-3). Nothing was
  * lost either way. One whose replies keep failing to be read says since
  * when, since a missed reply lets follow-ups go on (CR-139).
  */
@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { mxw } from "../../components/messages.ts";
 import type { MailboxHealth } from "../queries.ts";
 import { formatMoment } from "../../../../lib/format.ts";
-import { needsAction, notRead, percent } from "./labels.ts";
+import { needsAction, notRead, pausedWords } from "./labels.ts";
 
 export interface AttentionProps {
   mailboxes: readonly MailboxHealth[];
@@ -69,13 +69,7 @@ function Actions({ mailboxes, busy, onResume, mayResume }: AttentionProps) {
           ) : undefined
         }
       >
-        <strong>{mxw("mailboxes.paused.title", { address: mailbox.address })}</strong>{" "}
-        {mxw("mailboxes.paused.text", {
-          bounced: mailbox.sending.bounces.bounced,
-          sent: mailbox.sending.bounces.sent,
-          rate: percent(mailbox.sending.bounces.rate),
-          limit: percent(mailbox.sending.pauseRate),
-        })}
+        <strong>{pausedWords(mailbox).title}</strong> {pausedWords(mailbox).text}
       </Banner>
     ),
   );

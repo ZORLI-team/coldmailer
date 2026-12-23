@@ -97,13 +97,15 @@ export type SlotAnswer =
 export type ReserveSlotAnswer =
   SlotAnswer | { readonly ok: false; readonly reason: "reconnect_needed" | "stopped" };
 
-/** Slots and bounces older than the bounce window (and today) are no longer needed. */
+/** Slots and problems older than the bounce window (and today) are no longer needed. */
 export function pruned(state: PacingState, now: number): PacingState {
   const keepFrom = Math.min(now - BOUNCE_PAUSE_WINDOW_DAYS * MS_PER_DAY, dayOf(now) * MS_PER_DAY);
   return {
     ...state,
     slots: state.slots.filter((slot) => slot.at >= keepFrom),
     bounces: state.bounces.filter((bounce) => bounce.at >= keepFrom),
+    refusals: state.refusals.filter((refusal) => refusal.at >= keepFrom),
+    complaints: state.complaints.filter((complaint) => complaint.at >= keepFrom),
   };
 }
 

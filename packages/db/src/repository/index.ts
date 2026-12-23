@@ -6,6 +6,7 @@ export {
 } from "./database.ts";
 export { DB_ERRORS } from "./errors.ts";
 export {
+  countDistinct,
   containsAny,
   countAll,
   increment,

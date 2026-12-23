@@ -1897,7 +1897,7 @@ export interface Operations {
     output: Schemas.Campaign;
     errorStatus: 401 | 403 | 404 | 409 | 422;
   };
-  /** Resume a mailbox the bounce rate paused: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
+  /** Resume a paused mailbox: `POST /v1/mailboxes/{id}/resume`, needs `mailboxes.connect`. */
   resumeMailboxSends: {
     input: {
       path: {

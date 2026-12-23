@@ -100,7 +100,7 @@ All numbers are in `docs/plan/CONSTANTS.md`; these are the ones users feel.
 | Spacing between sends | 4 to 9 minutes, random | No bursts |
 | Send window | 08:00 to 17:30, Monday to Friday, prospect's time | Working hours |
 | Mailboxes per sending domain | 3 | Limits damage from one domain |
-| Mailbox pause | Bounces above 3% over 7 days | Stop damage early |
+| Mailbox pause | Bounces above 3%, spam-filter refusals above 5% or spam reports above 0.3% over 7 days | Stop damage early |
 | Undo window after approval | 30 seconds | Catch mistakes |
 | First email length | 120 words, no links | Deliverability |
 | Triage confidence for automatic labels | 0.7 | Below it a person decides |

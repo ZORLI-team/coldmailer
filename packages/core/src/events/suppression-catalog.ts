@@ -45,4 +45,15 @@ export const SUPPRESSION_EVENTS = Object.freeze({
     }),
     { topic: "send" },
   ),
+  /** As version 1, with `complained`: they reported an email as spam (CR-169). */
+  contactSuppressedV2: defineEvent(
+    "contact.suppressed",
+    2,
+    z.strictObject({
+      addressHash,
+      reason: z.enum(["unsubscribed", "bounced", "deleted", "manual", "complained"]),
+      contactId: idSchema("ct").nullable(),
+    }),
+    { topic: "send" },
+  ),
 });

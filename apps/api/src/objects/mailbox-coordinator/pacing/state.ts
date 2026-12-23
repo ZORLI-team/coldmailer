@@ -11,6 +11,15 @@ import { z } from "zod";
 /** A send's key: the send interface's idempotency key for the message. */
 export const slotKeySchema = z.string().min(1).max(200);
 
+/** What paused the mailbox's sends: a limit it passed, or a person. */
+export const PAUSE_REASONS = Object.freeze([
+  "bounce_rate",
+  "refusal_rate",
+  "complaint_rate",
+  "manual",
+] as const);
+export type PauseReason = (typeof PAUSE_REASONS)[number];
+
 const timed = z.strictObject({ key: slotKeySchema, at: z.number().int() });
 
 /** The ramp's progress in days the mailbox had slots on: a pause does not climb it (CR-139). */
@@ -40,10 +49,15 @@ export const pacingStateSchema = z.strictObject({
   slots: z.array(slot).readonly(),
   /** Bounces the inbound sync reported, kept for the bounce window. */
   bounces: z.array(timed).readonly(),
+  /** Sends refused by a spam filter or sender rule, and sends reported as spam (CR-169). */
+  refusals: z.array(timed).readonly().default([]),
+  complaints: z.array(timed).readonly().default([]),
   /** When a person last resumed the mailbox: the bounce window starts no earlier. */
   windowStartsAt: z.number().int().nullable(),
-  /** Set while the bounce rate keeps the mailbox's sends paused. */
+  /** Set while the mailbox's sends are paused. */
   pausedAt: z.number().int().nullable(),
+  /** Why; null while not paused, and in a pause kept before CR-169 (the bounce rate's). */
+  pausedFor: z.enum(PAUSE_REASONS).nullable().default(null),
   /** When the next catch-up sync is due, or null before the mailbox is known. */
   catchUpAt: z.number().int().nullable(),
   lastCatchUpAt: z.number().int().nullable(),
@@ -69,8 +83,11 @@ export function newPacingState(identity: PacingIdentity): PacingState {
     rampDays: null,
     slots: [],
     bounces: [],
+    refusals: [],
+    complaints: [],
     windowStartsAt: null,
     pausedAt: null,
+    pausedFor: null,
     catchUpAt: null,
     lastCatchUpAt: null,
     stopped: false,

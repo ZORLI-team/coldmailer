@@ -4,7 +4,8 @@
  * carry ids, counts and codes, never an address, subject or body; a bounced
  * recipient is named by its address hash only (as the suppression list
  * keeps it). `mail.notification_received` (the push wake-up) is in
- * `catalog.ts` with the Gmail adapter's events.
+ * `catalog.ts` with the Gmail adapter's events. `mailbox.paused` is
+ * here too, for the same line limit.
  */
 import { z } from "zod";
 import { idSchema } from "../ids/index.ts";
@@ -24,6 +25,14 @@ export const THREAD_MATCH_RULES = Object.freeze([
   "provider_thread",
   "sender_subject",
   "new_thread",
+] as const);
+
+/** The ARF feedback types that mean the person does not want the mail. */
+export const COMPLAINT_FEEDBACK_TYPES = Object.freeze([
+  "abuse",
+  "fraud",
+  "opt-out",
+  "opt-out-list",
 ] as const);
 
 export const INBOUND_EVENTS = Object.freeze({
@@ -92,6 +101,49 @@ export const INBOUND_EVENTS = Object.freeze({
         .regex(/^[245]\.\d{1,3}\.\d{1,3}$/)
         .nullable(),
       recipientHash: z.string().regex(/^[0-9a-f]{64}$/),
+    }),
+    { topic: "mail" },
+  ),
+  /**
+   * A complaint report (RFC 5965, ARF) says someone marked a message the
+   * workspace sent as spam (CR-169). The person is suppressed everywhere and
+   * the report counts against the mailbox that sent it, which may not be the
+   * one the report arrived in. Subject: `message:<complained>`.
+   */
+  complaintReceived: defineEvent(
+    "complaint.received",
+    1,
+    z.strictObject({
+      complainedMessageId: idSchema("msg"),
+      mailboxId: idSchema("mbx"),
+      feedbackType: z.enum(COMPLAINT_FEEDBACK_TYPES),
+      recipientHash: z.string().regex(/^[0-9a-f]{64}$/),
+    }),
+    { topic: "mail" },
+  ),
+  /** Sends from the mailbox are paused (Reconnect needed; the bounce pause is T-027's). */
+  mailboxPaused: defineEvent(
+    "mailbox.paused",
+    1,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      reason: z.enum(["reconnect_needed", "bounce_rate"]),
+    }),
+    { topic: "mail" },
+  ),
+  /** As version 1, with a person's pause and the refusal and complaint limits (CR-168, CR-169). */
+  mailboxPausedV2: defineEvent(
+    "mailbox.paused",
+    2,
+    z.strictObject({
+      mailboxId: idSchema("mbx"),
+      reason: z.enum([
+        "reconnect_needed",
+        "bounce_rate",
+        "manual",
+        "refusal_rate",
+        "complaint_rate",
+      ]),
     }),
     { topic: "mail" },
   ),

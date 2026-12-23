@@ -12,12 +12,12 @@
  *   date (OUT_OF_OFFICE_PAUSE_DAYS without one) once no earlier reply
  *   holding it waits for triage; held enrolments that nothing stopped or
  *   paused go on;
- * - `bounce.detected` (hard): stops the enrolment whose step bounced;
  * - `credential.connected`, `mailbox.resumed`, `mailbox.health_changed` to
  *   healthy and `domain.checked` passing: enrolments paused because their
  *   mailbox or domain could not send (`sending_blocked`) go on at once
  *   (CR-123); they pause again if it still cannot; so do they when the
  *   workspace turns "Pause all sending" off (`setting.changed`, FLOW-3);
+ * - in `bounce-stop.ts`: `bounce.detected`;
  * - and in `stop-handlers.ts`: `contact.suppressed`, `credential.removed`,
  *   `workspace.archived` and `meeting.booked`.
  *
@@ -37,7 +37,6 @@ import { workerDeps, type SequenceDeps } from "./deps.ts";
 import type { StopReason } from "./events.ts";
 import { outOfOfficeResumeAt, settledThrough } from "./replies.ts";
 import { sendingPauseSection, sendingPaused } from "./settings.ts";
-import { findEnrollment } from "./store.ts";
 import {
   changeEach,
   pauseEnrollment,
@@ -210,35 +209,6 @@ export function triageApplier(deps: SequenceDeps = workerDeps): EventHandler {
         }),
       );
       await wakeAll(deps, context, [...changed]);
-    },
-  } satisfies EventHandler);
-}
-
-const bouncePayload = z.object({
-  bouncedMessageId: idSchema("msg"),
-  kind: z.enum(["hard", "soft"]),
-});
-const stepKey = z.string().regex(/^(enr_[0-9A-HJKMNP-TV-Z]{26}):\d+$/);
-
-export function bounceStopper(deps: SequenceDeps = workerDeps): EventHandler {
-  return Object.freeze({
-    name: SEQUENCE_HANDLERS.bounceStopped,
-    async handle(event: EventEnvelope, context: HandlerContext) {
-      const payload = parseWith(bouncePayload, event.payload, {
-        source: "bounce.detected payload",
-      });
-      if (payload.kind !== "hard") return;
-      const workspaceId = workspaceOf(event);
-      const runtime = await deps.runtime();
-      const bounced = await findMessage(runtime.db, workspaceId, payload.bouncedMessageId);
-      const key = stepKey.safeParse(bounced?.idempotencyKey);
-      if (!key.success) return;
-      const enrollmentId = key.data.slice(0, key.data.indexOf(":"));
-      const row = await findEnrollment(runtime.db, workspaceId, enrollmentId);
-      if (row === null) return;
-      const change = changeContext(runtime, event, context);
-      const stopped = await stopEnrollment(change, row, "bounced", payload.bouncedMessageId);
-      if (stopped !== null) await wakeAll(deps, context, [row.id as Id<"enr">]);
     },
   } satisfies EventHandler);
 }

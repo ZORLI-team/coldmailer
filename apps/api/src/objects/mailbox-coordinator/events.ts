@@ -34,9 +34,10 @@ export function mailboxEvent(
   cause: Cause,
   type: CoordinatorEventType,
   payload: Record<string, unknown>,
+  version = 1,
 ): EventInput {
   return createEvent(
-    getEvent(type, 1),
+    getEvent(type, version),
     {
       workspaceId: state.workspaceId,
       correlationId: cause.correlationId,
