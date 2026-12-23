@@ -38,6 +38,8 @@ export const fitScores = sqliteTable(
     model: text("model"),
     provider: text("provider"),
     promptVersion: text("prompt_version"),
+    /** SHA-256 of what decided a model score (CR-178); a run with the same one keeps the score. */
+    inputsHash: text("inputs_hash"),
     scoredAt: integer("scored_at").notNull(),
     /** BuildBase user id of the person who moved it back, and when; null otherwise. */
     movedBackBy: text("moved_back_by"),

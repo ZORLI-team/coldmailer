@@ -14,6 +14,7 @@
  * | `tools` | Tools and software it says it uses. |
  * | `signals` | The persona's buying signals its pages show. |
  * | `evidence` | Quotes that back the fields: the page's number, the exact words, the field. |
+ * | `ruled_out` | For each rule that rules a company out: whether its pages show it, and the quote (CR-178). |
  *
  * Every quote is checked against the stored page before it is kept
  * (`evidence.ts`); the rest of the answer is stored as the brief's facts.
@@ -58,6 +59,16 @@ export const extractionSchema = z.object({
       supports: z.enum(EVIDENCE_FIELDS),
     }),
   ),
+  ruled_out: z
+    .array(
+      z.object({
+        rule: z.number().int().positive(),
+        shown: z.boolean(),
+        page: z.number().int().positive().nullable(),
+        quote: z.string().max(RESEARCH_PAGE_TEXT_MAX_CHARACTERS).nullable(),
+      }),
+    )
+    .default([]),
 });
 export type ExtractionAnswer = z.output<typeof extractionSchema>;
 

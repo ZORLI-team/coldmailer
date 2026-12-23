@@ -46,7 +46,7 @@ export async function evaluateFitCase(
     {
       persona,
       threshold: persona.threshold,
-      company: { ...row, research: researchLines(company.brief, facts) },
+      company: { ...row, teamSize: facts.teamSize, research: researchLines(company.brief, facts) },
       facts: factsFor(row, {
         thinReason: null,
         brief: company.brief,

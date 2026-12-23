@@ -43,6 +43,10 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 ### Fixed
 
+- A company's fit score stays the same when nothing about it changed (CR-178). Researching it again used to give a slightly different score, which could move it in or out of Review.
+  - A company is scored again when its pages, its imported details or the persona change.
+  - What a persona rules out is now looked for on the company's pages, and counts only with a quote found there. When nobody knows how many people work there, the reason says so instead of guessing.
+  - Self-hosters: migration `0064_fit_inputs` adds one empty column. No new resource, permission or console step.
 - People you are already emailing no longer come back into **Review** (CR-177). Calibration leaves out companies in a running sequence, even if its sample is then smaller, and Review leaves out the people in one.
   - Approving a newer first email for someone already being emailed now says so and changes nothing. Before, it looked approved but was never sent. Stop their sequence first to send the new one.
   - API: `POST /v1/review/{contactId}/approve` answers `review.already_emailing` (409) in that case.

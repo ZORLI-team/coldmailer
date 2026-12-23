@@ -10,7 +10,7 @@ import type { SignalReading } from "@ce/core/site-signals";
 import type { ResearchPage } from "@ce/db";
 import type { Extraction } from "./extract/extract.ts";
 import type { SiteThinReason } from "./fetch/fetcher.ts";
-import type { ExtractFocus } from "./prompts/extract-v1.ts";
+import type { ExtractFocus } from "./prompts/extract-v2.ts";
 
 /** What the steps hand on: small, plain data (a Workflow keeps each step's answer). */
 export interface ResearchState {

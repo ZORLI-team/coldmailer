@@ -46,6 +46,11 @@ export interface ResearchFacts {
   hiring: string[];
   tools: string[];
   signals: string[];
+  /**
+   * The persona's rules that rule a company out, each with the words of its
+   * pages that show it, or null when they do not (CR-178). Missing before it.
+   */
+  disqualifiers?: { rule: string; quote: string | null }[];
 }
 
 export const researchBriefs = sqliteTable(
