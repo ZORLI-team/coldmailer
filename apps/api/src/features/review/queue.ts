@@ -27,6 +27,7 @@ export function addressOf(email: ContactEmailRow | undefined) {
     : {
         address: email.address,
         status: email.status,
+        reason: email.reason,
         source: email.source,
         checkedAt: email.checkedAt,
       };

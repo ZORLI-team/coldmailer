@@ -102,6 +102,8 @@
   "review.contact.title": "Contact",
   "review.contact.noName": "Name not found",
   "review.address.valid": "Verified",
+  "review.address.imported": "Imported, mailbox not checked",
+  "review.address.patternMatch": "Mailbox not checked",
   "review.address.risky": "Risky",
   "review.address.invalid": "Invalid",
   "review.address.unchecked": "Not checked",

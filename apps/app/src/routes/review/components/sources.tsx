@@ -10,7 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { rw } from "./messages.ts";
 import type { ReviewItem } from "../queries.ts";
 import { evidenceId } from "./first-email.tsx";
-import { addressSourceKey, addressStatusKey } from "./labels.ts";
+import { addressSourceKey, addressStatusKey, mailboxUncheckedKey } from "./labels.ts";
 import { formatDay } from "../../../lib/format.ts";
 
 const TONES = {
@@ -19,6 +19,15 @@ const TONES = {
   invalid: "critical",
   unchecked: "waiting",
 } as const;
+
+function AddressChip({ email }: { email: NonNullable<ReviewItem["contact"]["email"]> }) {
+  const unchecked = mailboxUncheckedKey(email.status, email.reason);
+  return (
+    <StatusChip tone={unchecked === null ? TONES[email.status] : TONES.unchecked}>
+      {rw(unchecked ?? addressStatusKey(email.status))}
+    </StatusChip>
+  );
+}
 
 function Contact({ item }: { item: ReviewItem }) {
   const { contact } = item;
@@ -33,9 +42,7 @@ function Contact({ item }: { item: ReviewItem }) {
         <>
           <span className="ce-review__address">
             {contact.email.address}
-            <StatusChip tone={TONES[contact.email.status]}>
-              {rw(addressStatusKey(contact.email.status))}
-            </StatusChip>
+            <AddressChip email={contact.email} />
           </span>
           <span className="ce-review__muted ui-small">
             {rw("review.address.found", {

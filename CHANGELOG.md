@@ -8,6 +8,7 @@ User-visible changes, newest first. Self-hosters: read this before each upgrade 
 
 - First emails no longer open with an ad tag found on a prospect's site (CR-170). They open on what the company sells or whom it serves, and mention online booking, live chat or a job board only when it supports the problem you solve (prompt `angles.first_email.v4`).
   - Ad signals now say what is known, for example "Has a Meta pixel" instead of "Runs Meta (Facebook) ads". They still filter companies and work in persona rules. Drafts already written do not change: research a company again for a new one.
+- **Review** no longer calls an address "Verified" when nobody checked its mailbox (CR-171). An imported address says "Imported, mailbox not checked", and one made from the company's address pattern says "Mailbox not checked". Who may be enrolled does not change. The API and agent tools answer the `reason` beside the status.
 - The product is now called Zorli (CR-149, decision D-014). It was Footnote in the app and coldmailer in the docs.
   - The app, the site, the docs, agent prompts, alerts and the logo say Zorli. A browser tab may keep the old icon until its cache clears.
   - Machine names that follow the brand change from `coldmailer` to `zorli`: the MCP server's name, export file names (`zorli-export-<id>.zip`) and the research crawler's user agent. A website whose robots.txt names `coldmailer-research` needs a rule for `zorli-research`.

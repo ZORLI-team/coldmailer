@@ -174,7 +174,7 @@ From the first launch, Home opens with **Now**: replies to answer, first emails 
 
 **Takes** a few minutes a day.
 
-Every first email waits for you in **Review**, best fit first, with the research behind each claim. **Approve and enrol** enrols the contact and sends it on the campaign's schedule (there is no undo, so check the email first), **Edit draft** changes it first, and **Reject** skips the company with a reason.
+Every first email waits for you in **Review**, best fit first, with the research behind each claim. **Approve and enrol** enrols the contact and sends it on the campaign's schedule (there is no undo, so check the email first), **Edit draft** changes it first, and **Reject** skips the company with a reason. An address marked **Mailbox not checked** is well formed and its domain accepts mail, but nobody checked that the person's mailbox exists.
 
 ![Review: a first email with its evidence](../screenshots/review/1280-light.png)
 

@@ -28,6 +28,17 @@ const STATUS_KEYS: Readonly<Record<string, ReviewWord>> = {
   unchecked: "review.address.unchecked",
 };
 
+/** Valid addresses whose mailbox no one checked: only the domain or its pattern was (CR-171). */
+const MAILBOX_UNCHECKED_KEYS: Readonly<Record<string, ReviewWord>> = {
+  imported: "review.address.imported",
+  pattern_match: "review.address.patternMatch",
+};
+
+/** The words for a valid address whose mailbox was not checked, or null for any other. */
+export function mailboxUncheckedKey(status: string, reason: string): ReviewWord | null {
+  return status === "valid" ? (MAILBOX_UNCHECKED_KEYS[reason] ?? null) : null;
+}
+
 export function addressStatusKey(status: string): ReviewWord {
   return STATUS_KEYS[status] ?? "review.address.unchecked";
 }
