@@ -105,3 +105,8 @@ export function isLatestSiteSignal(
 ): SQL {
   return sql`${run} = (select max(t.run) from site_signals t where t.workspace_id = ${workspace} and t.company_id = ${company} and t.code = ${code})`;
 }
+
+/** How many different values a column has over a group: for `aggregate`. */
+export function countDistinct(column: SQLiteColumn): SQL<number> {
+  return sql<number>`count(distinct ${column})`;
+}

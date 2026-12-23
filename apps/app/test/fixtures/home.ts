@@ -65,6 +65,14 @@ export function sendingDomain(overrides: Record<string, unknown> = {}) {
     main: false,
     sendsPaused: false,
     mailboxes: { addresses: ["sam@brightside.example"], max: 3 },
+    delivery: {
+      windowDays: 30,
+      sent: 0,
+      bounced: 0,
+      refused: 0,
+      softBounced: 0,
+      complained: 0,
+    },
     records: [],
     ...overrides,
   };

@@ -23,6 +23,7 @@ export {
   type EventInput,
   type EventTopic,
 } from "./envelope.ts";
+export { COMPLAINT_FEEDBACK_TYPES } from "./inbound-catalog.ts";
 export { EVENT_ERRORS } from "./errors.ts";
 export {
   causedBy,

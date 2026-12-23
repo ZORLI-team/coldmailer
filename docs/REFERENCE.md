@@ -159,6 +159,21 @@ Views: My inbox (owned mailboxes plus assigned threads), Team (shared mailboxes)
 | Export data | Yes | Yes | No | No |
 | Members and billing | Yes | Members only | No | No |
 
+## Delivery problems
+
+What went wrong with an email after it was sent (CR-169), read from the reports that come back to the workspace's mailboxes. Each is kept once per email and person in `delivery_problems`, without the address or the report's text.
+
+| Problem | How it is known | The person | The mailbox |
+| --- | --- | --- | --- |
+| Bounced | A permanent failure: the address does not exist | Never emailed again; their sequence stops | Pauses above BOUNCE_PAUSE_RATE |
+| Refused | A policy or spam-filter status (x.7.x), or a refusal whose text speaks of spam. Exchange's rules about who may write to one address are not counted | 5.7.x: their sequence stops, and the address is not suppressed. 4.7.x: goes on | Pauses above REFUSAL_PAUSE_RATE, from REFUSAL_PAUSE_MIN refusals |
+| Soft bounced | Any other temporary failure, a full mailbox included | Their sequence stops at the SOFT_BOUNCE_STOP_EMAILS'th email to them that soft bounces | Goes on |
+| Reported as spam | A complaint report (RFC 5965) of type `abuse`, `fraud`, `opt-out` or `opt-out-list` that names an email the workspace sent | Never emailed again, in any workspace; their sequence stops | Pauses above COMPLAINT_PAUSE_RATE, from COMPLAINT_PAUSE_MIN reports |
+
+A provider's sending limit (5.4.5) is about the mailbox, so it stops no one's sequence. The three rates share the bounce pause's window. The person must be someone the email went to, so a forged report can stop no one else.
+
+Mailboxes, Sending domains shows each domain's counts over DOMAIN_DELIVERY_WINDOW_DAYS. It shows no spam rate: Gmail sends no complaint reports, so a rate made from the reports received would look better than the truth. Gmail's own rate is in [Google Postmaster Tools](https://postmaster.google.com/), and covers personal Gmail addresses only. Yahoo sends reports for each domain enrolled in its [Complaint Feedback Loop](https://senders.yahooinc.com/complaint-feedback-loop); the reporting address must be a mailbox connected to the workspace.
+
 ## Unified inbox query
 
 One D1 query over the member's visible mailbox ids (cached VISIBLE_MAILBOX_CACHE_SECONDS), newest activity first, INBOX_PAGE_SIZE per page, keyset paging on (last_activity_at, id). Filter counts come from event-maintained counters. Search: FTS5 over subject, participants and cleaned body; operators from:, to:, mailbox:, company: become filters. Live updates through the WorkspaceLive Durable Object, filtered by visibility.

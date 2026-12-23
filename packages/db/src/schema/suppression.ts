@@ -9,7 +9,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { scopeColumns } from "./columns.ts";
 
 // Kept unexported: every value this registry exports is a table.
-const SUPPRESSION_REASONS = ["unsubscribed", "bounced", "deleted", "manual"] as const;
+const SUPPRESSION_REASONS = ["unsubscribed", "bounced", "deleted", "manual", "complained"] as const;
 export type SuppressionReason = (typeof SUPPRESSION_REASONS)[number];
 
 export const suppressions = sqliteTable(
@@ -20,7 +20,7 @@ export const suppressions = sqliteTable(
     addressHash: text("address_hash").primaryKey(),
     /** Why the address was first suppressed; a later reason never replaces it. */
     reason: text("reason", { enum: SUPPRESSION_REASONS }).notNull(),
-    /** The workspace the suppression came from (its link, reply, bounce or deletion). */
+    /** The workspace the suppression came from (its link, reply, bounce, spam report or deletion). */
     sourceWorkspaceId: text("source_workspace_id"),
     suppressedAt: integer("suppressed_at").notNull(),
   },

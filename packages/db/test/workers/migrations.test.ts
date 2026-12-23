@@ -32,6 +32,7 @@ const TABLES = [
   "data_exports",
   "data_keys",
   "dead_letters",
+  "delivery_problems",
   "dnc_domains",
   "draft_approvals",
   "draft_reminders",
@@ -194,6 +195,7 @@ describe("migrations on local D1", () => {
       "0058_bookings.sql",
       "0059_agent_gaps.sql",
       "0060_sender_details.sql",
+      "0061_delivery_problems.sql",
     ]);
   });
 

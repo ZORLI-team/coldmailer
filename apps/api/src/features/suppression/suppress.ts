@@ -6,7 +6,7 @@
  * changes nothing and emits nothing: the first reason stays, and the
  * enrolments were stopped when it was first suppressed. Callers: the
  * unsubscribe routes (`/u/{token}`), triage for unsubscribe replies (T-033),
- * bounces (T-031) and deleting a person (T-065).
+ * bounces (T-031), spam reports (CR-169) and deleting a person (T-065).
  */
 import { isConflict } from "@ce/core/errors";
 import { createEvent, getEvent, type EventInput } from "@ce/core/events";
@@ -68,7 +68,7 @@ function eventsOf(runtime: EventRuntime, request: SuppressRequest): EventInput[]
     );
   events.push(
     createEvent(
-      getEvent("contact.suppressed", 1),
+      getEvent("contact.suppressed", request.reason === "complained" ? 2 : 1),
       {
         ...envelope,
         payload: {

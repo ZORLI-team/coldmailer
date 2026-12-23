@@ -16,6 +16,7 @@ import { SettingsLock } from "../../settings/components/settings-lock.tsx";
 import { mxw } from "../components/messages.ts";
 import { AddDomain } from "./components/add-domain.tsx";
 import { CloudflareToken } from "./components/cloudflare-token.tsx";
+import { DeliveryTable } from "./components/delivery-table.tsx";
 import { DomainsTable } from "./components/domains-table.tsx";
 import { MainDomain } from "./components/main-domain.tsx";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -69,6 +70,7 @@ function SendingDomainsScreen() {
               write={changes.write}
               selector={changes.selector}
             />
+            <DeliveryTable domains={domains.data.items} />
           </>
         )}
         <MainDomain save={changes.saveMainDomain} />

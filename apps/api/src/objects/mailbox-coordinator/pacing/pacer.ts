@@ -9,7 +9,13 @@ import type { Id } from "@ce/core/ids";
 import { parseWith } from "@ce/core/validation";
 import type { TransitionContext } from "../transitions.ts";
 import type { Cause } from "../events.ts";
-import { bounceWindow, recordBounce, resume, type BounceWindow } from "./bounces.ts";
+import {
+  bounceWindow,
+  problemWindow,
+  recordProblem,
+  resume,
+  type BounceWindow,
+} from "./bounces.ts";
 import { caughtUp, runCatchUpSyncs, withCatchUp, type CatchUpAccessToken } from "./catch-up.ts";
 import { resolvePolicy, type PacingPolicyInput } from "./policy.ts";
 import {
@@ -33,8 +39,9 @@ import {
   pacingStateSchema,
   type PacingIdentity,
   type PacingState,
+  type PauseReason,
 } from "./state.ts";
-import { pausedForBounces, resumedByPerson } from "./transitions.ts";
+import { pausedByLimit, resumedByPerson } from "./transitions.ts";
 
 export interface PacerHost {
   readonly storage: DurableObjectStorage;
@@ -60,7 +67,12 @@ export interface PacingStatus {
   /** Today's cap (UTC day) on the ramp, and the slots taken today. */
   readonly dailyCap: number;
   readonly slotsToday: number;
+  /** What paused it; null while it is not paused. */
+  readonly pausedFor: PauseReason | null;
   readonly bounces: BounceWindow;
+  /** Sends refused by a spam filter, and reported as spam, in the bounces' window (CR-169). */
+  readonly refused: number;
+  readonly complaints: number;
   readonly catchUpAt: number | null;
   readonly lastCatchUpAt: number | null;
   readonly stopped: boolean;
@@ -134,7 +146,7 @@ export class Pacer {
   }
 
   recordBounce(input: BounceInput): Promise<PacingStatus> {
-    const { key, policy, correlationId, causationId, ...identity } = parseWith(
+    const { key, kind, policy, correlationId, causationId, ...identity } = parseWith(
       bounceInputSchema,
       input,
       { source: "coordinator recordBounce" },
@@ -142,10 +154,10 @@ export class Pacer {
     const resolved = resolvePolicy(policy);
     return this.#serial(async () => {
       const now = this.#host.now();
-      const result = recordBounce(await this.known(identity), key, resolved, now);
-      if (result.pause) {
+      const result = recordProblem(await this.known(identity), kind, key, resolved, now);
+      if (result.pause !== null) {
         const cause = { correlationId, causationId: causationId ?? null };
-        await pausedForBounces(this.#host.context(cause, identity), identity);
+        await pausedByLimit(this.#host.context(cause, identity), identity, result.pause);
       }
       return this.#status(await this.save(result.state), now, policy);
     });
@@ -228,7 +240,10 @@ export class Pacer {
       dailyCap: capAt(current, now, resolvePolicy(policy)),
       // The slots counting toward the cap now: the last 24 hours' and those queued.
       slotsToday: current.slots.filter((slot) => slot.at > now - MS_PER_DAY).length,
+      pausedFor: state.pausedAt === null ? null : (state.pausedFor ?? "bounce_rate"),
       bounces: bounceWindow(current, now),
+      refused: problemWindow(current, "refusal", now).bounced,
+      complaints: problemWindow(current, "complaint", now).bounced,
       catchUpAt: state.catchUpAt,
       lastCatchUpAt: state.lastCatchUpAt,
       stopped: state.stopped,

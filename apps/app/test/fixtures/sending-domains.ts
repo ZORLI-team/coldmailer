@@ -28,6 +28,14 @@ export function domain(overrides: Record<string, unknown> = {}) {
     main: false,
     sendsPaused: false,
     mailboxes: { addresses: ["hello@getbrightside.example"], max: 3 },
+    delivery: {
+      windowDays: 30,
+      sent: 412,
+      bounced: 0,
+      refused: 5,
+      softBounced: 0,
+      complained: 0,
+    },
     records: ["mx", "spf", "dkim", "dmarc"].map(pass),
     ...overrides,
   };

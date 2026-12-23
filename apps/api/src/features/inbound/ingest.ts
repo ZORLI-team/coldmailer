@@ -18,6 +18,8 @@
  *    row, the thread's writes and the events commit in one batch. A delivery
  *    report about a message the workspace sent adds `bounce.detected` for
  *    each recipient it names (AC-F025-3).
+ *
+ * A complaint report is acted on and never stored (`complaint.ts`, CR-169).
  */
 import { AppError, isConflict } from "@ce/core/errors";
 import type { EventInput } from "@ce/core/events";
@@ -32,6 +34,7 @@ import { settleStuck } from "../send/stuck.ts";
 import { addressHashOf, mailtoUnsubscribeOf } from "../suppression/index.ts";
 import { knownParty, type OutreachDirectory } from "./directory.ts";
 import type { BouncedRecipient } from "./dsn.ts";
+import { takeComplaint } from "./complaint.ts";
 import { INBOUND_ERRORS } from "./errors.ts";
 import { bounceDetected, storedEvents, type EventScope } from "./events.ts";
 import { matchThread, type MatchResult } from "./match.ts";
@@ -210,6 +213,10 @@ async function store(context: IngestContext, fetched: FetchedMail, mail: ParsedM
 export async function ingest(context: IngestContext, fetched: FetchedMail): Promise<IngestOutcome> {
   const mail = await parseMail(fetched.raw, context.logger);
   if (mail === null) return "skipped";
+  if (mail.complaint !== null && fetched.folder !== "sent") {
+    await takeComplaint(context, mail.complaint);
+    return "skipped";
+  }
   for (let attempt = 1; ; attempt += 1) {
     if (await isDuplicate(context, mail.rfcMessageId, fetched)) return "duplicate";
     try {

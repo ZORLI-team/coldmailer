@@ -12,6 +12,7 @@ const STOP_REASON: Readonly<Record<NonNullable<Enrolment["stopReason"]>, Sequenc
   unsubscribed: "sequences.stop.unsubscribed",
   suppressed: "sequences.stop.suppressed",
   bounced: "sequences.stop.bounced",
+  not_delivered: "sequences.stop.not_delivered",
   mailbox_unhealthy: "sequences.stop.mailbox_unhealthy",
   domain_not_ready: "sequences.stop.domain_not_ready",
   content_invalid: "sequences.stop.content_invalid",

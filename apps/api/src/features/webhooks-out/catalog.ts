@@ -13,6 +13,7 @@ export const WEBHOOK_EVENT_TYPES = Object.freeze([
   "triage.completed",
   "message.sent",
   "bounce.detected",
+  "complaint.received",
   "unsubscribe.received",
   "contact.suppressed",
   "draft.created",

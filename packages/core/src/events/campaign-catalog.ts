@@ -27,6 +27,8 @@
  *   emitted for its own reasons, so its readers are unchanged.
  * - `enrollment.stopped` version 3 (CR-158): version 2's reasons plus
  *   `meeting_booked`, emitted only for that reason.
+ * - `enrollment.stopped` version 4 (CR-169): version 3's reasons plus
+ *   `not_delivered`, emitted only for that reason.
  */
 import { z } from "zod";
 import { idSchema } from "../ids/index.ts";
@@ -50,6 +52,12 @@ export const ENROLLMENT_STOP_REASONS_V2 = Object.freeze([
 export const ENROLLMENT_STOP_REASONS_V3 = Object.freeze([
   ...ENROLLMENT_STOP_REASONS_V2,
   "meeting_booked",
+] as const);
+
+/** Version 4 (CR-169): their server refused an email, or two of them soft bounced. */
+export const ENROLLMENT_STOP_REASONS_V4 = Object.freeze([
+  ...ENROLLMENT_STOP_REASONS_V3,
+  "not_delivered",
 ] as const);
 
 const stopped = {
@@ -142,6 +150,13 @@ export const CAMPAIGN_EVENTS = Object.freeze({
     "enrollment.stopped",
     3,
     z.strictObject({ ...stopped, reason: z.enum(ENROLLMENT_STOP_REASONS_V3) }),
+    { topic: "send" },
+  ),
+  /** As version 3, with `not_delivered`. */
+  enrollmentStoppedV4: defineEvent(
+    "enrollment.stopped",
+    4,
+    z.strictObject({ ...stopped, reason: z.enum(ENROLLMENT_STOP_REASONS_V4) }),
     { topic: "send" },
   ),
 });

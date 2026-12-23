@@ -19,6 +19,7 @@ import {
 import { mailbox, sending } from "./fixtures/mailbox-health.ts";
 import { currentPath, renderAppAt } from "./fixtures/render-app.tsx";
 import { resetSdk } from "./fixtures/sdk.ts";
+import { FAILING } from "./fixtures/sending-domains.ts";
 
 vi.mock("@buildbase/sdk/react", async () => (await import("./fixtures/sdk.ts")).sdkModule);
 
@@ -44,6 +45,7 @@ const PAUSED = mailbox({
   provider: "smtp",
   sending: sending({
     paused: true,
+    pauseReason: "bounce_rate",
     pausedAt: 1,
     slotsToday: 6,
     dailyCap: 9,
@@ -60,36 +62,9 @@ const PRIVATE = mailbox({
   sending: sending({ paused: true }),
 });
 
-const pass = (kind: string) => ({
-  kind,
-  status: "pass",
-  problem: null,
-  found: [],
-  selector: null,
-  fix: null,
-});
-
 function domains(overrides: Record<string, unknown> = {}) {
   return {
-    items: [
-      {
-        id: "dom_01JD0000000000000000000001",
-        domain: "trybrightside.example",
-        status: "failing",
-        dkimSelector: null,
-        checkedAt: 1,
-        failingSince: 1,
-        main: false,
-        sendsPaused: true,
-        mailboxes: { addresses: ["sam@trybrightside.example"], max: 3 },
-        records: [
-          pass("mx"),
-          pass("spf"),
-          pass("dkim"),
-          { kind: "dmarc", status: "missing", problem: null, found: [], selector: null, fix: null },
-        ],
-      },
-    ],
+    items: [{ ...FAILING, mailboxes: { addresses: ["sam@trybrightside.example"], max: 3 } }],
     suggestions: [],
     mainDomain: "brightside.com",
     cloudflare: { connected: false, masked: null },
@@ -187,9 +162,25 @@ describe("the Mailboxes screen", () => {
     });
     expect(
       await screen.findByText(
-        "Sending resumed from hello@getbrightside.example. Bounces are counted afresh.",
+        "Sending resumed from hello@getbrightside.example. Bounces, refusals and spam reports are counted afresh.",
       ),
     ).toBeTruthy();
+  });
+
+  it.each([
+    ["refusal_rate", { refused: 6 }, "Paused for refusals", "refused 6 of its last 240 sends"],
+    [
+      "complaint_rate",
+      { complaints: 2 },
+      "Paused for spam reports",
+      "2 of its last 240 sends were reported as spam",
+    ],
+  ])("CR-169 a mailbox paused by %s says why", async (pauseReason, counts, status, text) => {
+    const paused = mailbox({ sending: sending({ paused: true, pauseReason, ...counts }) });
+    installNetwork(routes({ [HEALTH]: () => json(200, { items: [paused] }) }));
+    renderAppAt("/mailboxes");
+    expect(await screen.findByText(status)).toBeTruthy();
+    expect(document.body.textContent).toContain(text);
   });
 
   it("CR-139 only the one who connected a paused mailbox, or an Owner or Admin, may resume it", async () => {

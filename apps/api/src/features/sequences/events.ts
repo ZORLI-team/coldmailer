@@ -36,6 +36,8 @@ export const STOP_REASONS = Object.freeze([
   "do_not_contact",
   // Only in version 3 (CR-158).
   "meeting_booked",
+  // Only in version 4 (CR-169).
+  "not_delivered",
 ] as const);
 export type StopReason = (typeof STOP_REASONS)[number];
 
@@ -47,6 +49,7 @@ const STOP_REASONS_V2_ONLY: readonly StopReason[] = Object.freeze([
 
 /** The first version of `enrollment.stopped` that carries `reason`. */
 function stoppedVersion(reason: StopReason): number {
+  if (reason === "not_delivered") return 4;
   if (reason === "meeting_booked") return 3;
   return STOP_REASONS_V2_ONLY.includes(reason) ? 2 : 1;
 }
