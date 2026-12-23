@@ -7,6 +7,10 @@ import { z } from "zod";
 import { pacingPolicyInputSchema } from "./policy.ts";
 import { slotKeySchema, slotPrioritySchema } from "./state.ts";
 
+/** What went wrong with a send, as the mailbox's limits count it. */
+export const PROBLEM_KINDS = Object.freeze(["bounce", "refusal", "complaint"] as const);
+export type ProblemKind = (typeof PROBLEM_KINDS)[number];
+
 const cause = {
   correlationId: idSchema("cor"),
   causationId: idSchema("evt").nullish(),
@@ -28,12 +32,16 @@ export type ReserveSlotInput = z.input<typeof reserveSlotInputSchema>;
 export const releaseSlotInputSchema = z.strictObject({ key: slotKeySchema });
 export type ReleaseSlotInput = z.input<typeof releaseSlotInputSchema>;
 
-/** The inbound sync (T-031) reports each bounce of a send from the mailbox. */
+/**
+ * The inbound sync (T-031) reports each problem with a send from the mailbox:
+ * a hard bounce, or a refusal or spam report (CR-169).
+ */
 export const bounceInputSchema = z.strictObject({
   mailboxId: idSchema("mbx"),
   workspaceId: idSchema("ws"),
-  /** The bounced send's key, as its slot was reserved. */
+  /** The send's key, as its slot was reserved. */
   key: slotKeySchema,
+  kind: z.enum(PROBLEM_KINDS).default("bounce"),
   policy: pacingPolicyInputSchema.optional(),
   ...cause,
 });

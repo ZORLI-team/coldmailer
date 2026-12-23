@@ -20,9 +20,6 @@ export const COORDINATOR_EVENTS = Object.freeze({
   resumed: "mailbox.resumed",
 } as const);
 
-/** `mailbox.paused` is version 2 since CR-168, which adds why else a mailbox pauses. */
-const PAUSED_VERSION = 2;
-
 type CoordinatorEventType = (typeof COORDINATOR_EVENTS)[keyof typeof COORDINATOR_EVENTS];
 
 /** Why the coordinator acts: the chain it belongs to. */
@@ -37,9 +34,10 @@ export function mailboxEvent(
   cause: Cause,
   type: CoordinatorEventType,
   payload: Record<string, unknown>,
+  version = 1,
 ): EventInput {
   return createEvent(
-    getEvent(type, type === COORDINATOR_EVENTS.paused ? PAUSED_VERSION : 1),
+    getEvent(type, version),
     {
       workspaceId: state.workspaceId,
       correlationId: cause.correlationId,

@@ -5,6 +5,7 @@
  * MAX_MAILBOXES_PER_DOMAIN, and whether its sends are paused.
  */
 import { MAX_MAILBOXES_PER_DOMAIN } from "@ce/core/constants";
+import type { DomainDelivery } from "../deliverability/by-domain.ts";
 import type { DomainMailbox } from "./mailboxes.ts";
 import {
   DNS_RECORDS,
@@ -35,6 +36,8 @@ export interface DomainView {
   /** Cold sends from its mailboxes wait until it passes (AC-F022-1, AC-F022-2). */
   sendsPaused: boolean;
   mailboxes: { addresses: string[]; max: number };
+  /** How its email was received lately (CR-169). */
+  delivery: DomainDelivery;
   /** In the order MX, SPF, DKIM, DMARC; empty before the first check. */
   records: RecordView[];
 }
@@ -54,6 +57,7 @@ export function viewOf(
   row: DomainRow,
   mailboxes: readonly DomainMailbox[],
   mainDomain: string | null,
+  delivery: DomainDelivery,
 ): DomainView {
   const { checks } = row;
   return {
@@ -69,6 +73,7 @@ export function viewOf(
       addresses: mailboxes.map((mailbox) => mailbox.address),
       max: MAX_MAILBOXES_PER_DOMAIN,
     },
+    delivery,
     records:
       checks === null ? [] : DNS_RECORDS.map((kind) => recordOf(kind, row, checks, mailboxes)),
   };

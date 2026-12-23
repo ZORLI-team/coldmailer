@@ -149,7 +149,7 @@ export class MailboxCoordinator extends DurableObject<CoordinatorEnv> {
     await this.#pacer.release(input);
   }
 
-  /** A send from the mailbox bounced (AC-F021-3). */
+  /** A send from the mailbox bounced, was refused or was reported as spam (AC-F021-3, CR-169). */
   recordBounce(input: BounceInput): Promise<PacingStatus> {
     return this.#pacer.recordBounce(input);
   }

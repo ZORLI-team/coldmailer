@@ -3,7 +3,7 @@
  * connection status (the coordinator's health, or waiting for its owner),
  * and its sending: today's slots against today's cap on the ramp, whether
  * it is still warming up, the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS and
- * whether that rate (CR-045) or a person (CR-168) paused it, and its sending domain's state,
+ * whether that rate paused it (CR-045), and its sending domain's state,
  * since a domain that is not added or not passing pauses its sends too
  * (CR-139), and its reading: when the inbound sync last read it, and since
  * when and with what code its runs keep failing (CR-139). Members see their own mailboxes and
@@ -48,10 +48,10 @@ export type HealthStatus = (typeof HEALTH_STATUSES)[number];
 export type MailboxDomainState = SendingDomainStatus | "not_added";
 
 export interface MailboxSending {
-  /** The bounce rate or a person paused its sends until a person resumes them. */
+  /** Its sends are paused until a person resumes them, and why (CR-169). */
   readonly paused: boolean;
-  readonly pausedAt: number | null;
   readonly pauseReason: PauseReason | null;
+  readonly pausedAt: number | null;
   /** Slots taken today (UTC) and today's cap on the ramp. */
   readonly slotsToday: number;
   readonly dailyCap: number;
@@ -60,6 +60,9 @@ export interface MailboxSending {
   readonly rampStepPerDay: number;
   readonly warming: boolean;
   readonly bounces: { readonly sent: number; readonly bounced: number; readonly rate: number };
+  /** Of the same sends: refused by a spam filter or sender rule, and reported as spam. */
+  readonly refused: number;
+  readonly complaints: number;
   /** A bounce rate above this pauses the mailbox. */
   readonly pauseRate: number;
   readonly domain: MailboxDomainState;
@@ -124,14 +127,16 @@ function sendingOf(
   const dailyCap = pacing?.dailyCap ?? dailyCapOn(0, policy);
   return {
     paused: pacing?.paused ?? false,
+    pauseReason: pacing?.pausedFor ?? null,
     pausedAt: pacing?.pausedAt ?? null,
-    pauseReason: pacing?.pauseReason ?? null,
     slotsToday: pacing?.slotsToday ?? 0,
     dailyCap,
     warmedCap: policy.dailyCap,
     rampStepPerDay: policy.rampStepPerDay,
     warming: dailyCap < policy.dailyCap,
     bounces: pacing?.bounces ?? { sent: 0, bounced: 0, rate: 0 },
+    refused: pacing?.refused ?? 0,
+    complaints: pacing?.complaints ?? 0,
     pauseRate: policy.bouncePauseRate,
     domain,
   };

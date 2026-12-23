@@ -24,6 +24,10 @@ let dns: FakeDns;
 let browser: Browser;
 let admin: BrowserContext;
 
+/** The table of DNS checks: the one below it names the same domains (CR-169). */
+const checks = (page: Page) =>
+  page.getByRole("table", { name: "Sending domains and their DNS checks" });
+
 /** Setup with the code from the logs, BuildBase's details, sign-in, and the webhook secret. */
 async function finishSetup(page: Page): Promise<void> {
   await walkSetup(stack, page, WEBHOOK_SECRET);
@@ -33,7 +37,7 @@ async function openDomains(page?: Page): Promise<Page> {
   const opened = page ?? (await admin.newPage());
   await opened.goto(`${stack.appOrigin}/mailboxes/domains`);
   await opened.getByRole("heading", { level: 1, name: "Sending domains" }).waitFor();
-  await opened.getByRole("row").filter({ hasText: DEMO_DOMAIN }).waitFor();
+  await checks(opened).getByRole("row").filter({ hasText: DEMO_DOMAIN }).waitFor();
   return opened;
 }
 
@@ -58,7 +62,7 @@ afterAll(async () => {
 describe("sending domains in the browser", () => {
   it("AC-F022-1 AC-F022-2 shows the missing record, adds a domain checked at once, and Check now clears the pause", async () => {
     const page = await openDomains();
-    const demo = page.getByRole("row").filter({ hasText: DEMO_DOMAIN });
+    const demo = checks(page).getByRole("row").filter({ hasText: DEMO_DOMAIN });
     expect(await demo.getByText("Sends paused").count()).toBe(1);
     const fixes = page.getByRole("region", { name: "What to fix" });
     await fixes.getByText(`DMARC for ${DEMO_DOMAIN}`).waitFor();
@@ -76,7 +80,7 @@ describe("sending domains in the browser", () => {
     await form.getByLabel("Domain", { exact: true }).fill("getbrightside.example");
     await form.getByRole("button", { name: "Add and check" }).click();
     await page.getByText("getbrightside.example is added and checked.").waitFor();
-    const added = page.getByRole("row").filter({ hasText: "getbrightside.example" });
+    const added = checks(page).getByRole("row").filter({ hasText: "getbrightside.example" });
     await added.getByText("Ready to send").waitFor();
 
     dns.set(DEMO_DOMAIN, "MX", ["10 smtp.mail.example."]);

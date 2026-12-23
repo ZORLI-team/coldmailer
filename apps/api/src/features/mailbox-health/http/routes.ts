@@ -57,7 +57,8 @@ export const listMailboxHealthRoute = defineRoute({
     description:
       "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): " +
       "connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over " +
-      "BOUNCE_PAUSE_WINDOW_DAYS that pauses a mailbox above BOUNCE_PAUSE_RATE.",
+      "BOUNCE_PAUSE_WINDOW_DAYS that pauses a mailbox above BOUNCE_PAUSE_RATE, " +
+      "with the emails refused by spam filters or reported as spam.",
     responses: {
       200: json("The mailboxes, by address.", mailboxHealthListSchema),
       401: errorResponse("Not signed in."),
@@ -108,7 +109,7 @@ export const resumeMailboxRoute = defineRoute({
     tags: ["mailboxes"],
     summary: "Resume a paused mailbox",
     description:
-      "Lifts the pause (`mailbox.resumed`, reason `manual`); after a bounce pause the bounce window starts over. " +
+      "Lifts the pause (`mailbox.resumed`, reason `manual`) and, unless a person paused it, starts counting bounces, refusals and spam reports afresh. " +
       "A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
     request: { params: mailboxIdParamsSchema },
     responses: {

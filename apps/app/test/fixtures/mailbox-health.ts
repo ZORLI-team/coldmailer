@@ -4,14 +4,16 @@
 export function sending(overrides: Record<string, unknown> = {}) {
   return {
     paused: false,
-    pausedAt: null,
     pauseReason: null,
+    pausedAt: null,
     slotsToday: 18,
     dailyCap: 30,
     warmedCap: 30,
     rampStepPerDay: 2,
     warming: false,
     bounces: { sent: 240, bounced: 1, rate: 1 / 240 },
+    refused: 0,
+    complaints: 0,
     pauseRate: 0.03,
     domain: "passing",
     ...overrides,

@@ -1,6 +1,6 @@
 /**
  * The inbound sync's events (F-025): `message.received`, `message.stored`,
- * `message.skipped`, `thread.matched` and `bounce.detected`, under the
+ * `message.skipped`, `thread.matched`, `bounce.detected` and `complaint.received`, under the
  * mailbox's workspace with the run's correlation id and, when an event
  * caused the run, its id as the cause (CL-EVENT-04). The system is the
  * actor. Payloads carry ids, counts and codes only.
@@ -8,6 +8,7 @@
 import { createEvent, getEvent, type EventInput } from "@ce/core/events";
 import type { Id } from "@ce/core/ids";
 import type { EventRuntime } from "../../events/runtime.ts";
+import type { FeedbackType } from "./arf.ts";
 import type { BouncedRecipient } from "./dsn.ts";
 import type { ThreadPlan } from "./plan.ts";
 
@@ -20,7 +21,12 @@ export interface EventScope {
 }
 
 type InboundEventType =
-  "message.received" | "message.stored" | "message.skipped" | "thread.matched" | "bounce.detected";
+  | "message.received"
+  | "message.stored"
+  | "message.skipped"
+  | "thread.matched"
+  | "bounce.detected"
+  | "complaint.received";
 
 function event(
   scope: EventScope,
@@ -84,4 +90,18 @@ export function bounceDetected(
     status: recipient.status,
     recipientHash: recipient.addressHash,
   });
+}
+
+/** Someone reported a message as spam; `mailboxId` is the one that sent it, not the one told. */
+export function complaintReceived(
+  scope: EventScope,
+  complaint: {
+    complainedMessageId: Id<"msg">;
+    mailboxId: Id<"mbx">;
+    feedbackType: FeedbackType;
+    recipientHash: string;
+  },
+): EventInput {
+  const { complainedMessageId } = complaint;
+  return event(scope, "complaint.received", `message:${complainedMessageId}`, { ...complaint });
 }

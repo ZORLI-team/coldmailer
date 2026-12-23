@@ -64,6 +64,22 @@ describe("mailbox and system notifications", () => {
     expect((await sentEvents(workspaceId)).map((row) => row.subject)).toEqual([subject, subject]);
   });
 
+  it("CR-169 a mailbox paused for refusals or spam reports tells its owner which", async () => {
+    const { workspaceId, seeded, boxes } = await teamWithMailboxes(api, ["personal"]);
+    const [box] = boxes;
+    if (box === undefined) throw new Error("no mailbox");
+    for (const reason of ["refusal_rate", "complaint_rate", "manual"])
+      await handle(
+        pauseNotifier(harness.deps),
+        eventOf("mailbox.paused", workspaceId, `mailbox:${box.id}`, { mailboxId: box.id, reason }),
+      );
+    const messages = notificationsIn(api, seeded.workspace._id).map((n) => n.data?.["message"]);
+    expect(messages).toEqual([
+      expect.stringContaining("refused by spam filters"),
+      expect.stringContaining("reported as spam"),
+    ]);
+  });
+
   it("AC-F031-1 a failing sending domain tells the owners of its mailboxes, each once", async () => {
     const { workspaceId, seeded, member, colleague, boxes } = await teamWithMailboxes(api, [
       "personal",

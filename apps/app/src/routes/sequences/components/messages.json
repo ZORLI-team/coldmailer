@@ -121,6 +121,7 @@
   "sequences.stop.unsubscribed": "They unsubscribed",
   "sequences.stop.suppressed": "On the do-not-contact list",
   "sequences.stop.bounced": "Their address bounced",
+  "sequences.stop.not_delivered": "Their mail server refused or kept delaying the emails",
   "sequences.stop.mailbox_unhealthy": "Its mailbox could not send",
   "sequences.stop.domain_not_ready": "Its sending domain is not ready",
   "sequences.stop.content_invalid": "A fill-in had no value",

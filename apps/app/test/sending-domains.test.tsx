@@ -63,6 +63,21 @@ describe("the sending domains screen", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("CR-169 shows how each domain's email is received, and says its spam reports are no spam rate", async () => {
+    installNetwork(routes());
+    renderAppAt("/mailboxes/domains");
+    const part = await screen.findByRole("region", { name: "How your email is received" });
+    const row = within(part).getByRole("row", { name: /getbrightside\.example/ });
+    expect(
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["getbrightside.example", "412", "0", "5", "0", "0"]);
+    expect(part.textContent).toContain("no reports here does not mean no one did");
+    const link = within(part).getByRole("link", { name: "Open Google Postmaster Tools" });
+    expect(link.getAttribute("href")).toBe("https://postmaster.google.com/");
+  });
+
   it("CR-129 copies a failing record's host as well as its value", async () => {
     installNetwork(routes());
     const writeText = vi.fn(() => Promise.resolve());

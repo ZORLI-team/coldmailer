@@ -13,6 +13,7 @@ export * from "./drafts.ts";
 export * from "./fit.ts";
 export * from "./inbox.ts";
 export * from "./dead-letters.ts";
+export * from "./delivery-problems.ts";
 export * from "./mailboxes.ts";
 export * from "./messages.ts";
 export * from "./models.ts";

@@ -55,6 +55,25 @@ const recordSchema = z
   })
   .openapi("DnsRecordCheck");
 
+const problems = z.number().int().nonnegative();
+
+const deliverySchema = z
+  .object({
+    windowDays: z.number().int().positive().openapi({ description: "The days it covers." }),
+    sent: problems.openapi({ description: "Emails its mailboxes sent." }),
+    bounced: problems.openapi({ description: "Sent to an address that does not work." }),
+    refused: problems.openapi({
+      description:
+        "Turned down by a spam filter or sender rule: an early sign of a damaged domain.",
+    }),
+    softBounced: problems.openapi({ description: "Delayed, or not delivered for another reason." }),
+    complained: problems.openapi({
+      description:
+        "Reported as spam, in reports a provider sent. Gmail sends none, so this is not a spam rate: Gmail shows its own in Google Postmaster Tools.",
+    }),
+  })
+  .openapi("DomainDelivery");
+
 export const domainSchema = z
   .object({
     id: z.string(),
@@ -70,6 +89,7 @@ export const domainSchema = z
       description: "Its mailboxes may not send until all four records pass.",
     }),
     mailboxes: z.object({ addresses: z.array(z.string()), max: z.number().int() }),
+    delivery: deliverySchema,
     records: z.array(recordSchema),
   })
   .openapi("SendingDomain");

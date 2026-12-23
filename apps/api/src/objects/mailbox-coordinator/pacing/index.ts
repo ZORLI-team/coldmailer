@@ -33,5 +33,5 @@ export type {
   StartSyncInput,
   SyncNowInput,
 } from "./requests.ts";
-export type { PauseReason } from "./state.ts";
+export { PAUSE_REASONS, type PauseReason } from "./state.ts";
 export { dailyCapOn, type ReserveSlotAnswer, type SlotAnswer } from "./slots.ts";

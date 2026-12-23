@@ -2,6 +2,7 @@
   "triage.completed": "A reply was read and sorted",
   "message.sent": "An email was sent",
   "bounce.detected": "An email bounced",
+  "complaint.received": "Someone reported an email as spam",
   "unsubscribe.received": "Someone unsubscribed",
   "contact.suppressed": "An address joined the do-not-contact list",
   "draft.created": "A reply draft was written",

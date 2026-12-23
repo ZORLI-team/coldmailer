@@ -1306,6 +1306,7 @@
             },
             "required": ["addresses", "max"]
           },
+          "delivery": { "$ref": "#/components/schemas/DomainDelivery" },
           "records": { "type": "array", "items": { "$ref": "#/components/schemas/DnsRecordCheck" } }
         },
         "required": [
@@ -1318,8 +1319,41 @@
           "main",
           "sendsPaused",
           "mailboxes",
+          "delivery",
           "records"
         ]
+      },
+      "DomainDelivery": {
+        "type": "object",
+        "properties": {
+          "windowDays": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The days it covers."
+          },
+          "sent": { "type": "integer", "minimum": 0, "description": "Emails its mailboxes sent." },
+          "bounced": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sent to an address that does not work."
+          },
+          "refused": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Turned down by a spam filter or sender rule: an early sign of a damaged domain."
+          },
+          "softBounced": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Delayed, or not delivered for another reason."
+          },
+          "complained": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Reported as spam, in reports a provider sent. Gmail sends none, so this is not a spam rate: Gmail shows its own in Google Postmaster Tools."
+          }
+        },
+        "required": ["windowDays", "sent", "bounced", "refused", "softBounced", "complained"]
       },
       "DnsRecordCheck": {
         "type": "object",
@@ -2406,6 +2440,7 @@
               "address_not_enrollable",
               "do_not_contact",
               "meeting_booked",
+              "not_delivered",
               null
             ]
           },
@@ -2528,14 +2563,14 @@
             "properties": {
               "paused": {
                 "type": "boolean",
-                "description": "The bounce rate or a person paused its sends until a person resumes them."
+                "description": "Its sends are paused until a person resumes them."
               },
-              "pausedAt": { "type": ["integer", "null"] },
               "pauseReason": {
                 "type": ["string", "null"],
-                "enum": ["bounce_rate", "manual", null],
-                "description": "`bounce_rate`, or `manual` when a person paused it; null while not paused."
+                "enum": ["bounce_rate", "refusal_rate", "complaint_rate", "manual", null],
+                "description": "Why: too many bounces (`bounce_rate`), too many emails refused by spam filters (`refusal_rate`), too many reported as spam (`complaint_rate`), or a person (`manual`)."
               },
+              "pausedAt": { "type": ["integer", "null"] },
               "slotsToday": { "type": "integer", "minimum": 0 },
               "dailyCap": {
                 "type": "integer",
@@ -2557,6 +2592,16 @@
                 },
                 "required": ["sent", "bounced", "rate"]
               },
+              "refused": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Of the same sends, how many a spam filter or sender rule turned down."
+              },
+              "complaints": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Of the same sends, how many a provider reported as marked spam."
+              },
               "pauseRate": { "type": "number", "minimum": 0, "maximum": 1 },
               "domain": {
                 "type": "string",
@@ -2566,14 +2611,16 @@
             },
             "required": [
               "paused",
-              "pausedAt",
               "pauseReason",
+              "pausedAt",
               "slotsToday",
               "dailyCap",
               "warmedCap",
               "rampStepPerDay",
               "warming",
               "bounces",
+              "refused",
+              "complaints",
               "pauseRate",
               "domain"
             ]
@@ -7107,6 +7154,7 @@
                 "triage.completed",
                 "message.sent",
                 "bounce.detected",
+                "complaint.received",
                 "unsubscribe.received",
                 "contact.suppressed",
                 "draft.created",
@@ -7196,7 +7244,7 @@
             "type": "array",
             "items": { "type": "string" },
             "minItems": 1,
-            "maxItems": 18,
+            "maxItems": 19,
             "description": "The event types it takes.",
             "example": ["triage.completed"]
           }
@@ -7228,7 +7276,7 @@
             "type": "array",
             "items": { "type": "string" },
             "minItems": 1,
-            "maxItems": 18,
+            "maxItems": 19,
             "description": "The event types it takes.",
             "example": ["triage.completed"]
           },
@@ -12435,7 +12483,7 @@
         "operationId": "getMailboxHealth",
         "tags": ["mailboxes"],
         "summary": "Every mailbox's health and sending today",
-        "description": "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS that pauses a mailbox above BOUNCE_PAUSE_RATE.",
+        "description": "Your mailboxes and the shared ones (for Owners and Admins, also members' private ones, as metadata): connection status, today's sends against today's cap on the ramp, warm-up, and the bounce rate over BOUNCE_PAUSE_WINDOW_DAYS that pauses a mailbox above BOUNCE_PAUSE_RATE, with the emails refused by spam filters or reported as spam.",
         "x-permission": "resources.read",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "responses": {
@@ -12513,7 +12561,7 @@
         "operationId": "resumeMailboxSends",
         "tags": ["mailboxes"],
         "summary": "Resume a paused mailbox",
-        "description": "Lifts the pause (`mailbox.resumed`, reason `manual`); after a bounce pause the bounce window starts over. A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
+        "description": "Lifts the pause (`mailbox.resumed`, reason `manual`) and, unless a person paused it, starts counting bounces, refusals and spam reports afresh. A mailbox that is not paused is answered as it is; one that needs reconnecting stays paused.",
         "x-permission": "mailboxes.connect",
         "security": [{ "session": [] }, { "apiKey": [] }],
         "parameters": [

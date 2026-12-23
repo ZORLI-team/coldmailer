@@ -18,6 +18,10 @@ type OpenPage = () => Promise<Page>;
 const OUTREACH = "getbrightside.example";
 const MAIN = "brightside.example";
 
+/** The table of DNS checks: the one below it names the same domains (CR-169). */
+const checks = (page: Page) =>
+  page.getByRole("table", { name: "Sending domains and their DNS checks" });
+
 export async function shootSendingDomains(
   stack: Stack,
   newPage: OpenPage,
@@ -30,7 +34,7 @@ export async function shootSendingDomains(
     const domains = `${stack.appOrigin}/mailboxes/domains`;
     const opened = async (page: Page) => {
       await page.goto(domains);
-      await page.getByRole("row").filter({ hasText: "example.com" }).waitFor();
+      await checks(page).getByRole("row").filter({ hasText: "example.com" }).waitFor();
       await page.getByRole("region", { name: "What to fix" }).waitFor();
     };
     await shoot("", opened);
@@ -42,7 +46,11 @@ export async function shootSendingDomains(
       const form = page.getByRole("form", { name: "Add a sending domain" });
       await form.getByLabel("Domain", { exact: true }).fill(domain);
       await form.getByRole("button", { name: "Add and check" }).click();
-      await page.getByRole("row").filter({ hasText: domain }).getByText("Ready to send").waitFor();
+      await checks(page)
+        .getByRole("row")
+        .filter({ hasText: domain })
+        .getByText("Ready to send")
+        .waitFor();
       // The form clears itself once the add settles: fill the next domain only after that,
       // or the clearing empties it again.
       const field = form.getByLabel("Domain", { exact: true });
@@ -55,7 +63,7 @@ export async function shootSendingDomains(
     await page.close();
     await shoot("configured", async (shot) => {
       await opened(shot);
-      await shot
+      await checks(shot)
         .getByRole("row")
         .filter({ hasText: MAIN })
         .getByText("Main domain: replies only")

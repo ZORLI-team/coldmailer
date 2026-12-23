@@ -234,7 +234,7 @@ describe("bounce pause", () => {
     expect(await mailbox.stub.pauseSends(ask)).toMatchObject({
       paused: true,
       pausedAt: clock.now(),
-      pauseReason: "manual",
+      pausedFor: "manual",
     });
     await mailbox.stub.pauseSends(ask);
     for (const priority of ["cold", "reply"] as const)
@@ -243,7 +243,7 @@ describe("bounce pause", () => {
       ).toEqual({ ok: false, reason: "paused" });
     expect(await mailbox.stub.resumeSends({ correlationId })).toMatchObject({
       paused: false,
-      pauseReason: null,
+      pausedFor: null,
     });
     expect(await mailbox.stub.reserveSlot({ ...idsOf(mailbox), key: "cold" })).toMatchObject({
       ok: true,

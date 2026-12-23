@@ -1,5 +1,6 @@
 /** Answer schemas of the Mailboxes screen's routes (T-040). */
 import { z } from "@hono/zod-openapi";
+import { PAUSE_REASONS } from "../../../objects/mailbox-coordinator/pacing/index.ts";
 import { HEALTH_STATUSES } from "../health.ts";
 
 export const mailboxHealthSchema = z
@@ -23,12 +24,13 @@ export const mailboxHealthSchema = z
     }),
     sending: z.object({
       paused: z.boolean().openapi({
-        description: "The bounce rate or a person paused its sends until a person resumes them.",
+        description: "Its sends are paused until a person resumes them.",
+      }),
+      pauseReason: z.enum(PAUSE_REASONS).nullable().openapi({
+        description:
+          "Why: too many bounces (`bounce_rate`), too many emails refused by spam filters (`refusal_rate`), too many reported as spam (`complaint_rate`), or a person (`manual`).",
       }),
       pausedAt: z.number().int().nullable(),
-      pauseReason: z.enum(["bounce_rate", "manual"]).nullable().openapi({
-        description: "`bounce_rate`, or `manual` when a person paused it; null while not paused.",
-      }),
       slotsToday: z.number().int().nonnegative(),
       dailyCap: z.number().int().nonnegative().openapi({ description: "Today's cap on the ramp." }),
       warmedCap: z.number().int().nonnegative(),
@@ -38,6 +40,12 @@ export const mailboxHealthSchema = z
         sent: z.number().int().nonnegative(),
         bounced: z.number().int().nonnegative(),
         rate: z.number().min(0),
+      }),
+      refused: z.number().int().nonnegative().openapi({
+        description: "Of the same sends, how many a spam filter or sender rule turned down.",
+      }),
+      complaints: z.number().int().nonnegative().openapi({
+        description: "Of the same sends, how many a provider reported as marked spam.",
       }),
       pauseRate: z.number().min(0).max(1),
       domain: z.enum(["pending", "passing", "failing", "not_added"]).openapi({
