@@ -4,12 +4,8 @@ import type { MeetingRow } from "../../bookings/record.ts";
 import { siteSignalView, type SiteSignalRow } from "../../site-signals/index.ts";
 import type { CompanyRow, ContactRow } from "../companies.ts";
 import type { ImportRow } from "../store.ts";
-import type {
-  companySchema,
-  companySummarySchema,
-  contactSchema,
-  importSchema,
-} from "./schemas.ts";
+import type { companySchema, companySummarySchema, importSchema } from "./schemas.ts";
+import type { contactSchema } from "./contact-schema.ts";
 
 type CompanyFields = Omit<z.infer<typeof companySchema>, "people" | "siteSignals" | "meeting">;
 

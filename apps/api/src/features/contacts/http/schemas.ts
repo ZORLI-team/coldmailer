@@ -1,7 +1,7 @@
 /** Request and answer schemas of `/v1/contacts` (F-039). */
 import { IMPORT_FIELD_MAX_CHARACTERS } from "@ce/core/constants";
 import { z } from "@hono/zod-openapi";
-import { contactSchema } from "../../import/http/schemas.ts";
+import { contactSchema } from "../../import/http/contact-schema.ts";
 import { isTimeZone } from "../../sequences/window.ts";
 
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
