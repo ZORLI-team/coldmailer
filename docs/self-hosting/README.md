@@ -43,7 +43,7 @@ pnpm install
 
 ## 2. Make a Cloudflare API token
 
-In the dashboard: **My Profile** > **API Tokens** > **Create Token** > **Create Custom Token**. Give it these **Account** permissions, for your account only:
+In the dashboard: **My Profile** > **API Tokens** > **Create Token** > **Create Custom Token**. Give it these **Account** permissions. Under **Account Resources**, choose **Include** and the one account the instance will live in, not all accounts:
 
 | Permission               | Why                                                                                       |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
@@ -63,6 +63,14 @@ Copy the token once Cloudflare shows it. Put it in your shell without it landing
 read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
 ```
 
+If you belong to more than one Cloudflare account, name the one to use as well. Its id is in the dashboard's address, `dash.cloudflare.com/<account id>`. The script and every Wrangler command below read it, so you need no `--account-id`:
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=<your account id>
+```
+
+A new terminal keeps neither value: set both again before you run a later step there.
+
 Keep the token to yourself. The script sends it to Cloudflare's API and to Wrangler only; it never prints or saves it.
 
 ## 3. Create the resources
@@ -73,7 +81,7 @@ See what the script would do first. It only reads:
 node scripts/setup-cloudflare.mjs --dry-run
 ```
 
-Then run it. Add `--prefix <name>` to the first run if you want names other than `zorli-…` (later runs read it from `apps/api/wrangler.self-host.jsonc`), `--account-id <id>` if your token sees more than one account, and `--location weur` (or `enam`, `apac` and so on) to keep the database and bucket in one region:
+Then run it. Add `--prefix <name>` to the first run if you want names other than `zorli-…` (later runs read it from `apps/api/wrangler.self-host.jsonc`), and `--location` with the region nearest your team, for the database and the bucket: `weur`, `eeur`, `enam`, `wnam`, `apac` or `oc`. Choose it now, because neither can be moved later:
 
 ```bash
 node scripts/setup-cloudflare.mjs
@@ -188,7 +196,7 @@ When BuildBase deletes a workspace, Zorli archives it: nobody can act in it, its
 | What you see                                                       | What to do                                                                                                                                               |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Set CLOUDFLARE_API_TOKEN in your shell first`                     | Step 2. A new terminal does not keep it.                                                                                                                 |
-| `the API token sees 2 accounts; pass --account-id …`               | Add `--account-id <id>` with the one you want, on every run.                                                                                             |
+| `the API token sees 2 accounts; pass --account-id …`               | Set `CLOUDFLARE_ACCOUNT_ID` to the one you want (step 2). Better still, limit the token to that account.                                                 |
 | `Cloudflare answered 403 …` or `Authentication error`              | The token lacks a permission from step 2, or is limited to another account.                                                                              |
 | An error from `r2/buckets` mentioning R2                           | Turn on R2 once in the dashboard (R2 Object Storage), then run the script again.                                                                         |
 | An error from `queues` or a deploy error about Workflows           | The account needs the Workers Paid plan.                                                                                                                 |
