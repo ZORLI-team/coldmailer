@@ -15,6 +15,24 @@ export {
   type LintResult,
 } from "./lint.ts";
 export {
+  COMPANY_TAGS,
+  COMPANY_TAG_PREFIX,
+  customTagsSchema,
+  customTagValues,
+  emptySlots,
+  isSignatureTemplate,
+  mergeTagLevel,
+  mergeTagValueSchema,
+  renderBlock,
+  SENDER_TAG_PREFIX,
+  SENDER_TAGS,
+  UNSUBSCRIBE_LINK_TAG,
+  type CompanyTag,
+  type CustomTag,
+  type MergeTagLevel,
+  type SenderTag,
+} from "./merge-tags.ts";
+export {
   renderTemplate,
   type RenderedText,
   type SlotValues,

@@ -32,7 +32,10 @@ const MODEL = { name: "choose_model", title: "Choose or clear the model for a sl
 // CR-127: saving and removing a view share one tool, so attributes fit within MCP_TOOLS_MAX.
 const SAVED_VIEW = { name: "manage_saved_view", title: "Save or remove one of your inbox views" };
 
-const SIGNATURE = { name: "manage_signature", title: "Read or save your email signatures" };
+const SIGNATURE = {
+  name: "manage_signature",
+  title: "Read or save your email signatures, and what each mailbox's sender tags say",
+};
 const TEST_NOTE =
   "Sends one email to you, at the address you sign in with; sends no email to anyone else.";
 
@@ -75,6 +78,9 @@ export const WORKSPACE_DECISIONS: Readonly<Record<string, AgentDecision>> = Obje
   // CR-163: signatures, a test email to the person themselves, and reading a mailbox now.
   listSignatures: read({ group: action(SIGNATURE, "list") }),
   saveSignature: write(MAILBOXES, { group: action(SIGNATURE, "save") }),
+  // CR-164: the values of `{{sender_...}}`, which signatures use.
+  listSenderDetails: read({ group: action(SIGNATURE, "list_sender_details") }),
+  saveSenderDetails: write(MAILBOXES, { group: action(SIGNATURE, "save_sender_details") }),
   sendTestEmail: write(MAILBOXES, {
     name: "email_yourself_a_test",
     note: TEST_NOTE,

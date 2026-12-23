@@ -1,8 +1,8 @@
 /**
  * The workspace's compliance footer (CR-123, FLOW-2), from the
  * `compliance_footer` settings section: the postal address and opt-out line
- * every email sent outside a campaign ends with. Enrolling a contact by hand
- * needs both lines; a campaign's emails carry the campaign's own footer.
+ * every email sent outside a campaign ends with, and so do campaigns without
+ * a footer of their own (CR-164). Enrolling a contact by hand needs both.
  * Owners and Admins change it (`settings.update`).
  */
 import { Button, Field, Input, Loading, Notice, toast } from "@ce/ui";
@@ -10,26 +10,15 @@ import { useState, type SyntheticEvent } from "react";
 import { t } from "../../../messages/index.ts";
 import { sqw } from "./messages.ts";
 import { lw } from "../../campaigns/components/messages.ts";
+import type { SequenceChanges } from "../queries.ts";
 import {
   COMPLIANCE_FOOTER_SECTION,
+  completeFooter,
+  footerOf,
   useComplianceFooter,
-  type SequenceChanges,
-} from "../queries.ts";
+  type Footer,
+} from "../../../lib/compliance-footer.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
-
-interface Footer {
-  postalAddress: string;
-  optOutLine: string;
-}
-
-function footerOf(value: Record<string, unknown>): Footer {
-  const line = (key: string) => (typeof value[key] === "string" ? value[key] : "");
-  return { postalAddress: line("postalAddress"), optOutLine: line("optOutLine") };
-}
-
-function complete(footer: Footer): boolean {
-  return footer.postalAddress.trim() !== "" && footer.optOutLine.trim() !== "";
-}
 
 export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"] }) {
   const setting = useComplianceFooter();
@@ -41,7 +30,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
     return (
       <div className="ce-sequence__rule">
         <span className="ce-step__title">{sqw("sequences.footer.heading")}</span>
-        {complete(current) ? (
+        {completeFooter(current) ? (
           <span className="ui-small">
             {current.optOutLine}
             <br />
@@ -64,7 +53,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
               });
             }}
           >
-            {sqw(complete(current) ? "sequences.footer.change" : "sequences.footer.add")}
+            {sqw(completeFooter(current) ? "sequences.footer.change" : "sequences.footer.add")}
           </Button>
         </div>
       </div>
@@ -118,7 +107,7 @@ export function ComplianceFooter({ save }: { save: SequenceChanges["saveSetting"
           busy={save.isPending}
           type="submit"
           variant="primary"
-          disabled={save.isPending || !complete(editing)}
+          disabled={save.isPending || !completeFooter(editing)}
         >
           {sqw("sequences.footer.save")}
         </Button>

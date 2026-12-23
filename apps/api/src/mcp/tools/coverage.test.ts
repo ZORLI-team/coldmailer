@@ -73,6 +73,8 @@ const WRITES = [
   "withdraw_reply_draft",
   "settle_stuck_message",
   "remove_do_not_contact",
+  // CR-164: a person who asked not to be emailed.
+  "never_email_person",
   "choose_model",
   "update_workspace_setting",
   "change_item_scope",

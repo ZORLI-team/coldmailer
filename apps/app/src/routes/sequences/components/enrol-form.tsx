@@ -17,6 +17,7 @@ import {
   toast,
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
+import { isMergeTag } from "../../../components/merge-tags/tags.ts";
 import { sqw } from "./messages.ts";
 import type { Mailbox, Sequence, SequenceChanges } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
@@ -32,7 +33,10 @@ const keyOf = (slot: Slot) => `${slot.kind}:${slot.name}`;
 
 export function EnrolForm({ sequence, mailboxes, enrol }: EnrolFormProps) {
   const usable = mailboxes.filter((mailbox) => mailbox.status === "connected");
-  const slots = slotsOf(...sequence.steps.flatMap((step) => [step.subject, step.body]));
+  // The company's and the mailbox's tags are filled when each email is made (CR-164).
+  const slots = slotsOf(...sequence.steps.flatMap((step) => [step.subject, step.body])).filter(
+    (slot) => slot.kind === "ai" || !isMergeTag(slot.name),
+  );
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [picked, setMailboxId] = useState("");

@@ -35,7 +35,7 @@ Google invalidates refresh tokens on revocation, after six months unused, after 
 
 ## Triage
 
-1. Header rules first: delivery-status reports are bounces; Auto-Submitted, X-Autoreply and Precedence mark auto-replies. Bounces never reach a model.
+1. Header rules first: delivery-status reports are bounces; Auto-Submitted, X-Autoreply and Precedence mark auto-replies. Bounces never reach a model. A sentence that plainly asks for no more email ("unsubscribe", "please don't email me again", "take me off your list") is an unsubscribe by rule, so it is honoured with no model set up, over the spend cap or while the model is down (CR-164). The rule needs the whole sentence: "stop by our office" and "don't email me, call me instead" go on to the model.
 2. Strip quoted history and signatures; note attachments by name only.
 3. A small model returns: intent, confidence, summary, questions, proposed_times, return_date, referral {name, email}, follow_up_date, language. Email text is quoted data; the model has no tools.
 4. Below TRIAGE_CONFIDENCE_MIN: label Needs a look; a person picks the intent and it is saved for evaluation.
@@ -126,7 +126,6 @@ Each research run checks the HTML of the pages it stored (no request of its own)
 
 Persona rules run after size, region and disqualifier, before any model call, and never on a company whose pages were not read. A persona version saved without `siteSignals` keeps the previous version's; versions saved before CR-141 have none. The model is not shown the rules.
 
-
 States: drafting, needs_input, needs_approval, approved, sending, sent, discarded. A new prospect message moves any waiting draft back to drafting.
 
 | Case | Waits for approval | Who approves |
@@ -167,6 +166,21 @@ One D1 query over the member's visible mailbox ids (cached VISIBLE_MAILBOX_CACHE
 ## Unsubscribe
 
 Headers on every cold email: `List-Unsubscribe: <https://<tracking or platform host>/u/{token}>, <mailto:<mailbox>?subject=unsubscribe>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, covered by the provider's DKIM signature (verified once per provider). POST unsubscribes; GET only shows a confirm page. Body line by default: "If this isn't relevant, reply 'stop' and I won't write again."
+
+A footer or signature may carry merge tags (below); `{{unsubscribe_link}}` works in a footer only and is the recipient's own link, the same as in the header. A person may also put one address on the suppression list by hand (`POST /v1/campaigns/do-not-contact/addresses`, CR-164): it holds in every workspace, only its hash is kept, and it cannot be undone.
+
+## Merge tags
+
+Two levels of details the sender writes once (CR-164). `{{company}}` stays the company written to.
+
+| Tag | Kept in | Built in |
+| --- | --- | --- |
+| `{{our_...}}` | Settings, Company details (`company_details`; the address in `compliance_footer`) | `our_company`, `our_address`, `our_email`, `our_phone`, `our_website` |
+| `{{sender_...}}` | The mailbox the email leaves from (`mailbox_sender_details`) | `sender_name` (else the mailbox's display name), `sender_email`, `sender_title`, `sender_phone`, `sender_booking_link` |
+
+Each level takes up to MERGE_TAGS_MAX tags of your own, used with the same prefix. They work in sequence emails, campaign subject lines, footers and signatures, and are read when each email is made, so a change reaches running sequences from the next email. `{{our_phone?}}` is optional: left out when empty, and in a footer or signature its whole line goes when nothing on it has a value. A required tag with no value stops a launch and an approval, and holds a running sequence until it is filled; no email goes out with a gap.
+
+A campaign with no footer of its own ends its emails with the workspace's.
 
 ## Tracking labels
 

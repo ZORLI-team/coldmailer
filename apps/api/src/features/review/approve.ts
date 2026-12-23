@@ -22,6 +22,7 @@ import { angleFor, dataValuesOf, type AngleRow } from "../angles/index.ts";
 import { enrollableAddress, type GateContext } from "../contacts/index.ts";
 import type { PersonaViewer } from "../personas/visible.ts";
 import { campaignForPersona, enrolInCampaign, type CampaignRow } from "../campaigns/index.ts";
+import { poolOf } from "../campaigns/store.ts";
 import { assertFooterFor, enrol, SEQUENCE_ERRORS, type EnrolContext } from "../sequences/index.ts";
 import { aiSlotsOf, decisionOf, slotTextsOf } from "./detail.ts";
 import { REVIEW_ERRORS } from "./errors.ts";
@@ -204,7 +205,11 @@ export async function approveAngle(
       details: { campaignId: target.campaign.id, offerId: target.campaign.offerId },
     });
   const sequenceId = target.kind === "campaign" ? target.campaign.sequenceId : target.sequenceId;
-  await assertSequenceFilled(enrolling, workspaceId, sequenceId, { data, ai: slots });
+  const mailboxIds =
+    target.kind === "campaign"
+      ? (await poolOf(runtime.db, workspaceId, target.campaign.id)).map((entry) => entry.mailboxId)
+      : [target.mailboxId];
+  await assertSequenceFilled(enrolling, workspaceId, sequenceId, mailboxIds, { data, ai: slots });
 
   const request = {
     address: verdict.email.address,

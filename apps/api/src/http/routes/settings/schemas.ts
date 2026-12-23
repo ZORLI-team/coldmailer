@@ -8,6 +8,7 @@ import { SECTION_KEY_PATTERN, settingRecordSchema } from "../../../platform/sett
  * (CR-165). `settings.test.ts` holds this list to the registry.
  */
 export const WORKSPACE_SECTIONS = Object.freeze([
+  "company_details",
   "compliance_footer",
   "contact_finding",
   "models",

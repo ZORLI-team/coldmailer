@@ -343,6 +343,9 @@ export const useListReviewQueue = createQueryHook("listReviewQueue");
 /** List your saved inbox views: `GET /v1/saved-views`, needs `threads.read_shared`. */
 export const useListSavedViews = createQueryHook("listSavedViews");
 
+/** Each mailbox's sender details: `GET /v1/mailboxes/sender-details`, needs `resources.read`. */
+export const useListSenderDetails = createQueryHook("listSenderDetails");
+
 /** List the workspace's sending domains and their DNS checks: `GET /v1/domains`, needs `settings.read`. */
 export const useListSendingDomains = createQueryHook("listSendingDomains");
 
@@ -535,6 +538,9 @@ export const useSavePersonaVersion = createMutationHook("savePersonaVersion");
 /** Save an inbox view under a name, replacing one of the same name: `PUT /v1/saved-views/{name}`, needs `threads.read_shared`. */
 export const useSaveSavedView = createMutationHook("saveSavedView");
 
+/** Save a mailbox's sender details: `PUT /v1/mailboxes/{id}/sender-details`, needs `mailboxes.connect`. */
+export const useSaveSenderDetails = createMutationHook("saveSenderDetails");
+
 /** Save a new version of a sequence; running enrolments keep theirs: `PUT /v1/sequences/{id}`, needs `campaigns.launch`. */
 export const useSaveSequenceVersion = createMutationHook("saveSequenceVersion");
 
@@ -594,6 +600,9 @@ export const useStopEnrollment = createMutationHook("stopEnrollment");
 
 /** Stop researching the persona's companies; runs already going finish: `POST /v1/personas/{id}/research/stop`, needs `offers.update`. */
 export const useStopPersonaResearch = createMutationHook("stopPersonaResearch");
+
+/** Never email one address again, in every workspace; this cannot be undone: `POST /v1/campaigns/do-not-contact/addresses`, needs `campaigns.launch`. */
+export const useSuppressPerson = createMutationHook("suppressPerson");
 
 /** Read a mailbox for new mail now: `POST /v1/mailboxes/{id}/sync`, needs `mailboxes.connect`. */
 export const useSyncMailbox = createMutationHook("syncMailbox");

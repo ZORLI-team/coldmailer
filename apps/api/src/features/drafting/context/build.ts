@@ -14,6 +14,7 @@ import {
 } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
+import { emptySlots, renderBlock } from "@ce/core/templates";
 import {
   eq,
   mailboxes,
@@ -26,6 +27,7 @@ import {
   type ScopedRepository,
   inJsonList,
 } from "@ce/db";
+import { mergeTagValues } from "../../merge-tags/values.ts";
 import { ownerKeyOf } from "../../send/library.ts";
 import type { BlobReader } from "../../triage/read.ts";
 import { DRAFTING_ERRORS } from "../errors.ts";
@@ -78,7 +80,11 @@ async function signatureOf(
   });
   for (const key of order) {
     const text = rows.find((row) => row.ownerKey === key)?.text.trim() ?? "";
-    if (text !== "") return text;
+    if (text === "") continue;
+    // Tags are filled as when it is sent, so the checker knows the signature in
+    // a body (CR-164). A tag nobody has filled holds the send, not the draft.
+    const values = await mergeTagValues(repository, mailboxId, [text]);
+    return emptySlots([text], values).length === 0 ? renderBlock(text, values) : text;
   }
   return null;
 }

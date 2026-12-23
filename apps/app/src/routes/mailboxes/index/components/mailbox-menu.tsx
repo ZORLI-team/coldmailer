@@ -1,5 +1,6 @@
 /**
- * What else a mailbox you may read offers (CR-163): its signature, a test
+ * What else a mailbox you may read offers (CR-163): its signature, its
+ * sender details (CR-164), a test
  * email to yourself, and reading its new mail now instead of at the next
  * check.
  */
@@ -16,6 +17,7 @@ import type { MailboxHealth } from "../queries.ts";
 
 export interface MailboxActions {
   onSignature: (mailbox: MailboxHealth) => void;
+  onSender: (mailbox: MailboxHealth) => void;
   onTest: (mailbox: MailboxHealth) => void;
   onSync: (mailbox: MailboxHealth) => void;
 }
@@ -48,6 +50,13 @@ export function MailboxMenu({
           }}
         >
           {mxw("mailboxes.signature.edit")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            actions.onSender(mailbox);
+          }}
+        >
+          {mxw("mailboxes.sender.edit")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {

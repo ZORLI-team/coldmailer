@@ -44,3 +44,9 @@ export const AI_SLOTS: readonly string[] = ["subject", "opener", "bridge", "ask"
 export function slotToken(slot: Pick<Slot, "kind" | "name">): string {
   return slot.kind === "ai" ? `{{ai:${slot.name}}}` : `{{${slot.name}}}`;
 }
+
+/** `text` with `token` added at its end, a space apart. */
+export function withSlot(text: string, token: string): string {
+  if (text === "" || /\s$/.test(text)) return `${text}${token}`;
+  return `${text} ${token}`;
+}

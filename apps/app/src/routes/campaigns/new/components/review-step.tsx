@@ -75,7 +75,13 @@ export function ReviewStep({
     {
       step: "mailboxes",
       label: ct("review.footer"),
-      value: draft.footer?.postalAddress ?? ct("review.none"),
+      value:
+        draft.footer?.postalAddress ??
+        ct(
+          draft.checks.some((each) => each.key === "footer" && each.ok)
+            ? "review.footerShared"
+            : "review.none",
+        ),
     },
     {
       step: "companies",

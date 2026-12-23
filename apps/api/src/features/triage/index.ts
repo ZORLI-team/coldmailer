@@ -38,4 +38,5 @@ export {
 export { CLASSIFY_PROMPT_VERSION } from "./prompts/classify-v1.ts";
 export { headerVerdict, isAutomatic } from "./rules.ts";
 export { classifierAnswerSchema, type ClassifierAnswer } from "./schema.ts";
+export { whoAskedToStop } from "./who-asked.ts";
 export { triageMessage, type TriageDeps } from "./triage.ts";

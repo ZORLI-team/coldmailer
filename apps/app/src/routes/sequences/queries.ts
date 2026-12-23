@@ -28,9 +28,6 @@ export type Mailbox = Schemas.Mailbox;
 /** The workspace settings section of the send window (`apps/api/src/features/sequences/settings.ts`). */
 export const SEND_WINDOW_SECTION = "send_window";
 
-/** The workspace settings section of the compliance footer used outside campaigns (CR-123, FLOW-2). */
-export const COMPLIANCE_FOOTER_SECTION = "compliance_footer";
-
 export function useSequences(archived = false) {
   return useEverySequence(archived);
 }
@@ -54,13 +51,6 @@ export function useSendingMailboxes() {
 export function useSendWindow() {
   return useGetSetting(
     { path: { section: SEND_WINDOW_SECTION } },
-    { enabled: useWorkspaceChosen() },
-  );
-}
-
-export function useComplianceFooter() {
-  return useGetSetting(
-    { path: { section: COMPLIANCE_FOOTER_SECTION } },
     { enabled: useWorkspaceChosen() },
   );
 }

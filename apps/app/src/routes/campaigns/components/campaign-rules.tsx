@@ -11,10 +11,11 @@
 import { CAMPAIGN_SUBJECTS_MAX } from "@ce/core/constants";
 import { Button, CheckboxField, Field, Input, toast } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
+import { CampaignFooterFields, useCampaignFooter } from "./campaign-footer.tsx";
 import { lw } from "./messages.ts";
-import { SlotPicker, withSlot } from "../../sequences/components/slot-picker.tsx";
+import { SlotPicker } from "../../sequences/components/slot-picker.tsx";
 import { SlotText } from "../../sequences/components/slot-text.tsx";
-import { slotsOf } from "../../sequences/components/slots.ts";
+import { slotsOf, withSlot } from "../../sequences/components/slots.ts";
 import type { Campaign, CampaignChanges } from "../queries.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 
@@ -32,24 +33,17 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
   const [subjects, setSubjects] = useState<string[]>(
     Array.from({ length: CAMPAIGN_SUBJECTS_MAX }, (_, index) => campaign.subjects[index] ?? ""),
   );
-  const [postalAddress, setPostalAddress] = useState(campaign.footer?.postalAddress ?? "");
-  const [optOutLine, setOptOutLine] = useState(
-    campaign.footer?.optOutLine ?? lw("campaigns.rules.optOutDefault"),
-  );
+  const footer = useCampaignFooter(campaign.footer);
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    const footer =
-      postalAddress.trim() === "" || optOutLine.trim() === ""
-        ? null
-        : { postalAddress: postalAddress.trim(), optOutLine: optOutLine.trim() };
     update.mutate(
       {
         path: { id: campaign.id },
         body: {
           mailboxIds: pool,
           subjects: subjects.map((each) => each.trim()).filter((each) => each !== ""),
-          footer,
+          footer: footer.value,
         },
       },
       { onSuccess: () => toast(lw("campaigns.rules.saved")) },
@@ -127,24 +121,7 @@ export function CampaignRules({ campaign, mailboxes, update }: CampaignRulesProp
           </div>
         );
       })}
-      <Field label={lw("campaigns.rules.postalAddress")} hint={lw("campaigns.rules.postalHint")}>
-        <Input
-          disabled={archived}
-          value={postalAddress}
-          onChange={(event) => {
-            setPostalAddress(event.target.value);
-          }}
-        />
-      </Field>
-      <Field label={lw("campaigns.rules.optOut")}>
-        <Input
-          disabled={archived}
-          value={optOutLine}
-          onChange={(event) => {
-            setOptOutLine(event.target.value);
-          }}
-        />
-      </Field>
+      <CampaignFooterFields choice={footer} disabled={archived} />
       <div className="ce-sequence__rule">
         <span className="ce-step__title">{lw("campaigns.rules.model")}</span>
         <span className="ui-small">

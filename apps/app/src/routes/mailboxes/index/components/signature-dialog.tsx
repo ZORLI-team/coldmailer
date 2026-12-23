@@ -1,7 +1,7 @@
 /**
  * Editing a signature (CR-163): a mailbox's, or, with no mailbox, the
  * person's own, used for mailboxes that have none. Saved empty, it is
- * removed. A mailbox's is read-only for people who may not change it.
+ * removed. It may use the company's and the mailbox's merge tags (CR-164). A mailbox's is read-only for people who may not change it.
  */
 import { SIGNATURE_MAX_CHARACTERS } from "@ce/core/constants";
 import {
@@ -20,6 +20,8 @@ import {
 } from "@ce/ui";
 import { useState, type SyntheticEvent } from "react";
 import { ApiProblem } from "../../../../components/problem/api-problem.tsx";
+import { TagPicker } from "../../../../components/merge-tags/tag-items.tsx";
+import { withSlot } from "../../../sequences/components/slots.ts";
 import { t } from "../../../../messages/index.ts";
 import { mxw } from "../../components/messages.ts";
 import { useSignatures, useSignatureSave, type MailboxHealth } from "../queries.ts";
@@ -78,6 +80,14 @@ function SignatureForm({
             }}
           />
         </Field>
+        {editable ? (
+          <TagPicker
+            field={mxw("mailboxes.signature.field")}
+            onPick={(token) => {
+              setText(withSlot(text, token));
+            }}
+          />
+        ) : null}
         <ApiProblem area="mailboxes" error={save.error} />
       </DialogBody>
       <DialogFooter>

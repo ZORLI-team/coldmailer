@@ -8,16 +8,25 @@
  * and domains already listed are counted, not stored. At most
  * IMPORT_ROWS_MAX lines are read. Imports of companies skip these domains
  * (`doNotContactLists`), enrolment refuses them and the sequence engine
- * stops at them.
+ * stops at them. One person's address goes on the account-wide suppression
+ * list instead (`suppressPerson`), since a domain may be everyone's.
  */
 import { normalizeDomain } from "@ce/adapters/addresses";
 import { IMPORT_ROWS_MAX } from "@ce/core/constants";
 import { AppError } from "@ce/core/errors";
-import { dncDomains, eq, type DoNotContactSource, type ScopedRepository } from "@ce/db";
+import type { Id } from "@ce/core/ids";
+import {
+  contactEmails,
+  dncDomains,
+  eq,
+  type DoNotContactSource,
+  type ScopedRepository,
+} from "@ce/db";
 import { slices } from "../import/chunks.ts";
 import { parseCsv } from "../import/csv.ts";
 import type { DoNotContactList } from "../import/dnc.ts";
 import { IMPORT_ERRORS } from "../import/errors.ts";
+import type { CampaignContext } from "./definitions.ts";
 import { dncAmong } from "./store.ts";
 
 const DOMAIN_HEADER = /domain|website|url|site|e-?mail/i;
@@ -81,6 +90,33 @@ export async function removeDoNotContact(
 ): Promise<boolean> {
   const removed = await workspace.delete(dncDomains, eq(dncDomains.domain, domain));
   return removed.length > 0;
+}
+
+/**
+ * Puts one person's address on the account-wide suppression list by hand
+ * (CR-164), such as someone who asked by phone or in another inbox. Only its
+ * hash is kept, their running sequences stop, and it cannot be undone.
+ */
+export async function suppressPerson(context: CampaignContext, email: string): Promise<void> {
+  const { runtime, logger, member, correlationId } = context;
+  const address = email.trim().toLowerCase();
+  const [known] = await runtime.db.forWorkspace(member.workspaceId).select(contactEmails, {
+    where: eq(contactEmails.address, address),
+    limit: 1,
+  });
+  const { suppressAddress } = await import("../suppression/index.ts");
+  await suppressAddress(
+    { runtime, logger },
+    {
+      workspaceId: member.workspaceId,
+      address,
+      reason: "manual",
+      contactId: (known?.contactId ?? null) as Id<"ct"> | null,
+      unsubscribe: null,
+      actor: member.userId,
+      correlationId,
+    },
+  );
 }
 
 /** The list imports of companies ask (`doNotContactLists.define`). */

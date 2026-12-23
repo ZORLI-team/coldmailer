@@ -34,6 +34,17 @@ export const SETTINGS_PROBLEMS = {
       "booking.not_found": "booking.problem.notFound",
     },
   },
+  contactFinding: {
+    title: "contactFinding.problemTitle",
+    codes: {
+      "auth.forbidden": "contactFinding.forbidden",
+      "resource.conflict": "contactFinding.conflict",
+    },
+  },
+  company: {
+    title: "sending.problemTitle",
+    codes: { "auth.forbidden": "sending.forbidden", "validation.invalid_input": "company.invalid" },
+  },
   sending: {
     title: "sending.problemTitle",
     codes: {

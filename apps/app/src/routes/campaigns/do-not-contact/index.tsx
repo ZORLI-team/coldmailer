@@ -2,7 +2,8 @@
  * `/campaigns/do-not-contact` (AC-F042-3; T-053): the workspace's
  * do-not-contact domains. Paste a CSV (a domain, website or email column, or
  * one domain a line); imports of companies skip these domains and no
- * campaign enrols or writes to anyone there.
+ * campaign enrols or writes to anyone there. One person is added by their
+ * address instead (CR-164).
  */
 import {
   Button,
@@ -28,6 +29,7 @@ import { useSequencesStyles } from "../../../styles/screens/sequences.ts";
 import { useCampaignsStyles } from "../../../styles/screens/campaigns.ts";
 import { ApiProblem } from "../../../components/problem/api-problem.tsx";
 import { ConfirmDialog } from "../../../components/confirm-dialog.tsx";
+import { AddPerson } from "./components/add-person.tsx";
 import { useDoNotContact, useDoNotContactChanges } from "../queries.ts";
 
 export const Route = createFileRoute("/campaigns/do-not-contact/")({
@@ -141,6 +143,7 @@ function DoNotContactScreen() {
           </Button>
         </div>
       </form>
+      <AddPerson suppress={changes.suppress} />
       {body}
       <ConfirmDialog
         open={removing !== null}

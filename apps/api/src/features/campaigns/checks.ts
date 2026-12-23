@@ -8,9 +8,12 @@
  *   (`usableMailbox`) from a sending domain that passes its DNS checks and
  *   may carry cold email (`sendingAllowed`: not the main domain, within
  *   MAX_MAILBOXES_PER_DOMAIN);
- * - its compliance footer is set: a postal address and an opt-out line;
+ * - its compliance footer is set, its own or the workspace's (CR-164): a
+ *   postal address and an opt-out line;
  * - its sequence's emails use only the AI slots the angle writer fills
- *   (subject, opener, bridge, ask), so an approved angle can be enrolled.
+ *   (subject, opener, bridge, ask), so an approved angle can be enrolled;
+ * - every company and mailbox tag its emails, footer and signatures use has
+ *   a value (CR-164), for each mailbox that lacks one.
  */
 import { isAppError } from "@ce/core/errors";
 import type { Id } from "@ce/core/ids";
@@ -19,8 +22,9 @@ import { slotsOf } from "@ce/core/templates";
 import type { EventRuntime } from "../../events/runtime.ts";
 import { DEFAULT_FIRST_EMAIL } from "../angles/template.ts";
 import { DOMAIN_ERRORS, domainSettings, sendingAllowed } from "../domains/index.ts";
+import { missingMergeTags } from "../merge-tags/missing.ts";
 import { usableMailbox } from "../mailboxes/index.ts";
-import { sequenceDefinition } from "../sequences/index.ts";
+import { completeFooter, sequenceDefinition, workspaceFooter } from "../sequences/index.ts";
 import { poolOf, type CampaignRow } from "./store.ts";
 
 export const LAUNCH_PROBLEMS = Object.freeze([
@@ -33,15 +37,16 @@ export const LAUNCH_PROBLEMS = Object.freeze([
   "too_many_mailboxes",
   "footer_missing",
   "sequence_slots",
+  "tags_empty",
 ] as const);
 export type LaunchProblem = (typeof LAUNCH_PROBLEMS)[number];
 
 export interface LaunchCheck {
-  readonly key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence";
+  readonly key: "main_domain" | "pool" | "mailbox" | "footer" | "sequence" | "tags";
   readonly mailboxId: string | null;
   readonly ok: boolean;
   readonly problem: LaunchProblem | null;
-  /** For `sequence_slots`: the AI slots no angle fills. */
+  /** For `sequence_slots`: the AI slots no angle fills; for `tags_empty`: the tags without a value. */
   readonly slots: readonly string[];
 }
 
@@ -89,14 +94,14 @@ async function mailboxCheck(
   }
 }
 
-/** The AI slots the sequence's emails need that no angle fills. */
-export async function unfilledSlots(
-  runtime: EventRuntime,
-  workspaceId: Id<"ws">,
-  sequenceId: string,
-): Promise<string[]> {
+async function emailsOf(runtime: EventRuntime, workspaceId: Id<"ws">, sequenceId: string) {
   const { steps } = await sequenceDefinition(runtime, workspaceId, sequenceId);
-  return slotsOf(...steps.flatMap((step) => [step.subject ?? "", step.body]))
+  return steps.flatMap((step) => [step.subject ?? "", step.body]);
+}
+
+/** The AI slots the sequence's emails need that no angle fills. */
+function unfilledSlots(emails: readonly string[]): string[] {
+  return slotsOf(...emails)
     .filter((slot) => slot.kind === "ai" && slot.required && !angleSlots().includes(slot.name))
     .map((slot) => slot.name);
 }
@@ -107,8 +112,10 @@ export async function launchChecks(
   workspaceId: Id<"ws">,
   campaign: CampaignRow,
 ): Promise<LaunchCheck[]> {
-  const [pool, mainDomain] = await Promise.all([
+  const [pool, emails, shared, mainDomain] = await Promise.all([
     poolOf(runtime.db, workspaceId, campaign.id),
+    emailsOf(runtime, workspaceId, campaign.sequenceId),
+    workspaceFooter(runtime, logger, workspaceId),
     domainSettings(runtime, logger).mainDomain(workspaceId),
   ]);
   const checks: LaunchCheck[] = [
@@ -119,11 +126,16 @@ export async function launchChecks(
     checks.push(
       await mailboxCheck(runtime, logger, workspaceId, entry.mailboxId as Id<"mbx">, mainDomain),
     );
-  const footer = campaign.footer;
-  const footerSet =
-    footer !== null && footer.postalAddress.trim() !== "" && footer.optOutLine.trim() !== "";
-  checks.push(check("footer", footerSet ? null : "footer_missing"));
-  const slots = await unfilledSlots(runtime, workspaceId, campaign.sequenceId);
+  const footer = campaign.footer === null ? shared : completeFooter(campaign.footer);
+  checks.push(check("footer", footer === null ? "footer_missing" : null));
+  const slots = unfilledSlots(emails);
   checks.push(check("sequence", slots.length === 0 ? null : "sequence_slots", null, slots));
+  const missing = await missingMergeTags(runtime.db.forWorkspace(workspaceId), {
+    mailboxIds: pool.map((entry) => entry.mailboxId),
+    emails: [...emails, ...campaign.subjects],
+    footer,
+  });
+  if (missing.length === 0) checks.push(check("tags", null));
+  for (const each of missing) checks.push(check("tags", "tags_empty", each.mailboxId, each.tags));
   return checks;
 }

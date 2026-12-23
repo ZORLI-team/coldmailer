@@ -88,18 +88,25 @@ export async function unsubscribeOrigin(
   }
 }
 
-/** The List-Unsubscribe and List-Unsubscribe-Post headers for one cold email. */
-export async function unsubscribeHeaders(
-  request: UnsubscribeHeaderRequest,
-): Promise<UnsubscribeHeaders> {
+/** The recipient's own unsubscribe page, for the header and the footer's `{{unsubscribe_link}}` (CR-164). */
+export async function unsubscribeLink(
+  request: Omit<UnsubscribeHeaderRequest, "mailbox">,
+): Promise<string> {
   const origin = await unsubscribeOrigin(request);
   const token = await createUnsubscribeToken(request.masterKey, {
     workspaceId: request.workspaceId,
     addressHash: await addressHashOf(request.recipient),
     messageId: request.messageId,
   });
+  return unsubscribeUrl(origin, token);
+}
+
+/** The List-Unsubscribe and List-Unsubscribe-Post headers for one cold email. */
+export async function unsubscribeHeaders(
+  request: UnsubscribeHeaderRequest,
+): Promise<UnsubscribeHeaders> {
   return {
-    "List-Unsubscribe": `<${unsubscribeUrl(origin, token)}>, <${unsubscribeMailto(request.mailbox)}>`,
+    "List-Unsubscribe": `<${await unsubscribeLink(request)}>, <${unsubscribeMailto(request.mailbox)}>`,
     "List-Unsubscribe-Post": ONE_CLICK_POST,
   };
 }

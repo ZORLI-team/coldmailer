@@ -1,6 +1,6 @@
 /**
  * Triage of one stored message (F-027): header rules first (AC-F027-1), then
- * the classifier on the reply's newest text (AC-F027-2), Needs a look below
+ * a plain request to stop (CR-164), then the classifier on the reply's newest text (AC-F027-2), Needs a look below
  * TRIAGE_CONFIDENCE_MIN or when no model could answer (AC-F027-3), and the
  * intent table's actions (AC-F027-4): an unsubscribe is suppressed here,
  * everything else travels in `triage.completed`. The triage row and its
@@ -27,6 +27,8 @@ import { planFor, type IntentPlan } from "./intents.ts";
 import { CLASSIFY_PROMPT_VERSION } from "./prompts/classify-v1.ts";
 import { readStored, type BlobReader } from "./read.ts";
 import { headerVerdict } from "./rules.ts";
+import { asksToStop } from "./stop-words.ts";
+import { whoAskedToStop } from "./who-asked.ts";
 
 export interface TriageTarget {
   readonly workspaceId: Id<"ws">;
@@ -79,6 +81,9 @@ async function decideFor(
   const read = await readStored(deps.blobs, row.rawKey);
   const verdict = headerVerdict({ bounce: false, headers: read.headers, subject: read.subject });
   if (verdict === "unsubscribe") return { decision: ruled("unsubscribe"), asked: false };
+  // CR-164: a person's plain "stop" never waits for a model.
+  if (verdict === null && asksToStop(read.text))
+    return { decision: ruled("unsubscribe"), asked: false };
   const classification = await classifyReply(deps.runner, call, {
     arrivedOn: new Date(row.sentAt ?? row.createdAt).toISOString().slice(0, 10),
     automatic: verdict === "auto_reply",
@@ -91,29 +96,6 @@ async function decideFor(
     decision: verdict === "auto_reply" ? decideAutomatic(classification) : decide(classification),
     asked: true,
   };
-}
-
-/**
- * Who a "stop" reply speaks for (CR-139): its sender, and the address the
- * thread's cold email went to, which may differ (an alias, a forwarding
- * address, a colleague answering for them).
- */
-async function whoAskedToStop(
-  repository: ScopedRepository,
-  reply: { threadId: string | null; fromAddress: string },
-): Promise<string[]> {
-  const mailed =
-    reply.threadId === null
-      ? []
-      : await repository.select(messages, {
-          where: and(
-            eq(messages.threadId, reply.threadId),
-            eq(messages.direction, "outbound"),
-            eq(messages.purpose, "cold"),
-          ),
-        });
-  const addresses = [reply.fromAddress, ...mailed.flatMap((message) => message.addresses.to)];
-  return [...new Set(addresses.map((address) => address.trim().toLowerCase()))];
 }
 
 const NO_PLAN: IntentPlan = { actions: [], reply: "none", resumeOn: null, followUpOn: null };

@@ -21,6 +21,7 @@ export {
   isMailtoUnsubscribe,
   ONE_CLICK_POST,
   unsubscribeHeaders,
+  unsubscribeLink,
   unsubscribeMailto,
   unsubscribeUrl,
   UNSUBSCRIBE_MAILTO_SUBJECT,

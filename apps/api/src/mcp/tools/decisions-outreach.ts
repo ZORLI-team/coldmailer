@@ -108,6 +108,8 @@ export const OUTREACH_DECISIONS: Readonly<Record<string, AgentDecision>> = Objec
   listDoNotContact: read(),
   importDoNotContact: write(DNC),
   removeDoNotContact: write(DNC),
+  // CR-164: one person's address, for good and in every workspace.
+  suppressPerson: write(DNC, { name: "never_email_person", destructive: true }),
   // Stuck sends (Needs a look): settled either way, a message is never sent again automatically.
   listStuckSends: read({ name: "list_stuck_messages" }),
   settleStuckSend: write("/campaigns", { name: "settle_stuck_message" }),

@@ -2,11 +2,12 @@
  * A campaign's launch checks (AC-F042-1): ready, or each check that fails
  * in plain words (which mailbox, which domain, which parts of the sequence)
  * with a link to the exact place that fixes it (CR-118): the sending
- * domain's page, the mailboxes, the sequence, or the campaign's sending
+ * domain's page, the company details, the mailboxes, the sequence, or the campaign's sending
  * rules (the wizard's Mailboxes step while it is a draft).
  */
 import { Notice, TextLink } from "@ce/ui";
 import { Link } from "@tanstack/react-router";
+import { tagToken } from "../../../components/merge-tags/tags.ts";
 import type { Campaign, LaunchCheck } from "../queries.ts";
 import { lw } from "./messages.ts";
 import "../../../styles/screens/campaigns.css";
@@ -16,6 +17,12 @@ export function slotList(slots: readonly string[]): string {
   const names = slots.map((slot) => slot.replace(/_/g, " "));
   if (names.length < 2) return names.join("");
   return lw("check.and", { first: names.slice(0, -1).join(", "), last: names.at(-1) ?? "" });
+}
+
+/** Merge tags as they are written, `{{our_phone}}` (CR-164): "a, b and c". */
+function tagList(tags: readonly string[]): string {
+  const written = tags.map((tag) => tagToken(tag));
+  return written.length < 2 ? written.join("") : addressList(written);
 }
 
 /** "a, b and c". */
@@ -74,6 +81,18 @@ function Fix({
           <Link to="/mailboxes">{lw("check.mailbox_unusable.fix")}</Link>
         </TextLink>
       );
+    case "tags_empty":
+      return (
+        <TextLink asChild standalone>
+          {check.mailboxId === null ? (
+            <Link to="/settings" hash="company-details">
+              {lw("check.tags_empty.company.fix")}
+            </Link>
+          ) : (
+            <Link to="/mailboxes">{lw("check.tags_empty.mailbox.fix")}</Link>
+          )}
+        </TextLink>
+      );
     case "sequence_slots":
       return (
         <TextLink asChild standalone>
@@ -116,6 +135,11 @@ function sentence(
     return lw("check.domain_not_added.many", values);
   if (mailboxes.length > 1 && check.problem === "domain_failing")
     return lw("check.domain_failing.many", values);
+  if (check.problem === "tags_empty")
+    return lw(check.mailboxId === null ? "check.tags_empty.company" : "check.tags_empty.mailbox", {
+      ...values,
+      tags: tagList(check.slots),
+    });
   if (check.problem === "sequence_slots")
     return lw(
       check.slots.length === 1 ? "check.sequence_slots.one" : "check.sequence_slots.many",

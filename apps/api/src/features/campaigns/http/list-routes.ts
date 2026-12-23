@@ -7,7 +7,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { defineRoute } from "../../../http/registry.ts";
 import { errorResponse } from "../../../http/routes/platform/error-schema.ts";
 import { prospectDirectory } from "../directory.ts";
-import { importDoNotContact, removeDoNotContact } from "../dnc.ts";
+import { importDoNotContact, removeDoNotContact, suppressPerson } from "../dnc.ts";
 import { dncPage } from "../store.ts";
 import { CAMPAIGNS_PAGE_SIZE } from "@ce/core/constants";
 import { body, CAMPAIGNS_LAUNCH, json, RESOURCES_READ, refusals } from "./campaign-routes.ts";
@@ -20,7 +20,9 @@ import {
   dncPageSchema,
   dncParamsSchema,
   dncQuerySchema,
+  personSuppressedSchema,
   removedSchema,
+  suppressPersonSchema,
 } from "./schemas.ts";
 
 const TAGS = ["do-not-contact"];
@@ -83,6 +85,28 @@ export const importDncRoute = defineRoute({
     });
     c.get("logger").info("do-not-contact domains imported", { added: result.added });
     return c.json(result, 200);
+  },
+});
+
+export const suppressPersonRoute = defineRoute({
+  permission: CAMPAIGNS_LAUNCH,
+  route: createRoute({
+    method: "post",
+    path: "/do-not-contact/addresses",
+    operationId: "suppressPerson",
+    tags: TAGS,
+    summary: "Never email one address again, in every workspace; this cannot be undone",
+    request: { body: body(suppressPersonSchema) },
+    responses: {
+      200: json("The address is on the list.", personSuppressedSchema),
+      400: errorResponse("The body is not valid."),
+      ...refusals(CAMPAIGNS_LAUNCH),
+    },
+  }),
+  handler: async (c) => {
+    await suppressPerson(await campaignContextOf(c), c.req.valid("json").email);
+    // The same answer when it was listed before: another workspace may have done it.
+    return c.json({ suppressed: true as const }, 200);
   },
 });
 

@@ -3,7 +3,15 @@
 // them is enrolled.
 import { describe, expect, it } from "vitest";
 import { domainOf, domainValues } from "./dnc.ts";
-import { launchedCampaign, send, useRecordedWorkflows, useReview } from "./fixtures/campaigns.ts";
+import { isSuppressed } from "../suppression/index.ts";
+import {
+  db,
+  eventsOf,
+  launchedCampaign,
+  send,
+  useRecordedWorkflows,
+  useReview,
+} from "./fixtures/campaigns.ts";
 
 useReview();
 useRecordedWorkflows();
@@ -65,5 +73,33 @@ describe("do-not-contact domains", () => {
       runId: setUp.runId,
     });
     expect(approved.status).toBe(200);
+  });
+
+  it("CR-164 one person is never emailed again, in any workspace, without blocking their domain", async () => {
+    const setUp = await launchedCampaign();
+    const path = "/v1/campaigns/do-not-contact/addresses";
+    const denied = await send(
+      "POST",
+      path,
+      { ...setUp.as, deny: "campaigns.launch" },
+      { email: "ana@freemail.example" },
+    );
+    expect(denied.status).toBe(403);
+    expect((await send("POST", path, setUp.as, { email: "freemail.example" })).status).toBe(400);
+    // The same answer the second time: it never says who listed the address first.
+    for (const email of [" Ana@Freemail.example".trim(), "ana@freemail.example"]) {
+      const added = await send("POST", path, setUp.as, { email });
+      expect(added.status).toBe(200);
+      expect(await added.json()).toEqual({ suppressed: true });
+    }
+    expect(await isSuppressed(db(), "ana@freemail.example")).toBe(true);
+    expect(await isSuppressed(db(), "ben@freemail.example")).toBe(false);
+    const events = await eventsOf(setUp.workspaceId, "contact.suppressed");
+    expect(events).toMatchObject([
+      { actor: setUp.as.userId, payload: { reason: "manual", contactId: null } },
+    ]);
+    expect(JSON.stringify(events)).not.toContain("freemail");
+    const listed = await send("GET", "/v1/campaigns/do-not-contact", setUp.as);
+    expect(await listed.json()).toMatchObject({ items: [] });
   });
 });

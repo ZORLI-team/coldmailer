@@ -6,7 +6,8 @@
  * coordinator, which a seed cannot write, so the browser answers the health
  * list (page.route) from the real one with a working day's numbers filled
  * in: the owner's mailbox 18 of 30 with one bounce in 240, `hello@` paused
- * after 2 of 25 bounced. Then a signature being written and the choice of
+ * after 2 of 25 bounced. Then a signature being written, a mailbox's
+ * sender details (CR-164) and the choice of
  * test email (CR-163). Nothing is sent or saved.
  */
 import type { Page } from "playwright";
@@ -88,7 +89,13 @@ export async function shootMailboxes(stack: Stack, shoot: Shoot): Promise<void> 
     await page
       .getByRole("dialog")
       .getByRole("textbox", { name: "Signature" })
-      .fill("Sam Rivera\nBrightside, invoicing for agencies\nbrightside.example");
+      .fill("{{sender_name}}\n{{our_company}}, invoicing for agencies\n{{our_website}}");
+  });
+  await shoot("sender", async (page) => {
+    await choose(page, "Edit sender details");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Job title").fill("Founder");
+    await dialog.getByLabel("Booking link").fill("https://cal.example/sam");
   });
   await shoot("test-email", async (page) => {
     await choose(page, "Send me a test");

@@ -80,6 +80,7 @@
   "review.companies": "Companies",
   "review.companiesHere": "In the workspace, waiting for Review",
   "review.none": "Not set yet",
+  "review.footerShared": "Your company's footer",
   "review.change": "Change {part}",
   "review.changeShort": "Change",
   "review.confirmTitle": "Launch {name}?",

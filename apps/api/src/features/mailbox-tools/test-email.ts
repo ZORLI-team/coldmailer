@@ -70,6 +70,8 @@ const SAMPLE: Values = Object.freeze({
 });
 
 const TEST_PREFIX = "[Test] ";
+/** A test unsubscribes nobody, so its footer shows where the link goes (CR-164). */
+const NO_UNSUBSCRIBE_LINK = "[unsubscribe link]";
 
 /** The contact's own values, and the text of their first email's AI slots. */
 async function valuesOf(context: SendContext, member: Member, contactId: string): Promise<Values> {
@@ -199,7 +201,7 @@ export async function sendTestEmail(
   // The recipient allowlist, the mailbox, its domain and the suppression list, as every send.
   const mailbox = await checkSendable(runtime, logger, message, context.recipientAllowlist);
   const { lint } = await sendingPolicy(runtime, logger, member.workspaceId);
-  const composed = await compose(db, message, lint);
+  const composed = await compose(db, message, lint, () => Promise.resolve(NO_UNSUBSCRIBE_LINK));
   const mail: OutgoingMail = {
     messageId: rfcMessageIdOf(messageId, mailbox.address),
     from: { address: mailbox.address, name: mailbox.displayName },
