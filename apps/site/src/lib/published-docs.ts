@@ -57,6 +57,11 @@ export const PUBLISHED_DOCS: readonly PublishedDoc[] = [
     group: "Self-hosting",
   },
   {
+    source: "docs/self-hosting/automatic-deploys.md",
+    slug: "docs/self-hosting/automatic-deploys",
+    group: "Self-hosting",
+  },
+  {
     source: "docs/self-hosting/upgrades.md",
     slug: "docs/self-hosting/upgrades",
     group: "Self-hosting",
@@ -69,6 +74,11 @@ export const PUBLISHED_DOCS: readonly PublishedDoc[] = [
   {
     source: "docs/self-hosting/branding.md",
     slug: "docs/self-hosting/branding",
+    group: "Self-hosting",
+  },
+  {
+    source: "docs/self-hosting/reference.md",
+    slug: "docs/self-hosting/reference",
     group: "Self-hosting",
   },
   {
